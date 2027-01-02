@@ -10,6 +10,7 @@ import { reservedBotChannels } from './reserved-bots'
 import { specialistChannels } from './specialists'
 import { planStatusChannels } from './plan-status'
 import { researchChannels } from './research'
+import { skillAlertChannels } from './skill-alerts'
 import { skillApprovalChannels } from './skill-approval'
 import { skillLinkChannels } from './skill-links'
 import { skillPackChannels } from './skill-packs'
@@ -23,6 +24,7 @@ export { startSkillPackNotices } from './skill-pack-notices'
 /** The IPC channels Mexerica adds to the main process, spread into main.ts's. */
 export const mexericaChannels = {
   ...skillPackChannels,
+  ...skillAlertChannels,
   ...skillLinkChannels,
   ...skillsDiscoverChannels,
   ...skillApprovalChannels,

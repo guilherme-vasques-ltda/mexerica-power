@@ -838,12 +838,21 @@ test('the bar says how to point beside its button, the example once, and each pr
       },
     })
   const idle = skybergaFixtures.idle as Snapshot
-  const how = await show(idle, { problem: null, lesson: false })
+  const opened = async (help: object) => {
+    const view = await show(idle, help)
+
+    await settled(() =>
+      view.container.querySelector<HTMLButtonElement>('[data-bar-say]' as never)?.click(),
+    )
+
+    return view
+  }
+  const how = await opened({ problem: null, lesson: false })
 
   assert.match(how.container.textContent, /Hold Control \+ Shift and click what you want\./)
   assert.ok(!how.container.textContent.includes('For example'))
   await settled(() => how.button('Point')?.click())
-  const first = await show(idle, { problem: null, lesson: true })
+  const first = await opened({ problem: null, lesson: true })
 
   assert.match(first.container.textContent, /For example: click a button and ask/)
   await settled(() => first.button('Got it')?.click())

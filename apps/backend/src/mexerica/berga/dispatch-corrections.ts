@@ -1,10 +1,10 @@
 // Only the owner can share an exact excerpt from a private step with the Berga that requested it.
-import { createHash } from 'node:crypto'
 
 import { config } from '@/config'
 import { agentMessages, getConversationBySessionId } from '@/lib/agent/db'
 import { generalAccessOf, isBot } from '@/lib/agent/db/access'
 import { AppError } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { externalLinks, internal } from '../internal-audience'
 import { sameBoundary } from '../reserved-bots/boundary'
@@ -167,9 +167,9 @@ export async function confirmCorrection(scope: BergaScope, sessionId: string, in
     !(await liveExcerpt(doc, step, messageId, excerpt))
   )
     throw refusedCorrection()
-  const id = createHash('sha256')
-    .update(JSON.stringify([messageId, step.key, excerpt, ...(replaces ? [replaces] : [])]))
-    .digest('hex')
+  const id = sha256Hex(
+    JSON.stringify([messageId, step.key, excerpt, ...(replaces ? [replaces] : [])]),
+  )
   const now = new Date()
   const filter = {
     _id: doc._id,

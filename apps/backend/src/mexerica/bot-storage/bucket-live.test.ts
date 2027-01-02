@@ -5,9 +5,11 @@
 //   MEXERICA_LIVE_BUCKET_ENDPOINT=https://de-s3.storage.bunnycdn.com \
 //   MEXERICA_LIVE_BUCKET_KEY_ID=... MEXERICA_LIVE_BUCKET_SECRET=... \
 //   bun test src/mexerica/bot-storage/bucket-live.test.ts
-import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 
 import { describe, expect, test } from 'bun:test'
+
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { testBucket } from './bucket-test'
 import { connectionBody, connectionTarget } from './connection-target'
@@ -57,7 +59,7 @@ describe.skipIf(!service)(`a real ${service ?? ''} bucket`, () => {
     const provider = open()
     const key = `mexerica/v1/probe/live/check/${randomUUID()}`
     const bytes = randomBytes(5 * 1024 * 1024)
-    const sum = (data: Buffer) => createHash('sha256').update(data).digest('hex')
+    const sum = (data: Buffer) => sha256Hex(data)
 
     try {
       await provider.write(key, new Blob([bytes]).stream(), bytes.byteLength)

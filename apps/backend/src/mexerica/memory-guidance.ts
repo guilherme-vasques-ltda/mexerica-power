@@ -1,5 +1,5 @@
+import { sha256Hex } from '@/mexerica/sha256-hex'
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { createHash } from 'node:crypto'
 
 export const MEMORY_LOOKUP_DISCIPLINE =
   'No searches for supplied facts. Stop on an answer. Retry a miss once with a concrete synonym. Before paid research check method_search if available, honor spending limits and remove private data from queries. When the person settles a repeatable way of working with you, offer to keep it with method_propose when available. '
@@ -9,10 +9,7 @@ export const PERSONAL_FACT_CLARIFICATION =
 
 export function buildOwnerIdentityLine(userId: string, teamId?: string | null) {
   // Use only server identity, never user-supplied display names or free text in tool descriptions.
-  const owner = createHash('sha256')
-    .update(JSON.stringify([userId, teamId]))
-    .digest('hex')
-    .slice(0, 12)
+  const owner = sha256Hex(JSON.stringify([userId, teamId])).slice(0, 12)
 
   return `Memory owner ${
     owner

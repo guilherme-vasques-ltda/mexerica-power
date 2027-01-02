@@ -45,6 +45,8 @@ export function buildSidebarGestures() {
         '-fblocks',
         '-framework',
         'AppKit',
+        '-framework',
+        'QuartzCore',
         '-I',
         headers,
         source,

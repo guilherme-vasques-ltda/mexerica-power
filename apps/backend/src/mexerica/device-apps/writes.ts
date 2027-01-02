@@ -1,7 +1,8 @@
 // Every write to a device app carries an idempotency key (MEP-194). The key is the same for the
 // same change asked in the same turn, so a call that comes again is answered with what the first
 // one did, and a write whose outcome is unknown is never run twice: it answers `unconfirmed`.
-import { createHash } from 'node:crypto'
+
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { operationKind } from './policy'
 import { refusal } from './transport'
@@ -54,7 +55,7 @@ export type WriteScope = { session: string; turn: string; app: DeviceAppId; op: 
 export function writeKey(scope: WriteScope, args: Record<string, unknown>): string {
   const material = JSON.stringify([scope.session, scope.turn, scope.app, scope.op, canonical(args)])
 
-  return `w_${createHash('sha256').update(material).digest('hex').slice(0, 40)}`
+  return `w_${sha256Hex(material).slice(0, 40)}`
 }
 
 /** The arguments a write goes out with: the bot never picks the key, the server does. */

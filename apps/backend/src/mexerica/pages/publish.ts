@@ -1,23 +1,22 @@
-import { createHash } from 'node:crypto'
-
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { publicationReviewEnabled } from '@/mexerica/publication-review/names'
 import { reviewSummary } from '@/mexerica/publication-review/state'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
+import { requirePublicationReviewReady } from '../moderation/readiness'
 import { prototypes } from '../prototypes/store'
 import { writePrototype } from '../prototypes/write'
-import { requirePublicationReviewReady } from '../moderation/readiness'
 
 import { pageCloudUntil } from './cloud-expiry'
 import { allPages, callPages, findPage, pageUrl } from './gateway'
 import { clearPageReview, replayUpdate, requestShare, requestUpdate } from './review'
 import { pageDecisions, pageReviewSummary, pageWithDecision } from './review-status'
 
-import type { StorageSpace } from '../bot-storage/types'
-import type { Prototype } from '../prototypes/store'
 import type { PageReviewBase, PublishedPage } from './gateway'
 import type { Publication } from './review'
+import type { StorageSpace } from '../bot-storage/types'
+import type { Prototype } from '../prototypes/store'
 import type { MexericaPagesSettings } from '@/config/mexerica-pages'
 
 type Settings = NonNullable<MexericaPagesSettings>
@@ -42,7 +41,7 @@ export function slugFor(title: string, requestId: string): string {
     .filter(Boolean)
     .join('-')
     .slice(0, 40)
-  const suffix = createHash('sha256').update(requestId).digest('hex').slice(0, 10)
+  const suffix = sha256Hex(requestId).slice(0, 10)
 
   return [words, suffix].filter(Boolean).join('-').replace(/-{2,}/gu, '-')
 }

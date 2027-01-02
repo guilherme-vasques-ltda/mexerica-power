@@ -1,9 +1,9 @@
-import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
 import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { cloudCheckouts } from '../cloud-checkout/store'
 import { ordersInPurchase, purchaseIdOf, unitOf } from '../cloud-stock/orders'
@@ -11,9 +11,9 @@ import { stockMachines, stockOrders } from '../cloud-stock/store'
 
 import { cloudAllocation, startCloudSubscription } from './renewal'
 
+import type { CloudSubscription, RenewalAction } from './renewal'
 import type { CheckoutRecord } from '../cloud-checkout/store'
 import type { StockOrder } from '../cloud-stock/store'
-import type { CloudSubscription, RenewalAction } from './renewal'
 import type { ClientSession } from 'mongodb'
 
 export function bindingOf(subscription: CloudSubscription) {
@@ -30,23 +30,21 @@ export function bindingOf(subscription: CloudSubscription) {
     subscription.cycle.subscriptionId,
   ]
 
-  return createHash('sha256')
-    .update(
-      JSON.stringify(
-        allocations.length === 1
-          ? primary
-          : [
-              primary,
-              allocations.map((allocation) => [
-                allocation._id,
-                allocation.machineId,
-                allocation.generation,
-                allocation.deviceId,
-              ]),
-            ],
-      ),
-    )
-    .digest('hex')
+  return sha256Hex(
+    JSON.stringify(
+      allocations.length === 1
+        ? primary
+        : [
+            primary,
+            allocations.map((allocation) => [
+              allocation._id,
+              allocation.machineId,
+              allocation.generation,
+              allocation.deviceId,
+            ]),
+          ],
+    ),
+  )
 }
 
 export async function readLinkedSubscription(

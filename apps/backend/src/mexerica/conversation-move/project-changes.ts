@@ -1,12 +1,8 @@
 // MEP-3035: metadata for changes in the project folder the conversation is authorized to use.
 import { Buffer } from 'node:buffer'
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
-
-import { isSafeConversationRelativePath } from './files-manifest'
-
-import type { AgentConversation } from '@/lib/agent/db'
 
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { importProjectPackageFile, readLocalFile } from '@/lib/claude-code-preview/runtime-file'
@@ -15,6 +11,11 @@ import { createTransfer, finalizeTransfer, resolveDownloads } from '@/lib/file-t
 import { canSeeProject } from '@/mexerica/projects/access'
 import { homeFolder } from '@/mexerica/projects/schema'
 import { mongoProjectStore } from '@/mexerica/projects/store'
+import { sha256Hex } from '@/mexerica/sha256-hex'
+
+import { isSafeConversationRelativePath } from './files-manifest'
+
+import type { AgentConversation } from '@/lib/agent/db'
 
 export type ProjectChangeFile = {
   path: string
@@ -256,7 +257,7 @@ export async function carryProjectChanges(input: {
     destination: `project-changes/${packageId}/manifest.json`,
     url: manifestUrl,
     size: manifestBytes.byteLength,
-    sha256: createHash('sha256').update(manifestBytes).digest('hex'),
+    sha256: sha256Hex(manifestBytes),
   })
 
   for (const file of staged) {

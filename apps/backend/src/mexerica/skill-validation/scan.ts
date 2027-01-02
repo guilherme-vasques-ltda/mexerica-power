@@ -4,15 +4,16 @@ import { MAX_SKILL_UPLOAD_BYTES } from '@/lib/agent/skill-store/service/types'
 import { findEmbeddedSecret } from '@/lib/secrets/scan'
 
 import { inspectCode } from './code'
-import { inspectInstructions } from './instructions'
-import { isMedia, readableText } from './media'
+import { inspectInstructions, inspectUnseen } from './instructions'
+import { isMedia, isSvg, readableText } from './media'
 import { inspectCharacters, inspectLicence } from './package-text'
 import { checkSkillReadiness } from './readiness'
+import { readSvg } from './svg'
 
 import type { Finding } from './finding'
 import type { SkillReadinessWarning } from './readiness'
 
-export const SKILL_SCAN_POLICY = 4
+export const SKILL_SCAN_POLICY = 5
 export const SKILL_SCAN_LIMITS = { files: 1_000, bytes: 25_000_000 }
 const SCAN_MS = 2_000
 
@@ -21,7 +22,7 @@ export type ScanFailure =
       outcome: 'block'
       reason: 'secret' | 'unsafe_path' | 'credential_transfer' | 'hidden_instruction'
     }
-  | { outcome: 'review'; reason: 'permission_override' | 'remote_execution' }
+  | { outcome: 'review'; reason: 'permission_override' | 'remote_execution' | 'active_image' }
   | { outcome: 'incomplete'; reason: 'unreadable' | 'limit' }
 
 type ScanDecision = { outcome: 'pass' } | ScanFailure
@@ -156,6 +157,15 @@ async function inspectSkill(
   let review: ScanFailure | undefined
   const warnings = new Map<string, SkillReadinessWarning>()
   let incomplete = !files.has('SKILL.md') && !allowMissingEntry
+  const warnMedia = (path: string) =>
+    warnings.set('unchecked_media', {
+      code: 'unchecked_media',
+      path,
+      message: 'Has images, fonts or sounds, which this check does not look at.',
+    })
+  const checkTime = () => {
+    if (now() > deadline) throw new Error('Skill validation timed out')
+  }
 
   try {
     const labels = [...files.keys(), sourcePath ?? ''].join('\n')
@@ -171,11 +181,7 @@ async function inspectSkill(
 
     if (isMedia(path, bytes)) {
       text = readableText(bytes)
-      warnings.set('unchecked_media', {
-        code: 'unchecked_media',
-        path,
-        message: 'Has images, fonts or sounds, which this check does not look at.',
-      })
+      warnMedia(path)
     } else {
       try {
         text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
@@ -195,9 +201,14 @@ async function inspectSkill(
     let findings: Finding[]
 
     try {
-      findings = inspectText(path, text, () => {
-        if (now() > deadline) throw new Error('Skill validation timed out')
-      })
+      findings = inspectText(path, text, checkTime)
+      if (isSvg(path, text)) {
+        const { drawing, words } = readSvg(text, checkTime)
+
+        findings.push(...inspectUnseen(words, checkTime), ...inspectCharacters(path, words))
+        if (drawing) warnMedia(path)
+        else review ??= { outcome: 'review', reason: 'active_image' }
+      }
     } catch {
       return result({ outcome: 'incomplete', reason: 'limit' }, digest)
     }
