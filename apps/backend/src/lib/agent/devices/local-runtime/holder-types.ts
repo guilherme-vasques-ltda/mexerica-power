@@ -23,7 +23,7 @@ export type TunnelHolderDeps = {
     teamId: string,
   ) => Promise<boolean>
   /** Transport policy from the device identity verified when accepting the tunnel. */
-  permitsPurpose?: (teamId: string, purpose: TunnelPurpose) => boolean
+  permitsPurpose?: (teamId: string, purpose: TunnelPurpose, internalExec?: true) => boolean
   /** Whether this computer has the Pi its app carries; said with each ping. */
   pi?: boolean
   heartbeatMs?: number

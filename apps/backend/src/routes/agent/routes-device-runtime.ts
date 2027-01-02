@@ -296,7 +296,8 @@ export function createDeviceRuntimeRoutes(
         deviceId,
         {
           ...deps.holder,
-          permitsPurpose: (teamId, purpose) => permitsManagedBrowserStream(device, teamId, purpose),
+          permitsPurpose: (teamId, purpose, internalExec) =>
+            permitsManagedBrowserStream(device, teamId, purpose, internalExec),
           pi,
           // Seen from where this connection came from.
           ...(recordAgents

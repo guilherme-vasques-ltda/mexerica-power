@@ -20,9 +20,22 @@ export async function requireShellAccess(
   purpose: ShellPurpose,
   deps: DeviceAccessDeps = deviceAccessDeps,
 ): Promise<AgentDevice> {
-  const device = await requireDeviceAccess(actorId, teamId, deviceId, 'use', deps)
+  const device = await requireCommandManager(actorId, teamId, deviceId, purpose, deps)
 
   if (agentOnlyComputer(device)) throw managedControlError()
+
+  return device
+}
+
+export async function requireCommandManager(
+  actorId: string,
+  teamId: string | undefined,
+  deviceId: string,
+  purpose: ShellPurpose,
+  deps: DeviceAccessDeps = deviceAccessDeps,
+): Promise<AgentDevice> {
+  const device = await requireDeviceAccess(actorId, teamId, deviceId, 'use', deps)
+
   if (!allows(deviceAccess(device, actorId, teamId), 'manage'))
     throw new AppError(
       403,

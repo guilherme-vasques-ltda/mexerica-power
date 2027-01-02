@@ -8,12 +8,11 @@
 
 import { ObjectId } from 'mongodb'
 
-import { dispatchLocalExec } from '@/lib/agent/devices/dispatch'
-import { requireShellAccess } from '@/lib/agent/devices/manage-access'
+import { dispatchVaultKeygen, vaultKeygenCommand } from '@/lib/agent/devices/dispatch'
+import { requireCommandManager } from '@/lib/agent/devices/manage-access'
 import { AppError } from '@/lib/errors'
 import { users } from '@/lib/identity/shared'
 import { addVaultDevice, devices, itemView, items } from '@/lib/vault'
-import { privateCliAvailable, privateCliPosix } from '@/mexerica/join-command'
 import { keptByApp } from '@/mexerica/vault-kept'
 
 import type { LocalExecDispatchOutcome } from '@/lib/agent/devices/dispatch'
@@ -38,9 +37,9 @@ export type VaultComputerDeps = {
 }
 
 const defaultDeps: VaultComputerDeps = {
-  computer: (actorId, teamId, deviceId) => requireShellAccess(actorId, teamId, deviceId, 'exec'),
+  computer: (actorId, teamId, deviceId) => requireCommandManager(actorId, teamId, deviceId, 'exec'),
   run: (actorId, teamId, deviceId, command) =>
-    dispatchLocalExec(actorId, deviceId, command, { teamId }),
+    dispatchVaultKeygen(actorId, deviceId, command, { teamId }),
   addVaultDevice,
   ownerKey: desktopKey,
 }
@@ -93,12 +92,7 @@ export async function computerPublicKey(
   deps: Pick<VaultComputerDeps, 'run'> = defaultDeps,
 ): Promise<string> {
   if (!/^\w[\w-]*$/.test(actorId)) throw new AppError(400, 'bad_request', 'Invalid user')
-  const outcome = await deps.run(
-    actorId,
-    teamId,
-    deviceId,
-    `${privateCliAvailable} && ${privateCliPosix} vault keygen --user ${actorId}`,
-  )
+  const outcome = await deps.run(actorId, teamId, deviceId, vaultKeygenCommand(actorId))
 
   if (outcome.status !== 'ok')
     throw new AppError(409, 'runtime_offline', 'The computer did not answer. Open it, then retry.')

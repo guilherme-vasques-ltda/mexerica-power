@@ -53,6 +53,9 @@ test('denies interactive streams even on older cloud devices while preserving pe
     expect(permitsManagedBrowserStream(personalVps, 'team', purpose)).toBe(true)
   }
   expect(permitsManagedBrowserStream(stock, 'team', 'transport')).toBe(true)
+  expect(permitsManagedBrowserStream(stock, 'team', 'exec', true)).toBe(true)
+  expect(permitsManagedBrowserStream(stock, 'other-team', 'exec', true)).toBe(false)
+  expect(permitsManagedBrowserStream(stock, 'team', 'terminal', true)).toBe(false)
   expect(permitsManagedBrowserStream(stock, 'team', 'managedBrowser')).toBe(true)
   expect(permitsManagedBrowserStream(stock, 'other-team', 'managedBrowser')).toBe(false)
   expect(permitsManagedBrowserStream(personalVps, 'team', 'managedBrowser')).toBe(false)
