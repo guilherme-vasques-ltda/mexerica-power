@@ -38,6 +38,7 @@ export type WorkStep = (
 ) & {
   /** It cannot be taken back, so the person is asked first. */
   ends: EndingKind | null
+  expand?: true
   /** The step as the Bot wrote it. */
   said: Record<string, unknown>
   /** Who it goes to, as the Bot said it. Null when it did not say. */
@@ -103,7 +104,7 @@ export const goesOut = ({ ends, direct, stays }: WorkStep) =>
 
 /** It only lands in the very window it was planned for. */
 export const needsPlace = (step?: WorkStep) =>
-  !!step && (!!step.chooseDesktop || goesOut(step) || editsDraft(step))
+  !!step && (!!step.expand || !!step.chooseDesktop || goesOut(step) || editsDraft(step))
 
 const MAIL_SEND = ['cmd+shift+d', 'shift+cmd+d']
 
@@ -334,7 +335,6 @@ export function sendsOnReturn(steps: readonly WorkStep[], drafts: Drafts, app = 
 
   return steps.map((given) => {
     const said = given.asked ?? given
-
     const keys = said.direct?.action === 'keys' ? said.direct.keys : ''
 
     const finding = now.finding && (!front || isBrowser(front))

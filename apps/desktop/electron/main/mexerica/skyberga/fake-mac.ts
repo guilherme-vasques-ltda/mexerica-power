@@ -8,7 +8,7 @@ import { createLiveDirect } from './live-actions.ts'
 import { createHold } from './hold.ts'
 import { isBarQuestion } from './host-wire.ts'
 import { longReads } from './driver-read.ts'
-import { display, fakeRead } from './fake-reading.ts'
+import { display, fakeRead, fakeReceipt } from './fake-reading.ts'
 import { createPurchase } from './purchase.ts'
 import { createAddressed } from './addressed.ts'
 import { asksFirst } from './click-question.ts'
@@ -46,6 +46,7 @@ export type FakeControl = AxFacts & {
   /** The row it is drawn on, when it is not its own position. */
   row?: number
   press?: (mac: FakeMac) => void
+  expand?: (mac: FakeMac) => void
 }
 export type FakeWindow = {
   pid: number
@@ -337,8 +338,9 @@ export async function fakeSession(
         write: async () => {
           if (draft && mac.checkDraft?.(draft) === false) return 'not_dispatched'
 
-          return act(window.app + ':' + intent.action + ':' + (control.label ?? ''), () => {
-            if (typed) {
+          return act(window.app + ':' + call.tool + ':' + (control.label ?? ''), () => {
+            if (call.tool === 'expand') control.expand?.(mac)
+            else if (typed) {
               control.value = intent.args.text
               cursor = control
             } else control.press?.(mac)
@@ -347,16 +349,7 @@ export async function fakeSession(
           })
         },
         verify: async (result) =>
-          result === 'not_dispatched'
-            ? result
-            : {
-                verification: typed && !silent ? 'verified' : 'unknown',
-                evidence: {
-                  verified: typed && !silent,
-                  via: typed ? 'ax-value' : 'ax-press',
-                  observedSummary: typed && !silent ? 'value_changed' : 'no_change',
-                },
-              },
+          result === 'not_dispatched' ? result : fakeReceipt(call.tool, silent),
         discard() {},
       }
     },

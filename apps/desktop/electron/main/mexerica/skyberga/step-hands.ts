@@ -176,12 +176,10 @@ export function createStepHands(deps: Deps) {
     try {
       const result = await deps.submit(intent, turnId, {
         signal,
-        ...(ends && {
-          agreed: {
-            kind: questionOf(planned, { window: metadata }).kind,
-            aim: aimKey(planned.aim),
-          },
-        }),
+        agreed: ends
+          ? { kind: questionOf(planned, { window: metadata }).kind, aim: aimKey(planned.aim) }
+          : undefined,
+        expand: planned.expand ? (place?.tab ?? '') : undefined,
         held: planned.lands !== undefined,
         goesOn: ends === null,
         retried: true,

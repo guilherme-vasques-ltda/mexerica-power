@@ -2,6 +2,8 @@
 /* eslint max-lines: ["error", 440] -- Reading, choosing and writing share the same freshness rules. */
 import { clickEnds, previewLocked } from './preview-lock.ts'
 import { aimAt } from './aim.ts'
+import { atomicDriverCall } from './driver-call.ts'
+import type { DriverCall } from './driver-call.ts'
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ChildProcess } from 'node:child_process'
@@ -29,35 +31,7 @@ const MIN_WRITE_MS = 150
 const MAX_REREADS = 2
 
 type Mutation = Exclude<ActionIntent, { action: 'show' | 'get_browser_state' }>
-type DriverCall = {
-  tool: 'click' | 'type_text' | 'scroll'
-  args: Record<string, unknown>
-}
-
-export function atomicDriverCall(
-  intent: Exclude<ActionIntent, { action: 'show' } | { browser: object }>,
-  token: string,
-): DriverCall | null {
-  if (!token.startsWith(intent.target.snapshotId + ':')) return null
-  const base = {
-    session: intent.grant.sessionId,
-    pid: intent.target.appPid,
-    window_id: intent.target.windowId,
-    element_token: token,
-  }
-
-  switch (intent.action) {
-    case 'click':
-      return { tool: intent.action, args: { ...base, button: intent.args.button } }
-    case 'type_text':
-      return { tool: intent.action, args: { ...base, text: intent.args.text, literal: true } }
-    case 'scroll':
-      return {
-        tool: intent.action,
-        args: { ...base, direction: intent.args.direction, amount: intent.args.amount },
-      }
-  }
-}
+export { atomicDriverCall } from './driver-call.ts'
 
 type Prepared = {
   child: Pick<ChildProcess, 'pid' | 'exitCode' | 'signalCode' | 'kill' | 'once'>
@@ -360,7 +334,7 @@ export function createActionRunner(options: Options) {
           ax?.controlIdentity,
         )
       } else {
-        const call = atomicDriverCall(intent, elementToken)
+        const call = atomicDriverCall(intent, elementToken, observed.expand, traces.get(intent))
 
         if (!call) return null
         prepared = await options.prepare(
@@ -386,7 +360,7 @@ export function createActionRunner(options: Options) {
       if (
         (intent.grant.mode === 'background' || observed.held) &&
         readIn &&
-        !sameTab(readIn, prepared.tab)
+        (observed.expand ? readIn !== prepared.tab : !sameTab(readIn, prepared.tab))
       ) {
         prepared.discard()
 
