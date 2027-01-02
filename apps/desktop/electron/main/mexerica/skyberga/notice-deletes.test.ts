@@ -13,7 +13,7 @@ import { deletingNotice } from './notice-deletes.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { Aim } from './aim.ts'
-import type { FakeControl } from './fake-mac.ts'
+import type { FakeControl, FakeMac } from './fake-mac.ts'
 
 jumpClock()
 
@@ -36,7 +36,7 @@ type Run = {
   /** The button with the cursor, for a key. */
   at?: { role: string; label?: string; main?: string }
   /** Runs while the question is up. */
-  meanwhile?: (controls: FakeControl[]) => void
+  meanwhile?: (controls: FakeControl[], mac: FakeMac) => void
   first?: { step: object; next: string[] }
 }
 
@@ -93,7 +93,7 @@ async function press(
   hold.subscribe((now) => {
     if (!now) return
     asked.push([now.kind, now.to, now.message])
-    meanwhile?.(notes.controls)
+    meanwhile?.(notes.controls, mac)
     hold.shown(now.id, now.check)
     hold.accept(now.id)
   })
@@ -290,6 +290,28 @@ test('a notice that speaks of another amount by then is asked about again', asyn
     ['approve', 'OK', other],
   ])
   assert.deepEqual(sent, ['OK'])
+})
+
+test('an alert whose window takes another title while the person answers is not pressed', async () => {
+  const result = await press(click('OK'), {
+    role: 'AXSheet',
+    meanwhile: (_, mac) => {
+      mac.windows.Notes!.title = 'Another file'
+    },
+  })
+
+  assert.deepEqual([result.asked.length, result.sent, result.reason], [1, [], 'target_changed'])
+})
+
+test('an alert that is not in front any more when the person answers is not pressed', async () => {
+  const { asked, sent } = await press(click('OK'), {
+    role: 'AXSheet',
+    meanwhile: (_, mac) => {
+      mac.front = 'Messenger'
+    },
+  })
+
+  assert.deepEqual([asked.length, sent], [1, []])
 })
 
 test('the notice that follows a yes to delete asks with its own words', async () => {
