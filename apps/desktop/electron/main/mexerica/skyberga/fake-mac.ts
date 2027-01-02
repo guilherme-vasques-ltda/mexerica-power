@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 605] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 611] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -472,8 +472,14 @@ export async function fakeSession(
     copied: mac.copied,
     openExternal: async (url) => {
       await open('com.apple.Safari')
-      if (mac.opened) mac.opened()
-      else if (mac.windows.Safari) mac.windows.Safari.address = new URL(url).href
+      const { Safari } = mac.windows
+      const { href } = new URL(url)
+
+      if (mac.opened) return mac.opened()
+      if (!Safari) return
+      // The address in front loads again, and the page that comes has another number.
+      if (Safari.address === href) Safari.tab = Safari.tab?.replace(/:(?=\d+$)/u, '0:')
+      Safari.address = href
     },
   }
   const direct = createLiveDirect(liveDeps)
