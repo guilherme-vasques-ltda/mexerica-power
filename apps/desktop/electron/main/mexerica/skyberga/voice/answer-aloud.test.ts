@@ -28,6 +28,10 @@ function rig() {
 
         return state.saying
       },
+      stop() {
+        state.saying = false
+        follow({ speechId: String(id), part: 0, event: 'cancelled' })
+      },
       onEvent(listener) {
         follow = listener
 
@@ -36,7 +40,7 @@ function rig() {
     },
   })
   const write = (text: string) => {
-    for (let at = 1; at <= text.length; at++) aloud.hear(text.slice(0, at), false)
+    for (let at = 1; at <= text.length; at++) aloud.hear('a', text.slice(0, at), false)
   }
   const finish = (event: 'end' | 'cancelled') => {
     state.saying = false
@@ -51,7 +55,7 @@ test('each sentence is said once, as soon as it is whole, and the rest when the 
 
   write('São 3.5 km. Você chega às **nove**! Quer')
   assert.deepEqual(said, ['say São 3.5 km.', 'more Você chega às nove!'])
-  aloud.hear('São 3.5 km. Você chega às **nove**! Quer a rota?', true)
+  aloud.hear('a', 'São 3.5 km. Você chega às **nove**! Quer a rota?', true)
   assert.deepEqual(said.at(-1), 'more Quer a rota?')
   assert.equal(state.answered, 0)
 })
@@ -61,8 +65,8 @@ test('code is not read, and a new stretch goes on after the one before', () => {
 
   write('Rode isto:\n```\nnpm test. Ok!\n```\nPronto. Vou abrir')
   assert.deepEqual(said, ['say Rode isto:', 'more Pronto.'])
-  aloud.hear('Abri', false)
-  aloud.hear('Abri o Chrome.', true)
+  aloud.hear('a', 'Abri', false)
+  aloud.hear('a', 'Abri o Chrome.', true)
   assert.deepEqual(said.slice(2), ['more Vou abrir', 'more Abri o Chrome.'])
 })
 
@@ -71,10 +75,10 @@ test('cut by the person it says no more of that answer, and the next one is said
 
   write('Um. Dois. ')
   finish('cancelled')
-  aloud.hear('Um. Dois. Três.', true)
+  aloud.hear('a', 'Um. Dois. Três.', true)
   assert.deepEqual(said, ['say Um.', 'more Dois.'])
   assert.equal(state.answered, 1)
-  aloud.hear('Outra.', true)
+  aloud.hear('b', 'Outra.', true)
   assert.equal(said.at(-1), 'say Outra.')
 })
 
@@ -84,11 +88,30 @@ test('silence in the middle is not the end of the answer', () => {
   write('Vou olhar. ')
   finish('end')
   assert.equal(aloud.over(), false)
-  aloud.hear('Vou olhar. Achei.', true)
+  aloud.hear('a', 'Vou olhar. Achei.', true)
   assert.deepEqual(said, ['say Vou olhar.', 'say Achei.'])
   finish('end')
   assert.equal(aloud.over(), true)
   state.off = true
-  aloud.hear('Com a voz desligada.', true)
+  aloud.hear('b', 'Com a voz desligada.', true)
   assert.equal(state.answered, 1)
+})
+
+test('an answer the person stopped leaves nothing behind for the next one', () => {
+  const { aloud, said, write, finish } = rig()
+
+  write('Um. Dois e')
+  finish('cancelled')
+  aloud.hear('b', 'Outra. ', false)
+  assert.deepEqual(said, ['say Um.', 'say Outra.'])
+})
+
+test('it is quiet when a step begins, and says what comes after the step', () => {
+  const { aloud, said, state, write } = rig()
+
+  write('Vou abrir a agenda. Depois eu')
+  aloud.hush()
+  assert.equal(state.saying, false)
+  aloud.hear('a', 'Abri a agenda.', true)
+  assert.deepEqual(said, ['say Vou abrir a agenda.', 'say Abri a agenda.'])
 })

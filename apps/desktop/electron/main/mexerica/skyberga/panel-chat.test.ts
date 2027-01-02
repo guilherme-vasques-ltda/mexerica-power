@@ -41,7 +41,7 @@ function setup() {
     locale: () => 'pt-BR',
     publish: (reply) => void replies.push(reply),
     giveBack: (text) => void back.push(text),
-    aloud: (answer, done) => void aloud.push(`${answer} ${done} ${replies.at(-1)?.status}`),
+    aloud: (_id, answer, done) => void aloud.push(`${answer} ${done} ${replies.at(-1)?.status}`),
     cropWaitMs: 20,
     stopWaitMs: 50,
   })

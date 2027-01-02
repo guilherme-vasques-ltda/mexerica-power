@@ -19,12 +19,14 @@ function wholeUntil(text: string) {
 }
 
 export function createAnswerAloud(options: {
-  speech: Pick<Speech, 'say' | 'more' | 'saying' | 'onEvent'>
+  speech: Pick<Speech, 'say' | 'more' | 'saying' | 'stop' | 'onEvent'>
   locale: () => string
   /** The answer is over, and nothing more will be said. */
   answered: () => void
 }) {
   const { speech, locale } = options
+  /** Which answer this is. One the person stopped never says it is over. */
+  let current = ''
   let text = ''
   /** How much of `text` already went to the voice. */
   let told = 0
@@ -34,7 +36,9 @@ export function createAnswerAloud(options: {
   let over = true
 
   speech.onEvent((event) => {
-    if (event.event === 'cancelled' && event.speechId === speechId) cut = true
+    if (event.speechId !== speechId) return
+    if (event.event === 'cancelled') cut = true
+    if (speech.saying() === null) speechId = null
   })
 
   function tell(until: number) {
@@ -49,9 +53,20 @@ export function createAnswerAloud(options: {
   return {
     /** Nothing is left to write. Between two stretches of an answer the voice may be silent. */
     over: () => over,
+    /**
+     * Skyberga began to act: it is quiet, so a "stop" from the person is heard. What comes after
+     * the step is said.
+     */
+    hush() {
+      if (!speechId) return
+      speech.stop()
+      cut = false
+      told = text.length
+    },
     /** The answer so far. What does not go on from the last text is a new stretch of it. */
-    hear(next: string, done: boolean) {
-      if (over) {
+    hear(id: string, next: string, done: boolean) {
+      if (id !== current) {
+        current = id
         text = ''
         told = 0
         speechId = null
