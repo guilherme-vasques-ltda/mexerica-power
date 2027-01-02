@@ -6340,6 +6340,7 @@
   "It handles what it can and asks you about the rest.": "Он обрабатывает то, что может, и спрашивает вас об остальном.",
   "It has a file that cannot be checked.": "В нём есть файл, который нельзя проверить.",
   "It has a key or password written in it.": "В нём записан ключ или пароль.",
+  "It has an image that can run code or open a site.": "В нём есть изображение, которое может запустить код или открыть сайт.",
   "It has orders for the Agent that are hidden from you.": "В нём есть скрытые от вас команды для Агента.",
   "It is not a simulation: the Bot does the work for real.": "Это не симуляция: Агент выполняет работу по-настоящему.",
   "It is not there": "Его там нет",
