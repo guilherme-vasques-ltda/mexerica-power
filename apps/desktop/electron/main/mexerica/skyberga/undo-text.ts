@@ -4,7 +4,7 @@
 // texts stay in this process, for ten minutes at most, and never reach a log, the server or the AI.
 import { ordinaryOrigin } from './browser-page.ts'
 import { confirmReason } from './confirm-policy.ts'
-import { SEEN_TEXT } from './document-text.ts'
+import { shownWhole } from './document-text.ts'
 import { askField, READ_MS, sameField, spareReader } from './field-reader.ts'
 import { movesCursor } from './live-keys.ts'
 import { textFingerprint } from './step-draft.ts'
@@ -196,7 +196,7 @@ export function createUndoText(
         const text = (await reading)?.text
 
         // The Agent never saw the rest of a longer text, so it cannot mean to take it out.
-        tooLong = text !== undefined && text.length > SEEN_TEXT
+        tooLong = text !== undefined && !shownWhole(text)
         if (text === undefined || tooLong) return null
         part = { ...stretch(text, intent.args.text), whole: textFingerprint(text) }
       }

@@ -355,7 +355,7 @@ test('the whole of a field is replaced in one step, and undo brings it all back'
 })
 
 test('a text that undo could not bring back whole is never replaced', async () => {
-  const long = 'a'.repeat(2049)
+  const long = 'pão com café '.repeat(13)
   const mac = desk({ nota: { text: long, role: 'AXTextArea' }, nome: { text: 'Ana', y: 40 } })
 
   assert.equal(await mac.replace('nota', 'curto'), null)

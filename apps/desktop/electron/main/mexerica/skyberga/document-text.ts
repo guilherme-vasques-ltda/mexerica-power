@@ -7,8 +7,9 @@ import { matchesProtectedApp, systemApps } from './surface-policy.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
 
 type Window = Pick<AxSnapshot, 'appName' | 'bundleId' | 'windowTitle' | 'windowFrame' | 'site'>
-/** How much of what a field holds the AI gets to see. */
-export const SEEN_TEXT = 2048
+/** What is read of a field, before what the AI gets is cut to `SHOWN`. */
+const READ = 2048
+const SHOWN = 160
 
 type Field = Pick<AxSnapshot['nodes'][number], 'role' | 'frame'>
 
@@ -41,7 +42,7 @@ export function documentText(raw: Record<string, unknown>, { role, frame }: Fiel
     raw.value ?? (role === 'AXTextArea' && !raw.title && !raw.description ? raw.label : null)
 
   if (typeof value !== 'string' || value === raw.placeholder) return
-  const excerpt = value.slice(0, SEEN_TEXT)
+  const excerpt = value.slice(0, READ)
 
   if (confirmReason({ role, label: excerpt })) return
 
@@ -52,6 +53,11 @@ export function documentText(raw: Record<string, unknown>, { role, frame }: Fiel
   return inLines(excerpt, coversDates(names.join(' ')) ? redactAxLabel : cover)
 }
 
+/** Whether the AI gets this text to its end, with what is covered in it marked. */
+export const shownWhole = (text: string) =>
+  text.length <= READ &&
+  [redactAxLabel, redactKeepingDates].every((cover) => cover(text).length < SHOWN)
+
 /**
  * The covered text with the line breaks the field has. What is covered is decided on the whole text,
  * as a number may go on in the next line: when a line alone would show anything else, it stays as it is.
@@ -61,7 +67,7 @@ function inLines(raw: string, cover: (text: string) => string) {
   const exact = raw.replace(/\r\n|[\r\u2028\u2029]/gu, '\n')
 
   if (
-    exact.length <= 160 &&
+    exact.length <= SHOWN &&
     !/(?!\n)[\p{Cc}\p{Cf}]/u.test(exact) &&
     raw.replace(/[\r\n]/gu, ' ').trim() === covered
   )

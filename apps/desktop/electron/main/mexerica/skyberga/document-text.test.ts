@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { shownWhole } from './document-text.ts'
 import { createDriverWindowObserver } from './driver-window.ts'
 import { windowView } from './window-view.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -136,4 +137,22 @@ test('the day of birth in a field stays covered by the name of the field', async
   const [field] = await read([{ role: 'AXTextField', title: 'Entrega', value: '02/01/2027' }])
 
   assert.equal(field?.text, '02/01/2027')
+})
+
+test('a text counts as shown whole only when its end reaches the AI', async () => {
+  const end = ' fim'
+  const shown = async (value: string) =>
+    !!(await read([{ role: 'AXTextArea', value }]))[0]?.text?.endsWith(end)
+  const texts = [
+    'Reunião às 10h na sala 3' + end,
+    'pão com café '.repeat(13) + end,
+    // Short as written, and cut once each address is covered.
+    'a@b.co '.repeat(17) + end,
+    // Long as written, and short once the address is covered.
+    'Veja https://lab.test/' + 'abc/'.repeat(60) + end,
+  ]
+
+  assert.deepEqual(texts.map(shownWhole), [true, false, false, true])
+  assert.deepEqual(await Promise.all(texts.map(shown)), [true, false, false, true])
+  assert.equal(shownWhole('https://lab.test/' + 'abc/'.repeat(600)), false)
 })
