@@ -41,5 +41,29 @@ export function documentText(raw: Record<string, unknown>, { role, frame }: Fiel
 
   if (confirmReason({ role, label: excerpt })) return
 
-  return redactAxLabel(excerpt)
+  return inLines(excerpt, redactAxLabel(excerpt))
+}
+
+/**
+ * The covered text with the line breaks the field has. What is covered is decided on the whole text,
+ * as a number may go on in the next line: when a line alone would show anything else, it stays as it is.
+ */
+function inLines(raw: string, covered: string) {
+  const shown = [...covered.matchAll(/\S/gu)]
+  const lines: string[] = []
+  let at = 0
+
+  for (const line of raw.split(/\r\n|[\r\n\u2028\u2029]/u)) {
+    if (at === shown.length) break
+    const own = redactAxLabel(line).match(/\S/gu) ?? []
+    const taken = shown.slice(at, at + own.length)
+    const [first] = taken
+    const last = taken.at(-1)
+
+    if (taken.some(([char], i) => char !== own[i])) return covered
+    at += taken.length
+    lines.push(first && last ? covered.slice(first.index, last.index + last[0].length) : '')
+  }
+
+  return at < shown.length ? covered : lines.join('\n').trim()
 }
