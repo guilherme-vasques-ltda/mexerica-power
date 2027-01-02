@@ -1,14 +1,22 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7a24f063192db24685097a17a65d316b7c071994d15aa61c5626bf4a17945528",
+  "pageVersion": "sha256:507854a60cd9bfca16c6e6f81280c2fb788d6dc963d54b2251f6cb2ac559f12a",
   "claims": [
     {
       "id": "claim_ec4f04aa148b440691dce37b23b0fb82",
       "statement": "The Android app has application id computer.mexerica.android, min SDK 33, target SDK 36, compile SDK 37, and a default API_BASE_URL of https://api.mexerica.app that debug builds can override.",
       "evidence": [
         {
-          "resource": "repo://apps/android/app/build.gradle.kts",
-          "version": "repo-file-v1:sha256:80285b23b63497774887c20b7a500ec0500fd7add2b8ab54596bfe8ba58056db"
+          "resource": "repo://apps/android/app/build.gradle.kts#L49-L56",
+          "version": "repo-lines-v1:sha256:d2690c01a26dbb0facc3c7ae33204066355293f234fe0431d0d03620b1109e4d:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFkNDUxNzc4ZjE0ZWMxODgwYTI1YmEwN2JkNDMxYTFkNDJiNDViY2ZjMDYwNzlkNTQxOTUxNjRhMzZhZDJiYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDE4YWUyYmI2OTNlZjAyMzA4YzRhMDE3NmJlYTQ1YjY5NTdlMGYxYTA3ZGViNzZjNTdhMDA0ZDczNjIyNjZiNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmFjNWMzZGYzM2U1MmYyODk0YWEwYTU0YjU2YTc2OGNjYTkwOWEwNDZmYjEwYzI4MDkzZjM2ZjU3OGFkN2I5MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjdmYTQ5NjIxNDFlNTQwNWI3Y2U1NzcxNmUxNmZjOTc4MDM5OGY2ZDA5NzE5ZTc3OTQxZmQyYzk4MjJlZWFlZCJ9"
+        },
+        {
+          "resource": "repo://apps/android/app/build.gradle.kts#L64-L64",
+          "version": "repo-lines-v1:sha256:3ceb1b2a790806ed82c2294ddf216d8d34339ce9ca24ce9ed598a535d1eeb49d:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2NlYjFiMmE3OTA4MDZlZDgyYzIyOTRkZGYyMTZkOGQzNDMzOWNlOWNhMjRjZTllZDU5OGE1MzVkMWVlYjQ5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2NlYjFiMmE3OTA4MDZlZDgyYzIyOTRkZGYyMTZkOGQzNDMzOWNlOWNhMjRjZTllZDU5OGE1MzVkMWVlYjQ5ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2UyNjZkOWZiNjliNWNiNjdlMTZiOGMxNjVlYjZkODQzNjEwMjU5ZjJjZTkwMWFkNWJhZDIyY2YwMDFiZjExZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDQxMDQ2ZmU1YjdmYmRmMDViNGVjZTNjZTUyMjE5MGY1MTc0YWRlYWE1Mjk5ZDNmYWZkNjY2MTg2OGU4ZDc5NiJ9"
+        },
+        {
+          "resource": "repo://apps/android/app/build.gradle.kts#L79-L79",
+          "version": "repo-lines-v1:sha256:d4877b26f24dc501ebd1b67b63c413b092ec844e265c9b2eebb0d4b0ced68b5e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQ4NzdiMjZmMjRkYzUwMWViZDFiNjdiNjNjNDEzYjA5MmVjODQ0ZTI2NWM5YjJlZWJiMGQ0YjBjZWQ2OGI1ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQ4NzdiMjZmMjRkYzUwMWViZDFiNjdiNjNjNDEzYjA5MmVjODQ0ZTI2NWM5YjJlZWJiMGQ0YjBjZWQ2OGI1ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDYxYjYyOWRlYThlMjg1MGNhZGFiZjE5NGE0MjUyMmYwZDJmNTRmNWRiOWQzN2IxYWU0NTJjYWRiNTE3YjM4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjMxYTczM2ViMGU2ZDU5NGM0NmMwNDQ4MjExNTIyMDE2MTM3ZmNkYWY0OGZjY2M5ZTk4NTMzNDljMzlmMDMyYiJ9"
         }
       ]
     },
@@ -48,11 +56,11 @@
       "evidence": [
         {
           "resource": "repo://apps/android/mexerica/res/values-pt-rBR/mexerica_vault_card_strings.xml",
-          "version": "repo-file-v1:sha256:d7fa2527fc1962979b01b5c1527481a27fcec47f89f0363f7f1e7b76947b9600"
+          "version": "repo-file-v1:sha256:243016a7f039327daace35066ef617b963a1ca3c078b19c0cc80a81149f63b91"
         },
         {
           "resource": "repo://apps/android/mexerica/res/values-fr/mexerica_vault_card_strings.xml",
-          "version": "repo-file-v1:sha256:876b96a5f31bba7b6b60ecda1ea35a73f850822db1fb878a57936255d79cd3e2"
+          "version": "repo-file-v1:sha256:a39c80f20ec80266d9734bb4fc3bc69521fdb9a7adf0355676f8bcde6ad667a2"
         }
       ]
     },
@@ -81,8 +89,8 @@
       "statement": "Android release versioning is separate from Desktop.",
       "evidence": [
         {
-          "resource": "repo://apps/android/package.json",
-          "version": "repo-file-v1:sha256:2fbff09adb80efbf92b7ecd45bbd33047aff3cdda1967e87eb535a417279f00f"
+          "resource": "repo://apps/android/package.json#L3-L3",
+          "version": "repo-lines-v1:sha256:23f4224a71b5f5711397d5539ad0579ed36810c1fc1c6b6794c4728ef8e8ceb4:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjNmNDIyNGE3MWI1ZjU3MTEzOTdkNTUzOWFkMDU3OWVkMzY4MTBjMWZjMWM2YjY3OTRjNDcyOGVmOGU4Y2ViNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjNmNDIyNGE3MWI1ZjU3MTEzOTdkNTUzOWFkMDU3OWVkMzY4MTBjMWZjMWM2YjY3OTRjNDcyOGVmOGU4Y2ViNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmZjNDg4ODZjYzVmNGFmN2Y3ZmJiYTBiMWJlYWFjZjAxMjE2NDJmNGMxZDFjN2U0MGEyYjZlNmUyNjg2YmQ3MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWMzMjg2ZjY3ZDVlZTEwYWZlMjA1YmIwZjZmODMwYjU3ZTg5N2M3NzUzNWYzZjIzNDMxMGU4YzcxM2QzOTc0MiJ9"
         }
       ]
     },
@@ -91,12 +99,12 @@
       "statement": "TwoFactorSheet gates enrollment on optional server availability and a remembered refusal.",
       "evidence": [
         {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/data/AccountApi.kt",
-          "version": "repo-file-v1:sha256:2f0b2b2fd9f3a0f674f60b3fd09a227031b25bb2bc42ad84bf68e6a4a8e1e0fd"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt#L146-L148",
+          "version": "repo-lines-v1:sha256:11a4db11c5a51bbbeb219b153531bc83c80158752bff2f4aefc4d1e616a6c660:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWQxYzNmOWI5MGNlNTEzNzliNWU4YzNhMDhjODI2YWU4YWI4NmIwY2I0OTlhYzRiN2NmMzUzMGViOTE1MTkyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTVjNmI3ZjZlNTY2NjQzZjA5OWM1OTFiOWFiNGQyYzA2YWU1YzNjODE1YmMzYzZjOWQxMTU0MWY4NzE2Y2JjNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzI3ZjU3YjJmZDYxNTBlOWZhZmQ1ZTkyM2ExMjM1MzM0OGZmNTc1YzI4MTlkYjRkMWM5MWRhNDhlYWZmZjQ0MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWQ5OTZlOTVjZGYwMTU4YzQ2YThjOTU5MmRlYWVlNWRkMDBjNTI1MjRjMDRhOTM2N2I3MTkzMDUxOWZmOGYzNSJ9"
         },
         {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt",
-          "version": "repo-file-v1:sha256:044e0ea77efbe20c88620192f07f1c6529f7196ff045535817fb35bc54e544bc"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt#L158-L158",
+          "version": "repo-lines-v1:sha256:851b51b470447c7026060a74ecf5e754fe2e2eefdd40f3767f1e160a389ec8ff:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODUxYjUxYjQ3MDQ0N2M3MDI2MDYwYTc0ZWNmNWU3NTRmZTJlMmVlZmRkNDBmMzc2N2YxZTE2MGEzODllYzhmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODUxYjUxYjQ3MDQ0N2M3MDI2MDYwYTc0ZWNmNWU3NTRmZTJlMmVlZmRkNDBmMzc2N2YxZTE2MGEzODllYzhmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjNmNDYwM2YxMGM4OWIwY2NkYmRkNGU5YThmMGMxODY5YmMwZDczZDlkOWNiY2JjYmNlMTVhYTUwODc4NzgwOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDFkNWQxYTY0N2NhYjE4MmU1Mjk4Yjc2ZTI0ZmEwYjg3Mzg4YjYyNGU2ZTZmMzFkMDVlMDhiN2Q0ZDQ4M2EwYSJ9"
         }
       ]
     },
@@ -133,7 +141,7 @@
       "statement": "Android asks for confirmation before opening the document export picker; dismissing the warning does not launch the picker.",
       "evidence": [
         {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt#L188-L210",
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt#L168-L190",
           "version": "repo-lines-v1:sha256:13e4670c041b289540e13dddedb1120134eec8e0ddc36ebcd5de7975941e5e0d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlNzk3MTEwZmUwMmJkMTY2YjYyMTQ3ZDM4MGVlNzMyMWNlNTBmMDhjMzY1ZmEzODg1MWJmZWFjMDNjYmRjYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM3YmY4NjZmYzA4OWFhMzIwZjA5ZGE2MWRmN2RkZGE0NzA5YzJlNjgxNmVhYzBlMWM3MDM5MzRkNTM3M2Q5YzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkOGQ5NzM5YWIxMWVlYWFjNjY4OTc1MjI4MDBmZGU2N2ZjNTRmZmVjNTdiOGNiZWM1MjFkMmUyYTM5ZjlkY2YifQ"
         }
       ]
@@ -147,7 +155,7 @@
           "version": "repo-file-v1:sha256:e3b6f9a1dff772f6a477c44d59a7c626bbcdc7e481deacaf77504734b0d277f1"
         },
         {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt#L232-L264",
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt#L246-L278",
           "version": "repo-lines-v1:sha256:96934589e36fa5c4a3a12f9129600dadf539eaeaa6e3a906b2d67dbbb82f2b19:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwYTQ3MTY3YjZlMWM5M2YzNWFlMWYwZTZjNmRjNTE5NWU4YTFmZDVjYzRjMGQyOTg2MDRlOGQxNzM5NzQ2ZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiYTc3ZTU4NDY2OTc3NTVkNWZiMWI0NTA2NTk4MWRkNjY4YWY3MDQ2NzQyNWI5OWIxZmJmMTExODcwY2ZiNmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1N2U5ODY1NGNkYzU4MTU5N2NkNjczMDdkNGNhOTEwNzdiYmFhMmIxZmY2YTljNTMxM2ZmMGMzNGNjODNhY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3ZTBkMTMzYzBhNmQ1ZWZlOWExYjdmNTNjODU0NDhkYjFiMDY0NjYxM2Y1NTBmN2MzYmU4MDY3YmZhOGQyMjYifQ"
         },
         {
@@ -165,7 +173,7 @@
           "version": "repo-file-v1:sha256:79ba953f29486ec31979d70c8dee26b54ab87945f79e2da1dcd0763ccfe03158"
         },
         {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt#L232-L264",
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt#L246-L278",
           "version": "repo-lines-v1:sha256:96934589e36fa5c4a3a12f9129600dadf539eaeaa6e3a906b2d67dbbb82f2b19:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwYTQ3MTY3YjZlMWM5M2YzNWFlMWYwZTZjNmRjNTE5NWU4YTFmZDVjYzRjMGQyOTg2MDRlOGQxNzM5NzQ2ZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiYTc3ZTU4NDY2OTc3NTVkNWZiMWI0NTA2NTk4MWRkNjY4YWY3MDQ2NzQyNWI5OWIxZmJmMTExODcwY2ZiNmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1N2U5ODY1NGNkYzU4MTU5N2NkNjczMDdkNGNhOTEwNzdiYmFhMmIxZmY2YTljNTMxM2ZmMGMzNGNjODNhY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3ZTBkMTMzYzBhNmQ1ZWZlOWExYjdmNTNjODU0NDhkYjFiMDY0NjYxM2Y1NTBmN2MzYmU4MDY3YmZhOGQyMjYifQ"
         },
         {
@@ -179,16 +187,20 @@
       "statement": "Android displays Berga only for version 1, counts proposals and waiting tasks, and keeps a refused answer visible.",
       "evidence": [
         {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/berga/BergaRow.kt",
-          "version": "repo-file-v1:sha256:3d48247c27aaddc1ba6b35c587491012f40a581a8c919ad4318249ca77ca946e"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/berga/BergaApi.kt#L32-L35",
+          "version": "repo-lines-v1:sha256:659b970af1bf7f9f2fb05f178b3be46bb410183d45dd01ddff7ac9d37aae27f5:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmZjODZhOWU0ZWIxYTZlMGY0ZjMwM2M5MWY4NjI4MmE3M2Y4YWJlY2MzN2NkYWVmMjQyYmFlOThlODM2MTAwNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTZiMjdmYzYwMmE5YmE5ZjJjMTg0YjliZWQyOGYyZjdhNjQyZjYzOWU3Nzc4OTJjMWMyZWZlNjUxNDI2MDc3YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODc1NjJjYjA4MWFmMzliOTI2NzU0ZDg5MzE5Njc4NjZhOWRjMWI2ZmYxZDY3NmFmMTMwYTc2NjlkMGMwMmZhYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDA2NzQ1OTI5ZTZjYWMyMDg4Mjk3ZGVjMjQ4NjRjNTRiYzBlNzFjNjFkNWMxMzNiNzg3YTQwODNhMDZiMTU4NSJ9"
         },
         {
-          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/berga/BergaTest.kt",
-          "version": "repo-file-v1:sha256:7a5ad94ab68243bb8259a0cc84cac33d7e2534f9f184ce00a8dd4552d3b090b8"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/berga/BergaState.kt#L151-L158",
+          "version": "repo-lines-v1:sha256:fb0cfcaa16e82a7b466755c8dfb8df63d590c86324a90a9201b7460e0cc6206c:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTY1MjY1ZGU0YmQ5NmMyMDJiNjNhZjBlYzdhMjllN2FiYjZjOWI5MGZmNGI4OWVmMmVhNTNiODliNDVmZmUxZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTFmY2JiZGU1NDkyM2Q5ZTFmOTU5NmZkY2I1OTFmODkxZTRmNzM4OGM2ZTg0M2YyMWYxN2NlMWIxMGEwNTAwOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmE3NjFiNWI3ZjczYzRiNDM2YjE4NjAzZTE1MWIxNDk1OGQ2MWM3ZWM3MjhmZTlhZGZmOTNiYmZiNmY2OTRlNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTg4ODRlNmRjOGIyMTBhZDAwMmY0Y2ZhNzQzYjhmYjZjYTY3NDJkMjljMzQ5OGEyNTQ4YTdjMWY1OTVkZDIwZCJ9"
         },
         {
-          "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/berga/BergaRowDeviceTest.kt",
-          "version": "repo-file-v1:sha256:918ebb03897554b1710d6d37575c18b5fd344be6b743816061f798d12714d0b2"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/berga/BergaRow.kt#L66-L73",
+          "version": "repo-lines-v1:sha256:44c99edad93b0f927035cba06eceedc5fdaecb8381987677360f013836c4e695:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmVjYWRkOGMyNTY1NGZiNGZmZTg5YTY3MGQxMDA3ZmY1MTE1ODk3YWYxYzY5N2I5YWFmZDhjMzM0NGNjNTY2ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzJlZTI3NDAwMjI3NTYyNWI0OWY4NjQzMjViNmE5MWQxY2YxYzc5YjFiMDdhYzE4ODE5NGRhYWZjYjY0MTdkZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDg5MWEyMTcyYTE1MjBjZjFhZGI1ZWFhN2MwMWUyOTg5ZTRmY2ZlMWRhNzlkNTZiOTRiZDQ4ZTk0YjNlYTFlMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTllNzYzNTVjZjExOTk0ODBjM2Y5OTgzNmIxNDg2Yzg0MWQ4OTFmYWFkOTA0YzYwOGUwOTMwMjJkMzc1N2FlZSJ9"
+        },
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/berga/BergaRow.kt#L126-L126",
+          "version": "repo-lines-v1:sha256:590273d42101dec0cf02804c5ec2a6c678254ff02f20aae6710f482d5d45e644:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTkwMjczZDQyMTAxZGVjMGNmMDI4MDRjNWVjMmE2YzY3ODI1NGZmMDJmMjBhYWU2NzEwZjQ4MmQ1ZDQ1ZTY0NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTkwMjczZDQyMTAxZGVjMGNmMDI4MDRjNWVjMmE2YzY3ODI1NGZmMDJmMjBhYWU2NzEwZjQ4MmQ1ZDQ1ZTY0NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTMwMGQxZDkxNmE5MjlkMTkxYWQwYjdhNzQzN2U5ZjhlNjEyNmMwMTRkZDc2YjM5ZWY1OTI4M2EzOTc3YWQ0YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTU1YjRjMzViNmYxOTY3N2VhMmM0M2VhMGFhYmYwOGIzYzgxZmY2NTFiZTJmNDA2M2ZhNjY1MmY2MmJhNTJkZSJ9"
         }
       ]
     },
@@ -197,16 +209,16 @@
       "statement": "Android channel posts preserve Markdown around images and avoid duplicating standalone Bot file citations.",
       "evidence": [
         {
-          "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/TaskMarkdownChartParityDeviceTest.kt",
-          "version": "repo-file-v1:sha256:f825904feff69c4f687ad26f0d923b679132c0fe1177c944e65c9111218d2372"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/components/MarkdownText.kt#L220-L220",
+          "version": "repo-lines-v1:sha256:57af6f0dc3f69a2ed8fb12ced8c8aa3e8a9c85c6bb971031984142f662ee16c8:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTdhZjZmMGRjM2Y2OWEyZWQ4ZmIxMmNlZDhjOGFhM2U4YTljODVjNmJiOTcxMDMxOTg0MTQyZjY2MmVlMTZjOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTdhZjZmMGRjM2Y2OWEyZWQ4ZmIxMmNlZDhjOGFhM2U4YTljODVjNmJiOTcxMDMxOTg0MTQyZjY2MmVlMTZjOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTJmODdkYTUzYTA2ZTFkYmZlOTZiZDdiM2E4YjEyZWQxMzg4MzYzOThhOGRiMGNlMzg4NDM1OWYxYzBlOWExNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTUwMWJkYTg3MzM3NTI5MThkZWY2OTEyZDJiMmJkOGNkN2M1ODIyZjE2OWM1ZWZkNzRmN2E4YWM2ZDFjNDE3ZSJ9"
         },
         {
-          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/chats/ChannelTest.kt",
-          "version": "repo-file-v1:sha256:268682ed103268bbc8a83d1f3814af4861be10ffbe447daaad52287e634025dd"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/model/ReplyFiles.kt#L6-L8",
+          "version": "repo-lines-v1:sha256:da3b9f1f781ce75345b8aadeaa5413f19edccd0414e2dc534dabc37f11d17bf0:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTA4ZjJiZTk3NTI0OTNhYzBkMTkwZTQ1MzEyOWE2NTE2MDUxOWI2ODMxYzUzN2NhYWQzM2YzZmY5OTkxZGUxZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjkyYTJlYzQ2NDM3MGMyZmFjMDc2NTJmYjY0NDczZTA4Y2Q5YzgzNDczMWRiMDZlZmU0YzcyMjVhYWQ5YjdmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmIxZWM3NDkxNWViZWZkODdjOWVmYTg2MTJmODJlY2Q1NGU5NDdkNDJmNDEyZmQ4NWFiODA1NjllMTNlYTZmZCJ9"
         },
         {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/components/MarkdownText.kt",
-          "version": "repo-file-v1:sha256:52098530c6cae10102b63532dc612b91b468e5ffeb263fa31d84adc6176aaca9"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/model/ReplyFiles.kt#L16-L16",
+          "version": "repo-lines-v1:sha256:77059809669de00a1f264c423dff5836091a85652b11d4cfad2dda325b1e8ff0:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzcwNTk4MDk2NjlkZTAwYTFmMjY0YzQyM2RmZjU4MzYwOTFhODU2NTJiMTFkNGNmYWQyZGRhMzI1YjFlOGZmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzcwNTk4MDk2NjlkZTAwYTFmMjY0YzQyM2RmZjU4MzYwOTFhODU2NTJiMTFkNGNmYWQyZGRhMzI1YjFlOGZmMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDY5YTY1YmIzNDQ4NWZiZWFmN2EyM2VhNmFiZTM0MWUxMjZkODhkYmFhNTcwMDI1MWMxOTBjYTc0YTVhNjA3NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzY2MjI1NmQyYmNlNGY0ODJiYzlhYjgxYTEwMDNiMWRmNDZlMTY5ZDcwMjUwNzVkMWZkZmZkMTlkNGMwMWU0YSJ9"
         }
       ]
     },
@@ -335,34 +347,30 @@
       "statement": "Android rechecks membership at most once every thirty seconds after unauthorized list reads.",
       "evidence": [
         {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/session/AgentStore.kt#L1237-L1247",
-          "version": "repo-lines-v1:sha256:4273b95008c15fd23480e21ebfd44d2cf37512e2fac8e1c30512f5fae2ffeed2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlZDhhZGRhMGZiNDZlZDNhMDQ0M2RkNTFiOWRmNDY3Y2JmNTQ3YmJhNmYyYjRhYmRhNTljNDg2NWJjNDFjOWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3ZTliODNhYjczMDcwMjY3OTk2NGYxNThkNWNmODZkNTlhNWY5MzkyODkxNjU5MzgyNTE0M2MxZjcwM2MzYTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2OTFmZjFhZDM4NTBlMDNhYTcwM2M3ODQ3YzlmYmJkOTE2N2VjZDBiODQwY2M3MmFkNDUzY2EzYjg2MzJlZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2N2M4YWMxMGJlNTNiNGRhYmIxY2MyZDdkOWY1ZDZiZGI1ZjBkZTgzNzA3ODRlOTBkZThmMTM2YWZkNWYxNWYifQ"
-        },
-        {
-          "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/RemovedTeamFixtureDeviceTest.kt",
-          "version": "repo-file-v1:sha256:466796255882d8327ded5cc15b9e076c42f7393bbf91f0a6d7f87dcd2e235557"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/session/AgentStore.kt#L1383-L1389",
+          "version": "repo-lines-v1:sha256:b325730cfaddba2d7e164380bc1b513cca6f7b3d6335b947ac83d8d18e81f63c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTA0Njg0YTA1ODJlOGJkNzhkOGM1MWJmMmFkZGU1NjkxY2YzODJlMmFkYTA5OTE4MjVhMzBhZjgxMzEyM2M3NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDcyZGIyYjVmNzYwZGJkMmI1NzcyYTM2ZjA5M2UwOWFmNzY3YzM2ZjEwNjZhYTZiOTQ1NjYzM2IxMmIwMTI4MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjMyNjA3MGIzY2E5Y2M4NDIzYTg5YmQxNTE3YTc3M2VhYjMxYzJmM2RmNWQ3YTA0YjdmNDQ1ZGMzNjgyZDVkNSJ9"
         }
       ]
     },
     {
       "id": "claim_f1f6578f7a91179bb5ea707d0a2fdae3",
-      "statement": "Android retains base64 fallback, explains existing team roles and imports the first Bot with its chosen name.",
+      "statement": "Android retains a base64 text fallback for the desktop viewer, explains existing team roles, and imports the first Bot with its chosen name.",
       "evidence": [
         {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/desktop/DesktopSession.kt",
-          "version": "repo-file-v1:sha256:351bbd9364eaf31e0325d049b8ec61a3aaca37c6747bdeca16832a55c774e9d3"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/desktop/DesktopSession.kt#L265-L267",
+          "version": "repo-lines-v1:sha256:c55f52342f38df0e09675437710956caa6477bf0bacb677052955a4c2bb1dd92:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJmZTE1Yjk2Y2Q0YWU1ODU5NTVmOGRlODhkYmNjMjFkZTU5NTg5OWViMDkxYTM3NjliMmM4NzY4ZGNlYTNjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTEwMjc1MGIzZjlkYzEzNGYwMTc3OGExNjdkYWZiODAyMTA4NDA5MzgzMTdhZDA2MzQ4NzI2MDYwMjRmNGQyOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzVmNmFlODIyMGY3MWFjNWNkYzhiNzFjMTRlZWY4NmQ4ZDNhNjRkYWM1YWVkNDFlMjQ0ZmVjNTA0ZWFkOTJhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWMwZTA0NDVlZjQ3ZjdkYWY2ODM3ZGY4MWM5OTc2OGZiZWQxMjk1MzM2YTI4YTUxNGMyNzUzOGVmNTI0MzU1YyJ9"
         },
         {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/model/TeamRoleCapabilities.kt",
-          "version": "repo-file-v1:sha256:52e727b4371b72f83ea3d983927ca2d843c5c4542a46b13a73c987d873cdd427"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/model/TeamRoleCapabilities.kt#L30-L35",
+          "version": "repo-lines-v1:sha256:8dd91bf364e16c34d0b244ecf371eea143a5a27819c1e62d14d6663f5ce970c3:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWJjMGRiZjk5ZjJhOTUxNmM4OTg5YjZjMjQ1Njc5YTFlZmNmMGRjNGQ2NTFkYjg5NzBlZmUwZjQ3YzNkYjYxMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmExODgwYmFlNzIyMjJiMzE0YWY1Y2MzODJkYTA4OGIzNmEzZGQ0ZTMzZGEwMjk5MGMxYzZkMDA3NjUxOTA5YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWY1N2M4ZWVlMTUxNTdkMzg3NjY5MjJjOThjMzM1NWY3YjdlZjUwODQ4NWMzMGRkMGIyOWRjMzA3OGQ0M2ZjYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2Y5NWU2MGE3NWE3ZmU2MTUyOTQyMmNiM2U5MDg0NmUxZDAxMzQ3YmU0NTg0NDAxNzk0YmFmMzUzNjk5NDg4OCJ9"
         },
         {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/data/NubieOnboardingImport.kt",
-          "version": "repo-file-v1:sha256:eb2b45a16a3439d378698220be4d297dbe3edd44877463be979581760b2d3c6c"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/data/NubieOnboardingImport.kt#L89-L91",
+          "version": "repo-lines-v1:sha256:f83fc06769be5eaa7c5feade6387f3cfff788fae840dfa60d3febd764054553e:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTU3YTc3ZmM3MzRjNTE1NzczNDZhNTlhZDkxMDA4OGFmMzFiZWE3MTU2M2Y0MmIwMjEyNzg4MDVhZGEyNzIyZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmViYzIxYTM1OTc3NGY4ZDU3MDBhMjkwZjgwMWZkODA4MTk2NmMyZDJiNjY5NmQ2ZTY0MzgyYjQ1YjRiZjVjOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzc5MjllOTFlMGY5OWMzZTgyNWRlNjliNDM1ZmI2NDg0ZDFiMGExZGYyZjQ2NTYxYWJmMWEyOWYwNDE4OGI4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTg3MmNkZGYyNjQzNTcyYWI2OTJiMzJiMDA0Nzg4Nzg5NmNiZTgwYzEwZDgwYmJjNjk1YzViNmU0YWI2Mzc1ZCJ9"
         },
         {
-          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/NubieOnboardingImportTest.kt",
-          "version": "repo-file-v1:sha256:e50dfd5ca01c52f103f26ccaaef4eb2839478d2c120c67191af57e6ac2ba019a"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/data/NubieOnboardingImport.kt#L150-L150",
+          "version": "repo-lines-v1:sha256:b751a31bacf235ffdb5e02ea063d6145488499b4a313f975d6d0d3e4b999414c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjc1MWEzMWJhY2YyMzVmZmRiNWUwMmVhMDYzZDYxNDU0ODg0OTliNGEzMTNmOTc1ZDZkMGQzZTRiOTk5NDE0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjc1MWEzMWJhY2YyMzVmZmRiNWUwMmVhMDYzZDYxNDU0ODg0OTliNGEzMTNmOTc1ZDZkMGQzZTRiOTk5NDE0YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTM2Y2EzMDc3ZDJlMmFmNTU1MGNlYmFjYTk3YTViYzU4YzAxZjI1M2UzNzA0NzA4MDE2ZTZkY2I2ZmI2NWI2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzZmMDQyNzVlNGY4MmZjZGI2MGZmYTQ1NTQyNjc4Mzk2YWI5N2UwYjUwNWZlMTQwMjhjODQ1Y2ExZGJjNzEyNyJ9"
         }
       ]
     },
@@ -372,15 +380,15 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/res/values-pt/strings_team_roles.xml",
-          "version": "repo-file-v1:sha256:719d5c59d257a2ec7278440cf5f55834e5c0afa381ec9128c4887eb8e24320a9"
+          "version": "repo-file-v1:sha256:354fb8ab8f6726cf24dff49a8a179f9e02d7fd2b684250666ae4d0256169048c"
         },
         {
           "resource": "repo://apps/android/app/src/main/res/values-pt-rBR/strings_team_roles.xml",
-          "version": "repo-file-v1:sha256:719d5c59d257a2ec7278440cf5f55834e5c0afa381ec9128c4887eb8e24320a9"
+          "version": "repo-file-v1:sha256:354fb8ab8f6726cf24dff49a8a179f9e02d7fd2b684250666ae4d0256169048c"
         },
         {
-          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/TeamRoleStringsParityTest.kt",
-          "version": "repo-file-v1:sha256:dff46dd9b02fedec0ba5308038671f7882b133fbaa35806fbfe4e803ba86ceaa"
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/TeamRoleStringsParityTest.kt#L11-L14",
+          "version": "repo-lines-v1:sha256:8e04a59f062c17ab188f48724ac85e16f197072634e808cd4beb867d28670ea4:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWM5YTAyYzA3YTNlZGU0MWZlNjQzNjk2NzkxNjIwYmQ2NmJhYjhjN2JlMDRlODNhZmJmZWRiYWZkNWMxYTRjNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTEzZWY2MDUyOTAzYjViY2Q5MWMzZTE1OGNiYjA5OTg2YzhiYTZiMDgxNDMzYzA4NjdjMTA0ZWNjZTkwZGI1MyJ9"
         }
       ]
     },
@@ -389,16 +397,16 @@
       "statement": "Notification routing waits for consent and membership, and resolves the conversation before switching workspaces.",
       "evidence": [
         {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/notifications/LocalNotificationTarget.kt",
-          "version": "repo-file-v1:sha256:988b171193374169b34d6bca965fc0435251a37254eff858a5d132593b067b6f"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/notifications/LocalNotificationTarget.kt#L23-L30",
+          "version": "repo-lines-v1:sha256:e950f4c4ec9d0f9ec64cadb6e727bfa9465a4bc1e18904d021b57fc963601dad:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjVkYWYyNzU0MDQ5NzdmOTVhMDdjNzAxOTc0NTg0MTcxOTM1ZTFjZjlmOWFiZWQ4MGZhNGY1NTQ0MzYwZGVkZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjZlMWVhM2RlYWUwMTc2NzBmZTE0OGZkOWUxMTQ0YWY1OTJkMjIxN2EzMWY1OTdmZTU5YzJkNWYwMDcwMzEwZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2Y4NDljYWVkOWMwMDVjZDY3MDFhMzVlM2VhNzI5ZDc1YTY0M2Q2MDVkMzcyNTMzNmVlZjFkYjhhNzAyMjkwYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjY2NmNhOTRiYjc2NGQyYjg2ZmUwOTVhZjlhOGI2Y2RjMjVkYjFiYWFhMmJmZWI4MmM1YWYyYmJhNDczYmE1OSJ9"
         },
         {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt",
-          "version": "repo-file-v1:sha256:1525f5ebce32637965093b31cc02b75b00bc2d825e314bb6731db827a2fea7cf"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt#L185-L206",
+          "version": "repo-lines-v1:sha256:5ac8586d8cb4503b7d116cc2409d9b69c0eb3e938855d03e2ebafe6aeb48426b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1NzIwNmE5ZDE0YWZmMDkwNWFiYTViMGY5MGU2MWJjYjVkZmI2MGM5YWRmODU3MmY1ODkyODlmYzgxZjUzYzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkMmJiOThmMTU4NGY5ZTBjMWM3ZTRiN2UxNWQ3ZDcwOTg4ZDg5ZWJjYjhlMWU1OTljZmI3ZDNkNDAxMGY5YTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhmOWYyNDc4ODBhZjFmZjk4NWYzZGZkODQ2NjQ2YzZjNjc4MjRkN2Y5ZDJhYWFmNTA4OWY3MGFkOThmOGQwNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmZjEwZjY4NmVjNWI1OTk0MWNjMjEwNzViOWViMGE5NmYyYWNkMDNmODhjYmUyYjg3NDNiNGM1ZWNhMWRjYmUifQ"
         },
         {
-          "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/ConversationLinksFixtureDeviceTest.kt",
-          "version": "repo-file-v1:sha256:a74e46835009edb42e7a319e6d4447af9b8ab46b06853f95ea3d050e0e4c2eb2"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt#L266-L268",
+          "version": "repo-lines-v1:sha256:41da822374867d33f44ca1a90b8814027f747388e63bb1b303125fdf4044ff5e:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWEyZTJiZjBiZTk2ZTAyNzE4YTg2YzgxNTU5NjkwYjUyZTMwNDE1NjE0YTg1ODg1OTk0MTc4MWUzM2QxZTc0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDUzZjE4NDJmYzkzMjcwNjI0YzQwOWRjODZlNmQ2YTVmY2I3MTQ5MmY4YWQ3NzIwOTljNzFjYzQxOGE0NTIxZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzU1MzJkOTZlZjJjMTQ1MTdkMTAzMDRjOGYyZWUxN2ExM2E1OThlODQxNGZiZGNlNjFlMDYwYWE2MjVjNTViMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmIyN2ViYTZmNGNhY2RhZWY1MjljYjkyMWM3YjcwOThhYTdiM2IxOTBmNjIxZjY3ZjVhNzlhNjNjYzhjOTU2NSJ9"
         }
       ]
     },
@@ -429,10 +437,48 @@
           "version": "repo-file-v1:sha256:8300d22c29abb50d36c3129c5a575d69c454fdcb2e22c0ef22595b85a3071575"
         }
       ]
+    },
+    {
+      "id": "claim_c2769b4ab722453baca786e5257489f3",
+      "statement": "A new conversation starts in the saved mode. With no saved pick, it starts in Full Access only when the server announces catastropheGuard: 1 and the one-time notice is on disk; otherwise it starts in Auto Mode.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/approvaldefault/ApprovalDefault.kt#L15-L19",
+          "version": "repo-lines-v1:sha256:7ef69c68bf57eb6c7a62c27633db2402699cb1cbe6d9492bb5c641ed24129a25:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODE1YTEwZTRlYTk0ZDBmYTRiNzE3OTZhZTQ5NTVlMzlkNzZlZjllN2Q1YTk3MGE0MTRhNDAyOGYzZDM5ZTY4YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTE5Njg3MDFlZjFlNTk4NWIzN2RhM2IwZDQ5YzcxNjNmNjFhNzAxNTY3NmI4MTQ2OTg0MjE1YzU1YmYwMTFiOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjFmNmJlMzg2OGE1ZjI0MWYwMmJjMWViM2Y0MjZmYmJlNDQwN2VkMzAyYTlhODJmMTdhZTdhYzA3Y2M2YzE5MSJ9"
+        },
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/approvaldefault/ApprovalDefault.kt#L44-L45",
+          "version": "repo-lines-v1:sha256:23d003100b79ccd0a46bc61229548907ec6aed607fc0dad2ed4150d6e339fbbe:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzRmNGNmNDZkZDcyMzhmOTEwOWMyNjY3Mzk4ZGFlMTkxYTZiZDU0MGUyMjgzYzgzYjg5ZTJmOGFlYjI2OTA5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDE3OGYwMWY5MjM1MzM3NTczOTYxZmFiMzkxYmM4NWRjNTBjYjFkMzFiNjZhZWI0ZTVmYzkwNTQ5ODAyNGY2ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDA0YmMzNWNlYWUzNzQ5OWY4MWQyMzU3MmIyYTZlMThmY2VlNzY4M2M1MTIxYWY4MzczNDcxN2UxYWE4MGZhNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2MzZDYxYTMyOThiOTcxOWIyMGM4ZWZhYzk4NTIyZmFiYmNiOTIxODcyN2I3Mjc3ODgxZjU4NzViZjhhOTg2MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2408d435410d4fd89434335874a72b6a",
+      "statement": "Before a first turn in Full Access that nobody picked, the app asks the server again, and a pick saved in the meantime wins.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/approvaldefault/ApprovalDefault.kt#L58-L74",
+          "version": "repo-lines-v1:sha256:540f3da5bd8da5585aba8cc7a7af75ec15d01bc7497983d7496e0cd9a7583a22:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        },
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/approvaldefault/ApprovalDefaultModel.kt#L80-L80",
+          "version": "repo-lines-v1:sha256:cd447c9f1f9513da2207dc04d01bc42e05a2c554c697d107b67627d788169030:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2Q0NDdjOWYxZjk1MTNkYTIyMDdkYzA0ZDAxYmM0MmUwNWEyYzU1NGM2OTdkMTA3YjY3NjI3ZDc4ODE2OTAzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2Q0NDdjOWYxZjk1MTNkYTIyMDdkYzA0ZDAxYmM0MmUwNWEyYzU1NGM2OTdkMTA3YjY3NjI3ZDc4ODE2OTAzMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzRkYTJkY2ZkNTVmNjRhNWVkNmU0NGEwZmY5NjVhNzZjMjRiNjc0MTdmODRjZGMyZjlhMWRjMGQwNTIwNTJjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWZkMzc0ZWEzMDVkZTU3OThmODVkZWRhNThhOTMxZTEwMDA2NDg5NzU0NTQ2Zjg0ZTdmYWY2ODNkNjhhNzFkMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_d29ce3273cb445e8b483d52b21a05f4e",
+      "statement": "Without berga: 1, the app makes no further Berga requests after the capability read.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/berga/BergaState.kt#L68-L78",
+          "version": "repo-lines-v1:sha256:4ab5a9c2d9ec32c5ec83f720acb0e702f281a000ea206ea9091ab3258548e465:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlODU1MTU5YzUzZTllNzRlNmIzNmY4Y2VlYzIwNDlmYjhmYWUwZmVlMDMyZGNkMmUzMGFiMzExNGRkNjhlZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhZWQyMGVjMDJkN2M0ZTA5ZWQyYjJlZjE3OWIxYjMzMDFlMTc3YzU2ZGQ0MDZiN2JjOWY0Y2FiOWNhZDM4YmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkNGM1YTc3Y2JkYTVkZTc0ZTBkMmI0ZTk5NmYxNjMzOTk1ODk2NTc3YTlmMWM2YmUwMDA0N2RiMDY4NGQ5NDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExNDI3YjlmNDJiYWVlMTM4YTQxZjMxMzFkOWExMmNkOWNiOGUxNWRlZWRlYjE3YWM0Yjg3NTQ2YWIyYTRmMDUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2027-01-02T04:13:00.190Z"
   }
 }
