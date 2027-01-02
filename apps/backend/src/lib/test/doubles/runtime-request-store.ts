@@ -1,10 +1,10 @@
 import { beforeEach, mock } from 'bun:test'
 
+import * as actual from '@/lib/claude-code-preview/runtime-request-store'
+
 import { buildDouble, makeInstaller } from '../double-registry'
 
 import type { PreviewDecision, PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
-
-import * as actual from '@/lib/claude-code-preview/runtime-request-store'
 
 const path = '@/lib/claude-code-preview/runtime-request-store'
 const double = buildDouble(path, actual)
@@ -59,7 +59,7 @@ export function useFakeRuntimeRequests() {
             resolvedAt: Date.now(),
           }
 
-          return { resolved: true }
+          return answer('resolve', { resolved: true })
         case 'expire':
           if (owned) records.delete(key)
 
@@ -81,7 +81,7 @@ export function useFakeRuntimeRequests() {
     /** How many times the open requests were asked for. */
     lists: () => lists,
     /** Keeps the next reply in flight: what it says is fixed once `taken`, and it lands on `release`. */
-    hold: (operation: 'list' | 'read') => {
+    hold: (operation: 'list' | 'read' | 'resolve') => {
       const taken = Promise.withResolvers<void>()
       const released = Promise.withResolvers<void>()
 

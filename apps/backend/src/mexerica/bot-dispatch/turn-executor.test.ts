@@ -119,6 +119,9 @@ function makeBullJob(data: BotDispatchTurnJob): BotDispatchJobLike {
 function makeDeps(): Partial<BotDispatchExecutorDeps> {
   return {
     getConversation: () => Promise.resolve(state.conversation),
+    beforeMachine: () => Promise.resolve('go'),
+    reportBoxRefusal: () => Promise.resolve(),
+    discardSleepReview: () => Promise.resolve(),
     hasPendingMessage: () => Promise.resolve(false),
     hasPersistedMessage: () => Promise.resolve(false),
     claimSessionRun: () =>
@@ -359,4 +362,37 @@ describe('executeBotDispatchTurn — full worker revalidation & busy-session rec
     expect(state.runCalls).toBe(1)
     expect(state.releasedCount).toBe(3)
   })
+})
+
+test('a review without the machine runs no turn', async () => {
+  const result = await executeBotDispatchTurn(makeBullJob(makeGithubJob()), 'token', {
+    ...makeDeps(),
+    beforeMachine: async (_conversation, _job, { revalidate }) => {
+      expect(state.reconciledCount).toBe(1)
+      expect(await revalidate()).toBe(true)
+
+      return 'reviewed'
+    },
+  })
+
+  expect(result.executed).toBe(true)
+  expect(state.runCalls).toBe(0)
+})
+
+test('a refused Box tells the conversation', async () => {
+  const job = makeGithubJob()
+  let told = false
+  const result = await executeBotDispatchTurn(makeBullJob(job), 'token', {
+    ...makeDeps(),
+    beforeMachine: async () => 'refused',
+    reportBoxRefusal: async (scope, pending) => {
+      expect(scope.targetSessionId).toBe(job.sessionId)
+      expect(pending.id).toBe(job.messageId)
+      told = true
+    },
+  })
+
+  expect(told).toBe(true)
+  expect(result).toMatchObject({ executed: false, reason: 'box_refused' })
+  expect(state.runCalls).toBe(0)
 })
