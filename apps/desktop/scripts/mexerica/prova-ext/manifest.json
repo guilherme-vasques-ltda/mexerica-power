@@ -1,0 +1,20 @@
+{
+ "manifest_version": 3,
+ "name": "Bench",
+ "version": "1.0",
+ "permissions": [
+  "debugger",
+  "tabs",
+  "scripting",
+  "storage",
+  "tabGroups",
+  "downloads"
+ ],
+ "host_permissions": [
+  "<all_urls>"
+ ],
+ "background": {
+  "service_worker": "worker.js",
+  "type": "module"
+ }
+}
