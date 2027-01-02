@@ -283,13 +283,13 @@ impl ChatAdapter for UnifiedGatewayAdapter {
         Ok(())
     }
 
-    fn before_agent_prompt(&self, channel: &ChannelRef) -> Result<()> {
-        if let Some(prompts) = &self.gw_state.acp_undelivered_prompts {
-            prompts
-                .deliver(&channel.channel_id)
-                .map_err(|e| anyhow::anyhow!("the client took this prompt back: {e}"))?;
-        }
-        Ok(())
+    fn before_agent_prompt(&self, channel: &ChannelRef) -> Result<Option<std::path::PathBuf>> {
+        let Some(prompts) = &self.gw_state.acp_undelivered_prompts else {
+            return Ok(None);
+        };
+        prompts
+            .deliver(&channel.channel_id)
+            .map_err(|e| anyhow::anyhow!("the client took this prompt back: {e}"))
     }
 
     fn agent_permission_relay_required(&self, channel: &ChannelRef) -> Result<bool> {

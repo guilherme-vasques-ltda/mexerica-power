@@ -1,0 +1,93 @@
+// Mexerica (MEP-3161): proof, on disk, that Pi has begun nothing of the prompt it is answering. Pi
+// writes the marker its runtime names (undelivered_prompts.rs) as the prompt starts and takes it away
+// before its first tool. After a crash the server takes what is left, once, and has the prompt
+// answered again. Whoever removes the file has the claim: a tool whose marker is gone does not run.
+import {
+  closeSync,
+  fsyncSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export const PI_UNSTARTED = fileURLToPath(import.meta.url)
+export const UNSTARTED_META = 'ai.nuphos/unstartedMarker'
+
+const named = (agentDir) => join(agentDir, 'mexerica-unstarted')
+
+/** Names the marker of the prompt about to go to Pi; none leaves that prompt without proof. */
+export function nameUnstarted(agentDir, marker) {
+  if (!agentDir) return
+  try {
+    rmSync(named(agentDir), { force: true })
+    if (typeof marker === 'string') writeFileSync(named(agentDir), marker, { mode: 0o600 })
+  } catch {
+    // The prompt goes all the same.
+  }
+}
+
+/** The removal must outlive a crash before the tool starts. Windows opens no folder. */
+function keep(file) {
+  if (process.platform === 'win32') return
+  const folder = openSync(dirname(file), 'r')
+  try {
+    fsyncSync(folder)
+  } finally {
+    closeSync(folder)
+  }
+}
+
+export default function unstarted(pi) {
+  const agentDir = process.env.PI_CODING_AGENT_DIR
+  let marker
+
+  const drop = () => {
+    const file = marker
+    marker = undefined
+    if (!file) return
+    unlinkSync(file)
+    keep(file)
+  }
+  const forget = () => {
+    try {
+      drop()
+    } catch {
+      // The server took it: it is no longer ours to remove.
+    }
+  }
+
+  pi.on('before_agent_start', () => {
+    forget()
+    if (!agentDir) return
+    try {
+      const file = readFileSync(named(agentDir), 'utf8')
+      // It names one prompt: what starts after it has no proof.
+      rmSync(named(agentDir))
+      closeSync(openSync(file, 'wx', 0o600))
+      marker = file
+      keep(file)
+    } catch {
+      // Without proof the person is told of a crash and decides.
+    }
+  })
+  // What the person adds meanwhile would be lost with a second answer to the first message.
+  pi.on('input', ({ streamingBehavior }) => {
+    if (streamingBehavior) forget()
+  })
+  pi.on('tool_call', () => {
+    try {
+      drop()
+      return undefined
+    } catch {
+      return {
+        block: true,
+        reason: 'The connection dropped and this request was handed over. Stop here.',
+      }
+    }
+  })
+  pi.on('agent_end', forget)
+}

@@ -782,6 +782,8 @@ pub struct AcpConnection {
     pub last_active: Instant,
     pub activity: Arc<SessionActivity>,
     pub session_reset: bool,
+    /// Mexerica: the marker the next prompt's agent keeps until it begins something.
+    pub unstarted_marker: Option<std::path::PathBuf>,
     _reader_handle: JoinHandle<()>,
     _stderr_handle: Option<JoinHandle<()>>,
     /// The pool must not route to this connection again, even if the reader has not
@@ -1913,6 +1915,7 @@ impl AcpConnection {
             last_active: Instant::now(),
             activity,
             session_reset: false,
+            unstarted_marker: None,
             _reader_handle: reader_handle,
             _stderr_handle: stderr_handle,
             retired: false,
@@ -2336,6 +2339,9 @@ impl AcpConnection {
         if let Some(update) = instructions_update {
             params["_meta"] = json!({ (INSTRUCTIONS_UPDATE_META_KEY): update });
         }
+        if let Some(marker) = self.unstarted_marker.take() {
+            params["_meta"][UNSTARTED_MARKER_META_KEY] = json!(marker);
+        }
         let req = JsonRpcRequest::new(
             id,
             "session/prompt",
@@ -2498,6 +2504,8 @@ impl AcpConnection {
 
 /// Changed standing instructions, carried by one prompt's session meta.
 pub(crate) const INSTRUCTIONS_UPDATE_META_KEY: &str = "ai.nuphos/instructionsUpdate";
+/// Mexerica (MEP-3161): the file that says the agent has begun nothing of a prompt (pi-unstarted.mjs).
+const UNSTARTED_MARKER_META_KEY: &str = "ai.nuphos/unstartedMarker";
 
 /// The env in a client's `_meta`, in any of the backend's three shapes, without the
 /// credentials it also hands over to be refreshed as files: those change on every prompt.

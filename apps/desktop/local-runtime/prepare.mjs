@@ -127,6 +127,7 @@ export const SHIM_SOURCES = [
   'mexerica/google-files.mjs',
   'mexerica/pdf-text.mjs',
   'mexerica/pi-notices.mjs',
+  'mexerica/pi-unstarted.mjs',
   'mexerica/pi-usage.mjs',
   'mexerica/windows-bash.mjs',
   'mexerica/windows-bash-words.mjs',

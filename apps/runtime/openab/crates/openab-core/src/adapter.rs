@@ -472,9 +472,10 @@ pub trait ChatAdapter: Send + Sync + 'static {
         Ok(false)
     }
 
-    /// Called just before a turn's prompt goes to the agent. An error keeps it back.
-    fn before_agent_prompt(&self, _channel: &ChannelRef) -> Result<()> {
-        Ok(())
+    /// Called just before a turn's prompt goes to the agent. An error keeps it back. May name a
+    /// marker the agent keeps until it begins something (Mexerica, MEP-3161).
+    fn before_agent_prompt(&self, _channel: &ChannelRef) -> Result<Option<std::path::PathBuf>> {
+        Ok(None)
     }
 
     /// Decide an agent-initiated ACP tool permission request. Existing chat
@@ -1096,7 +1097,7 @@ impl AdapterRouter {
                         .acp_session_id
                         .clone()
                         .ok_or_else(|| anyhow::anyhow!("no session"))?;
-                    adapter.before_agent_prompt(&thread_channel)?;
+                    conn.unstarted_marker = adapter.before_agent_prompt(&thread_channel)?;
                     // Consume `instructionsUpdate` only after locking the protected
                     // connection and confirming the session is ready; restore it on
                     // failure so a pre-delivery error never loses standing instructions.

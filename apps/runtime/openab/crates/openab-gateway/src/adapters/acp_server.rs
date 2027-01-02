@@ -3853,18 +3853,27 @@ async fn handle_acp_connection(
                 let resp = if let Some((code, message)) = refusal {
                     JsonRpcResponse::error(id, code, message)
                 } else {
-                    let undelivered = match (
+                    let (undelivered, unstarted) = match (
                         &state.acp_undelivered_prompts,
                         session_id.and_then(derive_channel_id),
                         params.and_then(|p| p["promptId"].as_str()),
                     ) {
                         (Some(prompts), Some(channel), Some(prompt_id)) => {
                             let sent_to = params.and_then(|p| p["instance"].as_str());
-                            prompts.reclaim(&channel, prompt_id, sent_to)
+                            let undelivered = prompts.reclaim(&channel, prompt_id, sent_to);
+                            // Mexerica: the client asks for it only of an agent known to be gone.
+                            let asked = params.is_some_and(|p| p["unstarted"] == true);
+                            let unstarted = asked
+                                && !undelivered
+                                && prompts.reclaim_unstarted(&channel, prompt_id);
+                            (undelivered, unstarted)
                         }
-                        _ => false,
+                        _ => (false, false),
                     };
-                    JsonRpcResponse::success(id, json!({ "undelivered": undelivered }))
+                    JsonRpcResponse::success(
+                        id,
+                        json!({ "undelivered": undelivered, "unstarted": unstarted }),
+                    )
                 };
                 let _ = out_tx.send(serde_json::to_string(&resp).unwrap());
             }
