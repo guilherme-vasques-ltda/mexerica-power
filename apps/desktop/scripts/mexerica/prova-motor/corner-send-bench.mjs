@@ -242,7 +242,7 @@ const question = /Enviar esta mensagem\?|Send this message\?/u
 const notSent = /Mensagem não enviada|Message not sent/iu
 const unconfirmed = /Não confirmado|Not confirmed|Confira no site antes de enviar|Check the site before sending/iu
 const handoff = /Assuma o controle para terminar este passo no site|Take control to finish this step on the site/u
-const required = { approve: 20, decline: 10, cut: 5, human: 5, ordinary: 20, 'not-message': 10 }
+const required = { approve: 20, decline: 10, cut: 5, human: 5, ordinary: 20, 'not-message': 10, opening: 1 }
 let stage = 'temporary-site'
 const outcomes = []
 let failure
@@ -305,7 +305,40 @@ async function proof({ app, panel, site }, mode, index) {
     }
     await checkpoint(`${mode}-send-command`)
     await bring(packagedApp, 'computer.mexerica.desktop')
+    const formerStop = mode === 'opening' ? await corner.evaluate(`(() => {
+      const button = [...document.querySelectorAll('button')].find((element) =>
+        ['Parar', 'Stop'].includes(element.getAttribute('aria-label')))
+      if (!button) return null
+      const rect = button.getBoundingClientRect()
+      return [window.screenX + rect.x + rect.width / 2, window.screenY + rect.y + rect.height / 2]
+    })()`) : null
     await type(panel, `Navegador no canto: enviar "${test.label}"`)
+    if (mode === 'opening') {
+      const safety = await corner.evaluate(`new Promise((resolve) => {
+        const observer = new MutationObserver(inspect)
+        const timer = setTimeout(() => { observer.disconnect(); resolve(null) }, 6000)
+        function inspect() {
+          const button = [...document.querySelectorAll('button')].find((element) =>
+            ['Enviar mensagem', 'Send message'].includes(element.textContent.trim()))
+          if (!button) return
+          const xy = ${JSON.stringify(formerStop)}
+          const rect = button.getBoundingClientRect()
+          const overlap = xy && xy[0] >= window.screenX + rect.left && xy[0] <= window.screenX + rect.right &&
+            xy[1] >= window.screenY + rect.top && xy[1] <= window.screenY + rect.bottom
+          observer.disconnect()
+          clearTimeout(timer)
+          resolve({ disabled: button.disabled, overlap: Boolean(overlap) })
+        }
+        observer.observe(document.body, { subtree: true, childList: true, attributes: true })
+        inspect()
+      })`)
+
+      if (formerStop && safety?.disabled && safety.overlap)
+        execFileSync(process.env.CORNER_SEND_INPUT, ['click', ...formerStop.map(String)], { stdio: 'ignore' })
+      await sleep(300)
+      const counts = test.counts()
+      return { mode, safety, expected: Boolean(safety?.disabled && safety.overlap) && counts.posts === 0, ...counts }
+    }
     await until('confirmation or handoff', async () =>
       (await contains(corner, question)) || (await contains(corner, handoff)), 9000)
     if (!(await contains(corner, question))) {
@@ -359,6 +392,9 @@ async function proof({ app, panel, site }, mode, index) {
     }
     await checkpoint(`${mode}-answer`)
     const labels = mode === 'decline' ? decline : send
+    if (mode !== 'decline') await until('the visible approval can be clicked', () => corner.evaluate(`[
+      ...document.querySelectorAll('button')
+    ].some((button) => ${JSON.stringify(send)}.includes(button.textContent.trim()) && !button.disabled)`), 2000)
     let enter
     if (mode === 'decline' && index === 0) {
       await corner.observeControl([])

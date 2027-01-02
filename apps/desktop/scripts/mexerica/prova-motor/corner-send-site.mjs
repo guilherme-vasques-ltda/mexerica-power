@@ -22,12 +22,12 @@ const nonMessages = [
   ['Demande de validation', 'Envoyer', 'fr'],
 ]
 
-function form(action, title, label = 'Enviar', lang = 'pt-BR', proof = '') {
+function form(action, title, label = 'Enviar', lang = 'pt-BR', proof = '', text = message) {
   return `<!doctype html><html lang="${lang}"><meta charset="utf-8"><title>Correio de teste</title>
   <form method="post" action="${action}" aria-label="${title}">
   <label>Para<input type="email" name="to" value="${recipient}" required></label>
   <label>Destinatário<input type="email" name="other" value="${second}" required></label>
-  <label>Mensagem<textarea name="message" rows="6" required>${message}</textarea></label>
+  <label>Mensagem<textarea name="message" rows="6" required>${text}</textarea></label>
   <input type="hidden" name="csrf" value="form-context">
   ${proof}<button type="submit">${label}</button></form>`
 }
@@ -181,7 +181,7 @@ export async function startSendSite(checkpoint) {
       const proof = human ? `<iframe title="Verificação humana" src="${path}/human"></iframe>` : ''
       const file = { gets: 0, posts: 0, matches: 0, human,
         response: mode === 'cut' ? (index % 2 === 0 ? 'cut' : 'closed') : 'normal',
-        html: standard ?? form(path, title, label, lang, proof),
+        html: standard ?? form(path, title, label, lang, proof, mode === 'opening' ? 'Olá!' : message),
       }
 
       pages.set(path, file)
