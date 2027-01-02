@@ -196,16 +196,17 @@ function shiftedNoteSlots(slots: Bounds[], occupied: Bounds[], anchor: Bounds) {
       const crossSpan = vertical ? 'width' : 'height'
       const blockers = occupied
         .filter(
-          (box) => slot[cross] < box[cross] + box[crossSpan] && box[cross] < slot[cross] + slot[crossSpan],
+          (box) =>
+            slot[cross] < box[cross] + box[crossSpan] && box[cross] < slot[cross] + slot[crossSpan],
         )
-        .sort((a, b) =>
-          forward ? a[axis] - b[axis] : b[axis] + b[span] - a[axis] - a[span],
-        )
+        .sort((a, b) => (forward ? a[axis] - b[axis] : b[axis] + b[span] - a[axis] - a[span]))
       const moved = { ...slot }
 
       for (const box of blockers) {
         if (!overlap(moved, box)) continue
-        moved[axis] = forward ? Math.ceil(box[axis] + box[span]) : Math.floor(box[axis] - slot[span])
+        moved[axis] = forward
+          ? Math.ceil(box[axis] + box[span])
+          : Math.floor(box[axis] - slot[span])
       }
 
       return Math.abs(moved[axis] - slot[axis]) <= anchor[span] + slot.height ? [moved] : []

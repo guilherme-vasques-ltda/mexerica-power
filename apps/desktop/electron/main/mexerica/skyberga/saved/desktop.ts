@@ -7,7 +7,7 @@ import { ipcMain } from 'electron'
 import { activeLocaleCode } from '../../../i18n.ts'
 import { knownSite } from '../open-names.ts'
 import { effectiveQuickSettings } from '../settings-wire.ts'
-import { setVolume } from '../volume.ts'
+import { VOLUME_STEPS } from '../mac-settings.ts'
 import { desktopApps } from '../windows-apps.ts'
 
 import { systemVault } from './desktop-vault.ts'
@@ -49,7 +49,12 @@ export function startSaved(
     grant: () => core.controller.grant(),
     work: core.work,
     answering: () => core.chat.current()?.status === 'working',
-    volume: setVolume,
+    async volume(change) {
+      const grant = core.controller.grant()
+      const signal = grant && core.controller.signalFor(grant)
+
+      return (await core.settings.change(VOLUME_STEPS[change], signal)) === 'done'
+    },
     async target(name) {
       const app = await apps.resolve(name)
 

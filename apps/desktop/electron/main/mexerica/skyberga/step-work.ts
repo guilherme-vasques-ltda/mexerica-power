@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 848] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 852] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -25,6 +25,7 @@ import {
   sightNaming,
 } from './approve-step.ts'
 import { unsaidEffect } from './form-buttons.ts'
+import { keyInNotice, writesAt } from './notice-press.ts'
 import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { answeredBy } from './page-answer.ts'
 import { previewLocked } from './preview-lock.ts'
@@ -385,8 +386,11 @@ export function createStepWork(deps: Deps) {
 
         if (leftButton(step, at)) return fail('target_changed')
         const page = !!target && isBrowser(target.window.bundleId ?? '')
+        const inNotice = at && !writesAt(at, page) ? keyInNotice(step, at, await look()) : null
+
+        if (inNotice && !inNotice.step) return fail('target_changed')
         const written = hasDraft(drafts) || (page && (await mayPayAt(at, look)))
-        const ending = keyThatEnds(step, at, { written, page })
+        const ending = inNotice?.step ?? keyThatEnds(step, at, { written, page })
 
         if (ending) {
           agreed = -1

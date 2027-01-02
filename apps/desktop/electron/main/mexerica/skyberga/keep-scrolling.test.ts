@@ -116,7 +116,7 @@ function rig(answer: () => ToolOutcome = () => toolDone, snapshot = () => ({ sta
     undefined,
     { resolve: async () => null, open: async () => {} },
     'darwin',
-    async () => true,
+    { change: async () => 'done', undo: async () => null },
     async (step: LiveDirectStep, _grant, _signal, there?: StillThere) => {
       if (!(await there?.(state.front as Surface))) return refused('target_changed')
       if (step.action === 'keys') keys.push(step.keys)

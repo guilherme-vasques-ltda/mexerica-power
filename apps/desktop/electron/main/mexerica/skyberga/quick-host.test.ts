@@ -351,7 +351,9 @@ function inputHost(fixture: InputFixture = {}) {
         focused: true,
         category: 'ordinary',
       }),
+      settings: { undo: async () => null },
       undo: {
+        last: () => -Infinity,
         async putBack(_signal: unknown, write: (input: unknown) => Promise<string>) {
           if (fixture.undone === 'done') await write({ action: 'put_back', text: 'antes' })
 
@@ -590,6 +592,13 @@ test('stop, continue and end do the same said and written, and "continue" alone 
   assert.deepEqual(calls, ['pause', 'resume', 'pause', 'resume', 'stop'])
 })
 
+const WORDS: Record<string, string> = {
+  'volume up': 'up',
+  'volume down': 'down',
+  'muted on': 'mute',
+  'muted off': 'unmute',
+}
+
 test('volume needs no window in front, and "again" repeats only the command just before it', async () => {
   const volume: string[] = []
   let sessionId = 's1'
@@ -606,7 +615,11 @@ test('volume needs no window in front, and "again" repeats only the command just
         userApps: [],
       }),
       active: grant,
-      controller: { grant, snapshot: () => ({ state: 'idle' }) },
+      controller: {
+        grant,
+        snapshot: () => ({ state: 'idle' }),
+        signalFor: () => new AbortController().signal,
+      },
       driver: { surface: () => assert.fail('the volume reads no window') },
       ink: { clear: async () => ({ cleared: 0 }) },
       work: {
@@ -624,11 +637,14 @@ test('volume needs no window in front, and "again" repeats only the command just
     undefined,
     undefined,
     'darwin',
-    async (action) => {
-      volume.push(action)
-      if (works === 'throws') throw new Error('broken')
+    {
+      change: async (step) => {
+        volume.push(WORDS[`${step.setting} ${step.value}`]!)
+        if (works === 'throws') throw new Error('broken')
 
-      return works
+        return works ? 'done' : 'not_found'
+      },
+      undo: async () => null,
     },
   )
   const done = { handled: true, ok: true, intent: 'volume' }

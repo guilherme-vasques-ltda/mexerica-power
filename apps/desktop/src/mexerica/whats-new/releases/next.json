@@ -185,6 +185,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "On Mac, when a notice on the screen says that something will be deleted, **Skyberga** asks you before pressing a button such as “OK” or “Continue”, and shows what the notice says.",
+        "pt-BR": "No Mac, quando um aviso na tela diz que algo será apagado, a **Skyberga** pergunta a você antes de apertar um botão como “OK” ou “Continuar” e mostra o que o aviso diz.",
+        "pt-PT": "No Mac, quando um aviso no ecrã diz que algo vai ser apagado, a **Skyberga** pergunta-lhe antes de carregar num botão como “OK” ou “Continuar” e mostra o que o aviso diz.",
+        "es": "En el Mac, cuando un aviso en la pantalla dice que se va a eliminar algo, **Skyberga** te pregunta antes de pulsar un botón como “Aceptar” o “Continuar” y te muestra lo que dice el aviso.",
+        "es-AR": "En la Mac, cuando un aviso en la pantalla dice que se va a eliminar algo, **Skyberga** te pregunta antes de apretar un botón como “Aceptar” o “Continuar” y te muestra lo que dice el aviso.",
+        "fr": "Sur Mac, quand un message à l’écran annonce une suppression, **Skyberga** vous demande votre accord avant d’appuyer sur un bouton comme « OK » ou « Continuer », et vous montre ce que dit le message.",
+        "it": "Sul Mac, quando un avviso sullo schermo dice che qualcosa verrà eliminato, **Skyberga** ti chiede conferma prima di premere un pulsante come “OK” o “Continua” e ti mostra cosa dice l’avviso.",
+        "de": "Wenn auf dem Mac ein Hinweis ankündigt, dass etwas gelöscht wird, fragt **Skyberga** dich, bevor es eine Taste wie „OK“ oder „Fortfahren“ drückt, und zeigt dir den Text des Hinweises.",
+        "pl": "Na Macu, gdy komunikat na ekranie mówi, że coś zostanie usunięte, **Skyberga** pyta Cię przed naciśnięciem przycisku takiego jak „OK” lub „Kontynuuj” i pokazuje treść komunikatu.",
+        "ru": "На Mac, если уведомление на экране говорит, что что-то будет удалено, **Skyberga** спрашивает вас, прежде чем нажать кнопку вроде «ОК» или «Продолжить», и показывает текст уведомления.",
+        "uk": "На Mac, якщо повідомлення на екрані каже, що щось буде видалено, **Skyberga** запитує вас, перш ніж натиснути кнопку на зразок «OK» або «Продовжити», і показує текст повідомлення.",
+        "id": "Di Mac, saat pemberitahuan di layar menyatakan ada yang akan dihapus, **Skyberga** bertanya kepada Anda sebelum menekan tombol seperti “OK” atau “Lanjutkan”, dan menampilkan isi pemberitahuan itu.",
+        "ja": "Mac で、画面の通知に何かが削除されると書かれているとき、**Skyberga** は「OK」や「続ける」などのボタンを押す前に確認し、通知の内容を表示するようになりました。",
+        "ko": "Mac에서 화면의 알림에 무언가가 삭제된다고 나오면, **Skyberga**가 ‘확인’이나 ‘계속’ 같은 버튼을 누르기 전에 먼저 묻고 알림 내용을 보여 줍니다.",
+        "zh-CN": "在 Mac 上，当屏幕上的提示说会删除某些内容时，**Skyberga** 在按下“好”或“继续”等按钮之前会先问你，并显示提示的内容。",
+        "zh-TW": "在 Mac 上，當畫面上的提示說會刪除某些內容時，**Skyberga** 在按下「好」或「繼續」等按鈕之前會先問你，並顯示提示的內容。",
+        "th": "บน Mac เมื่อข้อความแจ้งเตือนบนหน้าจอบอกว่าจะมีการลบบางอย่าง **Skyberga** จะถามคุณก่อนกดปุ่มอย่าง “ตกลง” หรือ “ดำเนินการต่อ” และแสดงสิ่งที่ข้อความนั้นบอก",
+        "hi": "Mac पर, जब स्क्रीन पर कोई सूचना कहती है कि कुछ मिटाया जाएगा, तो **Skyberga** “ठीक है” या “जारी रखें” जैसा बटन दबाने से पहले आपसे पूछता है और सूचना में लिखी बात दिखाता है।",
+        "bn": "Mac-এ স্ক্রিনের কোনো বার্তায় যদি বলা থাকে যে কিছু মুছে ফেলা হবে, তাহলে **Skyberga** “ঠিক আছে” বা “চালিয়ে যান”-এর মতো বোতাম চাপার আগে আপনাকে জিজ্ঞেস করে এবং বার্তায় কী লেখা আছে তা দেখায়।",
+        "ur": "Mac پر، جب اسکرین پر کوئی اطلاع بتائے کہ کچھ حذف ہو جائے گا تو **Skyberga** “ٹھیک ہے” یا “جاری رکھیں” جیسا بٹن دبانے سے پہلے آپ سے پوچھتا ہے اور اطلاع کا متن دکھاتا ہے۔",
+        "gn": "Mac-pe, peteĩ marandu pantállape he’i jave oñembogueta mba’e, **Skyberga** oporandu ndéve ojopy mboyve peteĩ votõ “OK” térã “Continuar” ramigua ha ohechauka mba’épa he’i pe marandu."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "In Urdu, the back and next arrows now point the right way on every Desktop screen.",
         "pt-BR": "Em urdu, as setas de voltar e avançar agora apontam para o lado certo em todas as telas do Desktop.",
         "pt-PT": "Em urdu, as setas de voltar e avançar apontam agora para o lado certo em todos os ecrãs do Desktop.",
@@ -232,6 +258,32 @@
         "bn": "Desktop-এর মজুত পরীক্ষামূলক সুবিধা Gmail-এর একটি অনুরোধ অনুসরণ করে, ব্যক্তিগত কার্ড দেখায় এবং উত্তর খসড়া হিসেবে রাখতে দেয়। শুরুতে বন্ধ থাকে এবং নিজে থেকে কিছু পাঠায় না।",
         "ur": "Desktop میں اسٹاک کی آزمائشی سہولت Gmail کی ایک درخواست پر نظر رکھتی ہے، نجی اطلاع دکھاتی ہے اور جواب مسودے میں محفوظ کرنے دیتی ہے۔ یہ شروع میں بند ہے اور خود سے کچھ نہیں بھیجتی۔",
         "gn": "Desktop-pe pe jehechauka ñeha’ãrã ohapykueho peteĩ mba’ejerure Gmail-pe, ohechauka marandu ndéve añoite ha oheja reñongatu mbohovái borrador ramo. Oñembogue ñepyrũhápe ha nomondói mba’eve ijehegui."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "On Mac, ask Skyberga for light or dark mode, to hide or show the Dock, or for a volume such as 30. It makes the change without opening System Settings, and “undo” puts it back.",
+        "pt-BR": "No Mac, peça à Skyberga o modo claro ou escuro, para esconder ou mostrar o Dock ou um volume, como 30. Ela muda sem abrir os Ajustes do Sistema, e “desfaz” volta ao que era.",
+        "pt-PT": "No Mac, peça à Skyberga o modo claro ou escuro, para esconder ou mostrar o Dock ou um volume, como 30. Ela muda sem abrir as Definições do Sistema, e “desfaz” repõe como estava.",
+        "es": "En el Mac, pídele a Skyberga el modo claro u oscuro, ocultar o mostrar el Dock o un volumen, como 30. Lo cambia sin abrir Ajustes del Sistema, y “undo” lo deja como estaba.",
+        "es-AR": "En la Mac, pedile a Skyberga el modo claro u oscuro, ocultar o mostrar el Dock o un volumen, como 30. Lo cambia sin abrir Ajustes del Sistema, y “undo” lo deja como estaba.",
+        "fr": "Sur Mac, demandez à Skyberga le mode clair ou sombre, de masquer ou d’afficher le Dock, ou un volume comme 30. Le changement se fait sans ouvrir Réglages Système, et « undo » l’annule.",
+        "it": "Sul Mac, chiedi a Skyberga la modalità chiara o scura, di nascondere o mostrare il Dock o un volume, come 30. Lo cambia senza aprire Impostazioni di Sistema, e “undo” rimette tutto com’era.",
+        "de": "Bitte Skyberga auf dem Mac um den hellen oder dunklen Modus, das Aus- oder Einblenden des Docks oder eine Lautstärke wie 30. Das geht, ohne die Systemeinstellungen zu öffnen, und „undo“ macht es rückgängig.",
+        "pl": "Na Macu poproś Skyberga o jasny lub ciemny tryb, ukrycie lub pokazanie Docka albo głośność, na przykład 30. Zmiana nie wymaga otwierania Ustawień systemowych, a „undo” ją cofa.",
+        "ru": "На Mac попросите Skyberga включить светлый или тёмный режим, скрыть или показать Dock или задать громкость, например 30. Системные настройки не открываются, а «undo» возвращает всё как было.",
+        "uk": "На Mac попросіть Skyberga увімкнути світлий або темний режим, сховати чи показати Dock або задати гучність, наприклад 30. Системні параметри не відкриваються, а «undo» повертає все як було.",
+        "id": "Di Mac, minta Skyberga memakai mode terang atau gelap, menyembunyikan atau menampilkan Dock, atau mengatur volume, misalnya 30. Semua tanpa membuka Pengaturan Sistem, dan “undo” mengembalikannya.",
+        "ja": "Mac で Skyberga に、ライトモードやダークモード、Dock の表示と非表示、30 などの音量を頼めます。システム設定を開かずに変更し、「undo」で元に戻せます。",
+        "ko": "Mac에서 Skyberga에 라이트 모드나 다크 모드, Dock 가리기나 보이기, 30 같은 음량을 부탁하세요. 시스템 설정을 열지 않고 바꾸며, “undo”로 되돌릴 수 있습니다.",
+        "zh-CN": "在 Mac 上，可以让 Skyberga 切换浅色或深色模式、隐藏或显示 Dock，或把音量调到 30 这样的数值。无需打开系统设置，说“undo”即可恢复。",
+        "zh-TW": "在 Mac 上，可以請 Skyberga 切換淺色或深色模式、隱藏或顯示 Dock，或把音量調到 30 這樣的數值。無需打開系統設定，說「undo」即可恢復。",
+        "th": "บน Mac ขอให้ Skyberga ใช้โหมดสว่างหรือมืด ซ่อนหรือแสดง Dock หรือตั้งระดับเสียง เช่น 30 ได้ โดยไม่ต้องเปิดการตั้งค่าระบบ และ “undo” จะคืนค่าเดิม",
+        "hi": "Mac पर Skyberga से लाइट या डार्क मोड, Dock छिपाने या दिखाने, या 30 जैसा वॉल्यूम माँगें। यह सिस्टम सेटिंग्स खोले बिना बदल देता है, और “undo” पहले जैसा कर देता है।",
+        "bn": "Mac-এ Skyberga-কে লাইট বা ডার্ক মোড, Dock লুকানো বা দেখানো, অথবা 30-এর মতো ভলিউম করতে বলুন। সিস্টেম সেটিংস না খুলেই বদলে যায়, আর “undo” আগের মতো করে দেয়।",
+        "ur": "Mac پر Skyberga سے لائٹ یا ڈارک موڈ، Dock چھپانے یا دکھانے، یا 30 جیسا والیوم مانگیں۔ یہ سسٹم سیٹنگز کھولے بغیر بدل دیتا ہے، اور “undo” پہلے جیسا کر دیتا ہے۔",
+        "gn": "Mac-pe, ejerure Skyberga-pe modo claro térã oscuro, omokañy térã ohechauka hag̃ua Dock, térã peteĩ volumen, 30 ramo. Omoambue ombojuruja’ỹre Sistema Ñemboheko, ha “undo” omoĩ jey oĩ haguéicha."
       }
     },
     {

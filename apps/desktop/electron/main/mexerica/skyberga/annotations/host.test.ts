@@ -44,7 +44,13 @@ function windowFixture(inkOn: boolean) {
             : []),
           ...(protectedField ? [{ role: 'AXSecureTextField' }] : []),
           ...(++reads > 1 && addButton
-            ? [{ role: 'AXButton', title: 'Pagar', frame: { x: 200, y: 155, width: 80, height: 30 } }]
+            ? [
+                {
+                  role: 'AXButton',
+                  title: 'Pagar',
+                  frame: { x: 200, y: 155, width: 80, height: 30 },
+                },
+              ]
             : []),
         ],
       }),
