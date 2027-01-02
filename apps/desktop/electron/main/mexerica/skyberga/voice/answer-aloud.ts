@@ -33,7 +33,7 @@ export function createAnswerAloud(options: {
   let cut = false
   let over = true
 
-  const offEvents = speech.onEvent((event) => {
+  speech.onEvent((event) => {
     if (event.event === 'cancelled' && event.speechId === speechId) cut = true
   })
 
@@ -67,6 +67,5 @@ export function createAnswerAloud(options: {
       if (until > told) tell(until)
       if (done && speech.saying() === null) options.answered()
     },
-    dispose: offEvents,
   }
 }
