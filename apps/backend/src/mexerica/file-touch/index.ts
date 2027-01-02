@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { keepNotice, message } from './notice'
 
@@ -51,10 +51,7 @@ function workspaceKey(scope: FileTouchScope): string {
   ])
 }
 
-const fileKey = (disk: string, path: string) =>
-  createHash('sha256')
-    .update(JSON.stringify([disk, path]))
-    .digest('hex')
+const fileKey = (disk: string, path: string) => sha256Hex(JSON.stringify([disk, path]))
 
 function overlaps(left: LineRange | undefined, right: LineRange | undefined): boolean {
   return !left || !right || (left[0] <= right[1] && right[0] <= left[1])

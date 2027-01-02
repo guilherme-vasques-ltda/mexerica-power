@@ -3,12 +3,13 @@
 // the moment the account loses its grant or is cut off the way the app cuts its own sessions. It is
 // good only from the network it began at: from another one, the operator signs in again, passkey
 // included.
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
 import { getNuphosUserForCredential } from '@/lib/identity/auth'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { addressHash } from './address'
 
@@ -33,8 +34,6 @@ export type GestaoSessionRow = {
 export type LiveGestaoSession = { id: string; userId: string; passkeyAt: Date }
 
 export const gestaoSessions = () => db().collection<GestaoSessionRow>('mexerica_gestao_sessions')
-
-const hash = (token: string) => createHash('sha256').update(token).digest('hex')
 
 let indexes: Promise<unknown> | undefined
 
@@ -67,7 +66,7 @@ export async function startGestaoSession(
 
   await gestaoSessions().insertOne({
     _id: new ObjectId(),
-    tokenHash: hash(token),
+    tokenHash: sha256Hex(token),
     userId,
     createdAt: now,
     passkeyAt,
@@ -90,7 +89,7 @@ export async function findGestaoSession(
   clientIp?: string,
 ): Promise<LiveGestaoSession | null> {
   if (!token || !TOKEN.test(token)) return null
-  const row = await gestaoSessions().findOne({ tokenHash: hash(token) })
+  const row = await gestaoSessions().findOne({ tokenHash: sha256Hex(token) })
 
   if (
     !row ||
@@ -123,7 +122,7 @@ export const touchGestaoSession = (id: string, now = new Date()) =>
 export async function endGestaoSession(token: string | undefined, now = new Date()) {
   if (!token || !TOKEN.test(token)) return false
   const result = await gestaoSessions().updateOne(
-    { tokenHash: hash(token), endedAt: { $exists: false } },
+    { tokenHash: sha256Hex(token), endedAt: { $exists: false } },
     { $set: { endedAt: now } },
   )
 

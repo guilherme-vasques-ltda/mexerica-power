@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import { constants, promises as fs } from 'node:fs'
 
 import { listSkillRecords } from '@/lib/agent/skill-store/metadata'
@@ -10,6 +9,7 @@ import {
   readScopeManifest,
 } from '@/lib/agent/skill-store/sync'
 import { logEvent } from '@/lib/observability'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 import { recordFindings, scopeAlerts } from '@/mexerica/skill-alerts/store'
 import { heldSkillNames } from '@/mexerica/skill-approval/gate'
 
@@ -114,8 +114,7 @@ async function readBytes(filename: string, size: number, sha256: string): Promis
     }
     const body = bytes.subarray(0, offset)
 
-    if (offset !== size || createHash('sha256').update(body).digest('hex') !== sha256)
-      throw new Error('Skill snapshot has changed')
+    if (offset !== size || sha256Hex(body) !== sha256) throw new Error('Skill snapshot has changed')
 
     return body
   } finally {

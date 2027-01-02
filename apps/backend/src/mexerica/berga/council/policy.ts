@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto'
-
 import { config } from '@/config'
 import { chatRoutes } from '@/config/mexerica-ai-gateway'
 import { isBot } from '@/lib/agent/db/access'
@@ -7,6 +5,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { mexeriquinhaRole } from '@/lib/agent/mexeriquinhas'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { mexericaAiAllowed } from '../../ai-gateway-account'
 import { externalLinks, internal } from '../../internal-audience'
@@ -87,9 +86,7 @@ export async function councilRoute(scope: CouncilScope, routeId?: string) {
   )
     return null
 
-  const stamp = createHash('sha256')
-    .update(JSON.stringify([settings.url, route.id, route.route]))
-    .digest('hex')
+  const stamp = sha256Hex(JSON.stringify([settings.url, route.id, route.route]))
 
   return { id: route.id, model: route.id, stamp }
 }

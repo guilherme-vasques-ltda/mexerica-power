@@ -1,8 +1,9 @@
 // Shared by the entry's tests: a configured entry with doubled sessions, grants and sign-in, and
 // requests signed the way the panel's Worker signs them.
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 
 import { config } from '@/config'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { createGestaoApp } from './app'
 import { authorizeGestao } from './authorize'
@@ -120,8 +121,7 @@ export function signedRequest(
 ) {
   const method = options.method ?? 'GET'
   const body = options.body ?? ''
-  const bodyHash =
-    options.bodyHash ?? (body ? createHash('sha256').update(body).digest('hex') : EMPTY_BODY_HASH)
+  const bodyHash = options.bodyHash ?? (body ? sha256Hex(body) : EMPTY_BODY_HASH)
   const fields = {
     method,
     target: path,

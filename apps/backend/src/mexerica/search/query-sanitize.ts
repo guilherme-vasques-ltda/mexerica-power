@@ -1,7 +1,7 @@
 // Original clean-room implementation for Mexerica (MEP-898).
-import { createHash } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import type { MessageSearchArchivedFilter, MessageSearchMatchFilter } from './types'
 
@@ -122,18 +122,15 @@ export function querySignature(params: {
   ownerId?: string
   inFiles?: boolean
 }): string {
-  return createHash('sha256')
-    .update(
-      JSON.stringify([
-        params.normalized,
-        params.match,
-        params.archived,
-        params.ownerId ?? '',
-        ...(params.inFiles ? ['files'] : []),
-      ]),
-    )
-    .digest('hex')
-    .slice(0, 16)
+  return sha256Hex(
+    JSON.stringify([
+      params.normalized,
+      params.match,
+      params.archived,
+      params.ownerId ?? '',
+      ...(params.inFiles ? ['files'] : []),
+    ]),
+  ).slice(0, 16)
 }
 
 export function encodeSearchCursor(offset: number, qh: string): string {

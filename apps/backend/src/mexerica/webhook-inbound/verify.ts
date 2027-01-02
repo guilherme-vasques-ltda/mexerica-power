@@ -1,8 +1,9 @@
 import { decryptWebhookSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
-import { isTimestampWithinWindow, parseFlexibleTimestampSeconds, sha256Hex } from './crypto'
+import { isTimestampWithinWindow, parseFlexibleTimestampSeconds } from './crypto'
 import { parseProviderChallenge, resolveAuthScheme, verifyProviderChallenge } from './providers'
 import { MAX_WEBHOOK_BODY_BYTES, parseWebhookPayload, readRawWebhookBody } from './raw-body'
 

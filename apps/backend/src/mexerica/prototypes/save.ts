@@ -1,9 +1,10 @@
 // Keeps every interactive page a Bot shows in the Bot's Drive, one file per version (MEP-2206).
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { config } from '@/config'
 import { logEvent } from '@/lib/observability'
 import { isDuplicateKey } from '@/mexerica/duplicate-key'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { botOfConversation } from '../bot-storage/bots'
 import { storageContext } from '../bot-storage/context'
@@ -120,7 +121,7 @@ async function saveVersion(
   line: Prototype,
 ) {
   const bytes = Buffer.from(input.content)
-  const sha256 = createHash('sha256').update(bytes).digest('hex')
+  const sha256 = sha256Hex(bytes)
   const latest = line.versions.at(-1)
 
   if (latest?.sha256 === sha256 && (await openFiles([latest])).size) return latest

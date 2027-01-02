@@ -1,8 +1,9 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { z } from 'zod'
 
 import { config } from '@/config'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { mcpQueryTools } from './connector-query-tools'
 
@@ -133,16 +134,14 @@ export function queryServerHandoff(server: TeamMcpServer, hasProxy: boolean) {
 }
 
 function mcpQueryConnection(server: TeamMcpServer, profile: McpQueryProfile) {
-  const revision = createHash('sha256')
-    .update(
-      JSON.stringify([
-        1,
-        profile,
-        server.url,
-        server.mexericaQueryRevision ?? server.mexericaMintlifyRevision ?? server.updatedAt,
-      ]),
-    )
-    .digest('hex')
+  const revision = sha256Hex(
+    JSON.stringify([
+      1,
+      profile,
+      server.url,
+      server.mexericaQueryRevision ?? server.mexericaMintlifyRevision ?? server.updatedAt,
+    ]),
+  )
 
   return `mcp:${server._id.toHexString()}:${revision}`
 }

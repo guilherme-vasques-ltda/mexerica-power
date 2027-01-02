@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
@@ -9,13 +9,14 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { externalLinks, internal } from '../internal-audience'
 
-import type { ConsultationRef } from '../berga/consultation'
 import type { AgentState } from './agents'
 import type { Bell } from './bell-rules'
 import type { ExternalBotProvider } from './providers'
+import type { ConsultationRef } from '../berga/consultation'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { ClientSession, Filter } from 'mongodb'
 
@@ -74,7 +75,7 @@ export const unavailable = () =>
   new AppError(404, 'bridge_unavailable', 'Vínculo ou conversa indisponível.')
 export const conflict = () =>
   new AppError(409, 'bridge_conflict', 'Pedido divergente ou limite atingido.')
-export const hash = (input: string) => createHash('sha256').update(input).digest('hex')
+export const hash = (input: string) => sha256Hex(input)
 export const key = () => randomBytes(32).toString('base64url')
 export const after = (minutes: number) => ({
   $dateAdd: { startDate: '$$NOW', unit: 'minute', amount: minutes },

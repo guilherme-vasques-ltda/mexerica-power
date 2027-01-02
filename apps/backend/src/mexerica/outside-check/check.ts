@@ -1,17 +1,17 @@
 // Asks a model whether a text from outside carries an order for the Bot (MEP-1744), for a person
 // who turned it on and with their own keys. It only ever adds suspicion: "no" clears no other
 // warning and allows nothing, and no answer is never "checked".
-import { createHash } from 'node:crypto'
 
 import { redactSecretsSync } from '@/lib/secrets/scan'
 import { decoded } from '@/mexerica/outside-signals/disguised'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { askGemini, askSol } from './providers'
 
-import type { MexericaOutsideCheckSettings } from '@/config/mexerica-outside-check'
-import type { StoredVoiceKey, VoiceKeySealer, VoiceKeyStore } from '@/mexerica/voice/keys'
 import type { Asked, CheckFailure, CheckProvider, Send } from './providers'
 import type { CheckChoice, CheckChoiceStore } from './store'
+import type { MexericaOutsideCheckSettings } from '@/config/mexerica-outside-check'
+import type { StoredVoiceKey, VoiceKeySealer, VoiceKeyStore } from '@/mexerica/voice/keys'
 
 /** `off`: the person did not ask for it. `unchecked`: they did, and nobody could tell. */
 export type CheckOutcome = 'order' | 'none' | 'unchecked' | 'off'
@@ -261,9 +261,7 @@ export function createOutsideCheck(deps: CheckDeps) {
       } catch {
         return 'off'
       }
-      const key = createHash('sha256')
-        .update(JSON.stringify([request.ownerId, request.text]))
-        .digest('hex')
+      const key = sha256Hex(JSON.stringify([request.ownerId, request.text]))
       const known = remembered.get(key)
 
       if (known && known.until > deps.now().getTime()) return (await known.verdict).outcome

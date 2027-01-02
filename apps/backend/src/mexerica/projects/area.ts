@@ -1,7 +1,7 @@
 // Each person's own layout of a project's work (MEP-620): groups they name, and which task or Capy
 // conversation sits in which. Nobody else sees it, and moving one changes nothing but this layout:
 // not the conversation, not the task, not any other service. Out of every group is "Soltas".
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { z } from 'zod'
 
@@ -9,6 +9,7 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { isDuplicateKey } from '@/mexerica/duplicate-key'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { TASK_REF, canFile, isCapyRef, stillFiled } from './area-refs'
 import { PROJECT_ID } from './schema'
@@ -51,9 +52,7 @@ const notFound = () => new AppError(404, 'not_found', 'Not found')
 const full = () => new AppError(409, 'area_limit', 'Limit reached')
 const mine = ({ teamId, userId, projectId }: AreaOwner) => ({ teamId, userId, projectId })
 const placementId = (owner: AreaOwner, at: string) =>
-  createHash('sha256')
-    .update(JSON.stringify([owner.teamId, owner.userId, owner.projectId, at]))
-    .digest('hex')
+  sha256Hex(JSON.stringify([owner.teamId, owner.userId, owner.projectId, at]))
 const serializeGroup = (doc: GroupDoc) => ({ id: doc._id, name: doc.name, order: doc.order })
 
 let indexes: Promise<unknown> | undefined

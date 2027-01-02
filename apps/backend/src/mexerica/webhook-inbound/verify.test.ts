@@ -5,8 +5,9 @@ import { Hono } from 'hono'
 
 import { encryptWebhookSecret } from '@/lib/byos/secrets'
 import { errorHandler } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
-import { sha256Hex, timingSafeStringEqual } from './crypto'
+import { timingSafeStringEqual } from './crypto'
 import { buildWebhookFilterView } from './filter-view'
 import { authenticateWebhookRequest } from './verify'
 
