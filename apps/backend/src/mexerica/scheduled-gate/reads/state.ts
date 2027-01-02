@@ -70,7 +70,7 @@ export type GateStateStore = {
     result: GateLastResult,
     now: Date,
   ) => Promise<boolean>
-  /** An errored run: counts it and returns the streak after it (0 when the write was isDuplicateKey). */
+  /** An errored run: counts it and returns the streak after it (0 when the write was refused). */
   recordError: (
     owner: GateOwnerRef,
     result: GateLastResult,
