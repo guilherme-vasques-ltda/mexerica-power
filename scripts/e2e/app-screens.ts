@@ -126,7 +126,10 @@ async function look(page: Page, { open, mark, area }: Visit, marks: Locator) {
 
   if (broken) wrong.push(`it says "${broken}"`)
   const marked = await marks.evaluateAll((all) =>
-    all.map((one) => one.getAttribute('aria-label') ?? one.textContent?.trim() ?? ''),
+    // "Inbox · 1" is the Inbox with something in it.
+    all.map((one) =>
+      (one.getAttribute('aria-label') ?? one.textContent?.trim() ?? '').replace(/ · \d+$/u, ''),
+    ),
   )
   const others = marked.filter((name) => name !== mark)
 
