@@ -14,6 +14,7 @@ import { logEvent } from '@/lib/observability'
 import { explainApproval } from '@/mexerica/approval-explain/request'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
 import { isAgentCaller } from '@/mexerica/berga/guard'
+import { ERROR_COPY } from '@/mexerica/error-copy'
 import { localeOf } from '@/mexerica/chat-settings/outcome'
 import { cutIfGone } from '@/mexerica/decision-cards/gone-approvals'
 import { answerLateApproval } from '@/mexerica/decision-cards/late-answer'
@@ -181,7 +182,11 @@ agent.post('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => 
     resolutionId,
     decision,
     appClick: appClick(c.var, conversation, duration),
+    readsWhole: c.req.header('X-Atlas-Client')?.startsWith('nuphos-desktop/'),
   })
+
+  if (result === 'cut')
+    throw new AppError(422, 'request_not_whole', ERROR_COPY.request_not_whole!.en)
 
   if (result === 'forbidden')
     throw new AppError(403, 'wrong_principal', 'This request waits for someone else')
