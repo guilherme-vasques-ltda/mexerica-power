@@ -74,7 +74,8 @@ export async function onAnnotation(
 
   if (gate.kind !== 'allowed') return miss
   const target = { appPid: gate.surface.appPid, windowId: gate.surface.windowId }
-  const snapshot = await core.driver.snapshot({ grant, target }, signal)
+  const read = () => core.driver.snapshot({ grant, target }, signal)
+  const snapshot = await read()
   const fresh = await core.lookInFront(signal)
 
   if (
@@ -149,6 +150,21 @@ export async function onAnnotation(
     text,
     near: intent.near,
   })
+  if (intent.near && anchor) {
+    const latest = await read()
+    const current = await core.lookInFront(signal)
+
+    if (
+      !latest ||
+      latest.cut ||
+      !current ||
+      !allowed() ||
+      !sameSurface(gate.surface, current) ||
+      latest.surfaceIdentity !== snapshot.surfaceIdentity ||
+      latest.nodes.some(({ role }) => /secure|password/i.test(role))
+    )
+      return cause
+  }
   const ops = anchor === null ? [] : textMark(text, snapshot, ticket.frameSize, hud, anchor)
 
   if (!ops.length) return cause

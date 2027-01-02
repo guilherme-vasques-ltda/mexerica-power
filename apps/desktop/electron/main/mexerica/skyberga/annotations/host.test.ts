@@ -13,6 +13,7 @@ function windowFixture(inkOn: boolean) {
   const replies: string[] = []
   const paintings: unknown[] = []
   let protectedField = false
+  let duplicate = false
   const ticket = { frameId: 'frame', windowId: 7, frameSize: { width: 390, height: 205 } }
   const core = {
     annotationHudBounds: () => null,
@@ -30,6 +31,15 @@ function windowFixture(inkOn: boolean) {
         windowFrame: frame,
         nodes: [
           { role: 'AXButton', title: 'Salvar', frame: { x: 203, y: 194, width: 96, height: 26 } },
+          ...(duplicate
+            ? [
+                {
+                  role: 'AXButton',
+                  title: 'Salvar',
+                  frame: { x: 51, y: 194, width: 96, height: 26 },
+                },
+              ]
+            : []),
           ...(protectedField ? [{ role: 'AXSecureTextField' }] : []),
         ],
       }),
@@ -56,6 +66,9 @@ function windowFixture(inkOn: boolean) {
     calls,
     replies,
     paintings,
+    duplicate: () => {
+      duplicate = true
+    },
     protect: () => {
       protectedField = true
     },
@@ -92,4 +105,13 @@ test('the named item supplies geometry but never replaces the literal note', asy
   assert.equal(shown?.ok, true)
   assert.deepEqual(w.paintings, [[{ op: 'text', x: 185, y: 113, text: 'Confira isso' }]])
   assert.deepEqual(w.replies, [])
+})
+
+test('two matching items do not send a note to an arbitrary one', async (t) => {
+  t.mock.property(process, 'platform', 'darwin')
+  const w = windowFixture(true)
+
+  w.duplicate()
+  assert.equal((await onAnnotation(w.core, 'Escreva “Confira isso” perto de “Salvar”'))?.ok, false)
+  assert.deepEqual(w.paintings, [])
 })

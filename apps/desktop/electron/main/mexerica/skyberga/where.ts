@@ -64,6 +64,11 @@ const fold = (value: string) =>
     .replace(/\s+/g, ' ')
     .trim()
 
+export const whereLabel = (value: string) =>
+  fold(value)
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+
 const after = (text: string, starts: readonly string[]) => {
   const start = starts.find((words) => text.startsWith(words))
 
@@ -95,11 +100,9 @@ export function parseWhere(text: string): WhereRequest | null {
 export function findWhere(labels: readonly OcrLabel[], asked: WhereRequest): OcrLabel[] | null {
   const plain = labels.map((label) => ({
     label,
-    text: fold(label.text)
-      .replace(/[^\p{L}\p{N}]+/gu, ' ')
-      .trim(),
+    text: whereLabel(label.text),
   }))
-  const query = asked.query.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  const query = whereLabel(asked.query)
 
   if (!query) return null
   const same = plain.filter(({ text }) => text === query)
