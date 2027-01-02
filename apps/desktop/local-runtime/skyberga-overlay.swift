@@ -706,11 +706,7 @@ private final class Display {
 
     private func sign(_ marks: [CGRect], in clip: CGRect, over look: (CGRect) -> InkGround?) -> Bool {
         let drawn = inkEntries.map(\.bounds)
-        if let signature {
-            if !drawn.contains(where: { $0.intersects(signature.frame) }) { return true }
-            signature.removeFromSuperlayer()
-            self.signature = nil
-        }
+        if let signature, !drawn.contains(where: { $0.intersects(signature.frame) }) { return true }
         let name = "Skyberga"
         let words = inkWords(name, size: 11, color: night).size()
         let size = CGSize(width: ceil(words.width) + 13, height: 16)
@@ -729,6 +725,7 @@ private final class Display {
         inkText(name, in: CGRect(x: 13, y: 1, width: size.width - 13, height: 15), size: 11,
                 tone: InkTone(over: look(box)), parent: layer)
         inkLayer.addSublayer(layer)
+        signature?.removeFromSuperlayer()
         signature = layer
         return true
     }
