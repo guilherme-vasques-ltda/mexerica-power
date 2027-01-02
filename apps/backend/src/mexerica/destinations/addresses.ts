@@ -16,24 +16,33 @@ const WRITTEN = /body|text|snippet|subject|description|comment|note|summary|cont
 const SAID =
   /^(?:message|msg|title|name|caption|markdown|prompt|instructions?|reason|location|agenda)$/iu
 
-const MAILBOX = /[\p{L}\p{N}._%+'!/&=-]/u
+const MAILBOX = /[\p{L}\p{N}.!#$%&'*+/=?^_`{|}~-]/u
 const DOMAIN = /[\p{L}\p{N}.-]/u
-const EDGE = /['.-]/u
+const MARKUP = ['**', '__', '~~', '`', '*', '_', "'"]
 const MAX_MAILBOX = 64
 const MAX_DOMAIN = 255
 
 /** The e-mail address around the `@` at this place, or undefined when there is none. */
-function mailAt(text: string, at: number): string | undefined {
+function mailAt(text: string, at: number, prose = true): string | undefined {
+  const scanLimit = prose ? MAX_MAILBOX + 2 : MAX_MAILBOX
   let start = at
   let end = at + 1
 
-  while (at - start < MAX_MAILBOX && MAILBOX.test(text[start - 1] ?? '')) start--
+  while (at - start < scanLimit && MAILBOX.test(text[start - 1] ?? '')) start--
   while (end - at <= MAX_DOMAIN && DOMAIN.test(text[end] ?? '')) end++
-  while (start < at && EDGE.test(text[start] ?? '')) start++
-  while (end > at && EDGE.test(text[end - 1] ?? '')) end--
+  if (MAILBOX.test(text[start - 1] ?? '') || DOMAIN.test(text[end] ?? '')) return undefined
+  while (start < at && text[start] === '.') start++
+  while (end > at && (text[end - 1] === '.' || text[end - 1] === '-')) end--
+  if (prose) {
+    const wrapper = MARKUP.find(
+      (mark) => text.startsWith(mark, start) && text.startsWith(mark, end),
+    )
+
+    if (wrapper) start += wrapper.length
+  }
   const domain = text.slice(at + 1, end)
 
-  return start < at && domain.includes('.') && !domain.includes('..')
+  return start < at && at - start <= MAX_MAILBOX && domain.includes('.') && !domain.includes('..')
     ? text.slice(start, end).toLowerCase()
     : undefined
 }
@@ -140,7 +149,7 @@ function oneAddress(part: string): { address: string; name?: string } | undefine
   const mail = (open === -1 ? text : text.slice(open + 1, -1)).trim()
   const name = open === -1 ? '' : text.slice(0, open).replaceAll('"', '').trim()
 
-  if (mailAt(mail, mail.indexOf('@')) !== mail.toLowerCase()) return undefined
+  if (mailAt(mail, mail.indexOf('@'), false) !== mail.toLowerCase()) return undefined
 
   return { address: mail.toLowerCase(), ...(name ? { name } : {}) }
 }

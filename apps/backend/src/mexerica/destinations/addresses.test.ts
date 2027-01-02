@@ -58,6 +58,34 @@ describe('the addresses in a text', () => {
     ])
   })
 
+  test.each([..."!#$%&'*+/=?^_`{|}~-"])(
+    'keeps the mailbox character %s that Gmail accepts',
+    (character) => {
+      const address = `jo${character}ana@example.test`
+
+      expect(addressesRead({ from: `Joana <${address}>` })).toEqual([
+        { address, names: ['Joana'], field: true },
+      ])
+      expect(addressesInText(`Write to **${address}**.`)).toEqual([address])
+      expect(destinationsOf({ to: address })).toEqual([address])
+    },
+  )
+
+  test('distinguishes a leading mailbox character from balanced prose formatting', () => {
+    expect(addressesRead({ from: "'ana@example.test" })[0]?.address).toBe("'ana@example.test")
+    expect(addressesInText('Write to -ana@example.test or `rui@example.test`.')).toEqual([
+      '-ana@example.test',
+      'rui@example.test',
+    ])
+  })
+
+  test('does not attribute an overlong mailbox to its last characters', () => {
+    const longest = 'a'.repeat(64) + '@example.test'
+
+    expect(addressesInText(`**${longest}**`)).toEqual([longest])
+    expect(addressesInText('a' + longest)).toEqual([])
+  })
+
   test('a web link does not make its path or query part of a mailbox', () => {
     expect(addressesInText('https://example.test/ana@example.test')).toEqual(['ana@example.test'])
     expect(addressesInText('https://example.test/?to=ana%40example.test')).toEqual([
