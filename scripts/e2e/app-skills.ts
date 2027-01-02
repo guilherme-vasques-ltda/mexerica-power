@@ -6,6 +6,7 @@ import { join } from 'node:path'
 
 import { openSettings } from './app-areas-steps.ts'
 import { analyzeAll } from './app-skills-checkup.ts'
+import { connectTrialAi, tryTheSkill } from './app-skills-trial.ts'
 import { must } from './binding-access-scenarios.ts'
 
 import type { AreaContext } from './app-areas-steps.ts'
@@ -81,7 +82,10 @@ export async function skillsArea(context: AreaContext) {
     await page.keyboard.press('Enter')
     await page.getByRole('button', { name: 'Install from GitHub' }).waitFor()
   })
+  const ai = await connectTrialAi(context)
+
   for (let round = 1; round <= ROUNDS; round += 1) {
+    await tryTheSkill(context, { ai, press })
     await step('Look for a skill with nothing wrong: it is good to use', async () => {
       await find(CLEAN.source)
       await dialog.getByText('Good to use').waitFor()
@@ -177,5 +181,6 @@ export async function skillsArea(context: AreaContext) {
       classList.toggle('light', dark)
     })
   }
+  ai.close()
   await step('Leave Settings', () => page.getByRole('button', { name: 'Back to app' }).click())
 }

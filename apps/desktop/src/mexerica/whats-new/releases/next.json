@@ -1171,6 +1171,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, find out whether a skill really helps: your own AI answers three requests of yours with it and without it, you say which answers are right, and then you see which ones used the skill.",
+        "pt-BR": "No Desktop, descubra se uma skill ajuda mesmo: a sua IA responde a três pedidos seus com ela e sem ela, você diz quais respostas estão certas e só então vê quais usaram a skill.",
+        "pt-PT": "No Desktop, descobre se uma skill ajuda mesmo: a tua IA responde a três pedidos teus com ela e sem ela, dizes quais respostas estão certas e só então vês quais usaram a skill.",
+        "es": "En Desktop, descubre si una skill ayuda de verdad: tu propia IA responde a tres peticiones tuyas con ella y sin ella, dices qué respuestas son correctas y después ves cuáles usaron la skill.",
+        "es-AR": "En Desktop, descubrí si una skill ayuda de verdad: tu propia IA responde a tres pedidos tuyos con ella y sin ella, decís qué respuestas están bien y después ves cuáles usaron la skill.",
+        "fr": "Sur Desktop, découvrez si une skill aide vraiment : votre propre IA répond à trois de vos demandes avec et sans elle, vous dites quelles réponses sont justes, puis vous voyez lesquelles ont utilisé la skill.",
+        "it": "Su Desktop, scopri se una skill aiuta davvero: la tua IA risponde a tre tue richieste con e senza di essa, tu dici quali risposte sono giuste e poi vedi quali hanno usato la skill.",
+        "de": "Finde am Desktop heraus, ob ein Skill wirklich hilft: Deine eigene KI beantwortet drei deiner Anfragen mit und ohne ihn, du sagst, welche Antworten richtig sind, und siehst dann, welche den Skill genutzt haben.",
+        "pl": "W aplikacji na komputer sprawdź, czy umiejętność naprawdę pomaga: twoja AI odpowiada na trzy twoje prośby z nią i bez niej, ty oceniasz, które odpowiedzi są dobre, a potem widzisz, w których jej użyto.",
+        "ru": "На компьютере узнайте, правда ли навык помогает: ваш ИИ отвечает на три ваших запроса с ним и без него, вы отмечаете верные ответы и затем видите, где использовался навык.",
+        "uk": "На комп’ютері дізнайтеся, чи справді навичка допомагає: ваш ШІ відповідає на три ваші запити з нею і без неї, ви позначаєте правильні відповіді, а потім бачите, де її використано.",
+        "id": "Di Desktop, cari tahu apakah sebuah skill benar-benar membantu: AI Anda menjawab tiga permintaan Anda dengan dan tanpa skill itu, Anda menandai jawaban yang benar, lalu melihat mana yang memakai skill.",
+        "ja": "Desktop で、スキルが本当に役立つか確かめられます。あなたのAIが3つの依頼にスキルありとなしで答え、正しい答えを選ぶと、どれがスキルを使ったかがわかります。",
+        "ko": "Desktop에서 스킬이 정말 도움이 되는지 확인하세요. 내 AI가 세 가지 요청에 스킬을 쓰고, 또 쓰지 않고 답하면, 맞는 답을 고른 뒤 어느 답이 스킬을 썼는지 볼 수 있습니다.",
+        "zh-CN": "在桌面端，看看某个技能是否真的有用：你自己的 AI 分别在使用和不使用该技能的情况下回答你的三个请求，你标出哪些回答正确，然后就能看到哪些用了技能。",
+        "zh-TW": "在桌面版中，看看某個技能是否真的有用：你自己的 AI 分別在使用和不使用該技能的情況下回答你的三個請求，你標出哪些回答正確，然後就能看到哪些用了技能。",
+        "th": "บน Desktop  ดูได้ว่าสกิลช่วยได้จริงไหม: AI ของคุณตอบคำขอสามข้อของคุณทั้งแบบใช้และไม่ใช้สกิล คุณบอกว่าคำตอบไหนถูก แล้วจึงเห็นว่าคำตอบไหนใช้สกิล",
+        "hi": "Desktop पर जानें कि कोई स्किल सच में मदद करती है या नहीं: आपका अपना AI आपके तीन अनुरोधों का जवाब उसके साथ और उसके बिना देता है, आप सही जवाब बताते हैं, फिर देखते हैं कि किनमें स्किल इस्तेमाल हुई।",
+        "bn": "Desktop-এ জেনে নিন কোনো স্কিল সত্যিই সাহায্য করে কি না: আপনার নিজের AI আপনার তিনটি অনুরোধের উত্তর দেয় স্কিলসহ ও স্কিল ছাড়া, আপনি সঠিক উত্তর চিহ্নিত করেন, তারপর দেখেন কোনগুলোতে স্কিল ব্যবহার হয়েছে।",
+        "ur": "Desktop پر جانیں کہ کوئی اسکل واقعی مدد کرتی ہے یا نہیں: آپ کا اپنا AI آپ کی تین درخواستوں کا جواب اس کے ساتھ اور اس کے بغیر دیتا ہے، آپ بتاتے ہیں کون سے جواب درست ہیں، پھر دیکھتے ہیں کہ کن میں اسکل استعمال ہوئی۔",
+        "gn": "Desktop-pe, eikuaa peteĩ katupyry oipytyvõpa añetehápe: ne IA ombohovái mbohapy mbaʼejerure nembaʼéva hendive ha hese'ỹre, ere mbaʼe ñembohovái oĩporã ha upéi ehecha mávapa oipuru katupyry."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "When a skill you already use no longer passes the check, it keeps working and Mexerica asks you what to do. Only a skill that steals keys or hides orders stops by itself, and you are told.",
