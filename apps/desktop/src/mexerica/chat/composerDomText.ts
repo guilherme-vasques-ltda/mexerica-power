@@ -7,7 +7,6 @@ function isBlock(node: Node) {
 function chipText(node: Node): string | undefined {
   const data = (node as HTMLElement).dataset
 
-  if (data?.pendingImage !== undefined) return ''
   if (data?.atlasUrl) return data.atlasUrl
   if (data?.imageRef) return `[Image #${data.imageRef}]`
 
@@ -35,7 +34,10 @@ export function composerDomText(
 
   function walk(parent: Node) {
     const children = Array.from(parent.childNodes ?? []).filter(
-      (node) => node.nodeType === 1 || (node.nodeType === 3 && node.textContent),
+      // Pending images have no text and must not introduce block boundaries.
+      (node) =>
+        (node.nodeType === 1 && (node as HTMLElement).dataset?.pendingImage === undefined) ||
+        (node.nodeType === 3 && node.textContent),
     )
     let previous: Node | undefined
 

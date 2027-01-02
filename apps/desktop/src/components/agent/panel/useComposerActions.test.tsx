@@ -469,7 +469,7 @@ test('an image pasted while the previous message is leaving stays for the next o
   })
 
   try {
-    pane.editor.textContent = 'first'
+    pane.editor.innerHTML = '<div>first</div>'
     await act(async () => pane.actions().submit())
     const image = await pane.paste()
 
