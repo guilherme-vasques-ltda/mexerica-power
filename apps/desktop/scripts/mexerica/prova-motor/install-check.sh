@@ -44,11 +44,15 @@ log="$tool/root-build.log"
 bun install --frozen-lockfile >"$log" 2>&1
 step=auth-fixture-dependencies
 log="$tool/auth-fixture-install.log"
-brew tap mongodb/brew >"$log" 2>&1
-brew trust --formula mongodb/brew/mongodb-community@8.0 >>"$log" 2>&1
-brew install mongodb/brew/mongodb-community@8.0 >>"$log" 2>&1
-export PATH="$(brew --prefix mongodb/brew/mongodb-community@8.0)/bin:$PATH"
-export MONGOD="$(command -v mongod)"
+mongo_archive="$tool/mongo.tgz"
+curl --fail --silent --show-error --location \
+  https://fastdl.mongodb.org/osx/mongodb-macos-arm64-8.0.40.tgz --output "$mongo_archive" >"$log" 2>&1
+printf '%s  %s\n' fce61aed3543cbd0cf1578130742b2df21d384bc7ceae3a310f2109c716bf015 "$mongo_archive" |
+  shasum -a 256 --check >>"$log" 2>&1
+mkdir -p "$tool/mongo"
+tar -xzf "$mongo_archive" --strip-components=1 -C "$tool/mongo" >>"$log" 2>&1
+export MONGOD="$tool/mongo/bin/mongod"
+"$MONGOD" --version >>"$log" 2>&1
 (cd apps/backend && bun install --frozen-lockfile) >>"$log" 2>&1
 bunx playwright-core install chromium --no-shell >>"$log" 2>&1
 cd apps/desktop
