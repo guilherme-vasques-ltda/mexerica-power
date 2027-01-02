@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -17,6 +18,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { PROVIDERS, agentEnv } from '../image/acp-shim.mjs'
 import {
+  agentFileReader,
   noteStartedHere,
   openCodeDatabase,
   ownFolder,
@@ -24,6 +26,12 @@ import {
   startedHere,
   withOwnAttachments,
 } from '../image/mexerica/own-folder.mjs'
+import {
+  piAgentDir,
+  piTurnError,
+  writePiInstructions,
+  writePiMcpServers,
+} from '../image/pi-session.mjs'
 import { nuphosSessionHomeEnv } from '../image/session-home.mjs'
 
 const root = realpathSync(mkdtempSync(join(tmpdir(), 'own-folder-')))
@@ -196,3 +204,48 @@ test('of what OpenCode keeps in the shared folder, a held one reaches only the d
     ['opencode.db', 'opencode.db-wal', 'opencode.db-shm'].map((name) => join(shared, name)),
   )
 })
+
+test('what Pi is given is written in its own directory, never where a link there leads', () => {
+  const home = folder('pi-home')
+  const secret = folder('agent/secret')
+  const names = ['auth.json', 'models.json', 'settings.json', 'mcp.json', 'APPEND_SYSTEM.md']
+  mkdirSync(join(runtime.HOME, '.pi', 'agent'), { recursive: true })
+  for (const name of names) writeFileSync(join(runtime.HOME, '.pi', 'agent', name), '{}')
+  const dir = piAgentDir(runtime.HOME, home)
+  for (const name of names) {
+    writeFileSync(join(secret, name), 'theirs')
+    rmSync(join(dir, name), { force: true })
+    symlinkSync(join(secret, name), join(dir, name))
+  }
+
+  piAgentDir(runtime.HOME, home)
+  writePiMcpServers(dir, [])
+  writePiInstructions({ NUPHOS_SESSION_HOME: home, PI_CODING_AGENT_DIR: dir }, 'Be brief.')
+  for (const name of names) {
+    assert.equal(readFileSync(join(secret, name), 'utf8'), 'theirs')
+    assert.ok(lstatSync(join(dir, name)).isFile())
+  }
+})
+
+test(
+  'a session is read only from the conversation’s own home',
+  { skip: process.platform !== 'linux' },
+  () => {
+    const home = folder('reader-home')
+    const theirs = folder('agent/their-sessions/one')
+    const line = JSON.stringify({
+      type: 'message',
+      message: { role: 'assistant', stopReason: 'error', errorMessage: 'quota' },
+    })
+    const read = agentFileReader({ ...bia, NUPHOS_SESSION_HOME: home })
+    const dir = join(home, '.pi', 'agent')
+    mkdirSync(join(dir, 'sessions', 'mine'), { recursive: true })
+    writeFileSync(join(dir, 'sessions', 'mine', 'x_mine.jsonl'), line)
+    writeFileSync(join(theirs, 'x_theirs.jsonl'), line)
+    symlinkSync(theirs, join(dir, 'sessions', 'linked'))
+
+    assert.equal(piTurnError(dir, 'mine', read), 'quota')
+    assert.equal(piTurnError(dir, 'theirs', read), undefined)
+    assert.equal(agentFileReader({}), readFileSync)
+  },
+)

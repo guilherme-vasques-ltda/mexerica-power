@@ -7,7 +7,9 @@
 //
 // It signs in with the root's login (~/.pi/agent/auth.json) and starts on the model the
 // sign-in chose, which is copied from the root's settings.
+import { randomUUID } from 'node:crypto'
 import {
+  constants,
   existsSync,
   copyFileSync,
   mkdirSync,
@@ -63,19 +65,22 @@ export function piReportedConfiguration(result, confirmed) {
   }
 }
 
-export function readJson(file) {
+export function readJson(file, read = readFileSync) {
   try {
-    return JSON.parse(readFileSync(file, 'utf8'))
+    return JSON.parse(read(file, 'utf8'))
   } catch {
     return {}
   }
 }
 
-export function writeJson(file, value) {
-  const temporary = `${file}.${String(process.pid)}.tmp`
-  writeFileSync(temporary, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 })
+/** Puts a file in place through a new one (`wx`), so nothing is written where a link there leads. */
+function putFile(file, text) {
+  const temporary = `${file}.${randomUUID()}.tmp`
+  writeFileSync(temporary, text, { mode: 0o600, flag: 'wx' })
   renameSync(temporary, file)
 }
+
+export const writeJson = (file, value) => putFile(file, `${JSON.stringify(value, null, 2)}\n`)
 
 /** Prepares the agent directory for `sessionHome` and returns it (PI_CODING_AGENT_DIR). */
 export function piAgentDir(runtimeHome, sessionHome, workspace = process.cwd()) {
@@ -89,7 +94,7 @@ export function piAgentDir(runtimeHome, sessionHome, workspace = process.cwd()) 
     for (const name of ['auth.json', 'models.json']) {
       rmSync(join(dir, name), { force: true })
       try {
-        copyFileSync(join(root, name), join(dir, name))
+        copyFileSync(join(root, name), join(dir, name), constants.COPYFILE_EXCL)
       } catch {
         // None yet.
       }
@@ -140,7 +145,7 @@ export function piAgentDir(runtimeHome, sessionHome, workspace = process.cwd()) 
 export function writePiInstructions(env, text) {
   if (!env.NUPHOS_SESSION_HOME && !piToolless(env)) return false
   const file = join(env.PI_CODING_AGENT_DIR, 'APPEND_SYSTEM.md')
-  if (text) writeFileSync(file, text, { mode: 0o600 })
+  if (text) putFile(file, text)
   else rmSync(file, { force: true })
   return true
 }
@@ -201,10 +206,10 @@ export function piSessionFile(agentDir, sessionId) {
 }
 
 /** Whether Pi still holds what was said in a session: opened without its file, one is empty. */
-export function piSessionHasMessages(agentDir, sessionId) {
+export function piSessionHasMessages(agentDir, sessionId, read = readFileSync) {
   const file = piSessionFile(agentDir, sessionId)
   try {
-    return Boolean(file) && readFileSync(file, 'utf8').includes('"role":"user"')
+    return Boolean(file) && read(file, 'utf8').includes('"role":"user"')
   } catch {
     return false
   }
@@ -215,12 +220,12 @@ export function piSessionHasMessages(agentDir, sessionId) {
  * error a provider answered with (a rejected key, a spent quota) and ends the turn as if
  * it had replied, so the answer is read from the session file Pi keeps.
  */
-export function piTurnError(agentDir, sessionId) {
+export function piTurnError(agentDir, sessionId, read = readFileSync) {
   const file = piSessionFile(agentDir, sessionId)
   if (!file) return undefined
   let lines
   try {
-    lines = readFileSync(file, 'utf8').trimEnd().split('\n')
+    lines = read(file, 'utf8').trimEnd().split('\n')
   } catch {
     return undefined
   }

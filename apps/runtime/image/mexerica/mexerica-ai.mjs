@@ -11,6 +11,7 @@ import { join } from 'node:path'
 import { Readable } from 'node:stream'
 
 import { MODEL_SETTINGS, readJson, writeJson } from '../pi-session.mjs'
+import { agentFileReader } from './own-folder.mjs'
 
 export const MEXERICA_AI_PROVIDER_ID = 'mexerica-ai'
 const PROVIDER_NAME = 'IA do Mexerica'
@@ -210,8 +211,9 @@ export async function piMexericaAi(env, fetchImpl = fetch) {
   const images = new Set(mexericaAiModels(env.MEXERICA_AI_IMAGE_MODELS))
   const modelsFile = join(env.PI_CODING_AGENT_DIR, 'models.json')
   const settingsFile = join(env.PI_CODING_AGENT_DIR, 'settings.json')
-  const saved = readJson(modelsFile)
-  const settings = readJson(settingsFile)
+  const read = agentFileReader(env)
+  const saved = readJson(modelsFile, read)
+  const settings = readJson(settingsFile, read)
   const [provider, model] = MODEL_SETTINGS
 
   writeJson(modelsFile, {

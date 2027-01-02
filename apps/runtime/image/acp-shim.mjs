@@ -60,6 +60,7 @@ import {
   noteStartedHere,
   openCodeDatabase,
   ownFolder,
+  agentFileReader,
   ownFolderLaunch,
   ownFolderRule,
   startedHere,
@@ -388,18 +389,23 @@ export const PROVIDERS = {
         PI_ACP_PI_COMMAND: runtimeEnv.NUPHOS_AGENT_EXECUTABLE || 'pi',
       }
     },
+    // Mexerica: held to a folder, it still locks and saves its own files in its agent directory, and
+    // pi-acp its list of sessions. This program goes through no link there (pi-session.mjs).
+    keeps: ['.pi/agent', '.pi/pi-acp'],
     checkSession: checkPiToolless,
     closed: closePiToolless,
     // pi-acp passes a session's MCP servers nowhere; Pi reads them from its agent directory.
     mcpServers: (env, servers) => writePiMcpServers(env.PI_CODING_AGENT_DIR, servers),
     // pi-acp ends a failed turn as if Pi had replied; Pi's session file says why it failed.
-    turnError: (env, sessionId) => piTurnError(env.PI_CODING_AGENT_DIR, sessionId),
+    turnError: (env, sessionId) =>
+      piTurnError(env.PI_CODING_AGENT_DIR, sessionId, agentFileReader(env)),
     // Mexerica: and opens an empty session in place of one whose file is gone, as if it were it.
-    sessionGone: (env, sessionId) => !piSessionHasMessages(env.PI_CODING_AGENT_DIR, sessionId),
+    sessionGone: (env, sessionId) =>
+      !piSessionHasMessages(env.PI_CODING_AGENT_DIR, sessionId, agentFileReader(env)),
     // Mexerica: nor does it report what a turn spent (mexerica/pi-usage.mjs).
     turnStart: (env, sessionId) => piTurnStart(piSessionFile(env.PI_CODING_AGENT_DIR, sessionId)),
     turnUsage: (env, sessionId, start) =>
-      piTurnUsage(piSessionFile(env.PI_CODING_AGENT_DIR, sessionId), start),
+      piTurnUsage(piSessionFile(env.PI_CODING_AGENT_DIR, sessionId), start, agentFileReader(env)),
     // Each open writes the agent directory again, and only a start adds Mexerica AI to it.
     boundTo: () => randomUUID(),
     personalSkills: true,
