@@ -24,7 +24,7 @@ export function chromePageExchange(
   scope: Omit<PageWireScope, 'kind'>,
   own: PageCryptoKey,
   browser: PageCryptoKey,
-  ready: () => void,
+  ready: () => void = () => {},
   uncertain: () => void = () => {},
   clock = Date.now,
 ) {
@@ -38,6 +38,7 @@ export function chromePageExchange(
   const lost = (one: Pending) => one.finish({ state: one.sent ? 'unknown' : 'not_sent' })
 
   return {
+    installation: context.installation,
     call(data: unknown, signal: AbortSignal): Promise<Outcome> {
       if (unknown) return Promise.resolve({ state: 'unknown' })
       if (closed || pending || signal.aborted) return Promise.resolve({ state: 'not_sent' })

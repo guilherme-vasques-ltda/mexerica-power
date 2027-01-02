@@ -3,6 +3,7 @@ import { isRecord } from '../src/mexerica/chrome-agent/arguments.ts'
 import { pair, POLL_ALARM, post, SESSION_KEY, validCommand } from './bridge-client.ts'
 import { BrowserControl } from './browser-control.ts'
 import { chrome } from './chrome-api.ts'
+import { installChromePageRuntime } from './mexerica/page-runtime.ts'
 
 import type { Connection } from './bridge-client.ts'
 import type { Sender } from './chrome-api.ts'
@@ -11,6 +12,10 @@ let connection: Connection | undefined
 let pending: AbortController | undefined
 let polling: AbortController | undefined
 let stopping: Promise<void> = Promise.resolve()
+
+declare const __SKYBERGA_CHROME_PAGES__: boolean
+
+const chromePages = typeof __SKYBERGA_CHROME_PAGES__ !== 'undefined' && __SKYBERGA_CHROME_PAGES__
 
 const send = (
   current: Connection,
@@ -36,6 +41,8 @@ const ready = Promise.all([
   await chrome.storage.session.remove([SESSION_KEY])
   if (previous) void send(previous, 'disconnect').catch(() => {})
 })
+
+if (chromePages) installChromePageRuntime(ready)
 
 function stop(): Promise<void> {
   control.release(true)
@@ -156,6 +163,11 @@ async function message(raw: Record<string, unknown>, sender: Sender): Promise<ob
 
 chrome.runtime.onMessage.addListener((raw, sender, respond) => {
   if (sender.id !== chrome.runtime.id || !isRecord(raw)) return
+  if (
+    chromePages &&
+    (raw.type === 'page-pair' || raw.type === 'page-permission' || raw.type === 'page-stop')
+  )
+    return
   void message(raw, sender).then(respond, () => respond({ ok: false }))
 
   return true

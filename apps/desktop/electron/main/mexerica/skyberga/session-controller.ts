@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 2014] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 2021] -- Keep generation changes, approval, and dispatch in one state machine. */
 import { aimKey } from './aim.ts'
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
@@ -131,10 +131,15 @@ export type SessionDependencies = {
   resolve?: (
     intent: ActionIntent,
     signal: AbortSignal,
+    byPerson?: StepBinding['byPerson'],
   ) => Promise<
     Observation | { error: SkybergaErrorCode } | { decisionFailure: DecisionFailure } | null
   >
-  observe: (intent: ActionIntent, signal: AbortSignal) => Promise<Observation | null>
+  observe: (
+    intent: ActionIntent,
+    signal: AbortSignal,
+    byPerson?: StepBinding['byPerson'],
+  ) => Promise<Observation | null>
   dispatch: (
     observation: Observation,
     signal: AbortSignal,
@@ -972,6 +977,7 @@ export class SkybergaSessionController {
     intent: ActionIntent,
     {
       signal,
+      byPerson,
       place,
       moved,
       draft,
@@ -1016,6 +1022,7 @@ export class SkybergaSessionController {
         },
         dispatched: false,
         done: false,
+        ...(byPerson && { byPerson }),
         ...(place !== undefined && { place }),
         ...(moved && { moved }),
         ...(draft && { draft }),
@@ -1594,7 +1601,7 @@ export class SkybergaSessionController {
     if (signal.aborted || job.done) return
     if (gate.kind !== 'allowed') return this.failJob(job, gateError(gate))
     const consentRevision = this.consentRevision
-    const observed = await (this.deps.resolve ?? this.deps.observe)(request, signal)
+    const observed = await (this.deps.resolve ?? this.deps.observe)(request, signal, job.byPerson)
 
     if (job.done || signal.aborted) return
     if (consentRevision !== this.consentRevision) return this.failJob(job, 'cancelled')
@@ -1739,7 +1746,7 @@ export class SkybergaSessionController {
 
     if (reobserveGate.kind !== 'allowed') return this.failJob(job, gateError(reobserveGate))
     if (job.done || signal.aborted) return
-    const fresh = await this.deps.observe(initial.intent, signal)
+    const fresh = await this.deps.observe(initial.intent, signal, job.byPerson)
 
     if (job.done || signal.aborted) return
     if (
@@ -1788,7 +1795,7 @@ export class SkybergaSessionController {
       const currentGate = this.admit(observed.intent, checked)
 
       if (currentGate.kind !== 'allowed') rejection = gateError(currentGate)
-      else if (!fresh()) rejection = 'target_changed'
+      else if (!fresh() || observed.pageStill?.() === false) rejection = 'target_changed'
       else if (!observing && this.sharedInput.active()) {
         job.shared = true
         rejection = 'busy_human'
