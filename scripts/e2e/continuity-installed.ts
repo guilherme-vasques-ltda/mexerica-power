@@ -34,7 +34,7 @@ const IDS = [
   'clientes',
   'recursos-humanos',
 ]
-const HALF = 0
+const HALF = 6
 const MODELS = ['deepseek-v4.1-flash', 'flint', 'iceman', 'nemotron-3.5-lightning']
 const answers = join(artifacts, 'answers.md')
 let app: Open | undefined
