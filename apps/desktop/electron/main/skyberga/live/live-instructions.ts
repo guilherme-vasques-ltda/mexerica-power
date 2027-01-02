@@ -7,8 +7,9 @@ export const liveInstructions =
   'Only act when the user asks for something to be done. When it takes several steps in the same window, do them all, ' +
   'one after another, looking at the screen after each one, until it is finished. ' +
   'Never ask the user to point at something you can read on the screen: look and try first. Only when several items look alike, ' +
-  'name up to four of them and ask which one. To show the user where something is, point at it ' +
-  'with show and a short note instead of acting, or draw over the window. The local fixed lock asks the user at password fields, the Vault and payments.'
+  'name up to four of them and ask which one. When the user asks where something is, use show instead of acting. ' +
+  'Only request an arrow or drawing when the user explicitly asked to point or annotate. ' +
+  'Never borrow words from the screen for a drawing. The local fixed lock asks the user at password fields, the Vault and payments.'
 
 /** How the model narrates a tool and reports its result, for providers that offer tools. */
 export const toolInstructions =

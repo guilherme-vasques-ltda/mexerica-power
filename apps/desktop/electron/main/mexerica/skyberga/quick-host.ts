@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 306] -- Every quick command reaches the window through the same checks. */
+/* eslint max-lines: ["error", 308] -- Every quick command reaches the window through the same checks. */
 // Desktop main-process hooks wiring HUD `clearInk` and Quick instant-command interception.
 import { desktopApps } from './windows-apps.ts'
 import { executorKeys, isQuickShortcut, quickScrollInput } from './quick-input.ts'
@@ -280,10 +280,12 @@ export function createQuickHostHooks(
   return {
     onQuickText,
     /** Something went to the conversation: "again" is about that now. */
-    forget() {
+    forget({ blockRepeat = false } = {}) {
       scrolling.stop()
       turn++
-      last = null
+      last = blockRepeat
+        ? { sessionId: core.controller.grant()?.sessionId ?? null, text: null }
+        : null
     },
     /** Works even with instant commands off. False when there is nothing paused to continue. */
     async control(action: LocalVoiceControlAction): Promise<boolean> {

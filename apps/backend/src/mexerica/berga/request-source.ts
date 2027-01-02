@@ -5,6 +5,7 @@ import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { liveChannels } from '@/lib/agent/live-channels'
 import { activeRunForSession } from '@/lib/agent/run-admission'
 import { getTeamMembers } from '@/lib/identity'
+import { hasActivePendingUnsignedSteer } from '@/mexerica/connector-provenance'
 import { externalLinks, internal } from '@/mexerica/internal-audience'
 import { signedInOwnerPost } from '@/mexerica/notebooks/post'
 
@@ -105,11 +106,7 @@ async function readSource(origin: Origin, messageId: string) {
 }
 
 /** Bind the durable request to the active turn's attested message at the tool call. */
-export async function captureRequestSource(
-  ctx: PreviewToolContext,
-  originChannelId?: string,
-): Promise<RequestSource | undefined> {
-  if (!requestPeriodEnabled()) return
+async function attestedTurnRequest(ctx: PreviewToolContext, originChannelId?: string) {
   try {
     const { sessionId, userId, teamId, turnKey, turnOrigin, ownerRequestId } = ctx
     const origin = { originSessionId: sessionId, userId, teamId, originChannelId }
@@ -123,13 +120,15 @@ export async function captureRequestSource(
       !turnKey ||
       active.activeTurnKey !== turnKey ||
       active.activeTurnOrigin !== turnOrigin ||
+      active.unsignedText ||
+      hasActivePendingUnsignedSteer(root.pendingUnsignedSteers, turnKey) ||
       active.activeScheduledTriggerId ||
       stamp.channelId !== originChannelId ||
       (originChannelId
         ? turnOrigin !== 'trigger' || stamp.singlePost !== true
         : turnOrigin !== 'user' ||
           active.ownerRequestId !== stamp.messageId ||
-          ownerRequestId !== stamp.messageId)
+          (ownerRequestId !== undefined && ownerRequestId !== stamp.messageId))
     )
       return
     const source = await readSource(origin, stamp.messageId)
@@ -145,11 +144,36 @@ export async function captureRequestSource(
     )
       return
 
-    return { messageId: stamp.messageId, version: source.version }
+    return {
+      reference: { messageId: stamp.messageId, version: source.version },
+      text: source.citation,
+    }
   } catch {
     // The suggestion is optional; a provenance read must never block delegation.
     return
   }
+}
+
+export async function captureRequestSource(
+  ctx: PreviewToolContext,
+  originChannelId?: string,
+): Promise<RequestSource | undefined> {
+  if (!requestPeriodEnabled() || (!originChannelId && !ctx.ownerRequestId)) return
+
+  return (await attestedTurnRequest(ctx, originChannelId))?.reference
+}
+
+export async function readAttestedOwnerRequest(ctx: PreviewToolContext) {
+  if (
+    !ctx.turnKey ||
+    ctx.turnHuman !== true ||
+    ctx.turnOrigin !== 'user' ||
+    ctx.callerTurnKey !== ctx.turnKey ||
+    ctx.callerTurnOrigin !== 'user'
+  )
+    return
+
+  return (await attestedTurnRequest(ctx))?.text
 }
 
 export async function reloadRequestSource(origin: Origin, ref: RequestSource) {

@@ -1,0 +1,17 @@
+{
+  "author": "Mexerica",
+  "category": "Pequenos negócios",
+  "role": "gentarina",
+  "summary": "Organize a entrada de pessoas na equipe, confira regras e prepare conversas de trabalho com discrição.",
+  "highlights": [
+    "Cria uma lista de preparação para antes, durante e depois do primeiro dia",
+    "Distingue política interna, acordo ou convenção coletiva, lei e boa prática",
+    "Rascunha perguntas neutras e próximos passos para uma conversa reservada",
+    "A rotina opcional lembra prazos administrativos de uma lista escolhida"
+  ],
+  "examples": [
+    "/integracao Exemplo fictício: uma pessoa começa na segunda em trabalho remoto. Organize o primeiro dia e quem pode preparar cada etapa.",
+    "/regra Nosso manual fictício pede solicitação da troca de turno com 48 horas de antecedência. O que preciso conferir antes de responder?",
+    "/conversa Algumas reuniões começaram sem uma pessoa da equipe. Como ouvir o que aconteceu em particular e combinar o próximo passo?"
+  ]
+}

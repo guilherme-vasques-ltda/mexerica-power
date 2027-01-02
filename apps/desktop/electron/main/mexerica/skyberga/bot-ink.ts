@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
+import { inkMatchesPresentation } from '../../../../../../packages/skyberga/src/ink-presentation.ts'
 import { INK_LIMITS, validateInkRequest } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { createInkController } from './ink-controller.ts'
 import { sameGrant, sameSurface } from './safety-gate.ts'
 
+import type { InkPresentation } from '../../../../../../packages/skyberga/src/ink-presentation.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { InkOverlayOp, InkScreenRect } from './ink-geometry.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
@@ -15,22 +17,14 @@ const INK_MS = 2000
 export type InkSurface = SurfaceIdentity & { bounds: InkScreenRect; displayId: string }
 export type InkWindow = Pick<InkSurface, 'appPid' | 'windowId' | 'bounds'>
 type Ack = { ok: boolean; drawnIds: string[]; erased: number; cleared: number }
-export function readInkAck(reply: Record<string, unknown>): Ack {
-  return {
-    ok: reply.ok === true,
-    drawnIds: Array.isArray(reply.drawnIds)
-      ? reply.drawnIds.filter((value: unknown): value is string => typeof value === 'string')
-      : [],
-    erased: typeof reply.erased === 'number' ? reply.erased : 0,
-    cleared: typeof reply.cleared === 'number' ? reply.cleared : 0,
-  }
-}
 
 type Frame = {
   grant: SkybergaGrant
   turnId: string
   surface: InkSurface
   expiresAt: number
+  presentation: InkPresentation
+  lifetime: AbortController
   /** How long the drawing stays. */
   holdMs?: number
   ticket: { frameId: string; windowId: number; frameSize: { width: number; height: number } }
@@ -128,7 +122,11 @@ export function createBotInk(options: {
 
         return current && (await valid(current, current.grant))
           ? options.overlay.ink(
-              ops.map((op) => ('ttlMs' in op ? { ...op, ttlMs: current.holdMs ?? INK_MS } : op)),
+              ops.map((op) =>
+                'ttlMs' in op
+                  ? { ...op, presentation: current.presentation, ttlMs: current.holdMs ?? INK_MS }
+                  : op,
+              ),
               current.surface.displayId,
               current.surface,
               current.ticket.frameId,
@@ -139,11 +137,13 @@ export function createBotInk(options: {
     },
   })
 
-  async function clear(reason: 'user' | 'stop' | 'session') {
+  async function clear(reason: 'user' | 'stop' | 'session', frameId?: string) {
+    if (frameId && frame?.ticket.frameId !== frameId) return { cleared: 0 }
     const previous = frame
 
     epoch++
     frame = undefined
+    previous?.lifetime.abort()
     clearInterval(timer)
     timer = undefined
     updateVisible(false)
@@ -156,13 +156,29 @@ export function createBotInk(options: {
   })
 
   return {
-    async issue(grant: SkybergaGrant, turnId: string) {
+    async issue(
+      grant: SkybergaGrant,
+      turnId: string,
+      presentation: InkPresentation = 'suggestion',
+    ) {
       if (pending) return null
       pending = true
       try {
         const last = frame
 
-        if (last?.turnId === turnId && (await valid(last, grant))) return last.ticket
+        if (
+          presentation === 'suggestion' &&
+          last &&
+          last.presentation !== 'suggestion' &&
+          now() < last.expiresAt
+        )
+          return null
+        if (
+          last?.turnId === turnId &&
+          last.presentation === presentation &&
+          (await valid(last, grant))
+        )
+          return last.ticket
         const clearing = clear('session')
         const generation = epoch
 
@@ -188,7 +204,15 @@ export function createBotInk(options: {
           frameSize: { width, height },
         }
 
-        const candidate = { grant, turnId, ticket, surface, expiresAt: now() + FRAME_MS }
+        const candidate = {
+          grant,
+          turnId,
+          ticket,
+          surface,
+          presentation,
+          lifetime: new AbortController(),
+          expiresAt: now() + FRAME_MS,
+        }
 
         frame = candidate
         watch(candidate)
@@ -211,6 +235,7 @@ export function createBotInk(options: {
       const input = validateInkRequest(request)
 
       if (!candidate || candidate.turnId !== turnId || pending || !input.ok) return denied
+      if (!inkMatchesPresentation(input.request.ops, candidate.presentation)) return denied
       if (input.request.ops.some((op) => 'keep' in op && op.keep)) return denied
       const { ticket } = candidate
       const { frameId, windowId, frameSize } = input.request
@@ -250,6 +275,7 @@ export function createBotInk(options: {
       }
     },
     clear,
+    signalForFrame: (id: string) => (frame?.ticket.frameId === id ? frame.lifetime.signal : null),
     dispose() {
       offLoss()
 

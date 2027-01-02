@@ -91,6 +91,7 @@ export function createLiveHandoff(options: Options) {
   const { settleMs = 400, silenceMs = SILENCE_MS, waitMs = 1500 } = options
   let lines: { text: string; at: number }[] = []
   let answered = false
+  let drawn = false
   let session: string | null = null
   let told: string | null = null
   let news: string | null = null
@@ -105,6 +106,26 @@ export function createLiveHandoff(options: Options) {
     news = workNews(report)
     flush()
   })
+  const speechText = () =>
+    lines
+      .map((line) => line.text.trim())
+      .join('\n')
+      .trim()
+
+  async function recentSpeech(signal: AbortSignal) {
+    const end = performance.now() + waitMs
+
+    while (!signal.aborted && performance.now() < end) {
+      const last = lines.at(-1)
+
+      if (last && performance.now() - last.at >= settleMs) break
+      await pauseFor(50, signal)
+    }
+    if (signal.aborted || performance.now() - (lines.at(-1)?.at ?? 0) >= RECENT_MS) return null
+    const text = speechText()
+
+    return text && text.length < REQUEST_MAX ? { text, parts: lines } : null
+  }
 
   return {
     /** The line so far of who is speaking. */
@@ -117,39 +138,53 @@ export function createLiveHandoff(options: Options) {
       const last = lines.at(-1)
       const line = { text, at: performance.now() }
 
-      if (last && !answered && text.length > last.text.length && text.startsWith(last.text))
-        lines[lines.length - 1] = line
-      else if (last && !answered && line.at - last.at < silenceMs) lines.push(line)
-      else lines = [line]
+      if (!last || answered || line.at - last.at >= silenceMs) {
+        lines = [line]
+        drawn = false
+      } else if (text.startsWith(last.text)) lines = [...lines.slice(0, -1), line]
+      else lines = [...lines, line]
       answered = false
     },
     /** What was said so far was answered by an action, or by another stream. */
     forget: () => {
       lines = []
       answered = false
+      drawn = false
+    },
+    drawingOnly: (requested: (text: string) => boolean) =>
+      performance.now() - (lines.at(-1)?.at ?? -Infinity) < RECENT_MS &&
+      (drawn || requested(speechText())),
+    takeDrawing: async (
+      grant: SkybergaGrant,
+      signal: AbortSignal,
+      requested: (text: string) => boolean,
+    ) => {
+      const speech = await recentSpeech(signal)
+
+      if (
+        signal.aborted ||
+        answered ||
+        drawn ||
+        !speech ||
+        speech.parts !== lines ||
+        options.session() !== grant.sessionId ||
+        !requested(speech.text)
+      )
+        return null
+      drawn = true
+
+      return speech.text
     },
     /**
      * Sends what the person said, never words of the model: a text on the screen could have put
      * them there.
      */
     ask: async (grant: SkybergaGrant, signal: AbortSignal): Promise<ToolOutcome> => {
-      const end = performance.now() + waitMs
+      const speech = await recentSpeech(signal)
 
-      while (!signal.aborted && performance.now() < end) {
-        const last = lines.at(-1)
-
-        if (last && performance.now() - last.at >= settleMs) break
-        await pauseFor(50, signal)
-      }
       if (signal.aborted) return refused('live_paused')
-      const recent = performance.now() - (lines.at(-1)?.at ?? 0) < RECENT_MS
-      const text = (recent ? lines : [])
-        .map((line) => line.text.trim())
-        .join('\n')
-        .trim()
-
-      if (!text || text.length >= REQUEST_MAX) return refused('invalid_request')
-      if (!options.send(grant, text)) return refused('live_paused')
+      if (!speech || speech.parts !== lines || drawn) return refused('invalid_request')
+      if (!options.send(grant, speech.text)) return refused('live_paused')
       lines = []
       session = grant.sessionId
 
