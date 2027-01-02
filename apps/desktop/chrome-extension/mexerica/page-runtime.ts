@@ -46,7 +46,7 @@ export function installChromePageRuntime(ready: Promise<void>) {
 
   async function disconnect() {
     revision++
-    worker.release()
+    void worker.release()
     pulse?.abort()
     connecting?.abort()
     const was = link
@@ -150,7 +150,7 @@ export function installChromePageRuntime(ready: Promise<void>) {
     const mine = ++revision
     const saving = next
 
-    worker.release()
+    void worker.release()
     preference = { ...saving, enabled: false }
     const saved = storage.then(() => chrome.storage.local.set({ [PREF]: saving }))
 
@@ -170,7 +170,7 @@ export function installChromePageRuntime(ready: Promise<void>) {
 
   chrome.permissions.onRemoved.addListener(() => {
     revision++
-    worker.release()
+    void worker.release()
   })
   chrome.runtime.onMessage.addListener((raw, sender, reply) => {
     if (
