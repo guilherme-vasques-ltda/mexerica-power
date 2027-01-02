@@ -8,6 +8,7 @@ import { mayPay, sendsForm } from './form-buttons.ts'
 import { redactAxLabel, standsIn } from './decision-client.ts'
 import { endingOfButton, endingOfLabel, targetIn } from './label-ending.ts'
 import { menuPath } from './live-keys.ts'
+import { namesOf } from './beside.ts'
 import { norm } from './named-alike.ts'
 import { paysNow } from './pay-labels.ts'
 import { isBrowser } from './recipient.ts'
@@ -26,19 +27,21 @@ export const counts = (label: string) => COUNT.test(label.trimEnd())
 /** A name without the number of things waiting there. */
 export const bareName = (label: string) => norm(label.trimEnd().replace(COUNT, ''))
 
-const nameIn = ({ selector, direct }: Pick<WorkStep, 'selector' | 'direct'>) =>
-  selector?.redactedLabel ?? (direct?.action === 'menu' ? (menuPath(direct.menu).at(-1) ?? '') : '')
+const namesIn = (step: WorkStep) =>
+  step.direct?.action === 'menu' ? [menuPath(step.direct.menu).at(-1) ?? ''] : namesOf(step)
 
 /** The name of what this answers in the name of the person, or null when it answers nothing. */
-export function approvalOf({ step, direct, selector, ends }: WorkStep): string | null {
-  const name = nameIn({ selector, direct })
+export function approvalOf(planned: WorkStep): string | null {
+  const { step, direct, ends } = planned
   const action = direct
     ? direct.action
     : step.action === 'click' && !step.args.to && step.args.button !== 'right'
       ? 'click'
       : ''
 
-  return !ends && asksToApprove({ action, label: name, menu: name }) ? bareName(name) : null
+  const name = namesIn(planned).find((name) => asksToApprove({ action, label: name, menu: name }))
+
+  return ends || name === undefined ? null : bareName(name)
 }
 
 /** Once marked, a step keeps the name it was saved with: it counts as the same one. */
@@ -53,11 +56,9 @@ export function asApproval(step: WorkStep): WorkStep {
 
 const PRESSES = /^(?:return|enter|space)$/iu
 
-/** The name of the button this presses: one that answers, sends, pays or deletes. */
-export const pressedName = (step: WorkStep) =>
-  step.selector && (step.ends || approvalOf(step) !== null)
-    ? bareName(step.selector.redactedLabel)
-    : approvalOf(step)
+/** The names of the button this presses: one that answers, sends, pays or deletes. */
+export const pressedNames = (step: WorkStep) =>
+  (step.selector && step.ends) || approvalOf(step) !== null ? namesIn(step).map(bareName) : []
 
 /**
  * The names of the control a key would press, when it answers, sends, pays or deletes. Null when
@@ -145,7 +146,7 @@ export async function sightNaming(
 
 /** For the question, which has room for 60 characters: how it begins, and the number at its end. */
 export function shownName(step: WorkStep): string {
-  const name = nameIn(step)
+  const name = namesIn(step)[0]!
     .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' ')
     .trim()
   const all = Array.from(name)

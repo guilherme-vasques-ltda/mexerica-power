@@ -81,7 +81,16 @@ test('a rotated Dots address stays copyable across the next check-in refresh', a
     await act(async () => button('Copy address')?.click())
     expect(copied).toEqual([`https://fixture.invalid/mexerica-bot-bridge/k/${credential}/mcp`])
     expect(host.textContent).not.toContain(credential)
+    forgetFreshCredential(channel)
+    Object.assign(globalThis, { mexericaNoComputer: true })
+    act(() => root.render(null))
+    render(null)
+    expect(button('Make a new address')).toBeUndefined()
+    expect(host.textContent).toContain(
+      'To make a new address, use the Mexerica app on your computer.',
+    )
   } finally {
+    Reflect.deleteProperty(globalThis, 'mexericaNoComputer')
     forgetFreshCredential(channel)
     act(() => root.unmount())
     host.remove()

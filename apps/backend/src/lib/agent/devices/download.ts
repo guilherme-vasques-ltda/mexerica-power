@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { transferFile } from '@mexerica/sandbox'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
+import { sandboxBinding } from '@/mexerica/sandbox/binding'
 import { resolveDownloads } from '@/lib/file-transfer/service'
 
 import { deviceAccessDeps } from './box-access'
@@ -96,60 +99,65 @@ export async function dispatchLocalDownload(
   if (!presence) return { error: 'device_unavailable' }
   if (presence.status?.localDownload !== true) return { error: 'update_required' }
 
-  return new Promise((resolve) => {
-    const socket = new DeviceRuntimeSocket(
-      {
-        userId: device.userId,
-        actorId,
-        deviceId,
-        teamId: scope.teamId.toHexString(),
-        purpose: 'download',
-      },
-      deps,
-    )
-    let settled = false
-    const finish = (result: { path: string; size: number } | { error: string }) => {
-      if (settled) return
-      settled = true
-      clearTimeout(timer)
-      socket.close()
-      resolve(result)
-    }
-    // No transfer outlives its signed URL.
-    const timer = setTimeout(() => {
-      finish({ error: 'download_timeout' })
-    }, config.fileTransfer.presignExpirySeconds * 1000)
-
-    socket.addEventListener('open', () => {
-      socket.send(
-        JSON.stringify({
-          url,
-          size,
-          path: request.path,
-          overwrite: request.overwrite === true,
-        }),
+  const binding = await sandboxBinding(device, scope.teamId.toHexString())
+  const send = () => {
+    return new Promise<{ path: string; size: number } | { error: string }>((resolve) => {
+      const socket = new DeviceRuntimeSocket(
+        {
+          userId: device.userId,
+          actorId,
+          deviceId,
+          teamId: scope.teamId.toHexString(),
+          purpose: 'download',
+        },
+        deps,
       )
-    })
-    socket.addEventListener('close', () => {
-      finish({ error: 'device_disconnected' })
-    })
-    socket.addEventListener('message', (event) => {
-      try {
-        const message = JSON.parse(String(event.data)) as HostReply
-
-        if (message.t === 'done' && typeof message.path === 'string')
-          finish({ path: message.path, size })
-        else
-          finish({
-            error:
-              message.error && hostErrors.has(message.error) ? message.error : 'download_failed',
-          })
-      } catch {
-        finish({ error: 'download_failed' })
+      let settled = false
+      const finish = (result: { path: string; size: number } | { error: string }) => {
+        if (settled) return
+        settled = true
+        clearTimeout(timer)
+        socket.close()
+        resolve(result)
       }
+      // No transfer outlives its signed URL.
+      const timer = setTimeout(() => {
+        finish({ error: 'download_timeout' })
+      }, config.fileTransfer.presignExpirySeconds * 1000)
+
+      socket.addEventListener('open', () => {
+        socket.send(
+          JSON.stringify({
+            url,
+            size,
+            path: request.path,
+            overwrite: request.overwrite === true,
+          }),
+        )
+      })
+      socket.addEventListener('close', () => {
+        finish({ error: 'device_disconnected' })
+      })
+      socket.addEventListener('message', (event) => {
+        try {
+          const message = JSON.parse(String(event.data)) as HostReply
+
+          if (message.t === 'done' && typeof message.path === 'string')
+            finish({ path: message.path, size })
+          else
+            finish({
+              error:
+                message.error && hostErrors.has(message.error) ? message.error : 'download_failed',
+            })
+        } catch {
+          finish({ error: 'download_failed' })
+        }
+      })
+      void socket.connect().catch(() => {
+        finish({ error: 'device_unavailable' })
+      })
     })
-    void socket.connect().catch(() => {
-      finish({ error: 'device_unavailable' })
-    })
-  })
+  }
+
+  return binding ? transferFile(binding, 'download', send) : send()
 }
