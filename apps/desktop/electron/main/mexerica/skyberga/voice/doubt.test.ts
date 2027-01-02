@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { actsInDoubt, beganAlone } from './doubt.ts'
+import { actsInDoubt, beganAlone, maybeSaidNo } from './doubt.ts'
 
 test('only the voice right before the request puts it in doubt', () => {
   assert.equal(beganAlone([2], 'Ei Berga fecha a aba', 'fecha a aba'), true)
@@ -36,4 +36,12 @@ test('a written no and a stop act at once', () => {
     'none of it',
   ])
     assert.equal(actsInDoubt(text), false, text)
+})
+
+test('a no among the other readings puts the request in doubt, unless it is written', () => {
+  assert.equal(maybeSaidNo(['Apaga as fotos', 'Não apaga as fotos'], 'Apaga as fotos'), true)
+  assert.equal(maybeSaidNo(['Don’t send it'], 'Send it'), true)
+  assert.equal(maybeSaidNo(['Não apaga a foto'], 'Não apaga as fotos'), false)
+  assert.equal(maybeSaidNo(['Abre no Safari'], 'Abre o Safari'), false)
+  assert.equal(maybeSaidNo([], 'Apaga as fotos'), false)
 })
