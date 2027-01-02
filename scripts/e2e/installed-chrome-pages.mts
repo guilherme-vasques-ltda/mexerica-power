@@ -80,6 +80,7 @@ try {
   await search.fill('Configurações')
   step = 'settings result'
   await page
+    .getByRole('listbox', { name: 'Páginas e ações' })
     .getByRole('option')
     .filter({ has: page.getByText('Configurações', { exact: true }) })
     .click()
