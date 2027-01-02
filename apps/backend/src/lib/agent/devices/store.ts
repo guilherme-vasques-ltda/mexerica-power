@@ -73,6 +73,7 @@ export type AgentDevice = DeviceAgentRecords & {
   model?: string
   allowLocalExec: boolean
   box?: AgentDeviceBox
+  driverMachine?: { teamId: string; provider: string; accountId: string; cloudMachineId: string }
   /** The work whose cloud computer this is, started when something is sent to it (cloud-work). */
   cloudWork?: { workId: string; teamId: string; failedAt?: Date }
   /** Who besides its owner may use or manage it, one grant per team; see box-access. */
@@ -320,7 +321,8 @@ export async function teamOrderingVcpus(teamId: string, since: Date): Promise<nu
 export async function deleteAgentDevice(userId: string, deviceId: string): Promise<boolean> {
   const removed = await agentDevices().findOneAndDelete({ userId, deviceId })
 
-  if (removed?.box || removed?.cloudWork) await releaseBoxKeys(userId, deviceId)
+  if (removed?.box || removed?.cloudWork || removed?.driverMachine)
+    await releaseBoxKeys(userId, deviceId)
 
   return forgotten.keep(removed)
 }

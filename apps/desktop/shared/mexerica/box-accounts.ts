@@ -13,6 +13,7 @@ export type BoxAccountLimits = {
   autoStopHours: number
   createsPerDay: number
   usdPerDay?: number
+  routing?: { automatic?: boolean; hourlyUsd?: number; latencyMs?: number; priority?: number }
 }
 
 export type BoxAccount = {
@@ -51,6 +52,7 @@ const count = (value: unknown): value is number =>
 function parseLimits(value: unknown): BoxAccountLimits | null {
   const row = record(value)
   const sizes = strings(row?.sizes)
+  const routing = record(row?.routing)
 
   if (
     !row ||
@@ -64,6 +66,16 @@ function parseLimits(value: unknown): BoxAccountLimits | null {
   }
 
   return {
+    ...(routing
+      ? {
+          routing: {
+            automatic: routing.automatic === true,
+            ...(typeof routing.hourlyUsd === 'number' ? { hourlyUsd: routing.hourlyUsd } : {}),
+            ...(typeof routing.priority === 'number' ? { priority: routing.priority } : {}),
+            ...(typeof routing.latencyMs === 'number' ? { latencyMs: routing.latencyMs } : {}),
+          },
+        }
+      : {}),
     maxRunning: row.maxRunning,
     sizes,
     autoStopHours: row.autoStopHours,

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 839] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 848] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -84,7 +84,7 @@ type Deps = ReturnType<typeof createStepHands> & {
   work: Pick<SkybergaWork, 'checkpoint' | 'signal' | 'paused' | 'pausedByPerson'>
   activity?: (line: ReturnType<typeof activityOf> | null, continuous: boolean) => void
   /** Tells when the session pauses or goes on. */
-  sessions: Pick<SkybergaSessionController, 'subscribe' | 'gaveUp'>
+  sessions: Pick<SkybergaSessionController, 'subscribe' | 'gaveUp' | 'triesAgain'>
   hold: Pick<SkybergaHold, 'wait'>
   /** Whether the person asked to pay or pointed at the button, and nothing was paid for it yet. */
   mayPay?: () => boolean
@@ -693,7 +693,15 @@ export function createStepWork(deps: Deps) {
     if (sight?.event === 'plain' || sight?.event === 'editor') current.report.unsaved = true
     if (sight) shown = shownAfter(sight, current, safariForm(sight))
     const { report } = current
-    const { reason } = report.steps.at(-1) ?? {}
+    const last = report.steps.at(-1)
+    const { reason } = last ?? {}
+    const sought = last && current.steps[last.index]?.selector
+
+    if (ending === 'failed' && sought && (reason === 'target_changed' || reason === 'not_found')) {
+      const cause = told?.cause?.(sought.role, sought.redactedLabel)
+
+      if (cause) last.cause = cause
+    }
 
     // Told by the step itself: the Agent goes on from the panel, and nothing is missing.
     const named = report.steps.at(-2)?.askedName
@@ -819,6 +827,7 @@ export function createStepWork(deps: Deps) {
         finish(next, AbortSignal.any([ended, abort.signal])),
       )
       job = next
+      if (previous?.turnId === turnId) deps.sessions.triesAgain(grant)
       tell(next)
 
       return reported(next)

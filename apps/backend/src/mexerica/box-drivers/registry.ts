@@ -2,6 +2,8 @@
 // one here, so a provider listed below can never fall into an instabox code path.
 import { config } from '@/config'
 
+import { sdkDrivers } from '../sandbox-providers'
+
 import { declaredActions } from './actions'
 import { boatDriver } from './boat/driver'
 
@@ -41,4 +43,7 @@ export function boxDriverRegistry(drivers: BoxDriver[]): BoxDriverRegistry {
 /** The drivers this server runs; each provider's own ticket adds its driver here. */
 const { provider } = config.mexericaCloudWork
 
-export const BOX_DRIVERS = boxDriverRegistry(provider ? [boatDriver(provider)] : [])
+export const BOX_DRIVERS = boxDriverRegistry([
+  ...sdkDrivers(),
+  ...(provider ? [boatDriver(provider)] : []),
+])
