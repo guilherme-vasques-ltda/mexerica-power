@@ -91,9 +91,9 @@ function answerAt(button: HTMLButtonElement | null) {
 
   if (!bar || bar.getAttribute('data-skyberga-bar') === 'small') return null
   for (const selector of [
-    '[data-bar-title]',
+    // While the person writes, the box is where the title was.
+    '[data-bar-title], .skyberga-pill input',
     '[data-bar-end]',
-    '[data-bar-action="pause"]',
     '[data-bar-question]',
     '[data-bar-cancel]',
   ])
@@ -151,10 +151,7 @@ export function HoldNotice({ ending, answer }: Props) {
   }, [id, answer])
 
   return (
-    <div
-      data-bar-ending={kind}
-      className="flex flex-col gap-1 border-t border-line-control px-3 py-2"
-    >
+    <div data-bar-ending={kind} className="flex flex-col gap-1 px-3 py-2.5">
       <p
         data-bar-question
         role="alert"
