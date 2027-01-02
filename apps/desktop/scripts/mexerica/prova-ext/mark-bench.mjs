@@ -10,6 +10,7 @@ import { chrome } from './cdp.mjs'
 
 const root = process.env.LAB_MARK
 const code = readFileSync(join(root, 'mark.js'), 'utf8')
+const native = process.env.LAB_NATIVE ? await import('./mark-reader.mjs') : null
 const server = createServer((_req, res) => {
   res.setHeader('content-type', 'text/html; charset=utf-8')
   res.end('<!doctype html><title>Skyberga · prova de aba</title><h1>Uma página de teste</h1>')
@@ -47,7 +48,8 @@ try {
     await sleep(200)
   }
   await foreground(current)
-  execFileSync(join(root, 'mark-ax'), ['--enable'], { encoding: 'utf8', timeout: 2500 })
+  if (!native) execFileSync(join(root, 'mark-ax'), ['--enable'], { encoding: 'utf8', timeout: 2500 })
+  if (native) await native.check('warm')
   await sleep(2000)
   for (let i = 0; i < 10; i++) {
     const marker = randomBytes(24).toString('base64url')
@@ -60,7 +62,9 @@ try {
     let reading
 
     do {
-      reading = JSON.parse(execFileSync(join(root, 'mark-ax'), [marker], { encoding: 'utf8', timeout: 2500 }).trim())
+      reading = native
+        ? await native.check(marker)
+        : JSON.parse(execFileSync(join(root, 'mark-ax'), [marker], { encoding: 'utf8', timeout: 2500 }).trim())
       if (reading.hits > 0 || !sameTab) break
       await sleep(100)
     } while (performance.now() - start < 1500)
@@ -74,4 +78,5 @@ try {
 } finally {
   browser.child.kill()
   server.close()
+  await native?.close()
 }
