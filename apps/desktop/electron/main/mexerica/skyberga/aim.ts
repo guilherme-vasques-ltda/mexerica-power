@@ -8,6 +8,7 @@ import { asksCard } from './confirm-policy.ts'
 import { standsIn } from './decision-client.ts'
 import { mayPay } from './form-buttons.ts'
 import { endingOfButton, targetIn } from './label-ending.ts'
+import { endingOfItem } from './menu-ending.ts'
 import { foldedItems, norm } from './named-alike.ts'
 import { paysNow } from './pay-labels.ts'
 
@@ -84,7 +85,7 @@ export function aimAt(window: Window, node: Node | undefined): Aim | null {
   if (!node) return null
   const { nodes } = window
   const at = reached(nodes, node) ?? node
-  const ending = endingOfButton(at)
+  const ending = at.role === 'AXMenuItem' ? endingOfItem(nodes, at) : endingOfButton(at)
   const name = ending?.name ?? nameOf(at)
   const card = asksCard(nodes)
   const charges = (books(name) || (at.role === 'AXButton' && finishes(name))) && card
