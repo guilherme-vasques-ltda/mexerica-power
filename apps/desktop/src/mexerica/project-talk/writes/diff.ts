@@ -1,15 +1,16 @@
 // The difference of one file, line by line, as the person reads it before saying yes (MEP-2716).
+import { UNSEEN } from '../../../../../runtime/image/mexerica/project-files/names.mjs'
 
 export type DiffRow = { kind: 'same' | 'add' | 'del' | 'gap'; text: string }
 
 /** Past this a change is shown cut, and starts unticked. */
 export const SHOWN_ROWS = 200
+/** A line this long hides its end: it counts as a large change too. */
+const LONG_LINE = 500
 const CONTEXT = 3
 const LCS_CELLS = 4_000_000
-/** Controls, direction marks and zero width: drawn as their code, so they are seen. */
-const HIDDEN =
-  // eslint-disable-next-line no-control-regex
-  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\u{E0000}-\u{E007F}]/gu
+/** What cannot be seen is drawn as its code. */
+const HIDDEN = new RegExp(UNSEEN.source, 'gu')
 
 const visible = (line: string) =>
   line.replace(
@@ -92,6 +93,8 @@ export function diffRows(before: string | null, after: string | null) {
     rows,
     removed: all.filter((row) => row.kind === 'del').length,
     added: all.filter((row) => row.kind === 'add').length,
-    large: rows.length > SHOWN_ROWS,
+    large:
+      rows.length > SHOWN_ROWS ||
+      all.some((row) => row.kind === 'add' && row.text.length > LONG_LINE),
   }
 }

@@ -87,10 +87,10 @@
 }
 .project-writes-diff span {
   display: block;
-  min-width: max-content;
   padding: 0 10px;
   unicode-bidi: isolate;
-  white-space: pre;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 .project-writes-diff .add {
   background: rgba(var(--color-status-success), 0.14);
