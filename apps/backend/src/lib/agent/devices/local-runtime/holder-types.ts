@@ -1,7 +1,7 @@
 import type { BoxMetrics } from '../metrics-schema'
 import type { TunnelBus } from './bus'
 import type { LocalRuntimePresenceStore } from './presence'
-import type { BackendFrame, LocalRuntimeStatus } from './protocol'
+import type { BackendFrame, LocalRuntimeStatus, TunnelPurpose } from './protocol'
 import type { RequestOrigin } from '@/lib/request-origin'
 
 export type TunnelConnection = {
@@ -22,6 +22,8 @@ export type TunnelHolderDeps = {
     actorId: string,
     teamId: string,
   ) => Promise<boolean>
+  /** Transport policy from the device identity verified when accepting the tunnel. */
+  permitsPurpose?: (teamId: string, purpose: TunnelPurpose, internalExec?: true) => boolean
   /** Whether this computer has the Pi its app carries; said with each ping. */
   pi?: boolean
   heartbeatMs?: number

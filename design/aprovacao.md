@@ -4,6 +4,8 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## 5.6 Aprovação
 
+Na revisão de envio pelo Gmail no Desktop, **Onde o endereço apareceu** fica logo abaixo de **Para**, inclusive durante a edição. O endereço permanece inteiro, da esquerda para a direita, e pode ocupar várias linhas. O cartão mostra **Seu pedido** quando o endereço aparece na mensagem da pessoa que iniciou o pedido e, separadamente, onde a conta já encontrou esse endereço, como um arquivo ou uma página. Sem correspondência no pedido, a linha recebe a cor de aviso. Se nenhuma origem for conhecida, pede para conferir o endereço. A linha depende da verificação de endereços no servidor. A pessoa ainda precisa aprovar o envio.
+
 Na Caixa de entrada do Desktop, **Resultado retido** aparece na linha de uma aprovação de fluxo quando o registro da etapa do Agente que alimenta aquela revisão indica retenção. A linha mantém o pedido de aprovação. Quem navega pelo teclado ouve o aviso ao focar **Aprovar**.
 
 No Desktop, a conversa privada de WhatsApp mostra ao dono do Agente a conta, o destinatário fixo, a mensagem de referência e o rascunho editável. **Enviar** e **Descartar** exigem clique ou foco intencional. Se a conversa ou a política mudar, **Revisar de novo** atualiza a referência sem enviar. Só um novo aceite libera o envio. Uma entrega sem confirmação nunca dispara outra tentativa.

@@ -12,6 +12,7 @@ import {
   databaseQueryAudits,
 } from '@/models/database'
 import { designs } from '@/models/designs'
+import { agentInstructions } from '@/models/instructions'
 import {
   architectureDiagrams,
   fileTransferGroups,
@@ -230,5 +231,12 @@ export async function setupCoreIndexes(): Promise<void> {
   await userAvatars().createIndex(
     { userId: 1, hash: 1 },
     { unique: true, name: 'user_avatars_user_hash' },
+  )
+}
+
+export async function setupAgentInstructionIndexes(): Promise<void> {
+  await agentInstructions().createIndex(
+    { teamId: 1, scope: 1, userId: 1, createdAt: 1 },
+    { name: 'agent_instructions_scope_order' },
   )
 }

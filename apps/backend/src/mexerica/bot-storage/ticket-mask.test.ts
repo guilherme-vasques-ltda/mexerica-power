@@ -31,7 +31,10 @@ test('a public link never reaches a log line', () => {
   )
 })
 
-test('a trace keeps no storage ticket, in the span name or in its path', async () => {
+test.each([
+  ['/mexerica-storage/objects', 'ticket', '[ticket]'],
+  ['/mexerica-guest/share/enter', 'token', '[invite]'],
+])('a trace keeps no credential on %s, in its name or path', async (prefix, param, mask) => {
   const seen: { name: string; attributes?: Attributes }[] = []
   const span = {
     setAttribute: () => span,
@@ -59,15 +62,13 @@ test('a trace keeps no storage ticket, in the span name or in its path', async (
   trace.disable()
   trace.setGlobalTracerProvider({ getTracer: () => tracer })
   try {
-    const app = new Hono()
-      .use('*', otelHono())
-      .get('/mexerica-storage/objects/:ticket', (c) => c.text('ok'))
+    const app = new Hono().use('*', otelHono()).get(`${prefix}/:${param}`, (c) => c.text('ok'))
 
-    await app.request(`/mexerica-storage/objects/${ticket}`)
+    await app.request(`${prefix}/${ticket}`)
   } finally {
     trace.disable()
   }
-  expect(seen[0]?.attributes?.['url.path']).toBe('/mexerica-storage/objects/[ticket]')
+  expect(seen[0]?.attributes?.['url.path']).toBe(`${prefix}/${mask}`)
   expect(JSON.stringify(seen)).not.toContain(ticket)
 })
 
@@ -81,6 +82,14 @@ test('an external Bot private address never reaches a log line or a trace', () =
 
   expect(JSON.stringify(logged)).not.toContain(secret)
   expect(logged.path).toBe('/mexerica-bot-bridge/k/[key]/mcp')
+})
+
+test('percent-encoded invitation paths are masked before routing', () => {
+  const path = `/%6dexerica-guest/share/%65nter/${ticket}`
+  const logged = sanitizeProperties({ path, description: `GET ${path}` })
+
+  expect(JSON.stringify(logged)).not.toContain(ticket)
+  expect(logged.path).toBe('/mexerica-guest/share/enter/[invite]')
 })
 
 test('other paths are left as they are', () => {

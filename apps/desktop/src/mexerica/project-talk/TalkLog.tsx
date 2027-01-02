@@ -125,7 +125,7 @@ export function TalkLog({
                   : t('on {name}’s AI', { name: message.name.split(' ')[0]! })}
               </small>
             </p>
-            <MessageResponse disableRawHtml disableDiagrams>
+            <MessageResponse disableRawHtml disableDiagrams disableImages>
               {message.text}
             </MessageResponse>
           </div>

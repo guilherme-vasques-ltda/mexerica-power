@@ -10,6 +10,7 @@ import { bergaDispatchDeps, isBergaOrigin, reasonOf, requestMarks } from './disp
 import { bergaRequests, isAwaitingOutcome, isSatisfied, LIMITS } from './dispatch-store'
 import { BERGA_NAME } from './marker'
 import { waitingForReviewerEvidence } from './reviewer-evidence'
+import { mayEndQuiet } from './wake-mark'
 
 import type { BergaRequestDoc, BergaRequestStatus, StoredStep } from './dispatch-store'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -67,7 +68,11 @@ async function sendToOrigin(
     origin,
     reply + resultText(doc, await botNames(doc), late),
     'agent.resource',
-    { ...systemSender('berga', BERGA_NAME), ...(await requestMarks(doc)) },
+    {
+      ...systemSender('berga', BERGA_NAME),
+      ...(await requestMarks(doc)),
+      bergaWake: mayEndQuiet(late) ? 'quiet' : 'tell',
+    },
   )
 }
 

@@ -22,6 +22,7 @@ export const standaloneEntries = [
   'run-printed-key.ts',
   'run-agent-reset.ts',
   'run-steer-ack.ts',
+  // Also launches run-sleep-review.ts in its own stack, reached by closure below.
   'run-ci-wake.ts',
   'run-pr-autobind.ts',
   'run-free-box-delete.ts',
