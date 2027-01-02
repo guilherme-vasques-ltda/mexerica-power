@@ -1,0 +1,170 @@
+{
+  "en": {
+    "passes": "The question was not sent to {name}: it had already been passed between Agents {limit} times. Write here to continue.",
+    "unknown": "The question was not sent: that Agent was not found among yours.",
+    "deleted": "The question was not sent: that Agent was deleted.",
+    "unavailable": "The question was not sent to {name}: it cannot run right now. Check its AI and computer.",
+    "daily": "The question was not sent to {name}: this Agent reached today's limit of {limit} questions to other Agents. It can ask again after midnight UTC.",
+    "self": "The question was not sent: an Agent cannot ask itself."
+  },
+  "pt-BR": {
+    "passes": "A pergunta não foi enviada para {name}: ela já tinha passado {limit} vezes entre Agentes. Escreva aqui para continuar.",
+    "unknown": "A pergunta não foi enviada: esse Agente não foi encontrado entre os seus.",
+    "deleted": "A pergunta não foi enviada: esse Agente foi apagado.",
+    "unavailable": "A pergunta não foi enviada para {name}: ele não consegue trabalhar agora. Confira a IA e o computador dele.",
+    "daily": "A pergunta não foi enviada para {name}: este Agente chegou ao limite de {limit} perguntas a outros Agentes hoje. Ele volta a perguntar depois da meia-noite UTC.",
+    "self": "A pergunta não foi enviada: um Agente não pode perguntar a si mesmo."
+  },
+  "pt-PT": {
+    "passes": "A pergunta não foi enviada para {name}: já tinha sido encaminhada {limit} vezes entre Agentes. Escreva aqui para continuar.",
+    "unknown": "A pergunta não foi enviada: esse Agente não foi encontrado entre os seus.",
+    "deleted": "A pergunta não foi enviada: esse Agente foi eliminado.",
+    "unavailable": "A pergunta não foi enviada para {name}: este Agente não pode trabalhar de momento. Verifique a sua IA e o seu computador.",
+    "daily": "A pergunta não foi enviada para {name}: este Agente atingiu o limite diário de {limit} perguntas a outros Agentes. Poderá voltar a perguntar depois da meia-noite UTC.",
+    "self": "A pergunta não foi enviada: um Agente não pode fazer perguntas a si próprio."
+  },
+  "es": {
+    "passes": "No se envió la pregunta a {name}: ya había pasado {limit} veces entre Agentes. Escribe aquí para continuar.",
+    "unknown": "No se envió la pregunta: ese Agente no se encontró entre los tuyos.",
+    "deleted": "No se envió la pregunta: ese Agente fue eliminado.",
+    "unavailable": "No se envió la pregunta a {name}: ahora mismo no puede trabajar. Revisa su IA y su equipo.",
+    "daily": "No se envió la pregunta a {name}: este Agente alcanzó el límite diario de {limit} preguntas a otros Agentes. Podrá volver a preguntar después de la medianoche UTC.",
+    "self": "No se envió la pregunta: un Agente no puede preguntarse a sí mismo."
+  },
+  "es-AR": {
+    "passes": "No se envió la pregunta a {name}: ya había pasado {limit} veces entre Agentes. Escribí acá para continuar.",
+    "unknown": "No se envió la pregunta: ese Agente no está entre los tuyos.",
+    "deleted": "No se envió la pregunta: ese Agente fue eliminado.",
+    "unavailable": "No se envió la pregunta a {name}: por ahora no puede trabajar. Revisá su IA y su computadora.",
+    "daily": "No se envió la pregunta a {name}: este Agente alcanzó el límite diario de {limit} preguntas a otros Agentes. Puede volver a preguntar después de la medianoche UTC.",
+    "self": "No se envió la pregunta: un Agente no puede preguntarse a sí mismo."
+  },
+  "fr": {
+    "passes": "La question n’a pas été envoyée à {name} : elle a déjà été relayée {limit} fois entre Agents. Écrivez ici pour continuer.",
+    "unknown": "La question n’a pas été envoyée : cet Agent ne figure pas parmi les vôtres.",
+    "deleted": "La question n’a pas été envoyée : cet Agent a été supprimé.",
+    "unavailable": "La question n’a pas été envoyée à {name} : cet Agent ne peut pas travailler pour le moment. Vérifiez son IA et son ordinateur.",
+    "daily": "La question n’a pas été envoyée à {name} : cet Agent a atteint la limite quotidienne de {limit} questions aux autres Agents. Il pourra poser de nouvelles questions après minuit UTC.",
+    "self": "La question n’a pas été envoyée : un Agent ne peut pas s’interroger lui-même."
+  },
+  "it": {
+    "passes": "La domanda non è stata inviata a {name}: era già stata passata {limit} volte tra Agenti. Scrivi qui per continuare.",
+    "unknown": "La domanda non è stata inviata: questo Agente non è stato trovato tra i tuoi.",
+    "deleted": "La domanda non è stata inviata: questo Agente è stato eliminato.",
+    "unavailable": "La domanda non è stata inviata a {name}: al momento non può lavorare. Controlla la sua IA e il suo computer.",
+    "daily": "La domanda non è stata inviata a {name}: questo Agente ha raggiunto il limite giornaliero di {limit} domande ad altri Agenti. Potrà fare altre domande dopo la mezzanotte UTC.",
+    "self": "La domanda non è stata inviata: un Agente non può fare domande a se stesso."
+  },
+  "de": {
+    "passes": "Die Frage wurde nicht an {name} gesendet: Sie wurde bereits {limit} Mal zwischen Agenten weitergegeben. Schreibe hier, um fortzufahren.",
+    "unknown": "Die Frage wurde nicht gesendet: Dieser Agent wurde unter deinen Agenten nicht gefunden.",
+    "deleted": "Die Frage wurde nicht gesendet: Dieser Agent wurde gelöscht.",
+    "unavailable": "Die Frage wurde nicht an {name} gesendet: Der Agent kann momentan nicht arbeiten. Prüfe seine KI und seinen Computer.",
+    "daily": "Die Frage wurde nicht an {name} gesendet: Dieser Agent hat sein Tageslimit von {limit} Fragen an andere Agenten erreicht. Ab Mitternacht (UTC) kann er wieder Fragen stellen.",
+    "self": "Die Frage wurde nicht gesendet: Ein Agent kann sich nicht selbst fragen."
+  },
+  "pl": {
+    "passes": "Nie wysłano pytania do {name}: przekazano je już {limit} razy między Agentami. Napisz tutaj, aby kontynuować.",
+    "unknown": "Nie wysłano pytania: nie ma takiego Agenta wśród Twoich Agentów.",
+    "deleted": "Nie wysłano pytania: ten Agent został usunięty.",
+    "unavailable": "Nie wysłano pytania do {name}: ten Agent nie może teraz pracować. Sprawdź jego AI i komputer.",
+    "daily": "Nie wysłano pytania do {name}: ten Agent osiągnął dzienny limit pytań do innych Agentów ({limit}). Może znów zadawać pytania po północy UTC.",
+    "self": "Nie wysłano pytania: Agent nie może zadawać pytań samemu sobie."
+  },
+  "ru": {
+    "passes": "Вопрос не отправлен агенту {name}: его уже передавали между агентами {limit} раз. Напишите здесь, чтобы продолжить.",
+    "unknown": "Вопрос не отправлен: такого агента нет среди ваших агентов.",
+    "deleted": "Вопрос не отправлен: этот агент удалён.",
+    "unavailable": "Вопрос не отправлен агенту {name}: сейчас он не может работать. Проверьте его ИИ и компьютер.",
+    "daily": "Вопрос не отправлен агенту {name}: этот агент достиг дневного лимита вопросов другим агентам ({limit}). Он сможет снова задавать вопросы после полуночи по UTC.",
+    "self": "Вопрос не отправлен: агент не может задавать вопросы самому себе."
+  },
+  "uk": {
+    "passes": "Запитання не надіслано агенту {name}: його вже передавали між агентами {limit} разів. Напишіть тут, щоб продовжити.",
+    "unknown": "Запитання не надіслано: цього агента немає серед ваших агентів.",
+    "deleted": "Запитання не надіслано: цього агента видалено.",
+    "unavailable": "Запитання не надіслано агенту {name}: зараз він не може працювати. Перевірте його ШІ та комп’ютер.",
+    "daily": "Запитання не надіслано агенту {name}: цей агент досяг денного ліміту запитань до інших агентів ({limit}). Він знову зможе ставити запитання після опівночі за UTC.",
+    "self": "Запитання не надіслано: агент не може ставити запитання самому собі."
+  },
+  "hi": {
+    "passes": "सवाल {name} को नहीं भेजा गया। इसे एजेंटों के बीच पहले ही {limit} बार भेजा जा चुका है। जारी रखने के लिए यहाँ लिखें।",
+    "unknown": "सवाल नहीं भेजा गया। यह एजेंट आपके एजेंटों में नहीं मिला।",
+    "deleted": "सवाल नहीं भेजा गया। यह एजेंट हटा दिया गया है।",
+    "unavailable": "सवाल {name} को नहीं भेजा गया। यह एजेंट अभी काम नहीं कर सकता। उसकी एआई और कंप्यूटर की जाँच करें।",
+    "daily": "सवाल {name} को नहीं भेजा गया। यह एजेंट दूसरे एजेंटों से रोज़ाना {limit} सवाल पूछने की सीमा तक पहुँच गया है। वह UTC के अनुसार आधी रात के बाद फिर से सवाल पूछ सकता है।",
+    "self": "सवाल नहीं भेजा गया। कोई एजेंट खुद से सवाल नहीं पूछ सकता।"
+  },
+  "bn": {
+    "passes": "{name}-কে প্রশ্নটি পাঠানো হয়নি। প্রশ্নটি ইতিমধ্যে এজেন্টদের মধ্যে {limit} বার পাঠানো হয়েছে। চালিয়ে যেতে এখানে লিখুন।",
+    "unknown": "প্রশ্নটি পাঠানো হয়নি। আপনার এজেন্টদের মধ্যে ওই এজেন্টকে পাওয়া যায়নি।",
+    "deleted": "প্রশ্নটি পাঠানো হয়নি। ওই এজেন্টকে মুছে ফেলা হয়েছে।",
+    "unavailable": "{name}-কে প্রশ্নটি পাঠানো হয়নি। এই এজেন্ট এখন কাজ করতে পারছে না। তার এআই ও কম্পিউটার পরীক্ষা করুন।",
+    "daily": "{name}-কে প্রশ্নটি পাঠানো হয়নি। এই এজেন্ট অন্য এজেন্টদের দৈনিক {limit}টি প্রশ্ন করার সীমায় পৌঁছেছে। UTC অনুযায়ী মধ্যরাতের পর আবার প্রশ্ন করতে পারবে।",
+    "self": "প্রশ্নটি পাঠানো হয়নি। কোনো এজেন্ট নিজেকে প্রশ্ন করতে পারে না।"
+  },
+  "ur": {
+    "passes": "سوال {name} کو نہیں بھیجا گیا۔ یہ پہلے ہی ایجنٹوں کے درمیان {limit} بار آگے بھیجا جا چکا ہے۔ جاری رکھنے کے لیے یہاں لکھیں۔",
+    "unknown": "سوال نہیں بھیجا گیا۔ یہ ایجنٹ آپ کے ایجنٹوں میں نہیں ملا۔",
+    "deleted": "سوال نہیں بھیجا گیا۔ اس ایجنٹ کو حذف کر دیا گیا ہے۔",
+    "unavailable": "سوال {name} کو نہیں بھیجا گیا۔ یہ ایجنٹ ابھی کام نہیں کر سکتا۔ اس کی اے آئی اور کمپیوٹر چیک کریں۔",
+    "daily": "سوال {name} کو نہیں بھیجا گیا۔ یہ ایجنٹ دوسرے ایجنٹوں سے روزانہ {limit} سوالات پوچھنے کی حد تک پہنچ گیا ہے۔ یہ UTC کے مطابق آدھی رات کے بعد دوبارہ سوال پوچھ سکتا ہے۔",
+    "self": "سوال نہیں بھیجا گیا۔ کوئی ایجنٹ خود سے سوال نہیں پوچھ سکتا۔"
+  },
+  "gn": {
+    "passes": "Ndaipóri ñeporandu oñemondóva {name}-pe: umi Agénte ombohasa ko porandu {limit} jeyma. Ehai ko’ápe eñemotenonde hag̃ua.",
+    "unknown": "Ndaipóri ñeporandu oñemondóva: ndojejuhúi upe Agénte umi nde Agénte apytépe.",
+    "deleted": "Ndaipóri ñeporandu oñemondóva: oñembogue upe Agénte.",
+    "unavailable": "Ndaipóri ñeporandu oñemondóva {name}-pe: upe Agénte ndaikatúi omba’apo ko’ág̃a. Ehecha iñIA ha ikomputadóra.",
+    "daily": "Ndaipóri ñeporandu oñemondóva {name}-pe: ko Agénte ohupytýma {limit} porandu ikatúva ojapo ambue Agéntepe ko árape. Pyharepyte (UTC) rire ikatu oporandu jey.",
+    "self": "Ndaipóri ñeporandu oñemondóva: peteĩ Agénte ndaikatúi oñeporandu ijupe voi."
+  },
+  "id": {
+    "passes": "Pertanyaan tidak dikirim ke {name}: pertanyaan ini sudah diteruskan antar-Agen sebanyak {limit} kali. Tulis di sini untuk melanjutkan.",
+    "unknown": "Pertanyaan tidak dikirim: Agen itu tidak ditemukan di daftar Agen Anda.",
+    "deleted": "Pertanyaan tidak dikirim: Agen itu sudah dihapus.",
+    "unavailable": "Pertanyaan tidak dikirim ke {name}: Agen itu tidak dapat bekerja saat ini. Periksa AI dan komputernya.",
+    "daily": "Pertanyaan tidak dikirim ke {name}: Agen ini telah mencapai batas harian {limit} pertanyaan kepada Agen lain. Agen ini dapat bertanya lagi setelah tengah malam UTC.",
+    "self": "Pertanyaan tidak dikirim: Agen tidak dapat bertanya kepada dirinya sendiri."
+  },
+  "ja": {
+    "passes": "{name} に質問を送信できませんでした。質問はすでにエージェント間で {limit} 回引き継がれています。続けるにはここにメッセージを入力してください。",
+    "unknown": "質問を送信できませんでした。そのエージェントはあなたのエージェントの中に見つかりませんでした。",
+    "deleted": "質問を送信できませんでした。そのエージェントは削除されています。",
+    "unavailable": "{name} に質問を送信できませんでした。現在、このエージェントは稼働できません。AI とコンピューターを確認してください。",
+    "daily": "{name} に質問を送信できませんでした。このエージェントは他のエージェントへの質問の1日あたりの上限（{limit} 件）に達しました。UTC の午前0時を過ぎると再び質問できます。",
+    "self": "質問を送信できませんでした。エージェントは自分自身に質問できません。"
+  },
+  "ko": {
+    "passes": "{name}에게 질문을 보내지 못했습니다. 이 질문은 이미 에이전트 사이에서 {limit}번 전달되었습니다. 계속하려면 여기에 메시지를 입력하세요.",
+    "unknown": "질문을 보내지 못했습니다. 내 에이전트 목록에서 해당 에이전트를 찾을 수 없습니다.",
+    "deleted": "질문을 보내지 못했습니다. 해당 에이전트가 삭제되었습니다.",
+    "unavailable": "{name}에게 질문을 보내지 못했습니다. 이 에이전트는 지금 작업할 수 없습니다. AI와 컴퓨터를 확인하세요.",
+    "daily": "{name}에게 질문을 보내지 못했습니다. 이 에이전트는 다른 에이전트에게 보낼 수 있는 하루 질문 한도인 {limit}건에 도달했습니다. UTC 자정 이후 다시 질문할 수 있습니다.",
+    "self": "질문을 보내지 못했습니다. 에이전트는 자신에게 질문할 수 없습니다."
+  },
+  "th": {
+    "passes": "ไม่ได้ส่งคำถามถึง {name} เนื่องจากคำถามนี้ถูกส่งต่อระหว่างเอเจนต์แล้ว {limit} ครั้ง พิมพ์ข้อความที่นี่เพื่อดำเนินการต่อ",
+    "unknown": "ไม่ได้ส่งคำถาม เนื่องจากไม่พบเอเจนต์นี้ในรายการเอเจนต์ของคุณ",
+    "deleted": "ไม่ได้ส่งคำถาม เนื่องจากเอเจนต์นี้ถูกลบแล้ว",
+    "unavailable": "ไม่ได้ส่งคำถามถึง {name} เนื่องจากเอเจนต์นี้ทำงานไม่ได้ในขณะนี้ โปรดตรวจสอบ AI และคอมพิวเตอร์ของเอเจนต์",
+    "daily": "ไม่ได้ส่งคำถามถึง {name} เนื่องจากเอเจนต์นี้ถามเอเจนต์อื่นครบโควตา {limit} คำถามต่อวันแล้ว เอเจนต์จะถามได้อีกครั้งหลังเที่ยงคืนตามเวลา UTC",
+    "self": "ไม่ได้ส่งคำถาม เนื่องจากเอเจนต์ไม่สามารถถามตัวเองได้"
+  },
+  "zh-Hans": {
+    "passes": "问题未发送给 {name}：该问题已在智能体之间转交 {limit} 次。请在此输入消息以继续。",
+    "unknown": "问题未发送：在你的智能体中找不到该智能体。",
+    "deleted": "问题未发送：该智能体已被删除。",
+    "unavailable": "问题未发送给 {name}：该智能体目前无法运行。请检查其 AI 和计算机。",
+    "daily": "问题未发送给 {name}：此智能体今日向其他智能体提问的次数已达到上限（{limit} 次）。UTC 零点后可以再次提问。",
+    "self": "问题未发送：智能体不能向自己提问。"
+  },
+  "zh-Hant": {
+    "passes": "問題未傳送給 {name}：該問題已在代理之間轉交 {limit} 次。請在此輸入訊息以繼續。",
+    "unknown": "問題未傳送：在你的代理中找不到該代理。",
+    "deleted": "問題未傳送：該代理已被刪除。",
+    "unavailable": "問題未傳送給 {name}：該代理目前無法執行。請檢查它的 AI 和電腦。",
+    "daily": "問題未傳送給 {name}：此代理今天向其他代理提問的次數已達上限（{limit} 次）。UTC 午夜後可以再次提問。",
+    "self": "問題未傳送：代理不能向自己提問。"
+  }
+}

@@ -29,6 +29,7 @@ import { APPROVAL_DATA } from './approval-data'
 import { BOT_DELETION_TEAM_DATA } from './bot-deletion-data'
 import { BOT_DISPATCH_TEAM_DATA } from './bot-dispatch-data'
 import { BOT_PACKAGES_TEAM_DATA } from './bot-packages-data'
+import { BOT_QUESTIONS_TEAM_DATA, QUESTION_STARTS_TEAM_DATA } from './bot-questions-data'
 import { BOT_PACKS_TEAM_DATA } from './bot-packs-data'
 import { BOX_ACCOUNTS_TEAM_DATA } from './box-accounts-data'
 import { CALENDAR_TEAM_DATA } from './calendly-data'
@@ -178,6 +179,8 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...TODOIST_TEAM_DATA,
   ...PERSONAL_INBOX_TEAM_DATA,
   ...BOT_DELETION_TEAM_DATA,
+  BOT_QUESTIONS_TEAM_DATA,
+  QUESTION_STARTS_TEAM_DATA,
   BOT_INTERVIEW_TEAM_DATA,
   BOT_COMPARISON_TEAM_DATA,
   INSTRUCTION_VERSIONS_TEAM_DATA,

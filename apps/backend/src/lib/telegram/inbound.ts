@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { startQuestionChain } from '@/lib/agent/question-chain-start'
 import { postChannelMessage } from '@/lib/agent/channel-chat'
 import { replyQuote } from '@/lib/agent/channel-reply'
 import { getConversationBySessionId } from '@/lib/agent/db'
@@ -151,22 +152,27 @@ export async function handleTelegramUpdate(bot: TelegramBot, update: TgUpdate): 
       ? await replyQuote(record, telegramPostId(chatId, reply.message_id))
       : undefined
 
+  const id = telegramPostId(chatId, message.message_id)
+
   await postChannelMessage(record, {
-    id: telegramPostId(chatId, message.message_id),
+    id,
     text,
     // Anyone in the group can write: never a teammate, so never the owner, and fenced as data.
-    metadata: {
-      version: 1,
-      sender: {
-        type: 'user',
-        id: `telegram:${bot.botId}:${String(message.from.id)}`,
-        displayName: senderName(message.from),
+    metadata: startQuestionChain(
+      {
+        version: 1,
+        sender: {
+          type: 'user',
+          id: `telegram:${bot.botId}:${String(message.from.id)}`,
+          displayName: senderName(message.from),
+        },
+        source: 'telegram',
+        ...(threadId ? { telegramThreadId: threadId } : {}),
+        sentAt: new Date().toISOString(),
+        unattested: true,
+        ...(replyTo ? { replyTo } : {}),
       },
-      source: 'telegram',
-      ...(threadId ? { telegramThreadId: threadId } : {}),
-      sentAt: new Date().toISOString(),
-      unattested: true,
-      ...(replyTo ? { replyTo } : {}),
-    },
+      id,
+    ),
   })
 }

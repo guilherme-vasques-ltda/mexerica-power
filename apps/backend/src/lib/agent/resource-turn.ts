@@ -13,6 +13,7 @@ import {
 import { releaseMergeDeliveries } from '@/mexerica/task-completion/delivery'
 import { settleFromMergedPull } from '@/mexerica/task-completion/merge'
 
+import { questionChainStart } from '@/lib/agent/question-chain-start'
 import { executeConversationTurn, startConversationTurn } from './conversation-turn'
 import { relatedQuestionsNote } from './db/pending-decision'
 import { systemSender } from './message-metadata'
@@ -72,6 +73,15 @@ export async function executeResourceBatch(
   await noteBergaResourceEvent(conversation, resource)
   try {
     const mergedAt = single && first.data.mergedAt
+    const metadata = systemSender(
+      'github',
+      'GitHub',
+      !botBatch && single ? resource.url : undefined,
+    )
+
+    metadata.startsQuestionChain = admitted.map(({ data }) =>
+      questionChainStart(metadata, data.messageId),
+    )
     const args: Parameters<typeof executeConversationTurn> = [
       {
         userId: conversation.userId,
@@ -85,7 +95,7 @@ export async function executeResourceBatch(
       conversation,
       summary,
       'agent.resource',
-      systemSender('github', 'GitHub', !botBatch && single ? resource.url : undefined),
+      metadata,
     ]
     const turn = mergedAt ? await startConversationTurn(...args) : null
     const finish = turn ? await turn.run : await executeConversationTurn(...args)
