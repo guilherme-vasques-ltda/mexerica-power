@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:95fd5492643f2bc9ed91f1f3a979d5f4f61b1aaa77f9eb1da0abe5c17924f352",
+  "pageVersion": "sha256:b1cc0825934f5db14b2c4fbc962fd677db67a96abfc7310af6eb6288f7b309e2",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -693,30 +693,10 @@
           "version": "repo-lines-v1:sha256:e8d6ea6c9b0bef83f91d86fb61e2640a7a2a97605dd9cad5c0c1b04e8e10c076:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZThkNmVhNmM5YjBiZWY4M2Y5MWQ4NmZiNjFlMjY0MGE3YTJhOTc2MDVkZDljYWQ1YzBjMWIwNGU4ZTEwYzA3NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZThkNmVhNmM5YjBiZWY4M2Y5MWQ4NmZiNjFlMjY0MGE3YTJhOTc2MDVkZDljYWQ1YzBjMWIwNGU4ZTEwYzA3NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGY4NTgyZGU3ZWU3ZGY0YTBhM2FjMDI4NTE1Y2Y4YzViOTAyOTE0ZmJiNjg0YjRkYTkzNDQyMzc0M2U0MzA3NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjMwMDRkNDJkN2U5MjA4YzIwZmMzNjI2MTA3Yjg4ZjIxYjYyOWQ4YTBjZGNlNGEyZDgzNDYxMWMxZGQzZmQxYSJ9"
         }
       ]
-    },
-    {
-      "id": "claim_317993a408824721b85702c175ff414f",
-      "statement": "With Vault approval on, the last enrolled device and the last device that can approve cannot be removed.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.ts#L117-L137",
-          "version": "repo-lines-v1:sha256:7ec40b55a13fae7d29164912c2cf34d01856b1d9cc477dbd1e1d3d16889856ce:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExYTFjYWM4N2Y2YmJjZTVmY2I2ZmZiNGVhMWZmMDIxNzIyZjBmZDcxZDM1ZGIyZGYzNjQyOWQzYTIwZTk3MWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5MTM2MTkzZWQ4ZjlhNjdkMWUxYWNmYzcxNmNhYzkzZjZhZGJiMmM1ZDhiZjI5NzM0OWMyN2FkNDY1NTFlNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY4NjhlODlmYjIzYjJiNzdjOTljYmZkYWE5YzQ1NTI5ZDk2M2IwY2U2ZWIyZjRkNjE1Y2M4MjNjZDc5ZjVjOWQifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_d41aba94992f4e30992bbf09dfacecb4",
-      "statement": "Local Vault trust binds a device ID to the compared key, so the same key under another ID is not trusted.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-trust.ts#L28-L54",
-          "version": "repo-lines-v1:sha256:ace725eb70c744f6772fd0d8e59b7f6f0307d65396aff1cc433fedb44ee07cf6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2ZDU2YTM4OTlkYmU0NjA4MzljOTNjMTY4MDBmOGEwNGUwZGY0NmI2MjgxYTNjZTVlMWE0YWU4NmI0YjJlMWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzZDc3M2I5OWIxMmRjMjcxODZmYjE5M2ZlMDIwOTI3ZmViMDkyYmNhMTcwNzlhZjYwMmJhMWM5YjYzZmQ4YWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmMGRhNTZiNzMwZjY1MmY4MzIyMjk2NGVmZDdmMGU0ODM5MDU2ZTY0YzQyNjAzNDQ3YzhhZDQ4YWQwOTU1NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzYzU1ZGEwOGYwMTY4YWI3ZmRhNWE3ZGFjMDJmYjgzMTFjYmQxOTE3NjU5ZGY0YjUyMmY4NmEzYmVhZGM2MWYifQ"
-        }
-      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T05:16:20.446Z"
+    "at": "2027-01-02T05:17:24.908Z"
   }
 }

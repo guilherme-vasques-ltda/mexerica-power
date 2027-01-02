@@ -30,15 +30,15 @@
       "pageVersion": "sha256:442cb0bfed44d9aed0809096daddbf17cef85ee0e7ef8d545c23fbb0cd0e4f23"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
-      "gitHead": "00e43aab079006f85f80318ee0546b084857c1fc",
-      "pageVersion": "sha256:95fd5492643f2bc9ed91f1f3a979d5f4f61b1aaa77f9eb1da0abe5c17924f352"
+      "gitHead": "95cbd9cb9c1a305410d7954e7cd997aab81e4c02",
+      "pageVersion": "sha256:b1cc0825934f5db14b2c4fbc962fd677db67a96abfc7310af6eb6288f7b309e2"
     },
     "/openwiki/backend/devices-and-runtimes.md": {
       "gitHead": "2a12bd375012e7c2fa0e3fca50e552ff4c74f77d",
       "pageVersion": "sha256:851f1dbc0958e98a7fcefbd7bef05f3bf0e5cefbb3d0446c74f9832a54df6aab"
     },
     "/openwiki/backend/integrations-and-credentials.md": {
-      "pageVersion": "sha256:fdb8f0600b853dba3be2ba0e537da33163284a4d30115efec2ec32df525aed81",
+      "pageVersion": "sha256:3798606b1720a6251c9aa1c89f9c36ce9db2c97c5d998160b28244568f6d7ffd",
       "gitHead": "95cbd9cb9c1a305410d7954e7cd997aab81e4c02"
     },
     "/openwiki/backend/mcp-server.md": {

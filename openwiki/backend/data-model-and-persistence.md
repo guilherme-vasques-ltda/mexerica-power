@@ -5,7 +5,7 @@ description: Where the Mexerica backend keeps state — MongoDB collections and 
 tags: [backend, mongodb, redis, storage, encryption, vault]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T05:16:20.446Z
+    at: 2027-01-02T05:17:24.908Z
 sources:
   - id: openwiki-source-e8a70cb0a32c0632124e2814
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultpassword/VaultPasswordLocal.kt
