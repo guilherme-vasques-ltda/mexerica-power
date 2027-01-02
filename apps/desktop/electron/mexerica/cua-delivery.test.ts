@@ -32,11 +32,14 @@ async function run(
     alone?: boolean
     front?: boolean
     raises?: boolean
+    /** What each call to the driver takes. */
+    took?: number
   } = {},
 ) {
   const sent: { tool: string; args: Args }[] = []
   const judged: number[] = []
   let raises = 0
+  let clock = 0
   const { replies = [], fields = [], refusals = [], platform = 'win32', still = true } = options
   const [first] = actions
   const batch =
@@ -68,6 +71,11 @@ async function run(
       return options.raises === true
     },
     wait: async () => {},
+    now: () => {
+      clock += options.took ?? 0
+
+      return clock
+    },
   })
   const steps = sent.map(({ args }) => (args.steps as { tool: string; args: Args }[]) ?? [])
 
@@ -247,4 +255,49 @@ test('the window does not come forward, or the key does not go again, when that 
     assert.equal(done.result.isError, true, JSON.stringify(options))
     assert.deepEqual([done.sent.length, done.raised()], [sent, raised], JSON.stringify(options))
   }
+})
+
+const EXPIRED = 'input interrupted: borrowed focus expired'
+
+test('on Windows a long text goes in parts, and short steps still go together', async () => {
+  const text = 'Relatório de ação: café, pão e açúcar. '.repeat(13).trim()
+  const { sent, result } = await run([type(text)], { alone: true })
+
+  assert.equal(result.isError, undefined)
+  assert.equal(sent.length, 3)
+  assert.equal(sent.map(({ args }) => args.text).join(''), text)
+  assert.equal((await run([type('curto')], { alone: true })).sent.length, 1)
+})
+
+test('on Windows a key that waited too long behind another step goes on in another part', async () => {
+  const actions = [type('cafe'), key('tab'), type('12')]
+  const late = failsAt(2, 3, EXPIRED)
+  const { steps, result } = await run(actions, { replies: [late], took: 1060 })
+
+  assert.equal(result.isError, undefined)
+  assert.deepEqual(
+    steps.map((part) => part.map(({ tool }) => tool)),
+    [
+      ['type_text', 'press_key', 'type_text'],
+      ['press_key', 'type_text'],
+    ],
+  )
+  const cases: [Action[], Parameters<typeof run>[1]][] = [
+    [actions, { replies: [late], took: 2000 }],
+    [actions, { replies: [{ ...late, uncertainExecution: true }] }],
+    [actions, { replies: [failsAt(1, 3, EXPIRED)] }],
+    [actions, { replies: [failsAt(3, 3, EXPIRED)] }],
+    [actions, { replies: [late], platform: 'darwin' }],
+    [actions, { replies: [late], refusals: ['no'] }],
+  ]
+
+  for (const [list, options] of cases) {
+    const done = await run(list, options)
+
+    assert.equal(done.result.isError, true, JSON.stringify(options))
+    assert.equal(done.steps.length, 1, JSON.stringify(options))
+  }
+  const again = await run(actions, { replies: [late, failsAt(1, 2, EXPIRED)] })
+
+  assert.deepEqual([again.result.isError, again.steps.length], [true, 2])
 })

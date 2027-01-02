@@ -541,7 +541,16 @@ async function tarefas(rodada) {
           { tool: 'type_text', args: { ...naFrente, text } },
           { tool: 'press_key', args: { ...naFrente, key: i % 2 ? 'enter' : 'tab' } },
         ])
-    const lote = await mesa.chamar('run_steps', { steps: passos })
+    // Typed in front, it goes through the hands of the Desktop, as a Bot sends it.
+    if (!so.celulas)
+      await bot.agir('get_window_state', {
+        ...C,
+        include_screenshot: false,
+        tree_format: 'elements',
+      })
+    const lote = so.celulas
+      ? await mesa.chamar('run_steps', { steps: passos })
+      : await bot.agir('run_steps', { steps: passos }).then((r) => ({ texto: r.dito }))
 
     // On a Mac the save shortcut runs the app's own Save command, from behind.
     await mesa.chamar('hotkey', { ...(so.celulas ? C : naFrente), keys: [so.mod, 's'] })
@@ -551,7 +560,7 @@ async function tarefas(rodada) {
     so.foto(path.join(dentro, 'planilha.png'))
     so.fecharPlanilha()
 
-    return [csv.includes('total,20'), { csv, lote: lote.texto.slice(0, 300) }]
+    return [csv.includes('total,20'), { csv, lote: lote.texto.slice(0, 900) }]
   }
 
   await tarefa('1 open a site and search', pesquisar)

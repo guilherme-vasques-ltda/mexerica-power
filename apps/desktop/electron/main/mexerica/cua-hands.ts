@@ -198,6 +198,7 @@ export class CuaHands {
         raise: async ({ pid, window_id }) =>
           !(await this.send(turn, 'bring_to_front', { pid, window_id })).isError,
         wait: this.deps.wait,
+        now: () => performance.now(),
       },
     )
 

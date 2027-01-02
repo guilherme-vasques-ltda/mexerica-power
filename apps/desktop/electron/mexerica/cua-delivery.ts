@@ -1,6 +1,6 @@
 // How an approved input reaches the driver (MEP-1926). The driver lends the front window for two
-// seconds at most when another one was in front, so on a Mac a long input goes in parts and the
-// destination is judged again before each. It also drops an input when something opened or the
+// seconds at most when another one was in front, so a long input goes in parts and the destination
+// is judged again before each. It also drops an input when something opened or the
 // focus was still moving: what is known not to have run goes on from there, and nothing that may
 // have run is ever sent twice.
 import type { Action } from './cua-lock.ts'
@@ -24,17 +24,20 @@ export type Hands<T extends Result> = {
   /** Makes the window of an input that goes to the front the active one. */
   raise: (action: Action) => Promise<boolean>
   wait: (ms: number) => Promise<void>
+  now: () => number
 }
 /** `doubt` when typing stopped midway and nobody knows what the field has. */
 export type Delivered<T> = { result: T; doubt?: Action }
 
-const PART_MS = 1000
-const STEP_MS = 160
-const LETTER_MS = 8
-const MAX_PIECE = 80
+/** How long a part may take, what each step and letter of it does, and the longest text of a step. */
+const MAC = { part: 1000, step: 160, letter: 8, piece: 80 }
+const WINDOWS = { part: 1200, step: 36, letter: 4, piece: 200 }
+/** The driver gives the front back after this long, or sooner when a step keeps it waiting. */
+const LOAN_MS = 2000
 const SETTLE_MS = 300
 const CUT = 'input interrupted: desktop changed after target validation'
 const MOVED = 'input interrupted: focus moved away from the guarded window'
+const EXPIRED = 'input interrupted: borrowed focus expired'
 const UNFOCUSED = 'the addressed element did not acquire keyboard focus; no key was dispatched'
 const TYPING_NEXT =
   'Something opened while the text went in, such as a list of suggestions, so part of it may be there. Read the window again and put the whole text in that field with set_value, which replaces what it has.'
@@ -45,7 +48,6 @@ const note = (text: string) => ({ type: 'text', text })
 const textOf = ({ tool, args }: Action) =>
   tool === 'type_text' && typeof args.text === 'string' ? args.text : ''
 const number = (value: unknown) => (typeof value === 'number' && value > 0 ? value : 0)
-const letterMs = (args: Args) => LETTER_MS + number(args.delay_ms)
 
 /** The text in pieces that end between words, so an app that corrects a word sees it whole. */
 function pieces(text: string, size: number): string[] {
@@ -76,12 +78,17 @@ function pieces(text: string, size: number): string[] {
 function split(batch: Batch, hands: Pick<Hands<Result>, 'platform' | 'front'>): Work[][] {
   const works = batch.actions.map((action, step) => ({ ...action, step }))
 
-  if (hands.platform !== 'darwin' || !works.some((work) => hands.front(work))) return [works]
+  if (hands.platform === 'linux' || !works.some((work) => hands.front(work))) return [works]
+  const pace = hands.platform === 'darwin' ? MAC : WINDOWS
+  const letterMs = (args: Args) => pace.letter + number(args.delay_ms)
   const parts: Work[][] = []
   let spent = Infinity
 
   for (const work of works) {
-    const size = Math.max(1, Math.min(MAX_PIECE, Math.floor(640 / letterMs(work.args))))
+    const size = Math.max(
+      1,
+      Math.min(pace.piece, Math.floor((pace.piece * pace.letter) / letterMs(work.args))),
+    )
     const text = textOf(work)
     const units =
       text.length > size
@@ -89,9 +96,11 @@ function split(batch: Batch, hands: Pick<Hands<Result>, 'platform' | 'front'>): 
         : [work]
 
     for (const unit of units) {
-      const cost = STEP_MS + number(batch.args.delay_ms) + textOf(unit).length * letterMs(unit.args)
+      const cost =
+        pace.step + number(batch.args.delay_ms) + textOf(unit).length * letterMs(unit.args)
 
-      if (spent + cost > PART_MS) {
+      // One call alone has room for one text.
+      if (spent + cost > pace.part || batch.tool !== 'run_steps') {
         parts.push([])
         spent = 0
       }
@@ -157,6 +166,7 @@ export async function deliver<T extends Result>(
         ...(first.tool === 'type_text' ? { doubt: first } : {}),
       }
     started = true
+    const began = hands.now()
     const done = await hands.send(
       batch.tool,
       batch.tool === 'run_steps'
@@ -170,6 +180,7 @@ export async function deliver<T extends Result>(
       if (!parts.length) return { result: { ...done, content } }
       continue
     }
+    const took = hands.now() - began
     const said = JSON.stringify(done.content)
     const at = stoppedAt(part, batch, said)
     const action = at === null ? undefined : part[at]
@@ -186,6 +197,21 @@ export async function deliver<T extends Result>(
         content.push(note('The focus was still moving, so the key was sent again.'))
         continue
       }
+    }
+    // Before its two seconds end, the loan only expires while the driver waits between two steps, so
+    // the key was not sent yet.
+    if (
+      windows &&
+      action?.tool === 'press_key' &&
+      at &&
+      took < LOAN_MS &&
+      retried !== action.step &&
+      said.includes(EXPIRED)
+    ) {
+      retried = action.step
+      parts.unshift(part.slice(at))
+      content.push(note('The app took long between two steps, so the rest went in another part.'))
+      continue
     }
     // An app that a program opened may be in front with a window that is not the active one. The driver
     // then finds no cursor in it and sends nothing.
