@@ -35,6 +35,7 @@ import { savesEvent } from './calendar-event.ts'
 import { createNameSteps } from './step-name.ts'
 import { returnThatInvites, returnThatSends, searchReturn } from './return-question.ts'
 import { openedLate, settledScreen } from './step-open.ts'
+import { timed, timingStart, timingStep, traceTiming } from './step-timing.ts'
 import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
 import { gaveUpWith, misses, refusalCheck, safariForm } from './step-retry.ts'
@@ -159,12 +160,15 @@ export function createStepWork(deps: Deps) {
     const look = () => {
       const sending = current.steps[current.report.steps.length]?.ends === 'send'
 
-      return deps
-        .look(current.grant, signal, sending ? attempted.textAt : undefined)
-        .catch(() => null)
+      const phase =
+        current.report.steps.length === 0 ? 'read.before_first_step' : 'read.find_target'
+
+      return timed(phase, () =>
+        deps.look(current.grant, signal, sending ? attempted.textAt : undefined).catch(() => null),
+      )
     }
     const appears = (step: WorkStep, over = signal) =>
-      deps.appears(step, current.grant, AbortSignal.any([signal, over]))
+      timed('wait.target', () => deps.appears(step, current.grant, AbortSignal.any([signal, over])))
     // After a password the step has a place of its own: the page may have finished loading since.
     const at = current.steps[0]?.lands?.at
     const before = shown?.turnId === current.turnId ? shown.place : null
@@ -183,7 +187,7 @@ export function createStepWork(deps: Deps) {
       readWhole: deps.readWhole,
       appears,
       async wait() {
-        await pauseFor(RECIPIENT_POLL_MS, signal)
+        await timed('wait.recipient', () => pauseFor(RECIPIENT_POLL_MS, signal))
 
         return !signal.aborted && !deps.work.paused()
       },
@@ -194,6 +198,7 @@ export function createStepWork(deps: Deps) {
     shown = null
     for (const [index, planned] of current.steps.entries()) {
       if (signal.aborted) return 'stopped'
+      timingStep(index + 1)
       const bind = () => place.of(index, true)
       const kept = await names.take(current.steps, index, current, signal)
       const desktop = await bindDesktopShortcut(current.steps, index, bind, look)
@@ -244,7 +249,9 @@ export function createStepWork(deps: Deps) {
         )
           return fail('locked')
         const paused = go.lookAgain && !step.keepsGoing
-        const still = await place.check(index, paused, retrying, go.dropped)
+        const still = await timed('verify.pre_action', () =>
+          place.check(index, paused, retrying, go.dropped),
+        )
 
         if (signal.aborted) return 'stopped'
         const target = place.of(index)
@@ -378,7 +385,7 @@ export function createStepWork(deps: Deps) {
               })
             : []
         // One reading may go unanswered, and a key nobody knows the place of is not pressed.
-        const under = await watchFor(named, signal)
+        const under = await timed('wait.target', () => watchFor(named, signal))
 
         if (signal.aborted) return 'stopped'
         if (!under) return fail('locked')
@@ -448,7 +455,12 @@ export function createStepWork(deps: Deps) {
         if (step.ends && agreed !== index) {
           const sending = { paused, signal, place: target }
 
-          if (step.ends === 'send' && (await changedBeforeSend(deps, current, index, sending))) {
+          if (
+            step.ends === 'send' &&
+            (await timed('verify.before_send', () =>
+              changedBeforeSend(deps, current, index, sending),
+            ))
+          ) {
             const after = await deps.work.checkpoint(current.grant, signal)
 
             if (!after) return 'stopped'
@@ -470,7 +482,9 @@ export function createStepWork(deps: Deps) {
 
           if (question.kind === 'pay' && deps.mayPay?.() === false) return fail('locked')
           const shown = await message()
-          const held = await deps.hold.wait(current.grant, withMessage(question, shown), signal)
+          const held = await timed('wait.person', () =>
+            deps.hold.wait(current.grant, withMessage(question, shown), signal),
+          )
 
           if (!held) return 'stopped'
           // Continue asks again, but only after the place is looked at again.
@@ -519,13 +533,15 @@ export function createStepWork(deps: Deps) {
 
         const event =
           sent && target
-            ? await savesEvent(
-                step,
-                seen,
-                look,
-                () => deps.cursor(target.window),
-                async () => (await run(step)).sent,
-                signal,
+            ? await timed('wait.proof', () =>
+                savesEvent(
+                  step,
+                  seen,
+                  look,
+                  () => deps.cursor(target.window),
+                  async () => (await run(step)).sent,
+                  signal,
+                ),
               )
             : null
 
@@ -537,7 +553,7 @@ export function createStepWork(deps: Deps) {
           if (!after) return 'stopped'
           // A pause cuts the scroll in course, which is not the end of the page.
           if (outcome.ok || after.grant.generation !== generation) {
-            await pauseFor(SCROLL_PAUSE_MS, signal)
+            await timed('wait.scroll', () => pauseFor(SCROLL_PAUSE_MS, signal))
             continue
           }
         }
@@ -551,10 +567,13 @@ export function createStepWork(deps: Deps) {
           sent &&
           step.ends === 'send' &&
           (outcome.ok || outcome.reason === 'unconfirmed') &&
-          (await place.sentItem(attempted.textAt(target)))
+          (await timed('verify.after_action', () => place.sentItem(attempted.textAt(target))))
 
         const isForm = sent && step.ends === 'send' && step.mark?.what === 'form'
-        const responds = () => answeredBy(look, place.checked(), typedIn(current.steps), signal)
+        const responds = () =>
+          timed('verify.after_action', () =>
+            answeredBy(look, place.checked(), typedIn(current.steps), signal),
+          )
         const answered =
           isForm && !outcome.ok && outcome.reason === 'unconfirmed' && (await responds())
 
@@ -636,6 +655,7 @@ export function createStepWork(deps: Deps) {
 
   async function finish(current: Job, signal: AbortSignal) {
     const ending = await perform(current, signal).catch((): Ending => 'uncertain')
+    timingStep(null)
     // Esc during the question also pauses: the answer does not wait for Continue.
     const go = deps.work.paused() ? null : await deps.work.checkpoint(current.grant, signal)
     let asked = false
@@ -653,7 +673,10 @@ export function createStepWork(deps: Deps) {
 
       return asked
     }
-    const look = () => (go ? deps.look(go.grant, signal).catch(() => null) : Promise.resolve(null))
+    const look = () =>
+      go
+        ? timed('read.final', () => deps.look(go.grant, signal).catch(() => null))
+        : Promise.resolve(null)
     // Safari shows no page while it asks.
     const view = async () => {
       const seen = await look()
@@ -665,7 +688,10 @@ export function createStepWork(deps: Deps) {
     if (current.report.steps.some(({ status }) => status !== 'done')) await ask()
     const watchMs = !ending && current.steps.length ? STEP_WATCH_MS : 0
     let seen =
-      go && (await watchFor(view, signal, { watchMs }).then(settledScreen(current, view, signal)))
+      go &&
+      (await timed('final.settle', () =>
+        watchFor(view, signal, { watchMs }).then(settledScreen(current, view, signal)),
+      ))
 
     if (seen && !asked && mayDownload(current, seen)) {
       const left = ASKS_MS - (performance.now() - began)
@@ -827,8 +853,10 @@ export function createStepWork(deps: Deps) {
         finished: Promise.resolve(),
       }
 
+      const queued = timingStart()
+
       next.finished = (previous?.finished ?? Promise.resolve()).then(() =>
-        finish(next, AbortSignal.any([ended, abort.signal])),
+        traceTiming('job', () => finish(next, AbortSignal.any([ended, abort.signal])), queued),
       )
       job = next
       if (previous?.turnId === turnId) deps.sessions.triesAgain(grant)

@@ -12,6 +12,7 @@ import {
 import type { BrowserBinding, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { createSkybergaRuntime } from './runtime.ts'
 import { sameGrant } from './safety-gate.ts'
+import { timed, traceTiming } from './step-timing.ts'
 import { fields } from './settings-wire.ts'
 import type { SessionOwner } from './session-controller.ts'
 import type { createBotInk } from './bot-ink.ts'
@@ -93,10 +94,11 @@ export function desktopRequest(options: Options) {
       return afterHeld(runtime.controller, sessionId, end, options)
     })) ?? null
 
-  return async (body: Record<string, unknown>) => {
+  async function request(body: Record<string, unknown>) {
     const until = performance.now() + STEPS_WAIT_MS
 
-    if (body.op !== 'steps-stop') await back(body.op === 'steps-wait' ? STEPS_WAIT_MS : BACK_MS)
+    if (body.op !== 'steps-stop')
+      await timed('wait.reconnect', () => back(body.op === 'steps-wait' ? STEPS_WAIT_MS : BACK_MS))
     const grant = runtime.controller.grant()
     const binding = options.binding()
 
@@ -166,7 +168,10 @@ export function desktopRequest(options: Options) {
         const over = performance.now() + FIRST_WAIT_MS
 
         // They did start: whatever goes wrong while waiting, the server asks for them by their id.
-        return (await waited(body, grant.sessionId, over).catch(() => null)) ?? begun
+        return (
+          (await timed('wait.rpc', () => waited(body, grant.sessionId, over).catch(() => null))) ??
+          begun
+        )
       }
       case 'steps-result': {
         const { turnId, messageId, work } = body
@@ -191,7 +196,7 @@ export function desktopRequest(options: Options) {
       }
       // The grant changes at each pause, so the work itself is what is asked for.
       case 'steps-wait':
-        return waited(body, grant.sessionId, until)
+        return timed('wait.rpc', () => waited(body, grant.sessionId, until))
       case 'steps-stop':
         options.steps?.drop({
           ...(isMoment(body.at) && { at: body.at }),
@@ -282,6 +287,13 @@ export function desktopRequest(options: Options) {
       default:
         return null
     }
+  }
+
+  return (body: Record<string, unknown>) => {
+    if (body.op === 'steps' || body.op === 'steps-wait')
+      return traceTiming(`rpc.${body.op}`, () => request(body))
+
+    return request(body)
   }
 }
 
