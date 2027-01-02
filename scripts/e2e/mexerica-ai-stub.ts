@@ -77,6 +77,31 @@ async function answer(body: Body): Promise<Response> {
     )
   }
 
+  if (step.slowMs && step.text) {
+    const words = step.text.split(' ')
+    const line = (delta: unknown) =>
+      new TextEncoder().encode(
+        `data: ${JSON.stringify({ ...head, object: 'chat.completion.chunk', choices: [{ index: 0, delta, finish_reason: null }] })}\n\n`,
+      )
+    let n = 0
+    return new Response(
+      new ReadableStream({
+        pull: async (stream) => {
+          if (n < words.length) {
+            stream.enqueue(line({ role: 'assistant', content: `${words[n++]} ` }))
+            await new Promise((done) => setTimeout(done, step.slowMs))
+            return
+          }
+          stream.enqueue(
+            new TextEncoder().encode([...chunks.slice(1), 'data: [DONE]', ''].join('\n\n')),
+          )
+          stream.close()
+        },
+      }),
+      { headers },
+    )
+  }
+
   return new Response([...chunks, 'data: [DONE]', ''].join('\n\n'), { headers })
 }
 

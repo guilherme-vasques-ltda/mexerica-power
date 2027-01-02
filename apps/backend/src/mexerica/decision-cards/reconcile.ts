@@ -73,8 +73,7 @@ export async function reconcileApprovalWaits(now = new Date()) {
           continue
         } else if (current.decision) {
           if (current.decision.resolvedAt > cutoff.getTime()) continue
-          if (current.decision.payload.reason === RUNTIME_CANCELLED)
-            await cutApproval(address, now)
+          if (current.decision.payload.reason === RUNTIME_CANCELLED) await cutApproval(address, now)
           await persistApprovalDecision(address, current.decision, current.wait?.toolCall)
         } else if (current.wait) {
           // On a lost race, leave the winning decision for the active waiter.

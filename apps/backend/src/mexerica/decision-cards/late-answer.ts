@@ -95,11 +95,7 @@ export async function answerLateApproval(conversation: AgentConversation, answer
  * A yes the server may not have passed on. Taken in one step: a turn that closes the card first
  * keeps it, and one that comes after finds it taken and does not run the call.
  */
-export async function doubtYes(
-  sessionId: string,
-  card: ApprovalCard,
-  resolutionId?: unknown,
-) {
+export async function doubtYes(sessionId: string, card: ApprovalCard, resolutionId?: unknown) {
   const { waitId, actorUserId, status, payment } = card
   const toolCallId = ranAs(card)
 
@@ -193,14 +189,14 @@ async function deliverLateAnswer(conversation: AgentConversation, card: Approval
             'If it is still needed, make that same call once more, exactly as it was: this answer lets it run without asking again. Any other call, or a second one, asks the person. If it is no longer needed, say so.',
           ]
         : decision === 'again'
-        ? [
-            `The person asked to see ${which} again. They allowed nothing, and the original operation stopped without running.`,
-            'If it is still needed, say in one plain sentence what you want to do and where, then try it again under current policy and wait for a fresh approval. If it is no longer needed, say so.',
-          ]
-        : [
-            `The person’s answer to ${which} came after its deadline: ${decision === 'allow' ? 'allow' : 'reject'}.`,
-            'The original operation stopped without running. Treat this as the person’s intent only. Any new attempt must follow current policy and request fresh approval if required.',
-          ]
+          ? [
+              `The person asked to see ${which} again. They allowed nothing, and the original operation stopped without running.`,
+              'If it is still needed, say in one plain sentence what you want to do and where, then try it again under current policy and wait for a fresh approval. If it is no longer needed, say so.',
+            ]
+          : [
+              `The person’s answer to ${which} came after its deadline: ${decision === 'allow' ? 'allow' : 'reject'}.`,
+              'The original operation stopped without running. Treat this as the person’s intent only. Any new attempt must follow current policy and request fresh approval if required.',
+            ]
   ).join(' ')
   const accepted = await enqueuePendingUserMessage(userId, sessionId, {
     ...buildPendingUserMessage({ renderedText: text, source: 'app', actorUserId, metadata }),

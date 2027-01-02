@@ -116,12 +116,18 @@ function call(
     send: (answer) => answers.push(answer),
   })
 
-  return { toolCallId, done, ran: () => answers.some((a) => a.outcome.outcome === 'selected' && a.outcome.optionId === 'yes') }
+  return {
+    toolCallId,
+    done,
+    ran: () =>
+      answers.some((a) => a.outcome.outcome === 'selected' && a.outcome.optionId === 'yes'),
+  }
 }
 
 const cards = async (sessionId: string) =>
   (await agentConversations().findOne({ sessionId }))?.approvalCards ?? []
-const open = async (sessionId: string) => (await cards(sessionId)).filter((c) => c.status === 'waiting')
+const open = async (sessionId: string) =>
+  (await cards(sessionId)).filter((c) => c.status === 'waiting')
 
 async function waits(sessionId: string, many = 1) {
   for (let i = 0; i < 100; i++) {
@@ -218,7 +224,13 @@ mongo('the yes given after the computer died lets the same call run once', async
   expect(again.ran()).toBe(true)
   await Bun.sleep(50)
   expect(await cards(sessionId)).toMatchObject([
-    { waitId: card.waitId, status: 'finished', decision: 'allow', spentBy: again.toolCallId, runtimeReleased: true },
+    {
+      waitId: card.waitId,
+      status: 'finished',
+      decision: 'allow',
+      spentBy: again.toolCallId,
+      runtimeReleased: true,
+    },
   ])
   await expectAsks(sessionId)
 })
@@ -254,21 +266,24 @@ mongo('another content, destination, field, computer or folder asks again', asyn
   }
 })
 
-mongo('something said after the yes asks again, in the queue, in the chat or while it works', async () => {
-  const later = await allowed()
+mongo(
+  'something said after the yes asks again, in the queue, in the chat or while it works',
+  async () => {
+    const later = await allowed()
 
-  await say(later.sessionId, randomUUID(), 'Wait, do something else')
-  await expectAsks(later.sessionId)
-  const steered = await allowed()
-  const row = (await agentConversations().findOne({ sessionId: steered.sessionId }))!
+    await say(later.sessionId, randomUUID(), 'Wait, do something else')
+    await expectAsks(later.sessionId)
+    const steered = await allowed()
+    const row = (await agentConversations().findOne({ sessionId: steered.sessionId }))!
 
-  await closeCardsForAcceptedSend(row, {
-    actorUserId: userId,
-    messageId: randomUUID(),
-    acceptedAt: new Date(),
-  })
-  await expectAsks(steered.sessionId)
-})
+    await closeCardsForAcceptedSend(row, {
+      actorUserId: userId,
+      messageId: randomUUID(),
+      acceptedAt: new Date(),
+    })
+    await expectAsks(steered.sessionId)
+  },
+)
 
 mongo('a no after the crash runs nothing and the agent hears it', async () => {
   const { sessionId, card } = await cutCall()
@@ -328,7 +343,12 @@ mongo('an agent that ends while it asks leaves its card for the person', async (
     sessionId,
     userId,
     waitId: card.waitId,
-    payload: { approved: false, decision: 'rejected', cancelled: true, reason: 'runtime_cancelled' },
+    payload: {
+      approved: false,
+      decision: 'rejected',
+      cancelled: true,
+      reason: 'runtime_cancelled',
+    },
   })
   await asked.done
   expect(asked.ran()).toBe(false)
@@ -360,26 +380,35 @@ mongo('a Stop closes what it cut, and nothing more may be answered', async () =>
   expect(await answer(sessionId, card)).toBeNull()
 })
 
-mongo('a server that dies as it uses the yes leaves it in doubt, never run again by itself', async () => {
-  const { sessionId } = await allowed()
-  const { spendKeptYes, callMark } = await import('./kept-yes')
-  const toolCallId = randomUUID()
-  const mark = await callMark(sessionId, {
-    toolCallId,
-    title: SEND.command,
-    kind: 'execute',
-    rawInput: SEND,
-  })
-  const sent = await spendKeptYes({ userId, ownerUserId: userId, sessionId, toolCallId, call: mark! })
+mongo(
+  'a server that dies as it uses the yes leaves it in doubt, never run again by itself',
+  async () => {
+    const { sessionId } = await allowed()
+    const { spendKeptYes, callMark } = await import('./kept-yes')
+    const toolCallId = randomUUID()
+    const mark = await callMark(sessionId, {
+      toolCallId,
+      title: SEND.command,
+      kind: 'execute',
+      rawInput: SEND,
+    })
+    const sent = await spendKeptYes({
+      userId,
+      ownerUserId: userId,
+      sessionId,
+      toolCallId,
+      call: mark!,
+    })
 
-  expect(sent).toBeDefined()
-  await Promise.all([reconcileApprovalWaits(later()), reconcileApprovalWaits(later())])
-  const told = await deliver(sessionId)
+    expect(sent).toBeDefined()
+    await Promise.all([reconcileApprovalWaits(later()), reconcileApprovalWaits(later())])
+    const told = await deliver(sessionId)
 
-  expect(told).toHaveLength(1)
-  expect(told[0]).toContain('not confirmed whether the operation ran')
-  await expectAsks(sessionId)
-})
+    expect(told).toHaveLength(1)
+    expect(told[0]).toContain('not confirmed whether the operation ran')
+    await expectAsks(sessionId)
+  },
+)
 
 mongo('with nobody to find it, the cleanup leaves the card answerable', async () => {
   for (const away of [false, true]) {

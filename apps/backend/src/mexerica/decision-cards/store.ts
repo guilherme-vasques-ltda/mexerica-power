@@ -68,9 +68,7 @@ export async function registerApprovalCard(wait: PreviewWait) {
   const { approvalCard, waitId, sessionId } = wait
 
   if (!approvalCard) return
-  const action = wait.call
-    ? await askedAction(wait.toolCall).catch(() => undefined)
-    : undefined
+  const action = wait.call ? await askedAction(wait.toolCall).catch(() => undefined) : undefined
   const card: ApprovalCard = {
     ...approvalCard,
     waitId,
