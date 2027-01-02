@@ -13,6 +13,7 @@ type NativeGestures = {
   keepOthersActive: (handle: Buffer) => boolean
   giveKeyboardBack: (handle: Buffer) => void
   slideIn: (handle: Buffer) => void
+  isFrontmostApp: () => boolean
 }
 
 let initialized = false
