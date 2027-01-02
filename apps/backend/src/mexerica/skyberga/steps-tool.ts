@@ -112,7 +112,7 @@ export const stepsToolDefinition = {
             window: {
               type: 'string',
               description:
-                'For switch_window: another open window of the app in front, by its title as screen.windows gives it.',
+                'For switch_window: another open window of the app in front, by its title, or its place in a browser, as screen.windows gives it.',
             },
             url: { type: 'string', description: 'For open_url: an http or https address.' },
             direction: { type: 'string', enum: ['up', 'down'] },

@@ -103,6 +103,9 @@ export type StillThere = ((surface: Surface) => Promise<boolean>) &
     /** Whether the address just opened is in front, also when no title changed with it. */
     came?: () => Promise<boolean>
     cold?: true
+    /** The step is of a list, which ends where a page nobody knows comes to the front: `unseen`. */
+    inList?: true
+    unseen?: true
   }
 
 /** The reading before a key or a scroll never holds it for longer than this. */
@@ -321,7 +324,7 @@ export function createLiveDirect(deps: Deps) {
       case 'switch_app':
         return app(grant, step.app, true, signal)
       case 'switch_window':
-        return otherWindow(grant, step.window, signal)
+        return otherWindow(grant, step.window, signal, there)
       case 'open_url':
         return url(grant, step.url, signal, there)
       case 'see_window':

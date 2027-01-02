@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 906] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 893] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -239,6 +239,7 @@ export function createStepWork(deps: Deps) {
       if (await brake.holds(current, index, previous?.content, look)) return fail('target_changed')
       // What follows was meant for the document, and the panel that asks for a name is in front.
       if (!kept || current.report.steps.at(-1)?.askedName) return fail('target_changed')
+      if (current.unseen) return fail('target_changed')
       const checkRefusal = refusalCheck(current.steps, index, signal, previous)
       const scrollUntil = performance.now() + SCROLL_MAX_MS
       let retrying = false
@@ -537,8 +538,9 @@ export function createStepWork(deps: Deps) {
 
         deps.paid?.(true)
         current.tried = index
-        const { outcome, sent, savedOnDesktop, tab, another, askedName } = await run(step)
+        const { outcome, sent, savedOnDesktop, tab, another, askedName, unseen } = await run(step)
 
+        current.unseen = unseen
         deps.paid?.(sent)
         if (!sent) delete current.tried
         if (sent && !askedName) attempted.add(step, target, undefined, about)
@@ -761,14 +763,15 @@ export function createStepWork(deps: Deps) {
     }
 
     // Told by the step itself: the Agent goes on from the panel, and nothing is missing.
-    const named = report.steps.at(-2)?.askedName
+    const named = report.steps.at(-2)?.askedName || current.unseen
     const missing =
       ending === 'failed' && reason && !named && !asked && gaveUpWith(reason, current.refused, told)
 
     if (go && missing) deps.sessions.gaveUp(go.grant, missing)
     current.absent = missing === 'target_not_found'
     report.status = ending ?? (signal.aborted ? 'stopped' : 'done')
-    report.left = stepsLeft(current.steps, report.steps, report.status)
+    // What was still to come was written for a page that nobody had seen.
+    report.left = current.unseen ? [] : stepsLeft(current.steps, report.steps, report.status)
     report.failures = brake.over(report, current.steps, !!current.refused, sight?.content)
     deps.over?.(current)
     tell(current)
