@@ -1,9 +1,10 @@
-import { createHash, createHmac } from 'node:crypto'
+import { createHmac } from 'node:crypto'
 
 import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 import { pinnedFetch } from '@/lib/net/safe-outbound'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { readJson } from './http'
 import { OFFICIAL_MCP_PROVIDERS } from './providers'
@@ -58,7 +59,7 @@ async function describeImage(bytes: Uint8Array) {
   return {
     mime_type: `image/${format}`,
     size_bytes: bytes.length,
-    sha256: createHash('sha256').update(bytes).digest('hex'),
+    sha256: sha256Hex(bytes),
   }
 }
 

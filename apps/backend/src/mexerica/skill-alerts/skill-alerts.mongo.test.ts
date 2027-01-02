@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import { mkdtempSync, promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -12,6 +11,7 @@ import { byCodeUnit } from '@/lib/agent/sort-order'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { useSkillStoreSync } from '@/lib/test/doubles/skill-store-sync'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { skillPackageDigest, SKILL_SCAN_POLICY } from '../skill-validation/scan'
 import { SKILLS_TEAM_DATA } from '../team-data/skills-data'
@@ -68,7 +68,7 @@ async function install(
       objects[key] = {
         etag: 'x',
         size: Buffer.byteLength(body),
-        sha256: createHash('sha256').update(body).digest('hex'),
+        sha256: sha256Hex(body),
       }
     }
     const digest = skillPackageDigest(

@@ -1,6 +1,7 @@
 // The Vault items a person lets everyone who sees a project use (MEP-3041). It opens nothing by itself:
 // the item still has to be shared with the computer. Everyone behind the turn has to be let in.
-import { createHash } from 'node:crypto'
+
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { canSeeProject } from '../access'
 
@@ -17,9 +18,7 @@ export async function audienceOf(project: ProjectDoc): Promise<Audience> {
   const people = [...(await joinedAt(project.teamId)).keys()]
     .filter((id) => canSeeProject(project, id))
     .sort((a, b) => a.localeCompare(b, 'en'))
-  const version = createHash('sha256')
-    .update(JSON.stringify(team ? ['team'] : people))
-    .digest('hex')
+  const version = sha256Hex(JSON.stringify(team ? ['team'] : people))
 
   return { team, people, version }
 }

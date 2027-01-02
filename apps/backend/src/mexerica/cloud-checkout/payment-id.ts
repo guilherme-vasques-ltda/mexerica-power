@@ -1,5 +1,4 @@
-import { createHash } from 'node:crypto'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 /** What the panel names a payment by. */
-export const paymentIdOf = (invoiceId: string) =>
-  createHash('sha256').update(invoiceId).digest('hex')
+export const paymentIdOf = (invoiceId: string) => sha256Hex(invoiceId)

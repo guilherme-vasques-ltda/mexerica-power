@@ -1418,7 +1418,8 @@ sealed class Executor {
     return focused != null && Automation.Compare(focused, field) && field.Current.HasKeyboardFocus;
   }
   Fields ReplaceText(AutomationElement item, string text) {
-    if (mode != "act" || action != "type_text" || (role != "AXTextArea" && text.Contains("\n"))) return Refused;
+    if (mode != "act" || action != "type_text" || (role != "AXTextArea" && text.Contains("\n")) ||
+        text.IndexOf("[redacted]", StringComparison.OrdinalIgnoreCase) >= 0) return Refused;
     var field = ReplaceField(item);
     if (field == null || !SameField(item, field)) return Refused;
     var before = WholeValue(field);
@@ -1440,11 +1441,13 @@ sealed class Executor {
     return ReplaceUsingSelection(item, field, before, text);
   }
   Fields ReplaceUsingSelection(AutomationElement item, AutomationElement field, string before, string text) {
-    if (text.Contains("\n")) return Refused;
     var pattern = Control.As<TextPattern>(field, TextPattern.Pattern);
     if (pattern == null || !SameField(item, field) || WholeValue(field) != before) return Refused;
+    var typed = text;
     try {
       var range = pattern.DocumentRange;
+      if (text.Contains("\n")) range = ChangedLine(range, Lines(before), text, out typed);
+      if (range == null || string.IsNullOrEmpty(typed)) return Refused;
       field.SetFocus();
       if (!SameField(item, field) || WholeValue(field) != before || !HasFocus(field)) return Refused;
       range.Select();
@@ -1454,8 +1457,32 @@ sealed class Executor {
           selection[0].CompareEndpoints(TextPatternRangeEndpoint.End, range, TextPatternRangeEndpoint.End) != 0 ||
           !SameField(item, field) || WholeValue(field) != before || !HasFocus(field)) return Refused;
     } catch (Exception) { return Refused; }
-    if (!Send.Text(text, tag)) return Told("pid-events", "unconfirmed");
+    if (!Send.Text(typed, tag)) return Told("pid-events", "unconfirmed");
     return ReadReplacement(item, field, text, "pid-events");
+  }
+  static TextPatternRange ChangedLine(TextPatternRange document, string before, string after, out string typed) {
+    typed = null;
+    var oldLines = before.Split('\n');
+    var newLines = after.Split('\n');
+    if (oldLines.Length != newLines.Length) return null;
+    var changed = -1;
+    for (var i = 0; i < oldLines.Length; i++) {
+      if (oldLines[i] == newLines[i]) continue;
+      if (changed >= 0) return null;
+      changed = i;
+    }
+    if (changed < 0 || string.IsNullOrEmpty(oldLines[changed])) return null;
+    var line = document.FindText(oldLines[changed], false, false);
+    if (line == null || line.GetText(4097) != oldLines[changed]) return null;
+    var prefix = document.Clone();
+    var suffix = document.Clone();
+    prefix.MoveEndpointByRange(TextPatternRangeEndpoint.End, line, TextPatternRangeEndpoint.Start);
+    suffix.MoveEndpointByRange(TextPatternRangeEndpoint.Start, line, TextPatternRangeEndpoint.End);
+    var earlier = changed == 0 ? "" : string.Join("\n", oldLines.Take(changed)) + "\n";
+    var later = changed + 1 == oldLines.Length ? "" : "\n" + string.Join("\n", oldLines.Skip(changed + 1));
+    if (Lines(prefix.GetText(4097)) != earlier || Lines(suffix.GetText(4097)) != later) return null;
+    typed = newLines[changed];
+    return line;
   }
   Fields ReadReplacement(AutomationElement item, AutomationElement field, string text, string via) {
     for (var i = 0; i < 15 && InTime(1200); i++) {

@@ -10,6 +10,7 @@ import { storeResource } from '@/lib/agent/db/resource-links'
 import { AppError } from '@/lib/errors'
 import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { WEB_APP_URL } from '@/mexerica/product-urls'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 import { personalCredentials } from '@/models'
 
 import { linearEnabled } from './availability'
@@ -69,10 +70,7 @@ export function stableArgsHash(value: unknown): string {
     return input
   }
 
-  return createHash('sha256')
-    .update(JSON.stringify(sort(value)))
-    .digest('hex')
-    .slice(0, 32)
+  return sha256Hex(JSON.stringify(sort(value))).slice(0, 32)
 }
 
 export type PriorOperation = {

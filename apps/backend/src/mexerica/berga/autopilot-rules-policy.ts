@@ -1,10 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { createHash } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
 import { redactSecretsSync } from '@/lib/secrets/scan'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { normalizeAutopilotScope } from './autopilot-settings-policy'
 
@@ -191,18 +191,16 @@ export function autopilotRuleId(
 ): string {
   const normalized = normalizeAutopilotScope(scope)
 
-  return createHash('sha256')
-    .update(
-      JSON.stringify([
-        'berga-autopilot-rule-v1',
-        normalized.teamId,
-        normalized.userId,
-        kind,
-        canonicalKey(title),
-        canonicalKey(instruction),
-      ]),
-    )
-    .digest('hex')
+  return sha256Hex(
+    JSON.stringify([
+      'berga-autopilot-rule-v1',
+      normalized.teamId,
+      normalized.userId,
+      kind,
+      canonicalKey(title),
+      canonicalKey(instruction),
+    ]),
+  )
 }
 
 export function autopilotRuleEvidenceKey(
@@ -212,7 +210,7 @@ export function autopilotRuleEvidenceKey(
     .map((item) => `${item.messageObjectId}:${item.hash}`)
     .sort((a, b) => a.localeCompare(b))
 
-  return createHash('sha256').update(JSON.stringify(parts)).digest('hex')
+  return sha256Hex(JSON.stringify(parts))
 }
 
 function clipEvidenceText(raw: string): string {

@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import { mkdtempSync, promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -6,6 +5,7 @@ import path from 'node:path'
 import { afterEach, describe, expect, test } from 'bun:test'
 
 import { useSkillStoreSync } from '@/lib/test/doubles/skill-store-sync'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 const cacheRoot = mkdtempSync(path.join(tmpdir(), 'brand-skills-'))
 
@@ -35,7 +35,7 @@ async function cacheSkill(scope: string, name: string, body: string) {
         [`skills/${name}/SKILL.md`]: {
           etag: 'fixture',
           size: Buffer.byteLength(body),
-          sha256: createHash('sha256').update(body).digest('hex'),
+          sha256: sha256Hex(body),
         },
       },
     }),

@@ -2,11 +2,11 @@
 // Nothing here runs by itself: no seed, no migration, no automatic creation. Asking twice, clicking twice
 // or asking at the same time returns the same Bot, because its session id is derived from its owner and
 // team and a session id is unique. It widens no permission: it is a new Bot in Auto Mode, reserved.
-import { createHash } from 'node:crypto'
 
 import { agentConversations } from '@/lib/agent/db/shared'
 import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { normalizeLanguage } from '@/mexerica/error-copy'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import type { SupportedLanguage } from '@/mexerica/error-copy'
 
@@ -47,7 +47,7 @@ export const oincognitoInstructions = (locale?: string | null): string =>
 
 /** A UUID-shaped id derived from the owner and team: the same pair always asks for the same Bot. */
 export function oincognitoSessionId(teamId: string, userId: string): string {
-  const hex = createHash('sha256').update(`oincognito:${teamId}:${userId}`).digest('hex')
+  const hex = sha256Hex(`oincognito:${teamId}:${userId}`)
 
   return [
     hex.slice(0, 8),

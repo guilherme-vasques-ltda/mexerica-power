@@ -22,3 +22,10 @@ test('replacement is explicit and only available on Windows for text fields', ()
   assert.equal(readCall('act', { ...replace, replace: 'true' }, 'win32'), null)
   assert.equal(readCall('act', { ...replace, text: 'A\nB' }, 'win32'), null)
 })
+
+test('a screen redaction cannot be written back as a replacement', () => {
+  const step = { action: 'type', role: 'AXTextArea', label: 'Document', replace: true }
+
+  for (const text of ['Call [redacted] tomorrow', 'First line\nCall [REDACTED]\nLast line'])
+    assert.equal(readCall('act', { ...step, text }, 'win32'), null)
+})

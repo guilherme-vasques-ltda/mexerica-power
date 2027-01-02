@@ -301,6 +301,12 @@ export default defineConfig([
   },
 
   {
+    files: ['src/mexerica/**/*.ts'],
+    ignores: ['src/mexerica/sha256-hex.ts'],
+    rules: { 'nuphos/no-raw-sha256': ['error', { from: '@/mexerica/sha256-hex' }] },
+  },
+
+  {
     // CLAUDE.md mandates an explanatory comment per env var here, and sibling
     // keys legitimately share one. Only the duplicate rule is waived; this
     // file clears the other two on its own.

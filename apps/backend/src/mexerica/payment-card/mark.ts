@@ -1,5 +1,6 @@
 // The mark of one exact payment: it tells two calls apart without keeping what they say.
-import { createHash } from 'node:crypto'
+
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { opened, plain } from '../berga/sent-line'
 
@@ -34,9 +35,7 @@ const inOrder = (value: unknown): unknown =>
 
 /** Tied to the conversation, so the same payment reads differently elsewhere. */
 export const hashed = (sessionId: string, args: unknown) =>
-  createHash('sha256')
-    .update(JSON.stringify([sessionId, inOrder(args ?? {})]))
-    .digest('hex')
+  sha256Hex(JSON.stringify([sessionId, inOrder(args ?? {})]))
 
 /** The call itself, and what it carries under one of the names an AI wraps a call in. */
 function wrapped(args: unknown): unknown[] {

@@ -1,9 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { isDuplicateKey } from '@/mexerica/duplicate-key'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { normalizeAutopilotScope } from './autopilot-settings-policy'
 import {
@@ -54,9 +55,7 @@ export function autopilotProposalId(
 ): string {
   const { teamId, userId } = normalizeAutopilotScope(scope)
 
-  return createHash('sha256')
-    .update(JSON.stringify([teamId, userId, sessionId, lastHumanMessageId]))
-    .digest('hex')
+  return sha256Hex(JSON.stringify([teamId, userId, sessionId, lastHumanMessageId]))
 }
 
 export const openOrExpiredSending = (now: Date) => ({

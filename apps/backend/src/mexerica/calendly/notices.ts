@@ -2,12 +2,13 @@
 // as a short notice for the person's phone and computer. A reschedule arrives as a cancel and a
 // new booking, in either order; the two become one "rescheduled" notice. Of the guest, only the
 // first name is kept, and the notice goes away after two days.
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
+import { createHmac, timingSafeEqual } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
 import { logEvent } from '@/lib/observability'
 import { isDuplicateKey } from '@/mexerica/duplicate-key'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { openCalendar } from '../google-calendar/seal'
 
@@ -29,8 +30,6 @@ export const SIGNATURE_TOLERANCE_S = 5 * 60
 export const MAX_HOOK_BODY_BYTES = 64 * 1024
 const DELIVERY_KEPT_MS = 7 * 24 * 60 * 60_000
 const NOTICE_KEPT_MS = 2 * 24 * 60 * 60_000
-
-const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
 
 /** Whether `header` (`t=<unix>,v1=<hex>`) signs `body` with `key`, recently enough. */
 export function signedBy(header: string, body: string, key: string, nowMs: number): boolean {
@@ -85,7 +84,7 @@ const firstName = (payload: NonNullable<Delivery['payload']>) =>
 
 /** The other half of a reschedule finds this one under the new booking's key. */
 const movedKey = (accountId: string, newInvitee: string) =>
-  'moved:' + sha256(`${accountId}:${newInvitee}`)
+  'moved:' + sha256Hex(`${accountId}:${newInvitee}`)
 
 export type TakeOutcome = 'taken' | 'duplicate' | 'ignored'
 
@@ -105,7 +104,7 @@ export async function takeDelivery(
   if (event !== 'invitee.created' && event !== 'invitee.canceled') return 'ignored'
   if (!payload || !invitee || delivery.created_by !== row.calendlyUser) return 'ignored'
   const accountId = row._id.toHexString()
-  const claim = sha256(`${accountId}:${event}:${invitee}`)
+  const claim = sha256Hex(`${accountId}:${event}:${invitee}`)
 
   try {
     await calendlyDeliveries().insertOne({
@@ -159,7 +158,7 @@ async function noticeOf(
       { upsert: true },
     )
     await calendlyNotices().updateMany(
-      { accountId, inviteeHash: sha256(moved), previousStart: null },
+      { accountId, inviteeHash: sha256Hex(moved), previousStart: null },
       { $set: { previousStart: start } },
     )
 
@@ -184,7 +183,7 @@ async function noticeOf(
     eventName: text(payload.scheduled_event?.name, 120),
     start,
     previousStart,
-    inviteeHash: sha256(invitee),
+    inviteeHash: sha256Hex(invitee),
     timezone: row.timezone,
     seen: false,
     createdAt: now,
