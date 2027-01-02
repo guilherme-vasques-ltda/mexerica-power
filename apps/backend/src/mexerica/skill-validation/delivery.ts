@@ -147,6 +147,7 @@ export async function approvedScopePackages(
   const held = configured ? await heldSkillNames(scope) : new Set<string>()
   const alerts = configured ? await scopeAlerts(scope) : []
   const found: SkillFinding[] = []
+  const passed = new Set<string>()
   const scopeDir = getScopeCacheDir(scope)
 
   for (const [name, entries] of groups) {
@@ -185,10 +186,12 @@ export async function approvedScopePackages(
 
     if (reason && (outcome === 'ask' || outcome === 'stop'))
       found.push({ name, digest, reason, stopped: outcome === 'stop' })
+    if (!reason) passed.add(name)
     if (outcome === 'stop' || outcome === 'refuse') continue
-    const choice = alerts.find((alert) => alert.name === name && alert.digest === digest)
+    const known = alerts.find((alert) => alert.name === name && alert.digest === digest)
 
-    if (outcome === 'ask' && choice?.decision === 'stop') continue
+    // A check that ran out of time changes nothing already found or decided.
+    if (reason && (known?.decision === 'stop' || (reason === 'limit' && known?.stopped))) continue
     packages.set(name, files)
   }
 
@@ -197,13 +200,11 @@ export async function approvedScopePackages(
   if (!latest || (latest.revision ?? latest.syncedAt) !== (manifest.revision ?? manifest.syncedAt))
     return new Map()
   if (configured) {
-    const open = new Set(found.map((finding) => finding.name))
-
     await recordFindings(
       scope,
       alerts,
       found,
-      (name) => !groups.has(name) || (packages.has(name) && !open.has(name)),
+      (name) => !groups.has(name) || passed.has(name),
     ).catch((error: unknown) => {
       logEvent('error', 'skills.alerts.not_saved', { error: String(error) })
     })

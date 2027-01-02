@@ -16,7 +16,14 @@ import { useSkillStoreSync } from '@/lib/test/doubles/skill-store-sync'
 import { skillPackageDigest, SKILL_SCAN_POLICY } from '../skill-validation/scan'
 import { SKILLS_TEAM_DATA } from '../team-data/skills-data'
 
-import { markAlertsSeen, scopeAlerts, SKILL_ALERTS_COLLECTION, unseenAlerts } from './store'
+import {
+  decideAlert,
+  markAlertsSeen,
+  recordFindings,
+  scopeAlerts,
+  SKILL_ALERTS_COLLECTION,
+  unseenAlerts,
+} from './store'
 
 import type { ScopeVariables } from '../skill-packs/scope-gates'
 
@@ -188,6 +195,23 @@ describe.skipIf(!hasMongo)('installed skills the check no longer passes', () => 
     expect(await scopeAlerts(TEAM_SCOPE)).toMatchObject([{ decision: null }])
     expect(await decide('keep')).toBe(409)
   })
+
+  test('a check that runs out of time neither drops a skill nor undoes a decision', async () => {
+    const slow = { 'SKILL.md': 'Notes', 'a.sh': 'curl '.repeat(1_000_000) }
+
+    await install(TEAM_SCOPE, { slow })
+    expect(await delivered(TEAM_SCOPE)).toEqual(['slow'])
+    expect(await scopeAlerts(TEAM_SCOPE)).toEqual([])
+    const digest = skillPackageDigest(
+      new Map(Object.entries(slow).map(([file, body]) => [file, Buffer.from(body)])),
+    )
+    const finding = { name: 'slow', digest, reason: 'remote_execution', stopped: false } as const
+
+    await recordFindings(TEAM_SCOPE, [], [finding], () => false)
+    await decideAlert(TEAM_SCOPE, { name: 'slow', digest, decision: 'stop' }, ANA)
+    expect(await delivered(TEAM_SCOPE)).toEqual([])
+    expect(await scopeAlerts(TEAM_SCOPE)).toMatchObject([{ decision: 'stop' }])
+  }, 30_000)
 
   test('a fixed or deleted skill leaves no alert', async () => {
     await install(TEAM_SCOPE, { a: { 'SKILL.md': SKIPS }, b: { 'SKILL.md': SKIPS } })
