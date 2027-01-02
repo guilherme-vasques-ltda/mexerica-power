@@ -983,6 +983,19 @@ test('Stop is in the pill whenever there is something to stop, also while the pe
   assert.equal(ready.container.querySelector('[data-bar-end]'), null)
 })
 
+test('with the field open only the field gives way, so Stop is never cut', async () => {
+  const { container, open } = await mount(fixtures.acting!)
+
+  await open()
+  const field = container.querySelector('.skyberga-pill input')
+  const beside = [...(field?.parentElement?.children ?? [])].filter((one) => one !== field)
+
+  assert.ok(beside.some((one) => one.matches('[data-bar-end]')))
+  for (const one of beside) assert.match(one.className, /\bshrink-0\b/, one.outerHTML)
+  assert.match(field?.className ?? '', /\bflex-initial\b/)
+  assert.doesNotMatch(field?.className ?? '', /\b(flex-none|shrink-0)\b/)
+})
+
 test('what the person has to read is whole in the card, and never cut in the pill', async () => {
   const needs = 'The portal asked for the password. Type it on the page, and then tell me to go on.'
   const r = await mount(fixtures.idle!, { needs })
