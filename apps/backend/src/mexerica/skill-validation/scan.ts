@@ -5,13 +5,14 @@ import { findEmbeddedSecret } from '@/lib/secrets/scan'
 
 import { inspectCode } from './code'
 import { inspectInstructions } from './instructions'
+import { isMedia, readableText } from './media'
 import { inspectCharacters, inspectLicence } from './package-text'
 import { checkSkillReadiness } from './readiness'
 
 import type { Finding } from './finding'
 import type { SkillReadinessWarning } from './readiness'
 
-export const SKILL_SCAN_POLICY = 3
+export const SKILL_SCAN_POLICY = 4
 export const SKILL_SCAN_LIMITS = { files: 1_000, bytes: 25_000_000 }
 const SCAN_MS = 2_000
 
@@ -168,13 +169,22 @@ async function inspectSkill(
     if (now() > deadline) return result({ outcome: 'incomplete', reason: 'limit' }, digest)
     let text: string
 
-    try {
-      text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
-    } catch {
-      incomplete = true
-      continue
+    if (isMedia(path, bytes)) {
+      text = readableText(bytes)
+      warnings.set('unchecked_media', {
+        code: 'unchecked_media',
+        path,
+        message: 'Has images, fonts or sounds, which this check does not look at.',
+      })
+    } else {
+      try {
+        text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+      } catch {
+        incomplete = true
+        continue
+      }
+      if (/[^\P{Cc}\t\r\n]/u.test(text) || /^(?:%PDF-\d|GIF8[79]a)/u.test(text)) incomplete = true
     }
-    if (/[^\P{Cc}\t\r\n]/u.test(text) || /^(?:%PDF-\d|GIF8[79]a)/u.test(text)) incomplete = true
     if (path === 'SKILL.md' && !text.trim()) incomplete = true
     try {
       if (await detectSecret(secret, text, signal))
