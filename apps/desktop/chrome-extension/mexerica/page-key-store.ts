@@ -1,4 +1,4 @@
-import { pageKeyPair } from './page-wire.ts'
+import { pageKeyPair } from '../../shared/mexerica/skyberga-chrome-wire.ts'
 
 function done<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
