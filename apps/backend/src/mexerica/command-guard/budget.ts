@@ -2,6 +2,7 @@
 // `bash -c`, plus a fixed part. A command built to be read over and over asks instead.
 import { programs } from './launchers'
 import { UNKNOWN_FOLDER } from './paths'
+import { wrappedPlaces } from './wrapped'
 
 const READ_CHARS = 128_000
 const READ_TIMES = 8
@@ -19,6 +20,10 @@ export function spend(budget: Budget, amount: number): boolean {
   return budget.left >= 0
 }
 
-/** The characters read again: once for each folder it may run in and place its program may start. */
-export const rereads = (words: string[], folders: string[]) =>
-  Math.max(0, folders.length * programs(words, UNKNOWN_FOLDER).length - 1) * words.join(' ').length
+/** The characters read again: once for each folder it may run in and place a program may start. */
+export function rereads(words: string[], folders: string[]): number {
+  const starts = programs(words, UNKNOWN_FOLDER)
+  const places = starts.length + wrappedPlaces(words, starts[0]?.at ?? 0).length
+
+  return Math.max(0, folders.length * places - 1) * words.join(' ').length
+}

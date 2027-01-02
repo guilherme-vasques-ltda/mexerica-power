@@ -28,3 +28,15 @@ export function joined(words: string[]): string {
 export function program(word: string): string {
   return (word.split(/[\\/]/u).pop() ?? '').toLowerCase().replace(/\.exe$/u, '')
 }
+
+/**
+ * A glob or a brace list in the program's place names whatever it matches. Alone on its line it
+ * is a `case` pattern, which runs nothing.
+ */
+export function namedByGlob(words: string[], at: number): boolean {
+  const name = words[at] ?? ''
+
+  if (name.includes('{') && name.includes(',')) return true
+
+  return words.length > at + 1 && /[*?]/u.test(name)
+}

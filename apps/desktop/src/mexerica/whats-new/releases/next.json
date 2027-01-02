@@ -1533,6 +1533,32 @@
         "ur": "Mac پر، **Skyberga** اب دائیں بٹن سے کھلے مینو کے اس آئٹم پر بھی کلک کر سکتا ہے جس کی Option کلید والی دوسری شکل ہو، جیسے Finder میں “کمپریس کریں” یا “نقل بنائیں”۔",
         "gn": "Mac-pe, **Skyberga** ko’ág̃a ikatu ojopy peteĩ mba’e menú ojepe’áva votõ akatuáva rupive pegua, upe mba’e oguerekóramo ambue háicha tecla Option-pe g̃uarã, “Comprimir” térã “Duplicar” ramigua Finder-pe."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Approval now also covers commands nested inside other commands, and asks when what will run can’t be read.",
+        "pt-BR": "A aprovação agora também vale para comandos dentro de outros comandos, e aparece quando não dá para saber o que será executado.",
+        "pt-PT": "A aprovação passa a abranger também comandos dentro de outros comandos, e surge quando não é possível saber o que vai ser executado.",
+        "es": "La aprobación ahora también cubre los comandos que van dentro de otros comandos, y se pide cuando no se puede saber qué se va a ejecutar.",
+        "es-AR": "La aprobación ahora también cubre los comandos que van dentro de otros comandos, y se pide cuando no se puede saber qué se va a ejecutar.",
+        "fr": "L’approbation couvre désormais aussi les commandes imbriquées dans d’autres commandes, et est demandée quand on ne peut pas savoir ce qui sera exécuté.",
+        "it": "L’approvazione ora vale anche per i comandi inseriti in altri comandi, e viene chiesta quando non si può capire cosa verrà eseguito.",
+        "de": "Die Freigabe gilt jetzt auch für Befehle innerhalb anderer Befehle und wird angefragt, wenn nicht erkennbar ist, was ausgeführt wird.",
+        "pl": "Zatwierdzanie obejmuje teraz także polecenia zagnieżdżone w innych poleceniach i pojawia się, gdy nie da się ustalić, co zostanie uruchomione.",
+        "ru": "Подтверждение теперь распространяется и на команды внутри других команд и запрашивается, когда нельзя понять, что будет выполнено.",
+        "uk": "Підтвердження тепер поширюється й на команди всередині інших команд і з’являється, коли не можна зрозуміти, що буде виконано.",
+        "id": "Persetujuan kini juga mencakup perintah di dalam perintah lain, dan diminta saat isi yang akan dijalankan tidak bisa dibaca.",
+        "ja": "承認の対象に、別のコマンドに含まれるコマンドも加わりました。何が実行されるかを読み取れないときにも承認を求めます。",
+        "ko": "이제 다른 명령 안에 들어 있는 명령에도 승인이 적용되며, 무엇이 실행될지 알 수 없을 때도 승인을 요청합니다.",
+        "zh-CN": "现在，嵌套在其他命令中的命令也需要审批；无法看出将执行什么时，也会请你审批。",
+        "zh-TW": "現在，包在其他指令裡的指令也需要核准；無法看出會執行什麼時，也會請你核准。",
+        "th": "ตอนนี้การอนุมัติครอบคลุมคำสั่งที่ซ้อนอยู่ในคำสั่งอื่นด้วย และจะถามเมื่ออ่านไม่ออกว่าจะเรียกใช้อะไร",
+        "hi": "अब दूसरी कमांड के अंदर रखी कमांड पर भी मंज़ूरी लागू होती है, और जब यह पढ़ा न जा सके कि क्या चलेगा, तब भी पूछा जाता है।",
+        "bn": "এখন অন্য কমান্ডের ভেতরে থাকা কমান্ডেও অনুমোদন প্রযোজ্য, এবং কী চালানো হবে তা পড়া না গেলেও অনুমোদন চাওয়া হয়।",
+        "ur": "اب منظوری دوسری کمانڈز کے اندر موجود کمانڈز پر بھی لاگو ہوتی ہے، اور جب یہ معلوم نہ ہو سکے کہ کیا چلے گا تو بھی پوچھا جاتا ہے۔",
+        "gn": "Ko’ág̃a moneĩ ojeporu avei tembiapoukapy ambue tembiapoukapy ryepýpe oĩvare, ha ojejerure ndaikatúiramo ojekuaa mba’épa oñemba’apóta."
+      }
     }
   ]
 }
