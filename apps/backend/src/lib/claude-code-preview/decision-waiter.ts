@@ -37,6 +37,8 @@ export type PreviewWait = {
   createdAt: number
   /** Server-owned metadata. Never contains the command or its inputs. */
   approvalCard?: CardRecord
+  /** Tells the exact call without what it says (decision-cards/kept-yes). */
+  call?: string
   deadlineAt?: number
 }
 
@@ -80,6 +82,7 @@ export async function registerPreviewWait(args: {
   clientTool?: PreviewClientToolCall
   toolCall?: PreviewToolCall
   approvalCard?: NonNullable<PreviewWait['approvalCard']>
+  call?: string
   timeoutMs?: number
   nativeCuaSummary?: NativeCuaApprovalSummary
 }): Promise<PreviewWait> {
