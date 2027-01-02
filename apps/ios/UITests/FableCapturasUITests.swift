@@ -239,9 +239,15 @@ final class FableCapturasUITests: XCTestCase {
 
     private func state() -> String {
         let back = app.navigationBars.buttons["BackButton"]
-        return "sheet question \(app.staticTexts["inbox.title"].exists), failure text \(any("inbox.failure").exists), "
-            + "review hittable \(visible(app.buttons["berga.home.review"])), berga field hittable \(visible(app.buttons["berga.home.chat"])), "
-            + "dock hittable \(visible(app.buttons["home.dock.berga"])), back button \(back.exists), answers sent \(replies())"
+        let sheet = app.staticTexts["inbox.title"].exists
+        let failure = any("inbox.failure").exists
+        let review = visible(app.buttons["berga.home.review"])
+        let field = visible(app.buttons["berga.home.chat"])
+        let dock = visible(app.buttons["home.dock.berga"])
+        let parts: [String] = ["sheet question \(sheet)", "failure text \(failure)", "review hittable \(review)",
+                               "berga field hittable \(field)", "dock hittable \(dock)", "back button \(back.exists)",
+                               "answers sent \(replies())"]
+        return parts.joined(separator: ", ")
     }
 
     // MARK: - The screens
