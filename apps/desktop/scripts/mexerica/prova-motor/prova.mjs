@@ -2,6 +2,7 @@
 // window and point at another. Fixed script, no model. The manual workflow
 // mexerica-prova-motor.yml runs it on Windows and macOS.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 
@@ -22,6 +23,23 @@ const { values: opcoes } = parseArgs({
   },
 })
 const pasta = path.resolve(opcoes.saida)
+
+if (process.platform === 'darwin') {
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) =>
+      ['PATH', 'HOME', 'USER', 'TMPDIR', 'RUNNER_TEMP', 'GITHUB_ACTIONS'].includes(key),
+    ),
+  )
+  const checkout = spawnSync('git', ['sparse-checkout', 'disable'], { env, stdio: 'inherit' })
+
+  if (checkout.status !== 0) process.exit(1)
+  const install = spawnSync('bash', [path.join(import.meta.dirname, 'install-check.sh'), pasta], {
+    env,
+    stdio: 'inherit',
+  })
+
+  process.exit(install.status ?? 1)
+}
 
 mkdirSync(pasta, { recursive: true })
 const registro = path.join(pasta, 'chamadas.log')
