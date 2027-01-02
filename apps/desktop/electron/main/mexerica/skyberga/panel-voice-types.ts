@@ -33,6 +33,8 @@ export type PanelVoiceOptions = {
   hold?: Pick<SkybergaHold, 'answer' | 'answers'>
   /** `hearsStop` changed. */
   onHearsStop?: () => void
+  /** `turn` changed. */
+  onTurn?: () => void
   locale: () => string
   wakeRetryMs?: number
 }

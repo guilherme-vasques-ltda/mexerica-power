@@ -16,6 +16,8 @@ export type SkybergaQuickSettings = {
   voiceContinuous: boolean
   /** Turns the sound of the Mac down while the person talks. */
   quietMusic: boolean
+  /** Answers out loud what was asked out loud, with a voice of this Mac. */
+  spokenReply: boolean
   wakeWord: string
   /** Names and words the person says often, for the voice on this Mac to expect. */
   words: readonly string[]
@@ -39,6 +41,7 @@ const DISABLED_QUICK_SETTINGS: Readonly<SkybergaQuickSettings> = Object.freeze({
   voiceLocal: false,
   voiceContinuous: false,
   quietMusic: false,
+  spokenReply: false,
   wakeWord: DEFAULT_WAKE_WORD,
   words: Object.freeze([]),
   verify: false,
@@ -55,6 +58,7 @@ export const DEFAULT_QUICK_SETTINGS = Object.freeze({
   saved: true,
   voiceLocal: true,
   quietMusic: true,
+  spokenReply: true,
 })
 
 export const QUICK_CHILD_BOOLEAN_FIELDS = [
@@ -67,6 +71,7 @@ export const QUICK_CHILD_BOOLEAN_FIELDS = [
   'voiceLocal',
   'voiceContinuous',
   'quietMusic',
+  'spokenReply',
   'verify',
   'verifyRetryOnce',
   'flow',
@@ -180,6 +185,7 @@ export function effectiveQuickSettings(state: {
     voiceLocal: raw.voiceLocal,
     voiceContinuous: raw.voiceLocal && raw.voiceContinuous,
     quietMusic: raw.voiceLocal && raw.quietMusic,
+    spokenReply: raw.voiceLocal && raw.spokenReply,
     wakeWord: raw.wakeWord,
     words: raw.words,
     verify: raw.verify,
