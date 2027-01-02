@@ -72,10 +72,25 @@ export E2E_ARTIFACTS="$SCRATCH/logs"
 mkdir -p "$E2E_ARTIFACTS"
 cp "$D/run.mjs" "$HOME/src/scripts/e2e/watch-proof.mjs"
 cp "$D/earth.jpg" "$SCRATCH/fixture.json.jpg"
+displays=--one-display
+if [[ -f "$D/dual-displays" ]]; then
+  xcrun clang -fobjc-arc -framework AppKit -framework CoreGraphics "$D/displays.m" -o "$SCRATCH/displays"
+  "$SCRATCH/displays" "$SCRATCH/displays.ready" >"$SCRATCH/displays.log" 2>&1 &
+  DISPLAY_PID=$!
+  for attempt in {1..60}; do
+    if [[ -f "$SCRATCH/displays.ready" ]]; then break; fi
+    if ! kill -0 "$DISPLAY_PID" 2>/dev/null; then
+      wait "$DISPLAY_PID" || { echo "Virtual display fixture exited"; exit 1; }
+    fi
+    sleep 0.5
+  done
+  [[ -f "$SCRATCH/displays.ready" ]] || { echo "Two screens with a 2x primary were not detected"; exit 1; }
+  displays=--dual-displays
+fi
 cd "$HOME/src"
 speech=--no-speech
 if [[ -f apps/desktop/local-runtime/skyberga-voice.swift ]]; then speech=--speech; fi
-if ! node --experimental-strip-types scripts/e2e/watch-proof.mjs "$OUT" "$SCRATCH/fixture.json" "$F" --drawing-baseline "$speech"; then
+if ! node --experimental-strip-types scripts/e2e/watch-proof.mjs "$OUT" "$SCRATCH/fixture.json" "$F" --drawing-baseline "$speech" "$displays"; then
   grep -oE '"msg":"[^"]+"' "$SCRATCH/mongo.log" | tail -12 || true
   exit 1
 fi

@@ -1,6 +1,7 @@
 import AppKit
 
 let input = CommandLine.arguments[1]
+let dual = CommandLine.arguments.contains("--dual-displays")
 let app = NSApplication.shared
 app.setActivationPolicy(.regular)
 var windows: [NSWindow] = []
@@ -27,7 +28,10 @@ let eventProbe = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .ri
     return event
 }
 for slot in 0...1 {
-    let window = NSWindow(contentRect: NSRect(x: 150 + slot * 250, y: 250, width: 390, height: 175),
+    let screen = dual ? NSScreen.screens[slot].visibleFrame : .zero
+    let left = dual ? screen.minX + 150 : CGFloat(150 + slot * 250)
+    let bottom = dual ? screen.midY - 100 : 250
+    let window = NSWindow(contentRect: NSRect(x: left, y: bottom, width: 390, height: 175),
                           styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
     window.title = "Status da bancada"
     window.isReleasedWhenClosed = false
@@ -131,6 +135,15 @@ Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
         }
         if let bytes = try? JSONSerialization.data(withJSONObject: controls) {
             try? bytes.write(to: URL(fileURLWithPath: input + ".controls"), options: .atomic)
+        }
+        if let actual = windows[slot].screen,
+           let display = actual.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber,
+           let bytes = try? JSONSerialization.data(withJSONObject: [
+            "display": display,
+            "scale": actual.backingScaleFactor,
+            "screens": NSScreen.screens.count,
+           ]) {
+            try? bytes.write(to: URL(fileURLWithPath: input + ".display"), options: .atomic)
         }
     }
 }

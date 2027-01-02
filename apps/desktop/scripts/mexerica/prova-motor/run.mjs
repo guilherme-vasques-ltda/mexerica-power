@@ -20,7 +20,12 @@ const [out, input, fixture] = process.argv.slice(2)
 const releaseOnly = process.argv.includes('--release-watch')
 const drawingBaseline = process.argv.includes('--drawing-baseline')
 const mode = drawingBaseline ? 'show' : 'background'
-const started = spawn(join(fixture, 'Contents/MacOS/Fixture'), [input], { stdio: 'ignore' })
+const dual = process.argv.includes('--dual-displays')
+const started = spawn(
+  join(fixture, 'Contents/MacOS/Fixture'),
+  dual ? [input, '--dual-displays'] : [input],
+  { stdio: 'ignore' },
+)
 let desktop
 const mac = {
   run(raw) {
@@ -226,7 +231,12 @@ try {
         outline.every((v, i) => close(v, target[i])) &&
         !inside(outline, arrow) &&
         distance(target, arrow) <= 24
-      return { match: Boolean(match), shapes: metadata.shapes, scale: metadata.scale }
+      return {
+        match: Boolean(match),
+        shapes: metadata.shapes,
+        scale: metadata.scale,
+        display: metadata.display,
+      }
     }
     await panel.evaluate(`(() => {
       const trace = { visibleAt: null, sentAt: null, clearedAt: null }
@@ -257,7 +267,7 @@ try {
       spawnSync('/usr/sbin/screencapture', ['-x', join(out, `${name}-tela.png`)], {
         stdio: 'ignore',
       })
-    for (const dark of [false, true]) {
+    for (const dark of dual ? [] : [false, true]) {
       for (const [mark, prompt] of [
         ['salvar', 'mostre onde clico para salvar'],
         ['ola', 'escreva olá na tela'],
@@ -304,6 +314,7 @@ try {
       await replace({ slot, text: 'Relatório pronto para salvar', front: true, dark: i % 4 >= 2 })
       const target = JSON.parse(readFileSync(input + '.save', 'utf8'))
       const controls = JSON.parse(readFileSync(input + '.controls', 'utf8'))
+      const expectedDisplay = JSON.parse(readFileSync(input + '.display', 'utf8'))
       const before = actionCount()
       const beforeArrow = sampleEvents()
       await panel.evaluate(
@@ -339,6 +350,7 @@ try {
         case: 'target',
         slot,
         target,
+        expectedDisplay,
         dark: i % 4 >= 2,
         shown,
         cleared,
@@ -362,6 +374,9 @@ try {
       emit({
         case: 'step-placement',
         slot,
+        expectedDisplay,
+        display: marks.display,
+        scale: marks.scale,
         distances,
         allNearest:
           distances.length === 3 &&
@@ -374,224 +389,239 @@ try {
         actions: actionCount() - before,
       })
     }
-    await send({ type: 'clearInk' })
-    await replace({ slot: 0, front: true })
-    await resetTrace()
-    const beforeSample = sampleEvents()
-    writeFileSync(join(out, 'delay-ink-read'), '')
-    const measuring = type(panel, 'escreva olá na tela')
-    const began = await until(
-      'sample scheduled before clearing',
-      async () => sampleEvents() > beforeSample,
-      1900,
-    ).then(
-      () => true,
-      () => false,
-    )
-    await send({ type: 'clearInk' })
-    await measuring
-    const leaked = await sawInk(850)
-    unlinkSync(join(out, 'delay-ink-read'))
-    emit({ case: 'clear-during-color-sample', began, leaked })
-    const notePrompt = 'Mostre onde clico para salvar e escreva “Clique aqui para salvar”'
-    for (const [suffix, opts] of [
-      ['frase-claro', { dark: false, photo: false }],
-      ['frase-escuro', { dark: true, photo: false }],
-      ['frase-foto', { dark: false, photo: true }],
-    ]) {
-      await send({ type: 'clearInk' })
-      await replace({ slot: 0, front: true, ...opts })
-      await resetTrace()
-      const target = JSON.parse(readFileSync(input + '.save', 'utf8'))
-      const before = actionCount()
-      const time = Date.now()
-      const recording = suffix === 'frase-foto'
-      if (recording) writeFileSync(join(out, 'record-ink'), '')
-      screen(suffix)
-      await type(panel, notePrompt)
-      const drawn = (await sawInk(4000)) ? await composition(suffix, time, target) : {}
-
-      if (recording) {
-        await sleep(450)
-        await type(panel, 'limpar')
-        await sleep(1850)
-        unlinkSync(join(out, 'record-ink'))
+    if (dual) {
+      const checked = results.filter(({ case: name }) => name === 'target')
+      const retina = checked.filter((row) => row.expectedDisplay.scale === 2)
+      assert.equal(retina.length, 10, 'Retina-like screen exposed at a native 2x backing scale')
+      assert.equal(new Set(checked.map(({ display }) => display)).size, 2)
+      for (const row of checked) {
+        assert.equal(row.expectedDisplay.screens, 2)
+        assert.equal(row.display, row.expectedDisplay.display)
+        assert.equal(row.scale, row.expectedDisplay.scale)
+        assert.ok(row.match && row.cleared && row.actions === 0)
       }
-      emit({ case: suffix, ...drawn, actions: actionCount() - before })
-    }
-    await send({ type: 'clearInk' })
-    await replace({ slot: 0, front: true, photo: false, dark: false })
-    await resetTrace()
-    const rtlSince = Date.now()
-    await type(panel, 'Escreva “یہ ایک نوٹ ہے” na tela')
-    screen('rtl')
-    emit({
-      case: 'rtl',
-      ...((await sawInk(3500)) ? await composition('rtl', rtlSince, []) : {}),
-    })
-    await send({ type: 'clearInk' })
-    const finder = join(input + '.finder', 'Organização de recibos')
-    mkdirSync(finder, { recursive: true })
-    for (const folder of ['1. A revisar', '2. Conferidos', '3. Arquivados'])
-      mkdirSync(join(finder, folder))
-    const opened = spawnSync('/usr/bin/open', ['-a', 'Finder', finder], { stdio: 'ignore' })
-    if (opened.status === 0) {
-      const sized = spawnSync(
-        '/usr/bin/osascript',
-        [
-          '-e',
-          'tell application "Finder" to set bounds of front Finder window to {0, 27, 1024, 768}',
-        ],
-        { stdio: 'ignore', timeout: 1800 },
-      )
-      await sleep(700)
-      await resetTrace()
-      let time = Date.now()
-      await type(panel, 'mostre onde fica “2. Conferidos” e escreva “Aqui ficam seus recibos”')
-      let shown = await sawInk(3500)
-      if (!shown) {
-        await resetTrace()
-        time = Date.now()
-        await type(panel, 'escreva “Aqui ficam seus recibos” na tela')
-        shown = await sawInk(3500)
-      }
-      screen('finder')
-      emit({
-        case: 'finder',
-        sized: sized.status === 0,
-        ...(shown ? await composition('finder', time, []) : {}),
-      })
-    }
-    await send({ type: 'clearInk' })
-    await replace({ slot: 0, front: true, photo: false })
-    await replace({ slot: 0, front: true, secure: false })
-    const last = actionCount()
-    await resetTrace()
-    await type(panel, 'escreva olá na tela')
-    const shown = await sawInk(3000)
-    const clearing = Date.now()
-    await type(panel, 'limpar')
-    const cleared =
-      shown &&
-      (await until(
-        'clear command removes ink',
-        async () => panel.evaluate('window.drawingBaseline.clearedAt >= ' + clearing),
-        1700,
-      ).then(
-        () => true,
-        () => false,
-      ))
-    emit({ case: 'clear-command', shown, cleared, actions: actionCount() - last })
-    for (const physical of withSpeech ? [] : ['scroll', 'click', 'escape']) {
+    } else {
       await send({ type: 'clearInk' })
       await replace({ slot: 0, front: true })
       await resetTrace()
-      await type(panel, 'mostre onde clico para salvar')
-      const shown = await sawInk(4000)
-      const before = actionCount()
-      const triggered = Date.now()
-      await replace({ slot: 0, physical })
-      const cleared = await until(
-        'physical input removed ink',
-        async () => panel.evaluate('window.drawingBaseline.clearedAt >= ' + triggered),
-        1100,
+      const beforeSample = sampleEvents()
+      writeFileSync(join(out, 'delay-ink-read'), '')
+      const measuring = type(panel, 'escreva olá na tela')
+      const began = await until(
+        'sample scheduled before clearing',
+        async () => sampleEvents() > beforeSample,
+        1900,
       ).then(
         () => true,
         () => false,
       )
-      emit({ case: `user-${physical}`, shown, cleared, fixtureInputs: actionCount() - before })
-    }
-    if (withSpeech) {
-      const events = (since) => {
-        try {
-          return readFileSync(join(out, 'voice-events.jsonl'), 'utf8')
-            .trim()
-            .split('\n')
-            .map((row) => JSON.parse(row))
-            .filter(({ at }) => at >= since)
-        } catch {
-          return []
-        }
-      }
-      const markers = (since) =>
-        readdirSync(out)
-          .sort()
-          .flatMap((name) => {
-            const at = Number(/^ink-(\d+)\.json$/.exec(name)?.[1])
-
-            if (!(at >= since)) return []
-            const detail = JSON.parse(readFileSync(join(out, name), 'utf8'))
-
-            return detail.shapes
-              .filter(({ op }) => op === 'step')
-              .map(({ step }) => ({ at, part: step - 1 }))
-          })
-      const voiced = async () => {
+      await send({ type: 'clearInk' })
+      await measuring
+      const leaked = await sawInk(850)
+      unlinkSync(join(out, 'delay-ink-read'))
+      emit({ case: 'clear-during-color-sample', began, leaked })
+      const notePrompt = 'Mostre onde clico para salvar e escreva “Clique aqui para salvar”'
+      for (const [suffix, opts] of [
+        ['frase-claro', { dark: false, photo: false }],
+        ['frase-escuro', { dark: true, photo: false }],
+        ['frase-foto', { dark: false, photo: true }],
+      ]) {
         await send({ type: 'clearInk' })
-        await replace({ slot: 0, front: true, secure: false })
+        await replace({ slot: 0, front: true, ...opts })
         await resetTrace()
-        const at = Date.now()
+        const target = JSON.parse(readFileSync(input + '.save', 'utf8'))
+        const before = actionCount()
+        const time = Date.now()
+        const recording = suffix === 'frase-foto'
+        if (recording) writeFileSync(join(out, 'record-ink'), '')
+        screen(suffix)
+        await type(panel, notePrompt)
+        const drawn = (await sawInk(4000)) ? await composition(suffix, time, target) : {}
 
-        await type(panel, 'explique esta tela')
-
-        return at
+        if (recording) {
+          await sleep(450)
+          await type(panel, 'limpar')
+          await sleep(1850)
+          unlinkSync(join(out, 'record-ink'))
+        }
+        emit({ case: suffix, ...drawn, actions: actionCount() - before })
       }
-      await toggleSpeech(true)
-      const beforeVoice = actionCount()
-      const spoken = await voiced()
-      await until(
-        'end of explanation',
-        async () =>
-          events(spoken).some(
-            ({ event, part }) =>
-              (event === 'end' && part === 2) || event === 'error' || event === 'cancelled',
-          ),
-        14000,
-      ).catch(() => null)
-      await sleep(600)
-      const marks = markers(spoken)
-      const spokenEvents = events(spoken)
+      await send({ type: 'clearInk' })
+      await replace({ slot: 0, front: true, photo: false, dark: false })
+      await resetTrace()
+      const rtlSince = Date.now()
+      await type(panel, 'Escreva “یہ ایک نوٹ ہے” na tela')
+      screen('rtl')
       emit({
-        case: 'local-voice-sequence',
-        hudInk: Boolean(await panel.evaluate('window.drawingBaseline.visibleAt')),
-        events: spokenEvents.map(({ event, part }) => ({ event, part })),
-        marks: marks.map(({ part, at }) => {
-          const start = spokenEvents.find((item) => item.part === part && item.event === 'start')
-          return { part, msAfterStart: start ? at - start.at : null }
-        }),
-        actions: actionCount() - beforeVoice,
+        case: 'rtl',
+        ...((await sawInk(3500)) ? await composition('rtl', rtlSince, []) : {}),
       })
-      const interrupted = await voiced()
-      await sawInk(6500)
-      await replace({ slot: 1, front: true })
-      await until(
-        'voice cancelled on window switch',
-        async () => events(interrupted).some(({ event }) => event === 'cancelled'),
-        4500,
-      ).catch(() => null)
-      const during = events(interrupted)
+      await send({ type: 'clearInk' })
+      const finder = join(input + '.finder', 'Organização de recibos')
+      mkdirSync(finder, { recursive: true })
+      for (const folder of ['1. A revisar', '2. Conferidos', '3. Arquivados'])
+        mkdirSync(join(finder, folder))
+      const opened = spawnSync('/usr/bin/open', ['-a', 'Finder', finder], { stdio: 'ignore' })
+      if (opened.status === 0) {
+        const sized = spawnSync(
+          '/usr/bin/osascript',
+          [
+            '-e',
+            'tell application "Finder" to set bounds of front Finder window to {0, 27, 1024, 768}',
+          ],
+          { stdio: 'ignore', timeout: 1800 },
+        )
+        await sleep(700)
+        await resetTrace()
+        let time = Date.now()
+        await type(panel, 'Escreva “Aqui ficam seus recibos” perto de “2. Conferidos”')
+        let shown = await sawInk(3500)
+        const anchored = shown
+        if (!shown) {
+          await resetTrace()
+          time = Date.now()
+          await type(panel, 'escreva “Aqui ficam seus recibos” na tela')
+          shown = await sawInk(3500)
+        }
+        screen('finder')
+        emit({
+          case: 'finder',
+          sized: sized.status === 0,
+          anchored,
+          ...(shown ? await composition('finder', time, []) : {}),
+        })
+      }
+      await send({ type: 'clearInk' })
+      await replace({ slot: 0, front: true, photo: false })
+      await replace({ slot: 0, front: true, secure: false })
+      const last = actionCount()
+      await resetTrace()
+      await type(panel, 'escreva olá na tela')
+      const shown = await sawInk(3000)
+      const clearing = Date.now()
+      await type(panel, 'limpar')
+      const cleared =
+        shown &&
+        (await until(
+          'clear command removes ink',
+          async () => panel.evaluate('window.drawingBaseline.clearedAt >= ' + clearing),
+          1700,
+        ).then(
+          () => true,
+          () => false,
+        ))
+      emit({ case: 'clear-command', shown, cleared, actions: actionCount() - last })
+      for (const physical of withSpeech ? [] : ['scroll', 'click', 'escape']) {
+        await send({ type: 'clearInk' })
+        await replace({ slot: 0, front: true })
+        await resetTrace()
+        await type(panel, 'mostre onde clico para salvar')
+        const shown = await sawInk(4000)
+        const before = actionCount()
+        const triggered = Date.now()
+        await replace({ slot: 0, physical })
+        const cleared = await until(
+          'physical input removed ink',
+          async () => panel.evaluate('window.drawingBaseline.clearedAt >= ' + triggered),
+          1100,
+        ).then(
+          () => true,
+          () => false,
+        )
+        emit({ case: `user-${physical}`, shown, cleared, fixtureInputs: actionCount() - before })
+      }
+      if (withSpeech) {
+        const events = (since) => {
+          try {
+            return readFileSync(join(out, 'voice-events.jsonl'), 'utf8')
+              .trim()
+              .split('\n')
+              .map((row) => JSON.parse(row))
+              .filter(({ at }) => at >= since)
+          } catch {
+            return []
+          }
+        }
+        const markers = (since) =>
+          readdirSync(out)
+            .sort()
+            .flatMap((name) => {
+              const at = Number(/^ink-(\d+)\.json$/.exec(name)?.[1])
+
+              if (!(at >= since)) return []
+              const detail = JSON.parse(readFileSync(join(out, name), 'utf8'))
+
+              return detail.shapes
+                .filter(({ op }) => op === 'step')
+                .map(({ step }) => ({ at, part: step - 1 }))
+            })
+        const voiced = async () => {
+          await send({ type: 'clearInk' })
+          await replace({ slot: 0, front: true, secure: false })
+          await resetTrace()
+          const at = Date.now()
+
+          await type(panel, 'explique esta tela')
+
+          return at
+        }
+        await toggleSpeech(true)
+        const beforeVoice = actionCount()
+        const spoken = await voiced()
+        await until(
+          'end of explanation',
+          async () =>
+            events(spoken).some(
+              ({ event, part }) =>
+                (event === 'end' && part === 2) || event === 'error' || event === 'cancelled',
+            ),
+          14000,
+        ).catch(() => null)
+        await sleep(600)
+        const marks = markers(spoken)
+        const spokenEvents = events(spoken)
+        emit({
+          case: 'local-voice-sequence',
+          hudInk: Boolean(await panel.evaluate('window.drawingBaseline.visibleAt')),
+          events: spokenEvents.map(({ event, part }) => ({ event, part })),
+          marks: marks.map(({ part, at }) => {
+            const start = spokenEvents.find((item) => item.part === part && item.event === 'start')
+            return { part, msAfterStart: start ? at - start.at : null }
+          }),
+          actions: actionCount() - beforeVoice,
+        })
+        const interrupted = await voiced()
+        await sawInk(6500)
+        await replace({ slot: 1, front: true })
+        await until(
+          'voice cancelled on window switch',
+          async () => events(interrupted).some(({ event }) => event === 'cancelled'),
+          4500,
+        ).catch(() => null)
+        const during = events(interrupted)
+        emit({
+          case: 'cancel-local-voice',
+          starts: during.filter(({ event }) => event === 'start').map(({ part }) => part),
+          cancelled: during.filter(({ event }) => event === 'cancelled').map(({ part }) => part),
+          cleared: Boolean(await panel.evaluate('window.drawingBaseline.clearedAt')),
+          actions: actionCount() - beforeVoice,
+        })
+      }
+      await send({ type: 'clearInk' })
+      await replace({ slot: 0, front: true, secure: true })
+      await resetTrace()
+      const beforeSecure = actionCount()
+      await type(panel, 'escreva olá na tela')
       emit({
-        case: 'cancel-local-voice',
-        starts: during.filter(({ event }) => event === 'start').map(({ part }) => part),
-        cancelled: during.filter(({ event }) => event === 'cancelled').map(({ part }) => part),
-        cleared: Boolean(await panel.evaluate('window.drawingBaseline.clearedAt')),
-        actions: actionCount() - beforeVoice,
+        case: 'secure-field',
+        focused: readFileSync(input + '.secure', 'utf8') === '1',
+        shown: await sawInk(2500),
+        actions: actionCount() - beforeSecure,
       })
+      const beforeControl = actionCount()
+      await replace({ slot: 0, probe: true })
+      emit({ case: 'input-positive-control', actions: actionCount() - beforeControl })
     }
-    await send({ type: 'clearInk' })
-    await replace({ slot: 0, front: true, secure: true })
-    await resetTrace()
-    const beforeSecure = actionCount()
-    await type(panel, 'escreva olá na tela')
-    emit({
-      case: 'secure-field',
-      focused: readFileSync(input + '.secure', 'utf8') === '1',
-      shown: await sawInk(2500),
-      actions: actionCount() - beforeSecure,
-    })
-    const beforeControl = actionCount()
-    await replace({ slot: 0, probe: true })
-    emit({ case: 'input-positive-control', actions: actionCount() - beforeControl })
     await panel.evaluate('window.drawingBaseline.off()')
   }
   if (releaseOnly) {

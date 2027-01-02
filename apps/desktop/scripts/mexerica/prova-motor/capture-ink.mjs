@@ -9,6 +9,7 @@ const fixture = `
             let serial = Int(Date().timeIntervalSince1970 * 1000)
             let metadata: [String: Any] = [
                 "scale": Double(scale),
+                "display": Int(screenId),
                 "displayX": Double(global.minX), "displayY": Double(global.minY),
                 "visible": drawnIds.count,
                 "shapes": ops.filter { op in op.id.map(drawnIds.contains) ?? false }.map { op -> [String: Any] in
