@@ -301,3 +301,18 @@ test('on Windows a key that waited too long behind another step goes on in anoth
 
   assert.deepEqual([again.result.isError, again.steps.length], [true, 2])
 })
+
+test('on Windows a piece of a long text is never set as if it were the whole of it', async () => {
+  const { sent, doubt, result } = await run([type('palavra '.repeat(60).trim())], {
+    alone: true,
+    replies: [ok, bad(CUT)],
+    fields: [{ before: 'x', now: '' }],
+  })
+
+  assert.equal(result.isError, true)
+  assert.deepEqual(
+    sent.map(({ tool }) => tool),
+    ['type_text', 'type_text'],
+  )
+  assert.ok(doubt)
+})

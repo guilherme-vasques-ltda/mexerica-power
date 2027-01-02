@@ -187,6 +187,8 @@ export async function deliver<T extends Result>(
     const windows = hands.platform === 'win32' && !done.uncertainExecution
     const key = action?.tool === 'press_key' && said.includes(MOVED)
     const cut = action?.tool === 'type_text' && said.includes(CUT)
+    /** Not one piece of a longer text: the field would be left with that piece alone. */
+    const whole = !!action && textOf(action) === textOf(batch.actions[action.step]!)
 
     if (windows && action && at !== null && key && retried !== action.step) {
       // The driver refuses before it sends the key, and a window that opened says otherwise.
@@ -232,7 +234,7 @@ export async function deliver<T extends Result>(
       )
       continue
     }
-    if (windows && action && at !== null && cut && (await fill(action, hands))) {
+    if (windows && action && at !== null && cut && whole && (await fill(action, hands))) {
       content.push(note('A list opened while typing, so the whole text was set in the field.'))
       if (at + 1 < part.length) parts.unshift(part.slice(at + 1))
       if (!parts.length) return { result: { content } as unknown as T }
