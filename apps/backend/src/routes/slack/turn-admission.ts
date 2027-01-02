@@ -4,16 +4,18 @@ import type { SlackRuntime } from '@/routes/slack/types'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { questionChainStart } from '@/lib/agent/question-chain-start'
 import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
-import { turnRunner } from '@/lib/agent/turn-runner'
 import { supersedePendingAgentPermissions } from '@/lib/claude-code-preview/decision-waiter'
 import { logEvent } from '@/lib/observability'
 import { capture } from '@/lib/posthog'
+import { admitTeamChannelTurn } from '@/mexerica/channel-turn/membership'
+import { channelMembershipNotice } from '@/mexerica/channel-turn/membership-copy'
 import { markSlackEvent } from '@/lib/slack/agent-bot'
 import { addReactionSafe, postThreadMessage, RECEIPT_REACTION } from '@/routes/slack/shared'
 
 type SlackTurnAdmissionArgs = {
   runtime: SlackRuntime
   userId: string
+  teamId: string
   sessionId: string
   channel: string
   threadTs: string
@@ -71,7 +73,7 @@ export async function claimSlackTurnOrQueue(args: SlackTurnAdmissionArgs): Promi
     metadata: { ...attribution, startsQuestionChain },
     actorUserId: args.actorUserId,
   })
-  const turn = await turnRunner.admitChannelTurn({
+  const turn = await admitTeamChannelTurn(args.teamId, {
     userId: args.userId,
     sessionId: args.sessionId,
     message,
@@ -89,7 +91,14 @@ export async function claimSlackTurnOrQueue(args: SlackTurnAdmissionArgs): Promi
 
   if (turn.mode === 'run')
     return { release: turn.release, carried: turn.carried, startsQuestionChain }
-  if (turn.mode !== 'taken') {
+  if (turn.mode === 'membership_ended') {
+    await postThreadMessage(
+      args.runtime,
+      args.channel,
+      args.threadTs,
+      await channelMembershipNotice(args.actorUserId),
+    )
+  } else if (turn.mode !== 'taken') {
     await postThreadMessage(
       args.runtime,
       args.channel,

@@ -2,6 +2,8 @@
 import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
 import { logError } from '@/lib/observability'
 import { anyAccountBlocked } from '@/mexerica/account-standing'
+import { admitTeamChannelTurn } from '@/mexerica/channel-turn/membership'
+import { channelMembershipNotice } from '@/mexerica/channel-turn/membership-copy'
 
 import { defaultDependencies } from './message-dependencies'
 import { ingestDiscordAttachments } from './attachments'
@@ -132,11 +134,13 @@ export async function handleDiscordMention(
       ? await getTeamMembership(userMapping.nuphosUserId, installation.teamId)
       : null
 
-    if (!userMapping || !membership || (await anyAccountBlocked([userMapping.nuphosUserId]))) {
-      await sendDiscordMessage(
-        event.channel_id,
-        'Link your Discord account first: in Nuphos, open Connectors → Add connector → Discord.',
-      ).catch(() => {})
+    if (!userMapping || (await anyAccountBlocked([userMapping.nuphosUserId])) || !membership) {
+      const notice =
+        userMapping && !membership
+          ? await channelMembershipNotice(userMapping.nuphosUserId)
+          : 'Link your Discord account first: in Nuphos, open Connectors → Add connector → Discord.'
+
+      await sendDiscordMessage(event.channel_id, notice).catch(() => {})
       await markDiscordEvent(event.id, 'completed')
 
       return
@@ -191,22 +195,35 @@ export async function handleDiscordMention(
     const replyTo = event.referenced_message && discordReplyQuote(event.referenced_message)
     const attribution = await createMessageMetadata(userMapping.nuphosUserId, 'discord')
     const metadata = replyTo ? { ...attribution, replyTo } : attribution
-    const turn = await turnRunner.admitChannelTurn({
-      userId: thread.agentUserId,
-      sessionId: thread.sessionId,
-      actorUserId: userMapping.nuphosUserId,
-      message: {
-        ...buildPendingUserMessage({
-          renderedText,
-          source: 'discord',
-          metadata,
-          actorUserId: userMapping.nuphosUserId,
-        }),
-        // The Discord id is how the transcript knows this message has arrived.
-        id: `discord-${event.id}`,
+    const turn = await admitTeamChannelTurn(
+      thread.teamId,
+      {
+        userId: thread.agentUserId,
+        sessionId: thread.sessionId,
+        actorUserId: userMapping.nuphosUserId,
+        message: {
+          ...buildPendingUserMessage({
+            renderedText,
+            source: 'discord',
+            metadata,
+            actorUserId: userMapping.nuphosUserId,
+          }),
+          // The Discord id is how the transcript knows this message has arrived.
+          id: `discord-${event.id}`,
+        },
       },
-    })
+      { turnRunner, getTeamMembership },
+    )
 
+    if (turn.mode === 'membership_ended') {
+      await sendDiscordMessage(
+        threadChannelId,
+        await channelMembershipNotice(userMapping.nuphosUserId),
+      )
+      await markDiscordEvent(event.id, 'completed')
+
+      return
+    }
     if (turn.mode !== 'run') {
       // Dropped or expired: it never got a turn. Taken: another turn answers it.
       if (turn.mode !== 'taken') {

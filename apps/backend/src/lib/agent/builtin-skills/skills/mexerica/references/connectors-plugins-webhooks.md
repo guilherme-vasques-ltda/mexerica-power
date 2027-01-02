@@ -76,6 +76,10 @@ When separate authorization for Google Calendar is enabled on the server, an Age
 
 When your server offers Google Sheets in Mexerica Native, open **Connectors → Google Sheets**, sign in with Google and choose the Agents that can use your account. Google grants access to all your spreadsheets, not just one. Use a separate Google account if you need to limit access. Give the Agent a spreadsheet link and ask it to read `Sales!A1:B5` or append a row. Check the file, range and values on the approval card. If the result is unclear, read back before trying again. Native does not overwrite cells, run formulas or create triggers. Existing Mexerica Plugins accounts stay on the card, with their other actions and existing automations. Do not disconnect them to switch.
 
+### Replies in Slack, Discord, and Lark
+
+The person sending the message and the owner of the conversation both need to be on the Mexerica team. If either person leaves before the Agent starts, it posts a notice in the channel and keeps the conversation history. Once both are back on the team, send a new message to continue in the same thread.
+
 ### Files in Slack channels
 
 In a connected Slack channel, ask the Agent to attach a file it made in that conversation. Look in the thread under its message, or in the same thread if it was replying there. Everyone who can read that thread can see the file. Channel uploads are on by default; a server administrator can turn them off. A file that cannot be prepared stops the post. If Slack refuses the upload after the text was sent, check the thread before asking the Agent to try again.
