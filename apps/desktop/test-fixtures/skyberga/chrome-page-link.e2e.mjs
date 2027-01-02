@@ -54,6 +54,12 @@ try {
   )
 
   assert.deepEqual(paired, { ok: true })
+  const linked = (tab) =>
+    tab.evaluate(
+      async () => (await chrome.runtime.sendMessage({ type: 'page-permission' })).connected,
+    )
+
+  assert.equal(await linked(popup), true)
   await page.bringToFront()
   const permission = await popup.evaluate(async () =>
     chrome.runtime.sendMessage({
@@ -223,6 +229,7 @@ try {
   )
 
   assert.equal(disabled.enabled, false)
+  assert.equal(await linked(popup), false)
   assert.equal(
     transport.begin({ ...PAGE_DISCOVERY, request }, () => true),
     null,
