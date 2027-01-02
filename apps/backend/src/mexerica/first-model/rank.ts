@@ -14,6 +14,13 @@ const CURRENT_MS = 365 * 24 * 60 * 60 * 1000
 /** What a provider lists that does not hold a chat, for models the public catalog does not know. */
 const NO_CHAT = /embed|image|imagine|moderation|ocr|rerank|speech|transcri|tts|video|whisper/iu
 
+/**
+ * On a key of Google's own, often a free one, the mid-priced models take minutes or answer that
+ * demand is high, and the light one answers at once: it is the one to start on there.
+ */
+const waitsInLine = (id: string, model: CatalogModel) =>
+  id.startsWith('google/') && !lineOf(model.id).endsWith('-lite')
+
 const nameOf = (id: string) => normalizeModel(id.slice(id.lastIndexOf('/') + 1))
 
 /**
@@ -46,7 +53,9 @@ export function rankFirstModels(
       newest.get(lineOf(model.id)) === model &&
       now.getTime() - (model.releasedAt?.getTime() ?? 0) < CURRENT_MS
 
-    return [{ option, model, output, group: output > EVERYDAY_OUTPUT ? 2 : current ? 0 : 1 }]
+    const first = current && !waitsInLine(option.id, model)
+
+    return [{ option, model, output, group: output > EVERYDAY_OUTPUT ? 2 : first ? 0 : 1 }]
   })
 
   return [

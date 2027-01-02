@@ -65,8 +65,21 @@ test('free, retired and specialized models are left out', () => {
       'google/gemini-3.6-flash',
       'google/gemini-3.8-flash',
     ),
-  ).toEqual(['google/gemini-3.8-flash', 'google/gemini-3.5-flash-lite', 'google/gemini-3.6-flash'])
+  ).toEqual(['google/gemini-3.5-flash-lite', 'google/gemini-3.8-flash', 'google/gemini-3.6-flash'])
   expect(rank('opencode/big-pickle')).toEqual([])
+})
+
+test('the light Google model comes first only on a key of Google itself, after other makers', () => {
+  expect(
+    rank('google/gemini-3.8-flash', 'google/gemini-3.5-flash-lite', 'anthropic/claude-sonnet-5.6'),
+  ).toEqual([
+    'anthropic/claude-sonnet-5.6',
+    'google/gemini-3.5-flash-lite',
+    'google/gemini-3.8-flash',
+  ])
+  expect(
+    rank('openrouter/google/gemini-3.5-flash-lite', 'openrouter/google/gemini-3.8-flash')[0],
+  ).toBe('openrouter/google/gemini-3.8-flash')
 })
 
 test('a model is known through any provider that resells it', () => {
