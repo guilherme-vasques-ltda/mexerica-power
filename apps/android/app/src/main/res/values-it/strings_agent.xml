@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="agent_choose_available_runtime">Scegli uno strumento AI disponibile</string>
-    <string name="agent_choose_runtime">Scegli tempo di esecuzione</string>
+    <string name="agent_choose_runtime">Scegli motore IA</string>
     <string name="agent_runtime_for_new_tasks">Motore IA per nuovi lavori: %1$s</string>
     <string name="agent_runtime_for_this_task">Motore IA per questo lavoro: %1$s</string>
     <string name="agent_close_runtime_picker">Chiudi scelta motore IA</string>
@@ -122,17 +122,17 @@
     <string name="agent_host_sign_in_body">Scegli Accedi per questo motore IA nella pagina Motori IA, qui o in Nuphos su %1$s.</string>
     <string name="agent_admin_sign_in_body">Un amministratore del team può accedere dalla pagina Motori IA.</string>
     <string name="agent_back_to_runtimes">Torna ai motori IA</string>
-    <string name="agent_runtime">Durata</string>
+    <string name="agent_runtime">Motore IA</string>
     <string name="agent_runtime_removed">Questo motore IA è stato rimosso.</string>
     <string name="agent_runtime_is_unavailable">Questo motore IA non è disponibile.</string>
     <string name="agent_name">Nome</string>
-    <string name="agent_runtime_name">Nome dell\'esecuzione</string>
+    <string name="agent_runtime_name">Nome del motore IA</string>
     <string name="agent_save_name">Salva nome</string>
     <string name="agent_usage">Utilizzo</string>
     <string name="agent_sign_in_again">Accedi di nuovo</string>
     <string name="agent_enabled">Abilitato</string>
     <string name="agent_enable_before_sign_in">Attiva questo motore IA prima di accedere.</string>
-    <string name="agent_remove_runtime">Rimuovi il tempo di esecuzione</string>
+    <string name="agent_remove_runtime">Rimuovi motore IA</string>
     <string name="agent_removal_in_progress">Rimozione in corso. Aggiorna per controllare lo stato salvato.</string>
     <string name="agent_manage_on_host">Gestisci questo motore IA e il suo accesso sul computer che lo ospita.</string>
     <string name="agent_manage_in_development">Gestisci questo motore IA nella configurazione di sviluppo locale.</string>
@@ -142,8 +142,8 @@
     <string name="agent_remove_named">Rimuovere %1$s?</string>
     <string name="agent_remove_managed_body">Questo ferma il motore IA ed elimina per sempre i suoi file e il suo accesso. La cronologia dei lavori resta su Nuphos.</string>
     <string name="agent_remove_body">Questo scollega il motore IA. I tuoi lavori restano su Nuphos.</string>
-    <string name="agent_runtime_details">Dettagli sull\'esecuzione</string>
-    <string name="agent_manage_runtimes">Gestisci i tempi di esecuzione</string>
+    <string name="agent_runtime_details">Dettagli del motore IA</string>
+    <string name="agent_manage_runtimes">Gestisci motori IA</string>
     <string name="agent_for_new_tasks">Per i nuovi lavori. I lavori esistenti mantengono il motore IA attuale.</string>
     <string name="agent_retry_runtime_list">Riprova elenco motori IA</string>
     <string name="agent_reselect_runtime">Il motore IA selezionato non è disponibile. Scegli un motore IA attivo prima di avviare una nuova attività.</string>

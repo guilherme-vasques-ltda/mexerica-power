@@ -14,7 +14,7 @@
     <string name="box_name_help">Lascialo vuoto per chiamarlo %1$s.</string>
     <string name="box_create">Crea computer</string>
     <string name="box_creating">Creazione…</string>
-    <string name="box_starting">Avvio del computer e relativa autonomia, in genere da 10 a 30 secondi...</string>
+    <string name="box_starting">Avvio del computer e dei suoi motori IA, di solito da 10 a 30 secondi…</string>
     <string name="box_ready">Il tuo computer è in esecuzione. Scegli uno strumento AI per accedere.</string>
     <string name="box_failed">Impossibile avviare il computer.</string>
     <string name="box_timeout">Il computer non si è avviato dopo 5 minuti.</string>
