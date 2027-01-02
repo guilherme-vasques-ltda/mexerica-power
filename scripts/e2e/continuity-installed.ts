@@ -1,5 +1,5 @@
-// Where a message goes when it is typed while a new Agent's chat is still being made, on the
-// installed Desktop. The server's answer to the new chat is held. Only the model is simulated.
+// Where a message goes when it is typed right after changing between two conversations that already
+// exist, on the installed Desktop, with the server's answers held. Only the model is simulated.
 import { createServer, request as forward } from 'node:http'
 import { connect as dial } from 'node:net'
 import { join, resolve } from 'node:path'
@@ -38,9 +38,14 @@ try {
   const to = new URL(stack.apiUrl)
   const [port] = await freePorts(1)
   let held = 0
+  let slowing = false
 
   proxy = createServer((req, res) => {
-    const slow = req.method === 'POST' && req.url?.split('?')[0] === '/agent/channels'
+    const path = req.url?.split('?')[0] ?? ''
+    const slow =
+      slowing &&
+      ((req.method === 'POST' && path === '/agent/channels') ||
+        (req.method === 'GET' && path.startsWith('/agent/conversations')))
     const out = forward(
       {
         host: to.hostname,
@@ -125,90 +130,113 @@ try {
     return found.join(', ') || 'no chat'
   }
 
-  await make('Typing 00')
-  await reload(page)
-  await openAgent(page, 'Typing 00')
-  await until('the first chat', async () => (await boxSays()).includes('Typing 00'), 60_000)
-  // A group of two Agents: what is left on screen in half of the rounds.
-  await make('Typing helper')
+  await make('Alfa')
+  await make('Bravo')
   const bots = ((await as('GET', `/agent/conversations?${team}&scope=mine&limit=50`)).body as Json)
     .conversations as Json[]
-  const group = String(
-    ((await as('POST', '/agent/channels', { teamId: stack.teamId, group: true })).body as Json)
-      .sessionId,
-  )
-
-  for (const bot of bots.filter((b) => /Typing/u.test(String(b.title)))) {
-    const joined = await as('POST', `/agent/conversations/${group}/agents`, {
-      teamId: stack.teamId,
-      sessionId: bot.sessionId,
-    })
-
-    must(joined.status < 300, `the Agent to join the group, got ${joined.text}`)
-  }
-  const named = await as('POST', `/agent/conversations/${group}/channel-messages`, {
-    teamId: stack.teamId,
-    text: 'group-room-here',
-  })
-
-  must(named.status < 300, `the group to have a message, got ${named.text}`)
-  let before = 'group-room-here'
-  let previous = 'Typing 00'
-  const results: boolean[] = []
-
-  for (let i = 1; i <= 10; i++) {
-    const title = `Typing ${String(i).padStart(2, '0')}`
-    const text = `probe-${String(i)}-end`
-    const enterFirst = i % 2 === 1
-
-    const inGroup = i > 5
-
-    before = inGroup ? 'group-room-here' : previous
-    await make(title)
-    await reload(page)
-    await openAgent(page, before)
+  const noKey = async () => {
     await sleep(1500)
-    const typedIn = await boxSays()
-    const at = (await box().boundingBox())!
-    const holds = held
+    const no = page.getByRole('button', { name: /^Don.t use$/ })
 
-    await page.locator('[data-sidebar-row]').filter({ hasText: title }).first().click()
-    await until('the new chat to be asked for', async () => held > holds, 30_000)
-    await sleep(500)
-    // Where the old box is, as a person would click and type.
+    if (await no.isVisible()) await no.click()
+  }
+
+  await reload(page)
+  await noKey()
+  const row = (title: string) =>
+    page.locator('[data-sidebar-row]').filter({ hasText: title }).first()
+
+  await page.getByRole('tab', { name: /^Conversations/ }).click()
+  for (const title of ['Alfa', 'Bravo']) {
+    await row(title).click()
+    await sleep(3000)
+  }
+  page.on('console', (m) => note(`console ${m.type()}: ${m.text().slice(0, 300)}`))
+  let lost = 0
+  let trace: string[] = []
+
+  page.on('request', (r) => {
+    if (r.method() === 'POST')
+      trace.push(
+        `${String(Date.now() % 100_000)} > ${r.url().replace(/^.*?:\d+/u, '')} ${(r.postData() ?? '').slice(0, 120)}`,
+      )
+  })
+  page.on('response', (r) => {
+    if (r.request().method() === 'POST')
+      trace.push(
+        `${String(Date.now() % 100_000)} < ${String(r.status())} ${r.url().replace(/^.*?:\d+/u, '')}`,
+      )
+  })
+  const total = Number(process.env.ROUNDS ?? 25)
+
+  for (let i = 0; i < total; i++) {
+    const wait = i % 2 ? 5000 : 3000 + ((i * 370) % 7000)
+    trace = []
+    const text = `probe-${String(i + 1)}-end`
+
+    slowing = false
+    await reload(page)
+    await noKey()
+    await page.getByRole('tab', { name: /^Conversations/ }).click()
+    await row('Alfa').click()
+    await box().waitFor()
+    await sleep(1500)
+    slowing = true
+    const at = (await box().boundingBox())!
+
+    await row('Bravo').click()
+    // What the box on screen is and holds, every 50 ms: a new element gets a new number.
+    await page.evaluate(() => {
+      const w = window as unknown as { seen: string[]; timer: number; n: number }
+      let last = ''
+
+      w.seen = []
+      w.n = 0
+      const start = performance.now()
+
+      clearInterval(w.timer)
+      w.timer = window.setInterval(() => {
+        const e = [
+          ...document.querySelectorAll<HTMLElement>('[role="textbox"][contenteditable]'),
+        ].find((x) => x.checkVisibility())
+        const el = e as (HTMLElement & { tag?: number }) | undefined
+
+        if (el && !el.tag) el.tag = ++w.n
+        const now = `box ${String(el?.tag ?? '-')} [${el?.textContent ?? ''}] ${el?.closest('main')?.innerText.split('\n')[0] ?? ''} focus=${String(document.activeElement === el)}`
+
+        if (now !== last) w.seen.push(`${String(Math.round(performance.now() - start))} ${now}`)
+        last = now
+      }, 50)
+    })
+    await sleep(wait)
+    // As on the run that lost it: where the box was, not where it is now.
     await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2)
     await page.keyboard.insertText(text)
-    if (enterFirst) await page.keyboard.press('Enter')
-    await sleep(HOLD_MS + 4000)
-    if (!enterFirst) await page.keyboard.press('Enter')
-    await sleep(3000)
-    const newBox = await boxSays()
-
-    await box().click()
-    await page.keyboard.insertText(`after-${String(i)}-end`)
+    await sleep(i % 2 ? 10_000 : 1000 + ((i * 530) % 9000))
     await page.keyboard.press('Enter')
-    await sleep(5000)
-    const arrived = await sentTo(`after-${String(i)}-end`)
+    await sleep(3000)
+    slowing = false
+    await sleep(3000)
+    const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen)
+    const kept = await boxSays()
+    const where = await sentTo(text)
+    const bad = where !== 'Bravo' && !kept.includes(text)
 
-    if (i === 1 || i === 6) await shot(page, `typing-${String(i)}-new`)
-    await openAgent(page, before)
-    await sleep(2000)
-    const oldBox = await boxSays()
-    const early = await sentTo(text)
-    const good =
-      early === 'no chat' &&
-      arrived !== 'no chat' &&
-      !oldBox.includes(text) &&
-      !newBox.includes(text)
-
-    results.push(good)
+    if (bad) lost++
     note(
-      `round ${String(i)} (${inGroup ? 'group' : 'Agent'} on screen, Enter ${enterFirst ? 'before' : 'after'}): ${good ? 'ok' : 'BAD'}; typed in {${typedIn}}; old box {${oldBox}}; early text in: ${early}; text typed after in: ${arrived}`,
+      `round ${String(i + 1)} wait ${String(wait)}: ${bad ? 'LOST' : where === 'Bravo' ? 'sent' : 'kept'}; sent to ${where}`,
     )
-    previous = title
+    if (bad) {
+      note(seen.join(' | '))
+      note(trace.join(' | ').slice(0, 2500))
+      note(
+        `toasts: ${(await page.locator('[data-sonner-toast], [role="status"], [role="alert"]').allInnerTexts()).join(' / ').slice(0, 400)}`,
+      )
+      await shot(page, `lost-${String(i + 1)}`)
+    }
   }
-  note(`nothing reached the previous conversation: ${String(results.filter(Boolean).length)} of 10`)
-  must(results.filter(Boolean).length === 10, 'ten rounds to be good')
+  note(`lost ${String(lost)} of ${String(total)}`)
+  must(lost === 0, 'nothing typed lost')
 } catch (error) {
   await fail(error)
 } finally {
