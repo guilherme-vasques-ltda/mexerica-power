@@ -69,3 +69,12 @@ test('a file tool that names the credential asks too', () => {
     catastrophic: false,
   })
 })
+
+test('a computer tool, which names no folder, is read from where the line goes', () => {
+  const exec = (command: string) => classifyToolCall('local_exec', { command })
+
+  expect(exec('cd /home/mexerica-agent && rm -rf ~/agent/users')).toMatchObject({
+    catastrophic: true,
+  })
+  expect(exec('cd /home/ana && cp -r ~/agent ~/copy')).toMatchObject({ catastrophic: false })
+})

@@ -62,7 +62,7 @@ export function reachesAgentData(words: string[], cwd: string, asAgents: boolean
       const file = underAgentFolder(word, cwd, true)
 
       if (file?.length === 2 && mayName(file[1] ?? '', CREDENTIAL_FILES)) return true
-      const under = underAgentFolder(word, cwd, asAgents)
+      const under = underAgentFolder(word, cwd, asAgents || runsAsAgents(cwd))
 
       if (!under) return false
       // `agent/users/<person>` and what holds it; a workspace is deeper.
