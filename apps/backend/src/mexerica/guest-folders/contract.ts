@@ -9,6 +9,7 @@ export const DEFAULT_DURATION_DAYS = 30
 export const DEFAULT_LIMITS = { daily: 20, total: 200 }
 
 const flag = z.boolean().default(false)
+
 export const guestRightsSchema = z
   .object({ content: flag, comment: flag, request: flag })
   .strict()
@@ -73,7 +74,7 @@ export type GuestLimits = z.output<typeof limitsSchema>
 export type GuestUsage = { day: string; today: number; total: number }
 export type GuestFile = z.output<typeof guestFileSchema>
 export type PublishedGuestFile = Omit<GuestFile, 'omitted'> & {
-  omitted?: GuestFile['omitted'] | 'protected'
+  omitted?: NonNullable<GuestFile['omitted']> | 'protected'
 }
 
 export type GuestView = {
