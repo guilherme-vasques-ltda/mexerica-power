@@ -115,6 +115,8 @@ Abra **Abas do Chrome** para ver o título, o site e o último Agente conhecido 
 
 No cartão de um recado enviado ou recebido de outra conversa, o botão de ícone `ArrowLeftRight` (**Ver recados**) abre um `Modal` com só o que as duas conversas trocaram (`mexerica/agent-exchanges/`). Cada item diz **Enviado desta conversa** ou **Recebido nesta conversa**, porque dois Agentes podem ter o mesmo nome, além de hora, trecho e **Abrir na conversa**. O estado é texto e cor: **Entregue** (`text-success`), **Não entregue** (`text-error`, só com registro do servidor) e **Envio sem confirmação** (`text-secondary`); silêncio nunca vira falha. A lista abre no primeiro recado entregue. Carregando, erro com **Tentar de novo**, indisponível e vazio são estados diferentes. Sem servidor com o recurso, o botão não aparece.
 
+Quando uma pergunta direta entre Agentes é recusada, a conversa que tentou enviar mostra uma linha com o motivo no idioma da conta, no Desktop, na web, no iPhone e no Android. O texto quebra linha quando o espaço é estreito.
+
 ## Participação e menções em grupos
 
 - **Denúncia e bloqueio (Android):** tocar e segurar uma mensagem de outra pessoa ou resposta do Agente abre **Denunciar mensagem**; mensagens de membros também oferecem **Denunciar membro**. Em um chat direto, o menu **Mais** permite bloquear e desbloquear. O formulário nativo explica o que é enviado; erro mantém o motivo para nova tentativa. O servidor indica se os controles estão disponíveis.

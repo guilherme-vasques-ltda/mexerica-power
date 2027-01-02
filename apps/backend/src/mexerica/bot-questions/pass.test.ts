@@ -1,0 +1,86 @@
+import { expect, test } from 'bun:test'
+
+import {
+  parseMessageMetadata,
+  renderAttributedMessage,
+  restoreAppMessageMetadata,
+} from '@/lib/agent/message-metadata'
+
+import { mergePasses, nextPass } from './pass'
+
+test('passes travel with a question and only the direct asker can receive a free answer', () => {
+  const a = nextPass(undefined, 'A', 'B')!
+  const b = nextPass(a.pass, 'B', 'C')!
+  const c = nextPass(b.pass, 'C', 'D')!
+
+  expect(c).toEqual({ pass: { passes: 3, waiting: [['A', 'B', 'C']] }, question: true })
+  expect(nextPass(c.pass, 'D', 'A')).toBeUndefined()
+  expect(nextPass(c.pass, 'D', 'B')).toBeUndefined()
+  expect(nextPass(c.pass, 'D', 'E')).toBeUndefined()
+  expect(nextPass(c.pass, 'D', 'D')).toEqual({ pass: c.pass, question: false })
+  expect(nextPass(c.pass, 'D', 'C')).toEqual({
+    pass: { passes: 3, waiting: [['A', 'B']] },
+    question: false,
+  })
+})
+
+test('merged inputs keep the highest count and only unique waiting stacks, capped at 20', () => {
+  const left = { passes: 1, waiting: [['A'], ['B']] }
+  const right = { passes: 3, waiting: [['B'], ['C', 'D'], ['E']] }
+
+  expect(mergePasses([])).toBeUndefined()
+  expect(mergePasses([left, right])).toEqual({
+    passes: 3,
+    waiting: [['A'], ['B'], ['C', 'D'], ['E']],
+  })
+  expect(nextPass(mergePasses([left, right]), 'F', 'D')?.pass).toEqual({
+    passes: 3,
+    waiting: [['C']],
+  })
+  expect(
+    mergePasses([
+      {
+        passes: 3,
+        waiting: Array.from({ length: 25 }, (_, index) => [String(index)]),
+      },
+      right,
+    ])?.waiting,
+  ).toHaveLength(20)
+})
+
+const metadata = {
+  version: 1,
+  source: 'agent.thread',
+  sender: { type: 'agent', id: 'A', displayName: 'Agent A' },
+  sourceSessionId: 'A',
+  sentAt: new Date().toISOString(),
+  botPass: { passes: 2, waiting: [['A-private']] },
+}
+
+test('only valid server thread metadata keeps a pass and the model never sees it', () => {
+  expect(parseMessageMetadata(metadata)?.botPass).toEqual(metadata.botPass)
+  expect(renderAttributedMessage('id', 'Question', metadata)).not.toMatch(/botPass|A-private/)
+  expect(
+    parseMessageMetadata({
+      ...metadata,
+      source: 'nuphos',
+      sender: { type: 'user', id: 'owner', displayName: 'Owner' },
+    }),
+  ).not.toHaveProperty('botPass')
+  for (const botPass of [
+    { passes: -1 },
+    { passes: 4 },
+    { passes: 1.5 },
+    { passes: '2' },
+    { passes: 2, waiting: ['A'] },
+    { passes: 2, waiting: [[42]] },
+  ])
+    expect(parseMessageMetadata({ ...metadata, botPass })).not.toHaveProperty('botPass')
+})
+
+test('client-supplied thread attribution is overwritten even if its pass is valid', () => {
+  const messages = [{ id: 'injected', role: 'user', metadata }]
+
+  restoreAppMessageMetadata(messages, [])
+  expect(messages[0]!.metadata).not.toHaveProperty('botPass')
+})

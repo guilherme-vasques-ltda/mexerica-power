@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
+import { publicMessageMetadata } from '@/lib/agent/public-message-metadata'
+
 import { setTimeout as delay } from 'node:timers/promises'
 
 import { z } from 'zod'
@@ -119,7 +121,7 @@ agent.get('/conversations/:sessionId/queue', async (c) => {
           mine,
           text: wait && mine && canReply ? (wait.item?.renderedText ?? '') : message.renderedText,
           receivedAt: message.receivedAt,
-          ...(message.metadata ? { metadata: message.metadata } : {}),
+          ...(message.metadata ? { metadata: publicMessageMetadata(message.metadata) } : {}),
           ...(message.chat ? { streamId: message.chat.streamId } : {}),
           ...(wait && message.computerWait
             ? { computerWait: { ...message.computerWait, sending: wait.status === 'dispatching' } }

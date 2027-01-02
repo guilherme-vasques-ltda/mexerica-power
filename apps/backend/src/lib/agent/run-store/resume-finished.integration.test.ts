@@ -57,4 +57,41 @@ describe.skipIf(!client)('a resume past the end of a finished run', () => {
     expect(await frames(response ?? new Response(''))).toEqual([{ type: 'atlas-stream-done' }])
     expect(Date.now() - started).toBeLessThan(2_000)
   }, 15_000)
+
+  test('replaying an old turn-start to a second replica strips chain metadata', async () => {
+    const userId = `resume-private-${randomUUID()}`
+    const streamId = randomUUID()
+    const sessionId = randomUUID()
+    const release = startAgentRunOwnership(userId, sessionId, streamId)
+
+    mirrorAgentRunFrame(
+      userId,
+      sessionId,
+      streamId,
+      frame({
+        type: 'atlas-turn-start',
+        messages: [
+          {
+            id: 'question',
+            metadata: {
+              source: 'agent.thread',
+              botPass: { passes: 3, waiting: [['private']] },
+              startsQuestionChain: ['a'.repeat(64)],
+            },
+          },
+        ],
+      }),
+    )
+    mirrorAgentRunFrame(userId, sessionId, streamId, frame({ type: 'atlas-stream-done' }))
+    release()
+    const response = await streamAgentRunFromRedis(userId, sessionId, streamId, 0)
+
+    expect(await frames(response ?? new Response(''))).toEqual([
+      {
+        type: 'atlas-turn-start',
+        messages: [{ id: 'question', metadata: { source: 'agent.thread' } }],
+      },
+      { type: 'atlas-stream-done' },
+    ])
+  }, 15_000)
 })
