@@ -26,6 +26,10 @@ on:
         description: Approved SHA-256 of the rehearsal's SHA256SUMS.txt
         type: string
         required: false
+      atualizar_mac:
+        description: Update macOS arm64 from 0.180.0 with an approved signed package (main only)
+        type: boolean
+        required: false
 
 concurrency:
   group: mexerica-prova-motor-${{ github.ref }}-${{ inputs.sistema }}-${{ inputs.ensaio }}
@@ -36,7 +40,7 @@ permissions: {}
 jobs:
   prova:
     name: Driver on real windows (${{ inputs.sistema }})
-    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && inputs.ensaio == '' && inputs.manifesto == ''
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && inputs.ensaio == '' && inputs.manifesto == '' && !inputs.atualizar_mac
     runs-on: ${{ inputs.sistema == 'macos' && 'macos-26' || 'windows-2025' }}
     timeout-minutes: 40
     permissions:
@@ -72,7 +76,7 @@ jobs:
 
   pacote:
     name: Check and open the rehearsal installer (${{ inputs.sistema }})
-    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main' && (inputs.ensaio != '' || inputs.manifesto != '')
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main' && (inputs.ensaio != '' || inputs.manifesto != '' || inputs.atualizar_mac)
     runs-on: ${{ inputs.sistema == 'macos' && 'macos-26' || 'windows-2025' }}
     timeout-minutes: 40
     permissions:
@@ -93,6 +97,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ inputs.ensaio }}
           MANIFEST: ${{ inputs.manifesto }}
+          MAC_UPDATE: ${{ inputs.atualizar_mac }}
         run: |
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict'
@@ -123,6 +128,15 @@ jobs:
           const name = new RegExp(`^desktop-release-(\\d+\\.\\d+\\.\\d+)-${id}$`)
           const matches = artifacts.filter((item) => item.expired === false && name.test(item.name))
           assert.equal(matches.length, 1, 'The approved artifact is missing or ambiguous')
+          if (process.env.MAC_UPDATE === 'true') {
+            assert(process.platform === 'darwin' && process.arch === 'arm64', 'Update proof requires a Mac arm64 runner')
+            assert.equal(id, '52095120745', 'Wrong Desktop rehearsal for the Mac update proof')
+            assert.equal(run.run_attempt, 1)
+            assert.equal(run.head_sha, 'd75964f52feb6c446bd86d76d05515270cf9908c')
+            assert.equal(manifest, '0f8fd5039f302af2a33183a1732ed8d6832e888296a81edbc2559274741da275')
+            assert.equal(matches[0].id, 17971841268)
+            assert.equal(matches[0].digest, 'sha256:b2be204dd27936823cab3b586ae5dac7ec90e9f3194d392d8c6d6320ce4ada9c')
+          }
           const [artifact, version] = name.exec(matches[0].name)
           appendFileSync(process.env.GITHUB_OUTPUT, `artifact=${artifact}\nversion=${version}\n`)
           console.log(`Approved rehearsal ${id}: upload skipped; one Desktop ${version} package`)
@@ -172,7 +186,7 @@ jobs:
           console.log('Approved manifest and all 13 files verified')
           JS
       - name: Mount and open the verified Mac app
-        if: inputs.sistema == 'macos'
+        if: inputs.sistema == 'macos' && !inputs.atualizar_mac
         shell: bash
         env:
           INSTALLER: ${{ steps.verificado.outputs.installer }}
@@ -187,6 +201,240 @@ jobs:
           app="$volume/Mexerica.app"
           codesign --verify --deep --strict "$app"
           node apps/desktop/scripts/mexerica/abrir-app.mjs "$app"
+      - name: Update macOS arm64 from 0.180.0 using the verified package
+        if: inputs.sistema == 'macos' && inputs.atualizar_mac
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(uname -m)" = arm64
+          package="$RUNNER_TEMP/desktop-proof-package"
+          if [[ ! -f "$package/latest-mac.yml.sig" || -L "$package/latest-mac.yml.sig" ]]; then
+            echo '::error::The approved package has no detached Mac feed signature; no update was attempted'
+            exit 1
+          fi
+          site=$(mktemp -d "$RUNNER_TEMP/mexerica-feed.XXXXXX")
+          work=$(mktemp -d "$RUNNER_TEMP/mexerica-update.XXXXXX")
+          app=/Applications/Mexerica.app
+          profile="$HOME/Library/Application Support/Mexerica"
+          shipit="$HOME/Library/Caches/computer.mexerica.desktop.ShipIt"
+          shipit_service="gui/$(id -u)/computer.mexerica.desktop.ShipIt"
+          previous=Mexerica-0.180.0-arm64.zip
+          next=Mexerica-0.182.0-arm64.zip
+          cert="$work/cert.pem"
+          anchor="com.apple/mexerica-update-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          stage=preflight
+          app_processes() {
+            ps -Aww -o pid=,command= | awk -v app="$app/Contents/" -v cache="$shipit/" '
+              { pid=$1; sub(/^[[:space:]]*[0-9]+[[:space:]]+/, "")
+                if (index($0, app) == 1 || index($0, cache) == 1) print pid }
+            '
+          }
+          stop_app() {
+            local signal pids pid process_command deadline
+            if launchctl print "$shipit_service" >/dev/null 2>&1; then
+              launchctl bootout "$shipit_service" || return 1
+            fi
+            for signal in TERM KILL; do
+              pids=$(app_processes) || return 1
+              for pid in $pids; do
+                process_command=$(ps -ww -p "$pid" -o command=) || continue
+                if [[ "$process_command" == "$app/Contents/"* || "$process_command" == "$shipit/"* ]]; then
+                  kill "-$signal" "$pid" 2>/dev/null || true
+                fi
+              done
+              deadline=$((SECONDS + 10))
+              while ((SECONDS < deadline)); do
+                pids=$(app_processes) || return 1
+                if [[ -z "$pids" ]]; then return 0; fi
+                sleep 1
+              done
+            done
+            pids=$(app_processes) && [[ -z "$pids" ]]
+          }
+          replace_hosts() {
+            sudo -n install -o "$hosts_uid" -g "$hosts_gid" -m "$hosts_mode" \
+              "$1" "$hosts_replacement" &&
+              sudo -n mv -f "$hosts_replacement" /etc/hosts &&
+              cmp "$1" /etc/hosts &&
+              [[ $(stat -f '%u:%g:%Lp' /etc/hosts) == "$hosts_metadata" ]]
+          }
+          cleanup() {
+            result=$?
+            trap - EXIT
+            set +e
+            if [[ $result != 0 ]]; then
+              printf '::error::Mac update failed in %s\n' "$stage"
+            fi
+            if [[ ${installed:-0} == 1 ]]; then
+              if ! stop_app; then
+                echo '::error::The temporary app did not stop; routing remains isolated until VM teardown'
+                exit 1
+              fi
+              rm -rf -- "$app" "$shipit" || result=1
+            fi
+            if [[ ${profile_created:-0} == 1 ]]; then rm -rf -- "$profile" || result=1; fi
+            if [[ -n ${server:-} ]]; then
+              kill "$server" 2>/dev/null || true
+              wait "$server" 2>/dev/null || true
+            fi
+            if [[ -n ${fingerprint:-} ]]; then
+              sudo -n security remove-trusted-cert -d "$cert" || result=1
+              sudo -n security delete-certificate -Z "$fingerprint" /Library/Keychains/System.keychain || result=1
+            fi
+            if [[ ${hosts_changed:-0} == 1 ]]; then
+              replace_hosts "$work/hosts.original" || result=1
+              sudo -n dscacheutil -flushcache || result=1
+            fi
+            if [[ -n ${hosts_replacement:-} ]]; then sudo -n rm -f -- "$hosts_replacement" || result=1; fi
+            if [[ ${redirect_added:-0} == 1 ]]; then
+              sudo -n pfctl -a "$anchor" -F nat || result=1
+            fi
+            if [[ -n ${pf_token:-} ]]; then sudo -n pfctl -X "$pf_token" || result=1; fi
+            rm -rf -- "$site" "$work" || result=1
+            if [[ $result == 0 ]]; then echo 'Removed the service, app, profile, temporary trust and VM-only routing'; fi
+            exit "$result"
+          }
+          trap cleanup EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          if [[ -e "$app" || -e "$profile" || -e "$shipit" ]] ||
+            pgrep -x Mexerica >/dev/null || launchctl print "$shipit_service" >/dev/null 2>&1; then
+            echo '::error::The disposable Mac already has an installation or profile' >&2
+            exit 1
+          fi
+          proxy_state=$(scutil --proxy)
+          if grep -E '^[[:space:]]*(HTTPEnable|HTTPSEnable|SOCKSEnable|ProxyAutoConfigEnable|ProxyAutoDiscoveryEnable) : 1$' <<< "$proxy_state" >/dev/null; then
+            echo '::error::The disposable Mac has a system proxy; loopback routing cannot be guaranteed' >&2
+            exit 1
+          fi
+          for variable in HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy; do
+            if [[ -n ${!variable:-} || -n $(launchctl getenv "$variable") ]]; then
+              echo '::error::The disposable Mac has an inherited proxy; loopback routing cannot be guaranteed' >&2
+              exit 1
+            fi
+          done
+          node --input-type=module - "$package" <<'JS'
+          import assert from 'node:assert/strict'
+          import { verify } from 'node:crypto'
+          import { readFileSync } from 'node:fs'
+          import { join } from 'node:path'
+          import { publicKeyOf, RELEASE_PUBLIC_KEY, signedMessage } from './apps/desktop/scripts/mexerica/release-signature.mjs'
+
+          const signature = readFileSync(join(process.argv[2], 'latest-mac.yml.sig'), 'utf8').trim()
+          assert(/^[A-Za-z0-9+/]{86}==$/.test(signature), 'Expected the public macOS release signature')
+          const feed = readFileSync(join(process.argv[2], 'latest-mac.yml'))
+          assert(verify(null, signedMessage('desktop/stable/latest-mac.yml', feed),
+            publicKeyOf(RELEASE_PUBLIC_KEY), Buffer.from(signature, 'base64')), 'Mac feed signature does not match the approved bytes')
+          console.log('Verified the public release signature of the exact merged Mac feed')
+          JS
+          cp "$package/latest-mac.yml" "$package/latest-mac.yml.sig" "$package/$next" "$package/$next.blockmap" "$site/"
+          stage='verify the published 0.180.0 baseline'
+          for name in "$previous" "$previous.blockmap"; do
+            curl --fail --silent --show-error --location --retry 3 --connect-timeout 15 --max-time 90 \
+              -o "$work/$name" "https://github.com/$GITHUB_REPOSITORY/releases/download/desktop-v0.180.0/$name"
+          done
+          (cd "$work"; printf '%s\n' \
+            "d74d6601e8bfdc6cadf95858edcdd5ac7c30de86782a644b1d895984b8eaba92  $previous" \
+            "d3ee58f07ff540fd355b559ce3d351577f3bd01d33cf2af6a3b810a7e4bf033b  $previous.blockmap" | shasum -a 256 -c)
+          cp "$work/$previous.blockmap" "$site/"
+          stage='set up HTTPS loopback in the disposable VM'
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=download.mexerica.app \
+            -addext subjectAltName=DNS:download.mexerica.app -addext extendedKeyUsage=serverAuth \
+            -keyout "$work/key.pem" -out "$cert" 2>/dev/null
+          cert_id=$(openssl x509 -in "$cert" -noout -fingerprint -sha1 | cut -d= -f2 | tr -d ':')
+          sudo -n security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain "$cert"
+          fingerprint=$cert_id
+          sudo -n pfctl -s nat 2>/dev/null | grep -E '^rdr-anchor "com\.apple/\*"([[:space:]]+all)?$' >/dev/null
+          pf_token=$(sudo -n pfctl -E 2>&1 | awk '/Token[[:space:]]*:/ { print $NF }')
+          [[ "$pf_token" =~ ^[0-9]+$ ]]
+          printf 'rdr pass on lo0 inet proto tcp from any to 127.0.0.1 port 443 -> 127.0.0.1 port 8443\n' > "$work/redirect.conf"
+          redirect_added=1
+          sudo -n pfctl -a "$anchor" -f "$work/redirect.conf"
+          [[ -f /etc/hosts && ! -L /etc/hosts ]]
+          hosts_metadata=$(stat -f '%u:%g:%Lp' /etc/hosts)
+          IFS=: read -r hosts_uid hosts_gid hosts_mode <<< "$hosts_metadata"
+          [[ "$hosts_metadata" =~ ^[0-9]+:[0-9]+:[0-7]+$ ]]
+          cp /etc/hosts "$work/hosts.original"
+          hosts_replacement=$(sudo -n mktemp /etc/mexerica-hosts.XXXXXX)
+          local_hosts=(download.mexerica.app api.mexerica.app mexerica.app www.mexerica.app us.i.posthog.com us-assets.i.posthog.com)
+          {
+            cat "$work/hosts.original"
+            printf '\n'
+            printf '127.0.0.1 %s\n' "${local_hosts[@]}"
+          } > "$work/hosts.local"
+          hosts_changed=1
+          replace_hosts "$work/hosts.local"
+          sudo -n dscacheutil -flushcache
+          node apps/desktop/scripts/mexerica/feed-local.mjs "$site" 8443 "$work/key.pem" "$cert" "$work/requests.log" &
+          server=$!
+          for ((i=0;i<20;i++)); do
+            kill -0 "$server"
+            if [[ -f "$work/requests.log" ]] && grep -Fq listening "$work/requests.log"; then break; fi
+            sleep 1
+          done
+          verify_loopback() {
+            node --input-type=module - "${local_hosts[@]}" <<'JS'
+          import assert from 'node:assert/strict'
+          import { lookup } from 'node:dns/promises'
+          for (const host of process.argv.slice(2)) {
+            const addresses = await lookup(host, { all: true })
+            assert(addresses.length && addresses.every(({ address }) => address === '127.0.0.1'),
+              'A VM-local route no longer resolves to loopback')
+          }
+          JS
+            curl --fail --silent --show-error --noproxy '*' --max-time 10 --cacert "$cert" \
+              -o "$work/served.yml" https://download.mexerica.app/desktop/stable/latest-mac.yml
+            cmp "$site/latest-mac.yml" "$work/served.yml"
+            api_status=0
+            curl --silent --noproxy '*' --max-time 10 --cacert "$cert" \
+              -o /dev/null https://api.mexerica.app/ || api_status=$?
+            test "$api_status" = 60
+          }
+          verify_loopback
+          : > "$work/requests.log"
+          stage='install and start only 0.180.0'
+          installed=1
+          ditto -x -k "$work/$previous" /Applications
+          version() { /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist"; }
+          test "$(version)" = 0.180.0
+          codesign --verify --deep --strict "$app"
+          mkdir -p "$profile"
+          profile_created=1
+          printf 'from 0.180.0\n' > "$profile/update-proof.txt"
+          unset MEXERICA_API_URL NUPHOS_API_URL ATLAS_API_URL MEXERICA_SMOKE_HOME
+          NUPHOS_AUTO_UPDATE_IDLE_SECONDS=30 ELECTRON_ENABLE_LOGGING=1 \
+            "$app/Contents/MacOS/Mexerica" > "$work/app.log" 2>&1 &
+          old=$!
+          echo 'Installed and launched the published 0.180.0'
+          stage='wait for the app to install its own update'
+          for ((i=0;i<120;i++)); do
+            if [[ $(version 2>/dev/null) == 0.182.0 ]]; then break; fi
+            sleep 5
+          done
+          test "$(version)" = 0.182.0
+          echo 'The Mac updater installed 0.182.0'
+          stage='verify the relaunched app and its profile'
+          reopened=
+          for ((i=0;i<40;i++)); do
+            pid=$(pgrep -x Mexerica | grep -vx "$old" | head -1 || true)
+            if [[ -n "$pid" ]]; then reopened=$pid; break; fi
+            sleep 3
+          done
+          test -n "$reopened"
+          sleep 20
+          kill -0 "$reopened"
+          test "$(cat "$profile/update-proof.txt")" = 'from 0.180.0'
+          codesign --verify --deep --strict "$app"
+          spctl --assess --type execute "$app"
+          for name in latest-mac.yml latest-mac.yml.sig "$next"; do
+            cut -d ' ' -f2- "$work/requests.log" | grep -Fx "200 GET /desktop/stable/$name" >/dev/null
+            printf 'The updater requested %s on loopback\n' "$name"
+          done
+          verify_loopback
+          echo 'VM-only loopback routing remained active after the app reopened'
+          echo 'The updated Mac app reopened by itself, stayed open 20 s, kept its profile and passed signature verification'
       - name: Install and open the verified Windows app
         if: inputs.sistema == 'windows'
         shell: pwsh
