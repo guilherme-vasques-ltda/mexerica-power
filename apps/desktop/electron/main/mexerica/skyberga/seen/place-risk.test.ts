@@ -56,6 +56,49 @@ test('a word of a drawing that sends, pays, deletes, approves or undoes is asked
   }
 })
 
+test('a word that finishes, goes on or applies, without saying what, is asked about', () => {
+  for (const word of [
+    'OK',
+    'Ok.',
+    '0K',
+    'ОК',
+    'Finalizar',
+    'FINALIZAR',
+    'Concluir',
+    'Concluído',
+    'Continuar',
+    'Aplicar',
+    'Voltar Concluir',
+    'Finish',
+    'Done',
+    'Continue',
+    'Apply',
+    'Terminer',
+    'Appliquer',
+    'Weiter',
+    'Anwenden',
+    'Fatto, continua',
+    'Zakończ',
+    'Применить',
+    'Продовжити',
+    'Lanjutkan',
+    'लागू करें',
+    'ঠিক আছে',
+    'ٹھیک ہے',
+    'Emohu’ã',
+    '完了',
+    '继续',
+    '套用',
+    '계속',
+    'ตกลง',
+  ]) {
+    assert.equal(risk(word, 'a white box'), 'press', word)
+    assert.equal(risk('Map', `the button ${word}`), 'press', `as the AI says: ${word}`)
+  }
+  for (const word of ['Aplicativo', 'Terminal', 'Oklahoma', 'Continente', 'Fase 3', 'Próxima'])
+    assert.equal(risk(word, 'a pin'), 'clear', word)
+})
+
 test('an ordinary word of a drawing is not', () => {
   for (const word of ['Padaria', 'Farmácia', 'março', 'Rotas'])
     assert.equal(risk(word, `the pin of ${word}`), 'clear', word)

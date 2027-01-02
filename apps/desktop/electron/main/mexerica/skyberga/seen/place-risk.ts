@@ -4,6 +4,7 @@ import { approves } from '../../../../../shared/mexerica/skyberga-saved/approves
 import { books } from '../booking-labels.ts'
 import { careOf } from '../careful-labels.ts'
 import { paysNow } from '../pay-labels.ts'
+import { mayFinish } from './finish-words.ts'
 
 import type { Bounds } from '../../../../../../../packages/skyberga/src/v1.2.ts'
 import type { AxSnapshot } from '../ax-resolver.ts'
@@ -83,7 +84,9 @@ const careful = (text: string) => {
 
   return (
     [sends, signs, pays, deletes, trashes, undoes].some(Boolean) ||
-    [paysNow(text, false), approves(text), books(text), SIGN.test(text)].some(Boolean)
+    [paysNow(text, false), approves(text), books(text), mayFinish(text), SIGN.test(text)].some(
+      Boolean,
+    )
   )
 }
 
