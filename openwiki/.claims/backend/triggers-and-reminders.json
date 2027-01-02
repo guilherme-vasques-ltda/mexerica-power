@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a2fd77214dde4e53e1a18a853637afa7ada47ac36a128e7ae91b01284a83180b",
+  "pageVersion": "sha256:31e77ab3925e35820658b6d06a0b004549eef4a5ed90233bb0b1b5885aef05c0",
   "claims": [
     {
       "id": "claim_ed8e2b40ad894d2d9f3080bf649860b2",
-      "statement": "Triggers are of type cron, webhook or composio and are created with a name, schedule and time zone, a target conversation every fire is delivered into, a message template, optional expiry, an idempotency key, a webhook minimum interval and payload filters.",
+      "statement": "Triggers are of type cron, webhook, composio or place and are created with a name, schedule and time zone, a target conversation every fire is delivered into, a message template, optional expiry, an idempotency key, a webhook minimum interval and payload filters.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-db-types.ts",
-          "version": "repo-file-v1:sha256:2dbc423d4c055783c2be42d4016c00087362b2bbc713b91a330cb2824c0ae4c6"
+          "version": "repo-file-v1:sha256:0ae1b4c98ce46aaa8a32c39fb4443f39c94d92c4493815527e7fcef9ea99056a"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-service/shared.ts",
-          "version": "repo-file-v1:sha256:2ef4fad5217e6deafe42a6546fa01fc0c9d71d1a9dcb3499322f6549095f8b20"
+          "version": "repo-file-v1:sha256:ddf29b69de7043b58b93b592a182a1312e1a1740f4d794d8d78fb94257e89b77"
         }
       ]
     },
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-scheduler.ts",
-          "version": "repo-file-v1:sha256:29bcfbf6b89f24139a2b843d036c5873dd1239bc5389bcf3955d43adaabd8f7d"
+          "version": "repo-file-v1:sha256:a04b27b67be4e9fc79f0dd39053e5a2ccac7e5115e0a028c72b4b288451f9a50"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-executor.ts",
-          "version": "repo-file-v1:sha256:28f940cf20bc9e269974c620040b9964e4db6e05307b695e34ec74ff57276011"
+          "version": "repo-file-v1:sha256:4b7d95228b797f49dc3fcec40667f3e40be56bb72b5c385a940304282207b8ae"
         }
       ]
     },
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/webhooks.ts",
-          "version": "repo-file-v1:sha256:e7f3281cb20036825be99c84f6e07a9badc4c461a1a87fac94ba5b362ce419a6"
+          "version": "repo-file-v1:sha256:0cc6e619022e5f6b96f731414e72a26289cad4441a69a77b33330085d498804d"
         }
       ]
     },
@@ -52,7 +52,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-payload-filter.ts",
-          "version": "repo-file-v1:sha256:612481db65deff74fce12282859da6bdffdf41ca1f042e13ccd15bca0c01303b"
+          "version": "repo-file-v1:sha256:3b2be8927d8cc8210d1390b944c68c05ab14faa87835ad36e642508b7651a311"
         }
       ]
     },
@@ -61,8 +61,12 @@
       "statement": "The webhook flood guard opens one fire window per minimum interval and fires deliveries held while it was closed together in arrival order, dropping the oldest past a cap.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/trigger-held-claim.ts#L5-L24",
-          "version": "repo-lines-v1:sha256:8abd7af88af7a4b9afeb7e2155ed5bf955e312bfa30fa9d7caad0cd17331337b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZTEzNWJhYjQ0ZWNhYmQ3YTE1NzViYWEzNDg4ZGRkNzljMmFkMmIyNzU1NmNmZGExMjJhMjUzYjg2MmFjZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0YzYyOTcyNmRlOTBiMGNlYTU1NTY1ZGE0ZDQ4NzYyYmY3ZGYwMjYzNTQ4YzQ2MTljOTM0NDY0ZTUwM2FmOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkMTcwNjc4Mzg2ZTEwYzgwZjgxODFiMGQyNTU5N2JlYjE2MDc3ZjRhNjQ3N2JmNWY3OGUxZDhlZDdlZjhmOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmY2ZlYTZkNWEzMTJhNDk1N2NhZWEzN2JlZDYyNDU4ZjQ1MGE1ZjkzNzllZjQyNTczYTIyYTQ1MTQ0YzQ5NmIifQ"
+          "resource": "repo://apps/backend/src/lib/agent/trigger-held-claim.ts#L8-L9",
+          "version": "repo-lines-v1:sha256:85178c33f168dafe2135f9b939c9faab5b54760701997a0115e0bf950b25c24f:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTNlMTM1YmFiNDRlY2FiZDdhMTU3NWJhYTM0ODhkZGQ3OWMyYWQyYjI3NTU2Y2ZkYTEyMmEyNTNiODYyYWNmOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2NlNmFjMDA3YWIyMWVlNWY2NDc1YTBkNzQ4MGM4Y2JlODZmNmE0NjQ2MTA0YjQ5NGQ1OWZiYjJiOTM5OTk3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWQxNzA2NzgzODZlMTBjODBmODE4MWIwZDI1NTk3YmViMTYwNzdmNGE2NDc3YmY1Zjc4ZTFkOGVkN2VmOGY4YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTYyYjgyMGYzMjVjZmJjYjMyMTUwZWJjYTBkY2RhMmU1ZWVjNWU2M2E4OTY4NjUxOTJlY2RhZjRhMmEzMDMyZCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-held-claim.ts#L58-L70",
+          "version": "repo-lines-v1:sha256:b954aba47af51b8b76963006e7d836401f955b605b592f5c0b926f0d8b8e415b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0Yjg5OTU3YWY1MWIxNzQ4ZDY0ODFjOTg2ODVhMTg3NzVlZjg4ZGI3NmIxNThlMzc2ZGY5MTJkNGU1YTY1NmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlNjU0ZTg1OTY0YmNiZDM2ZjEzNjBmMzBmMjhhZmQyZWI2MjQyOWE2ZmYzMGRiZTA1YzRlZTA1NDVlMDY4OGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3OTI5ZTkxZTBmOTljM2U4MjVkZTY5YjQzNWZiNjQ4NGQxYjBhMWRmMmY0NjU2MWFiZjFhMjlmMDQxODhiODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjN2RhMzU4MWEzYTcxMGRlMDY1MmRjYjgwOTlkYzg5ZDU5ODg1Y2Y2NWM3NDBmMjRjOGQ5YjhhNmJmMTRkNDEifQ"
         }
       ]
     },
@@ -106,7 +110,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/trigger-auto-pause-flow.test.ts",
-          "version": "repo-file-v1:sha256:b2626a1d76157646b2b7b3aa2dfceab9e0d00480a309c4785d351b7528066403"
+          "version": "repo-file-v1:sha256:f61d315f9c75b06f0b1fd31e8c1c5334c118bdfd711a5b5ef9a2c05933df0f41"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/trigger-guard-agents.test.ts",
@@ -121,14 +125,6 @@
         {
           "resource": "repo://apps/backend/src/mexerica/agenda/follow-task-state.ts",
           "version": "repo-file-v1:sha256:1ae88a49f146ada0dd18fe55508be5e4e408a3aac2f19f43a72edfe3c8b555f8"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/agenda/follow-task-state.test.ts",
-          "version": "repo-file-v1:sha256:78d4914811151ccbb6da760aa3f5130f0d207f21fcbbcb85d52342061a1fa4e1"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/agenda/audience-guard.test.ts",
-          "version": "repo-file-v1:sha256:deec3a9a5ee9dfe43742d773544c4c9c3e127295e42d231bff88c32fba4d2cca"
         }
       ]
     },
@@ -146,7 +142,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/views/triggers/calendar/occurrences.ts",
-          "version": "repo-file-v1:sha256:65d5a2ad32006b15ac141af78eec735ae36231e8481552c90a9c52299862cbcd"
+          "version": "repo-file-v1:sha256:becff3f1727d31f0ad5dfb086268dbfd92c39cdabb9509952b259c048ca02174"
         },
         {
           "resource": "repo://apps/desktop/src/views/triggers/calendar/cron-v4.test.ts",
@@ -160,11 +156,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-run-anomalies.ts",
-          "version": "repo-file-v1:sha256:a373524eed73fa0d48ae50f696f4e6bdfbb0218167a9b641d2098e32747a7d1f"
+          "version": "repo-file-v1:sha256:7288d2063908f9bbe22f0473e7a60213adb02fa0b477277c451ffc9996f67f2a"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-lost-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:002caba08b190e9bf8ae6c5c8f71bec494ac78e3ec2903da61feb1a59ea80a21"
+          "version": "repo-file-v1:sha256:9699f3427749d2ee35dfed04f9d06f5dc777af6eae8a8c4a489b9269ae542329"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/home/automation-anomalies-retention.mongo.test.ts",
@@ -178,15 +174,11 @@
     },
     {
       "id": "claim_fa802b9ca612e3f4216f7e442b32ad19",
-      "statement": "Desktop deduplicates the legacy missed-run marker against history and keeps manual runs separate.",
+      "statement": "The missed-run history shows the legacy marker once when it describes the same occurrence as the history.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/mexerica/calendar/calendarData.test.ts",
-          "version": "repo-file-v1:sha256:349571f7e7bac564dbec0db4aa0d5c7f9694100f93045e51da258263db5e8388"
-        },
-        {
-          "resource": "repo://apps/desktop/src/mexerica/calendar/OccurrenceDetails.tsx",
-          "version": "repo-file-v1:sha256:063302c72ce155ecb7af29b8c7e49d015f3f4c9713add18c55b491cda13b7750"
+          "resource": "repo://apps/backend/src/lib/agent/trigger-missed-runs.ts",
+          "version": "repo-file-v1:sha256:57d7a209ece5006cd5dc50646dfcfb0455e4498a6c35076a7b10a75173a21520"
         }
       ]
     },
@@ -196,21 +188,21 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-executor.ts",
-          "version": "repo-file-v1:sha256:28f940cf20bc9e269974c620040b9964e4db6e05307b695e34ec74ff57276011"
+          "version": "repo-file-v1:sha256:4b7d95228b797f49dc3fcec40667f3e40be56bb72b5c385a940304282207b8ae"
         }
       ]
     },
     {
       "id": "claim_45ef178f53d571c7cb969207c7c73437",
-      "statement": "Triggers are of type cron, webhook or composio and are created with a name, schedule and time zone, a target conversation every fire is delivered into, a message template, optional expiry, an idempotency key, a webhook minimum interval and payload filters.",
+      "statement": "Triggers are of type cron, webhook, composio or place and are created with a name, schedule and time zone, a target conversation every fire is delivered into, a message template, optional expiry, an idempotency key, a webhook minimum interval and payload filters.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-db-types.ts",
-          "version": "repo-file-v1:sha256:2dbc423d4c055783c2be42d4016c00087362b2bbc713b91a330cb2824c0ae4c6"
+          "version": "repo-file-v1:sha256:0ae1b4c98ce46aaa8a32c39fb4443f39c94d92c4493815527e7fcef9ea99056a"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-service/shared.ts",
-          "version": "repo-file-v1:sha256:2ef4fad5217e6deafe42a6546fa01fc0c9d71d1a9dcb3499322f6549095f8b20"
+          "version": "repo-file-v1:sha256:ddf29b69de7043b58b93b592a182a1312e1a1740f4d794d8d78fb94257e89b77"
         }
       ]
     },
@@ -220,7 +212,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-scheduler.ts",
-          "version": "repo-file-v1:sha256:29bcfbf6b89f24139a2b843d036c5873dd1239bc5389bcf3955d43adaabd8f7d"
+          "version": "repo-file-v1:sha256:a04b27b67be4e9fc79f0dd39053e5a2ccac7e5115e0a028c72b4b288451f9a50"
         }
       ]
     },
@@ -230,7 +222,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/webhooks.ts",
-          "version": "repo-file-v1:sha256:e7f3281cb20036825be99c84f6e07a9badc4c461a1a87fac94ba5b362ce419a6"
+          "version": "repo-file-v1:sha256:0cc6e619022e5f6b96f731414e72a26289cad4441a69a77b33330085d498804d"
         }
       ]
     },
@@ -239,8 +231,12 @@
       "statement": "The webhook flood guard opens one fire window per minimum interval and fires deliveries held while it was closed together in arrival order, dropping the oldest past a cap.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/trigger-held-claim.ts#L5-L24",
-          "version": "repo-lines-v1:sha256:8abd7af88af7a4b9afeb7e2155ed5bf955e312bfa30fa9d7caad0cd17331337b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZTEzNWJhYjQ0ZWNhYmQ3YTE1NzViYWEzNDg4ZGRkNzljMmFkMmIyNzU1NmNmZGExMjJhMjUzYjg2MmFjZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0YzYyOTcyNmRlOTBiMGNlYTU1NTY1ZGE0ZDQ4NzYyYmY3ZGYwMjYzNTQ4YzQ2MTljOTM0NDY0ZTUwM2FmOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkMTcwNjc4Mzg2ZTEwYzgwZjgxODFiMGQyNTU5N2JlYjE2MDc3ZjRhNjQ3N2JmNWY3OGUxZDhlZDdlZjhmOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmY2ZlYTZkNWEzMTJhNDk1N2NhZWEzN2JlZDYyNDU4ZjQ1MGE1ZjkzNzllZjQyNTczYTIyYTQ1MTQ0YzQ5NmIifQ"
+          "resource": "repo://apps/backend/src/lib/agent/trigger-held-claim.ts#L8-L9",
+          "version": "repo-lines-v1:sha256:85178c33f168dafe2135f9b939c9faab5b54760701997a0115e0bf950b25c24f:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTNlMTM1YmFiNDRlY2FiZDdhMTU3NWJhYTM0ODhkZGQ3OWMyYWQyYjI3NTU2Y2ZkYTEyMmEyNTNiODYyYWNmOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2NlNmFjMDA3YWIyMWVlNWY2NDc1YTBkNzQ4MGM4Y2JlODZmNmE0NjQ2MTA0YjQ5NGQ1OWZiYjJiOTM5OTk3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWQxNzA2NzgzODZlMTBjODBmODE4MWIwZDI1NTk3YmViMTYwNzdmNGE2NDc3YmY1Zjc4ZTFkOGVkN2VmOGY4YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTYyYjgyMGYzMjVjZmJjYjMyMTUwZWJjYTBkY2RhMmU1ZWVjNWU2M2E4OTY4NjUxOTJlY2RhZjRhMmEzMDMyZCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-held-claim.ts#L58-L70",
+          "version": "repo-lines-v1:sha256:b954aba47af51b8b76963006e7d836401f955b605b592f5c0b926f0d8b8e415b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0Yjg5OTU3YWY1MWIxNzQ4ZDY0ODFjOTg2ODVhMTg3NzVlZjg4ZGI3NmIxNThlMzc2ZGY5MTJkNGU1YTY1NmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlNjU0ZTg1OTY0YmNiZDM2ZjEzNjBmMzBmMjhhZmQyZWI2MjQyOWE2ZmYzMGRiZTA1YzRlZTA1NDVlMDY4OGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3OTI5ZTkxZTBmOTljM2U4MjVkZTY5YjQzNWZiNjQ4NGQxYjBhMWRmMmY0NjU2MWFiZjFhMjlmMDQxODhiODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjN2RhMzU4MWEzYTcxMGRlMDY1MmRjYjgwOTlkYzg5ZDU5ODg1Y2Y2NWM3NDBmMjRjOGQ5YjhhNmJmMTRkNDEifQ"
         }
       ]
     },
@@ -250,13 +246,13 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-payload-filter.ts",
-          "version": "repo-file-v1:sha256:612481db65deff74fce12282859da6bdffdf41ca1f042e13ccd15bca0c01303b"
+          "version": "repo-file-v1:sha256:3b2be8927d8cc8210d1390b944c68c05ab14faa87835ad36e642508b7651a311"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2027-01-02T03:51:55.046Z"
   }
 }
