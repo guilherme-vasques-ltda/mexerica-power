@@ -77,6 +77,7 @@ export type MailState = {
     signIn?: string[]
     followUps?: true
     managedFollowUps?: true
+    followUpStock?: true
     ownReplyDecisionLinks?: true
   }
   active: boolean
