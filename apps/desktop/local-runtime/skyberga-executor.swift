@@ -61,8 +61,9 @@ private struct Request: Decodable {
     let button, text, direction, keys, menu: String?
     let drop: Bounds?
     let amount: Double?
-    let hold, appHasKeyboard: Bool?
+    let hold: Bool?
     var chosen: Chosen?
+    var appHasKeyboard: Bool?
 }
 
 private struct Bounds: Decodable {
