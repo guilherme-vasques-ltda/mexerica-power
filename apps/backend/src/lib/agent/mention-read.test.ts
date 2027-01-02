@@ -19,6 +19,7 @@ let memory = portabilityDb()
 
 useDb({ db: (() => memory) as unknown as typeof dbActual.db })
 useIdentity({
+  getTeamMembership: async () => ({ role: 'MEMBER' }) as never,
   getTeamMembers: async () =>
     [
       { id: 'owner', name: 'Owner' },
