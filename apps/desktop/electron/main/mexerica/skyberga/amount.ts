@@ -45,6 +45,19 @@ export function totalIn(text: string) {
   return TOTAL.has(rest.trim().toLowerCase()) ? amount : null
 }
 
+/** Whether a window shows a total, in one text or with the amount beside it. */
+export const showsTotal = (texts: readonly string[]) =>
+  texts.some((text) => totalIn(text)) ||
+  (texts.some((text) =>
+    TOTAL.has(
+      text
+        .replace(/[\s:：]+/gu, ' ')
+        .trim()
+        .toLowerCase(),
+    ),
+  ) &&
+    texts.some((text) => amountsIn(text).length > 0))
+
 const PARTS =
   'sem juros|parcel|econom|descont|subtotal|frete|entrega|save|saving|discount|shipping|instal|ahorr|' +
   'descuent|envío|cuota|livraison|remise|versand|rabatt'
