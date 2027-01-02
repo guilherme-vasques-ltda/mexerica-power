@@ -396,7 +396,7 @@ enum ChatRowTests {
         cut.continueWith = nil
         #expect(ChatRow.failedTurn(in: [asked, ChatMessage(id: "c", role: .assistant, parts: [.turnInterrupted(cut)])], userId: "me", foreignChat: false) == nil)
         // A reply a usage limit cut goes on by itself: Retry would ask for the same work twice.
-        for code in ["limit_waits", "limit_moved"] {
+        for code in ["limit_waits", "limit_moved", "memory_waits"] {
             let limited = ChatPart.TurnInterruptedPart(json: .object(["type": .string("turn-interrupted"), "id": .string("int"), "reason": .string("error"), "message": .string("It goes on by itself."), "code": .string(code)]))!
             #expect(ChatRow.failedTurn(in: [asked, ChatMessage(id: "l", role: .assistant, parts: [.turnInterrupted(limited)])], userId: "me", foreignChat: false) == nil)
         }

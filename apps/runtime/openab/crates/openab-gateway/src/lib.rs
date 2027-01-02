@@ -105,6 +105,11 @@ pub type AcpReclaimIdle = Arc<
     dyn Fn(u64) -> std::pin::Pin<Box<dyn std::future::Future<Output = bool> + Send>> + Send + Sync,
 >;
 
+/// Mexerica (MEP-2978): ends the conversation whose agent process has this pid.
+pub type AcpEndForMemory = Arc<
+    dyn Fn(i32) -> std::pin::Pin<Box<dyn std::future::Future<Output = bool> + Send>> + Send + Sync,
+>;
+
 /// Pause (`true`) or resume proactive hibernation of idle sessions.
 pub type AcpPauseHibernation = Arc<dyn Fn(bool) + Send + Sync>;
 
@@ -189,6 +194,7 @@ pub struct AppState {
     pub acp_session_inventory: Option<AcpSessionInventory>,
     pub acp_runtime_suspend: Option<AcpRuntimeSuspend>,
     pub acp_reclaim_idle: Option<AcpReclaimIdle>,
+    pub acp_end_for_memory: Option<AcpEndForMemory>,
     pub acp_pause_hibernation: Option<AcpPauseHibernation>,
     pub acp_session_automation: adapters::acp_server::SessionAutomation,
     pub acp_session_operations: Arc<adapters::session_operations::SessionOperations>,
@@ -288,6 +294,7 @@ impl AppState {
             acp_session_inventory: None,
             acp_runtime_suspend: None,
             acp_reclaim_idle: None,
+            acp_end_for_memory: None,
             acp_pause_hibernation: None,
             acp_session_automation: Default::default(),
             acp_session_operations: Default::default(),
@@ -437,6 +444,7 @@ impl AppState {
             acp_session_inventory: None,
             acp_runtime_suspend: None,
             acp_reclaim_idle: None,
+            acp_end_for_memory: None,
             acp_pause_hibernation: None,
             acp_session_automation: Default::default(),
             acp_session_operations: Default::default(),
@@ -1078,6 +1086,7 @@ pub async fn serve(config: ServeConfig) -> anyhow::Result<()> {
         acp_session_inventory: None,
         acp_runtime_suspend: None,
         acp_reclaim_idle: None,
+        acp_end_for_memory: None,
         acp_pause_hibernation: None,
         acp_session_automation: Default::default(),
         acp_session_operations: Default::default(),
