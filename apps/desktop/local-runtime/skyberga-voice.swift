@@ -39,6 +39,8 @@ private final class Echo {
     private static let confirms = 30
     /// Blocks in a row, 0.14 s, that tell somebody from a hole in the sound of a busy Mac.
     private static let lasts = 9
+    /// However well it knows the room, less than this of its own voice is nobody.
+    private static let least: Float = 0.01
     /// How far from where it was the sound may come back in the next reply, in samples.
     private static let reach = 600
     private static let kept = 32 * block + 2 * reach
@@ -143,6 +145,12 @@ private final class Echo {
         past.removeLast()
         past.insert(spectrum(lastOut + out), at: 0)
         lastOut = out
+        // No room is this silent: the Mac lost a piece of the sound, or the microphone is off.
+        guard heard.filter({ $0 == 0 }).count <= 32 else {
+            lastRest = [Float](repeating: 0, count: block)
+            run = 0
+            return false
+        }
         var guess = Self.none
         for p in 0..<Self.parts {
             for k in 0..<Self.bins {
@@ -184,7 +192,7 @@ private final class Echo {
         if !sure || (run == 0 && votes < 2) {
             for b in 0..<12 where echo![b] > 20 * floor![b] {
                 let share = rest![b] / (echo![b] + 1e-9)
-                left[b] = min(4, max(1e-4, left[b] + (share > left[b] || !sure ? 0.3 : 0.01) * (share - left[b])))
+                left[b] = min(4, max(Self.least, left[b] + (share > left[b] || !sure ? 0.3 : 0.01) * (share - left[b])))
             }
         }
         if plays { age += 1 }
