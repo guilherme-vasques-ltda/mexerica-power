@@ -18,6 +18,8 @@ import {
   AUTOMATION_PERMISSIONS_TEAM_DATA,
 } from '@/mexerica/team-data/automation-permissions-data'
 
+import { AGENT_CAPABILITIES } from '../../../../../packages/agent-capabilities/src/agent-capabilities.ts'
+
 import { automationOf, automationRun, rehearsalOf } from './decide'
 import { leftOutRuns } from './left-out'
 import { createAutomationPermissionRoutes } from './routes'
@@ -28,6 +30,11 @@ import {
   setupAutomationPermissionIndexes,
 } from './store'
 
+import type {
+  CapabilityRow,
+  Support,
+} from '../../../../../packages/agent-capabilities/src/agent-capabilities.ts'
+import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import type { TeamAuthVariables } from '@/middleware/auth'
 
 const userId = new ObjectId().toHexString()
@@ -278,6 +285,46 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation permissions', () => {
     expect(logged.join()).toContain('agent.openab_permission.denied')
     expect(logged.join()).toContain('automation_not_allowed')
     expect(logged.join()).not.toContain('Private')
+  })
+
+  test('each AI follows the list only as its cell says', async () => {
+    await allow(folder)
+    const table = AGENT_CAPABILITIES as unknown as Record<string, CapabilityRow>
+    const follows = async (provider: string) => {
+      const run = automationRun(turn({ endpoint: { runtimeId, provider } }), false)
+
+      await agentConversations().updateOne(
+        { sessionId },
+        { $set: { agentRuntime: provider as OpenAbProvider } },
+      )
+
+      return {
+        provider,
+        runs: run !== undefined,
+        allows: (await run?.decide(inside)) === true,
+        state: (await list()).state,
+      }
+    }
+    const expected = (provider: string, support: Support) => ({
+      provider,
+      runs: support !== 'none',
+      allows: support === 'mexerica',
+      state: support === 'mexerica' ? 'ready' : 'not_applied',
+    })
+
+    for (const [provider, row] of Object.entries(table)) {
+      const before = row.automationPermissions
+
+      expect(await follows(provider)).toEqual(expected(provider, before))
+      try {
+        for (const support of ['none', 'partial', 'mexerica'] as const) {
+          row.automationPermissions = support
+          expect(await follows(provider)).toEqual(expected(provider, support))
+        }
+      } finally {
+        row.automationPermissions = before
+      }
+    }
   })
 
   test('without a permission the run is refused, and with it only that folder passes', async () => {

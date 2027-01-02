@@ -1,3 +1,7 @@
+import { AGENT_CAPABILITIES } from '../../../../packages/agent-capabilities/src/agent-capabilities.ts'
+
+import type { CapabilityRow } from '../../../../packages/agent-capabilities/src/agent-capabilities.ts'
+
 /**
  * The agents a computer can run itself, in the order its + menu offers them. The desktop
  * host reads the same list; team runtimes can run more (`AgentProvider`).
@@ -37,16 +41,14 @@ export const PROGRAM_NAMES: Record<Exclude<LocalAgentProvider, 'custom'>, string
   minimax: 'MiniMax Code',
 }
 
+const TABLE: Record<LocalAgentProvider, CapabilityRow> = AGENT_CAPABILITIES
+
 /**
  * The agents that run as a local runtime on macOS and Linux only, so Windows neither offers nor
  * installs them.
  */
-export const WINDOWS_UNSUPPORTED_LOCAL_AGENT_PROVIDERS: readonly LocalAgentProvider[] = [
-  'cursor',
-  'codebuddy',
-  'minimax',
-  'custom',
-]
+export const WINDOWS_UNSUPPORTED_LOCAL_AGENT_PROVIDERS: readonly LocalAgentProvider[] =
+  LOCAL_AGENT_PROVIDERS.filter((provider) => TABLE[provider].windows === 'none')
 
 /** This computer's custom ACP program: an absolute path, its arguments and its env. */
 export type CustomAgentInput = { command: string; args: string[]; env: Record<string, string> }

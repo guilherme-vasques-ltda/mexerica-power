@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb'
 import { triggerIdOf } from '@/lib/agent/trigger-missed-runs'
 import { runtimeProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { logError } from '@/lib/observability'
+import { supportOf } from '@/mexerica/agent-capabilities'
 
 import { standingAutomation } from './automation'
 import { recordLeftOut } from './left-out'
@@ -189,9 +190,6 @@ export class AutomationRun {
   }
 }
 
-/** They take no permissions, and are refused another channel all the same. */
-const CHANNELS_ONLY = new Set(['pi', 'opencode'])
-
 /** The run a turn starts with, or none for any turn but an automation's own. */
 export function automationRun(
   turn: {
@@ -212,10 +210,11 @@ export function automationRun(
     return
 
   // A computer's own Claude Code has no `provider` on its endpoint.
-  const provider = runtimeProvider(endpoint.provider)
-  const takesPermissions = provider === 'claude-code'
+  const support = supportOf(runtimeProvider(endpoint.provider), 'automationPermissions')
 
-  if (!takesPermissions && !CHANNELS_ONLY.has(provider)) return
+  if (support === 'none') return
+  // `partial`: it takes no permissions, and is refused another channel all the same.
+  const takesPermissions = support === 'mexerica'
 
   return new AutomationRun(
     { triggerId: automationId, teamId, userId, sessionId, runtimeId: endpoint.runtimeId },
