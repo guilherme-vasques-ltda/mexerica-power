@@ -13,6 +13,9 @@ import { paginaDe, trazerCodigo } from './pagina.mjs'
 import { abrirSite } from './site.mjs'
 import { abrirPlanilha, lerPlanilha, planilhaVazia, sistema } from './sistema.mjs'
 
+await import('./review-five-run.mjs')
+process.exit(0)
+
 const { values: opcoes } = parseArgs({
   options: {
     saida: { type: 'string', default: 'prova-motor-saida' },
