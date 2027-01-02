@@ -18,16 +18,17 @@ for (const [name, eco] of [['baixo', 0.3], ['alto', 1]]) {
   const ended = (k) => got.some((g) => g[1] === 'over') || got.filter((g) => g[1] === 'end').length >= k, until = async (f, ms) => { const t = Date.now(); while (!f() && Date.now() - t < ms) await wait(10) }
   sala.stdin.write(`eco ${eco}\n`); tell({ op: 'warm', locale: 'pt-BR' }); await wait(4000); const cpu = () => execFileSync('/bin/bash', ['-c', `ps -o time=,rss= -p ${p.pid}`]).toString().trim()
   const awake = () => execFileSync('/bin/bash', ['-c', "pmset -g assertions | grep -iE 'coreaudio|audio' | head -4; true"]).toString().trim()
-  await wait(3000); let c0 = cpu(); await wait(30000); console.log('PARADA', JSON.stringify({ name, quando: 'aquecida', cpu: [c0, cpu()], acordado: awake() }))
-  for (let i = 0; i < 6; i++) { const t = say(2); await until(() => ended(2), 20000); console.log('ESPERA', JSON.stringify(got.map(([a, k, q]) => [a - t, k, q]))); if (i === 1) console.log('FALANDO', awake()); await wait(i % 2 ? 12000 : 500) }
-  c0 = cpu(); await wait(30000); console.log('PARADA', JSON.stringify({ name, quando: 'depois de falar', cpu: [c0, cpu()], acordado: awake() }))
-  for (let i = 0; i < 3; i++) { const t = say(3); await wait(300); console.log('FALANDO', JSON.stringify({ dela: awake() })); await until(() => ended(3), 20000) }
-  const begin = Date.now(); while (Date.now() - begin < 60000) { const c = cpu(), t = say(8); await until(() => ended(8), 60000); console.log('SOZINHA', JSON.stringify({ name, em: t, s: (Date.now() - t) / 1000, over: got.find((g) => g[1] === 'over')?.[0] - t || null, cpu: [c, cpu()] })); await wait(600) }
-  for (const gain of [1, 0.5]) for (let i = 0; i < 20; i++) {
-    say(8); await until(() => got.some((g) => g[1] === 'start'), 5000); await wait(1500 + (i * 370) % 2500); const early = got.some((g) => g[1] === 'over'), t = Date.now(), v = i % list.length, w = i % words.length; sala.stdin.write(`play /tmp/u${v}${w}.aiff ${gain}\n`)
-    await until(() => got.some((g) => g[1] === 'over'), 2500); const o = got.find((g) => g[1] === 'over'); console.log('CORTA', JSON.stringify({ eco, gain, em: t, v: list[v].slice(0, 8), w: words[w], cedo: early, ms: o ? o[0] - t : null })); tell({ op: 'stop' }); await wait(700)
+  const mic = () => execFileSync(RT + '/mic', [String(p.pid)]).toString().trim(), play = (i) => sala.stdin.write(`play /tmp/u${i % list.length}${i % words.length}.aiff 1\n`)
+  console.log('MIC', JSON.stringify({ name, parada: mic() }))
+  for (let i = 0; i < 10; i++) {
+    const t = say(3); await until(() => got.some((g) => g[1] === 'start'), 5000); await wait(1200); const antes = mic(); tell({ op: 'deaf' }); await wait(300); const depois = mic(); play(i); await wait(1500)
+    tell({ op: 'more', speechId: 's' + n, from: 3, parts: ['Mais uma frase no fim.'] }); await wait(2500); play(i + 1); const noFim = mic(); await until(() => ended(4), 40000)
+    console.log('SURDA', JSON.stringify({ name, antes, depois, noFim, fim: mic(), parou: got.some((g) => g[1] === 'over'), ev: got.map(([a, k, q]) => [a - t, k, q]) })); await wait(700)
   }
-  if (name === 'alto') for (let i = 0; i < 3; i++) { const t = say(4); await wait(5000); execFileSync('/opt/homebrew/bin/SwitchAudioSource', ['-t', 'output', '-s', 'BlackHole 2ch']); await wait(4000); execFileSync('/opt/homebrew/bin/SwitchAudioSource', ['-t', 'output', '-s', 'Falante 2ch']); await until(() => ended(4), 40000); console.log('TROCA', JSON.stringify(got.map(([a, k, q]) => [a - t, k, q]))); await wait(1000) }
+  for (let i = 0; i < 10; i++) {
+    say(8); await until(() => got.some((g) => g[1] === 'start'), 5000); await wait(1500 + (i * 370) % 2500); const early = got.some((g) => g[1] === 'over'), t = Date.now(); play(i)
+    await until(() => got.some((g) => g[1] === 'over'), 2500); const o = got.find((g) => g[1] === 'over'); const m = mic(); console.log('CORTA', JSON.stringify({ eco, cedo: early, ms: o ? o[0] - t : null, mic: m })); tell({ op: 'stop' }); await wait(700)
+  }
   p.stdin.end(); await wait(800); p.kill()
 }
 sala.kill(); process.exit(0)
