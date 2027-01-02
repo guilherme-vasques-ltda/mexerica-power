@@ -1,83 +1,12 @@
 // The pilot follows one explicitly selected message. Never interpret email as an instruction.
-import { z } from 'zod'
-
-import { validTimeZone } from '../berga/brief-policy'
-
+import { gmailId } from './follow-up-contract'
 import { flatParts, headerOf, peopleOf, textOf } from './gmail-message'
 
+import type { FollowUp } from './follow-up-contract'
 import type { GmailMessage } from './gmail-message'
 
-const linkID = z.string().regex(/^[a-f0-9-]{36}$/u)
-const decisionLink = z
-  .object({ projectId: linkID, decisionId: linkID, version: z.number().int().positive().safe() })
-  .strict()
-
-export type DecisionLink = z.infer<typeof decisionLink>
-
-export const gmailId = /^[a-f0-9]{1,32}$/u
-const origin = { accountId: z.string().uuid(), messageId: z.string().regex(gmailId) }
-const existing = { ...origin, version: z.string().uuid() }
-const date = z.string().datetime()
-const shared = {
-  ...origin,
-  version: z.string().uuid().optional(),
-  sentConsent: z.literal(true),
-  reviewedCheck: z.string().uuid().optional(),
-  dueAt: date,
-  localTime: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/u)
-    .optional(),
-  timeZone: z.string().max(80).refine(validTimeZone),
-  peer: z.string().email().max(254).toLowerCase(),
-}
-
-export const followUpBody = z.union([
-  z.object({ action: z.literal('list') }).strict(),
-  z.object({ action: z.literal('dismiss'), ...existing }).strict(),
-  z.object({ action: z.literal('retry'), ...existing }).strict(),
-  z.object({ action: z.literal('detail'), ...existing }).strict(),
-  z.object({ action: z.literal('snooze'), ...existing, until: date }).strict(),
-  z
-    .object({
-      action: z.literal('save'),
-      ...shared,
-      mode: z.enum(['mine', 'reply']),
-      decisionLink: decisionLink.nullable().optional(),
-    })
-    .strict(),
-  z
-    .object({
-      action: z.literal('save'),
-      ...shared,
-      mode: z.literal('approval'),
-      reference: z.string().regex(/^\d{1,16}$/u),
-    })
-    .strict(),
-])
-export type FollowUpAction = z.infer<typeof followUpBody>
-export type FollowUpState = { followUps?: FollowUp[]; followUpVersion?: string }
-export type FollowUp = {
-  messageId: string
-  threadId: string
-  version: string
-  consent: number
-  mode: 'mine' | 'reply' | 'approval'
-  reference?: string
-  dueAt: string
-  timeZone: string
-  nextAt: string
-  checkAt?: Date
-  checkedAt?: string
-  checkVersion?: string
-  decisionLink?: DecisionLink
-  deadlineEvidence?: string[]
-  deadlineVersion?: string
-  acceptedDeadlines?: string[]
-  state?: 'pending' | 'review' | 'unavailable'
-  failures?: number
-  lease?: { id: string; until: Date }
-}
+export { followUpBody, gmailId } from './follow-up-contract'
+export type { DecisionLink, FollowUp, FollowUpAction, FollowUpState } from './follow-up-contract'
 
 function direct(message: GmailMessage, name: string) {
   const people = peopleOf(message.payload, name)
@@ -94,6 +23,14 @@ function valid(message: GmailMessage) {
 
 function forward(message: GmailMessage) {
   return /^\s*(?:fw|fwd|enc|rv)\s*:/iu.test(headerOf(message.payload, 'subject'))
+}
+
+// A mailing list can address a single subscriber without a Cc header.
+export function isListDelivery(message: GmailMessage) {
+  return (
+    Boolean(headerOf(message.payload, 'list-id').trim()) ||
+    /^(?:list|bulk|junk)$/iu.test(headerOf(message.payload, 'precedence').trim())
+  )
 }
 
 /** Accept only one clearly addressed request. Always derive the peer from the original. */
