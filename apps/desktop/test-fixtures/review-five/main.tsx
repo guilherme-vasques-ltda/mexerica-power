@@ -59,18 +59,20 @@ const readouts: { gmail: unknown[]; restore: unknown[][]; model: string[]; watch
 }
 const brief = {
   items: changed
-    ? [{
-        id: 'digest.2099-01-01',
-        kind: 'digest',
-        source: 'tasks',
-        title: 'Day summary • fixture',
-        detail: 'Two open tasks, one updated.',
-        at: '2099-01-01T10:00:00.000Z',
-        urgent: false,
-        held: false,
-        verified: [],
-        unverified: [],
-      }]
+    ? [
+        {
+          id: 'digest.2099-01-01',
+          kind: 'digest',
+          source: 'tasks',
+          title: 'Day summary • fixture',
+          detail: 'Two open tasks, one updated.',
+          at: '2099-01-01T10:00:00.000Z',
+          urgent: false,
+          held: false,
+          verified: [],
+          unverified: [],
+        },
+      ]
     : [],
   preferences: {
     calendar: false,
@@ -125,9 +127,12 @@ const answers: Record<string, unknown> = {
     return { ...settings, options: [{ ...model }] }
   },
 }
-const fallback = (key: string) => key === 'then' ? undefined
-  : key.startsWith('on') || key === 'subscribe' ? () => () => {}
-  : async () => null
+const fallback = (key: string) =>
+  key === 'then'
+    ? undefined
+    : key.startsWith('on') || key === 'subscribe'
+      ? () => () => {}
+      : async () => null
 
 window.api = new Proxy(answers, {
   get: (known, key: string) => known[key] ?? fallback(key),
@@ -138,7 +143,8 @@ await import('../../src/mexerica/projects-area/projects-area.css')
 const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
 const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { PrWatchPanel } = await import('../../src/mexerica/pr-watch/PrWatchPanel')
-const { RestoreInstructions } = await import('../../src/mexerica/skill-approval/RestoreInstructions')
+const { RestoreInstructions } =
+  await import('../../src/mexerica/skill-approval/RestoreInstructions')
 const { GmailReviewCard } = await import('../../src/mexerica/gmail-review/GmailReviewCard')
 const { ModelSelector } = await import('../../src/components/agent/panel/ModelSelector')
 const { useSessionConfig } = await import('../../src/components/agent/panel/useSessionConfig')
@@ -149,9 +155,10 @@ const { presetPreference } = await import('../../src/mexerica/chat/presetPrefere
 const { t } = await import('../../src/i18n')
 
 presetPreference.set(true)
-localStorage.setItem(presetKey(userId, teamId, runtimeId), JSON.stringify([
-  { name: 'Project model', pick: { model: 'two' } },
-]))
+localStorage.setItem(
+  presetKey(userId, teamId, runtimeId),
+  JSON.stringify([{ name: 'Project model', pick: { model: 'two' } }]),
+)
 
 function Picker() {
   const control = useSessionConfig({ sessionId, teamId, runtimeId }, false)
@@ -161,7 +168,10 @@ function Picker() {
 
 function Frame({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <section id={id} className="min-w-0 rounded-xl border border-line-control bg-surface-raised p-4">
+    <section
+      id={id}
+      className="min-w-0 rounded-xl border border-line-control bg-surface-raised p-4"
+    >
       <h2 className="mb-3 text-sm font-semibold">{title}</h2>
       {children}
     </section>
@@ -170,26 +180,44 @@ function Frame({ id, title, children }: { id: string; title: string; children: R
 
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={queryClient}>
-    <CurrentUserContext.Provider value={{ id: userId, name: 'Tester', email: 'person@example.test', username: 'tester' }}>
+    <CurrentUserContext.Provider
+      value={{ id: userId, name: 'Tester', email: 'person@example.test', username: 'tester' }}
+    >
       <ToastProvider>
         <main className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-4 p-5 md:grid-cols-2">
-          <Frame id="reviews" title={t('Review|pr')}><PrWatchPanel {...{ sessionId, teamId }} /></Frame>
-          <Frame id="brief" title="Berga"><BriefPanel {...{ teamId, userId }} onOpenSession={() => {}} /></Frame>
+          <Frame id="reviews" title={t('Review|pr')}>
+            <PrWatchPanel {...{ sessionId, teamId }} />
+          </Frame>
+          <Frame id="brief" title="Berga">
+            <BriefPanel {...{ teamId, userId }} onOpenSession={() => {}} />
+          </Frame>
           <Frame id="skills" title={t('Skills')}>
-            <RestoreInstructions teamId={teamId} name="sample" preview={{
-              base: 3,
-              current: 'Use the current instructions.',
-              pending: false,
-              versions: [
-                { revision: 2, text: 'Use the earlier instructions.', compatible: changed },
-              ],
-            }} />
+            <RestoreInstructions
+              teamId={teamId}
+              name="sample"
+              preview={{
+                base: 3,
+                current: 'Use the current instructions.',
+                pending: false,
+                versions: [
+                  { revision: 2, text: 'Use the earlier instructions.', compatible: changed },
+                ],
+              }}
+            />
           </Frame>
           <Frame id="mail" title="Gmail">
-            <GmailReviewCard {...{ review }} more={0} moreAfter={false} busy={false}
-              refusal={null} decide={(choice) => readouts.gmail.push(choice)} />
+            <GmailReviewCard
+              {...{ review }}
+              more={0}
+              moreAfter={false}
+              busy={false}
+              refusal={null}
+              decide={(choice) => readouts.gmail.push(choice)}
+            />
           </Frame>
-          <Frame id="models" title={t('Select model')}><Picker /></Frame>
+          <Frame id="models" title={t('Select model')}>
+            <Picker />
+          </Frame>
         </main>
       </ToastProvider>
     </CurrentUserContext.Provider>
@@ -205,49 +233,86 @@ const waitFor = async <T,>(find: () => T | undefined | null | false, description
   }
   throw new Error(`Not found: ${description}`)
 }
-const check = (ok: unknown, message: string) => { if (!ok) throw new Error(message) }
-const button = (scope: string, label: string) => waitFor(
-  () => [...document.querySelectorAll<HTMLButtonElement>(`${scope} button`)]
-    .find((item) => item.textContent?.trim() === label && !item.disabled),
-  label,
-)
+const check = (ok: unknown, message: string) => {
+  if (!ok) throw new Error(message)
+}
+const button = (scope: string, label: string) =>
+  waitFor(
+    () =>
+      [...document.querySelectorAll<HTMLButtonElement>(`${scope} button`)].find(
+        (item) => item.textContent?.trim() === label && !item.disabled,
+      ),
+    label,
+  )
 
 Object.assign(window, {
   showModelProof: async () => {
     const chip = document.querySelector<HTMLButtonElement>('#models [aria-haspopup="dialog"]')!
-    const confirmed = () => [...document.querySelectorAll('[role="status"]')]
-      .some((item) => item.textContent?.includes('Citrus Two'))
+    const confirmed = () =>
+      [...document.querySelectorAll('[role="status"]')].some((item) =>
+        item.textContent?.includes('Citrus Two'),
+      )
 
     await waitFor(() => chip.getAttribute('aria-expanded') === 'false', 'closed selector')
     chip.scrollIntoView({ block: 'center' })
     chip.click()
-    const next = await waitFor(() => confirmed() || [...document.querySelectorAll('button')]
-      .find((item) => item.textContent?.trim() === t('Saved model settings')), 'saved settings')
+    const next = await waitFor(
+      () =>
+        confirmed() ||
+        [...document.querySelectorAll('button')].find(
+          (item) => item.textContent?.trim() === t('Saved model settings'),
+        ),
+      'saved settings',
+    )
 
     if (next !== true) next.click()
     await waitFor(confirmed, 'confirmed current model')
   },
   runProof: async () => {
-    const link = await waitFor(() => document.querySelector<HTMLAnchorElement>('#reviews a'), 'review link')
+    const link = await waitFor(
+      () => document.querySelector<HTMLAnchorElement>('#reviews a'),
+      'review link',
+    )
 
     check(link.href === reviewUrl && link.target === '_blank', 'Incorrect review target')
-    check(document.querySelectorAll('#reviews a').length === 1, 'Incorrect link on mismatched project')
+    check(
+      document.querySelectorAll('#reviews a').length === 1,
+      'Incorrect link on mismatched project',
+    )
     link.click()
     check(!readouts.watch.length, 'Opening a review changed its watch')
-    check(Boolean(document.querySelector('#reviews [role="switch"]')) === changed, 'Watch permission changed')
+    check(
+      Boolean(document.querySelector('#reviews [role="switch"]')) === changed,
+      'Watch permission changed',
+    )
     await waitFor(() => document.querySelector('#brief [role="switch"]'), 'brief loaded')
-    check(document.querySelector('#brief')?.textContent?.includes('Day summary • fixture') === changed, 'Wrong summary shown')
+    check(
+      document.querySelector('#brief')?.textContent?.includes('Day summary • fixture') === changed,
+      'Wrong summary shown',
+    )
 
     ;(await button('#skills', t('Version {number}', { number: '2' }))).click()
-    await waitFor(() => document.querySelector('#skills')?.textContent?.includes('Use the earlier instructions.'), 'previous text')
+    await waitFor(
+      () =>
+        document.querySelector('#skills')?.textContent?.includes('Use the earlier instructions.'),
+      'previous text',
+    )
     if (changed) {
       ;(await button('#skills', t('Suggest version {n}', { n: '2' }))).click()
       await waitFor(() => readouts.restore.length === 1, 'restore proposal')
-      check(JSON.stringify(readouts.restore[0]) === JSON.stringify([teamId, 'sample', 3, 2]), 'Incorrect previous version')
+      check(
+        JSON.stringify(readouts.restore[0]) === JSON.stringify([teamId, 'sample', 3, 2]),
+        'Incorrect previous version',
+      )
     } else {
-      check(document.querySelector('#skills')?.textContent?.includes(
-        t('Other files have changed. You can only compare these instructions.'),
-      ), 'File changes should prevent restoring')
+      check(
+        document
+          .querySelector('#skills')
+          ?.textContent?.includes(
+            t('Other files have changed. You can only compare these instructions.'),
+          ),
+        'File changes should prevent restoring',
+      )
       check(!readouts.restore.length, 'Unexpected proposal')
     }
 
@@ -255,21 +320,44 @@ Object.assign(window, {
     await waitFor(() => document.querySelector('#mail textarea'), 'email edit')
     const mail = document.querySelector('#mail')!
 
-    check(mail.querySelector('bdi')?.getAttribute('dir') === 'ltr', 'Address loses natural direction')
-    check(mail.textContent?.includes(changed ? t('Your request') : t('Source unknown. Check the address.')), 'Address origin missing after edit')
+    check(
+      mail.querySelector('bdi')?.getAttribute('dir') === 'ltr',
+      'Address loses natural direction',
+    )
+    check(
+      mail.textContent?.includes(
+        changed ? t('Your request') : t('Source unknown. Check the address.'),
+      ),
+      'Address origin missing after edit',
+    )
     check(!readouts.gmail.length, 'Editing sent email')
 
-    const chip = await waitFor(() => [...document.querySelectorAll<HTMLButtonElement>('#models button')]
-      .find((item) => item.getAttribute('aria-haspopup') === 'dialog'), 'model selector')
+    const chip = await waitFor(
+      () =>
+        [...document.querySelectorAll<HTMLButtonElement>('#models button')].find(
+          (item) => item.getAttribute('aria-haspopup') === 'dialog',
+        ),
+      'model selector',
+    )
 
     chip.click()
     ;(await button('body', t('Saved model settings'))).click()
     ;(await button('body', 'Project model')).click()
     ;(await button('body', t('Apply'))).click()
-    await waitFor(() => readouts.model.includes('two') && chip.textContent?.includes('Citrus Two'), 'model update')
+    await waitFor(
+      () => readouts.model.includes('two') && chip.textContent?.includes('Citrus Two'),
+      'model update',
+    )
     check(document.documentElement.dir === (locale === 'ur' ? 'rtl' : 'ltr'), 'Incorrect direction')
     check(document.documentElement.classList.contains('light') === light, 'Incorrect theme')
 
-    return { reviews: true, summary: true, instruction: true, recipient: true, preset: true, reviewUrl }
+    return {
+      reviews: true,
+      summary: true,
+      instruction: true,
+      recipient: true,
+      preset: true,
+      reviewUrl,
+    }
   },
 })

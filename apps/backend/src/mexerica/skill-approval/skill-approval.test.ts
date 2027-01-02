@@ -410,28 +410,31 @@ describe('the approval routes', () => {
     ['other-team', 'non-admin', 'agent', 'stale'].map((kind) => ({ round, kind })),
   )
 
-  test.each(restoreProofs)('skill approval refuses $kind (round $round)', async ({ round, kind }) => {
-    const name = `sample-${round}`
+  test.each(restoreProofs)(
+    'skill approval refuses $kind (round $round)',
+    async ({ round, kind }) => {
+      const name = `sample-${round}`
 
-    waiting(name, 'initial', 1)
-    const revision = revisionOf(name)
-    const caller =
-      kind === 'other-team'
-        ? server({ role: 'ADMINISTRATOR', teamId: 'b'.repeat(24) })
-        : kind === 'non-admin'
-          ? server({ role: 'EDITOR', userId: OUTSIDER })
-          : kind === 'agent'
-            ? server({ role: 'ADMINISTRATOR', agentRun: true })
-            : admin()
+      waiting(name, 'initial', 1)
+      const revision = revisionOf(name)
+      const caller =
+        kind === 'other-team'
+          ? server({ role: 'ADMINISTRATOR', teamId: 'b'.repeat(24) })
+          : kind === 'non-admin'
+            ? server({ role: 'EDITOR', userId: OUTSIDER })
+            : kind === 'agent'
+              ? server({ role: 'ADMINISTRATOR', agentRun: true })
+              : admin()
 
-    if (kind === 'stale') files[name]![0]!.etag = 'updated'
-    const result = await send(caller, 'POST', '/approve', { name, revision })
+      if (kind === 'stale') files[name]![0]!.etag = 'updated'
+      const result = await send(caller, 'POST', '/approve', { name, revision })
 
-    expect(result.status).toBe(kind === 'stale' ? 409 : kind === 'other-team' ? 404 : 403)
-    expect(await held()).toContain(name)
-    expect(applied).toEqual([])
-    expect(removed).toEqual([])
-  })
+      expect(result.status).toBe(kind === 'stale' ? 409 : kind === 'other-team' ? 404 : 403)
+      expect(await held()).toContain(name)
+      expect(applied).toEqual([])
+      expect(removed).toEqual([])
+    },
+  )
 
   test('approving releases exactly the version reviewed', async () => {
     waiting('notes', 'e1', 1)

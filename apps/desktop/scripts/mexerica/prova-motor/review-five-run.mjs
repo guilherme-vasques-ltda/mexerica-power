@@ -9,8 +9,14 @@ const temp = mkdtempSync(join(tmpdir(), 'mexerica-review-five-assets-'))
 const desktop = resolve('apps/desktop')
 const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
 const dependencies = join(desktop, 'node_modules')
-const npm = join(dirname(process.execPath), ...(windows ? [] : ['..', 'lib']),
-  'node_modules', 'npm', 'bin', 'npm-cli.js')
+const npm = join(
+  dirname(process.execPath),
+  ...(windows ? [] : ['..', 'lib']),
+  'node_modules',
+  'npm',
+  'bin',
+  'npm-cli.js',
+)
 
 function run(command, args, cwd = desktop, env = process.env) {
   const result = spawnSync(command, args, { cwd, env, stdio: 'inherit' })
@@ -22,17 +28,37 @@ function run(command, args, cwd = desktop, env = process.env) {
 
 try {
   run('git', ['sparse-checkout', 'disable'], process.cwd())
-  run(process.execPath, [npm, 'exec', '--yes', '--package=pnpm@10.34.9', '--', 'pnpm',
-    'install', '--ignore-scripts', '--frozen-lockfile'])
-  run(process.execPath, [join(dependencies, 'electron', 'install.js')])
-  run(process.execPath, [join(dependencies, 'vite', 'bin', 'vite.js'), 'build', '--config',
-    'test-fixtures/review-five/vite.config.mjs', '--outDir', temp])
   run(process.execPath, [
-    join(dependencies, 'electron', 'cli.js'),
-    'scripts/mexerica/prova-motor/review-five.cjs',
+    npm,
+    'exec',
+    '--yes',
+    '--package=pnpm@10.34.9',
+    '--',
+    'pnpm',
+    'install',
+    '--ignore-scripts',
+    '--frozen-lockfile',
+  ])
+  run(process.execPath, [join(dependencies, 'electron', 'install.js')])
+  run(process.execPath, [
+    join(dependencies, 'vite', 'bin', 'vite.js'),
+    'build',
+    '--config',
+    'test-fixtures/review-five/vite.config.mjs',
+    '--outDir',
     temp,
-    output,
-  ], desktop, { ...process.env, PROOF_COMMIT: sha })
+  ])
+  run(
+    process.execPath,
+    [
+      join(dependencies, 'electron', 'cli.js'),
+      'scripts/mexerica/prova-motor/review-five.cjs',
+      temp,
+      output,
+    ],
+    desktop,
+    { ...process.env, PROOF_COMMIT: sha },
+  )
   const { results } = JSON.parse(readFileSync(join(output, `${process.platform}.json`), 'utf8'))
   const count = results.filter((result) => !result.failure).length
   const summary = `Review fixtures: ${count}/${results.length} per feature (${process.platform}, ${sha}).\n`

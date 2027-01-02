@@ -64,7 +64,7 @@ async function run() {
     return { action: 'deny' }
   })
   for (let round = 1; round <= 10; round++) {
-    const variant = (Math.floor((round - 1) / 2) % variants.length)
+    const variant = Math.floor((round - 1) / 2) % variants.length
     const [locale, theme] = variants[variant]
     const query = new URLSearchParams({ locale, theme, round: String(round) })
 
@@ -96,18 +96,35 @@ async function run() {
       results.push({ round, locale, theme, failure: String(error) })
     }
   }
-  await writeFile(join(output, `${process.platform}.json`), `${JSON.stringify({
-    sha: process.env.PROOF_COMMIT,
-    platform: process.platform,
-    electron: process.versions.electron,
-    results,
-    captures,
-  }, null, 2)}\n`)
+  await writeFile(
+    join(output, `${process.platform}.json`),
+    `${JSON.stringify(
+      {
+        sha: process.env.PROOF_COMMIT,
+        platform: process.platform,
+        electron: process.versions.electron,
+        results,
+        captures,
+      },
+      null,
+      2,
+    )}\n`,
+  )
   win.destroy()
   return results.every((result) => !result.failure) ? 0 : 1
 }
 
-app.whenReady().then(run).then(
-  (status) => { server.close(); app.exit(status) },
-  (error) => { console.error(error); server.close(); app.exit(1) },
-)
+app
+  .whenReady()
+  .then(run)
+  .then(
+    (status) => {
+      server.close()
+      app.exit(status)
+    },
+    (error) => {
+      console.error(error)
+      server.close()
+      app.exit(1)
+    },
+  )
