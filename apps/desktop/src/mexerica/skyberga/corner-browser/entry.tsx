@@ -23,6 +23,8 @@ const copy: CornerCopy = {
   loginAgain: t('This site asks you to sign in again whenever the browser closes.'),
   handoff: t('Take control to finish this step on the site.'),
   stopped: t('I stopped'),
+  sending: t('Sending…'),
+  unconfirmed: t('Not confirmed as sent'),
   done: t('Completed'),
   pause: t('Pause'),
   resume: t('Continue'),
