@@ -8,7 +8,7 @@ const stubs = {
   'agent/chat-abort.ts': `export const abortChat=async()=>({})`,
   'auth/token-store.ts': `const k=()=>({get:async()=>null,set:async()=>{},delete:async()=>{}});export const keychainFor=k;export const keychainStore=k();export const secureStorageEnabled=()=>false`,
   'mexerica/vault-totp/capture-guard.ts': `export const captureHeld=()=>false`,
-  'auth-session.ts': `export const AccountChangedError=class extends Error{};const signal=new AbortController().signal;export const authSession={start(){},settled:()=>false,context:()=>({token:'t',userId:'u',api:'http://127.0.0.1:9',signal}),subscribe:()=>()=>{}}`,
+  'auth-session.ts': `export const AccountChangedError=class extends Error{};const signal=new AbortController().signal;export const authSession={start(){},settled:()=>false,context:()=>({token:'t',userId:'u',api:process.env.LAB_HOLD_API??'http://127.0.0.1:9',signal}),subscribe:()=>()=>{}}`,
   'window-raise.ts': `export const raiseWindow=()=>{}`,
   'main/env.ts': `export const isDev=false;export const PRODUCT_NAME='Mexerica';export const APP_OPEN_LINK='mexerica://open';export const APP_NAME='Mexerica';export const packagedSmokeHome=()=>undefined`,
   'main/local-runtime/index.ts': `export const bundleRoot=()=>process.env.LAB_ROOT;export const getLocalRuntimeState=()=>({userId:'u',deviceId:'d',connection:'online'})`,

@@ -25,8 +25,8 @@ sudo xattr -dr com.apple.quarantine "/Applications/Google Chrome.app"; sudo kill
 D=$(xcrun swift -e 'import AppKit; print(CGMainDisplayID(), Int(NSScreen.main?.backingScaleFactor ?? 1))')
 cat > /tmp/tudo.sh <<P
 export PATH="$PATH" HOME="$HOME" LANG=pt_BR.UTF-8 LAB_SRC="$R" LAB_ROOT="$RT" LAB_DATA="$HOME/data" LAB_OUT="$OUT" LAB_MARK=/tmp/lab LAB_NATIVE=1 LAB_NOME=agora LAB_RODADAS="${RODADAS:-1}" LAB_DISPLAY="${D% *}" LAB_SCALE="${D#* }"
-exec > "$OUT/prova.log" 2>&1; cd "$X"; node --import "$T/hooks.mjs" mark-bench.mjs; echo "saida \$?"; echo "## fim"
+exec > "$OUT/prova.log" 2>&1; cd "$X"; node --import "$T/hooks.mjs" --input-type=module -e 'setTimeout(() => process.exit(124), 150_000).unref(); import("./mark-bench.mjs").then(() => process.exit(0), (error) => { console.error(error); process.exit(1) })'; echo "saida \$?"; echo "## fim"
 P
 open /Applications/Prova.app
-for i in $(seq 1 330); do sleep 5; grep -q '^## fim' "$OUT/prova.log" 2>/dev/null && break; done
+for i in $(seq 1 36); do sleep 5; grep -q '^## fim' "$OUT/prova.log" 2>/dev/null && break; done
 cat "$OUT/prova.log"; grep -q '^saida 0' "$OUT/prova.log"
