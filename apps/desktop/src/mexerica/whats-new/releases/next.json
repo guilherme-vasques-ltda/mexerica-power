@@ -779,6 +779,32 @@
         "ur": "اسکل انسٹال ہونے سے پہلے، جانچ اب آپ سے چھپائے گئے احکامات اور آپ کی کلیدیں کسی اور کو بھیجنے والی اسکرپٹس ڈھونڈ لیتی ہے اور اس اسکل کو مسترد کر دیتی ہے۔",
         "gn": "Remohenda mboyve peteĩ katupyry, pe jehecha ko'ág̃a ojuhu umi tembiapoukapy oñeñomíva ndehegui ha umi script omondóva ne clave ambuépe, ha omboyke upe katupyry."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, clicking a button on the **Skyberga** bar no longer takes you out of the app it is working in. What you confirm there, such as deleting a file, now gets done. Clicking its text box now lets you type right away.",
+        "pt-BR": "No Mac, clicar em um botão na barra da **Skyberga** não tira mais você do app em que ela está trabalhando. O que você confirma ali, como apagar um arquivo, agora é feito. Clicar no campo dela agora já deixa você escrever.",
+        "pt-PT": "No Mac, clicar num botão na barra da **Skyberga** já não o tira da app em que ela está a trabalhar. O que confirma ali, como apagar um ficheiro, agora é feito. Clicar no campo dela agora já o deixa escrever.",
+        "es": "En Mac, hacer clic en un botón de la barra de **Skyberga** ya no te saca de la app en la que está trabajando. Lo que confirmas ahí, como eliminar un archivo, ahora se hace. Hacer clic en su campo de texto ahora te deja escribir enseguida.",
+        "es-AR": "En Mac, hacer clic en un botón de la barra de **Skyberga** ya no te saca de la app en la que está trabajando. Lo que confirmás ahí, como eliminar un archivo, ahora se hace. Hacer clic en su campo de texto ahora te deja escribir enseguida.",
+        "fr": "Sur Mac, cliquer sur un bouton de la barre **Skyberga** ne vous fait plus quitter l’app dans laquelle elle travaille. Ce que vous y confirmez, comme supprimer un fichier, est maintenant fait. Cliquer dans son champ de texte permet maintenant d’écrire aussitôt.",
+        "it": "Su Mac, fare clic su un pulsante nella barra di **Skyberga** non ti porta più fuori dall’app in cui sta lavorando. Ciò che confermi lì, come eliminare un file, ora viene fatto. Facendo clic nel suo campo di testo ora puoi scrivere subito.",
+        "de": "Auf dem Mac holt dich ein Klick auf eine Taste in der **Skyberga**-Leiste nicht mehr aus der App, in der sie gerade arbeitet. Was du dort bestätigst, etwa das Löschen einer Datei, wird jetzt ausgeführt. Nach einem Klick in ihr Textfeld kannst du jetzt sofort schreiben.",
+        "pl": "Na Macu kliknięcie przycisku na pasku **Skyberga** nie przenosi cię już poza aplikację, w której pracuje. To, co tam potwierdzisz, na przykład usunięcie pliku, jest teraz wykonywane. Po kliknięciu jej pola tekstowego możesz teraz od razu pisać.",
+        "ru": "На Mac нажатие кнопки на панели **Skyberga** больше не уводит вас из приложения, в котором она работает. То, что вы там подтверждаете, например удаление файла, теперь выполняется. Нажав на её поле ввода, теперь можно сразу писать.",
+        "uk": "На Mac натискання кнопки на панелі **Skyberga** більше не виводить вас із програми, у якій вона працює. Те, що ви там підтверджуєте, наприклад видалення файлу, тепер виконується. Натиснувши на її поле вводу, тепер можна одразу писати.",
+        "id": "Di Mac, mengeklik tombol di bilah **Skyberga** tidak lagi membuat Anda keluar dari aplikasi tempat Skyberga bekerja. Yang Anda konfirmasi di sana, seperti menghapus file, kini benar-benar dilakukan. Mengeklik kotak teksnya kini membuat Anda bisa langsung mengetik.",
+        "ja": "Mac で **Skyberga** のバーのボタンをクリックしても、作業中のアプリから離れなくなりました。ファイルの削除など、そこで確認した操作が実行されるようになりました。入力欄をクリックすると、すぐに文字を入力できるようになりました。",
+        "ko": "Mac에서 **Skyberga** 바의 버튼을 클릭해도 작업 중인 앱에서 벗어나지 않습니다. 파일 삭제처럼 바에서 확인한 작업이 이제 실행됩니다. 입력란을 클릭하면 이제 바로 입력할 수 있습니다.",
+        "zh-CN": "在 Mac 上，点击 **Skyberga** 栏上的按钮不会再让你离开它正在操作的应用。你在那里确认的操作（例如删除文件）现在会执行。点击它的输入框后，现在可以立即输入。",
+        "zh-TW": "在 Mac 上，按一下 **Skyberga** 列上的按鈕不會再讓你離開它正在操作的應用程式。你在那裡確認的操作（例如刪除檔案）現在會執行。按一下它的輸入框後，現在可以立即輸入。",
+        "th": "บน Mac การคลิกปุ่มบนแถบ **Skyberga** จะไม่พาคุณออกจากแอปที่กำลังทำงานอยู่อีกต่อไป สิ่งที่คุณยืนยันบนแถบ เช่น การลบไฟล์ จะดำเนินการให้แล้ว ตอนนี้เมื่อคลิกช่องข้อความ คุณพิมพ์ได้ทันที",
+        "hi": "Mac पर **Skyberga** की पट्टी का कोई बटन क्लिक करने पर अब आप उस ऐप से बाहर नहीं जाते जिसमें वह काम कर रही है। आप वहाँ जिसकी पुष्टि करते हैं, जैसे फ़ाइल हटाना, वह अब पूरा होता है। उसके टेक्स्ट बॉक्स पर क्लिक करते ही अब आप लिख सकते हैं।",
+        "bn": "Mac-এ **Skyberga** বারের কোনো বোতামে ক্লিক করলে এখন আর সেটি যে অ্যাপে কাজ করছে সেখান থেকে আপনি বেরিয়ে যান না। সেখানে আপনি যা নিশ্চিত করেন, যেমন ফাইল মুছে ফেলা, তা এখন করা হয়। এর লেখার ঘরে ক্লিক করলে এখন সঙ্গে সঙ্গে লিখতে পারেন।",
+        "ur": "Mac پر **Skyberga** کی بار کا کوئی بٹن کلک کرنے سے اب آپ اس ایپ سے باہر نہیں جاتے جس میں وہ کام کر رہا ہے۔ آپ وہاں جس چیز کی تصدیق کرتے ہیں، جیسے فائل حذف کرنا، وہ اب ہو جاتی ہے۔ اس کے خانے پر کلک کرتے ہی اب آپ لکھ سکتے ہیں۔",
+        "gn": "Mac-pe, rejopývo peteĩ votõ **Skyberga** barra-pe nanenohẽvéima pe app omba’apohágui. Umi mba’e remoneĩva upépe, peteĩ marandurenda rembogue haĝuáicha, ko’ág̃a ojejapo. Rejopývo hendápe ehai hag̃ua, ko’ág̃a ikatúma ehai pya’e."
+      }
     }
   ]
 }

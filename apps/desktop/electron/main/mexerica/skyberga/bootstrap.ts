@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 531] -- Skyberga's features share the panel lifecycle. */
+/* eslint max-lines: ["error", 513] -- Skyberga's features share the panel lifecycle. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -22,6 +22,7 @@ import { createQuickHostHooks } from './quick-host.ts'
 import { createNumbersHost } from './numbers/host.ts'
 import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
 import { createIdleStop } from './idle-stop.ts'
+import { staysBehind } from './stays-behind.ts'
 import { createPanelVoice } from './panel-voice.ts'
 import { createAppleSpeechAsrEngine } from './voice/asr.ts'
 import { microphone } from './voice/microphone.ts'
@@ -258,7 +259,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     createAppleSpeechAsrEngine({ executable: join(core.root, 'skyberga-asr') }),
     core.speech,
     () => {
-      state.answered?.()
+      if (core.answerAloud.over()) state.answered?.()
       state.barMoved?.()
     },
   )
@@ -319,6 +320,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     hold: core.hold,
     onHearsStop: () => state.barMoved?.(),
     onTurn: () => state.barMoved?.(),
+    onCalled: () => core.speech.warm(activeLocaleCode()),
     locale: activeLocaleCode,
   })
 
@@ -331,7 +333,8 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     onCarryOn: () => requests?.carryOn(),
     onVoice: (type) => {
       // The button is the person's turn to talk.
-      if (type === 'startVoice') core.speech.stop()
+      core.answerAloud.turn(type === 'startVoice')
+      if (type === 'startVoice') core.speech.warm(activeLocaleCode())
 
       return voice.request(type)
     },
@@ -435,6 +438,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         },
       })
 
+      staysBehind(panel.win)
       state.hud = panel
       const offEnding = core.hold.subscribe(() => state.barMoved?.())
 

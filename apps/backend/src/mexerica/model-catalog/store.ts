@@ -1,4 +1,5 @@
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { mongoLease } from '../daily-refresh'
 
@@ -44,7 +45,7 @@ export function mongoModelCatalogStore(): ModelCatalogStore {
 
         return true
       } catch (error) {
-        if ((error as { code?: number }).code === 11000) return false
+        if (isDuplicateKey(error)) return false
         throw error
       }
     },

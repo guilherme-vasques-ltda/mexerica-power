@@ -5,6 +5,7 @@ import { readableConversationScope } from '@/lib/agent/db/access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import type { Collection } from 'mongodb'
 
@@ -84,10 +85,6 @@ export function sameSessionVisits(
   )
 }
 
-function isDuplicateKeyError(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
-}
-
 function normalizeDoc(doc: SessionRecentsDoc | null): SessionRecentsState {
   return {
     visits: Array.isArray(doc?.visits) ? mergeSessionVisits(doc.visits, []) : [],
@@ -142,7 +139,7 @@ async function mutateSessionRecents(
 
         return { visits: nextVisits, revision: 1 }
       } catch (error) {
-        if (isDuplicateKeyError(error)) continue
+        if (isDuplicateKey(error)) continue
         throw error
       }
     }

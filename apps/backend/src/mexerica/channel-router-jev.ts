@@ -9,6 +9,7 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { gatewayRequest } from './ai-gateway-request'
 import { meterJevUse } from './metering/sources'
@@ -284,7 +285,7 @@ async function reserve(day: string, usd: number, cap: number): Promise<boolean> 
     )
   } catch (error) {
     // Another post created the day's counter first.
-    if ((error as { code?: unknown }).code !== 11000) throw error
+    if (!isDuplicateKey(error)) throw error
   }
   const held = await counters().updateOne(
     { _id: day, usd: { $not: { $gt: cap - usd } } },

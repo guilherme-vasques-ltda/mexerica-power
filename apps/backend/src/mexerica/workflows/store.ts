@@ -2,6 +2,7 @@
 // an edit never changes a run already in flight.
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { MAX_OPEN_RUNS_PER_WORKFLOW, OPEN_RUN_STATUSES } from './policy'
 
@@ -151,7 +152,7 @@ export async function insertOpenRun(run: WorkflowRun): Promise<WorkflowRun> {
 
       return candidate
     } catch (error) {
-      if ((error as { code?: unknown } | null)?.code !== 11000) throw error
+      if (!isDuplicateKey(error)) throw error
     }
   }
 

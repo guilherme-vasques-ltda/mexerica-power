@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { canSeeProject } from '../access'
 
@@ -48,9 +49,6 @@ function ready() {
   return indexes
 }
 
-const isDuplicate = (error: unknown) =>
-  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
-
 /** The person's shortcut to a deliverable they can read; asking again answers the same one. */
 export async function addShortcut(
   deps: DeliverableDeps,
@@ -79,7 +77,7 @@ export async function addShortcut(
 
     return _id
   } catch (error) {
-    const other = isDuplicate(error) ? await deliverableShortcuts().findOne(key) : null
+    const other = isDuplicateKey(error) ? await deliverableShortcuts().findOne(key) : null
 
     if (!other) throw error
 
