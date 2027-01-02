@@ -983,10 +983,10 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
     expect(moved).toMatchObject({ machineId: targetMachineId, generation: targetGeneration })
     expect(moved?.deviceId).not.toBe(oldDeviceId)
     // Made before computers were marked for the Agent alone: the move does not reserve it.
-    expect((await agentDevices().findOne({ deviceId: moved?.deviceId }))?.box).toMatchObject({
-      provider: 'stock',
-      agentOnly: undefined,
-    })
+    const movedBox = (await agentDevices().findOne({ deviceId: moved?.deviceId }))?.box
+
+    expect(movedBox?.provider).toBe('stock')
+    expect(movedBox?.agentOnly).toBeUndefined()
     agentDeviceIds.push(moved!.deviceId!)
     let delivered: { orderId: string; machineId: string; generation: number } | undefined
 
