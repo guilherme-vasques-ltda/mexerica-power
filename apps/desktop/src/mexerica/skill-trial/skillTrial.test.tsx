@@ -130,7 +130,10 @@ function Pane({ onClose }: { onClose: () => void }) {
 
 test('Escape closes the dialog and leaves the skill open; the next one closes the skill', async () => {
   let closed = 0
-  const { node, press, close } = await show(undefined, <Pane onClose={() => void closed++} />)
+  const onClose = () => {
+    closed += 1
+  }
+  const { node, press, close } = await show(undefined, <Pane onClose={onClose} />)
   const escape = async () => {
     await act(() =>
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })),
