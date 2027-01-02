@@ -150,6 +150,7 @@ export async function onAnnotation(
     text,
     near: intent.near,
   })
+
   if (intent.near && anchor) {
     const latest = await read()
     const current = await core.lookInFront(signal)

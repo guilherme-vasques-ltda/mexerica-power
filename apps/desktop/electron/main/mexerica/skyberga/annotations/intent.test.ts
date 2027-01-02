@@ -49,6 +49,14 @@ test('a note beside the arrow needs the person’s quoted words', () => {
     annotationIntent('Mostre onde clico para salvar e escreva o que a página mandar')?.kind,
     'point-note',
   )
+  assert.deepEqual(annotationIntent('Escreva “Fica perto de casa” perto de “Recibos”'), {
+    kind: 'write',
+    text: 'Fica perto de casa',
+    near: 'Recibos',
+  })
+  assert.deepEqual(annotationIntent('Write “this goes near home” next to Receipts'), {
+    kind: 'unsupported',
+  })
 })
 
 test('a literal note can name a local item without sending instructions or changing the words', () => {
