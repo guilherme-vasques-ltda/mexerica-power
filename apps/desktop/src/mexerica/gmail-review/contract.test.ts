@@ -143,3 +143,21 @@ test('a server without the review is told apart from a missing chat', () => {
     false,
   )
 })
+
+test('only known evidence reaches the review, never the decision', () => {
+  const recipientSource = { message: true, outside: 'file' }
+  const state = parseReviewState({
+    ...pending,
+    recipientSource: { ...recipientSource, text: 'hidden' },
+  })
+
+  assert.deepEqual(state, { ...pending, recipientSource })
+  assert.deepEqual(
+    parseReviewState({ ...pending, recipientSource: { message: true, outside: 'made up' } }),
+    { ...pending, recipientSource: { message: false } },
+  )
+  assert.equal(
+    checkedDecision({ revision: pending.revision, decision: 'allow', recipientSource }),
+    null,
+  )
+})
