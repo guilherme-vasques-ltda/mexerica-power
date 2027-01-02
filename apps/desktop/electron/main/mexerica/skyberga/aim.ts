@@ -2,13 +2,14 @@
 // The very button a press reaches, as one reading of the window shows it. The question before it is
 // pressed says this, and the yes is good for this alone.
 import { amountIn, amountsIn, isPart, showsTotal, totalIn } from './amount.ts'
-import { besideOf, nameOf, rowOf, toldApart, twinsOf } from './beside.ts'
+import { besideOf, nameOf, rowOf, speaksOfBirth, toldApart, twinsOf } from './beside.ts'
 import { books, finishesAs } from './booking-labels.ts'
 import { asksCard } from './confirm-policy.ts'
 import { standsIn } from './decision-client.ts'
-import { mayPay } from './form-buttons.ts'
+import { leaves, mayPay } from './form-buttons.ts'
 import { endingOfButton, targetIn } from './label-ending.ts'
 import { foldedItems, norm } from './named-alike.ts'
+import { deletedBy, deletingNotice, noticeIn } from './notice-deletes.ts'
 import { paysNow } from './pay-labels.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
@@ -17,7 +18,8 @@ import type { Ending } from './label-ending.ts'
 
 type Nodes = AxSnapshot['nodes']
 type Node = Nodes[number]
-type Window = Pick<AxSnapshot, 'nodes' | 'cut'>
+type Window = Pick<AxSnapshot, 'nodes' | 'cut'> &
+  Partial<Pick<AxSnapshot, 'windowTitle' | 'pageText'>>
 export type Aim = {
   role: string
   name: string
@@ -32,6 +34,8 @@ export type Aim = {
   charges?: true
   /** A button of such a page, or what is drawn as one, whose name does not say what it does: it may pay. */
   unsaid?: true
+  /** What its notice says, when that speaks of deleting and the button goes on with it. */
+  deletes?: string
 }
 /** What the person said yes to. */
 export type Agreed = { kind: HoldFor['kind']; aim: string | null }
@@ -106,6 +110,7 @@ export function aimAt(window: Window, node: Node | undefined): Aim | null {
   // Cut, the card may be in the part that was not read.
   const unread = !card && !!window.cut && finishesAs(at.role, name) && showsTotal(textsOf(nodes))
   const unsaid = ((card && mayPay(at.role, name)) || unread) && !charges && !ending
+  const deletes = !ending && !charges && !unsaid ? deletedBy(window, at) : null
 
   return {
     role: at.role,
@@ -116,11 +121,35 @@ export function aimAt(window: Window, node: Node | undefined): Aim | null {
           ? null
           : paidAt(window, at)
         : besideOf(nodes, at),
-    row: rowOf(nodes, at),
+    row: deletes ?? rowOf(nodes, at),
     ...(window.cut && { cut: true as const }),
     ends: ending?.ends ?? null,
     ...(charges && { charges }),
     ...(unsaid && { unsaid }),
+    ...(deletes && { deletes }),
+  }
+}
+
+/** What the notice in front says, when it speaks of deleting, and the buttons that go on with it. */
+export function deletesIn(window: Window) {
+  const says = deletingNotice(window)
+
+  if (!says) return null
+  const named = (noticeIn(window) ?? []).filter(
+    (node) => node.role === 'AXButton' && node.enabled !== false && nameOf(node),
+  )
+  const buttons = named
+    .map((node) => aimAt(window, node))
+    .filter((aim): aim is Aim => !!aim && (!!aim.deletes || aim.ends === 'delete'))
+
+  return {
+    says,
+    buttons,
+    names: named.map(nameOf),
+    /** Any other of its buttons only leaves it. */
+    alone: named.every(
+      (node) => leaves(nameOf(node)) || buttons.some(({ name }) => name === nameOf(node)),
+    ),
   }
 }
 
@@ -136,7 +165,7 @@ export function aimFor(window: Window, role: string, label: string): Aim | 'many
   )
   const names = ({ label: a, title, description }: Node) =>
     [a, title, description].flatMap((name) => (name ? norm(name) : []))
-  const told = toldApart(nodes, role, label)
+  const told = toldApart(nodes, role, label, speaksOfBirth(window))
   const exact = told ?? seen.filter((node) => names(node).includes(wanted))
   const stands = standsIn(wanted)
   const found =

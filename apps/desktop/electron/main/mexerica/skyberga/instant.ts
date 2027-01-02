@@ -22,9 +22,10 @@ import {
   ZOOM_PHRASES,
 } from './instant-tables.ts'
 import { parseScroll } from './scroll-words.ts'
+import { parseSetting } from './setting-words.ts'
 import { parseLocalVoiceControl } from './voice/control.ts'
 
-import type { VolumeAction } from './volume.ts'
+import type { MacSettingStep, VolumeAction } from './mac-settings.ts'
 import type { LocalVoiceControlAction } from './voice/control.ts'
 
 export type ScrollDirection = 'up' | 'down' | 'left' | 'right'
@@ -49,6 +50,7 @@ export type InstantIntent =
   | { kind: 'invalid_url'; raw: string }
   | { kind: 'click_label'; query: string; quoted: boolean; roleHint?: LabelRoleHint }
   | { kind: 'volume'; action: VolumeAction }
+  | { kind: 'setting'; step: MacSettingStep }
   | { kind: 'clear' }
   | { kind: 'control'; action: Exclude<LocalVoiceControlAction, 'clear'> }
 
@@ -223,6 +225,9 @@ function parseExact(folded: string): InstantIntent | null {
   if (Object.hasOwn(ZOOM_PHRASES, folded)) return { kind: 'zoom', action: ZOOM_PHRASES[folded]! }
   if (Object.hasOwn(VOLUME_PHRASES, folded))
     return { kind: 'volume', action: VOLUME_PHRASES[folded]! }
+  const step = parseSetting(folded)
+
+  if (step) return { kind: 'setting', step }
   if (Object.hasOwn(HISTORY_PHRASES, folded))
     return { kind: 'history', action: HISTORY_PHRASES[folded]! }
 

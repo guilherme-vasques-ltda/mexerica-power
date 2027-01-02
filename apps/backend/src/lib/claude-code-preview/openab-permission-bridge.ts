@@ -15,6 +15,11 @@ import { chromeCopy } from '@/mexerica/chrome-extension/model-refusal'
 import { answerWebCall, keepPagesAnswer } from '@/mexerica/chrome-extension/web-lock'
 import { inDelegatedTask } from '@/mexerica/command-guard/delegated'
 import * as commandGuard from '@/mexerica/command-guard/guard'
+import {
+  refuseSharedTerminal,
+  sharedTerminalText,
+} from '@/mexerica/computer-access/shared-terminal'
+import { tellTerminalClosed } from '@/mexerica/computer-access/shared-terminal-notice'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { resumedApprovalWait } from '@/mexerica/decision-cards/resumed-wait'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
@@ -84,6 +89,8 @@ type PermissionBridgeDeps = {
   refuseExecution?: typeof refuseExecution
   refuseReserved?: typeof refuseReservedExecution
   refusePlan?: typeof refusePlanExecution
+  refuseTerminal?: typeof refuseSharedTerminal
+  tellTerminalClosed?: typeof tellTerminalClosed
   answerWebCall?: typeof answerWebCall
   keepPagesAnswer?: typeof keepPagesAnswer
   renameAsks?: typeof renameAsks
@@ -121,6 +128,8 @@ export const bridgeDeps: PermissionBridgeDeps = {
   answerWebCall,
   keepPagesAnswer,
   refuseExecution,
+  refuseTerminal: refuseSharedTerminal,
+  tellTerminalClosed,
   renameAsks,
   registerWait: registerPreviewWait,
   awaitDecision: awaitPreviewDecision,
@@ -282,6 +291,14 @@ export async function handleOpenAbPermissionRequest(
 
   const call = permissionCall(request.toolCall, args.knownTool)
   const revealedTool = call.name
+
+  if (await deps.refuseTerminal?.(args.conversationId, call, request.toolCall)) {
+    const closed = sharedTerminalText(await accountLanguage(args.userId))
+
+    await deps.tellTerminalClosed?.(args.conversationId, unattended.wokenChannelIds, closed)
+
+    return settleDenied(closed, 'reject')
+  }
   const guard = commandGuard.guardToolCall(revealedTool, call.input, request.toolCall)
 
   commandGuard.recordGuardBlock(guard, 'permission_bridge')
