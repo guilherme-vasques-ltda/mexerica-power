@@ -1481,6 +1481,32 @@
         "ur": "Mac پر، جب **Skyberga** کھلے مینو کا کوئی آئٹم کی بورڈ سے چنتا ہے تو اب حذف کرنے یا بھیجنے والے آئٹم سے پہلے پوچھتا ہے، جیسے کلک پر پوچھتا ہے۔",
         "gn": "Mac-pe, **Skyberga** oiporavóramo teclado rupive peteĩ mba’e menú ojepe’áva pegua, ko’ág̃a oporandu ombogue térã omondóva mboyve, clic-pe ojapoháicha."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, **Skyberga** can now click an item of a menu opened with the right button when that item has a variant for the Option key, such as “Compress” or “Duplicate” in Finder.",
+        "pt-BR": "No Mac, a **Skyberga** agora consegue clicar em um item de um menu aberto com o botão direito quando esse item tem uma variante da tecla Option, como “Comprimir” ou “Duplicar” no Finder.",
+        "pt-PT": "No Mac, a **Skyberga** já consegue clicar num item de um menu aberto com o botão direito quando esse item tem uma variante da tecla Option, como “Comprimir” ou “Duplicar” no Finder.",
+        "es": "En el Mac, **Skyberga** ya puede hacer clic en un elemento de un menú abierto con el botón derecho cuando ese elemento tiene una variante de la tecla Opción, como “Comprimir” o “Duplicar” en el Finder.",
+        "es-AR": "En la Mac, **Skyberga** ya puede hacer clic en una opción de un menú abierto con el botón derecho cuando esa opción tiene una variante de la tecla Opción, como “Comprimir” o “Duplicar” en el Finder.",
+        "fr": "Sur Mac, **Skyberga** peut désormais cliquer sur un élément d’un menu ouvert avec le bouton droit quand cet élément a une variante pour la touche Option, comme « Compresser » ou « Dupliquer » dans le Finder.",
+        "it": "Sul Mac, **Skyberga** ora riesce a fare clic su una voce di un menu aperto con il tasto destro quando quella voce ha una variante per il tasto Opzione, come “Comprimi” o “Duplica” nel Finder.",
+        "de": "Auf dem Mac kann **Skyberga** jetzt einen Menüpunkt in einem mit der rechten Maustaste geöffneten Menü anklicken, wenn dieser Menüpunkt eine Variante für die Wahltaste hat, etwa „Komprimieren“ oder „Duplizieren“ im Finder.",
+        "pl": "Na Macu **Skyberga** potrafi teraz kliknąć pozycję w menu otwartym prawym przyciskiem, gdy ta pozycja ma wariant dla klawisza Option, na przykład „Kompresuj” lub „Powiel” w Finderze.",
+        "ru": "На Mac **Skyberga** теперь может нажать пункт меню, открытого правой кнопкой, если у этого пункта есть вариант для клавиши Option, например «Сжать» или «Дублировать» в Finder.",
+        "uk": "На Mac **Skyberga** тепер може натиснути пункт меню, відкритого правою кнопкою, якщо цей пункт має варіант для клавіші Option, наприклад «Стиснути» або «Дублювати» у Finder.",
+        "id": "Di Mac, **Skyberga** kini bisa mengeklik item di menu yang dibuka dengan tombol kanan saat item itu punya varian untuk tombol Option, seperti “Kompres” atau “Duplikatkan” di Finder.",
+        "ja": "Mac で、**Skyberga** は右クリックで開いたメニューの項目に Option キー用の別の項目がある場合でも、その項目をクリックできるようになりました。Finder の「圧縮」や「複製」などです。",
+        "ko": "Mac에서 **Skyberga**가 오른쪽 버튼으로 연 메뉴의 항목에 Option 키용 변형이 있어도 그 항목을 클릭할 수 있습니다. Finder의 ‘압축’이나 ‘복제’가 그런 항목입니다.",
+        "zh-CN": "在 Mac 上，用右键打开的菜单中，即使某个项目带有 Option 键的变体，**Skyberga** 现在也能点按它，例如访达中的“压缩”或“复制”。",
+        "zh-TW": "在 Mac 上，用右鍵打開的選單中，即使某個項目帶有 Option 鍵的變體，**Skyberga** 現在也能點按它，例如 Finder 中的「壓縮」或「複製」。",
+        "th": "บน Mac ตอนนี้ **Skyberga** คลิกรายการในเมนูที่เปิดด้วยปุ่มขวาได้แล้ว แม้รายการนั้นจะมีอีกแบบสำหรับปุ่ม Option เช่น “บีบอัด” หรือ “ทำสำเนา” ใน Finder",
+        "hi": "Mac पर, **Skyberga** अब दाएँ बटन से खुले मेन्यू का वह विकल्प भी क्लिक कर सकता है जिसका Option कुंजी वाला दूसरा रूप होता है, जैसे Finder में “संपीड़ित करें” या “डुप्लिकेट”।",
+        "bn": "Mac-এ **Skyberga** এখন ডান বোতামে খোলা মেনুর এমন আইটেমেও ক্লিক করতে পারে, যার Option কী-র জন্য আলাদা রূপ আছে, যেমন Finder-এর “সংকুচিত করুন” বা “প্রতিলিপি”।",
+        "ur": "Mac پر، **Skyberga** اب دائیں بٹن سے کھلے مینو کے اس آئٹم پر بھی کلک کر سکتا ہے جس کی Option کلید والی دوسری شکل ہو، جیسے Finder میں “کمپریس کریں” یا “نقل بنائیں”۔",
+        "gn": "Mac-pe, **Skyberga** ko’ág̃a ikatu ojopy peteĩ mba’e menú ojepe’áva votõ akatuáva rupive pegua, upe mba’e oguerekóramo ambue háicha tecla Option-pe g̃uarã, “Comprimir” térã “Duplicar” ramigua Finder-pe."
+      }
     }
   ]
 }
