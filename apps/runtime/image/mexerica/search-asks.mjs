@@ -3,7 +3,14 @@
 // (opencode-shell.mjs), Hermes, Grok and DeepSeek Harness by this file, run before the call. The server
 // refuses in a conversation with content from the person's Chrome, and the others go on as before.
 import { execFile } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
