@@ -45,13 +45,17 @@ function stepOf(part: ToolPart): BrowserStep | undefined {
   const managed = input?.mode === 'managed'
   const awaitingDecision =
     part.state === 'approval-requested' || part.state === 'approval-responded'
-  const refused = part.approval?.approved === false || output?.approved === false
+  const failed =
+    part.state === 'output-error' ||
+    output?.isError === true ||
+    part.approval?.approved === false ||
+    output?.approved === false
 
-  if (refused || awaitingDecision || output?.approved === true)
+  if (failed || awaitingDecision || output?.approved === true)
     return {
       operation: part.toolCallId,
       action,
-      state: refused ? 'failed' : awaitingDecision ? 'approval' : 'working',
+      state: failed ? 'failed' : awaitingDecision ? 'approval' : 'working',
       ...(managed ? { mode: 'managed' as const } : {}),
     }
   if (!actions.has(action)) return
@@ -72,9 +76,7 @@ function stepOf(part: ToolPart): BrowserStep | undefined {
       ? output.domain
       : undefined
   const state =
-    part.state === 'output-error' ||
-    output?.isError === true ||
-    (managed && part.state === 'output-available' && finished !== true)
+    managed && part.state === 'output-available' && finished !== true
       ? 'failed'
       : part.state === 'output-available'
         ? 'done'
