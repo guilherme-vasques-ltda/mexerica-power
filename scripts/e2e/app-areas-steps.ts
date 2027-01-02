@@ -116,6 +116,20 @@ async function chatArea(context: AreaContext) {
     await type(page, 'Qual o prazo de troca?')
     await said(page, 'O prazo é de 30 dias.').waitFor({ timeout: 120_000 })
   })
+  // An error stays until it is dismissed, so the check after the step finds it beside the message box.
+  await step('Copy the link with the clipboard blocked: the notice leaves Send clear', async () => {
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = () => Promise.reject(new Error('blocked'))
+    })
+    await page
+      .locator('[data-sidebar-row]')
+      .filter({ hasText: AGENT })
+      .first()
+      .click({ button: 'right' })
+    await page.getByRole('menuitem', { name: 'Copy link', exact: true }).click()
+    await page.getByText('Could not copy link').first().waitFor()
+    await page.getByRole('textbox', { name: 'Message' }).waitFor()
+  })
   await step('Close the app and open it again: the answer is still there', async () => {
     await context.reopen()
     await openBots(context.app.page)
