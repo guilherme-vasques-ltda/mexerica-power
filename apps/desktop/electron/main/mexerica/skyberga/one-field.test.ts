@@ -379,6 +379,7 @@ test('a record that names who it is for, or who gets in, is left to the person',
     'Texto',
     'Legenda',
     'Body',
+    'Conteúdo',
     '本文',
   ]) {
     const other = { role: 'AXTextField', label, value: 'Ana' }

@@ -83,6 +83,24 @@ test('the arrows of a field for a number are part of it, and not a choice of the
   assert.equal(beside([text('Quantidade', { value: '7' }), arrows]), undefined)
 })
 
+test('anything else inside a field is shown, or leaves the form to the person', () => {
+  const tags = text('Etiquetas', { value: 'casa' })
+  const within = (one: Raw) => beside([tags, { ...one, parent_index: 3 }])
+
+  assert.deepEqual(within(text('Papel', { value: 'Dona' })), ['Etiquetas', 'Papel'])
+  for (const role of [
+    'AXTextArea',
+    'AXSecureTextField',
+    'AXPopUpButton',
+    'AXDateTimeArea',
+    'AXList',
+    'AXSlider',
+  ])
+    assert.equal(within({ role, title: 'Papel', value: 'Dona' }), undefined, role)
+  for (const role of ['AXRadioButton', 'AXCheckBox'])
+    assert.equal(within({ role, value: '1' }), undefined, role)
+})
+
 test('a date, a list, a scale, a color or a larger box leaves the form to the person', () => {
   for (const role of [
     'AXDateTimeArea',

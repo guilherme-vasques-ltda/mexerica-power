@@ -79,7 +79,9 @@ export function pageForm(snapshot: AxSnapshot, area: ReadonlySet<number>, called
 
     for (const node of snapshot.nodes) {
       // The arrows of a field for a number are part of that field.
-      const arrows = under(node, ({ role, index }) => role === 'AXTextField' && area.has(index))
+      const arrows =
+        node.role === 'AXIncrementor' &&
+        under(node, ({ role, index }) => role === 'AXTextField' && area.has(index))
 
       if (node === box || !area.has(node.index) || arrows) continue
       const list = node.role === 'AXList' && !node.subrole

@@ -203,7 +203,8 @@ const NAMES_SOMEONE = named(
 /** The whole name of a field where something to be read by others is written. */
 const POST = either(
   `
-  text | body | post | caption | sms | texto | legenda | corpo | publicação | leyenda | cuerpo
+  text | body | content | conteúdo | contenido | contenu | contenuto | inhalt | post | caption | sms
+  | texto | legenda | corpo | publicação | leyenda | cuerpo
   | publicación | texte | légende | corps | publication | testo | didascalia | post | beitrag
   | bildunterschrift | treść | tekst | wpis | текст | публикация | пост | публікація | допис | teks
   | keterangan | postingan | 本文 | テキスト | 投稿 | キャプション | 본문 | 텍스트 | 게시물 | 캡션 | 正文 | 文本
@@ -277,14 +278,12 @@ export function asksDatum(label: string) {
   return ASKS.some((asks, at) => asks.test(at < SPACED.length ? spaced : joined))
 }
 
-/** Whether the name of a field says that it has something for someone, or who that someone is. */
-export function concernsSomeone(label: string) {
-  const name = bare(label)
+/** Whether the name of a field says that a message is written in it. */
+export const writesTo = (label: string) => WRITES.test(bare(label))
 
-  return (
-    WRITES.test(name) || NAMES_SOMEONE.test(name) || POSTS.test(words(label)) || handsOver(label)
-  )
-}
+/** Whether the name of a field says that it has something for someone, or who that someone is. */
+export const concernsSomeone = (label: string) =>
+  writesTo(label) || NAMES_SOMEONE.test(bare(label)) || POSTS.test(words(label)) || handsOver(label)
 
 /** Whether the name of a button says that it hands something over to someone. */
 export function handsOver(label: string) {
