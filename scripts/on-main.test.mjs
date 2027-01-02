@@ -15,11 +15,17 @@ test('runs on main without the change, leaves the change alone and keeps the exi
     })
 
   const onMain = (...args) =>
-    spawnSync('node', ['scripts/on-main.mjs', ...args], { cwd: root, encoding: 'utf8' })
+    spawnSync('node', ['scripts/on-main.mjs', ...args], {
+      cwd: root,
+      encoding: 'utf8',
+      env: { ...process.env, GITHUB_ACTIONS: 'true' },
+    })
 
   t.after(() => rmSync(root, { recursive: true, force: true }))
-  mkdirSync(path.join(root, 'scripts'))
-  cpSync(path.join(import.meta.dirname, 'on-main.mjs'), path.join(root, 'scripts/on-main.mjs'))
+  mkdirSync(path.join(root, 'scripts/check-changed'), { recursive: true })
+  for (const file of ['on-main.mjs', 'check-changed/room.mjs']) {
+    cpSync(path.join(import.meta.dirname, file), path.join(root, 'scripts', file))
+  }
   writeFileSync(path.join(root, 'old.txt'), 'before')
   git('init', '--quiet', '-b', 'main')
   git('add', '.')
