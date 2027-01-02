@@ -34,7 +34,7 @@ test('only a late step that ended well may pass unsaid', () => {
     expect(
       mayEndQuiet({
         status: 'done',
-        outcome: { kind, summary: '', evidence: '', reportId: 'r', at: new Date() },
+        outcome: { kind, summary: '', evidence: '', remaining: '', reportId: 'r', at: new Date() },
       }),
     ).toBe(false)
 })

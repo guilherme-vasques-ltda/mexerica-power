@@ -125,7 +125,10 @@ test('approvals, failed tools, interrupted or stopped turns, files and cards sta
     nothing,
   )
   assert.deepEqual(
-    fold([wake('w', 'quiet'), reply('a', text('File'), { type: 'local-file', path: 'report.pdf' })]),
+    fold([
+      wake('w', 'quiet'),
+      reply('a', text('File'), { type: 'local-file', path: 'report.pdf' }),
+    ]),
     nothing,
   )
   assert.deepEqual(fold([wake('w', 'quiet'), silent(1)], { protected: ['a1'] }), nothing)
