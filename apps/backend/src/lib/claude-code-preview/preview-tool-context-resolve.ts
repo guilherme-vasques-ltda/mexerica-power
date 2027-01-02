@@ -60,6 +60,7 @@ export async function resolvePreviewToolContext(args: {
     ...(context?.chartTypes?.length ? { chartTypes: context.chartTypes } : {}),
     ...(context?.uiCatalog?.length ? { uiCatalog: context.uiCatalog } : {}),
     locale: conversation?.metadata?.locale ?? 'en',
+    ...(conversation?.runtimeId ? { runtimeId: conversation.runtimeId } : {}),
     ...(conversation?.agentRuntime ? { agentRuntime: conversation.agentRuntime } : {}),
     ...(context?.diagramId ? { diagramId: context.diagramId } : {}),
     ...(thread

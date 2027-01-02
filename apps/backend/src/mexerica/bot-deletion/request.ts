@@ -13,6 +13,7 @@ import { AppError } from '@/lib/errors'
 import { member } from '../bot-bridge/store'
 import { storageFiles, storageSpaces } from '../bot-storage/store'
 import { documents } from '../drive/storage'
+import { eraseGuestFolders } from '../guest-folders/store'
 import { keepForTasksOf } from '../held-access'
 import { whatsappNumberCollection } from '../whatsapp/numbers'
 
@@ -229,6 +230,10 @@ export async function confirmBotDeletion(
       await agentConversations().deleteMany(
         { _id: { $in: [...chats, ...topics].map((row) => row._id as ObjectId) } },
         { session },
+      )
+      await eraseGuestFolders(
+        { teamId: owner.teamId, ownerId: owner.userId, sessionId: { $in: sessionIds } },
+        session,
       )
       deletion = {
         _id: botId,

@@ -16,6 +16,10 @@
       "reason": "Orders cloud computers that cost money. Waits for a trial with the real provider and the owner's yes.",
       "decideBy": "2027-01-31"
     },
+    "MEXERICA_MANAGED_BROWSER": {
+      "reason": "Runs Chromium on a managed host. Waits for sandbox validation on the images and providers in use.",
+      "decideBy": "2027-01-31"
+    },
     "MEXERICA_AGENT_CONTENT_RULE": {
       "reason": "Changes how every Agent answers, so each server chooses to turn it on.",
       "decideBy": "2027-01-31"

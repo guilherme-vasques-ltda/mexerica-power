@@ -5,6 +5,7 @@ import { methodExplanation } from '../bot-packages/required-method'
 
 import { clip, LIMITS } from './dispatch-store'
 import { reviewerView } from './reviewer-view'
+import { mayEndQuiet } from './wake-mark'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -202,7 +203,8 @@ export function resultText(
   }))
   const lead = late
     ? `A step of a delegated Berga request changed after its result was given (${late.status}). ` +
-      'Tell the person only if it changes the answer or a decision.'
+      'Tell the person only if it changes the answer or a decision.' +
+      quietNote(late)
     : `A delegated Berga request finished: ${doc.status}. ` +
       'Give the person one answer: what each step delivered, what was verified, and what is missing or failed.'
 
@@ -236,7 +238,8 @@ function shortResultText(
   const lead = late
     ? `A step of a delegated Berga request changed after its result was given (${late.status}). ` +
       'Give the person a short notice of what changed, pointing to the Outcome details ' +
-      '(Detalhes do desfecho) of the step in the Control tower for the full report; do not paste the report.'
+      '(Detalhes do desfecho) of the step in the Control tower for the full report; do not paste the report.' +
+      quietNote(late)
     : `A delegated Berga request finished: ${doc.status}. ` +
       'Give the person a short, clear notice: what finished and what is blocked, incomplete or needs a handoff. ' +
       'Point to the Outcome details (Detalhes do desfecho) of each step in the Control tower for the full report; ' +
@@ -246,6 +249,14 @@ function shortResultText(
     { request_id: doc._id, title: doc.title, status: doc.status, steps },
   )}`
 }
+
+function quietNote(late: StoredStep): string {
+  return mayEndQuiet(late) ? QUIET_NOTE : ''
+}
+
+const QUIET_NOTE =
+  ' If nothing changes for the person (same answer, no decision to make, nothing missing), ' +
+  'do not write, post or ask anything: answer exactly (no response). When in doubt, tell them.'
 
 function reviewerNote(doc: BergaRequestDoc): string {
   return doc.steps.some((step) => step.requiredReviewer)
