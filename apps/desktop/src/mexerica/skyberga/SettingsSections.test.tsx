@@ -145,6 +145,8 @@ test('a protected app and a provider lead to the card that has them', async () =
   assert.match(found()[0] ?? '', /^Protected apps/)
   await look('openrouter')
   assert.match(found()[0] ?? '', /^Quick decisions/)
+  await look('GPT-Live')
+  assert.match(found()[0] ?? '', /^Live mode/)
 })
 
 test('what always asks has no switch, and says where it may miss a payment', async () => {

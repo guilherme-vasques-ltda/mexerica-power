@@ -93,6 +93,7 @@ export function LiveSettings({
     <>
       <SettingsCard
         title={sky('Live mode')}
+        also={providers.map(({ title }) => sky(title))}
         footer={sky(
           'Voice and screen in real time, with one provider you choose. Protected apps and password fields pause everything.',
         )}
