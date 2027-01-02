@@ -20,6 +20,7 @@ import {
   scopeRelativeKey,
 } from '@/lib/agent/skill-store/service/shared'
 import { skillObjectKey } from '@/lib/agent/skill-store/scope'
+import { skillSnapshotChanged, sameSkillEtags } from '@/mexerica/skill-validation/store-snapshot'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
@@ -31,6 +32,7 @@ import { dropKept, editView, keptKey } from './edits'
 import { skillApprovalEnabled, skillApprovalStore } from './gate'
 import { SKILL_POLICIES, skillRevision } from './policy'
 import { conversationProposals } from './proposals'
+import { proposeRestore } from './restore'
 
 import type { ScopeContext, ScopeVariables as Variables } from '../skill-packs/scope-gates'
 import type { HeldEdit } from './policy'
@@ -95,12 +97,18 @@ export const skillApprovalRouteDeps: SkillApprovalRouteDeps = {
     const writes = []
 
     for (const file of edit.changed)
-      writes.push({ key: file.key, body: await s3.getObjectBody(keptKey(scope, file.key)) })
+      writes.push({
+        key: file.key,
+        body: await s3.getObjectBody(keptKey(scope, file.key), {
+          ifMatch: file.etag,
+          maxBytes: file.size,
+        }),
+      })
 
     return putSkillObjects(
       scope,
       writes,
-      { actor: appAdmin(userId) },
+      { actor: { ...appAdmin(userId), restoredFrom: edit.restoredFrom } },
       { expectedEtags, removeKeys: edit.removed.filter((key) => key in expectedEtags) },
     )
   },
@@ -172,6 +180,7 @@ export function createSkillApprovalRoutes(deps: SkillApprovalRouteDeps = skillAp
       const entry = {
         name: skill.name,
         requestedBy: skill.requestedBy,
+        restoredFrom: skill.edit?.restoredFrom,
         byBot: skill.source === 'agent',
         requestedAt: skill.requestedAt.toISOString(),
       }
@@ -221,6 +230,21 @@ export function createSkillApprovalRoutes(deps: SkillApprovalRouteDeps = skillAp
     return c.json({ policy })
   })
 
+  const restoreSchema = z.object({
+    name: decisionSchema.shape.name,
+    base: z.number().int().positive(),
+    revision: z.number().int().positive(),
+  })
+
+  app.post('/restore', requireAdmin, requireAppSession, zv('json', restoreSchema), async (c) => {
+    const input = c.req.valid('json')
+    const scope = teamScopeOf(c)
+
+    await using _hold = await deps.hold(scope, input.name, false)
+
+    return c.json(await proposeRestore(deps.store(), teamIdOf(c), scope, c.get('userId'), input))
+  })
+
   const decide = (deleting: boolean) =>
     app.post(
       deleting ? '/decline' : '/approve',
@@ -245,6 +269,15 @@ export function createSkillApprovalRoutes(deps: SkillApprovalRouteDeps = skillAp
             'skill_changed_since_review',
             'This skill changed; review it again',
           )
+        if (
+          edit?.restoredFrom &&
+          !deleting &&
+          !sameSkillEtags(
+            etagsOf(files),
+            Object.fromEntries(edit.base.map((file) => [file.key, file.etag])),
+          )
+        )
+          throw skillSnapshotChanged()
         if (edit && !deleting) await deps.applyEdit(scope, edit, c.get('userId'), etagsOf(files))
         if (!edit && deleting) await deps.remove(scope, name, c.get('userId'), etagsOf(files))
         await store.release(scope, name)

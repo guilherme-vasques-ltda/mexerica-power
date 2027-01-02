@@ -16,7 +16,7 @@ import type { InTab } from './step-tab.ts'
 import { placeOf, sightOf } from './window-view.ts'
 import { finishSave, nameAsked } from './save-sheet.ts'
 import type { fileMark } from './save-sheet.ts'
-import { waitForOpenedOrigin } from './live-open-url.ts'
+import { comes, waitForOpenedOrigin } from './live-open-url.ts'
 import { directOf, nameFieldOf } from './step-name.ts'
 import { createReadBack } from './step-read-back.ts'
 import { aimKey } from './aim.ts'
@@ -227,8 +227,11 @@ export function createStepHands(deps: Deps) {
     if (planned.action !== 'window_scroll') there.moved = place?.binding?.moved
     there.asks = (window, focus) =>
       pressesAnswer(step, focus) || returnThatSends(step, window, () => focus) !== null
-    if (planned.action === 'open_url') starting = (await deps.browserClosed?.()) === true
-    if (planned.action === 'open_url' && starting && deps.coldOpenProof) there.cold = true
+    if (planned.action === 'open_url') {
+      starting = (await deps.browserClosed?.()) === true
+      if (starting && deps.coldOpenProof) there.cold = true
+      else there.came = await comes(planned.url, () => read(grant, either).catch(() => null))
+    }
     const outcome = await deps.direct(action, grant, either, there)
 
     if (either.aborted && !outcome.ok && outcome.reason === 'unconfirmed' && !opens(step))

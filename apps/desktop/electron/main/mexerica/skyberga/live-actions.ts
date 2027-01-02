@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 398] -- Every lock of a key or a scroll is read here, in order. */
+/* eslint max-lines: ["error", 383] -- Every lock of a key or a scroll is read here, in order. */
 // Live steps with no located control: keys and scrolling on the front window, opening or
 // switching apps and opening a web address. They run right away; protected apps, secure input
 // and Mexerica itself are refused, and a payment, password or Vault place is left to the person.
@@ -96,6 +96,8 @@ export type StillThere = ((surface: Surface) => Promise<boolean>) &
   import('./step-tab.ts').TabWatch & {
     /** Whether this key has to be asked about first, now that the cursor is known. */
     asks?: (surface: Surface, focus: AxFacts | null) => boolean
+    /** Whether the address just opened is in front, also when no title changed with it. */
+    came?: () => Promise<boolean>
     cold?: true
   }
 

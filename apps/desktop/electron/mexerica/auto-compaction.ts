@@ -84,8 +84,12 @@ async function backgroundSummary(
 }
 
 export const autoCompactionChannels = {
-  'mexerica:readAutoCompaction': (_event: unknown, teamId: string) =>
-    fetchAutoCompaction(teamId, (path) => call('GET', path, undefined, { timeoutMs: 5000 })),
+  'mexerica:readAutoCompaction': (_event: unknown, teamId: string, model?: string) =>
+    fetchAutoCompaction(
+      teamId,
+      (path) => call('GET', path, undefined, { timeoutMs: 5000 }),
+      typeof model === 'string' && model.length <= 500 ? model : undefined,
+    ),
   'mexerica:saveAutoCompaction': (_event: unknown, teamId: string, patch: AutoCompactionPatch) =>
     call('PATCH', autoCompactionPath(teamId), patch, { retry: false }),
   'mexerica:backgroundSummary': (event: IpcMainInvokeEvent, input: SummaryTarget) =>

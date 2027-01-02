@@ -7,6 +7,10 @@ import type { AxSnapshot } from './ax-resolver.ts'
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 import { longReads, readArgs } from './driver-read.ts'
 import { otherTab } from './step-tab.ts'
+import { asksPassword } from './browser-content.ts'
+import { ordinaryWebDestination } from './browser-page.ts'
+import { headingLabels } from './windows-headings.ts'
+import type { PageHeadings } from './windows-headings.ts'
 import type { MessageProbe } from './step-draft.ts'
 import { aimedArea, withinPointWindow } from './point-capture.ts'
 import type { PointPinCapture } from './point-capture.ts'
@@ -30,6 +34,23 @@ type DriverRead = (
   signal: AbortSignal,
 ) => Promise<unknown>
 
+type WindowHeadings = (
+  target: WindowAddress,
+  expected: Metadata,
+  signal: AbortSignal,
+) => Promise<PageHeadings | null>
+
+function sameHeadingPage(a: Metadata, b: Metadata | null) {
+  return (
+    b?.frontmost === true &&
+    a.surfaceIdentity === b.surfaceIdentity &&
+    a.startTime === b.startTime &&
+    a.site === b.site &&
+    !!a.stepTab?.startsWith('win32-edge:') &&
+    a.stepTab === b.stepTab
+  )
+}
+
 async function readDriverWindow(
   read: DriverRead,
   frontmost: () => WindowLook,
@@ -39,7 +60,13 @@ async function readDriverWindow(
   monotonicNow: () => number,
   only:
     | { expectedIdentity: string; settled?: boolean }
-    | { probe?: MessageProbe; readFields?: boolean; readWatch?: boolean; whole?: boolean },
+    | {
+        probe?: MessageProbe
+        readFields?: boolean
+        readWatch?: boolean
+        whole?: boolean
+        headings?: WindowHeadings
+      },
 ): Promise<AxSnapshot | null> {
   const surface = await frontmost()
 
@@ -58,7 +85,8 @@ async function readDriverWindow(
   const result = await read('get_window_state', args, signal)
   const after = await frontmost()
 
-  return !signal.aborted &&
+  const snapshot =
+    !signal.aborted &&
     after?.frontmost &&
     before.surfaceIdentity === after.surfaceIdentity &&
     before.site === after.site &&
@@ -70,16 +98,42 @@ async function readDriverWindow(
     before.windowFrame.y === after.windowFrame.y &&
     before.windowFrame.width === after.windowFrame.width &&
     before.windowFrame.height === after.windowFrame.height
-    ? decodeDriverAx(
-        result,
-        target,
-        after,
-        'expectedIdentity' in only && !only.settled ? startedAt : monotonicNow(),
-        'probe' in only ? only.probe : undefined,
-        'readFields' in only && only.readFields,
-        'readWatch' in only && only.readWatch,
-      )
-    : null
+      ? decodeDriverAx(
+          result,
+          target,
+          after,
+          'expectedIdentity' in only && !only.settled ? startedAt : monotonicNow(),
+          'probe' in only ? only.probe : undefined,
+          'readFields' in only && only.readFields,
+          'readWatch' in only && only.readWatch,
+        )
+      : null
+
+  if (
+    !snapshot ||
+    !after ||
+    !('headings' in only) ||
+    !only.headings ||
+    snapshot.cut ||
+    snapshot.bundleId !== 'msedge' ||
+    !snapshot.site ||
+    !ordinaryWebDestination(snapshot.site) ||
+    !sameHeadingPage(before, after) ||
+    asksPassword(snapshot)
+  )
+    return snapshot
+  const proof = await only.headings(target, after, signal)
+  const latest = await frontmost()
+
+  if (signal.aborted || !sameHeadingPage(after, latest)) return null
+
+  return proof
+    ? {
+        ...snapshot,
+        windowsHeadings: proof,
+        pageText: [...new Set([...headingLabels(proof), ...(snapshot.pageText ?? [])])],
+      }
+    : snapshot
 }
 
 /**
@@ -91,6 +145,7 @@ export function createDriverWindowObserver(
   read: DriverRead,
   frontmost: (window: WindowRead, signal: AbortSignal) => WindowLook,
   monotonicNow = () => performance.now(),
+  headings?: WindowHeadings,
 ) {
   return longReads((intent: WindowRead, signal, probe: MessageProbe | undefined, whole) => {
     const look = () => frontmost(intent, signal)
@@ -101,6 +156,7 @@ export function createDriverWindowObserver(
       readFields: intent.readFields && grant.mode !== 'show',
       readWatch: intent.readWatch && grant.mode === 'background',
       whole,
+      headings: grant.mode === 'act' && intent.readFields ? headings : undefined,
     })
   })
 }

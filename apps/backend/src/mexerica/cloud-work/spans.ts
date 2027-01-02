@@ -43,7 +43,7 @@ export type SpanAnswer = { until: Date } | { refused: SpanRefusal }
 
 /** How long a computer is granted at a time, and the least worth starting for. */
 export const LEASE_SEC = 30 * 60
-export const LEAST_LEASE_SEC = 5 * 60
+export const LEAST_LEASE_SEC = 10 * 60
 
 const GATE = 'gate'
 
@@ -244,7 +244,7 @@ export async function lastSpans(cloudMachineId: string) {
   const last = (ready: object) =>
     cloudWorkSpans().findOne(
       { cloudMachineId, to: { $exists: true }, ...ready },
-      { sort: { to: -1 } },
+      { sort: { to: -1, from: -1 } },
     )
   const [on, tried] = await Promise.all([last({ readyAt: { $exists: true } }), last({})])
 

@@ -11,10 +11,13 @@ import {
 import path from 'node:path'
 import { test } from 'node:test'
 
+import { TURN_META_VERSION } from '../../../shared/mexerica/turn-undo.ts'
+
 import { begin, end, erase } from './engine.ts'
 import { LIMITS } from './limits.ts'
 import { remoteHistory } from './remote.ts'
 import { markRestored, readRecord, undoTurn } from './restore.ts'
+import { TurnTracker } from './tap.ts'
 import { realBox, round } from './test-helpers.ts'
 import { checkpointUndo } from './undo.ts'
 
@@ -377,6 +380,68 @@ test('a round whose first scan stopped at its limit never sends an older file to
     [['z.txt', 'created', 'no_copy']],
   )
 })
+
+for (const order of [
+  ['reader', 'writer'],
+  ['writer', 'reader'],
+]) {
+  test(`shared folder, ${order[0]} finishes first: neither snapshot proves authorship`, async (t) => {
+    const box = await realBox()
+
+    t.after(box.done)
+    box.write('a/item.txt', 'first')
+    box.write('b/item.txt', 'untouched')
+    const budget = { totalUsed: 0 }
+    const deps = { free: () => Promise.resolve(Number.MAX_SAFE_INTEGER) }
+    const records = new Map<string, Awaited<ReturnType<typeof end>>>()
+    const tracker = new TurnTracker({
+      owner: () => OWNER,
+      accept: () => Promise.resolve(box.folder),
+      begin: (folder, signal) => begin(folder, [box.base], budget, signal, deps),
+      end: async (folder, begun, turn, flags) => {
+        const record = await end(folder, [box.base], budget, { begun, turn, flags }, deps)
+
+        records.set(turn.sessionId, record)
+      },
+    })
+    const socket = {}
+    const start = (sessionId: string, id: number) =>
+      tracker.start(
+        socket,
+        id,
+        sessionId,
+        { v: TURN_META_VERSION, owner: OWNER, teamId: 't', sessionId, turnKey: `key-${sessionId}` },
+        box.root,
+      )?.ready
+    const snapshots = await Promise.all([start('reader', 1), start('writer', 2)])
+
+    assert.ok(snapshots.every(Boolean))
+    assert.equal(readFileSync(path.join(box.root, 'a/item.txt'), 'utf8'), 'first')
+    box.write('a/item.txt', 'new version')
+    for (const sessionId of order) {
+      tracker.replied(socket, sessionId === 'reader' ? 1 : 2)
+      await Promise.all(tracker.settling)
+
+      const record = records.get(sessionId)
+
+      assert.ok(record)
+      assert.deepEqual(
+        record.files.map((f) => [f.rel, f.skip]),
+        [['a/item.txt', 'overlapped']],
+      )
+      const { undo } = setup(box)
+
+      assert.equal((await undo.list(sessionId))[0]?.overlapped, true)
+      assert.deepEqual((await undo.preview(sessionId)).restorable, [])
+      const result = await undo.restore(sessionId, [record.id])
+
+      assert.ok(result.ok)
+      assert.deepEqual(result.restored, [])
+    }
+    assert.equal(readFileSync(path.join(box.root, 'a/item.txt'), 'utf8'), 'new version')
+    assert.equal(readFileSync(path.join(box.root, 'b/item.txt'), 'utf8'), 'untouched')
+  })
+}
 
 test('remote undo binds one preview to this owner, team, machine, round and selection', async (t) => {
   const box = await realBox()

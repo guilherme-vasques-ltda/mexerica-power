@@ -5,6 +5,7 @@ import { validTimeZone } from '../berga/brief-policy'
 import { stockConditionBody, stockRecordBody } from './follow-up-stock-policy'
 
 import type { StockCondition } from './follow-up-stock-policy'
+import type { NoticeChoice } from './stock-notice'
 
 const linkID = z.string().regex(/^[a-f0-9-]{36}$/u)
 const decisionLink = z
@@ -32,6 +33,31 @@ const shared = {
 }
 
 export const followUpBody = z.union([
+  z
+    .object({
+      ...existing,
+      action: z.literal('stockReply'),
+      sourceId: z.string().uuid(),
+      episode: z.string().uuid(),
+      token: z.string().uuid(),
+      revision: z.number().int().positive(),
+      peer: z.string().email(),
+      from: z.string().email(),
+      subject: z.string().max(998),
+      text: z.string().trim().min(1).max(4000),
+    })
+    .strict(),
+  z
+    .object({
+      ...existing,
+      action: z.literal('stockNotice'),
+      sourceId: z.string().uuid(),
+      token: z.string().uuid().optional(),
+      choice: z.enum(['on', 'off', 'later', 'dismiss']),
+      episode: z.string().uuid().optional(),
+      revision: z.number().int().positive().optional(),
+    })
+    .strict(),
   z.object({ action: z.literal('list') }).strict(),
   z.object({ action: z.literal('dismiss'), ...existing }).strict(),
   z.object({ action: z.literal('retry'), ...existing }).strict(),
@@ -68,6 +94,9 @@ export const followUpBody = z.union([
 export type FollowUpAction = z.infer<typeof followUpBody>
 export type FollowUpState = { followUps?: FollowUp[]; followUpVersion?: string }
 export type FollowUp = {
+  preparedProof?: string
+  preparedDraft?: string
+  noticeChoice?: NoticeChoice
   messageId: string
   threadId: string
   version: string
