@@ -27,6 +27,7 @@ const { values: flags } = parseArgs({
     only: { type: 'string' },
     'model-comparison': { type: 'boolean', default: false },
     'copy-line-proof': { type: 'boolean', default: false },
+    'edit-line-proof': { type: 'boolean', default: false },
     reverse: { type: 'boolean', default: false },
     clicks: { type: 'boolean', default: false },
     minutes: { type: 'string', default: '600' },
@@ -38,12 +39,23 @@ const requests = join(artifacts, 'requests')
 const attemptsLog = join(artifacts, 'attempts.jsonl')
 const stopAt = Date.now() + Number(flags.minutes) * 60_000
 const rounds = flags.rounds.split(',').map(Number)
-if (flags['copy-line-proof'] && flags['model-comparison']) throw new Error('Choose a single suite')
-const suite = flags['copy-line-proof']
-  ? copyLineCases
-  : flags['model-comparison']
-    ? modelComparisonCases
-    : cases
+const editCases = modelComparisonCases.filter(({ id }) =>
+  ['text-edit', 'compare-edit-second-line'].includes(id),
+)
+const editRepeats = Array.from({ length: 5 }, (_, repeat) =>
+  editCases.map((one) => ({ ...one, id: `${one.id}-repeat-${repeat + 1}` })),
+).flat()
+if (
+  ['copy-line-proof', 'edit-line-proof', 'model-comparison'].filter((key) => flags[key]).length > 1
+)
+  throw new Error('Choose a single suite')
+const suite = flags['edit-line-proof']
+  ? editRepeats
+  : flags['copy-line-proof']
+    ? copyLineCases
+    : flags['model-comparison']
+      ? modelComparisonCases
+      : cases
 const requested = flags.only?.split(',')
 const chosen = suite.filter(({ id }) => !requested || requested.includes(id))
 
