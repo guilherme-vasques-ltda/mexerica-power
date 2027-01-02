@@ -48,6 +48,15 @@ type PermissionTarget = {
 
 const cancelled = (): OpenAbPermissionOutcome => ({ outcome: { outcome: 'cancelled' } })
 
+/** What to call once an answer left for the computer, kept beside the answer itself. */
+const whenSent = new WeakMap<OpenAbPermissionOutcome, () => void>()
+
+export function onceSent(answer: OpenAbPermissionOutcome, sent: (() => void) | undefined) {
+  if (sent) whenSent.set(answer, sent)
+
+  return answer
+}
+
 const realPathOf = (meta: unknown) => {
   const path = (meta as Record<string, unknown> | null | undefined)?.['mexerica/realPath']
 
@@ -211,6 +220,7 @@ export async function answerPermissionRequest(args: {
   }
   try {
     args.send(result)
+    whenSent.get(result)?.()
   } catch {
     // A disconnected transport cannot receive the decision; OpenAB also
     // fails the inner request closed when its relay handle disappears.

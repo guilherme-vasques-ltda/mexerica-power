@@ -54,7 +54,13 @@ export function ownChats({ state, connected, live, appUrl }: Options) {
       const opened = await openOwnChat(call, { teamId, deviceId, locale: activeLocaleCode() })
 
       if ('refused' in opened) return connected() ? opened.refused : ('offline' as const)
-      const chat = { userId, deviceId, teamId, conversationId: opened.conversationId }
+      const chat: Binding = {
+        userId,
+        deviceId,
+        teamId,
+        conversationId: opened.conversationId,
+        ...(opened.planningAi && { planningAi: opened.planningAi }),
+      }
 
       if (opened.savedHelp) helped.add(chat.conversationId)
       else helped.delete(chat.conversationId)

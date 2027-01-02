@@ -8,7 +8,7 @@ const coming = new Map<string, string>()
 const COMING_MS = 10_000
 
 /**
- * Whether this same payment was asked for in the turn and not refused. `toolCallId` is the one asking,
+ * Whether this same payment was asked for in the turn and not refused, or may have been made before. `toolCallId` is the one asking,
  * whose own card may be on record from before a restart.
  */
 export async function askedAlready(
@@ -37,7 +37,7 @@ export async function askedAlready(
       one.toolCallId !== toolCallId &&
       one.payment?.tool === tool &&
       one.payment.calls[0] === call &&
-      one.askedAt > turn &&
+      (one.askedAt > turn || one.unconfirmed) &&
       (one.status === 'waiting' || one.decision === 'allow'),
   )
 
