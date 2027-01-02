@@ -2,6 +2,7 @@ import { isRecord } from '../../shared/mexerica/chrome-wire-values.ts'
 import { PAGE_DISCOVERY, pageRequestFrom } from '../../shared/mexerica/skyberga-chrome-wire.ts'
 import { chrome } from '../chrome-api.ts'
 import { pageAddress } from './page-address.ts'
+import { pageFrames } from './page-frames.ts'
 
 import type { pairChromePage } from './page-link.ts'
 import type { ChromePageScope } from '../../shared/mexerica/skyberga-chrome-permission.ts'
@@ -86,7 +87,15 @@ export function createChromePageWorker(
     }
     if (phase !== 'mark' && phase !== 'confirm' && phase !== 'controls') return null
     if (!(await current(job, signal))) return { command, result: { ok: false } }
-    const { tabId, documentId } = job.lease.address
+    const { tabId, documentId, origin } = job.lease.address
+
+    if (phase === 'controls') {
+      const frames = await chrome.webNavigation.getAllFrames({ tabId })
+
+      if (!(await current(job, signal))) return { command, result: { ok: false } }
+      if (frames && pageFrames(frames, documentId, origin).otherSite)
+        return { command, result: { ok: false, otherSite: true } }
+    }
 
     if (phase === 'mark' && !loaded.has(documentId)) {
       if (loaded.size > 64) loaded.clear()
