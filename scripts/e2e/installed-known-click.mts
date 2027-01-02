@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
@@ -10,6 +11,47 @@ import { get, put } from './skyberga-requests/agent.mjs'
 
 import type { Page } from 'playwright-core'
 import type { Stack } from './stack.ts'
+
+function frontApp() {
+  try {
+    const options = {
+      encoding: 'utf8',
+      timeout: 3000,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    } as const
+    const asn = execFileSync('/usr/bin/lsappinfo', ['front'], options).trim()
+    const info = execFileSync('/usr/bin/lsappinfo', ['info', '-only', 'bundleID', asn], options)
+    if (info.includes('"com.google.Chrome"')) return 'chrome'
+    if (info.includes('"computer.mexerica.desktop"')) return 'desktop'
+    return 'other'
+  } catch {
+    return 'unknown'
+  }
+}
+
+function macPermissions() {
+  try {
+    const text = execFileSync(
+      '/usr/bin/sudo',
+      [
+        '-n',
+        '/usr/bin/sqlite3',
+        '-readonly',
+        '/Library/Application Support/com.apple.TCC/TCC.db',
+        "select service, auth_value from access where client='computer.mexerica.desktop'",
+      ],
+      { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] },
+    )
+    return Object.fromEntries(
+      ['Accessibility', 'ScreenCapture', 'ListenEvent', 'PostEvent'].map((service) => [
+        service,
+        text.split('\n').includes(`kTCCService${service}|2`),
+      ]),
+    )
+  } catch {
+    return null
+  }
+}
 
 export async function startKnownClick(page: Page, cdp: string, stack: Stack, control: Page) {
   let effects = 0
@@ -40,6 +82,7 @@ export async function startKnownClick(page: Page, cdp: string, stack: Stack, con
     await page.getByRole('button', { name: 'Criar', exact: true }).click()
     await page.locator('[contenteditable=true]:visible').first().waitFor()
     const panel = await openBar({ page, cdp })
+    console.log('Known request: system permissions', JSON.stringify(macPermissions()))
     const requests = join(artifacts, 'requests')
     mkdirSync(requests, { recursive: true })
     const routeLog = () =>
@@ -65,12 +108,16 @@ export async function startKnownClick(page: Page, cdp: string, stack: Stack, con
         const began = performance.now()
         put(join(requests, 'asked.json'), { key, ask, device })
         await tab.bringToFront()
+        execFileSync('/usr/bin/open', ['-a', '/Applications/Google Chrome.app'], { timeout: 5000 })
+        await tab.waitForFunction(() => document.hasFocus())
+        const frontAtAsk = frontApp()
         await type(panel, ask)
         try {
           await until('fixture turn', async () => existsSync(join(folder, 'turn.json')))
           const offered = get(join(folder, 'turn.json'))?.tools?.length ?? 0
           console.log(`Known request: Skyberga step tools offered=${offered}`)
           assert.equal(offered, 1)
+          const frontAtStep = frontApp()
           put(join(folder, 'call-1.json'), {
             steps: [{ action: 'click', role: 'AXButton', label: 'Contar um ponto' }],
           })
@@ -107,6 +154,8 @@ export async function startKnownClick(page: Page, cdp: string, stack: Stack, con
               reason: word(reason),
               refusal,
               delivery,
+              frontAtAsk,
+              frontAtStep,
               panel: word(await stateOf(page)),
               falseDone: verified && effects === before,
               elapsed,
