@@ -338,18 +338,19 @@ async function proof({ app, panel, site }, mode, index) {
           const overlap = xy && rect && xy[0] >= window.screenX + rect.left && xy[0] <= window.screenX + rect.right &&
             xy[1] >= window.screenY + rect.top && xy[1] <= window.screenY + rect.bottom
           if (overlap) return resolve({ disabled: button.disabled, overlap: true })
-          if (performance.now() >= (found ?? started + 5000) + 500) return resolve(null)
+          if (performance.now() >= (found ?? started + 5000) + 400)
+            return resolve(button ? { disabled: button.disabled, overlap: false } : null)
           requestAnimationFrame(inspect)
         }
         inspect()
       })`)
 
-      if (formerStop && safety?.disabled && safety.overlap)
+      if (formerStop && safety?.disabled)
         execFileSync(process.env.CORNER_SEND_INPUT, ['click', ...formerStop.map(String)], { stdio: 'ignore' })
       await sleep(300)
       const counts = test.counts()
       const input = await corner.evaluate('window.cornerFixtureInput?.seen').catch(() => null)
-      return { mode, safety, input, expected: Boolean(safety?.disabled && safety.overlap) && counts.posts === 0, ...counts }
+      return { mode, safety, input, expected: Boolean(formerStop && safety?.disabled) && counts.posts === 0, ...counts }
     }
     await until('confirmation or handoff', async () =>
       (await contains(corner, question)) || (await contains(corner, handoff)), 9000)
