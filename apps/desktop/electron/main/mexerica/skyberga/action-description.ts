@@ -4,8 +4,11 @@ import type { ActionIntent } from '../../../../../../packages/skyberga/src/v1.2.
 
 export type TextEffect = { role: string; characters: number; multiline: boolean }
 
+/** Where a text goes: a field, or a date or a time with its parts, as the day and the minutes. */
+const TAKES_TEXT = ['AXTextField', 'AXTextArea', 'AXComboBox', 'AXDateTimeArea', 'AXIncrementor']
+
 export function describeSensitiveAction({ role, characters, multiline }: TextEffect) {
-  if (!['AXTextField', 'AXTextArea', 'AXComboBox'].includes(role)) return undefined
+  if (!TAKES_TEXT.includes(role)) return undefined
   const size = characters === 1 ? '1 caractere' : String(characters) + ' caracteres'
   const lines = multiline ? ' em várias linhas' : ''
 

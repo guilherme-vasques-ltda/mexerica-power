@@ -641,6 +641,73 @@ private func webKeys(_ text: String, role: String) -> [String]? {
     return part.isEmpty ? parts : parts + [part]
 }
 
+/// The numbers of a date or of a time, one for each part its field shows: "18/02/2027" for day, month
+/// and year. Nil when they are not as many as the parts, so that none lands in the wrong one.
+private func dateNumbers(_ text: String, parts: Int) -> [String]? {
+    let numbers = text.split(whereSeparator: { !("0"..."9").contains($0) }).map(String.init)
+    guard parts > 0, numbers.count == parts, numbers.allSatisfy({ $0.count <= 4 }),
+          text.allSatisfy({ ("0"..."9").contains($0) || " /.-:,".contains($0) }) else { return nil }
+    return numbers
+}
+
+/// The parts a date or a time has in a page, as the day and the minutes: each is a stepper of its own.
+/// For one of them, only that one. Nil for anything else.
+private func dateParts(_ hit: AXUIElement, role: String) -> [AXUIElement]? {
+    func isRole(_ item: AXUIElement, _ name: String) -> Bool { attr(item, kAXRoleAttribute) as? String == name }
+    if role == "AXIncrementor" {
+        var current = element(attr(hit, kAXParentAttribute))
+        for _ in 0..<4 {
+            guard let next = current else { return nil }
+            if isRole(next, "AXDateTimeArea") { return [hit] }
+            current = element(attr(next, kAXParentAttribute))
+        }
+        return nil
+    }
+    guard role == "AXDateTimeArea" else { return nil }
+    var found: [AXUIElement] = []
+    func walk(_ item: AXUIElement, _ depth: Int) {
+        guard depth < 4, found.count < 8 else { return }
+        for child in (attr(item, kAXChildrenAttribute) as? [AXUIElement]) ?? [] {
+            if isRole(child, "AXIncrementor") { found.append(child) } else { walk(child, depth + 1) }
+        }
+    }
+    walk(hit, 0)
+    return found.isEmpty ? nil : found
+}
+
+/// Writes a date or a time part by part. Each takes its digits as keys with the cursor in it, and then
+/// says the number it has: a value set from outside changes nothing there, and the whole date typed in
+/// the first part stays in it.
+private func typeDate(_ parts: [AXUIElement], _ text: String?, app: AXUIElement, request: Request,
+                      permits: () -> Bool) -> Evidence {
+    let refused = Evidence(verified: false, via: nil, observedSummary: nil)
+    let unsure = Evidence(verified: false, via: "pid-events", observedSummary: "unconfirmed")
+    guard let numbers = dateNumbers(text ?? "", parts: parts.count), permits() else { return refused }
+    for (index, part) in parts.enumerated() {
+        func hasFocus() -> Bool {
+            element(attr(app, kAXFocusedUIElementAttribute)).map { CFEqual($0, part) } == true
+        }
+        guard allowedProcess(request), !secure(part),
+              AXUIElementSetAttributeValue(part, kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success
+        else { return index == 0 ? refused : unsure }
+        for _ in 0..<10 where !hasFocus() { Thread.sleep(forTimeInterval: 0.02) }
+        guard hasFocus() else { return index == 0 ? refused : unsure }
+        for digit in numbers[index] {
+            guard hasFocus(), let keys = prepareKeys(String(digit)) else { return unsure }
+            post(keys.down, request: request)
+            post(keys.up, request: request)
+            Thread.sleep(forTimeInterval: 0.02)
+        }
+        var shown = false
+        for _ in 0..<25 where !shown {
+            shown = (attr(part, kAXValueAttribute) as? NSNumber)?.intValue == Int(numbers[index])
+            if !shown { Thread.sleep(forTimeInterval: 0.02) }
+        }
+        guard shown else { return unsure }
+    }
+    return Evidence(verified: true, via: "pid-events", observedSummary: "value_changed")
+}
+
 private func canStartWebText(_ parts: Int, deadline: UInt64, now: UInt64) -> Bool {
     now < deadline && (parts == 1 || deadline - now >= 250_000_000)
 }
@@ -1186,6 +1253,9 @@ private func perform(_ request: Request) -> Evidence {
         guard readLine() == "go" else { return refused }
     }
     let isText = request.action == "type_text" || request.action == "paste"
+    if request.action == "type_text", request.mode == "act", let parts = dateParts(hit, role: role) {
+        return typeDate(parts, request.text, app: app, request: request, permits: permitsWrite)
+    }
     if isText && !textRoles.contains(role) { return refused }
     let webText = isText && insideWebPage(hit)
     func hasFocus() -> Bool {
@@ -1691,6 +1761,12 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     precondition(webKeys(String(repeating: "👩‍👩‍👧‍👦", count: 9), role: "AXTextField")?
         .allSatisfy { $0.utf16.count <= 20 } == true)
     precondition(webKeys("a\r\nb", role: "AXTextArea") == ["a", "\n", "b"])
+    precondition(dateNumbers("18/02/2027", parts: 3) == ["18", "02", "2027"])
+    precondition(dateNumbers("16:00", parts: 2) == ["16", "00"] && dateNumbers("7", parts: 1) == ["7"])
+    precondition(dateNumbers("18/02/2027, 16:00", parts: 5)?.count == 5)
+    precondition(dateNumbers("18/02", parts: 3) == nil && dateNumbers("18/02/2027", parts: 2) == nil)
+    precondition(dateNumbers("18 de fevereiro", parts: 1) == nil && dateNumbers("20270", parts: 1) == nil)
+    precondition(dateNumbers("", parts: 0) == nil && dateNumbers("١٨", parts: 1) == nil)
     precondition(!canStartWebText(2, deadline: 100_000_000, now: 66_000_000))
     precondition(canStartWebText(1, deadline: 100_000_000, now: 66_000_000))
     precondition(!canStartWebText(2, deadline: 335_000_000, now: 100_000_000))
