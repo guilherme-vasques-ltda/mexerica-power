@@ -64,6 +64,18 @@ try {
   app = await launch(executable, stack.email, root)
   await signIn(app)
   note('signed in')
+  const list = await until('the list of this computer’s Agents', async () =>
+    users()
+      .map((user) => join(user, 'agents.json'))
+      .find((file) => existsSync(file)),
+  )
+
+  await quit(app, executable)
+  app = undefined
+  const { agents: _, ...rest } = JSON.parse(readFileSync(list, 'utf8')) as { agents: string[] }
+
+  writeFileSync(list, JSON.stringify({ ...rest, agents: ['opencode'] }))
+  app = await launch(executable, stack.email, root)
   await until(
     'OpenCode to be ready',
     async () =>
