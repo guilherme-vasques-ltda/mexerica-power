@@ -21,12 +21,12 @@ import {
 
 import { COPIES_DIR, git } from './project-copy-core.ts'
 
-import type { CopyKey, CopySource } from './project-copy-core.ts'
 import type {
   BringFile,
   BringRefusal,
   ProjectRequest,
 } from '../../shared/mexerica/project-writes.ts'
+import type { CopyKey, CopySource } from './project-copy-core.ts'
 
 const STAGING_DIR = 'mexerica-project-staging'
 const SAVED_DIR = 'mexerica-project-saved'
@@ -234,7 +234,7 @@ export async function bringFiles(
     )
     const origins = readOrigins(saved) as Record<string, Origin>
 
-    origins[id] = { ...origins[id]!, brought: digestOf(file.after) }
+    origins[id] = { ...origins[id], brought: digestOf(file.after) }
     writeOrigins(saved, origins)
     brought.push(id)
   }

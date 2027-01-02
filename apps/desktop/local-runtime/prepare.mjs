@@ -64,7 +64,7 @@ export const ADAPTERS = {
     // Mexerica: a project conversation's turn reads the project's own copy here, and nothing else.
     projectFiles: 'mexerica/project-files/turn.mjs',
     version:
-      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-guest-turn.2+mexerica-toolless-turn.1+mexerica-voice-turn.1+mexerica-plan-first.1+mexerica-project-files.1',
+      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-guest-turn.2+mexerica-toolless-turn.1+mexerica-voice-turn.1+mexerica-plan-first.1+mexerica-project-files.1+mexerica-project-files.2',
   },
   codex: {
     dir: 'codex-acp',
@@ -90,7 +90,7 @@ export const ADAPTERS = {
     dir: 'pi-acp',
     entry: 'index.mjs',
     version:
-      'pi-acp@0.0.34+mexerica-toolless-turn.1+mexerica-plan-first.1+mexerica-project-files.1',
+      'pi-acp@0.0.34+mexerica-toolless-turn.1+mexerica-plan-first.1+mexerica-project-files.1+mexerica-project-files.2',
   },
 }
 /** The shim and the modules it imports, as the image ships them. */

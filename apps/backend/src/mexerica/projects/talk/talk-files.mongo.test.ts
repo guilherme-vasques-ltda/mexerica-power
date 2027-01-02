@@ -134,6 +134,31 @@ describe.skipIf(!enabled)('the project files in a shared conversation (MEP-2716)
     expect(sessions[0]!.runtime.env).toEqual({ MEXERICA_TOOLLESS_TURN: '1' })
   })
 
+  test('only a computer with the confirmation may prepare changes, and only for its request', async () => {
+    const answers: string[] = []
+    const write = 'mcp__mexerica_files__write_file'
+
+    state.during = async (session) => {
+      answers.push(
+        await chosen(session, write, { repo: 'shop', path: 'a' }),
+        await chosen(session, 'mcp__mexerica_files__edit_file', { repo: 'closed' }),
+        await chosen(session, 'Bash', { repo: 'shop' }),
+      )
+    }
+    await ask(deps, scope())
+    expect(sessions[0]!.runtime.env).not.toHaveProperty('MEXERICA_PROJECT_STAGE')
+    expect(answers.splice(0)).toEqual(['no', 'no', 'no'])
+
+    state.adapter = `${MARK}+mexerica-project-files.1+mexerica-project-files.2`
+    await ask(deps, scope())
+    const [asked] = await talkMessages().find({ projectId }).sort({ seq: -1 }).toArray()
+    const request = asked!.replyTo ?? asked!._id.slice(projectId.length + 1)
+
+    expect(sessions[1]!.runtime.env).toMatchObject({ MEXERICA_PROJECT_STAGE: request })
+    expect(sessions[1]!.system).toContain('prepare changes')
+    expect(answers).toEqual(['yes', 'no', 'no'])
+  })
+
   test('a project with no repository for its Agents offers no files', async () => {
     await change({ repos: [repos[1]] })
     await ask(deps, scope())

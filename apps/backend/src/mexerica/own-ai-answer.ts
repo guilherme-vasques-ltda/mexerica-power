@@ -33,6 +33,8 @@ export type ToollessClient = Pick<
   OpenAbAcpClient,
   'initialize' | 'createSession' | 'prompt' | 'cancel' | 'closeSession' | 'close'
 >
+type ProjectFilesLock = { mark: string; system: string; permit: OpenAbPermissionHandler }
+
 export type ToollessQuestion<Text = string> = {
   provider: OpenAbProvider | undefined
   endpoint: TeamRuntimeEndpoint
@@ -44,7 +46,11 @@ export type ToollessQuestion<Text = string> = {
    * The one thing a session may do besides answering: read through tools its own computer adds, each
    * call asked about. Only a runtime with that `mark` is told of it; any other answers without.
    */
-  files?: { mark: string; key: string; system: string; permit: OpenAbPermissionHandler }
+  files?: ProjectFilesLock & {
+    key: string
+    /** For a runtime that also holds `writes.mark`: the request it may prepare changes for. */
+    writes?: ProjectFilesLock & { request: string }
+  }
   /** The conversation asked for; the AI built into Desktop needs it to open a session. */
   scope?: { teamId: string; sessionId: string }
   /** Whose Mexerica AI answers when the model is one of its routes, which Pi reaches only in a turn. */
@@ -184,12 +190,15 @@ export async function ownAiAnswerLater(
       question.files && holdsLock(provider, initialized, question.files.mark)
         ? question.files
         : undefined
-    const instructions = files ? files.system : system
+    const writes =
+      files?.writes && holdsLock(provider, initialized, files.writes.mark) ? files.writes : undefined
+    const instructions = (writes ?? files)?.system ?? system
     const runtime: OpenAbSessionRuntime = {
       provider,
       env: {
         [TOOLLESS_TURN_ENV]: '1',
         ...(files ? { MEXERICA_PROJECT_FILES: files.key } : {}),
+        ...(writes ? { MEXERICA_PROJECT_STAGE: writes.request } : {}),
         ...(question.nativeDecision && model ? { MEXERICA_REPLY_DECISION: model } : {}),
         ...(provider === ENGINE && scope
           ? { NUPHOS_TEAM_ID: scope.teamId, NUPHOS_SESSION_ID: scope.sessionId }
@@ -212,7 +221,7 @@ export async function ownAiAnswerLater(
         if (answer.length > maxChars) cancel()
       },
       onAgentUpdate,
-      files?.permit ?? denyAllPermissions,
+      (writes ?? files)?.permit ?? denyAllPermissions,
       undefined,
       // Desktop reads the session's settings again on each request.
       provider === ENGINE ? { mcpServers: [], systemPrompt: system, runtime } : undefined,

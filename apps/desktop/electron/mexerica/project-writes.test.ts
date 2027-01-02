@@ -20,6 +20,7 @@ import { refreshCopy } from './project-copy-core.ts'
 import { bringFiles, bringList, listWrites, saveWrites } from './project-writes-core.ts'
 
 const scratch = realpathSync(mkdtempSync(path.join(tmpdir(), 'mexerica-writes-')))
+
 test.after(() => rmSync(scratch, { recursive: true, force: true }))
 const key = { owner: 'a'.repeat(32), teamId: 'team', projectId: 'project' }
 
@@ -28,6 +29,7 @@ async function world() {
   const data = path.join(root, 'data')
   const repo = path.join(root, 'shop')
   const git = (...args: string[]) =>
+    // eslint-disable-next-line sonarjs/no-os-command-from-path
     execFileSync('git', [
       '-C',
       repo,
