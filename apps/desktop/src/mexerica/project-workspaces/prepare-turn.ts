@@ -1,3 +1,5 @@
+import { verifyPackageRequirements } from '../bot-packages/package-readiness.ts'
+
 import { readMultiRepoEnabled } from './multi-repo-preference.ts'
 import { prepareCommand } from './prepare-command.ts'
 import { workspaceRequest } from './projectWorkspaceClient.ts'
@@ -32,10 +34,18 @@ export async function prepareWorkspace(
     copy.sessionId === reservation.sessionId &&
     copy.runtimeId === reservation.runtimeId &&
     Boolean(copy.workspacePath?.trim())
+  const packageSource = selection.packageSource
+  const verifyPackage = async () => {
+    if (!packageSource) return
+    if (!current()) throw new Error('Workspace preparation changed')
+    await verifyPackageRequirements(teamId, packageSource)
+    if (!current()) throw new Error('Workspace preparation changed')
+  }
 
   if (repos && selection.mode === 'worktree') {
     if (selection.prepare || selection.alternative !== undefined)
       throw new Error('Select one repository')
+    await verifyPackage()
     const set = await workspaceRequest('project-workspaces:create-set', teamId, {
       ...reservation,
       repos,
@@ -43,6 +53,7 @@ export async function prepareWorkspace(
     })
 
     if (!current()) return null
+    await verifyPackage()
     if (
       set.closedAt !== undefined ||
       !set.root?.trim() ||
@@ -99,6 +110,7 @@ export async function prepareWorkspace(
     const prompt = selection.mode === 'worktree' ? selection.alternative?.trim() : undefined
 
     if (prompt === '') throw new Error('Missing alternative')
+    await verifyPackage()
     const first = await reserve(reservation.sessionId, prompt ? '-a' : '')
     const other = prompt && current() ? await reserve(crypto.randomUUID(), '-b') : null
 
@@ -113,7 +125,12 @@ export async function prepareWorkspace(
     )
       throw new Error('The original changed between copies')
     if (selection.mode === 'worktree' && selection.prepare)
-      for (const copy of created) await prepareCommand(teamId, copy, selection.prepare, current)
+      for (const copy of created) {
+        await verifyPackage()
+        await prepareCommand(teamId, copy, selection.prepare, current)
+        await verifyPackage()
+      }
+    else await verifyPackage()
     if (!current() || (prompt && !other)) {
       await release()
 

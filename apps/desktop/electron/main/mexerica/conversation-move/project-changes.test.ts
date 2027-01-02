@@ -1,7 +1,7 @@
 // MEP-3035: project manifests name only bounded, safe changes from the authorized folder.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, symlink, truncate, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -110,4 +110,38 @@ test('uploads a selected source file by hash without touching a destination copy
       server.close()
       await rm(destination, { recursive: true, force: true })
     }
+  }))
+
+test('omits credentials, external links and oversized files without hiding safe edits', () =>
+  repository(async (root) => {
+    await writeFile(path.join(root, 'settings.txt'), 'api_key=' + 'example'.repeat(5))
+    await writeFile(path.join(root, 'big.txt'), '')
+    await truncate(path.join(root, 'big.txt'), 26 * 1024 * 1024)
+    if (process.platform !== 'win32') await symlink('/outside', path.join(root, 'outside'))
+    await writeFile(path.join(root, 'keep.txt'), 'safe')
+    const result = await projectChangesManifest(root)
+
+    assert.equal(result.skipped, process.platform === 'win32' ? 2 : 3)
+    assert.deepEqual(
+      result.files.map((file) => file.path),
+      ['keep.txt'],
+    )
+  }))
+
+test('a file ignored after preview cannot be uploaded', () =>
+  repository(async (root) => {
+    await writeFile(path.join(root, 'new.txt'), 'new file')
+    const [file] = (await projectChangesManifest(root)).files
+
+    await writeFile(path.join(root, '.gitignore'), 'new.txt\n')
+    await assert.rejects(
+      uploadProjectChange({
+        folder: root,
+        path: file.path,
+        size: file.size,
+        sha256: file.sha256!,
+        url: 'invalid',
+      }),
+      /no longer included/,
+    )
   }))

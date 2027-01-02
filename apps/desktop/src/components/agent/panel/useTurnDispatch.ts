@@ -41,6 +41,7 @@ import type {
   AgentMessageReply,
 } from '../../../api/agent-types'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
+import type { RuntimeInstance } from '../../../types/runtime.ts'
 import type { ComposerSendMode } from './composerMentionChips'
 import type { PanelCtx } from './ctx'
 import type { Message } from './model'
@@ -95,7 +96,7 @@ export function useTurnDispatch(acc: Acc) {
     urlRef,
   } = acc
   const selectionCurrent = useStableCallback(
-    (team: string, runtime: string, user: typeof currentUser) =>
+    (team: string, runtime: string | undefined, user: typeof currentUser) =>
       team === teamId &&
       runtime === newConversationRuntime?.id &&
       user?.id === currentUser?.id &&
@@ -113,6 +114,7 @@ export function useTurnDispatch(acc: Acc) {
         run: () => Promise<TransferUploadPart>
         filePaths?: string[]
       },
+      automaticRuntime?: RuntimeInstance,
       // A prepared worktree takes the draft only after IPC. Regular sends keep their synchronous result.
       // eslint-disable-next-line sonarjs/function-return-type
     ): boolean | Promise<boolean> => {
@@ -125,9 +127,9 @@ export function useTurnDispatch(acc: Acc) {
           {
             currentUser,
             setBypassBySession,
-            defaultPermissionMode,
+            defaultPermissionMode: automaticRuntime ? 'auto' : defaultPermissionMode,
             newConversationRuntime: runtime,
-            newConversationSessionConfig,
+            newConversationSessionConfig: automaticRuntime ? {} : newConversationSessionConfig,
             newConversationCredentialAccess,
             credentialAccessRef,
             lastCredentialSyncedRef,
@@ -150,6 +152,41 @@ export function useTurnDispatch(acc: Acc) {
       const intent = nextTaskIntent(teamId)
       const selection = intent?.workspace
 
+      const checked = async (launch: () => boolean | Promise<boolean>) => {
+        const assigned = selection?.packageSource
+
+        if (!assigned) return launch()
+        if (!teamId) return false
+        try {
+          const { verifyPackageRequirements } =
+            await import('../../../mexerica/bot-packages/package-readiness.ts')
+
+          await verifyPackageRequirements(teamId, assigned)
+        } catch (error) {
+          toast.apiError(t('Could not send the message'), error, {
+            fallback: t('Check your connection and try again.'),
+          })
+
+          return false
+        }
+
+        return (
+          nextTaskIntent(teamId) === intent &&
+          selectionCurrent(teamId, newConversationRuntime?.id, currentUser) &&
+          (await launch())
+        )
+      }
+
+      // The caller has checked this exact computer. A separate local preparation uses manual send.
+      if (automaticRuntime) {
+        if ((selection && selection.mode !== 'folder') || (intent?.path && planFirstPicked()))
+          return false
+
+        return selection?.packageSource
+          ? checked(() => start(automaticRuntime))
+          : start(automaticRuntime)
+      }
+
       if (
         selection?.mode === 'worktree' &&
         selection.alternative !== undefined &&
@@ -168,15 +205,17 @@ export function useTurnDispatch(acc: Acc) {
         return false
       }
       if (planFirstPicked() && offersPlanFirst(newConversationRuntime?.provider))
-        return startWithPlan({
-          teamId,
-          folder: intent?.path,
-          runtime: newConversationRuntime,
-          current: (runtimeId) =>
-            nextTaskIntent(teamId) === intent &&
-            selectionCurrent(teamId ?? '', runtimeId, currentUser),
-          start,
-        })
+        return checked(() =>
+          startWithPlan({
+            teamId,
+            folder: intent?.path,
+            runtime: newConversationRuntime,
+            current: (runtimeId) =>
+              nextTaskIntent(teamId) === intent &&
+              selectionCurrent(teamId ?? '', runtimeId, currentUser),
+            start,
+          }),
+        )
 
       if (intent?.path && selection && selection.mode !== 'folder' && teamId) {
         const chosen = newConversationRuntime
@@ -252,21 +291,29 @@ export function useTurnDispatch(acc: Acc) {
         })()
       }
 
-      if (!newConversationRuntime?.starting || !teamId) return start(newConversationRuntime)
+      if (!newConversationRuntime?.starting || !teamId)
+        return selection?.packageSource
+          ? checked(() => start(newConversationRuntime))
+          : start(newConversationRuntime)
 
       // A just-started local runtime is not in the team catalog yet: the send
       // is held until it is, and goes out then. If it never lists, the existing
       // toast says so.
-      void awaitListedAgent(newConversationRuntime.id, () =>
-        api.atlasListRuntimeInstances(teamId),
-      ).then(async (listed) => {
-        if (listed) await start(listed)
-        else
+      const waitForAgent = () =>
+        awaitListedAgent(newConversationRuntime.id, () =>
+          api.atlasListRuntimeInstances(teamId),
+        ).then(async (listed) => {
+          if (listed) return selection?.packageSource ? checked(() => start(listed)) : start(listed)
           toast.error(
             t('The local runtime is still starting'),
             t('Try again in a moment, or check this computer’s runtime in Settings → Computers.'),
           )
-      })
+
+          return false
+        })
+
+      if (selection?.packageSource) return checked(waitForAgent)
+      void waitForAgent()
 
       // Held: the conversation this opens owns the draft once it can start.
       return true
@@ -385,6 +432,7 @@ export function useTurnDispatch(acc: Acc) {
       replyTo?: AgentMessageReply,
       onSendFailed?: () => void,
       modelHint?: AgentMessageModelHint,
+      automaticRuntime?: RuntimeInstance,
       // A prepared worktree takes the draft only after IPC. Regular sends keep their synchronous result.
       // eslint-disable-next-line sonarjs/function-return-type
     ): boolean | Promise<boolean> => {
@@ -401,6 +449,7 @@ export function useTurnDispatch(acc: Acc) {
       }
 
       if (modelHint?.required && activeId === HOME_TAB_ID) return false
+      if (automaticRuntime && (activeId !== HOME_TAB_ID || mode === 'computerWait')) return false
       if (!trimmed && filePaths.length === 0) return false
       if (filePaths.length > 0 && !teamId) {
         toast.error(t('No team selected'), t('Select a team before attaching files.'))
@@ -473,6 +522,7 @@ export function useTurnDispatch(acc: Acc) {
           title,
           buildUserMsg(filePaths.length > 0 ? optimisticPart() : null),
           filePaths.length > 0 ? { messageId, run: runUpload, filePaths } : undefined,
+          automaticRuntime,
         )
       }
       const tab = tabsRef.current.find((t) => t.id === activeId)

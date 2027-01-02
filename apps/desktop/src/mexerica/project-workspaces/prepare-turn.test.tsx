@@ -24,6 +24,8 @@ async function prepare(
     multi?: boolean
     reply?: unknown
     handle?: (channel: string, input: unknown) => unknown
+    botRequirements?: boolean
+    botPackageRequest?: (method: string, path: string) => Promise<unknown>
   } = {},
 ) {
   const calls: [string, unknown][] = []
@@ -52,6 +54,27 @@ async function prepare(
         options.reply ?? (channel === 'project-workspaces:create-set' ? set : record),
       )
     },
+    options.botRequirements
+      ? {
+          mexericaBotPackagesRequest:
+            options.botPackageRequest ??
+            (async (_method, path) => {
+              if (path.endsWith('/installed'))
+                return { ok: true, body: { bots: [{ botId: 'bot', packageId: 'package' }] } }
+
+              return {
+                ok: true,
+                body: {
+                  packageId: 'package',
+                  revision: 3,
+                  requirements: [
+                    { provider: 'gmail', required: true, reason: 'Read mail', state: 'ready' },
+                  ],
+                },
+              }
+            }),
+        }
+      : {},
   )
 
   return { result, calls }
@@ -312,4 +335,135 @@ test('cancelling a preparation stops the command before releasing either copy', 
     'project-workspaces:release',
     'project-workspaces:release',
   ])
+})
+
+test('a paired copy is not dispatched when its Bot package connection changes while preparing', async () => {
+  let teamReads = 0
+  const started: string[] = []
+  const released: string[] = []
+  const action = prepare(
+    {
+      mode: 'worktree',
+      branchSlug: 'pair',
+      alternative: 'Try B',
+      prepare: { id: 'build', updatedAt: 1 },
+      packageSource: { botId: 'bot', packageId: 'package', revision: 3 },
+    },
+    {
+      current: Array.from({ length: 30 }, () => true),
+      botRequirements: true,
+      botPackageRequest: async (_method, path) => {
+        if (path.endsWith('/installed')) {
+          teamReads++
+
+          return {
+            ok: true,
+            body: {
+              bots: teamReads >= 7 ? [] : [{ botId: 'bot', packageId: 'package' }],
+            },
+          }
+        }
+
+        return {
+          ok: true,
+          body: {
+            packageId: 'package',
+            revision: 3,
+            requirements: [
+              { provider: 'gmail', required: true, reason: 'Read mail', state: 'ready' },
+            ],
+          },
+        }
+      },
+      handle: (channel, input) => {
+        if (channel === 'project-workspaces:create') {
+          const { branchSlug, sessionId } = input as { branchSlug: string; sessionId: string }
+
+          return { ...record, id: branchSlug, sessionId, workspacePath: `/copies/${branchSlug}` }
+        }
+        if (channel === 'project-commands:start') {
+          started.push((input as { workspaceId: string }).workspaceId)
+
+          return true
+        }
+        if (channel === 'project-commands:list')
+          return {
+            cwd: `/copies/${(input as { workspaceId: string }).workspaceId}`,
+            commands: [
+              {
+                id: 'build',
+                updatedAt: 1,
+                run: started.includes((input as { workspaceId: string }).workspaceId)
+                  ? { state: 'exited', code: 0 }
+                  : { state: 'stopped' },
+              },
+            ],
+          }
+        if (channel === 'project-workspaces:release') {
+          released.push((input as { id: string }).id)
+
+          return true
+        }
+
+        return true
+      },
+    },
+  )
+
+  await assert.rejects(action, /Bot package changed/)
+  assert.equal(started.length, 1)
+  assert.deepEqual(released, ['pair-a', 'pair-b'])
+})
+
+test('required package access blocks both copies before any project command can run', async () => {
+  const calls: string[] = []
+  const result = prepare(
+    {
+      mode: 'worktree',
+      branchSlug: 'pair',
+      alternative: 'Try B',
+      packageSource: { botId: 'bot', packageId: 'package', revision: 3 },
+    },
+    {
+      current: Array.from({ length: 10 }, () => true),
+      botRequirements: true,
+      handle: (channel) => {
+        calls.push(channel)
+
+        return record
+      },
+      botPackageRequest: async (_method, path) =>
+        path.endsWith('/installed')
+          ? { ok: true, body: { bots: [{ botId: 'bot', packageId: 'package' }] } }
+          : {
+              ok: true,
+              body: {
+                packageId: 'package',
+                revision: 3,
+                requirements: [
+                  { provider: 'gmail', required: true, reason: 'Read mail', state: 'missing' },
+                ],
+              },
+            },
+    },
+  )
+
+  await assert.rejects(result, /not ready/)
+  assert.deepEqual(calls, [])
+})
+
+test('a selected package does not auto-run any of its commands', async () => {
+  const { calls } = await prepare(
+    {
+      mode: 'worktree',
+      branchSlug: 'verified',
+      packageSource: { botId: 'bot', packageId: 'package', revision: 3 },
+    },
+    { botRequirements: true, current: Array.from({ length: 12 }, () => true) },
+  )
+
+  assert.equal(
+    calls.some(([channel]) => channel === 'project-commands:start'),
+    false,
+  )
 })

@@ -215,3 +215,5 @@ On Desktop, the delegation card links a waiting part to the earlier part it depe
 Before approving a proposed handoff on Desktop, review the recipient and the full request in the card; the origin conversation can be opened there. If the request text is unavailable, approval is disabled.
 
 A recovery is confirmed by the first Agent output belonging to that retry; until then, the card does not assert that work resumed.
+
+The distribution review lists required package, skill and providers, without account identifiers. Agent settings still control access; approval does not expand it. To correct a step, reject the review and send the corrected request in a new message for a new review.

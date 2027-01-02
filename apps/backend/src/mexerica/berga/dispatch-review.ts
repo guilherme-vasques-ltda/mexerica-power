@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto'
 
+import { AppError } from '@/lib/errors'
+import { redactSecretsSync } from '@/lib/secrets/scan'
+
 import { activeDeadline } from './dispatch-deadline'
 import { bergaDispatchDeps, eligibleBot, scopeOf } from './dispatch-deps'
 import { dependenciesOf } from './dispatch-store'
 
 import type { BergaStep, BergaRequestDoc, BergaRoute, StoredStep } from './dispatch-store'
 import type { AgentConversation } from '@/lib/agent/db'
-
-import { AppError } from '@/lib/errors'
-import { redactSecretsSync } from '@/lib/secrets/scan'
 
 /** A private revision of everything the server has approved for this specialist. */
 export function delegationRevision(
@@ -121,8 +121,8 @@ export async function confirmDistribution(doc: BergaRequestDoc, confirm = ask) {
   const pt = doc.locale.startsWith('pt')
   const lines = [
     pt
-      ? 'Conferir pedidos antes de enviar. Esta aprovação só distribui o trabalho.'
-      : 'Review requests before sending. This only approves assigning the work.',
+      ? 'Conferir pedidos antes de enviar. Esta aprovação só distribui o trabalho.\nPara corrigir uma etapa, recuse e envie o pedido corrigido em uma nova mensagem.'
+      : 'Review requests before sending. This only approves assigning the work.\nTo correct a step, reject and send the corrected request in a new message.',
   ]
 
   for (const step of doc.steps) {
@@ -133,7 +133,14 @@ export async function confirmDistribution(doc: BergaRequestDoc, confirm = ask) {
     step.reviewStamp = stamp
     const dependencies = step.dependsOn.map((i) => i + 1).join(', ')
     const settings = [route.reason, route.model, route.effort].filter(Boolean).join(' · ')
-    const visible = [bot.title, step.title, step.prompt, deadline, settings]
+    const providers = step.method?.accounts?.map(({ provider }) => provider).join(', ')
+    const method = step.method
+      ? [`${step.method.packageId} / ${step.method.skill}`, providers].filter(Boolean).join(' · ')
+      : ''
+    const accountScope = pt
+      ? 'Confira as contas e conexões nos ajustes do Agente. Esta aprovação não amplia acesso.'
+      : 'Check accounts and connections in the Agent settings. This approval keeps current access.'
+    const visible = [bot.title, step.title, step.prompt, deadline, settings, method]
       .filter(Boolean)
       .join('\n')
 
@@ -143,6 +150,8 @@ export async function confirmDistribution(doc: BergaRequestDoc, confirm = ask) {
       [
         `${String(step.index + 1)}. ${JSON.stringify(bot.title)} · ${JSON.stringify(step.title)}`,
         settings,
+        method,
+        accountScope,
         dependencies ? (pt ? 'Após ' : 'After ') + dependencies : '',
         JSON.stringify(step.prompt),
         deadline,

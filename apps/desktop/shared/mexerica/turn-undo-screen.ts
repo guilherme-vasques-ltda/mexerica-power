@@ -56,6 +56,7 @@ export type UndoItem = {
 
 export type RemoteHistory = { teamId: string; runtimeId: string }
 export type UndoPreview = {
+  canCopy?: boolean
   ticket?: string
   turns: UndoTurn[]
   restorable: UndoItem[]
@@ -82,6 +83,7 @@ export type CheckpointsRequest =
       checkpointIds: string[]
       rels?: string[]
     }
+  | { kind: 'copy'; remote: RemoteHistory; sessionId: string; ticket: string; rels: string[] }
   | { kind: 'settings' }
   | { kind: 'setKeep'; keep: boolean }
   | { kind: 'erase' }
@@ -92,11 +94,13 @@ export type CheckpointsReply<K extends CheckpointsRequest['kind']> = K extends '
   ? UndoTurn[]
   : K extends 'preview'
     ? UndoPreview
-    : K extends 'restore'
-      ? UndoOutcome
-      : K extends 'erase'
-        ? { erased: boolean }
-        : UndoSettings
+    : K extends 'copy'
+      ? { ok: true; archive: string }
+      : K extends 'restore'
+        ? UndoOutcome
+        : K extends 'erase'
+          ? { erased: boolean }
+          : UndoSettings
 
 /** The bridge the screen calls; missing where the app has no copies of rounds. */
 export type CheckpointsWindowApi = {

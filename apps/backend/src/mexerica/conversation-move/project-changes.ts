@@ -6,6 +6,8 @@ import { ObjectId } from 'mongodb'
 
 import { isSafeConversationRelativePath } from './files-manifest'
 
+import { uploadProjectFile } from './project-upload'
+
 import type { AgentConversation } from '@/lib/agent/db'
 
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
@@ -103,50 +105,36 @@ export async function previewProjectChanges(
   }
 }
 
-async function uploadProjectFile(input: {
-  teamId: string
-  userId: string
-  runtimeId: string
-  projectId: string
-  folder: string
-  activePath: string
-  file: ProjectChangeFile
-}) {
-  if (!input.file.sha256)
-    throw new AppError(409, 'file_changed', 'A project file changed while preparing the move.')
-  const scope = { teamId: new ObjectId(input.teamId), userId: input.userId }
-  const transfer = await createTransfer(scope, 'download', [
-    { fileName: input.file.path.split('/').at(-1) ?? 'project-file', size: input.file.size },
-  ])
-  const ticket = transfer.files[0]
+async function verifiedSelection(
+  conversation: Parameters<typeof previewProjectChanges>[0],
+  userId: string,
+  choices: ProjectChangeFile[],
+) {
+  const preview = await previewProjectChanges(conversation, userId)
 
-  if (!ticket)
-    throw new AppError(503, 'runtime_file_unavailable', 'Could not prepare the project file.')
-  const answer = await readLocalFile(
-    input.teamId,
-    input.userId,
-    input.runtimeId,
-    JSON.stringify({
-      action: 'projectChangeUpload',
-      teamId: input.teamId,
-      projectId: input.projectId,
-      folder: input.folder,
-      activePath: input.activePath,
-      path: input.file.path,
-      size: input.file.size,
-      sha256: input.file.sha256,
-      url: ticket.uploadUrl,
-    }),
-    110_000,
-  )
-  const uploaded = JSON.parse(answer) as { size?: unknown; sha256?: unknown }
+  if (!preview || 'unavailable' in preview)
+    throw new AppError(409, 'file_import_failed', 'Project changes are unavailable.')
+  const seen = new Set<string>()
+  const selected = choices.map((choice) => {
+    const current = preview.files.find((file) => file.path === choice.path)
 
-  if (uploaded.size !== input.file.size || uploaded.sha256 !== input.file.sha256)
-    throw new AppError(409, 'file_changed', 'A project file changed while preparing the move.')
-  if ((await finalizeTransfer(scope, transfer.groupId)).status !== 'ready')
-    throw new AppError(503, 'runtime_file_unavailable', 'Could not prepare the project file.')
+    if (
+      !current ||
+      seen.has(choice.path) ||
+      current.status !== choice.status ||
+      current.size !== choice.size ||
+      current.sha256 !== choice.sha256
+    )
+      throw new AppError(409, 'file_changed', 'Project changes changed while preparing the move.')
+    seen.add(choice.path)
 
-  return { groupId: transfer.groupId, size: input.file.size, sha256: input.file.sha256 }
+    return current
+  })
+
+  if (selected.length === 0)
+    throw new AppError(409, 'file_changed', 'Project changes changed while preparing the move.')
+
+  return selected
 }
 
 /** Stages only the explicitly selected paths, then imports them as an isolated package pre-move. */
@@ -173,34 +161,22 @@ export async function carryProjectChanges(input: {
 
   if (!project || !canSeeProject(project, userId))
     throw new AppError(409, 'file_import_failed', 'Project changes are unavailable.')
-  const preview = await previewProjectChanges(conversation, userId)
+  const team = conversation.teamId
+  const id = conversation.mexericaProjectId
+  const folder = homeFolder(project.folder)
+  const checkAccess = async () => {
+    const fresh = await mongoProjectStore.get(team, id)
 
-  if (!preview || 'unavailable' in preview)
-    throw new AppError(409, 'file_import_failed', 'Project changes are unavailable.')
-  const seen = new Set<string>()
-  const selected = input.selectedFiles.map((choice) => {
-    const current = preview.files.find((file) => file.path === choice.path)
-
-    if (
-      !current ||
-      seen.has(choice.path) ||
-      current.status !== choice.status ||
-      current.size !== choice.size ||
-      current.sha256 !== choice.sha256
-    )
-      throw new AppError(409, 'file_changed', 'Project changes changed while preparing the move.')
-    seen.add(choice.path)
-
-    return current
-  })
-
-  if (selected.length === 0)
-    throw new AppError(409, 'file_changed', 'Project changes changed while preparing the move.')
+    if (!fresh || !canSeeProject(fresh, userId) || homeFolder(fresh.folder) !== folder)
+      throw new AppError(409, 'file_import_failed', 'Project changes are unavailable.')
+  }
+  const selected = await verifiedSelection(conversation, userId, input.selectedFiles)
   const packageId = randomUUID()
   const staged: { path: string; size: number; sha256: string; groupId: string }[] = []
 
   for (const file of selected) {
     if (file.status === 'deleted') continue
+    await checkAccess()
     staged.push({
       path: file.path,
       ...(await uploadProjectFile({
@@ -243,6 +219,28 @@ export async function carryProjectChanges(input: {
     (await finalizeTransfer(scope, manifestTransfer.groupId)).status !== 'ready'
   )
     throw new AppError(503, 'runtime_file_unavailable', 'Could not prepare the project manifest.')
+  for (const file of staged) {
+    const download = (await resolveDownloads(scope, file.groupId)).files[0]?.downloadUrl
+
+    if (!download)
+      throw new AppError(503, 'runtime_file_unavailable', 'Could not prepare the project file.')
+    await checkAccess()
+    await importProjectPackageFile({
+      teamId: conversation.teamId,
+      userId,
+      runtimeId: targetRuntimeId,
+      sessionId: conversation.sessionId,
+      destination: `project-changes/${packageId}/files/${file.path}`,
+      url: download,
+      size: file.size,
+      sha256: file.sha256,
+    })
+  }
+
+  // The manifest is the completion marker. Recheck source access and the exact selection
+  // after the last file arrived. An interrupted package never receives this marker.
+  await verifiedSelection(conversation, userId, selected)
+  await checkAccess()
   const manifestUrl = (await resolveDownloads(scope, manifestTransfer.groupId)).files[0]
     ?.downloadUrl
 
@@ -258,23 +256,6 @@ export async function carryProjectChanges(input: {
     size: manifestBytes.byteLength,
     sha256: createHash('sha256').update(manifestBytes).digest('hex'),
   })
-
-  for (const file of staged) {
-    const download = (await resolveDownloads(scope, file.groupId)).files[0]?.downloadUrl
-
-    if (!download)
-      throw new AppError(503, 'runtime_file_unavailable', 'Could not prepare the project file.')
-    await importProjectPackageFile({
-      teamId: conversation.teamId,
-      userId,
-      runtimeId: targetRuntimeId,
-      sessionId: conversation.sessionId,
-      destination: `project-changes/${packageId}/files/${file.path}`,
-      url: download,
-      size: file.size,
-      sha256: file.sha256,
-    })
-  }
 
   return {
     packageId,

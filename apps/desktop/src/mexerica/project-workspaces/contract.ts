@@ -11,15 +11,16 @@ export type {
 export type WorktreeForkRequest = { sessionId: string; isolated: true }
 
 export type WorkspaceSelection =
-  | { mode: 'folder' }
+  | { mode: 'folder'; packageSource?: PackageRequirementsSource }
   | {
       mode: 'worktree'
       branchSlug: string
       repos?: string[]
       alternative?: string
       prepare?: Pick<ProjectCommand, 'id' | 'updatedAt'>
+      packageSource?: PackageRequirementsSource
     }
-  | { mode: 'existing'; worktreeId: string }
+  | { mode: 'existing'; worktreeId: string; packageSource?: PackageRequirementsSource }
 
 export type WorktreeRecord = {
   id: string
@@ -63,6 +64,7 @@ export type WorkspaceSetStatus = {
 }
 
 export type WorktreeStatus = {
+  baseTip?: string
   id: string
   branch: string | null
   head: string | null
@@ -89,6 +91,8 @@ export type CommandDraft = {
 }
 
 export type ProjectCommand = CommandDraft & { id: string; createdAt: number; updatedAt: number }
+
+export type PackageRequirementsSource = { botId: string; packageId: string; revision: number }
 
 export type CommandState =
   | 'stopped'

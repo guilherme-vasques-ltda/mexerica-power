@@ -77,6 +77,32 @@ export function UndoPreviewPage({ page, title }: { page: UndoPageState; title: s
   const ready = typeof preview === 'object' ? preview : null
   const chosen = new Set(ready?.restorable.map(itemKey).filter((key) => !picked || picked.has(key)))
 
+  const [archive, setArchive] = useState('')
+  const items = ready?.restorable.filter((item) => chosen.has(itemKey(item))) ?? []
+  const canCopy =
+    page.remote &&
+    ready?.canCopy &&
+    items.length > 0 &&
+    items.length <= 100 &&
+    items.every((item) => item.change !== 'created') &&
+    items.reduce((sum, item) => sum + (item.beforeSize ?? 0), 0) <= 25 * 1024 * 1024
+
+  async function saveCopy() {
+    if (!page.remote || !ready?.ticket || !canCopy || busy) return
+    setBusy(true)
+    const result = await askCheckpoints({
+      kind: 'copy',
+      ticket: ready.ticket,
+      remote: page.remote,
+      sessionId: page.sessionId,
+      rels: items.map((item) => item.rel),
+    })
+
+    setBusy(false)
+    if (result?.archive) setArchive(result.archive)
+    else setProblem({ text: t('Could not save. Try again.'), calm: false })
+  }
+
   const undo = async () => {
     if (!ready || (page.remote && !ready.ticket)) return
     // A remote ticket is consumed even when the computer is busy. Review again before writing.
@@ -89,7 +115,6 @@ export function UndoPreviewPage({ page, title }: { page: UndoPageState; title: s
     }
     setBusy(true)
     setProblem(null)
-    const items = ready.restorable.filter((item) => chosen.has(itemKey(item)))
     const reply = await askCheckpoints({
       kind: 'restore',
       ...(page.remote && { remote: page.remote, ticket: ready.ticket }),
@@ -140,7 +165,17 @@ export function UndoPreviewPage({ page, title }: { page: UndoPageState; title: s
           </Button>
         </div>
       )}
-      {preview !== 'failed' && !done && (
+      {archive && (
+        <div className="mt-4 break-words">
+          <p role="status">
+            {t('Saved')} · <bdi>{archive}</bdi>
+          </p>
+          <Button size="sm" onClick={closeUndoPage}>
+            {t('Back to the conversation')}
+          </Button>
+        </div>
+      )}
+      {preview !== 'failed' && !done && !archive && (
         <SkeletonReveal ready={Boolean(ready)} skeleton={skeleton}>
           {ready?.restorable.length === 0 && ready.skipped.length === 0 && (
             <p className="mt-6 text-[13px] text-tertiary">{t('Nothing to undo here.')}</p>
@@ -161,6 +196,17 @@ export function UndoPreviewPage({ page, title }: { page: UndoPageState; title: s
           )}
           {ready && ready.skipped.length > 0 && (
             <UndoItems title={t('Stay as they are')} items={ready.skipped} />
+          )}
+          {canCopy && !problem && (
+            <Button
+              className="mt-4 h-auto whitespace-normal"
+              variant="secondary"
+              size="sm"
+              disabled={busy}
+              onClick={() => void saveCopy()}
+            >
+              {t('Save previous versions in Downloads on the other computer')}
+            </Button>
           )}
           {problem && (
             <p

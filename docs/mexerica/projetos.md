@@ -2,6 +2,8 @@
 
 No Desktop, escolha **Mexerica Cloud** em **Destino** antes de enviar a primeira mensagem de um Trabalho. A opção aparece quando o servidor confirma a disponibilidade. O Trabalho continua no projeto e usa uma pasta própria no Mexerica Cloud. Os anexos escolhidos viajam com o pedido. Se o envio falhar, o rascunho e o destino escolhido ficam na caixa.
 
+**Automático** prevê o destino antes do envio. Prefere usar as horas de Mexerica Cloud da equipe quando a conta e o projeto podem usá-las. Quando isso não é possível e a consulta confirma um Agente pronto deste computador, prevê esse Agente. Se o destino mudar na conferência final, revise a nova previsão e envie de novo. Use a escolha manual para enviar a outro computador autorizado ou para trabalhar com uma cópia ou um plano. Na pasta principal com requisitos de um pacote, Automático usa um Agente deste computador e confere os requisitos antes de enviar. Quando não houver confirmação do envio anterior, repita o mesmo rascunho para conferir.
+
 Na lista de **Trabalhos**, consulte o saldo de horas da equipe e abra seus Trabalhos no Mexerica Cloud. **Pausar** coloca um computador ocioso em repouso. **Retomar** liga o computador e usa as horas da equipe após a confirmação. A consulta de estado é só leitura. O servidor vem com a criação de computadores no Mexerica Cloud desligada.
 
 Um projeto reúne os repositórios do GitHub de um sistema, cada um numa branch, junto com as instruções da equipe para trabalhar nele e a definição de quem pode vê-lo. Uma tarefa ou um Bot aberto dentro do projeto já sabe quais repositórios usar. O agente clona ou atualiza esses repositórios no computador em que roda e segue as instruções do projeto.
@@ -157,3 +159,11 @@ Na conversa particular com o Berga, peça “Mostre antes de enviar o que cada e
 ## Recuperar arquivos de outro computador
 
 Com os dois computadores conectados à sua conta, abra **Últimas alterações no outro computador** na conversa. Confira os arquivos da última resposta guardada naquele computador. Selecione os que devem voltar à versão anterior e confirme. Uma mudança de acesso, arquivo ou rodada pode exigir nova conferência. A recuperação usa as versões que o aplicativo guardou naquele computador. Ela pode alterar os arquivos no local original e não desfaz mensagens ou ações em outros serviços. Não restaure o disco inteiro para desfazer uma resposta.
+
+### Conferir cópias e recuperar versões
+
+Em **Comparar versões**, o aviso de mudança do original compara a versão salva de origem com a usada para criar a cópia. Confira também os arquivos ainda sem salvar. Quando há duas cópias disponíveis, o Conselho do Berga está ativo e os trabalhos estão parados, use **Pedir conselho**. Descreva cada proposta com suas palavras. A prévia inclui contagens de alterações. Os arquivos e conversas não são anexados. Confira os participantes e os limites antes de confirmar.
+
+Na transferência de projeto, marque só os arquivos necessários. Arquivos grandes, links e formatos de credenciais reconhecidos ficam de fora. Confira a seleção mesmo assim. Se a conexão cair, repita a transferência e use apenas a pasta indicada na confirmação. O destino pode guardar uma pasta incompleta da tentativa anterior.
+
+Em **Últimas alterações no outro computador**, desmarque os arquivos criados na última resposta para salvar as versões anteriores dos demais. Se o outro aplicativo oferecer a opção, escolha **Salvar versões anteriores em Downloads no outro computador**. A cópia fica lá, em um arquivo compactado, sem substituir o projeto. Selecione até 100 arquivos e 25 MB por vez. **Desfazer** continua alterando os arquivos no lugar.

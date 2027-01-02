@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { before, mock, test } from 'node:test'
 
 import type { RuntimeInstance } from '../../../types/runtime.ts'
+import type { StartChatCtx } from './startChat.ts'
 import type { Message, Tab } from './model.ts'
 
 // The hook is the shell around these. Each is replaced so a test can see what a
@@ -11,11 +12,14 @@ const toasts: { title: string; detail?: string }[] = []
 const sent: { tabId: string; text: string; filePaths: string[] }[] = []
 // The runtime each new conversation was opened with.
 const started: (RuntimeInstance | null | undefined)[] = []
+const settings: Pick<StartChatCtx, 'defaultPermissionMode' | 'newConversationSessionConfig'>[] = []
 // A first send on a just-started local runtime waits on this, as the catalog does.
 let listed: (() => Promise<RuntimeInstance | null>) | null = null
 // What the device was asked to keep instead of sending, and whether it has a connection.
 const kept: { sessionId: string; filePaths: string[]; request: { runtimeId?: string } }[] = []
 let offline = false
+let packageReady = true
+const checkedPackages: { teamId: string; botId: string }[] = []
 let useTurnDispatch: typeof import('./useTurnDispatch.ts').useTurnDispatch
 
 before(async () => {
@@ -101,8 +105,12 @@ before(async () => {
   // The real one opens the conversation and reports whether it took the draft.
   mock.module('./startChat.ts', {
     namedExports: {
-      runStartChatWith: (ctx: { newConversationRuntime?: RuntimeInstance | null }) => {
+      runStartChatWith: (ctx: StartChatCtx) => {
         started.push(ctx.newConversationRuntime)
+        settings.push({
+          defaultPermissionMode: ctx.defaultPermissionMode,
+          newConversationSessionConfig: ctx.newConversationSessionConfig,
+        })
 
         return ctx.newConversationRuntime?.status === 'active'
       },
@@ -111,6 +119,15 @@ before(async () => {
   mock.module('./awaitListedAgent.ts', {
     namedExports: {
       awaitListedAgent: () => (listed ? listed() : Promise.resolve(null)),
+    },
+  })
+  mock.module('../../../mexerica/bot-packages/package-readiness.ts', {
+    namedExports: {
+      verifyPackageRequirements: (teamId: string, source: { botId: string }) => {
+        checkedPackages.push({ teamId, botId: source.botId })
+
+        return packageReady ? Promise.resolve([]) : Promise.reject(new Error('Package unavailable'))
+      },
     },
   })
   ;({ useTurnDispatch } = await import('./useTurnDispatch.ts'))
@@ -172,6 +189,74 @@ function panel(tab: Partial<Tab> = {}) {
 }
 
 const settle = () => new Promise((resolve) => setImmediate(resolve))
+
+type Send = ReturnType<typeof useTurnDispatch>['sendInActive']
+const sendAutomatically = (send: Send, confirmed: RuntimeInstance) =>
+  send(
+    'try automatic',
+    [],
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    confirmed,
+  )
+
+test('automatic work starts on the confirmed computer with default permissions and model', () => {
+  const { acc } = panel()
+  const confirmed = runtime(false)
+
+  acc.activeId = 'home'
+  acc.newConversationRuntime = { ...confirmed, id: 'manual' }
+  acc.defaultPermissionMode = 'bypass'
+  acc.newConversationSessionConfig = { model: 'manual-model' }
+
+  const { sendInActive } = useTurnDispatch(acc)
+
+  assert.equal(sendAutomatically(sendInActive, confirmed), true)
+  assert.equal(started.at(-1), confirmed)
+  assert.deepEqual(settings.at(-1), {
+    defaultPermissionMode: 'auto',
+    newConversationSessionConfig: {},
+  })
+  assert.equal(acc.newConversationRuntime.id, 'manual')
+})
+
+test('automatic does not skip package requirements on the main project folder', async () => {
+  const { startNextTaskIn } = await import('../../../lib/taskProjects.ts')
+  const { acc } = panel()
+  const confirmed = runtime(false)
+
+  acc.activeId = 'home'
+  checkedPackages.length = 0
+  startNextTaskIn('team-1', '/project', 'Project', 'project', undefined, {
+    mode: 'folder',
+    packageSource: { botId: 'bot', packageId: 'package', revision: 1 },
+  })
+  try {
+    const before = started.length
+    const { sendInActive } = useTurnDispatch(acc)
+
+    packageReady = false
+    assert.equal(await sendAutomatically(sendInActive, confirmed), false)
+    assert.equal(started.length, before)
+    packageReady = true
+    assert.equal(await sendAutomatically(sendInActive, confirmed), true)
+    assert.equal(started.at(-1), confirmed)
+    assert.deepEqual(checkedPackages, [
+      { teamId: 'team-1', botId: 'bot' },
+      { teamId: 'team-1', botId: 'bot' },
+    ])
+  } finally {
+    packageReady = true
+    startNextTaskIn('team-1', null)
+  }
+})
 
 test('idle: a send the runtime takes is dispatched and accepted', () => {
   sent.length = 0

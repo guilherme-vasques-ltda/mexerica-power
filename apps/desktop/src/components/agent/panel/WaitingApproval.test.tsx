@@ -510,3 +510,29 @@ test('a denied approval cannot hide another stored approval with the same tool c
   assert.deepEqual(sentTo(), [toolCallId])
   assert.equal((sent[0]?.[4] as { waitId: string }).waitId, 'w2')
 })
+
+test('editing the specialist requests cannot approve the old distribution', async () => {
+  const title = [
+    'Review requests before sending. This only approves assigning the work.',
+    '',
+    '1. "Designer" · "Page"',
+    '"Draw the page"',
+    '',
+    '2. "Writer" · "Title"',
+    '"Suggest a title"',
+  ].join('\n')
+
+  read = async () => ({ call: { title, input: { title, command: title } } })
+  await show([waiting('nuphos-review', { toolName: 'vault_get', chatClosable: false })])
+  settle()
+  await click(buttons().find((button) => button.textContent === 'Edit'))
+  assert.deepEqual(
+    [...box.querySelectorAll('textarea')].map((el) => el.value),
+    ['Draw the page', 'Suggest a title'],
+  )
+  assert.ok(approve()?.disabled)
+  await enter({ mod: true })
+  assert.deepEqual(sent, [])
+  await click(deny())
+  assert.equal(sent[0]?.[3], 'reject')
+})

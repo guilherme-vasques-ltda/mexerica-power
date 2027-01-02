@@ -133,3 +133,83 @@ test('a second request and a one-shot preparation stay visible after repository 
     },
   )
 })
+
+test('an installed Bot can be selected as a requirements source and its real status is shown', async () => {
+  const selected: WorkspaceSelection[] = []
+
+  await renderUi(
+    async () => {
+      const { WorktreeSelector } = await import('./WorktreeSelector.tsx')
+
+      return (
+        <WorktreeSelector
+          teamId="package-source"
+          folder="/source"
+          onSelect={(value) => selected.push(value)}
+          onCommands={() => {}}
+        />
+      )
+    },
+    async ({ body, click, render }) => {
+      await click('Use an installed Bot as the requirements source')
+      const choice = [...body.querySelectorAll('[role=option]')].find((option) =>
+        option.textContent?.includes('Reviewer'),
+      )
+
+      assert.ok(choice)
+      await act(async () => {
+        choice.dispatchEvent(
+          new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }),
+        )
+        choice.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+        await Promise.resolve()
+      })
+      assert.equal(selected.at(-1)?.packageSource?.botId, 'bot')
+      const { WorktreeSelector } = await import('./WorktreeSelector.tsx')
+
+      await render(
+        <WorktreeSelector
+          teamId="package-source"
+          folder="/source"
+          selection={selected.at(-1)}
+          onSelect={(value) => selected.push(value)}
+          onCommands={() => {}}
+        />,
+      )
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0))
+      })
+      assert.match(body.textContent ?? '', /Gmail.*Read mail.*Ready/)
+      assert.match(body.textContent ?? '', /Slack.*Needs attention/)
+      assert.doesNotMatch(body.textContent ?? '', /Connected\. Now allow/)
+      assert.equal(selected.at(-1)?.packageSource?.revision, 3)
+    },
+    async (channel) =>
+      channel === 'project-workspaces:project'
+        ? { id: 'project', projectKey: 'key', path: '/source', baseBranch: 'main' }
+        : channel === 'project-workspaces:list'
+          ? []
+          : true,
+    {
+      mexericaBotPackagesRequest: async (_method: string, path: string) =>
+        path.endsWith('/installed')
+          ? {
+              ok: true,
+              body: {
+                bots: [{ botId: 'bot', packageId: 'reviewer', version: '1', name: 'Reviewer' }],
+              },
+            }
+          : {
+              ok: true,
+              body: {
+                packageId: 'reviewer',
+                revision: 3,
+                requirements: [
+                  { provider: 'gmail', required: true, reason: 'Read mail', state: 'ready' },
+                  { provider: 'slack', required: false, reason: 'Updates', state: 'missing' },
+                ],
+              },
+            },
+    },
+  )
+})

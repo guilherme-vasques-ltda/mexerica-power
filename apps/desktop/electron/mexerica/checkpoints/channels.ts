@@ -18,13 +18,20 @@ export const checkpointChannels = TURN_UNDO_ENABLED
   : {}
 
 async function handle(request: CheckpointsRequest) {
-  if ((request?.kind === 'preview' || request?.kind === 'restore') && request.remote) {
+  if (
+    (request?.kind === 'preview' || request?.kind === 'restore' || request?.kind === 'copy') &&
+    request.remote
+  ) {
     if (!/^[a-zA-Z0-9-]{1,100}$/.test(request.sessionId)) return null
     const { teamId, runtimeId } = request.remote
     const input =
       request.kind === 'preview'
         ? { action: 'historyPreview' }
-        : { action: 'historyRestore', ticket: request.ticket, rels: request.rels }
+        : {
+            action: request.kind === 'copy' ? 'historyCopy' : 'historyRestore',
+            ticket: request.ticket,
+            rels: request.rels,
+          }
 
     return callJson(
       'POST',

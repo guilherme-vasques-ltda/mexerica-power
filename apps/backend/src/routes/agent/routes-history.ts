@@ -19,6 +19,13 @@ const body = z.discriminatedUnion('action', [
   base.extend({ action: z.literal('historyPreview') }).strict(),
   base
     .extend({
+      action: z.literal('historyCopy'),
+      ticket: z.string().uuid(),
+      rels: z.array(z.string().min(1).max(1024)).min(1).max(100),
+    })
+    .strict(),
+  base
+    .extend({
       action: z.literal('historyRestore'),
       ticket: z.string().uuid(),
       rels: z.array(z.string().min(1).max(1024)).min(1).max(100),
@@ -56,7 +63,7 @@ agent.post('/conversations/:sessionId/file-history', async (c) => {
   const runtime = await requireRuntimeInstance(teamId, input.runtimeId, userId)
 
   if (runtime.kind !== 'local') throw refused()
-  if (input.action === 'historyRestore' && (await getActiveAgentRunForSession(userId, sessionId)))
+  if (input.action !== 'historyPreview' && (await getActiveAgentRunForSession(userId, sessionId)))
     throw new AppError(409, 'history_busy', 'Wait for this conversation to finish.')
   const payload = JSON.stringify({ ...input, userId, teamId, sessionId })
 
@@ -72,7 +79,11 @@ agent.post('/conversations/:sessionId/file-history', async (c) => {
       ? !Array.isArray(result.restorable) ||
         !Array.isArray(result.skipped) ||
         !Array.isArray(result.turns)
-      : typeof result.ok !== 'boolean')
+      : input.action === 'historyCopy'
+        ? result.ok !== true ||
+          typeof result.archive !== 'string' ||
+          !/^Mexerica-[a-f0-9-]{36}\.zip$/.test(result.archive)
+        : typeof result.ok !== 'boolean')
   )
     throw new AppError(409, 'history_changed', 'Open the file history again.')
 

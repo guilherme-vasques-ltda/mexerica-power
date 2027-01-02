@@ -7,6 +7,7 @@ import { t } from '../../i18n/index.ts'
 
 import { CopyOptions } from './CopyOptions.tsx'
 import { useMultiRepoEnabled } from './multi-repo-preference.ts'
+import { PackageRequirementsPicker } from './PackageRequirementsPicker.tsx'
 import { workspaceRequest } from './projectWorkspaceClient.ts'
 import { needsMoreRepos, newCopySelection, setRepos } from './repo-selection.ts'
 import { RepoChecklist } from './RepoChecklist.tsx'
@@ -90,6 +91,11 @@ export function WorktreeSelector({
     selection?.mode === 'existing' ? selection.worktreeId : (selection?.mode ?? 'folder')
   const invalid = selection?.mode === 'worktree' && !slug.test(selection.branchSlug)
   const wholeFolder = !selection || !setRepos(selection, multiEnabled)
+  const select = (next: WorkspaceSelection) => {
+    const packageSource = selection?.packageSource
+
+    onSelect(packageSource && !next.packageSource ? { ...next, packageSource } : next)
+  }
 
   async function authorize() {
     setBusy(true)
@@ -124,10 +130,20 @@ export function WorktreeSelector({
               ...existing.map((record) => ({ value: record.id, label: record.branch })),
             ]}
             onValueChange={(value) => {
-              if (value === 'folder') onSelect({ mode: 'folder' })
-              else if (value === 'worktree') onSelect(newCopySelection(repositories, multi))
+              if (value === 'folder') select({ mode: 'folder' })
+              else if (value === 'worktree') select(newCopySelection(repositories, multi))
               else if (existing.some((record) => record.id === value))
-                onSelect({ mode: 'existing', worktreeId: value })
+                select({ mode: 'existing', worktreeId: value })
+            }}
+          />
+          <PackageRequirementsPicker
+            teamId={teamId}
+            source={selection?.packageSource}
+            disabled={disabled || preparing}
+            onChange={(packageSource) => {
+              const { packageSource: _previous, ...base } = selection ?? { mode: 'folder' as const }
+
+              onSelect(packageSource ? { ...base, packageSource } : base)
             }}
           />
           {selection?.mode === 'worktree' && (

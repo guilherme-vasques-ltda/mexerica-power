@@ -47,12 +47,14 @@ Reflect.set(dom, 'api', {
   onLocalRuntimeState: () => () => {},
   mexericaCheckpoints: async (request: CheckpointsRequest) => {
     asked.push(request)
+    if (request.kind === 'copy') return { ok: true, archive: 'Mexerica-example.zip' }
     if (request.kind === 'list') return turns
     if (request.kind === 'preview')
       return {
         turns,
         restorable,
         skipped,
+        canCopy: Boolean(request.remote),
         ticket: request.remote ? 'ticket-' + asked.length : undefined,
       }
     if (request.kind === 'restore')
@@ -405,4 +407,22 @@ test('a later reply’s time shows the date when it is not today', () => {
 
   assert.doesNotMatch(clock(day, day), /Dec/)
   assert.match(clock(day, day + 2 * 86_400_000), /Dec/)
+})
+
+test('copying a previous version uses a separate action and never undoes the work', async () => {
+  const tab = { ...makeTab(), runtimeId: 'local_owner_other' }
+  const el = await render(<UndoGate tab={tab} teamId="team" list={<p>transcript</p>} />)
+
+  await act(async () => button('Latest changes on the other computer')?.click())
+  await tick()
+  await act(async () =>
+    button('Save previous versions in Downloads on the other computer')?.click(),
+  )
+  await tick()
+  assert.deepEqual(asked.find((r) => r.kind === 'copy')?.rels, ['src/app.ts'])
+  assert.equal(
+    asked.some((r) => r.kind === 'restore'),
+    false,
+  )
+  assert.match(el.textContent ?? '', /Mexerica-example.zip/)
 })

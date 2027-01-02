@@ -603,6 +603,8 @@ test('only the signed-in owner can review the current computer and confirm while
       expect(payload.userId).toBe(OWNER)
       expect(payload.teamId).toBe(TEAM)
       expect(payload.sessionId).toBe('s1')
+      if (payload.action === 'historyCopy')
+        return JSON.stringify({ ok: true, archive: 'Mexerica-' + crypto.randomUUID() + '.zip' })
 
       return JSON.stringify(
         payload.action === 'historyPreview'
@@ -649,12 +651,19 @@ test('only the signed-in owner can review the current computer and confirm while
   expect((await call()).status).toBe(403)
   expect((await call(confirm)).status).toBe(403)
   project.memberIds = [OWNER]
+  const copy = { ...confirm, action: 'historyCopy' }
+
   historyBusy = true
+  expect((await call(copy)).status).toBe(409)
   expect((await call(confirm)).status).toBe(409)
   historyBusy = false
   expect(read).toHaveBeenCalledTimes(2)
   expect((await call(confirm)).status).toBe(200)
   expect(read).toHaveBeenCalledTimes(3)
+  expect((await call(copy)).status).toBe(200)
+  project.memberIds = []
+  expect((await call(copy)).status).toBe(403)
+  expect(read).toHaveBeenCalledTimes(4)
 })
 
 test('only a signed-in owner can carry selected project changes and a missing project stops the move', async () => {

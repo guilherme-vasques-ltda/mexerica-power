@@ -12,6 +12,7 @@ export function remoteHistory(
   undo: Api,
   account: () => { userId?: string | null; epoch: number },
   now = Date.now,
+  downloads?: string,
 ) {
   const tickets = new Map<string, Ticket>()
 
@@ -48,10 +49,10 @@ export function remoteHistory(
 
       tickets.set(key, { scope, until: now() + 120000, preview, checkpointId })
 
-      return { ...preview, ticket: key }
+      return { ...preview, ticket: key, ...(downloads && { canCopy: true }) }
     }
     if (
-      action !== 'historyRestore' ||
+      (action !== 'historyRestore' && action !== 'historyCopy') ||
       typeof ticket !== 'string' ||
       !Array.isArray(rels) ||
       !rels.length ||
@@ -71,6 +72,19 @@ export function remoteHistory(
 
     if (!valid() || held.until <= now() || JSON.stringify(fresh) !== JSON.stringify(held.preview))
       return null
+
+    if (action === 'historyCopy') {
+      if (!downloads) return null
+
+      return undo.copyRound(
+        sessionId,
+        teamId,
+        held.checkpointId,
+        rels,
+        downloads,
+        () => valid() && held.until > now(),
+      )
+    }
 
     return undo.restore(sessionId, ids, rels)
   }

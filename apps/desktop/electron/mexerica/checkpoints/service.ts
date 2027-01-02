@@ -31,6 +31,7 @@ type Connect = (
 ) => SocketLike | null
 
 export type ServiceDeps = {
+  downloads?: string
   userData: string
   session: Pick<AuthSession, 'subscribe' | 'settled' | 'context'>
   /** The app's switch and the server's announcement, together. */
@@ -166,6 +167,9 @@ export function checkpointService(deps: ServiceDeps) {
       Array.isArray(value) && value.every((id) => typeof id === 'string') ? value : undefined
 
     switch (asked?.kind) {
+      case 'copy':
+        // Only the remote channel can request a copy with a one-time ticket.
+        return null
       case 'list':
         return session(asked.sessionId) ? undo.list(asked.sessionId) : null
       case 'preview':
@@ -233,7 +237,7 @@ export function checkpointService(deps: ServiceDeps) {
 
   return {
     tracker,
-    remote: remoteHistory(undo, () => deps.session.context()),
+    remote: remoteHistory(undo, () => deps.session.context(), Date.now, deps.downloads),
     request,
     /** Follows the rounds of an agent's transport, everywhere but the app's own engine. */
     wrap(connect: Connect): Connect {

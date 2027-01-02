@@ -97,3 +97,7 @@ Na visão geral da Torre no Desktop, **Revisar pedidos anteriores** oferece um i
 Na proposta de encaminhamento, o cartão mostra o Agente, o texto completo com quebras e o acesso à conversa de origem antes de aprovar. Sem texto recebido, a aprovação fica indisponível.
 
 Na recuperação automática, o cartão distingue a reserva da tentativa da primeira resposta do Agente no turno correspondente; uma tentativa sem resposta permanece sem confirmação.
+
+Na conferência de distribuição, o texto informa o pacote, a skill e os provedores exigidos, sem identificadores de contas. O acesso segue os ajustes do Agente. Para corrigir uma etapa, a pessoa recusa e envia o pedido corrigido em uma nova mensagem para conferir novamente.
+
+Na revisão de distribuição no computador, **Editar** abre um campo por especialista e mantém o pedido original visível. O cartão suspende a aprovação e os atalhos durante a edição. **Copiar** guarda o pedido revisado para uma nova mensagem. A pessoa recusa o original e decide quando enviar o rascunho. **Cancelar** abandona a edição.
