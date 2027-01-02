@@ -256,6 +256,46 @@ export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera 
 
       return [r.ms, (r.isError || !salvou) && r.dito]
     })
+    await caso('tabs of a browser just opened', 10, async (vez) => {
+      const perfil = path.join(pasta, `perfil-${vez}`)
+      const titulo = `Prova ${vez}`
+
+      execFileSync('open', [
+        ...['-na', 'Google Chrome', '--args', `--user-data-dir=${perfil}`],
+        ...['--no-first-run', '--no-default-browser-check'],
+        `data:text/html,<title>${titulo}</title><p>Prova</p>`,
+      ])
+      const aberta = await janela((j) => j.title?.includes(titulo))
+
+      if (!aberta) throw new Error('no browser')
+      await espera(1000)
+      const alvo = ref(aberta)
+      const atalho = async (tecla) =>
+        await agir('hotkey', {
+          ...{ ...alvo, ...frente, keys: [mod, tecla] },
+          element_token: (await achar(alvo, CAMPO)).element_token,
+        })
+      const naFrente = async (certo) =>
+        await ate(async () => {
+          const agora = (await janelas()).find((j) => j.window_id === alvo.window_id)
+
+          return agora && agora.title?.includes(titulo) === certo
+        }, 4000)
+
+      try {
+        const nova = await atalho('t')
+        const abriu = await naFrente(false)
+        const volta = await atalho('1')
+        const voltou = await naFrente(true)
+
+        if (!vez) dizer(`  ${nova.dito.slice(0, 300)} | ${volta.dito.slice(0, 300)}`)
+
+        return [nova.ms + volta.ms, !(abriu && voltou) && `${nova.dito} | ${volta.dito}`]
+      } finally {
+        process.kill(alvo.pid)
+        await espera(800)
+      }
+    })
   }
   so.matarEditor()
 
