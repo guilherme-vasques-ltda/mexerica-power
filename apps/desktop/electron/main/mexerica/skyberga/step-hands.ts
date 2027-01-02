@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 385] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 390] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
@@ -246,7 +246,12 @@ export function createStepHands(deps: Deps) {
         async () => (await deps.showsAddress?.(new URL(planned.url).href, either)) === true,
       )
 
-      if (!there.cold) there.came = async () => (arrived = await came())
+      if (!there.cold)
+        there.came = async () => {
+          arrived = await came()
+
+          return arrived
+        }
     }
     const outcome = await deps.direct(action, grant, either, there)
 
