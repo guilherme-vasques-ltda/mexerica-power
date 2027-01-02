@@ -32,6 +32,7 @@ const message = zv(
       text: z.string().trim().min(1).max(20_000),
       // The project's own Agent is `project`; none leaves a message for the people.
       agentIds: z.array(id).max(MAX_PROJECT_AGENTS + 1),
+      noFiles: z.boolean().optional(),
     })
     .strict(),
 )

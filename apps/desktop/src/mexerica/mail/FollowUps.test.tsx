@@ -1023,6 +1023,122 @@ test('restock is a single private action, distinct from ending a watch', async (
   }
 })
 
+test('a stock suggestion is private until saved once and never sends from the request', async () => {
+  managed = true
+  followUpStock = true
+  detailSource = { ...source, from: source.to, to: source.from }
+  items = [
+    {
+      ...held,
+      mode: 'mine',
+      state: 'scheduled',
+      reference: undefined,
+      stockCondition: {
+        sourceId: 'stock',
+        item: 'Maré',
+        variant: 'Blue 38',
+        minimum: 1,
+        expiresAt: date,
+      },
+      stockNotice: {
+        enabled: true,
+        canPrepare: true,
+        canSave: true,
+        token: 'token',
+        proof: {
+          peer: 'ana@example.org',
+          episode: 'episode',
+          revision: 2,
+          available: 1,
+          observedAt: date,
+        },
+      },
+    },
+  ]
+  const view = await mount()
+
+  try {
+    const find = (text: string) =>
+      Array.from(document.querySelectorAll('button')).find((button) => button.textContent === text)
+    const open = find('Open request')
+
+    assert.ok(open)
+    await act(async () => open.click())
+    await settle()
+    const area = document.querySelector<HTMLTextAreaElement>('textarea[aria-label=Draft]')
+
+    assert.ok(area)
+    assert.match(area.value, /available again/)
+    assert.doesNotMatch(area.value, /ana@example|Maré|Blue 38/)
+    assert.equal(
+      asks.some((a) => a.kind === 'followUps' && a.body.action === 'stockReply'),
+      false,
+    )
+    const save = find('Save draft')
+
+    assert.ok(save)
+    await act(async () => {
+      save.click()
+      save.click()
+    })
+    await settle()
+    assert.equal(
+      asks.filter((a) => a.kind === 'followUps' && a.body.action === 'stockReply').length,
+      1,
+    )
+    assert.equal(
+      asks.some((a) => a.kind === 'send'),
+      false,
+    )
+  } finally {
+    await view.close()
+  }
+})
+
+test('a read-only Gmail account edits the suggestion locally without a save action', async () => {
+  managed = true
+  followUpStock = true
+  detailSource = { ...source, from: source.to, to: source.from }
+  items = [
+    {
+      ...restocked,
+      stockNotice: { ...restocked.stockNotice!, canPrepare: true, canSave: false },
+    },
+  ]
+  const view = await mount()
+
+  try {
+    const find = (text: string) =>
+      Array.from(document.querySelectorAll('button')).find((button) => button.textContent === text)
+    const open = find('Open request')
+
+    assert.ok(open)
+    await act(async () => open.click())
+    await settle()
+    const area = document.querySelector<HTMLTextAreaElement>('textarea[aria-label=Draft]')
+
+    assert.ok(area)
+    assert.equal(area.disabled || area.readOnly, false)
+    const set = Object.getOwnPropertyDescriptor(dom.HTMLTextAreaElement.prototype, 'value')?.set
+
+    assert.ok(set)
+    await act(async () => {
+      set.call(area, 'Changed here only.')
+      area.dispatchEvent(new dom.Event('input', { bubbles: true }))
+    })
+    assert.equal(area.value, 'Changed here only.')
+    assert.equal(find('Save draft'), undefined)
+    assert.equal(
+      asks.some(
+        (op) => op.kind === 'send' || (op.kind === 'followUps' && op.body.action === 'stockReply'),
+      ),
+      false,
+    )
+  } finally {
+    await view.close()
+  }
+})
+
 test('a failed request check clears the old restock when access was lost', async () => {
   managed = true
   items = [restocked]

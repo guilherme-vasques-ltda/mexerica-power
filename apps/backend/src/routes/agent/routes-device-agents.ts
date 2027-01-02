@@ -26,6 +26,7 @@ import { runtimeLabel } from '@/lib/claude-code-preview/runtime-provider'
 import { AppError } from '@/lib/errors'
 import { isTeamIdShape } from '@/lib/team-id'
 import { zv } from '@/lib/validate'
+import { supportOf } from '@/mexerica/agent-capabilities'
 
 import { existingAgent, ownPendingAgent } from './device-agent-host'
 import { vaultTokenDeps, vaultTokenRoutes } from './routes-device-vault-tokens'
@@ -142,6 +143,13 @@ export function createDeviceAgentRoutes(
         409,
         'runtime_outdated',
         `Nuphos on this computer is too old to add ${runtimeLabel(body.provider)}. Update it there, then try again.`,
+      )
+    // Phones list every AI and do not know the computer's platform.
+    if (device.platform === 'win32' && supportOf(body.provider, 'windows') === 'none')
+      throw new AppError(
+        409,
+        'runtime_unsupported_on_windows',
+        'This AI runs on macOS and Linux only. It cannot be added to a Windows computer.',
       )
     const { deviceId } = target
 

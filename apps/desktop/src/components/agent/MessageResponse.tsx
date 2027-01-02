@@ -158,10 +158,14 @@ function createComponents(
   onLinkClick?: (href: string, beside: boolean) => boolean,
   renderLink?: (href: string, children: ReactNode, options?: LinkRenderOptions) => ReactNode | null,
   bareFigures = false,
+  noImages = false,
 ): StreamdownComponents {
   return {
     img: ({ src, alt, width, height }) => {
       const url = typeof src === 'string' ? src : undefined
+
+      // Nothing is fetched: the address stays a link the person may open.
+      if (noImages) return url ? <ChatLink link={url}>{alt?.trim() || url}</ChatLink> : null
       const groupId = replyImageGroupId(url)
 
       return groupId ? (
@@ -232,6 +236,13 @@ function createComponents(
 
       // The sanitizer drops hrefs it rejects; nothing is left to click.
       if (!link) return <>{children}</>
+      // Pointing at a link to a picture would load it.
+      if (noImages)
+        return (
+          <ChatLink link={link} onLinkClick={onLinkClick}>
+            {children}
+          </ChatLink>
+        )
 
       return (
         <ImageLinkPreview href={link} teamId={teamId}>
@@ -308,6 +319,8 @@ type Props = {
   disableDiagrams?: boolean
   /** Draw diagrams and tables alone, without their buttons, zoom and sorting. */
   bareFigures?: boolean
+  /** Load no picture: one written as an image or linked stays a link. */
+  disableImages?: boolean
   /** Render ```nuphos-visualize fences live. Only for an agent's own replies. */
   visualize?: boolean
   selectInlineCode?: boolean
@@ -326,6 +339,7 @@ export const MessageResponse = memo(
     disableRawHtml = false,
     disableDiagrams = false,
     bareFigures = false,
+    disableImages = false,
     visualize = false,
     conclusionText = false,
     selectInlineCode = false,
@@ -334,8 +348,8 @@ export const MessageResponse = memo(
     renderLink,
   }: Props) => {
     const components = useMemo(
-      () => createComponents(teamId, onLinkClick, renderLink, bareFigures),
-      [teamId, onLinkClick, renderLink, bareFigures],
+      () => createComponents(teamId, onLinkClick, renderLink, bareFigures, disableImages),
+      [teamId, onLinkClick, renderLink, bareFigures, disableImages],
     )
     const lifted = useMemo(
       () => (streaming ? null : liftLongFences(children)),
@@ -351,6 +365,7 @@ export const MessageResponse = memo(
             <MessageResponse
               disableRawHtml={disableRawHtml}
               disableDiagrams={disableDiagrams}
+              disableImages={disableImages}
               teamId={teamId}
               onLinkClick={onLinkClick}
               renderLink={renderLink}
@@ -359,7 +374,7 @@ export const MessageResponse = memo(
             </MessageResponse>
           )
         },
-      [disableRawHtml, disableDiagrams, teamId, onLinkClick, renderLink],
+      [disableRawHtml, disableDiagrams, disableImages, teamId, onLinkClick, renderLink],
     )
     const mermaid = useMermaidOptions()
     const translations = useMemo(
@@ -414,6 +429,7 @@ export const MessageResponse = memo(
     prev.disableRawHtml === next.disableRawHtml &&
     prev.disableDiagrams === next.disableDiagrams &&
     prev.bareFigures === next.bareFigures &&
+    prev.disableImages === next.disableImages &&
     prev.visualize === next.visualize &&
     prev.conclusionText === next.conclusionText &&
     prev.selectInlineCode === next.selectInlineCode &&
