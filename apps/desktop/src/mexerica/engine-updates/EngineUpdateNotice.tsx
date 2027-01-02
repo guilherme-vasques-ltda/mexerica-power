@@ -46,6 +46,8 @@ export function EngineUpdateNotice() {
         : t('Could not update {name}', { name: engine.name })
 
       toast.error(title, failureDescription(engine.errorKind), {
+        // Nobody asked for this update, and it tries again alone.
+        timeoutMs: 15_000,
         action: {
           label: t('Try again'),
           onClick: () =>
