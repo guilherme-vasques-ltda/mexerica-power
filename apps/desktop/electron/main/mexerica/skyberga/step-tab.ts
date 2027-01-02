@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 309] -- Which tab and which form a step belongs to are read in one place. */
+/* eslint max-lines: ["error", 311] -- Which tab and which form a step belongs to are read in one place. */
 // Which tab of a browser the steps are in, and what was typed there. The helper numbers the page's
 // element and its address apart, and only the numbers leave it: `started/helper:element:address`.
+import { putsOff } from './notice-labels.ts'
 import { isBody, isBrowser, isField, recipientOf } from './recipient.ts'
 import { sameSurface } from './surface-policy.ts'
 import { sameWindow } from './window-view.ts'
@@ -187,7 +188,7 @@ const scrolls = ({ step, direct }: WorkStep) =>
   step?.action === 'scroll' || direct?.action === 'window_scroll'
 
 /**
- * It only scrolls, or chooses an option of the form. What was typed is read back before the form
+ * It only scrolls, chooses an option of the form or sends away a notice over it. What was typed is read back before the form
  * goes, so a page that changed with it still sends nothing.
  */
 const staysInForm = (step: WorkStep) =>
@@ -196,7 +197,8 @@ const staysInForm = (step: WorkStep) =>
     step.step?.action === 'click' &&
     step.step.args.button !== 'right' &&
     !step.step.args.to &&
-    /^AX(?:RadioButton|CheckBox)$/u.test(step.selector?.role ?? ''))
+    (/^AX(?:RadioButton|CheckBox)$/u.test(step.selector?.role ?? '') ||
+      (step.selector?.role === 'AXButton' && putsOff(step.selector.redactedLabel))))
 
 function adding(wrote: Wrote | undefined, field: WorkStep, tab: string, generation: number): Wrote {
   const here = sameTab(wrote?.tab, tab) ? wrote : undefined
