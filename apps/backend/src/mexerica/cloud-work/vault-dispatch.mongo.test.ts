@@ -38,7 +38,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
     const device = {
       userId,
       deviceId,
-      cloudWork: owner,
+      cloudWork: { ...owner, agentOnly: true as const },
       platform: 'linux' as const,
       label: 'Work',
       credentialHash: 'fixture',

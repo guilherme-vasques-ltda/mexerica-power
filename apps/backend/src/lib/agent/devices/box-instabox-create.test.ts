@@ -50,6 +50,7 @@ useBoxInstaboxLimit({
   boxSize: () => Promise.resolve({ vcpus: 2, memMiB: 4096 }),
   teamBoxUsage: () => Promise.reject(new Error('usage history is not recorded in this test')),
   teamVcpuLimit: () => Promise.resolve({ limit: null }),
+  startWithinLimit: (_teamId, _vcpus, start) => start(),
 })
 useInstaboxMachines({
   listMachines: (_conn: unknown, metadata: Record<string, string>) =>
@@ -130,6 +131,22 @@ test('a key the account no longer accepts fails the create with a 4xx too', asyn
     code: 'instabox_key_rejected',
   })
   expect(deleted).toHaveLength(1)
+})
+
+test("only a computer on the deployment's account is born reserved for the Agent", async () => {
+  const made: AgentDevice['box'][] = []
+
+  installStore({
+    insertBoxAgentDevice: (_userId, { box }) => {
+      made.push(box)
+
+      return Promise.reject(new Error('not made in this test'))
+    },
+  })
+
+  for (const options of [{}, { accountId }])
+    await createBox('u1', teamId, 'Box', options).catch(() => null)
+  expect(made.map((box) => box?.agentOnly)).toEqual([true, undefined])
 })
 
 test("the machine is named after Mexerica and the computer's id, as the person sees it at instabox", async () => {

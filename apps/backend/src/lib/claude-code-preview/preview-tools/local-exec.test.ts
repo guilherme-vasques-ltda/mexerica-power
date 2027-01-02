@@ -92,7 +92,9 @@ const fixture = (deviceId: string) => ({
   platform: 'linux',
   // A selected computer whose owner allows no commands on it.
   allowLocalExec: deviceId !== 'locked' && (deviceId !== 'stock' || stockShell),
-  ...(deviceId === 'stock' ? { box: { provider: 'stock' as const, teamId: 't1' } } : {}),
+  ...(deviceId === 'stock'
+    ? { box: { provider: 'stock' as const, agentOnly: true, teamId: 't1' } }
+    : {}),
   createdAt: new Date(),
   updatedAt: new Date(),
   ...(deviceId === 'box'

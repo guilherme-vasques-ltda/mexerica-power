@@ -176,7 +176,7 @@ describe('device join tokens', () => {
     await collection('agent_devices').insertOne({
       userId: 'u1',
       deviceId: 'managed',
-      box: { provider: 'stock', teamId: 't1' },
+      box: { provider: 'stock', agentOnly: true, teamId: 't1' },
     })
     const { token } = await issueDeviceJoinToken('u1', { deviceId: 'managed' })
 
