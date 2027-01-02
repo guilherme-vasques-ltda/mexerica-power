@@ -55,7 +55,15 @@ import {
 import { forgetOpenCode2Prompt, openCode2Refused } from './mexerica/opencode-forget.mjs'
 import { openCodeImported } from './mexerica/opencode-import.mjs'
 import { openCodeSessionPolicy } from './mexerica/opencode-shell.mjs'
-import { inOwnFolder, ownFolderLaunch, ownFolderRule } from './mexerica/own-folder.mjs'
+import {
+  inOwnFolder,
+  noteStartedHere,
+  ownFolder,
+  ownFolderLaunch,
+  ownFolderRule,
+  startedHere,
+  withOwnAttachments,
+} from './mexerica/own-folder.mjs'
 import { openCodeSubagents, subagentTitle } from './mexerica/opencode-subagents.mjs'
 import {
   openCode2LostMcp,
@@ -239,7 +247,7 @@ export const PROVIDERS = {
           servers,
           searchAsks(session),
           session?.MEXERICA_PLAN_FIRST === '1',
-          inOwnFolder(session) ? ownFolderRule(env) : undefined,
+          inOwnFolder(session) ? ownFolderRule(sessionHome) : undefined,
         ),
       }
     },
@@ -250,7 +258,7 @@ export const PROVIDERS = {
         servers,
         searchAsks(session),
         session?.MEXERICA_PLAN_FIRST,
-        inOwnFolder(session),
+        session?.MEXERICA_OWN_FOLDER,
       ]),
     // OpenCode keeps its login (auth.json) and its sessions in XDG_DATA_HOME/opencode,
     // and provider settings such as Bedrock's region in XDG_CONFIG_HOME/opencode. Only
@@ -920,7 +928,6 @@ export function runShim({
           ? [executable, ...args, '--hostname', '127.0.0.1', '--port', String(endpoint.port)]
           : [executable, ...args],
         env,
-        cwd,
         runtimeEnv,
       )
       env = launch.env
@@ -937,7 +944,7 @@ export function runShim({
           : env,
         warm,
         provider === 'opencode',
-        folder,
+        launch.cwd ?? folder,
       )
     } catch (error) {
       closeProviders()
@@ -1471,6 +1478,18 @@ export function runShim({
 
   const openSession = async (message) => {
     const context = sessionContext(message.params)
+    // Mexerica: this computer chooses the folder, whatever one was asked for.
+    const held = inOwnFolder(context?.env) ? context.env : undefined
+    if (held) {
+      message = { ...message, params: { ...message.params, cwd: ownFolder(held, runtimeEnv) } }
+      const { sessionId } = message.params
+      if (sessionId && !startedHere(held, runtimeEnv, sessionId))
+        return write({
+          jsonrpc: '2.0',
+          id: message.id,
+          error: { code: -32002, message: 'Session not found' },
+        })
+    }
     spec.checkSession?.(context?.env, message)
     const { [SPAWN_ENV_META]: spawnEnv, ...openMeta } = message.params?._meta ?? {}
     // This process's own, which its credential bridge and skill sync read.
@@ -1574,6 +1593,7 @@ export function runShim({
       // A loaded or resumed session gets the current instructions too.
       const sessionId = reply.result?.sessionId ?? params.sessionId
       if (sessionId && typeof params.cwd === 'string') sessionDirectories.set(sessionId, params.cwd)
+      if (held && sessionId) noteStartedHere(held, runtimeEnv, sessionId)
       // A new session's first prompt can come before the agent reports it is connecting.
       if (spec.mcpReady && !params.sessionId && params.mcpServers.length) mcpWait(sessionId)
       if (sessionId && !instructed) {
@@ -1751,6 +1771,14 @@ export function runShim({
       historyGone = false
       return write({ jsonrpc: '2.0', id: message.id, error: HISTORY_GONE })
     }
+    if (inOwnFolder(agentEnvironment))
+      message = {
+        ...message,
+        params: {
+          ...message.params,
+          prompt: withOwnAttachments(message.params.prompt, agentEnvironment, runtimeEnv),
+        },
+      }
     if (awaitingModel.has(sessionId))
       return write({
         jsonrpc: '2.0',

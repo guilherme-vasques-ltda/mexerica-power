@@ -1,40 +1,143 @@
 // Mexerica: on a computer several people share, the Agent of a person who does not manage it works
-// only in its own folder (MEXERICA_OWN_FOLDER, set by the server for the session). The computer's own
-// CLI starts the agent held to it (`confine`), so the system answers for every file the agent opens,
-// whatever asked for it. With no such CLI the agent does not start.
-import { existsSync, mkdirSync, realpathSync } from 'node:fs'
-import { join } from 'node:path'
+// only in that person's folder. The server names the person (MEXERICA_OWN_FOLDER) and this computer
+// makes the folder: one the request asks for is never used. The computer's own CLI starts the agent
+// held to it (`confine`), so the system answers for every file the agent opens, whatever asked for
+// it. With no such CLI the agent does not start.
+import { createHash } from 'node:crypto'
+import {
+  constants,
+  copyFileSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
+import { dirname, join, relative, sep } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 export const OWN_FOLDER_ENV = 'MEXERICA_OWN_FOLDER'
 /** The CLI that holds an agent, which only the computer's own host names. */
 export const CONFINE_CLI_ENV = 'MEXERICA_CONFINE_CLI'
+const ATTACHMENTS = '.mexerica-attachments'
+const ATTACHMENTS_KEPT_MS = 7 * 24 * 60 * 60 * 1000
+const CANNOT = 'This computer cannot keep the Agent in its own folder. Update Mexerica on it.'
 
-export const inOwnFolder = (env) => env?.[OWN_FOLDER_ENV] === '1'
+export const inOwnFolder = (env) => Boolean(env?.[OWN_FOLDER_ENV])
 
-/** The folders the agent may change: the work's, the one files arrive in, and its private homes. */
-function folders(env, cwd) {
-  const shared = env.XDG_DATA_HOME && join(env.XDG_DATA_HOME, 'opencode')
-  const all = [cwd, env.NUPHOS_RUNTIME_WORKSPACE, env.NUPHOS_SESSION_HOME, env.XDG_CONFIG_HOME]
-  return [...new Set([...all, shared].filter(existsSync).map((folder) => realpathSync(folder)))]
+const hash = (text) => createHash('sha256').update(text).digest('hex')
+
+/** A plain folder of this computer's own; a link in its place is refused. */
+function plainFolder(path) {
+  mkdirSync(path, { recursive: true, mode: 0o700 })
+  if (!lstatSync(path).isDirectory()) throw new Error(CANNOT)
+  return realpathSync(path)
 }
 
-/** How to start `command` held to its folders, or the same when the session asks for no limit. */
-export function ownFolderLaunch(command, env, cwd, runtimeEnv) {
-  if (!inOwnFolder(env)) return { command, env }
-  const cli = runtimeEnv[CONFINE_CLI_ENV]
-  if (!cli || !env.NUPHOS_SESSION_HOME)
-    throw new Error('This computer cannot keep the Agent in its own folder. Update Mexerica on it.')
-  const temporary = join(env.NUPHOS_SESSION_HOME, 'tmp')
-  mkdirSync(temporary, { recursive: true, mode: 0o700 })
-  const write = folders(env, cwd).flatMap((folder) => ['--write', folder])
-  return {
-    command: [cli, 'confine', ...write, '--', ...command],
-    env: { ...env, TMPDIR: temporary },
+/** Beside the folder the computer's own Agents share, never inside it. */
+function person(env, runtimeEnv) {
+  const shared = runtimeEnv.NUPHOS_RUNTIME_WORKSPACE
+  if (!shared) throw new Error(CANNOT)
+  return join(plainFolder(join(dirname(shared), 'people')), hash(env[OWN_FOLDER_ENV]))
+}
+
+/** The one folder the person's Agents work in here. */
+export function ownFolder(env, runtimeEnv) {
+  const own = person(env, runtimeEnv)
+  plainFolder(own)
+  return plainFolder(join(own, 'workspace'))
+}
+
+// A session remembers the folder it started in, so one started elsewhere starts over here. The note
+// is beside the folder, where the agent cannot write it.
+const note = (env, runtimeEnv, sessionId) => {
+  const notes = join(person(env, runtimeEnv), 'sessions')
+  mkdirSync(notes, { recursive: true, mode: 0o700 })
+  return join(notes, hash(sessionId))
+}
+export const startedHere = (env, runtimeEnv, sessionId) =>
+  existsSync(note(env, runtimeEnv, sessionId))
+export const noteStartedHere = (env, runtimeEnv, sessionId) =>
+  writeFileSync(note(env, runtimeEnv, sessionId), '', { mode: 0o600 })
+
+/** Where the skills this conversation's home links to are, which the agent only reads. */
+function skillFolders(home) {
+  const links = join(home, '.agents', 'skills')
+  try {
+    return readdirSync(links).flatMap((name) => {
+      try {
+        return [dirname(realpathSync(join(links, name)))]
+      } catch {
+        return []
+      }
+    })
+  } catch {
+    return []
   }
 }
 
-/** OpenCode's rule for other folders: refused at once, instead of asked about and then refused. */
-export function ownFolderRule(env) {
-  const own = [env.NUPHOS_RUNTIME_WORKSPACE].filter(Boolean)
-  return { '*': 'deny', ...Object.fromEntries(own.map((folder) => [`${folder}/*`, 'ask'])) }
+/** How to start `command` held to its folder, or the same when the session asks for no limit. */
+export function ownFolderLaunch(command, env, runtimeEnv) {
+  if (!inOwnFolder(env)) return { command, env }
+  const cli = runtimeEnv[CONFINE_CLI_ENV]
+  const home = env.NUPHOS_SESSION_HOME
+  if (!cli || !home) throw new Error(CANNOT)
+  const cwd = ownFolder(env, runtimeEnv)
+  const temporary = join(home, 'tmp')
+  mkdirSync(temporary, { recursive: true, mode: 0o700 })
+  const real = (folders) => [
+    ...new Set(folders.filter(existsSync).map((folder) => realpathSync(folder))),
+  ]
+  const write = real([
+    cwd,
+    home,
+    env.XDG_CONFIG_HOME,
+    // OpenCode's sign-in and sessions, which it keeps in one database.
+    env.XDG_DATA_HOME && join(env.XDG_DATA_HOME, 'opencode'),
+  ])
+  const read = real(skillFolders(home)).filter((folder) => !write.includes(folder))
+  return {
+    command: [
+      cli,
+      'confine',
+      ...write.flatMap((folder) => ['--write', folder]),
+      ...read.flatMap((folder) => ['--read', folder]),
+      '--',
+      ...command,
+    ],
+    env: { ...env, TMPDIR: temporary, NUPHOS_RUNTIME_WORKSPACE: cwd },
+    cwd,
+  }
+}
+
+/** OpenCode's rule for other folders: refused at once, but for the skills it was given. */
+export const ownFolderRule = (home) => ({
+  '*': 'deny',
+  ...(home ? { [`${join(home, '.agents', 'skills')}/*`]: 'ask' } : {}),
+})
+
+/** The prompt with its files copied into the folder: they arrive in the one everybody shares. */
+export function withOwnAttachments(prompt, env, runtimeEnv) {
+  const arrived = join(runtimeEnv.NUPHOS_RUNTIME_WORKSPACE ?? '', ATTACHMENTS)
+  if (!Array.isArray(prompt) || !prompt.some((block) => block?.type === 'resource_link'))
+    return prompt
+  const kept = plainFolder(join(ownFolder(env, runtimeEnv), ATTACHMENTS))
+  for (const name of readdirSync(kept)) {
+    const old = lstatSync(join(kept, name), { throwIfNoEntry: false })
+    if (old && Date.now() - old.mtimeMs > ATTACHMENTS_KEPT_MS)
+      rmSync(join(kept, name), { recursive: true, force: true })
+  }
+  return prompt.map((block) => {
+    if (block?.type !== 'resource_link' || !String(block.uri).startsWith('file:')) return block
+    const from = realpathSync(fileURLToPath(block.uri))
+    const path = relative(realpathSync(arrived), from)
+    if (path.startsWith('..') || path.split(sep).length !== 2 || !statSync(from).isFile())
+      throw new Error('This file is not one of the message’s own.')
+    const to = join(plainFolder(join(kept, dirname(path))), path.split(sep)[1])
+    if (!existsSync(to)) copyFileSync(from, to, constants.COPYFILE_EXCL)
+    return { ...block, uri: pathToFileURL(to).href }
+  })
 }

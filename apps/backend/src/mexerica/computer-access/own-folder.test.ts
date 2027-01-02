@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 
+import { sessionMeta } from '@/lib/claude-code-preview/openab-acp-session'
 import { previewSessionPrincipalChanged } from '@/lib/claude-code-preview/session-context'
 
 import { assertOwnFolder, ownFolderEnv, refuseUnheld } from './own-folder'
@@ -8,16 +9,16 @@ import { OWN_FOLDER_ENV } from './own-folder-env'
 const PC = 'local_ana_pc-1_opencode'
 const shared = async () => true
 const own = async () => false
-const on = { [OWN_FOLDER_ENV]: '1' }
+const on = { [OWN_FOLDER_ENV]: 'bia' }
 const says = (version: string) => async () => ({
   agentCapabilities: { _meta: { 'dev.openab/adapterVersion': version } },
 })
 const ready = says('opencode@acp-shim+mexerica-plan-first.1+mexerica-own-folder.1')
 
 test('only the Agent of a person who does not manage the computer is held to its folder', async () => {
-  expect(await ownFolderEnv('chat-1', PC, shared)).toEqual(on)
-  expect(await ownFolderEnv('chat-1', PC, own)).toEqual({})
-  expect(await ownFolderEnv('chat-1', 'cloud-1', shared)).toEqual({})
+  expect(await ownFolderEnv('chat-1', PC, async () => 'bia')).toEqual(on)
+  expect(await ownFolderEnv('chat-1', PC, async () => undefined)).toEqual({})
+  expect(await ownFolderEnv('chat-1', 'cloud-1', async () => 'bia')).toEqual({})
 })
 
 test('it starts only where the computer says it can hold it, with an AI proved to stay there', async () => {
@@ -49,4 +50,14 @@ test('a live session is opened again when the limit starts or ends', () => {
   expect(previewSessionPrincipalChanged(session({}), 'bia', { env: on })).toBe(true)
   expect(previewSessionPrincipalChanged(session(on), 'bia', { env: {} })).toBe(true)
   expect(previewSessionPrincipalChanged(session(on), 'bia', { env: on })).toBe(false)
+})
+
+test('a folder chosen for the conversation never reaches the computer under the limit', () => {
+  const folder = (env: Record<string, string>) =>
+    JSON.stringify(
+      sessionMeta(undefined, { provider: 'opencode', env, workingDirectory: '/srv/all' }),
+    )
+
+  expect(folder({})).toContain('/srv/all')
+  expect(folder(on)).not.toContain('/srv/all')
 })

@@ -7,7 +7,7 @@ import { AppError } from '@/lib/errors'
 
 import { OWN_FOLDER_COPY } from './own-folder-copy'
 import { OWN_FOLDER_ENV, inOwnFolder } from './own-folder-env'
-import { terminalIsClosed } from './shared-terminal'
+import { closedFor, terminalIsClosed } from './shared-terminal'
 
 import type { SupportedLanguage } from '@/mexerica/error-copy'
 
@@ -22,9 +22,11 @@ export const ownFolderText = (language: SupportedLanguage) => OWN_FOLDER_COPY[la
 export async function ownFolderEnv(
   sessionId: string,
   runtimeId: string | undefined,
-  closed = terminalIsClosed,
+  person = closedFor,
 ): Promise<Record<string, string>> {
-  return isLocalRuntimeId(runtimeId) && (await closed(sessionId)) ? { [OWN_FOLDER_ENV]: '1' } : {}
+  const userId = isLocalRuntimeId(runtimeId) ? await person(sessionId) : undefined
+
+  return userId ? { [OWN_FOLDER_ENV]: userId } : {}
 }
 
 export async function assertOwnFolder(
