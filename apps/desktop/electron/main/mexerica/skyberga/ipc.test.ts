@@ -382,6 +382,57 @@ test('on the Mac the bar lets the keyboard go without leaving the screen with it
   }
 })
 
+test('the keyboard comes back to who was writing when a step of Skyberga took it, and not when they left', async () => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+
+  try {
+    Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' })
+    for (const hers of [true, false]) {
+      let asked = 0
+      const hud = createSkybergaHudWindow(HudPanelFixture as unknown as typeof BrowserWindow, {
+        document: '/app/hud.html',
+        preload: '/app/preload.js',
+        onInputScope() {},
+        tookKeyboard: async () => {
+          asked++
+
+          return hers
+        },
+        cursor: () => ({ x: 2, y: 3 }),
+        bar: {
+          screens: () => assert.fail('no size came from the page yet'),
+          cursor: () => ({ x: 0, y: 0 }),
+          spots: {} as never,
+          platform: 'darwin',
+          giveKeyboardBack: () => {},
+        },
+      })
+      const panel = hud.win as unknown as HudPanelFixture
+      const lose = async () => {
+        panel.focused = false
+        panel.emit('blur')
+        await setImmediate()
+      }
+
+      hud.show()
+      await lose()
+      assert.equal(asked, 0, 'nobody was writing')
+      hud.setFocus('composer')
+      await lose()
+      assert.equal(asked, 1)
+      assert.equal(panel.focused, hers)
+      assert.equal(panel.focusable, hers)
+      hud.setFocus('composer')
+      hud.setFocus('passive')
+      await lose()
+      assert.equal(asked, 1, 'the person was done with the box')
+      hud.win.destroy()
+    }
+  } finally {
+    Object.defineProperty(process, 'platform', platform)
+  }
+})
+
 test('HUD stays passive until explicit focus, protects capture, and binds approval to a ticket', async () => {
   const scopes: unknown[] = []
   const hud = createSkybergaHudWindow(HudPanelFixture as unknown as typeof BrowserWindow, {
