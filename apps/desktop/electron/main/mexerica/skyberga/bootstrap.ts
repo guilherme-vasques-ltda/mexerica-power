@@ -21,6 +21,7 @@ import { createQuickHostHooks } from './quick-host.ts'
 import { createNumbersHost } from './numbers/host.ts'
 import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
 import { createIdleStop } from './idle-stop.ts'
+import { staysBehind } from './stays-behind.ts'
 import { createPanelVoice } from './panel-voice.ts'
 import { createAppleSpeechAsrEngine } from './voice/asr.ts'
 import { microphone } from './voice/microphone.ts'
@@ -441,6 +442,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         },
       })
 
+      staysBehind(panel.win)
       state.hud = panel
       const offEnding = core.hold.subscribe(() => state.barMoved?.())
 
