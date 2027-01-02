@@ -26,6 +26,10 @@ import {
   setupAutomationPermissionIndexes,
 } from './store'
 
+import type {
+  CapabilityRow,
+  Support,
+} from '../../../../../packages/agent-capabilities/src/agent-capabilities.ts'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import type { TeamAuthVariables } from '@/middleware/auth'
 
@@ -158,27 +162,43 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation permissions', () => {
     } as never)
   })
 
-  test('each AI follows the list only as the table says', async () => {
+  test('each AI follows the list only as its cell says', async () => {
     await allow(folder)
-    await agentTriggers().updateOne({ _id: trigger }, { $set: { targetSessionId: sessionId } })
-
-    for (const [provider, row] of Object.entries(AGENT_CAPABILITIES)) {
-      const support = row.automationPermissions
+    const table = AGENT_CAPABILITIES as unknown as Record<string, CapabilityRow>
+    const follows = async (provider: string) => {
       const run = automationRun(turn({ endpoint: { runtimeId, provider } }), false)
 
       await agentConversations().updateOne(
         { sessionId },
         { $set: { agentRuntime: provider as OpenAbProvider } },
       )
-      expect({ provider, runs: run !== undefined }).toEqual({ provider, runs: support !== 'none' })
-      expect({ provider, allows: (await run?.decide(inside)) === true }).toEqual({
+
+      return {
         provider,
-        allows: support === 'mexerica',
-      })
-      expect({ provider, state: (await list()).state }).toEqual({
-        provider,
-        state: support === 'mexerica' ? 'ready' : 'not_applied',
-      })
+        runs: run !== undefined,
+        allows: (await run?.decide(inside)) === true,
+        state: (await list()).state,
+      }
+    }
+    const expected = (provider: string, support: Support) => ({
+      provider,
+      runs: support !== 'none',
+      allows: support === 'mexerica',
+      state: support === 'mexerica' ? 'ready' : 'not_applied',
+    })
+
+    for (const [provider, row] of Object.entries(table)) {
+      const before = row.automationPermissions
+
+      expect(await follows(provider)).toEqual(expected(provider, before))
+      try {
+        for (const support of ['none', 'partial', 'mexerica'] as const) {
+          row.automationPermissions = support
+          expect(await follows(provider)).toEqual(expected(provider, support))
+        }
+      } finally {
+        row.automationPermissions = before
+      }
     }
   })
 

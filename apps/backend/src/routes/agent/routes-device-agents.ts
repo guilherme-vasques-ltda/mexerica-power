@@ -149,7 +149,7 @@ export function createDeviceAgentRoutes(
       throw new AppError(
         409,
         'runtime_unsupported_on_windows',
-        `${runtimeLabel(body.provider)} runs on macOS and Linux only.`,
+        'This AI runs on macOS and Linux only. It cannot be added to a Windows computer.',
       )
     const { deviceId } = target
 

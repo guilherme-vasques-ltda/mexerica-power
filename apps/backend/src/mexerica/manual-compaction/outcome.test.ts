@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 
 import { AGENT_CAPABILITIES } from '../../../../../packages/agent-capabilities/src/agent-capabilities.ts'
 
+import type { CapabilityRow } from '../../../../../packages/agent-capabilities/src/agent-capabilities.ts'
 import { compactionResult, compactionStep, nativeCompactCommand } from './outcome'
 
 const usage = (usedTokens: number, model = 'm') => ({ usedTokens, limitTokens: 200_000, model })
@@ -21,14 +22,21 @@ test('the command is the one the agent lists, or its adapter has while it sleeps
   expect(nativeCompactCommand('claude-code', [command('review')])).toBe('/compact')
 })
 
-test('every AI the table calls native has a command', () => {
-  for (const [provider, row] of Object.entries(AGENT_CAPABILITIES)) {
-    const command = nativeCompactCommand(provider as keyof typeof AGENT_CAPABILITIES)
+test('each AI has a command of its own only while its cell says native', () => {
+  const table = AGENT_CAPABILITIES as unknown as Record<string, CapabilityRow>
 
-    expect({ provider, has: command !== undefined }).toEqual({
-      provider,
-      has: row.compaction === 'native',
-    })
+  for (const [provider, row] of Object.entries(table)) {
+    const before = row.compaction
+    const has = () =>
+      nativeCompactCommand(provider as keyof typeof AGENT_CAPABILITIES) !== undefined
+
+    expect({ provider, has: has() }).toEqual({ provider, has: before === 'native' })
+    try {
+      row.compaction = before === 'native' ? 'mexerica' : 'native'
+      expect({ provider, has: has() }).toEqual({ provider, has: before !== 'native' })
+    } finally {
+      row.compaction = before
+    }
   }
 })
 

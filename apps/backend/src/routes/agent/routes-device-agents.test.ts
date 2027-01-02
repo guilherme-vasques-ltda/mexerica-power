@@ -1,9 +1,14 @@
 import { expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { AGENT_CAPABILITIES } from '../../../../../packages/agent-capabilities/src/agent-capabilities.ts'
+import { errorHandler } from '@/lib/errors'
+import { ERROR_COPY, SUPPORTED_LANGUAGES } from '@/mexerica/error-copy'
+
 import { createDeviceAgentRoutes } from './routes-device-agents'
 
 import type { DeviceAgentRouteDeps } from './routes-device-agents'
+import type { CapabilityRow } from '../../../../../packages/agent-capabilities/src/agent-capabilities.ts'
 import type { AuthVariables } from '@/middleware/auth'
 
 const id = '11111111-1111-4111-8111-111111111111'
@@ -495,11 +500,63 @@ test('a Windows computer refuses an AI that does not run there', async () => {
 
     expect(response.status).toBe(409)
   }
-  const refused = await windows.create({ provider: 'cursor' })
-
-  expect(await refused.json()).toEqual({ error: 'Cursor runs on macOS and Linux only.' })
   expect(added).toBe(0)
   expect(windows.calls).toEqual([])
   expect((await windows.create({ provider: 'codex' })).status).toBe(201)
   expect((await app().create({ provider: 'cursor' })).status).toBe(201)
+})
+
+test('the Windows refusal is written in every language the apps ship', async () => {
+  const server = new Hono<{ Variables: AuthVariables }>()
+
+  server.use('*', async (c, next) => {
+    c.set('userId', 'owner')
+    await next()
+  })
+  server.onError(errorHandler)
+  server.route(
+    '/',
+    createDeviceAgentRoutes({
+      requireAccess: async () => ({ ...device, platform: 'win32' }),
+      isMember: async () => true,
+      getPresence: async () => ({
+        conn: 'c1',
+        seenAt: Date.now(),
+        status: { agents: {}, agentInstances: true },
+      }),
+    } as unknown as DeviceAgentRouteDeps),
+  )
+  const said = new Set<string>()
+
+  for (const language of SUPPORTED_LANGUAGES) {
+    const response = await server.request('/devices/box/agents', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept-Language': language },
+      body: JSON.stringify({ teamId: '69e989027ab63e8d6a0ffcb6', provider: 'cursor' }),
+    })
+    const { error } = (await response.json()) as { error: { code: string; message: string } }
+
+    expect(response.status).toBe(409)
+    expect(error).toMatchObject({
+      code: 'runtime_unsupported_on_windows',
+      message: ERROR_COPY.runtime_unsupported_on_windows![language],
+    })
+    said.add(error.message)
+  }
+  expect(said.size).toBe(SUPPORTED_LANGUAGES.length)
+})
+
+test('the refusal follows the table', async () => {
+  const table = AGENT_CAPABILITIES as unknown as Record<string, CapabilityRow>
+  const codex = table.codex!
+  const before = codex.windows
+  const windows = app({ requireAccess: async () => ({ ...device, platform: 'win32' }) })
+
+  try {
+    codex.windows = 'none'
+    expect((await windows.create({ provider: 'codex' })).status).toBe(409)
+  } finally {
+    codex.windows = before
+  }
+  expect((await windows.create({ provider: 'codex' })).status).toBe(201)
 })
