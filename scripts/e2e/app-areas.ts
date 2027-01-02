@@ -1,7 +1,6 @@
-// Mexerica: the installed Desktop used as a person uses it, one area at a time, with an invented account
-// and a simulated AI. Each area leaves its steps, its screenshots and passed or failed. On a disposable
-// computer: node --experimental-strip-types scripts/e2e/app-areas.ts --app <executable> [--only jobs,settings]
-// On Linux the Vault needs the system keyring: run it inside `dbus-run-session`, with gnome-keyring unlocked.
+// Mexerica: the installed Desktop used as a person uses it, with an invented account and a simulated AI. On a
+// disposable computer, with the system keyring open, which the Vault needs:
+// node --experimental-strip-types scripts/e2e/app-areas.ts --app <executable> [--only jobs,settings]
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
