@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The question on the bar while Live is on: what Live does itself is asked too, and what the person
-// says aloud answers it.
+// says aloud refuses it or changes it. A yes is a click or in writing: this microphone is open to
+// any voice in the room.
 import { previewLocked } from '../../mexerica/skyberga/preview-lock.ts'
 import { keyThatEnds, leftButton } from '../../mexerica/skyberga/approve-step.ts'
 import { questionOf } from '../../mexerica/skyberga/step-activity.ts'
@@ -25,7 +26,7 @@ import type { StepWindow } from '../../mexerica/skyberga/window-view.ts'
 import type { WorkStep } from '../../mexerica/skyberga/work-step.ts'
 import type { Speaker, ToolOutcome } from './live-transport.ts'
 
-/** A "yes" may be the start of "yes, but to Bia": it counts once nothing else was said. */
+/** "Yes" may be the start of "yes, but to Bia": it is read once nothing else was said. */
 const SETTLE_MS = 900
 
 type Direct = (
@@ -36,7 +37,7 @@ type Direct = (
 ) => Promise<ToolOutcome>
 
 export function createLiveQuestion(
-  hold: Pick<SkybergaHold, 'wait' | 'answer' | 'current' | 'subscribe'>,
+  hold: Pick<SkybergaHold, 'wait' | 'hear' | 'current' | 'subscribe'>,
   front: () => StepWindow | null,
   focus: (window: StepWindow) => AxFacts | null,
   settleMs = SETTLE_MS,
@@ -72,7 +73,9 @@ export function createLiveQuestion(
       if (!id || !said) return
       clearTimeout(timer)
       timer = setTimeout(() => {
-        if (hold.current()?.id === id) hold.answer(said)
+        if (hold.current()?.id !== id) return
+        hold.hear(said, null)
+        before = line
       }, settleMs)
     },
     /** Live wrote in a field: a Return right after it may send it. */
