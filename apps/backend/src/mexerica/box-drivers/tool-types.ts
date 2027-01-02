@@ -18,6 +18,8 @@ export type BoxToolCtx = Pick<
 
 export type BoxToolDeps = {
   lifecycle: CloudMachineLifecycleDeps
+  issueDriverToken?: (userId: string, machineId: string, label: string) => Promise<string>
+  waitForJoinPoll?: () => Promise<void>
   access: (ctx: BoxToolCtx, deviceId: string, level: DeviceAccessLevel) => Promise<AgentDevice>
   instaboxConnection: (box: AgentDeviceBox) => Promise<ConnectionOptions>
   instaboxSize: (vcpus: number, box: AgentDeviceBox) => Promise<BoxSize>
