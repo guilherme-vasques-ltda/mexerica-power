@@ -1849,27 +1849,27 @@
     {
       "kind": "fixed",
       "text": {
-        "en": "If the connection to the server drops right after you approve something, the card no longer says it was allowed when nothing ran. The Agent is told and can ask you again.",
-        "pt-BR": "Se a conexão com o servidor cair logo depois de você aprovar algo, o cartão não diz mais que foi permitido quando nada rodou. O Agente fica sabendo e pode pedir de novo.",
-        "pt-PT": "Se a ligação ao servidor cair logo depois de aprovar algo, o cartão já não diz que foi permitido quando nada foi executado. O Agente fica a saber e pode pedir de novo.",
-        "es": "Si se corta la conexión con el servidor justo después de aprobar algo, la tarjeta ya no dice que se permitió cuando no se ejecutó nada. El Agente lo sabe y puede volver a pedirlo.",
-        "es-AR": "Si se corta la conexión con el servidor justo después de que aprobás algo, la tarjeta ya no dice que se permitió cuando no se ejecutó nada. El Agente lo sabe y puede volver a pedirlo.",
-        "fr": "Si la connexion au serveur est coupée juste après une approbation, la carte n’indique plus que l’action a été autorisée alors que rien ne s’est exécuté. L’Agent en est informé et peut redemander.",
-        "it": "Se la connessione al server cade subito dopo che hai approvato qualcosa, la scheda non dice più che è stato consentito quando non è stato eseguito nulla. L’Agente lo sa e può chiedere di nuovo.",
-        "de": "Bricht die Verbindung zum Server direkt nach deiner Genehmigung ab, zeigt die Karte nicht mehr „erlaubt“, obwohl nichts ausgeführt wurde. Der Agent erfährt es und kann erneut fragen.",
-        "pl": "Jeśli połączenie z serwerem zostanie przerwane tuż po zatwierdzeniu, karta nie pokazuje już, że działanie dozwolono, gdy nic się nie wykonało. Agent o tym wie i może zapytać ponownie.",
-        "ru": "Если связь с сервером прервалась сразу после вашего одобрения, карточка больше не показывает, что действие разрешено, когда ничего не выполнилось. Агент узнаёт об этом и может спросить снова.",
-        "uk": "Якщо зв’язок із сервером перервався одразу після вашого схвалення, картка більше не показує, що дію дозволено, коли нічого не виконалося. Агент дізнається про це й може запитати знову.",
-        "id": "Jika koneksi ke server terputus tepat setelah Anda menyetujui sesuatu, kartu tidak lagi menyatakan diizinkan padahal tidak ada yang dijalankan. Agen diberi tahu dan dapat meminta lagi.",
-        "ja": "承認した直後にサーバーとの接続が切れた場合、何も実行されていないのにカードに「許可済み」と表示されることがなくなりました。エージェントに伝わり、もう一度確認を求めることができます。",
-        "ko": "승인한 직후 서버 연결이 끊겼을 때, 아무것도 실행되지 않았는데 카드에 허용됨으로 표시되지 않습니다. 에이전트가 이를 알고 다시 요청할 수 있습니다.",
-        "zh-CN": "如果你刚批准某项操作，与服务器的连接就断开，卡片不会再在什么都没执行时显示已允许。智能体会得知此事，并可再次请求。",
-        "zh-TW": "如果你剛核准某項操作，與伺服器的連線就中斷，卡片不會再在什麼都沒執行時顯示已允許。智慧體會得知此事，並可再次要求。",
-        "th": "หากการเชื่อมต่อกับเซิร์ฟเวอร์หลุดทันทีหลังจากที่คุณอนุมัติ การ์ดจะไม่แสดงว่าอนุญาตแล้วทั้งที่ไม่มีอะไรทำงาน เอเจนต์จะทราบเรื่องนี้และขออีกครั้งได้",
-        "hi": "आपकी मंज़ूरी के ठीक बाद सर्वर से कनेक्शन टूट जाए और कुछ भी न चला हो, तो कार्ड अब यह नहीं दिखाता कि अनुमति दी गई। एजेंट को इसका पता चलता है और वह फिर से पूछ सकता है।",
-        "bn": "আপনি অনুমোদন দেওয়ার ঠিক পরে সার্ভারের সংযোগ বিচ্ছিন্ন হলে, কিছু না চললেও কার্ডে আর অনুমোদিত দেখায় না। এজেন্ট তা জানতে পারে এবং আবার জিজ্ঞাসা করতে পারে।",
-        "ur": "اگر آپ کی منظوری کے فوراً بعد سرور سے رابطہ ٹوٹ جائے اور کچھ نہ چلا ہو، تو کارڈ اب یہ نہیں کہتا کہ اجازت دی گئی۔ ایجنٹ کو اس کا پتا چل جاتا ہے اور وہ دوبارہ پوچھ سکتا ہے۔",
-        "gn": "Oñekytĩramo joaju servidor ndive remoneĩ rire peteĩ mba’e, tarjeta nde’ivéima oñemoneĩ hague ndojejapói ramo mba’eve. Agente oikuaa ha ikatu oporandu jey."
+        "en": "If the connection to the server drops right after you approve something, the Agent is told that it is not confirmed and checks what happened before repeating it.",
+        "pt-BR": "Se a conexão com o servidor cair logo depois de você aprovar algo, o Agente fica sabendo que aquilo não foi confirmado e confere o que aconteceu antes de repetir.",
+        "pt-PT": "Se a ligação ao servidor cair logo depois de aprovar algo, o Agente fica a saber que isso não foi confirmado e verifica o que aconteceu antes de repetir.",
+        "es": "Si se corta la conexión con el servidor justo después de aprobar algo, el Agente sabe que no está confirmado y comprueba qué pasó antes de repetirlo.",
+        "es-AR": "Si se corta la conexión con el servidor justo después de que aprobás algo, el Agente sabe que no está confirmado y revisa qué pasó antes de repetirlo.",
+        "fr": "Si la connexion au serveur est coupée juste après une approbation, l’Agent sait que l’action n’est pas confirmée et vérifie ce qui s’est passé avant de la répéter.",
+        "it": "Se la connessione al server cade subito dopo che hai approvato qualcosa, l’Agente sa che non è confermato e controlla cosa è successo prima di ripeterlo.",
+        "de": "Bricht die Verbindung zum Server direkt nach deiner Genehmigung ab, erfährt der Agent, dass die Aktion nicht bestätigt ist, und prüft vor einer Wiederholung, was passiert ist.",
+        "pl": "Jeśli połączenie z serwerem zostanie przerwane tuż po zatwierdzeniu, Agent wie, że działanie nie jest potwierdzone, i sprawdza, co się stało, zanim je powtórzy.",
+        "ru": "Если связь с сервером прервалась сразу после вашего одобрения, Агент узнаёт, что действие не подтверждено, и проверяет, что произошло, прежде чем повторять его.",
+        "uk": "Якщо зв’язок із сервером перервався одразу після вашого схвалення, Агент дізнається, що дію не підтверджено, і перевіряє, що сталося, перш ніж повторювати її.",
+        "id": "Jika koneksi ke server terputus tepat setelah Anda menyetujui sesuatu, Agen tahu bahwa tindakan itu belum terkonfirmasi dan memeriksa apa yang terjadi sebelum mengulanginya.",
+        "ja": "承認した直後にサーバーとの接続が切れた場合、エージェントは実行が確認できていないことを把握し、繰り返す前に何が起きたかを確認します。",
+        "ko": "승인한 직후 서버 연결이 끊기면 에이전트는 작업이 확인되지 않았음을 알고, 반복하기 전에 무슨 일이 있었는지 확인합니다.",
+        "zh-CN": "如果你刚批准某项操作，与服务器的连接就断开，智能体会得知该操作尚未确认，并在重复之前先检查发生了什么。",
+        "zh-TW": "如果你剛核准某項操作，與伺服器的連線就中斷，智慧體會得知該操作尚未確認，並在重複之前先檢查發生了什麼。",
+        "th": "หากการเชื่อมต่อกับเซิร์ฟเวอร์หลุดทันทีหลังจากที่คุณอนุมัติ เอเจนต์จะทราบว่าการทำงานยังไม่ได้รับการยืนยัน และตรวจสอบสิ่งที่เกิดขึ้นก่อนทำซ้ำ",
+        "hi": "आपकी मंज़ूरी के ठीक बाद सर्वर से कनेक्शन टूट जाए, तो एजेंट को पता चलता है कि काम की पुष्टि नहीं हुई है और वह दोहराने से पहले जाँचता है कि क्या हुआ।",
+        "bn": "আপনি অনুমোদন দেওয়ার ঠিক পরে সার্ভারের সংযোগ বিচ্ছিন্ন হলে, এজেন্ট জানতে পারে যে কাজটি নিশ্চিত হয়নি এবং আবার করার আগে কী ঘটেছে তা যাচাই করে।",
+        "ur": "اگر آپ کی منظوری کے فوراً بعد سرور سے رابطہ ٹوٹ جائے، تو ایجنٹ کو پتا چل جاتا ہے کہ کام کی تصدیق نہیں ہوئی، اور وہ دہرانے سے پہلے دیکھتا ہے کہ کیا ہوا۔",
+        "gn": "Oñekytĩramo joaju servidor ndive remoneĩ rire peteĩ mba’e, Agente oikuaa ndojekuaaporãiha ojejapópa, ha ohecha mba’épa oiko ojapo jey mboyve."
       }
     },
     {
@@ -2546,6 +2546,32 @@
         "bn": "নতুন এজেন্টের চ্যাট খোলার সময় আপনার লেখা আর আগের কথোপকথনে যায় না।",
         "ur": "نئے ایجنٹ کی چیٹ کھلنے کے دوران آپ کا لکھا ہوا اب پچھلی گفتگو میں نہیں جاتا۔",
         "gn": "Agente pyahu chat ojepe’a jave, erehaíva ndohovéima ñemongeta eimeva’ekue mboyvépe."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, **Skyberga** now also answers to “Hey Berga”. Turn on **Answer when I say “Skyberga”** in its settings.",
+        "pt-BR": "No Mac, a **Skyberga** agora também atende por “Ei Berga”. Ligue **Responder quando eu disser “Skyberga”** nas configurações dela.",
+        "pt-PT": "No Mac, a **Skyberga** agora também responde a “Ei Berga”. Ative **Responder quando eu disser “Skyberga”** nas definições dela.",
+        "es": "En el Mac, **Skyberga** ahora también responde a “Hey Berga”. Activa **Responder cuando diga “Skyberga”** en sus ajustes.",
+        "es-AR": "En la Mac, **Skyberga** ahora también responde a “Hey Berga”. Activá **Responder cuando diga “Skyberga”** en su configuración.",
+        "fr": "Sur Mac, **Skyberga** répond désormais aussi à « Hey Berga ». Activez **Répondre quand je dis « Skyberga »** dans ses réglages.",
+        "it": "Sul Mac, **Skyberga** ora risponde anche a “Hey Berga”. Attiva **Rispondi quando dico “Skyberga”** nelle sue impostazioni.",
+        "de": "Auf dem Mac reagiert **Skyberga** jetzt auch auf „Hey Berga“. Schalte **Antworten, wenn ich „Skyberga“ sage** in den Skyberga-Einstellungen ein.",
+        "pl": "Na Macu **Skyberga** reaguje teraz także na „Hey Berga”. Włącz **Odpowiadaj, gdy powiem „Skyberga”** w ustawieniach Skyberga.",
+        "ru": "На Mac **Skyberga** теперь отзывается и на «Hey Berga». Включите **Отвечать, когда я говорю «Skyberga»** в настройках Skyberga.",
+        "uk": "На Mac **Skyberga** тепер відгукується і на «Hey Berga». Увімкніть **Відповідати, коли я кажу «Skyberga»** у налаштуваннях Skyberga.",
+        "id": "Di Mac, **Skyberga** kini juga menjawab “Hey Berga”. Aktifkan **Jawab saat saya mengucapkan “Skyberga”** di pengaturannya.",
+        "ja": "Mac で、**Skyberga** が「Hey Berga」にも応えるようになりました。Skyberga の設定で **「Skyberga」と言ったら応答する** をオンにしてください。",
+        "ko": "Mac에서 **Skyberga**가 이제 “Hey Berga”에도 대답합니다. Skyberga 설정에서 **“Skyberga”라고 말하면 응답** 옵션을 켜세요.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在也会回应“Hey Berga”。请在 Skyberga 设置中打开 **我说“Skyberga”时回应**。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在也會回應「Hey Berga」。請在 Skyberga 設定中開啟 **我說「Skyberga」時回應**。",
+        "th": "บน Mac ตอนนี้ **Skyberga** ตอบเมื่อเรียกว่า “Hey Berga” ได้ด้วย เปิด **ตอบเมื่อฉันพูดว่า “Skyberga”** ในการตั้งค่าของ Skyberga",
+        "hi": "Mac पर, **Skyberga** अब “Hey Berga” कहने पर भी जवाब देता है। Skyberga की सेटिंग में **“Skyberga” कहने पर जवाब दें** चालू करें।",
+        "bn": "Mac-এ **Skyberga** এখন “Hey Berga” বললেও সাড়া দেয়। Skyberga-র সেটিংসে **আমি “Skyberga” বললে সাড়া দাও** চালু করুন।",
+        "ur": "Mac پر، **Skyberga** اب “Hey Berga” کہنے پر بھی جواب دیتا ہے۔ Skyberga کی ترتیبات میں **جب میں “Skyberga” کہوں تو جواب دیں** آن کریں۔",
+        "gn": "Mac-pe, **Skyberga** ombohovái avei ko’ág̃a “Hey Berga”-pe. Emyandy **Embohovái ha’e jave “Skyberga”** iñemboheko-pe."
       }
     }
   ]

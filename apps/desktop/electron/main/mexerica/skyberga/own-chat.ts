@@ -1,4 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { readPlanningAi } from '../../../../../../packages/skyberga/src/planning-ai.ts'
+
+import type { PlanningAi } from '../../../../../../packages/skyberga/src/planning-ai.ts'
 import type { call } from '../../../atlas/client.ts'
 import type { OpenedChat } from './host-wire.ts'
 
@@ -11,11 +14,15 @@ type Scope = { teamId: string; deviceId: string; locale: string }
 export async function openOwnChat(
   request: typeof call,
   { teamId, deviceId, locale }: Scope,
-): Promise<OpenedChat & { savedHelp?: true }> {
+): Promise<OpenedChat & { savedHelp?: true; planningAi?: PlanningAi }> {
   let status = 0
 
   try {
-    const chat = await request<{ conversationId?: unknown; savedHelp?: unknown }>(
+    const chat = await request<{
+      conversationId?: unknown
+      savedHelp?: unknown
+      planningAi?: unknown
+    }>(
       'POST',
       `/teams/${encodeURIComponent(teamId)}/skyberga/chat`,
       { deviceId, locale },
@@ -28,8 +35,14 @@ export async function openOwnChat(
       },
     )
 
+    const planningAi = readPlanningAi(chat.planningAi)
+
     return typeof chat.conversationId === 'string' && chat.conversationId
-      ? { conversationId: chat.conversationId, ...(chat.savedHelp === 1 && { savedHelp: true }) }
+      ? {
+          conversationId: chat.conversationId,
+          ...(chat.savedHelp === 1 && { savedHelp: true }),
+          ...(planningAi && { planningAi }),
+        }
       : { refused: 'unreachable' }
   } catch {
     // 404: the server has no Skyberga, or does not know this Mac as the person's own.

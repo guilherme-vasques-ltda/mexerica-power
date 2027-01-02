@@ -1,17 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
+import { listPendingUserMessages } from '@/lib/agent/pending-queue'
+import { noteYes } from '@/mexerica/decision-cards/claimed-yes'
+import { finishApprovalWait, registerApprovalCard } from '@/mexerica/decision-cards/store'
+
 import { forgetLocalRoute, lookupPreviewRoute, storePreviewRoute } from './decision-routes'
 import { waitForPreviewDecision } from './decision-wait-loop'
 import { requireNativeCuaSummary } from './native-cua-summary-receipt'
 import { runtimeRequestStore } from './runtime-request-store'
 
-import { listPendingUserMessages } from '@/lib/agent/pending-queue'
-import { finishApprovalWait, registerApprovalCard } from '@/mexerica/decision-cards/store'
-
 import type { WaitAddress } from './decision-routes'
 import type { PreviewDecisionWait } from './decision-wait-loop'
-
 import type { NativeCuaApprovalSummary } from '@/mexerica/computer-use/native-cua'
 import type { CardExtras, CardRecord } from '@/mexerica/plan-status-approval/card'
 
@@ -121,7 +121,7 @@ export async function registerPreviewWait(args: {
         })
     }
   } catch (error) {
-    await expirePreviewWait(wait).catch(() => undefined)
+    await expirePreviewWait(wait).catch(() => {})
     throw error
   }
   await storePreviewRoute(wait)
@@ -166,29 +166,26 @@ export async function listPendingPreviewWaits(
   return (result.waits as PreviewWait[]).sort((a, b) => a.createdAt - b.createdAt)
 }
 
-type ResolveDecision = WaitAddress & {
-  payload: Record<string, unknown>
-  streamId?: string
-}
+type ResolveDecision = WaitAddress & { payload: Record<string, unknown>; streamId?: string }
 
 export async function resolvePreviewDecision(args: ResolveDecision): Promise<boolean> {
   const { decision, reason } = args.payload
+  const yes = decision === 'approved'
 
-  if (decision === 'approved' || (decision === 'rejected' && reason === undefined)) {
-    const wait = await findPendingPreviewWait(args)
+  if (!yes && (decision !== 'rejected' || reason !== undefined)) return settlePreviewDecision(args)
+  const wait = await findPendingPreviewWait(args)
 
-    if (!wait) return false
-    if (decision === 'approved' && Date.now() < (wait.deadlineAt ?? Infinity))
-      await requireNativeCuaSummary(wait)
-    if (wait.deadlineAt !== undefined && Date.now() >= wait.deadlineAt) {
-      if ((await settlePreviewDecision({ ...args, payload: {} }, true)) && wait.approvalCard)
-        await finishApprovalWait(args, 'timed_out', new Date(), wait.toolCall)
+  if (!wait) return false
+  if (yes && Date.now() < (wait.deadlineAt ?? Infinity)) await requireNativeCuaSummary(wait)
+  if (wait.deadlineAt !== undefined && Date.now() >= wait.deadlineAt) {
+    if ((await settlePreviewDecision({ ...args, payload: {} }, true)) && wait.approvalCard)
+      await finishApprovalWait(args, 'timed_out', new Date(), wait.toolCall)
 
-      return false
-    }
+    return false
   }
+  if (!(await settlePreviewDecision(args))) return false
 
-  return settlePreviewDecision(args)
+  return yes && wait.approvalCard ? noteYes(args, args.payload.resolutionId) : true
 }
 
 export async function settlePreviewDecision(

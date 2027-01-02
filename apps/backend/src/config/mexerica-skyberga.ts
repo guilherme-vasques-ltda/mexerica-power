@@ -16,6 +16,7 @@ export function liveProvidersOf(names: string[]): LiveProvider[] {
 export function mexericaSkybergaConfig() {
   return {
     enabled: bool('MEXERICA_SKYBERGA_ENABLED', true),
+    planningAiChoice: bool('MEXERICA_SKYBERGA_PLANNING_AI_CHOICE', false),
     live: bool('MEXERICA_SKYBERGA_LIVE', true),
     voiceVaultWebRTC: bool('MEXERICA_SKYBERGA_VOICE_VAULT_WEBRTC', false),
     liveProviders: liveProvidersOf(optionalList('MEXERICA_SKYBERGA_LIVE_PROVIDERS')),
