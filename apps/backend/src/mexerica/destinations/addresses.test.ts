@@ -10,6 +10,10 @@ import {
 import { continues, handingOf, sendsOut } from './handing'
 
 const IBAN = 'DE89 3704 0044 0532 0130 00'
+const exact = (value: unknown, prose = false) =>
+  addressesRead(value, prose)
+    .filter(({ guardOnly }) => !guardOnly)
+    .map(({ address }) => address)
 
 describe('the addresses in a text', () => {
   test('are found wherever they are, once each, with no punctuation around', () => {
@@ -33,6 +37,95 @@ describe('the addresses in a text', () => {
       addressesRead({ from: text, body: text })
     }
     expect(performance.now() - started).toBeLessThan(4000)
+  })
+
+  test.each([
+    'jo!ana@example.test',
+    'jo/ana@example.test',
+    'jo=ana@example.test',
+    'jo&ana@example.test',
+  ])('reads the complete mailbox %s in prose and fields', (address) => {
+    expect(exact(`Write to **${address}**.`, true)).toEqual([address])
+    expect(exact({ from: `Joana <${address}>` })).toEqual([address])
+    expect(destinationsOf({ to: address })).toEqual([address])
+    expect(addressesInText(`[contact](mailto:${address})`)).toEqual([address])
+  })
+
+  test('decodes a visible ampersand without losing the mailbox in a mailto header', () => {
+    expect(addressesInText('mailto:?to=ana@example.test&amp;cc=jo&amp;ana@example.test')).toEqual([
+      'ana@example.test',
+      'jo&ana@example.test',
+    ])
+  })
+
+  test.each([
+    '!',
+    '#',
+    '$',
+    '%',
+    '&',
+    "'",
+    '*',
+    '+',
+    '/',
+    '=',
+    '?',
+    '^',
+    '_',
+    '`',
+    '{',
+    '|',
+    '}',
+    '~',
+    '-',
+  ])('keeps the mailbox character %s that Gmail accepts', (character) => {
+    const address = `jo${character}ana@example.test`
+
+    expect(exact({ from: `Joana <${address}>` })).toEqual([address])
+    expect(addressesInText(`Write to **${address}**.`)).toEqual([address])
+    expect(destinationsOf({ to: address })).toEqual([address])
+  })
+
+  test('distinguishes a leading mailbox character from balanced prose formatting', () => {
+    expect(exact({ from: "'ana@example.test" })).toEqual(["'ana@example.test"])
+    expect(addressesInText('Write to -ana@example.test or `rui@example.test`.')).toEqual([
+      '-ana@example.test',
+      'rui@example.test',
+    ])
+  })
+
+  test('does not attribute an overlong mailbox to its last characters', () => {
+    const longest = 'a'.repeat(64) + '@example.test'
+
+    expect(addressesInText(`**${longest}**`)).toEqual([longest])
+    expect(addressesInText('a' + longest)).toEqual([])
+  })
+
+  test('unwraps combined markup without assigning the address to a different mailbox', () => {
+    const longest = 'a'.repeat(64) + '@example.test'
+
+    expect(addressesInText(`***ana@example.test*** and __*${longest}*__`)).toEqual([
+      'ana@example.test',
+      longest,
+    ])
+  })
+
+  test('a web link does not make its path or query part of a mailbox', () => {
+    expect(addressesInText('https://example.test/ana@example.test')).toEqual(['ana@example.test'])
+    expect(addressesInText('https://example.test/?to=ana%40example.test')).toEqual([
+      'ana@example.test',
+    ])
+  })
+
+  test('mailto parameters keep the mailbox instead of including the parameter name', () => {
+    expect(addressesInText('mailto:ana@example.test?cc=bia@example.test')).toEqual([
+      'ana@example.test',
+      'bia@example.test',
+    ])
+    expect(addressesInText('mailto:?to=ana%40example.test&amp;bcc=jo=ana@example.test')).toEqual([
+      'ana@example.test',
+      'jo=ana@example.test',
+    ])
   })
 })
 

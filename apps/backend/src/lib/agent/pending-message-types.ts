@@ -111,6 +111,8 @@ export type PendingUserMessage = {
   heldMessage?: true
   /** Mexerica (MEP-1780): the owner pressed Run now, so it runs even while its Trigger is paused. */
   manualFire?: true
+  /** Mexerica (MEP-2767): which instructions an automation's fire was written from. */
+  automationInstructions?: string
   /** Mexerica (MEP-1780): a recovery is dropped if its account or schedule changed in the queue. */
   routineRecovery?: string
   /** Mexerica (MEP-1790): the owner watches this run. Its value is what the automation was then. */

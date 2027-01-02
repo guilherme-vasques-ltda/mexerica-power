@@ -56,24 +56,31 @@ export async function resolveAvailableLocalExecDevices(
   const userId = ctx.conversationOwnerUserId ?? ctx.userId
   const [access, options] = await selection
   const selected = new Set(access.deviceIds)
+  const nested = includeNested && purpose === 'exec'
 
   // Sharing delegates this conversation's selected devices, not computer-wide access.
   const devices = await Promise.all(
     options.devices
       .filter((device) => selected.has(device.deviceId))
       .map(async (device): Promise<AvailableDevice | null> => {
-        if (!device.available && !device.box?.ready) return null
+        if (!device.available && !device.box?.ready && !(nested && device.box)) return null
         // A device removed or unshared since the list was read is just not offered.
         const target = await requireShellAccess(userId, ctx.teamId, device.deviceId, purpose).catch(
           () => null,
         )
 
-        if (
-          !target ||
-          (!target.allowLocalExec &&
-            !(includeNested && purpose === 'exec' && nestedAllowed(target)))
-        )
-          return null
+        if (!target) return null
+        // Stock has no provider sandboxId. A live broker can accept an isolated
+        // command even when the conversation cannot use the host shell.
+        const isolated = nested && nestedAllowed(target)
+
+        if (!isolated && !target.allowLocalExec) return null
+        if (!device.available && isolated) {
+          const presence = await runtimePresenceStore().get(target.userId, device.deviceId)
+
+          if (presence?.status?.localExec !== true) return null
+        }
+        if (!device.available && !isolated && !device.box?.ready) return null
         // Only a computer whose runtime can open a terminal is offered one; a Box's cannot.
         if (purpose === 'terminal') {
           const presence = await runtimePresenceStore().get(target.userId, device.deviceId)
@@ -86,7 +93,7 @@ export async function resolveAvailableLocalExecDevices(
           label: device.label,
           ownerUserId: target.userId,
           ...(device.box ? { box: true } : {}),
-          ...(!device.available
+          ...(!device.available && !isolated
             ? {
                 wake: async () => {
                   const current = await requireShellAccess(

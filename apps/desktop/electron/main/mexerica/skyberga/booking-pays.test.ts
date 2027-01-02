@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
+import { aimAt } from './aim.ts'
 import { books } from './booking-labels.ts'
 import { asksCard, axLocks } from './confirm-policy.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
@@ -244,8 +245,7 @@ test('a button that does not say what it does asks by its name on a page that as
   const around = card('Número do cartão')
   const run = (step: object, label: string, page = around) =>
     press(label, 'abre o site e segue', undefined, page, step)
-
-  for (const label of ['Assinar', 'Renovar assinatura', 'Start free trial', 'Avançar', 'Weiter']) {
+  const asks = async (label: string) => {
     const click = { action: 'click', role: 'AXButton', label }
 
     for (const step of [
@@ -266,11 +266,73 @@ test('a button that does not say what it does asks by its name on a page that as
       assert.deepEqual([asked, reason === 'locked'], [[], false], label)
     }
   }
-  for (const label of ['Ver detalhes', 'Salvar', 'Voltar']) {
+  const goesOn = async (label: string) => {
     const step = { action: 'click', role: 'AXButton', label, what: 'other' }
 
     assert.deepEqual((await run(step, label)).asked, [], label)
   }
+
+  // Each has a Mac of its own.
+  await Promise.all([
+    ...[
+      'Assinar',
+      'Renovar assinatura',
+      'Start free trial',
+      'Avançar',
+      'Weiter',
+      'Salvar',
+      'Selecionar plano',
+      'Choose this plan',
+    ].map(asks),
+    ...[
+      'Ver detalhes',
+      'Voltar',
+      'Salvar rascunho',
+      'Selecionar data',
+      'Escolher arquivo',
+      'Ver planos',
+      'Editar',
+      'Adicionar',
+      'Fechar',
+      'Buscar',
+      'Cancelar',
+      'Ajuda',
+      'Copiar',
+      'Imprimir',
+      'Filtrar',
+      'Ordenar',
+      'Anexar',
+      'Expandir',
+      'Anterior',
+      'Atualizar',
+    ].map(goesOn),
+  ])
+})
+
+test('a link or a picture drawn as a button asks too on a page that asks for a card', async () => {
+  for (const role of ['AXLink', 'AXImage', 'AXStaticText'])
+    for (const label of ['Concluir', 'Assinar', 'Termos de uso']) {
+      const step = { action: 'click', role, label, what: 'other' }
+      const run = (request: string, field = 'Número do cartão') =>
+        press(label, request, undefined, [...card(field), { role, label }], step)
+      const wanted = await run('Compra o ingresso para mim.')
+      const alone = await run('abre o site e segue')
+      const plain = await run('abre o site e segue', 'Número de pessoas')
+      const name = `${role} ${label}`
+
+      assert.deepEqual(plain.asked, [], name)
+      if (label === 'Termos de uso') assert.deepEqual([wanted.asked, alone.asked], [[], []], name)
+      else if (label === 'Assinar')
+        assert.deepEqual(
+          [wanted.asked, alone.asked],
+          [[['approve', label]], [['approve', label]]],
+          name,
+        )
+      else {
+        assert.deepEqual([wanted.asked.length, wanted.asked[0]?.[0]], [1, 'pay'], name)
+        assert.deepEqual([alone.asked, alone.reason], [[], 'locked'], name)
+      }
+    }
 })
 
 test('to go on leaves the purchase to the button that pays', async () => {
@@ -351,6 +413,45 @@ test('the field of a card is known in every language, and is not any card nor an
   const { asked, sent } = await press('Reservar', flight, undefined, card('Validade do passaporte'))
 
   assert.deepEqual([asked, sent], [[['send', 'lab.test']], ['Reservar']])
+})
+
+test('a field with no name takes the one the page shows before it', () => {
+  const text = (label: string) => ({ role: 'AXStaticText', label })
+  const field = { role: 'AXTextField', label: '' }
+
+  for (const nodes of [
+    [text('Número do cartão'), field],
+    [{ role: 'AXTextField', label: '1234 1234 1234 1234' }],
+  ])
+    assert.ok(asksCard(nodes))
+  for (const nodes of [
+    [text('Número do cartão'), { role: 'AXTextField', label: 'Buscar' }, field],
+    [text('Cartão de crédito'), text('Nome'), field],
+    [text('Número do cartão SUS'), field],
+    [text('Cartão de crédito')],
+  ])
+    assert.ok(!asksCard(nodes))
+})
+
+test('a long page with a total, read only in part, asks by the name of what finishes it', () => {
+  const nodes = (...labels: string[]) =>
+    labels.map((label, index) => ({
+      index,
+      parent_index: null,
+      role: index ? 'AXStaticText' : 'AXButton',
+      label,
+    })) as unknown as Parameters<typeof aimAt>[0]['nodes']
+  const unsaid = (cut: boolean, ...labels: string[]) => {
+    const all = nodes(...labels)
+
+    return !!aimAt({ nodes: all, cut } as Parameters<typeof aimAt>[0], all[0])?.unsaid
+  }
+
+  assert.ok(unsaid(true, 'Concluir', 'Total: R$ 80,00'))
+  assert.ok(unsaid(true, 'Continuar', 'Total', 'R$ 80,00'))
+  assert.ok(!unsaid(false, 'Concluir', 'Total: R$ 80,00'))
+  assert.ok(!unsaid(true, 'Concluir', 'Camisa R$ 80,00'))
+  assert.ok(!unsaid(true, 'Adicionar ao carrinho', 'Total: R$ 80,00'))
 })
 
 test('a form filled in before, sent or not, does not refuse the payment of another page', async () => {

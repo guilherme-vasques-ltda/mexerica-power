@@ -6,6 +6,12 @@ export type SkillApprovalWindowApi = {
   mexericaSkillApprovalQueue(teamId: string): Promise<SkillApprovalQueue>
   mexericaSkillProposals(teamId: string, sessionId: string): Promise<SkillProposal[]>
   mexericaSkillApprovalPolicy(teamId: string, policy: SkillPolicy): Promise<unknown>
+  mexericaSkillRestore(
+    teamId: string,
+    name: string,
+    base: number,
+    revision: number,
+  ): Promise<{ name: string; revision: string }>
   mexericaSkillApprovalDecide(
     teamId: string,
     decision: 'approve' | 'decline',

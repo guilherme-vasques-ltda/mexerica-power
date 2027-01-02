@@ -3,7 +3,10 @@ import clsx from 'clsx'
 import { Loader2, Play, Plus } from 'lucide-react'
 import { useState } from 'react'
 
-import { LOCAL_AGENT_PROVIDERS } from '../../api/local-agent-providers'
+import {
+  LOCAL_AGENT_PROVIDERS,
+  WINDOWS_UNSUPPORTED_LOCAL_AGENT_PROVIDERS,
+} from '../../api/local-agent-providers'
 import { AgentProviderIcon } from '../../components/agent/panel/icons'
 import { relativeTimeFromNow } from '../../components/agent/panel/textUtils'
 import { Button } from '../../components/ui/button'
@@ -132,6 +135,9 @@ export function NewAgentMenu({
   onAdd: (provider: LocalAgentProvider) => void
 }) {
   const [customOpen, setCustomOpen] = useState(false)
+  const unsupported: readonly LocalAgentProvider[] =
+    device.platform === 'win32' ? WINDOWS_UNSUPPORTED_LOCAL_AGENT_PROVIDERS : []
+  const offered = LOCAL_AGENT_PROVIDERS.filter((provider) => !unsupported.includes(provider))
 
   // The custom ACP program is saved on this computer only, so only its own Desktop sets it.
   return (
@@ -149,23 +155,25 @@ export function NewAgentMenu({
         </MenuTrigger>
 
         <MenuContent align="start">
-          {LOCAL_AGENT_PROVIDERS.filter((provider) => provider !== 'custom').map((provider) => {
-            const action = newAgentAction(agents, provider)
-            const { label, preview } = agentProvider(provider)
+          {offered
+            .filter((provider) => provider !== 'custom')
+            .map((provider) => {
+              const action = newAgentAction(agents, provider)
+              const { label, preview } = agentProvider(provider)
 
-            return (
-              <MenuItem
-                key={provider}
-                disabled={busy}
-                icon={<AgentProviderIcon provider={provider} className="h-4 w-4" />}
-                onClick={() => onAdd(provider)}
-              >
-                {'create' in action ? label : t('Sign in to {provider}', { provider: label })}
-                {preview && <PreviewTag />}
-              </MenuItem>
-            )
-          })}
-          {here && (
+              return (
+                <MenuItem
+                  key={provider}
+                  disabled={busy}
+                  icon={<AgentProviderIcon provider={provider} className="h-4 w-4" />}
+                  onClick={() => onAdd(provider)}
+                >
+                  {'create' in action ? label : t('Sign in to {provider}', { provider: label })}
+                  {preview && <PreviewTag />}
+                </MenuItem>
+              )
+            })}
+          {here && offered.includes('custom') && (
             <MenuItem
               icon={<AgentProviderIcon provider="custom" className="h-4 w-4" />}
               onClick={() => setCustomOpen(true)}

@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useSyncExternalStore } from 'react'
+
 import { api } from '../../api'
 import { openInApp } from '../../app/workspace/openInApp'
 import { t } from '../../i18n'
@@ -113,6 +115,26 @@ function findBotChannel(teamId: string, botId: string): Promise<BotChat> {
   return found
 }
 
+let awaited = 0
+const waits = new Set<() => void>()
+const waited = (by: number) => {
+  awaited += by
+  for (const wake of waits) wake()
+}
+
+/** True while a Bot's chat is on its way: what is on screen is still another conversation. */
+export function useBotChatAwaited() {
+  return useSyncExternalStore(
+    (wake) => {
+      waits.add(wake)
+
+      return () => waits.delete(wake)
+    },
+    () => awaited > 0,
+    () => awaited > 0,
+  )
+}
+
 /**
  * Opens a Bot from Bots: its chat, made the first time. Only a Bot whose chat
  * is not listed comes here, listed by its own session, so opening it reads that
@@ -126,21 +148,24 @@ export function openBotChannel(
 ) {
   const read = botReader(botId)
 
-  findBotChannel(teamId, botId).then(
-    ({ chatId, archived }) => {
-      if (archived) {
-        announceChatArchived({ sessionId: botId, teamId })
+  waited(1)
+  void findBotChannel(teamId, botId)
+    .finally(() => waited(-1))
+    .then(
+      ({ chatId, archived }) => {
+        if (archived) {
+          announceChatArchived({ sessionId: botId, teamId })
+          unavailable?.()
+        } else {
+          open(`agent-session:${chatId}`)
+          read()
+        }
+      },
+      (error: unknown) => {
+        toast.apiError(t('Failed to open task'), error)
         unavailable?.()
-      } else {
-        open(`agent-session:${chatId}`)
-        read()
-      }
-    },
-    (error: unknown) => {
-      toast.apiError(t('Failed to open task'), error)
-      unavailable?.()
-    },
-  )
+      },
+    )
 }
 
 /**

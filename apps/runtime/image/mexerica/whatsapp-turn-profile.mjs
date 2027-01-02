@@ -66,10 +66,18 @@ export function mexericaWhatsappTurnParams(params) {
       ? params._meta.systemPrompt.append
       : undefined
 
+  // Which project a toolless turn may read; only a Desktop with the lock does anything with it.
+  const files =
+    TURN_SERVERS[asked] === null ? params._meta.claudeCode.options.env.MEXERICA_PROJECT_FILES : ''
+
   return {
     ...params,
     _meta: {
-      claudeCode: { options: { env: { [asked]: '1' } } },
+      claudeCode: {
+        options: {
+          env: { [asked]: '1', ...(files ? { MEXERICA_PROJECT_FILES: files } : {}) },
+        },
+      },
       ...(defaults === undefined ? {} : { 'ai.nuphos/runtimeDefaults': defaults }),
       ...(append === undefined ? {} : { systemPrompt: { append } }),
     },

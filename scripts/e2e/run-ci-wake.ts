@@ -2,6 +2,8 @@
 // check suite (#4748), on a real backend, Redis queue and OpenAB runtime. GitHub is a stub.
 // Once its runtime is gone, the next event unlinks the PR instead of failing every time.
 import { randomUUID } from 'node:crypto'
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
 
 import { backendLines, backendLog } from './backend-log.ts'
 import { startGithubAppStack } from './github-app-stack.ts'
@@ -139,5 +141,18 @@ try {
 } finally {
   await github.stop(true)
   await stopAll()
+}
+if (!failed) {
+  const reviewArtifacts = join(artifacts, 'sleep-review')
+
+  mkdirSync(reviewArtifacts, { recursive: true })
+  const review = Bun.spawn([process.execPath, join(import.meta.dirname, 'run-sleep-review.ts')], {
+    env: { ...process.env, E2E_ARTIFACTS: reviewArtifacts },
+    stdin: 'ignore',
+    stdout: 'inherit',
+    stderr: 'inherit',
+  })
+
+  failed = (await review.exited) !== 0
 }
 process.exit(failed ? 1 : 0)

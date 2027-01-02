@@ -11,15 +11,21 @@ import { markSuspectTurn } from '@/mexerica/outside-check/suspect-turn'
 import { ownAiAnswerLater } from '@/mexerica/own-ai-answer'
 
 import { callableAgent } from '../agents/members'
+import { reposForBots } from '../schema'
 
 import { holdTalk, sharedProject } from './access'
 import { senderAi, talkAiDeps } from './ai'
 import { talkPrompt, talkSystem } from './context'
+import { PROJECT_FILES_MARK, projectFilesPermit } from './files'
 import { PROJECT_SEAT, talkMessageId, talkMessages, talkRuns } from './store'
 
 import type { TalkScope } from './access'
 import type { TalkAiDeps } from './ai'
 import type { TalkMessageDoc, TalkRunDoc, TalkRunState } from './store'
+import type { ProjectDoc } from '../schema'
+import type { AgentConversation } from '@/lib/agent/db/shared'
+
+type Agent = AgentConversation | null
 
 const ANSWER_MS = 4 * 60_000
 const ANSWER_CHARS = 16_000
@@ -50,6 +56,32 @@ async function finish({ _id, attempt }: TalkRunDoc, state: TalkRunState) {
   )
 }
 
+/** An answer is everyone's to load, so a picture from outside stays a link. */
+// The whole run of "!" goes: taking one of "!![" would leave an image behind.
+const withoutImages = (text: string) =>
+  text
+    .split('[')
+    .map((part, index, all) => {
+      let end = part.length
+
+      while (index < all.length - 1 && part[end - 1] === '!') end--
+
+      return part.slice(0, end)
+    })
+    .join('[')
+
+/** Only a project with repositories for its Agents has files to offer. */
+async function filesFor(scope: TalkScope, run: TalkRunDoc, project: ProjectDoc, agent: Agent) {
+  if (!reposForBots(project.repos).length) return
+
+  return {
+    mark: PROJECT_FILES_MARK,
+    key: `${scope.teamId}/${scope.projectId}`,
+    system: await talkSystem(project, agent, true),
+    permit: projectFilesPermit(async () => (await standing(scope, run))?.project ?? null),
+  }
+}
+
 /** Whether this try may still go on, and the cited Agent as it stands now. */
 async function standing(scope: TalkScope, run: TalkRunDoc) {
   const project = await sharedProject(scope)
@@ -76,7 +108,12 @@ function watch(scope: TalkScope, run: TalkRunDoc, every = WATCH_MS) {
       })
   }, every)
 
-  return { signal: stop.signal, done: () => clearInterval(timer) }
+  return {
+    signal: stop.signal,
+    done: () => {
+      clearInterval(timer)
+    },
+  }
 }
 
 async function copy(
@@ -87,7 +124,7 @@ async function copy(
   suspect: boolean,
 ) {
   const now = await standing(scope, run)
-  const text = withoutPaths((await redactSecrets(answer)).redacted).trim()
+  const text = withoutImages(withoutPaths((await redactSecrets(answer)).redacted)).trim()
 
   if (!now || !text) return finish(run, 'failed')
   await withTransaction(async (session) => {
@@ -119,7 +156,7 @@ async function copy(
   })
 }
 
-async function answerRun(scope: TalkScope, run: TalkRunDoc, deps: TalkRunDeps) {
+async function answerRun(scope: TalkScope, run: TalkRunDoc, deps: TalkRunDeps, files: boolean) {
   const before = await standing(scope, run)
   const asked = await talkMessages().findOne({
     _id: talkMessageId(scope.projectId, run.messageId),
@@ -139,6 +176,7 @@ async function answerRun(scope: TalkScope, run: TalkRunDoc, deps: TalkRunDeps) {
       endpoint: ai.endpoint,
       ...(ai.model ? { model: ai.model } : {}),
       system: await talkSystem(before.project, before.agent),
+      files: files ? await filesFor(scope, run, before.project, before.agent) : undefined,
       scope: { teamId: scope.teamId, sessionId },
       about: before.agent?.sessionId,
       ready: async () => Boolean(await standing(scope, run)),
@@ -162,9 +200,9 @@ async function answerRun(scope: TalkScope, run: TalkRunDoc, deps: TalkRunDeps) {
   await copy(scope, run, asked, answer, suspect)
 }
 
-export async function runTalk(scope: TalkScope, run: TalkRunDoc, deps: TalkRunDeps) {
+export async function runTalk(scope: TalkScope, run: TalkRunDoc, deps: TalkRunDeps, files = true) {
   try {
-    await answerRun(scope, run, deps)
+    await answerRun(scope, run, deps, files)
   } catch (error) {
     // Only the kind of error: its message may quote the conversation.
     logError('mexerica.projects.talk_failed', new Error((error as Error).name), {

@@ -5,7 +5,6 @@ import { logEvent } from '@/lib/observability'
 import {
   applyDecision,
   checkBody,
-  digestOf,
   executionBody,
   finalDigestOf,
   readDecision,
@@ -13,7 +12,7 @@ import {
 import { appendProvenanceBlock } from './connector-provenance-format'
 import { ReviewChanged } from './gmail-review-composio'
 import { OutOfTime, before } from './gmail-review-deadline'
-import { buildSnapshot, sendTargetOf, snapshotHashOf } from './gmail-review-snapshot'
+import { buildSnapshot, sameProposal, sendTargetOf, snapshotHashOf } from './gmail-review-snapshot'
 
 import type { ReviewDecision } from './approval-edit'
 import type { ReviewDeps } from './gmail-review-service'
@@ -241,11 +240,7 @@ async function approve(
   if (!prior)
     return lostDecision(await deps.store.get(scope, review._id), decision.revision, startedAt)
   log('claimed', review._id, { decision: decision.decision })
-  // The review this attempt won must be the one its message was built from.
-  if (
-    prior.snapshotHash !== review.snapshotHash ||
-    digestOf(prior.content ?? null) !== digestOf(review.content)
-  ) {
+  if (!sameProposal(prior, review)) {
     await finish(deps, prior, attemptId, 'stale')
 
     return conflict('stale')

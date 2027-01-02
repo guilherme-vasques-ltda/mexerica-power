@@ -57,6 +57,7 @@ function review(id: string, overrides: Partial<GmailReview> = {}): GmailReview {
     },
     from: 'owner@example.test',
     content,
+    recipientSource: { message: false, outside: 'file' },
     provenanceStamp,
     createdAt: new Date(now),
     expiresAt: new Date(now + 10 * 60_000),
@@ -93,6 +94,11 @@ describe.skipIf(!mongoEnabled)('Gmail review content at rest', () => {
 
     for (const word of words) expect(bytes).not.toContain(word)
     expect(bytes).not.toContain('content')
+    expect(bytes).not.toContain('recipientSource')
+    expect((await store.get(scope, 'seal-1'))?.recipientSource).toEqual({
+      message: false,
+      outside: 'file',
+    })
     expect(bytes).not.toContain('provenanceStamp')
     expect(bytes).toContain('sealed')
   })
