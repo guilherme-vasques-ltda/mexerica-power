@@ -81,7 +81,8 @@ export function MemoryIngestPartView({
       // older backend does not recognize the persisted chip id.
       if (page.memories.length > 0 || memories === null) setMemories(page.memories)
     } catch (err) {
-      // The text only reaches the error report; the next opening reads again.
+      // The error report counts only where this happened, so the text stays in the local console.
+      console.warn('[memory] failed to load the memory details', err)
       setError(err instanceof Error ? err.message : String(err))
       setTitleHydrationAttempted(false)
     } finally {
