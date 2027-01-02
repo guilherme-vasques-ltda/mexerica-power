@@ -12,12 +12,17 @@ import { parseArgs } from 'node:util'
 const { values } = parseArgs({
   options: { saida: { type: 'string' }, rodadas: { type: 'string' } },
 })
-const out = path.resolve(values.saida)
+const published = path.resolve(values.saida)
+const results = path.join(published, 'resultados')
+const out = fs.mkdtempSync(path.join(os.tmpdir(), 'desktop-proof-private-'))
+fs.mkdirSync(published)
+fs.mkdirSync(results)
+const totals = path.join(results, 'resumo.json')
+const report = (state) => fs.writeFileSync(totals, JSON.stringify({ state }) + '\n')
+report('preparing')
 const began = Date.now()
 const say = (line) =>
   console.log(String(Math.round((Date.now() - began) / 1000)).padStart(4) + 's ' + line)
-
-fs.mkdirSync(out, { recursive: true })
 
 // 1. Is there a real desktop here? Notepad, a picture, a click and typing with SendInput.
 const proof = spawnSync(
@@ -54,7 +59,10 @@ for (const end = Date.now() + 240_000; !given && Date.now() < end; await sleep(3
     } catch {}
   }
 }
-if (!given) throw new Error('no answer')
+if (!given) {
+  report('no_bridge')
+  throw new Error('no answer')
+}
 const { address, pass } = given
 console.log('::add-mask::' + address)
 console.log('::add-mask::' + pass)
@@ -77,7 +85,7 @@ function join(tcp, socket) {
 }
 const AsyncFunction = (async () => {}).constructor
 const shared = {}
-const kit = { fs, path, os, spawn, spawnSync, sleep, out, shared, say }
+const kit = { fs, path, os, spawn, spawnSync, sleep, out, published, shared, say }
 const orders = {
   listen: ({ port, to }) =>
     new Promise((done, fail) =>
