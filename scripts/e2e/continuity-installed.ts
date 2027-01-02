@@ -128,19 +128,29 @@ try {
       )
       const session = String(bot.sessionId)
       const config = `/agent/conversations/${session}/model-config?${team}`
+      let seen = ''
       const model = await until(
         'the models of OpenCode',
         async () => {
-          const view = (await as('GET', config)).body as Json
-          const option = (view.options ?? view.configOptions)?.find((o: Json) => o.id === 'model')
+          const got = await as('GET', config)
+
+          seen = `${String(got.status)} ${got.text.slice(0, 600)}`
+          const option = (got.body as Json).options?.find(
+            (o: Json) => o.kind === 'model' || o.id === 'model',
+          )
           const choices = (option?.options ?? []).flatMap((o: Json) => o.options ?? [o]) as Json[]
 
           return MODELS.map((m) =>
             choices.find((c) => String(c.value).includes(m) && /free/iu.test(String(c.value))),
           ).find(Boolean)
         },
-        2 * 60_000,
-      )
+        90_000,
+      ).catch((error: unknown) => {
+        note(`${name}: model-config ${seen}`)
+        note(`${name}: runs on ${String(bot.agentRuntime)} ${String(bot.runtimeId)}`)
+        throw error
+      })
+
       const picked = await as('PATCH', config, { configId: 'model', value: model!.value })
 
       must(picked.status === 200, `the model to be chosen, got ${picked.text}`)
@@ -189,6 +199,8 @@ try {
       await shot(page, `answer-${id}`)
     } catch (error) {
       silent.push(name)
+      // A setup that fails for the first fails for all: say why and stop.
+      if (!answered.length && silent.length === 2) throw error
       note(`${name}: NO ANSWER (${String(error).split('\n')[0]})`)
       await shot(page, `failed-${id}`)
       await page.keyboard.press('Escape')
