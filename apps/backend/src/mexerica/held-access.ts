@@ -8,6 +8,7 @@ import { isBot, NOT_A_BOT } from '@/lib/agent/db/read-state'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { outsideTokenTeamScope } from '@/lib/identity/token-team-scope'
 import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { choicesInForce, inheritConnectionPolicies } from './connection-policy-store'
@@ -110,7 +111,8 @@ async function heldAccess(sessionId: string) {
   return heldFields(source)
 }
 
-setKeptOnLeaving(heldAccess)
+// Looked up as a turn does, whoever asks for the move.
+setKeptOnLeaving((sessionId) => outsideTokenTeamScope(() => heldAccess(sessionId)))
 
 /** Before a Bot or topic is deleted, for the Tasks right below it; `heldFields` goes in the deletion. */
 export async function keepForTasksOf(above: CredentialSource): Promise<void> {
@@ -186,6 +188,10 @@ export async function assertReachesNoMore(
   parentSessionId: string | null,
 ): Promise<void> {
   if (parentSessionId === null) return
+  await outsideTokenTeamScope(() => reachesNoMore(userId, sessionId, parentSessionId))
+}
+
+async function reachesNoMore(userId: string, sessionId: string, parentSessionId: string) {
   const [held, next] = await Promise.all([
     credentialSourceOf(sessionId),
     credentialSourceOf(parentSessionId),
