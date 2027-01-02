@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:53870a2ae978637db2ddadd0942094a414c0e4a7419dd4565d6a29e63c513d86",
+  "pageVersion": "sha256:ede8bded857301e3ec450bc5df9af771e78606b64ea7a476700546247511dc45",
   "claims": [
     {
       "id": "claim_e81b743340a34cefb6a1d90015582cb4",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:d383aa5b048bfb5f3f4718b5534d91a07be01d94d54c3b4121495b95f9ee250f"
+          "version": "repo-file-v1:sha256:e74827a70a2abeabd9763190b09dc1219833eebaf55493fe81a5ba67f8b737b4"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:d383aa5b048bfb5f3f4718b5534d91a07be01d94d54c3b4121495b95f9ee250f"
+          "version": "repo-file-v1:sha256:e74827a70a2abeabd9763190b09dc1219833eebaf55493fe81a5ba67f8b737b4"
         }
       ]
     },
@@ -58,7 +58,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:d383aa5b048bfb5f3f4718b5534d91a07be01d94d54c3b4121495b95f9ee250f"
+          "version": "repo-file-v1:sha256:e74827a70a2abeabd9763190b09dc1219833eebaf55493fe81a5ba67f8b737b4"
         }
       ]
     },
@@ -67,7 +67,7 @@
       "statement": "The image contains no credentials or prompts; system prompt, MCP servers, skills and per-turn credentials are delivered at runtime, so one image serves every workspace.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/README.md#L192-L196",
+          "resource": "repo://apps/runtime/README.md#L199-L203",
           "version": "repo-lines-v1:sha256:f3a10027cdbec6491a1e7416cebdc09c1da853a39e93f7b57128aeca2bbd8b18:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWZiMTBjYjhlN2EyODYxMGZhMjU2NzgwNzNmYjA1MjAyZjRlMTE4Yjg1NDIwMTA4NzhjMDBlODRiYmM0Nzk5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmIzZGI1ZjEzNjA4YTFhMmM0MjEyZDhkZWIyZjQyNmIwNTMxYjgwMjc3MWFlYzZiMzNhMTE4NWU5ZmYyYWY2ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzE2OWFmZmM3MDdlNDFhNDA5YzVhOTMwOTkwZjlmZjZlNzNlOTYzMjQzZGZmZmRiOTZlNmFjYjU1ZWI2ZmZjNiJ9"
         }
       ]
@@ -78,7 +78,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:d383aa5b048bfb5f3f4718b5534d91a07be01d94d54c3b4121495b95f9ee250f"
+          "version": "repo-file-v1:sha256:e74827a70a2abeabd9763190b09dc1219833eebaf55493fe81a5ba67f8b737b4"
         }
       ]
     },
@@ -97,12 +97,12 @@
       "statement": "OpenCode keeps an MCP timeout of at least 180 seconds without shortening longer settings.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/image/mexerica/opencode-shell.mjs",
-          "version": "repo-file-v1:sha256:da43ae85cd8058f28f3af4056e8d60e1b155195d9ef0fc64f032671882507e76"
+          "resource": "repo://apps/runtime/image/mexerica/opencode-shell.mjs#L28-L31",
+          "version": "repo-lines-v1:sha256:15546f6b1f9611688175353905e9f3a31300be90057d82a6e7f99fff55ea6dc9:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTBhNzFjZDI3Njc1ODQ3OTE5OTAwYWJjN2Q0YTgzMTBhMWNmNzdhZmQ5ODQyZGMzOWRiOTM2OGVhMmUzYjE5YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGMxYTJlM2I1MTllYTIyMjhiMzMxMjY0Yjg3NDhkNjJiMzJkOTA2ZTFjMGM5MGYwNDhjNDBmYmFjYTc5NDk5MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjUxZGM5NzIxMzQ5YTE0NDM5Y2ViMGUyZTg2NTA5Y2U0NjQ4NTlhNWQ3ZmI4ODYzOTcxMzhkMDBkNTI4MmE2NSJ9"
         },
         {
-          "resource": "repo://apps/runtime/test/mexerica-opencode-shell.test.mjs",
-          "version": "repo-file-v1:sha256:a984e83d98d2e64c65c56f8f1de1c57f952a8c6177f34c91cb52c595e26928f7"
+          "resource": "repo://apps/runtime/image/mexerica/opencode-shell.mjs#L80-L86",
+          "version": "repo-lines-v1:sha256:d0143dd093a1c3e79064a02071157483c57bfb704e3fe57ebfb730795688f600:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmNkY2RkYTg1NmY1MDEzYWZlOWYwZDZkMmMyYjFiZTFjOWRmMGJmYzEzOTE0MDc5NDQ4ODRkNWNhMGZmYTZiOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDEwZWM1MWY1ZjE4YTBhMDE0NTY3YzMxMTUxMTVjNzQxMzQzM2NjMzU2MDVjYjJhYWM2MTAyZTdlYTc1YmM1ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2EyMmY2OTU2N2FlMmQzODI5OTc3MWMwN2EzZTU3ZjRlNmRkMWViNzdkNWVhYzRjMjdkYzFlNmI0YTA0NDVmZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjQ1MzAwYzA5NWU1ZGMwM2UzYzc0NjUwOGMyODc1OWE1YjQxZDUzOWViNDU1MWFhNTJiMWI4MTcxYzBlOTc4MyJ9"
         }
       ]
     },
@@ -130,15 +130,15 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/image/opencode-session.mjs",
-          "version": "repo-file-v1:sha256:84a50985767c676c3515af28d2f6461f1eb78511abeffc37163535527020f34d"
+          "version": "repo-file-v1:sha256:c0a88ff24fc737039f9bc5524caa73aa1c62aec594b0d7be82344bb6bc0310de"
         },
         {
           "resource": "repo://apps/runtime/image/acp-shim.mjs",
-          "version": "repo-file-v1:sha256:1aa6990c82c1471efade15ae62a7fb3130bec4ac84e60d15a423a477ceaf1f25"
+          "version": "repo-file-v1:sha256:72922634bace2019d6840dc3e94dbce8ac72acb8bc021cdfa22c6755f7d7eac9"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts",
-          "version": "repo-file-v1:sha256:20f1453ed396e6b7dbce7f0edd77a9d40742971d1fc86b45eb0f855b5dca4355"
+          "version": "repo-file-v1:sha256:a9b3431eebf4078a76c467abead9d5cb0952a5e3aa5bad4bd40f1d12963fbd8d"
         }
       ]
     },
@@ -147,20 +147,8 @@
       "statement": "The ACP shim restores instructions after a per-session context drop and can start one OpenCode process using a private cache of recognized handshake metadata.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/image/acp-shim.mjs",
-          "version": "repo-file-v1:sha256:1aa6990c82c1471efade15ae62a7fb3130bec4ac84e60d15a423a477ceaf1f25"
-        },
-        {
-          "resource": "repo://apps/runtime/image/opencode-session.mjs",
-          "version": "repo-file-v1:sha256:84a50985767c676c3515af28d2f6461f1eb78511abeffc37163535527020f34d"
-        },
-        {
-          "resource": "repo://apps/runtime/test/acp-shim.test.mjs",
-          "version": "repo-file-v1:sha256:87c8af95ced718b0c9d71ba580d66f9e7c04a67e350012a441afc3661d0f86ed"
-        },
-        {
-          "resource": "repo://apps/runtime/test/opencode-initialize-cache.test.mjs",
-          "version": "repo-file-v1:sha256:dd189dfb3363d04ea4140c75ab15422e003752ab23be95e8422eb179206114f6"
+          "resource": "repo://apps/runtime/image/acp-shim.mjs#L1104-L1115",
+          "version": "repo-lines-v1:sha256:c57cfd94adfc6e40ef7bd7e6f1a7473afa4b1016359ee57d926598180b35ce32:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlNWVlODg3ODRkNmQyZDYzZmYzZTM4NWQ2YTgyZGJhNjQ4ZjhhNWRiOTU1ZDRlOGIyNGI2NDRiZGM4ZTI0OWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiNmE1OTg5ZmNlNTA0MjQwYjU4MGQ3ZTI4MGMwNGJkYjg3Y2IyMjg1M2ZiZTQ5ZDYyZDY4MmIyYTFkNjE1MWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyNjNjYmU0ZmEzMGVhNTdkNjAyYjc0NzZiZjY3ZTQwY2U4ZGI0ZTkxNGMwOTUwYTViODk2ZjA1OWNlYzdlM2QifQ"
         }
       ]
     },
@@ -188,7 +176,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/image/Dockerfile",
-          "version": "repo-file-v1:sha256:6b4aa16b605455f9544060d3ccc5aa1530a16b7083f68f63845b0b9bdc5eb818"
+          "version": "repo-file-v1:sha256:d295bbcb35450e4f00b797e2015ec3e743c8e9a63d7b2794883901c0295eb817"
         }
       ]
     },
@@ -198,13 +186,13 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/image/mexerica/voice-turn-profile.mjs",
-          "version": "repo-file-v1:sha256:112a0642f28bc2f52e656ee5ef7262377afd7c0fad305f83d2ea31699c8a976a"
+          "version": "repo-file-v1:sha256:4976f59822527e58690d8c9afc0d124aa9e711c12fe693735ca29719dea32092"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2027-01-02T03:44:48.551Z"
   }
 }

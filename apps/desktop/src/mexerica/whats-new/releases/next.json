@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "improved",
+      "text": {
+        "en": "In the Windows preview, Skyberga can open sites in Edge even when it’s closed and check who a draft is for on supported pages. You still click Send.",
+        "pt-BR": "Na prévia do Windows, a Skyberga abre sites no Edge mesmo com o navegador fechado e confere para quem é o rascunho em páginas compatíveis. Você ainda clica em Enviar.",
+        "pt-PT": "Na pré-visualização do Windows, a Skyberga abre sites no Edge mesmo com o navegador fechado e verifica a quem se destina o rascunho em páginas compatíveis. Continuas a clicar em Enviar.",
+        "es": "En la vista previa de Windows, Skyberga abre sitios en Edge aunque esté cerrado y comprueba a quién va dirigido el borrador en las páginas compatibles. Tú sigues pulsando Enviar.",
+        "es-AR": "En la vista previa de Windows, Skyberga abre sitios en Edge aunque esté cerrado y verifica para quién es el borrador en páginas compatibles. Vos seguís haciendo clic en Enviar.",
+        "fr": "Dans l’aperçu Windows, Skyberga ouvre des sites dans Edge même si le navigateur est fermé et vérifie à qui le brouillon est destiné sur les pages compatibles. C’est toujours vous qui cliquez sur Envoyer.",
+        "it": "Nell’anteprima per Windows, Skyberga apre i siti in Edge anche a browser chiuso e verifica il destinatario della bozza nelle pagine compatibili. Sei sempre tu a fare clic su Invia.",
+        "de": "In der Windows-Vorschau öffnet Skyberga Websites in Edge, auch wenn der Browser geschlossen ist, und prüft auf unterstützten Seiten, für wen der Entwurf bestimmt ist. Auf Senden klickst du weiterhin selbst.",
+        "pl": "W wersji zapoznawczej dla Windows Skyberga otwiera strony w Edge, nawet gdy przeglądarka jest zamknięta, i sprawdza odbiorcę wersji roboczej na obsługiwanych stronach. Nadal samodzielnie klikasz Wyślij.",
+        "ru": "В предварительной версии для Windows Skyberga открывает сайты в Edge, даже если браузер закрыт, и проверяет получателя черновика на поддерживаемых страницах. Кнопку «Отправить» по-прежнему нажимаете вы.",
+        "uk": "У попередній версії для Windows Skyberga відкриває сайти в Edge, навіть коли браузер закритий, і перевіряє одержувача чернетки на підтримуваних сторінках. Кнопку «Надіслати» й далі натискаєте ви.",
+        "id": "Di pratinjau Windows, Skyberga dapat membuka situs di Edge meski browser tertutup dan memeriksa penerima draf di halaman yang didukung. Anda tetap menekan Kirim sendiri.",
+        "ja": "Windows プレビューでは、Edge を閉じていても Skyberga がサイトを開き、対応ページでは下書きの宛先を確認します。送信ボタンを押すのは引き続きあなたです。",
+        "ko": "Windows 미리 보기에서 Skyberga는 Edge가 닫혀 있어도 사이트를 열고, 지원되는 페이지에서는 초안의 받는 사람을 확인합니다. 보내기는 여전히 직접 누릅니다.",
+        "zh-CN": "在 Windows 预览版中，即使 Edge 已关闭，Skyberga 也能打开网站，并在支持的页面上核对草稿收件人。仍由你点击发送。",
+        "zh-TW": "在 Windows 預覽版中，即使 Edge 已關閉，Skyberga 也能開啟網站，並在支援的頁面上核對草稿收件人。仍由你按下傳送。",
+        "th": "ในรุ่นทดลองสำหรับ Windows นั้น Skyberga เปิดเว็บไซต์ใน Edge ได้แม้เบราว์เซอร์ปิดอยู่ และตรวจสอบผู้รับของข้อความร่างบนหน้าที่รองรับ คุณยังเป็นคนกดส่งเอง",
+        "hi": "Windows प्रीव्यू में Skyberga, Edge बंद होने पर भी साइट खोल सकती है और समर्थित पेज पर मसौदे के पाने वाले की पुष्टि कर सकती है। भेजने का बटन आप ही दबाते हैं।",
+        "bn": "Windows প্রিভিউতে Edge বন্ধ থাকলেও Skyberga সাইট খুলতে পারে এবং সমর্থিত পাতায় খসড়ার প্রাপক যাচাই করতে পারে। পাঠানোর বোতাম আপনিই চাপবেন।",
+        "ur": "Windows کے پیش منظر میں Skyberga، Edge بند ہونے پر بھی ویب سائٹ کھول سکتی ہے اور معاون صفحات پر مسودے کے وصول کنندہ کی جانچ کر سکتی ہے۔ بھیجنے کا بٹن اب بھی آپ خود دباتے ہیں۔",
+        "gn": "Windows jehechauka ypyhápe, Skyberga oipe’a ñanduti renda Edge-pe oñemboty ramo jepe, ha ohecha mávape g̃uarãpa pe marandu oñembosako’íva umi kuatiarogue ojoguerahávape. Nde gueteri eipoko Emondo rehe."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On Desktop, see what the Agent did in its browser, right below the reply that used it.",
