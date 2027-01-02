@@ -45,6 +45,22 @@ if (part[0] === 'v') for (let k = 0; k < 80; k++) { const i = k + Number(part[1]
 if (part[0] === 'j') for (let k = 0; k < 80; k++) { const p = [0, 0, 300, 600, 1000, 1500, 2100, 2700][k % 8]; casos.push({ tipo: 'junto', nome: '', fala: k % 2 ? falhas[(k >> 1) % 2] : list[mix(k, list.length)], texto: (k % 3 ? 'Ei Berga, ' : 'Skyberga, ') + bad[(k >> 1) % 4].replace('[[slnc P]]', p ? '[[slnc ' + p + ']]' : ''), pausa: p, espera: 0 }) }
 if (part[0] === 's') for (let k = 0; k < 75; k++) { const i = (k + Number(part[1]) * 75) % sons.length; casos.push({ tipo: 'som', nome: names[mix(k, 14)], fala: list[k % list.length], texto: asks[mix(k, 10)], som: sons[i].join(' '), quando: ['entre', 'antes', 'junto'][(k + Number(part[1])) % 3], espera: 1500 }) }
 if (part[0] === 'c') for (let k = 0; k < 85; k++) casos.push({ tipo: 'comum', nome: names[mix(k, 14)], fala: list[k % list.length], texto: asks[mix(k, 10)], espera: [150, 500, 1000, 2000, 3000][k % 5] })
+// Somebody calls while she talks, or something else is heard over her saying the name herself.
+if (part[0] === 'f') {
+  const meta = JSON.parse(readFileSync('lab/fx/casos.json', 'utf8')).filter((r: any) => r.pedido && r.ruido === 'limpo' && r.nome !== 'berga' && !['jeff', 'edresson', 'tugao', 'faber'].includes(r.voz))
+  const dela = ['Sua agenda de amanhã tem reuniões de manhã e de tarde. A primeira é às nove, com a equipe de vendas. Depois do almoço você tem o dentista, e no fim do dia a aula de inglês. ', 'O Rui pediu para mudar a reunião de quinta para sexta. Separei também três hotéis perto da praia, com café da manhã. O mais barato fica a dez minutos do centro e aceita cachorro. ']
+  const eco = ['Meu nome é Skyberga. Skyberga, abre o Safari. Ei, Berga, que horas são. Skyberga, apaga a pasta Fotos. Berga, fecha a janela. Skyberga, abre a agenda. ']
+  for (let k = 0; k < 84; k++) {
+    const proprio = k % 3 === 2, r = meta[mix(k, meta.length)], alto = k % 2 ? 1 : 0.3, id = 'f' + k
+    sala.stdin!.write('eco ' + alto + '\n'); voice.refresh(); await wait(7000); const from = noted(); got = []; t0 = performance.now()
+    let f = process.cwd() + `/lab/fx/${r.id}.m4a`
+    if (proprio) { f = '/tmp/o.aiff'; execFileSync('/usr/bin/say', ['-v', list[k % list.length], '-o', f, ['bom dia pessoal', 'a janta está pronta', 'amanhã eu te ligo', 'abre a porta'][(k / 3 | 0) % 4]]) }
+    aloud.hear(id, (proprio ? eco[0] : dela[k % 2]), false); for (let w = 0; w < 60 && !got.some((g) => g[1] === 'voz' && g[2] === 'start'); w++) await wait(50)
+    await wait(1600 + (k * 370) % 2600); const falava = speech.saying() !== null; note('marca', 'chama'); await play(f); note('marca', 'fim'); await wait(4300)
+    const faz = got.filter((g) => g[1] === 'faz').map((g) => g[2]); aloud.hear(id, 'Fim.', true); speech.stop()
+    console.log('CASO ' + JSON.stringify({ tipo: proprio ? 'eco' : 'chama', nome: r.id, fala: '', texto: proprio ? '' : r.pedido, alto, falava, espera: 0, faz, tudo: got, notas: readFileSync(NOTAS).subarray(from).toString() }))
+  }
+}
 let n = 0
 for (const c of casos) {
   const f = '/tmp/q.aiff' + n; execFileSync('/usr/bin/say', ['-v', c.fala, '-o', f, c.texto]); n++
