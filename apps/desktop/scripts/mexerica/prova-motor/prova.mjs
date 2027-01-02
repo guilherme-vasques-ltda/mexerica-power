@@ -360,18 +360,25 @@ async function tarefas(rodada) {
       const primeiro = await manda(token)
 
       if (!primeiro.erro) return primeiro
-      const quem = () => process.platform === 'darwin' ? execFileSync('osascript', ['-e', 'tell application "System Events" to get {name, unix id} of first process whose frontmost is true'], { encoding: 'utf8' }).trim() : ''
-      const estado = async () => (await janelas()).filter((j) => j.pid === janelaWeb.pid).map((j) => `${j.window_id} ${j.title} ${JSON.stringify(j.bounds)} ${j.is_on_screen}`).join(' ; ')
-      try { dizer(`  SONDA ${tecla} frente ${quem()} | chrome ${janelaWeb.pid} ${await estado()}`) } catch (e) { dizer(`  SONDA quem ${String(e).slice(0, 200)}`) }
-      await espera(700)
-      const deNovo = await manda(await ficha(mesa, janelaWeb, /edit|entry|^text$|text ?field/i))
-
-      dizer(`  SONDA de novo ${deNovo.erro ? 'recusou' : 'foi'} ${deNovo.texto.slice(0, 120)}`)
-      if (!deNovo.erro) return deNovo
-      const clique = await mesa.chamar('click', { ...ref(janelaWeb), element_token: await ficha(mesa, janelaWeb, /edit|entry|^text$|text ?field/i), ...frente })
-      const depois = await manda(await ficha(mesa, janelaWeb, /edit|entry|^text$|text ?field/i))
-
-      dizer(`  SONDA clique ${clique.erro ? 'recusou' : 'foi'} ${clique.texto.slice(0, 160)} | tecla ${depois.erro ? 'recusou' : 'foi'} ${depois.texto.slice(0, 120)}`)
+      const ficar = async () => await manda(await ficha(mesa, janelaWeb, /edit|entry|^text$|text ?field/i))
+      const ler = () => { try { return execFileSync(path.join(pasta, 'foco'), [String(janelaWeb.pid)], { encoding: 'utf8' }).trim() } catch (e) { return String(e).slice(0, 200) } }
+      if (!existsSync(path.join(pasta, 'foco'))) execFileSync('swiftc', [path.join(import.meta.dirname, 'foco.swift'), '-o', path.join(pasta, 'foco')], { stdio: 'inherit' })
+      dizer(`  SONDA ${tecla} antes: ${ler()}`)
+      let depois = primeiro
+      const caixa = (await janelas()).find((j) => j.window_id === janelaWeb.window_id)?.bounds ?? {}
+      for (const [nome, fazer] of [
+        ['ativar pelo sistema', async () => { execFileSync(path.join(pasta, 'foco'), [String(janelaWeb.pid), 'ativa']) ; return '' }],
+        ['clique por ponto na pagina', async () => { await mesa.chamar('get_window_state', { ...ref(janelaWeb), include_screenshot: true }); return (await mesa.chamar('click', { ...ref(janelaWeb), x: Math.round((caixa.width ?? 900) / 2), y: Math.round((caixa.height ?? 600) * 0.8), ...frente })).texto.slice(0, 160) }],
+        ['clique de verdade', async () => { execFileSync(path.join(pasta, 'foco'), [String(janelaWeb.pid), 'clica', String((caixa.x ?? 20) + (caixa.width ?? 900) / 2), String((caixa.y ?? 50) + (caixa.height ?? 600) * 0.8)]); return '' }],
+      ]) {
+        let dito
+        try { dito = await fazer() } catch (e) { dito = String(e).slice(0, 200) }
+        await espera(600)
+        const meio = ler()
+        depois = await ficar()
+        dizer(`  SONDA ${nome}: ${dito} | ${meio} | tecla ${depois.erro ? 'recusou' : 'FOI'}`)
+        if (!depois.erro) break
+      }
 
       return depois
     }
