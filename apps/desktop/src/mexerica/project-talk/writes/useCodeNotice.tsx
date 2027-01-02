@@ -1,9 +1,9 @@
 // Once per project, before the first message that lets an Agent read the code (MEP-2716).
 import { useState } from 'react'
 
+import { readLocalStorage, writeLocalStorage } from '../../../app/localStorage'
 import { AppAlertDialog } from '../../../components/ui/alert-dialog'
 import { t } from '../../../i18n'
-import { readLocalStorage, writeLocalStorage } from '../../../app/localStorage'
 
 export function useCodeNotice(projectId: string | undefined) {
   const key = `mexerica.project-code-notice.${projectId ?? ''}`

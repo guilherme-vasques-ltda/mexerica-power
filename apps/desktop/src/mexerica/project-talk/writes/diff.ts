@@ -39,23 +39,23 @@ function middle(before: string[], after: string[]): DiffRow[] {
     for (let j = after.length - 1; j >= 0; j--)
       kept[i * width + j] =
         before[i] === after[j]
-          ? kept[(i + 1) * width + j + 1]! + 1
-          : Math.max(kept[(i + 1) * width + j]!, kept[i * width + j + 1]!)
+          ? kept[(i + 1) * width + j + 1] + 1
+          : Math.max(kept[(i + 1) * width + j], kept[i * width + j + 1])
   const rows: DiffRow[] = []
   let i = 0
   let j = 0
 
   while (i < before.length || j < after.length) {
     if (i < before.length && j < after.length && before[i] === after[j]) {
-      rows.push({ kind: 'same', text: before[i]! })
+      rows.push({ kind: 'same', text: before[i] })
       i++
       j++
     } else if (
       j >= after.length ||
-      (i < before.length && kept[(i + 1) * width + j]! >= kept[i * width + j + 1]!)
+      (i < before.length && kept[(i + 1) * width + j] >= kept[i * width + j + 1])
     )
-      rows.push({ kind: 'del', text: before[i++]! })
-    else rows.push({ kind: 'add', text: after[j++]! })
+      rows.push({ kind: 'del', text: before[i++] })
+    else rows.push({ kind: 'add', text: after[j++] })
   }
 
   return rows

@@ -43,7 +43,7 @@ export function BringModal({
   )
   const [viewing, setViewing] = useState<BringFile | null>(null)
   const chosen = list.files.filter((one) => !one.refusal && !unticked.has(one.key))
-  const folders = [...new Set(list.files.map((one) => one.key.split('/')[0]!))]
+  const folders = [...new Set(list.files.map((one) => one.key.split('/')[0]))]
     .map((repo) => list.folders[repo])
     .filter(Boolean)
     .join(', ')
