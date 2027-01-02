@@ -46,10 +46,18 @@ const asks = ['Ei Berga, escreve para o Rui que eu chego às dez e que a reuniã
 asks.forEach((t, i) => execFileSync('/usr/bin/say', ['-v', 'Luciana', '-o', `/tmp/a${i}.aiff`, t]))
 const level = rmsOf(wavOf('/tmp/a0.aiff')); console.log('VOZ dB', 20 * Math.log10(level))
 await wait(3000)
-for (const snr of [20, 12, 8, 5, 3]) {
-  noise('/tmp/r.wav', level / 10 ** (snr / 20), 130); const room = spawn('/usr/bin/afplay', ['/tmp/r.wav']); await wait(13000)
-  if (snr === 20 || snr === 5) await weight('ruido' + snr, 15000)
-  for (let k = 0; k < 2; k++) for (let i = 0; i < asks.length; i++) await one(`/tmp/a${i}.aiff`, { tipo: 'longo', snr, id: i + '-' + k, pedido: asks[i].split(', ')[1] })
+
+for (const snr of [12, 5, 3]) {
+  noise('/tmp/r.wav', level / 10 ** (snr / 20), 260); const room = spawn('/usr/bin/afplay', ['/tmp/r.wav']); await wait(9000)
+  for (let k = 0; k < (snr === 12 ? 2 : 5); k++) for (let i = 0; i < asks.length; i++) await one(`/tmp/a${i}.aiff`, { tipo: 'longo', snr, id: i + '-' + k, pedido: asks[i].split(', ')[1] })
   room.kill(); await wait(1500)
+}
+if (who === 'skyberga-asr') {
+  const all = JSON.parse(readFileSync('lab/fx/casos.json', 'utf8')).filter((r: any) => r.pedido && !['jeff', 'edresson', 'tugao', 'faber'].includes(r.voz) && ['ei', 'sky'].includes(r.nome))
+  const clean = all.filter((r: any) => r.ruido === 'limpo').filter((_: any, i: number) => i % 4 === 0).slice(0, 14)
+  for (const r of clean) await one(`lab/fx/${r.id}.m4a`, { tipo: 'nome', fundo: 'nenhum', id: r.id, pedido: r.pedido })
+  for (const snr of [30, 20]) { noise('/tmp/r.wav', rmsOf(wavOf(`lab/fx/${clean[0].id}.m4a`)) / 10 ** (snr / 20), 200); const room = spawn('/usr/bin/afplay', ['/tmp/r.wav']); await wait(9000)
+    for (const r of clean) await one(`lab/fx/${r.id}.m4a`, { tipo: 'nome', fundo: snr, id: r.id, pedido: r.pedido })
+    room.kill(); await wait(1500) }
 }
 voice.dispose(); process.exit(0)

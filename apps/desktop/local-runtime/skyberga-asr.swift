@@ -153,12 +153,19 @@ private struct Quiet {
     private static let nothing = -75.0
     /// Above this the room is loud, and a voice may not stand out from it: the ear is not enough.
     private static let loud = -45.0
+    /// A voice this far above the quiet does not get lost in it between one word and the next.
+    private static let clear = 15.0
+    private var loudest = -Double.infinity
 
     var calm: Bool { (floor ?? 0) < Self.loud }
+    var standsOut: Bool { loudest > max(floor ?? 0, Self.nothing) + Self.clear }
+
+    mutating func forgetVoice() { loudest = -.infinity }
 
     mutating func sounds(_ level: Double, for seconds: TimeInterval) -> Bool {
         let before = max(floor ?? level, Self.nothing)
         floor = level < before ? level : min(level, before + Self.risesBy * seconds)
+        loudest = max(loudest, level)
         return level > Self.nothing && level > before + Self.above
     }
 }
@@ -194,6 +201,19 @@ private final class Ear: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return quiet.calm
+    }
+
+    /// The silence after this request can be told by the sound, and not only by the words.
+    var tells: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return quiet.standsOut && last + earMisses > .now()
+    }
+
+    func nextRequest() {
+        lock.lock()
+        quiet.forgetVoice()
+        lock.unlock()
     }
 
     /// False when a sound came meanwhile, so none is lost between deciding to rest and resting.
@@ -484,7 +504,7 @@ private final class LocalAsrHost: @unchecked Sendable {
     ) {
         guard request != nil else { return }
         began = began ?? .now()
-        close(of, by: .now() + wait, hush: ear.lastSound + earMisses > .now() ? hush : nil)
+        close(of, by: .now() + wait, hush: ear.tells ? hush : nil)
     }
 
     /// The words come after the sound they were said with, so the silence counts from the sound. In a
@@ -530,6 +550,7 @@ private final class LocalAsrHost: @unchecked Sendable {
         request = nil
         turn += 1
         if !said.isEmpty { emit(["type": "final", "text": said, "cut": cut]) }
+        ear.nextRequest()
         guard open else { return emit(["type": "end"]) }
         guard continuous else {
             // Silence ends a request with an error on some versions: that is not a broken microphone.
@@ -615,6 +636,9 @@ private func selfTest() {
     precondition(sounds(-30) && !sounds(-120) && !sounds(-80), "a muted microphone is silence")
     precondition(sounds(-55, 7) && !sounds(-54), "back from mute, the room is quiet again in seconds")
     precondition(quiet.calm && !sounds(-58) && sounds(-30, 20) && !quiet.calm, "a loud room is never calm")
+    quiet = Quiet()
+    precondition(!sounds(-25) && sounds(-16) && !quiet.standsOut, "a voice close to the noise is not told by its sound")
+    precondition(sounds(-9) && quiet.standsOut)
     let phonemes = Set(SFCustomLanguageModelData.supportedPhonemes(locale: Locale(identifier: "pt-BR")))
     precondition(
         phonemes.isEmpty
