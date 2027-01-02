@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 308] -- One place talks to the helper that writes. */
+/* eslint max-lines: ["error", 330] -- One place talks to the helper that writes. */
 import { execFile, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { createInterface } from 'node:readline'
@@ -136,6 +136,52 @@ export async function checkNativeDraft(
  * `alone`: what is around the field was already read from the page.
  */
 export type MessageFrom = { draft?: DraftCheck; byCursor: boolean; tab?: string; alone?: true }
+
+export type ReadAt = Pick<Request, 'pid' | 'startTime' | 'windowId'> & { behind: boolean }
+
+/** What the helper read on the screen. Only this process gets it. */
+export async function askToRead(
+  executable: string,
+  what: string,
+  asked: object,
+  signal: AbortSignal,
+) {
+  if (signal.aborted) return null
+
+  return new Promise<{ text?: unknown; texts?: unknown; around?: unknown } | null>((resolve) => {
+    const child = execFile(
+      executable,
+      [what],
+      { encoding: 'utf8', timeout: 750, maxBuffer: 1024 * 1024, signal },
+      (error, out) => {
+        if (error || signal.aborted) return resolve(null)
+        try {
+          resolve(JSON.parse(out) as object)
+        } catch {
+          resolve(null)
+        }
+      },
+    )
+
+    child.stdin?.on('error', () => resolve(null))
+    child.stdin?.end(JSON.stringify(asked) + '\n')
+  })
+}
+
+/** The texts of these fields, all from one look at the page, or null when any was not read. */
+export async function readNativeFields(
+  executable: string,
+  target: ReadAt,
+  drafts: readonly DraftCheck[],
+  signal: AbortSignal,
+) {
+  const read = await askToRead(executable, '--read-fields', { ...target, drafts }, signal)
+  const texts: unknown[] = Array.isArray(read?.texts) ? read.texts : []
+
+  return texts.length === drafts.length && texts.every((text) => typeof text === 'string')
+    ? texts
+    : null
+}
 
 export function verifyNativeAction(
   action: 'click' | 'type_text' | 'scroll',

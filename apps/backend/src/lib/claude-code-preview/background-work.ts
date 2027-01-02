@@ -1,6 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { consumeConversationWorkLost, markConversationWorkLost } from '@/lib/agent/db'
+import {
+  consumeConversationWorkLost,
+  markConversationWorkLost,
+  restartOnSavedPick,
+} from '@/lib/agent/db'
 
+import type { RuntimeDefaults } from './openab-acp-session'
 import type { BackgroundWorkLoss } from '@/lib/agent/db'
 import type { PromptTurnArgs } from './prompt-turn-args'
 import type { TeamSession } from './team-openab-runtime'
@@ -32,6 +37,17 @@ export const BACKGROUND_WORK_UNCERTAIN_NOTICE =
 
 export function backgroundWorkNotice(uncertain: boolean): string {
   return uncertain ? BACKGROUND_WORK_UNCERTAIN_NOTICE : BACKGROUND_WORK_LOST_NOTICE
+}
+
+/**
+ * A resume found the agent session gone: its work is lost, and what replaces it starts on the
+ * saved pick rather than `defaults`, which may name what the lost one fell back to.
+ */
+export async function noteLostInnerSession(session: TeamSession, defaults?: RuntimeDefaults) {
+  const fresh = await markBackgroundWorkLost(session, 'session_lost')
+  const restarted = await restartOnSavedPick(session.conversationId, session.teamId)
+
+  return { fresh, defaults: restarted ?? defaults }
 }
 
 /**

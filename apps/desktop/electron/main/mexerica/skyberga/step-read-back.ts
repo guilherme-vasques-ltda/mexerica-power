@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Reads fields back, to prove that they still show what was written there, with their window in
 // front. Only fingerprints of the texts are compared. The message of a send is read for its question.
-import { NOT_READ, readShown } from './message-text.ts'
+import { NOT_READ, readFieldsShown, readShown } from './message-text.ts'
 import { formMessage } from './one-field.ts'
 import { isBody } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
@@ -73,6 +73,7 @@ export function createReadBack(deps: ReadBackDeps) {
       return NOT_READ
     const key = step.direct?.action === 'keys' && step.under === undefined
     const wrote = before?.step?.action === 'type_text' && isBody(before)
+    const either = AbortSignal.any([live, signal])
     const read = (byCursor: boolean, draft?: DraftCheck | null) => {
       const from = {
         byCursor,
@@ -81,13 +82,16 @@ export function createReadBack(deps: ReadBackDeps) {
         ...(form && { alone: true as const }),
       }
 
-      return readShown(deps, grant, place.window, from, AbortSignal.any([live, signal]))
+      return readShown(deps, grant, place.window, from, either)
     }
 
     if (!form) return read(key || wrote, place.draft)
-    const drafts = [form.draft, ...form.shown.others.map(({ draft }) => draft)]
+    const { others } = form.shown
 
-    return formMessage(form.shown, await Promise.all(drafts.map((draft) => read(false, draft))))
+    if (!others.length) return formMessage(form.shown, [await read(false, form.draft)])
+    const drafts = [form.draft, ...others.map(({ draft }) => draft)]
+
+    return formMessage(form.shown, await readFieldsShown(deps, grant, place.window, drafts, either))
   }
 
   return {

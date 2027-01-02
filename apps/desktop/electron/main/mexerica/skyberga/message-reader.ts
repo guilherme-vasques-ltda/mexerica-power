@@ -3,10 +3,11 @@
 import { execFile } from 'node:child_process'
 
 import { isBounds } from '../../../../../../packages/skyberga/src/v1.2.ts'
+import { askToRead } from './execution-adapter.ts'
 import { besideOf, placesOf } from './message-beside.ts'
 
 import type { Bounds } from '../../../../../../packages/skyberga/src/v1.2.ts'
-import type { MessageFrom } from './execution-adapter.ts'
+import type { MessageFrom, ReadAt } from './execution-adapter.ts'
 import type { Around } from './message-parts.ts'
 import type { MessageRead } from './message-text.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
@@ -26,35 +27,18 @@ export type Pictures = {
   unseen: (now: boolean) => void
 }
 
-/** The message about to go, or null when it was not read. Only this process gets it. */
+/** The message about to go, or null when it was not read. */
 async function readNativeMessage(
   executable: string,
-  target: InPlace['at'] & { behind: boolean },
+  target: ReadAt,
   from: MessageFrom,
   signal: AbortSignal,
 ) {
-  if (signal.aborted) return null
+  const read = await askToRead(executable, '--read-message', { ...target, ...from }, signal)
 
-  return new Promise<{ text: string; around?: Around } | null>((resolve) => {
-    const child = execFile(
-      executable,
-      ['--read-message'],
-      { encoding: 'utf8', timeout: 750, maxBuffer: 1024 * 1024, signal },
-      (error, out) => {
-        if (error || signal.aborted) return resolve(null)
-        try {
-          const { text, around } = JSON.parse(out) as { text?: unknown; around?: Around }
-
-          resolve(typeof text === 'string' ? { text, around } : null)
-        } catch {
-          resolve(null)
-        }
-      },
-    )
-
-    child.stdin?.on('error', () => resolve(null))
-    child.stdin?.end(JSON.stringify({ ...target, ...from }) + '\n')
-  })
+  return typeof read?.text === 'string'
+    ? { text: read.text, around: read.around as Around | undefined }
+    : null
 }
 
 /**
