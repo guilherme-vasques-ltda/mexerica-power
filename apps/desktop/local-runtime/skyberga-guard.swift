@@ -1465,8 +1465,10 @@ if arguments.first == "--focus" {
     guard let item = control ?? focusedWindow else { exit(1) }
     let kind = control == nil ? "none" : "control"
     var owner: pid_t = 0
-    guard AXUIElementGetPid(item, &owner) == .success, owner == pid,
-          named != nil || control == nil || near(frame(container(item)), window) else { exit(1) }
+    // A control in a plain alert names the window under it, and the alert only as what is on top.
+    let place = control == nil ? item : [container(item), element(read(item, kAXTopLevelUIElementAttribute))]
+        .compactMap { $0 }.first { near(frame($0), window) }
+    guard AXUIElementGetPid(item, &owner) == .success, owner == pid, named != nil || place != nil else { exit(1) }
     let (roleStatus, roleValue) = copy(item, kAXRoleAttribute)
     guard roleStatus == .success else { try failed(roleStatus) }
     guard let role = roleValue as? String, !role.isEmpty else { try failed(.failure) }
@@ -1495,8 +1497,7 @@ if arguments.first == "--focus" {
         if let title = text(read(item, kAXTitleAttribute)) { result["title"] = title }
         if let description = text(read(item, kAXDescriptionAttribute)) { result["description"] = description }
         // The button a Return presses in this sheet or dialog, whichever one has the cursor.
-        if let place = ["AXSheet", "AXWindow"].contains(role) ? item : container(item),
-           let main = element(read(place, kAXDefaultButtonAttribute)),
+        if let place, let main = element(read(place, kAXDefaultButtonAttribute)),
            let name = text(read(main, kAXTitleAttribute)) ?? text(read(main, kAXDescriptionAttribute)) {
             result["main"] = name
         }
