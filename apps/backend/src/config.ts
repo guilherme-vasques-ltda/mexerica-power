@@ -194,6 +194,7 @@ export const config = {
   mexericaSandboxRouting: bool('MEXERICA_SANDBOX_ROUTING', true),
   mexericaSandboxStockDevices: new Set(optionalList('MEXERICA_SANDBOX_STOCK_DEVICES')),
   mexericaCloudWork: mexericaCloudWorkConfig(),
+  mexericaManagedBrowser: optional('MEXERICA_MANAGED_BROWSER') === 'on',
   mexericaModeration: mexericaModerationConfig(),
   ...mexericaMemoryConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),

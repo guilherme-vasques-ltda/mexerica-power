@@ -583,6 +583,40 @@ test('local exec uses the same tunnel when no local agent is installed', () => {
   assert.equal(backend.sent.length, count)
 })
 
+test('a managed host refuses an exec stream from a server without the internal marker', () => {
+  const backend = new FakeSocket()
+  const exec = new FakeSocket()
+  let connections = 0
+  const client = new RuntimeTunnelClient({
+    connectBackend: () => backend,
+    connectRuntime: () => null,
+    connectExec: () => {
+      connections++
+
+      return exec
+    },
+    internalExecOnly: true,
+    status: () => ({ agents: {} }),
+  })
+
+  client.start()
+  backend.emit('open')
+  try {
+    for (const internalExec of [undefined, false, 'true']) {
+      backend.emit('message', {
+        data: JSON.stringify({ t: 'open', s: 'exec-1', purpose: 'exec', internalExec }),
+      })
+    }
+    assert.equal(connections, 0)
+    backend.emit('message', {
+      data: JSON.stringify({ t: 'open', s: 'exec-2', purpose: 'exec', internalExec: true }),
+    })
+    assert.equal(connections, 1)
+  } finally {
+    client.stop()
+  }
+})
+
 test('a socket that never finishes closing still redials after idle', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const sockets: FakeSocket[] = []

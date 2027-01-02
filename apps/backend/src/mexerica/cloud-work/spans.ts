@@ -93,6 +93,12 @@ export const spansSince = (start: Date, teamId?: string, session?: ClientSession
     )
     .toArray()
 
+/** Every span of one machine that ran after `start`. */
+export const spansOf = (cloudMachineId: string, start: Date) =>
+  cloudWorkSpans()
+    .find({ cloudMachineId, $or: [{ to: { $gt: start } }, { to: { $exists: false } }] })
+    .toArray()
+
 /** Seconds that still fit both limits, with this machine's own open span counted only to now. */
 async function room(
   machineId: string,

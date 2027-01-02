@@ -26,7 +26,7 @@ const MESSAGES: Record<CloudRefusal, string> = {
 }
 
 /** The code the session queue reports to whoever sent the message, with the reason for the app. */
-const unavailable = (reason: CloudRefusal) =>
+export const unavailable = (reason: CloudRefusal) =>
   new AppError(409, 'box_unavailable', MESSAGES[reason], { place: 'cloud', reason })
 
 /** The agent a new piece of work runs on in the cloud: Pi, through Mexerica AI. */
