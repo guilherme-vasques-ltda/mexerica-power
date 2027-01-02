@@ -87,6 +87,8 @@ export type AgentApprovalCard = {
   status: 'waiting' | 'timed_out' | 'finished' | 'answered' | 'answered_in_chat'
   canAnswer: boolean
   chatClosable?: boolean
+  /** The server queues a separate message while this approval is waiting. */
+  canQueueMessage?: boolean
   /** Mexerica (MEP-1830): the server can say the waiting action in plain words. */
   explainable?: boolean
   late?: boolean

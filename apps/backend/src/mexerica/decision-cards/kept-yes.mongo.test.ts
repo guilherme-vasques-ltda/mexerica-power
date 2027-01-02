@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A computer, its agent or a server may die while a call waits for the person. Their yes still counts,
 // for that same call and once; anything else, or any doubt, asks again.
 import '@/routes/agent'
@@ -20,7 +21,7 @@ import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
 
-import { closeCardsForAcceptedSend } from './chat-reply'
+import { recordAcceptedComposerSend } from './chat-reply'
 import { cutIfGone } from './gone-approvals'
 import { answerLateApproval } from './late-answer'
 import { reconcileApprovalWaits } from './reconcile'
@@ -301,7 +302,7 @@ mongo(
     const steered = await allowed()
     const row = (await agentConversations().findOne({ sessionId: steered.sessionId }))!
 
-    await closeCardsForAcceptedSend(row, {
+    await recordAcceptedComposerSend(row, {
       actorUserId: userId,
       messageId: randomUUID(),
       acceptedAt: new Date(),
@@ -362,10 +363,7 @@ mongo('a message of the person still in the queue takes the yes back', async () 
     sessionId,
     buildPendingUserMessage({ renderedText: 'Wait', source: 'app', actorUserId: userId }),
   )
-  const again = call(sessionId)
-
-  await again.done
-  expect(again.ran()).toBe(false)
+  await expectAsks(sessionId)
 })
 
 mongo('a no after the crash runs nothing and the agent hears it', async () => {

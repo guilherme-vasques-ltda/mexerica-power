@@ -191,6 +191,7 @@ export function serializeConversationForViewer(
       status: shownStatus(card),
       canAnswer: card.actorUserId === viewer.id && canReply(access),
       chatClosable: card.chatClosable,
+      ...(card.status === 'waiting' && { canQueueMessage: true }),
       delivery: card.delivery,
       // Mexerica (MEP-1830): the app offers "I don't understand" only where the server says so.
       ...(card.status === 'waiting' && { explainable: true }),

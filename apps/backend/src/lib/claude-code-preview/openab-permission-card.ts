@@ -1,14 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { logEvent } from '@/lib/observability'
-import { capture } from '@/lib/posthog'
-
 import { nuphosToolName, parseToolUpdate } from './preview-agent-update'
 
-import type { PreviewWait } from './decision-waiter'
 import type { OpenAbPermissionRequest } from './openab-acp-session'
 import type { KnownTool } from './unattended-permission'
 
-// Capabilities and connectors outside this list keep their own card policies.
+// Older apps use this tool list to decide when they can queue a message.
 const CHAT_CLOSABLE_TOOLS = new Set([
   'bash',
   'powershell',
@@ -53,26 +49,4 @@ export function approvalCardOf(
   const chatClosable = !read && CHAT_CLOSABLE_TOOLS.has(name.toLowerCase())
 
   return { toolName: chatClosable ? name : 'OpenAB tool', chatClosable }
-}
-
-export function logSupersededPermission(
-  wait: PreviewWait,
-  conversationOwnerUserId: string,
-  count: number,
-) {
-  const properties = {
-    session_id: wait.sessionId,
-    conversation_owner_user_id: conversationOwnerUserId,
-    active_actor_user_id: wait.userId,
-    tool_call_id: wait.ref,
-    superseded_count: count,
-    source: 'openab_permission_bridge',
-    race_order: 'message_before_permission',
-  }
-
-  logEvent('info', 'agent.permission.superseded_by_user_message', properties)
-  capture('agent_permission_superseded_by_user_message', {
-    distinctId: wait.userId,
-    properties,
-  })
 }

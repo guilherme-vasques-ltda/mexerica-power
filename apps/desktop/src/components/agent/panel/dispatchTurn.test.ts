@@ -25,7 +25,6 @@ let startGate: Promise<void> = Promise.resolve()
 // Holds the import open until a test lets it finish.
 let importGate: Promise<void> | null = null
 const toasts: string[] = []
-let legacyApprovalUpdates = 0
 let streamEvent: ((value: { streamId: string; event: unknown }) => void) | undefined
 
 before(async () => {
@@ -64,14 +63,7 @@ before(async () => {
     },
   })
   mock.module('./clientTools.ts', {
-    namedExports: {
-      finalizeIncompleteTools: (messages: Message[]) => messages,
-      supersedePendingApprovals: (messages: Message[]) => {
-        legacyApprovalUpdates++
-
-        return messages
-      },
-    },
+    namedExports: { finalizeIncompleteTools: (messages: Message[]) => messages },
   })
   mock.module('./queuedAutoSend.ts', {
     namedExports: {
@@ -336,21 +328,24 @@ test('an answer to a busy agent leaves the badge at once, without a toast', asyn
   assert.equal(count(), 0)
 })
 
-test('composer sends leave server-managed approvals for the server to close', async () => {
-  const before = legacyApprovalUpdates
+test('composer text leaves an outstanding approval waiting in the transcript', async () => {
+  const part = {
+    type: 'tool' as const,
+    toolName: 'send',
+    toolCallId: 'send-1',
+    state: 'approval-requested' as const,
+    approval: { id: 'approval-1' },
+  }
+  const tab = context({
+    messages: [...history, { id: 'request', role: 'assistant', parts: [part] }],
+  })
 
   startGate = Promise.resolve()
-  await runDispatchTurn(context({ claudeCodeRuntimeAttached: true }).ctx, 'tab', 'Attached', [])
-  await runDispatchTurn(
-    context({ runtimeState: { state: 'active', schemaVersion: 2 } }).ctx,
-    'tab',
-    'Runtime v2',
-    [],
-  )
-  assert.equal(legacyApprovalUpdates, before)
+  await runDispatchTurn(tab.ctx, 'tab', 'Yes', [])
 
-  await runDispatchTurn(context({}).ctx, 'tab', 'Legacy', [])
-  assert.equal(legacyApprovalUpdates, before + 1)
+  assert.deepEqual(tab.tabs()[0]?.messages.find((message) => message.id === 'request')?.parts, [
+    part,
+  ])
 })
 
 test('a failed import does not start the turn and surfaces the error', async () => {

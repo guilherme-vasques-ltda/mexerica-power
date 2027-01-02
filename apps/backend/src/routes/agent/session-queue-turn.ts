@@ -25,7 +25,7 @@ import { offerComputerWait } from '@/mexerica/computer-wait/admission'
 import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
 import { heldMessageExists, queuedComputerWaitInput } from '@/mexerica/computer-wait/queries'
 import { inDurableOrder } from '@/mexerica/computer-wait/sequence'
-import { closeCardsForAcceptedSend } from '@/mexerica/decision-cards/chat-reply'
+import { recordAcceptedComposerSend } from '@/mexerica/decision-cards/chat-reply'
 import { deliveryOf, recordStarting } from '@/mexerica/queue-delivery/record'
 import { stopSkybergaSteps } from '@/mexerica/skyberga/steps-stop'
 import { endPauseByMessage, sendHeldByPause } from '@/mexerica/turn-pause/admission'
@@ -93,10 +93,10 @@ export async function admitQueueableChat(
     args.runtimeOffline === true ||
     (Boolean(conversation?.claudeCodePreview) && args.snapshot?.state === 'disconnected')
 
-  const legacyApproval =
+  const waitingApproval =
     args.context.composer &&
     conversation?.approvalCards?.some(
-      (card) => card.status === 'waiting' && card.actorUserId === args.userId && card.chatClosable,
+      (card) => card.status === 'waiting' && card.actorUserId === args.userId,
     )
 
   const owner = args.runOwnerUserId
@@ -111,7 +111,7 @@ export async function admitQueueableChat(
     conversation?.claudeCodePreview &&
     args.snapshot?.schemaVersion !== 2 &&
     !waits &&
-    !legacyApproval &&
+    !waitingApproval &&
     !barrier
   )
     return null
@@ -130,7 +130,7 @@ export async function admitQueueableChat(
   if (!behind && !release && conversation?.botTopicModel && !conversation.messageCount)
     throw refusal('The agent cannot accept a message yet')
   const runtimeBusy =
-    waits || legacyApproval || (args.snapshot?.schemaVersion === 2 && !args.snapshot.actions?.send)
+    waits || waitingApproval || (args.snapshot?.schemaVersion === 2 && !args.snapshot.actions?.send)
 
   const item: PendingUserMessage = {
     ...buildPendingUserMessage({
@@ -177,7 +177,7 @@ export async function admitQueueableChat(
       true,
     )
     if (queued && args.context.composer)
-      await closeCardsForAcceptedSend(conversation, {
+      await recordAcceptedComposerSend(conversation, {
         actorUserId: args.userId,
         messageId: message.id,
         acceptedAt: new Date(item.receivedAt),
@@ -361,7 +361,7 @@ export async function launchQueuedChatTurn(
     ...(direct && {
       direct,
       onPersisted: () =>
-        closeCardsForAcceptedSend(conversation, {
+        recordAcceptedComposerSend(conversation, {
           actorUserId,
           messageId: item.id,
           acceptedAt: new Date(item.receivedAt),

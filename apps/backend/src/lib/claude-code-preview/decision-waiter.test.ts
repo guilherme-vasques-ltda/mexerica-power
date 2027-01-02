@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { RunHandoff } from '@/lib/lifecycle'
@@ -41,7 +42,7 @@ const {
   resetLocalPreviewWaits,
   resolvePreviewDecision,
   resolvePreviewDecisionByRef,
-  supersedePendingAgentPermissions,
+  abandonPendingPreviewWaits,
 } = await import('./decision-waiter')
 
 beforeEach(() => {
@@ -251,7 +252,7 @@ describe('preview decision waiter', () => {
     ).toBe(false)
   })
 
-  test('a new message supersedes only pending agent permissions in that actor session', async () => {
+  test('explicit cancellation targets only the specified wait kinds and actor', async () => {
     const permission = await registerPreviewWait({
       userId: 'actor-1',
       sessionId: 'conversation-1',
@@ -273,10 +274,11 @@ describe('preview decision waiter', () => {
     })
 
     expect(
-      await supersedePendingAgentPermissions({
+      await abandonPendingPreviewWaits({
         userId: 'actor-1',
         sessionId: 'conversation-1',
-        supersededByUserId: 'actor-2',
+        kinds: ['agent-permission'],
+        reason: 'turn_cancelled',
       }),
     ).toBe(1)
     expect(
@@ -291,8 +293,7 @@ describe('preview decision waiter', () => {
       decision: {
         payload: {
           decision: 'rejected',
-          reason: 'superseded_by_user_message',
-          supersededByUserId: 'actor-2',
+          reason: 'turn_cancelled',
         },
       },
     })

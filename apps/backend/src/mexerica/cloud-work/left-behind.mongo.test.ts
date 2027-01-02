@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The cloud computer of a deleted Agent whose Tasks still work there.
 import { randomUUID } from 'node:crypto'
 import { rmSync } from 'node:fs'
@@ -20,7 +21,7 @@ import { botDeletions } from '../bot-deletion/store'
 import { cloudMachines } from '../box-drivers/machines'
 import { resolveByReply } from '../chat-connect-reply'
 import { runtimeMoveUpdate } from '../conversation-move/move-update'
-import { resolveOpenCardsFromChat } from '../decision-cards/chat-reply'
+import { recordAcceptedComposerSend } from '../decision-cards/chat-reply'
 import { mayRing } from '../silence/ring'
 
 import { LIMITS, cloudBench } from './bench.fixture'
@@ -439,10 +440,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
         )
       expect(await code(dismissDecision(args))).toBe('forbidden')
       expect(await resolveByReply(sessionId, userId, request.id, request.options![1])).toBe(false)
-      await resolveOpenCardsFromChat(
-        { sessionId, userId, teamId },
-        { actorUserId: userId, messageId: 'm', acceptedAt: new Date(Date.now() + 1_000) },
-      )
+      await recordAcceptedComposerSend(args.conversation, {
+        actorUserId: userId,
+        messageId: 'm',
+        acceptedAt: new Date(Date.now() + 1_000),
+      })
       expect(await inbox()).toHaveLength(1)
       expect((await conversation(sessionId)).archivedAt).toBeDefined()
     })

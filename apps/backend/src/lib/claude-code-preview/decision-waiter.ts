@@ -1,7 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
-import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { noteYes } from '@/mexerica/decision-cards/claimed-yes'
 import { finishApprovalWait, registerApprovalCard } from '@/mexerica/decision-cards/store'
 
@@ -103,26 +102,7 @@ export async function registerPreviewWait(args: {
 
   wait = registered.wait as PreviewWait
   try {
-    const owner = await registerApprovalCard(wait)
-
-    // A send may join the queue just before the runtime registers this wait.
-    if (owner && wait.approvalCard?.chatClosable) {
-      const queued = await listPendingUserMessages(owner, wait.sessionId)
-
-      const send = queued.find(
-        (message) => message.actorUserId === wait.userId && message.chat?.composer,
-      )
-
-      if (send)
-        await resolvePreviewDecision({
-          ...wait,
-          payload: {
-            decision: 'rejected',
-            reason: 'superseded_by_user_message',
-            messageId: send.id,
-          },
-        })
-    }
+    await registerApprovalCard(wait)
   } catch (error) {
     await expirePreviewWait(wait).catch(() => {})
     throw error
@@ -230,17 +210,12 @@ export async function expirePreviewWait(args: WaitAddress): Promise<void> {
   forgetLocalRoute(args)
 }
 
-/**
- * Resolve every pending wait of the given kinds as rejected. A wait outlives
- * neither the turn it parked nor the user's attention: whatever ends one — a
- * new message, a cancel — ends the other.
- */
+/** Reject the selected waits when their turn is explicitly cancelled. */
 export async function abandonPendingPreviewWaits(args: {
   userId: string
   sessionId: string
   kinds?: PreviewWaitKind[]
   reason: string
-  supersededByUserId?: string
   waitId?: string
 }): Promise<number> {
   const waits = (await listPendingPreviewWaits(args.userId, args.sessionId)).filter(
@@ -258,7 +233,6 @@ export async function abandonPendingPreviewWaits(args: {
       payload: {
         decision: 'rejected',
         reason: args.reason,
-        ...(args.supersededByUserId ? { supersededByUserId: args.supersededByUserId } : {}),
       },
     })
 
@@ -266,19 +240,6 @@ export async function abandonPendingPreviewWaits(args: {
   }
 
   return abandoned
-}
-
-export async function supersedePendingAgentPermissions(args: {
-  userId: string
-  sessionId: string
-  supersededByUserId?: string
-  waitId?: string
-}): Promise<number> {
-  return abandonPendingPreviewWaits({
-    ...args,
-    kinds: ['agent-permission'],
-    reason: 'superseded_by_user_message',
-  })
 }
 
 export function awaitPreviewDecision(args: PreviewDecisionWait) {

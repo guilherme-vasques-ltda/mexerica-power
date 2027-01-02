@@ -109,8 +109,8 @@ test('a plan that waits refuses before Full Access or an allowed search can answ
   expect(outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'reject-once' } })
 })
 
-test('a waiting message supersedes a file edit before its card is shown', async () => {
-  const frames: unknown[] = []
+test('a waiting message leaves the file edit approval answerable', async () => {
+  const frames: Record<string, unknown>[] = []
   const outcome = await handleOpenAbPermissionRequest(
     {
       userId: 'user-1',
@@ -125,14 +125,16 @@ test('a waiting message supersedes a file edit before its card is shown', async 
     {
       getSessionBypass: async () => false,
       hasPendingMessages: async () => true,
-      supersedePermissions: async () => 1,
       registerWait: async (args) => ({ ...args, waitId: 'wait-1', createdAt: 1 }),
-      awaitDecision: () => Promise.reject(new Error('must not wait')),
+      awaitDecision: async () => ({
+        timedOut: false,
+        decision: { payload: { decision: 'approved' }, resolvedAt: 2 },
+      }),
     },
   )
 
-  expect(frames).toEqual([])
-  expect(outcome).toEqual({ outcome: { outcome: 'cancelled' } })
+  expect(frames).toContainEqual(expect.objectContaining({ type: 'tool-approval-request' }))
+  expect(outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'allow-once' } })
 })
 
 describe('OpenAB permission bridge', () => {
@@ -295,82 +297,37 @@ describe('OpenAB permission bridge', () => {
     }
   })
 
-  test('a queued user message supersedes the tool wait instead of blocking the conversation', async () => {
-    let awaited = false
-    const superseded: unknown[] = []
-    const frames: Record<string, unknown>[] = []
-
+  test('reports a cancellation already recorded by an older server', async () => {
+    const tools: Record<string, unknown>[] = []
     const outcome = await handleOpenAbPermissionRequest(
       {
         userId: 'actor-1',
-        conversationOwnerUserId: 'owner-1',
         conversationId: 'conversation-1',
         request,
-        emit: (frame) => frames.push(frame),
-        handleTool: () => undefined,
+        emit: () => undefined,
+        handleTool: (update) => tools.push(update),
       },
       {
         getSessionBypass: async () => false,
-        registerWait: async (args) => ({ ...args, waitId: 'permission-wait-1', createdAt: 1 }),
-        awaitDecision: async () => {
-          awaited = true
-
-          return { timedOut: true as const }
-        },
-        hasPendingMessages: async (userId, sessionId) =>
-          userId === 'owner-1' && sessionId === 'conversation-1',
-        supersedePermissions: async (args) => {
-          superseded.push(args)
-
-          return 1
-        },
+        registerWait: async (args) => ({ ...args, waitId: 'wait-1', createdAt: 1 }),
+        awaitDecision: async () => ({
+          timedOut: false,
+          decision: {
+            payload: { decision: 'rejected', reason: 'superseded_by_user_message' },
+            resolvedAt: 2,
+          },
+        }),
       },
     )
 
-    expect(awaited).toBe(false)
-    expect(superseded).toEqual([
-      { userId: 'actor-1', sessionId: 'conversation-1', waitId: 'permission-wait-1' },
-    ])
-    expect(frames.some((frame) => frame.type === 'tool-approval-request')).toBe(false)
     expect(outcome).toEqual({ outcome: { outcome: 'cancelled' } })
+    expect(tools.at(-1)).toMatchObject({
+      status: 'failed',
+      contentText:
+        'Not run: a new message cancelled the pending approval. Ask again if you still want it.',
+      revealed: true,
+    })
   })
-
-  test.each([true, false])(
-    'explains a new message cancelling approval (already queued=%s)',
-    async (queued) => {
-      const tools: Record<string, unknown>[] = []
-      const outcome = await handleOpenAbPermissionRequest(
-        {
-          userId: 'actor-1',
-          conversationId: 'conversation-1',
-          request,
-          emit: () => undefined,
-          handleTool: (update) => tools.push(update),
-        },
-        {
-          getSessionBypass: async () => false,
-          registerWait: async (args) => ({ ...args, waitId: 'wait-1', createdAt: 1 }),
-          hasPendingMessages: async () => queued,
-          supersedePermissions: async () => 1,
-          awaitDecision: async () => ({
-            timedOut: false as const,
-            decision: {
-              payload: { decision: 'rejected', reason: 'superseded_by_user_message' },
-              resolvedAt: 2,
-            },
-          }),
-        },
-      )
-
-      expect(outcome).toEqual({ outcome: { outcome: 'cancelled' } })
-      expect(tools.at(-1)).toMatchObject({
-        status: 'failed',
-        contentText:
-          'Not run: a new message cancelled the pending approval. Ask again if you still want it.',
-        revealed: true,
-      })
-    },
-  )
 
   test.each([
     [false, true],

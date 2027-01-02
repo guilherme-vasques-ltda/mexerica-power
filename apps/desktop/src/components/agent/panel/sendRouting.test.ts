@@ -1,9 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { rememberQueueCapabilities } from '../../../mexerica/queue/queue-first.ts'
 
-import { routeSend } from './sendRouting.ts'
+import { canQueuePastApproval, routeSend } from './sendRouting.ts'
 
 import type { RuntimeExecution } from '../../../lib/runtimeExecution.ts'
 
@@ -67,4 +68,24 @@ test('explicit steer bypasses queueFirst when running and does not steer when id
       computerWait: false,
     })
   }
+})
+
+test('an updated server lets a message queue while a protected approval waits', () => {
+  const waiting = {
+    waitId: 'wait-1',
+    toolCallId: 'tool-1',
+    toolName: 'Send',
+    askedAt: '',
+    status: 'waiting' as const,
+    canAnswer: true,
+    chatClosable: false,
+  }
+
+  assert.equal(canQueuePastApproval([waiting]), false)
+  assert.equal(canQueuePastApproval([{ ...waiting, chatClosable: true }]), true)
+  assert.equal(canQueuePastApproval([{ ...waiting, canQueueMessage: true }]), true)
+  assert.equal(
+    canQueuePastApproval([{ ...waiting, canQueueMessage: true, canAnswer: false }]),
+    false,
+  )
 })

@@ -27,7 +27,7 @@ const { handleOpenAbPermissionRequest } =
 const { buildPendingUserMessage, enqueuePendingUserMessage } =
   await import('@/lib/agent/pending-messages')
 const { hasWaitingMessageFrom } = await import('@/lib/agent/pending-queue')
-const { awaitPreviewDecision, registerPreviewWait, supersedePendingAgentPermissions } =
+const { awaitPreviewDecision, registerPreviewWait } =
   await import('@/lib/claude-code-preview/decision-waiter')
 const { queuedHandOff } = await import('./chat-preview-run')
 
@@ -70,7 +70,6 @@ async function askFromQueuedTurn(sessionId: string, withdraw = false) {
       registerWait: registerPreviewWait,
       awaitDecision: (args) => awaitPreviewDecision({ ...args, pollMs: 5 }),
       hasPendingMessages: hasWaitingMessageFrom,
-      supersedePermissions: supersedePendingAgentPermissions,
     },
   )
   const settled = await Promise.race([
@@ -87,7 +86,6 @@ async function askFromQueuedTurn(sessionId: string, withdraw = false) {
 test('a queued turn that asks before its agent answers shows its approval card', async () => {
   const { settled, frames } = await askFromQueuedTurn('conv-hand-off')
 
-  // Left on the queue, the turn's own send would count as a newer message and supersede it.
   expect(settled).toBe(false)
   expect(frames.some((frame) => frame.type === 'tool-approval-request')).toBe(true)
 })
