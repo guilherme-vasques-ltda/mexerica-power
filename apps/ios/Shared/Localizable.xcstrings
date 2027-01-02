@@ -517433,7 +517433,7 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agent-এর কম্পিউটারে এখন খালি মেমরি নেই। জায়গা হলে এগুলো নিজে থেকেই শুরু হবে।"
+            "value" : "এজেন্টের কম্পিউটারে এখন খালি মেমোরি নেই। জায়গা হলে এগুলো নিজে থেকেই শুরু হবে।"
           }
         },
         "de" : {
@@ -517463,13 +517463,13 @@
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agente computadora ndorekói memoria nandi ko’ág̃a. Ko’ãva oñepyrũta ijehegui oĩ vove tenda."
+            "value" : "Agente kompitadóra ndorekói memoria nandi ko’ág̃a. Ko’ãva oñepyrũta ijehegui oĩ vove tenda."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agent के कंप्यूटर में अभी खाली मेमोरी नहीं है। जगह होते ही ये अपने आप शुरू हो जाएँगे।"
+            "value" : "एजेंट के कंप्यूटर में अभी खाली मेमोरी नहीं है। जगह होते ही ये अपने आप शुरू हो जाएँगे।"
           }
         },
         "id" : {
@@ -517547,7 +517547,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "智能體的電腦目前沒有可用記憶體。有空間時，這些訊息會自動開始。"
+            "value" : "智慧體的電腦目前沒有可用記憶體。有空間時，這些訊息會自動開始。"
           }
         }
       }

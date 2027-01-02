@@ -4978,14 +4978,11 @@ impl SessionPool {
                         .filter_map(|(_, teardown)| teardown.group())
                         .collect()
                 };
-                // With nothing else open here, waiting would free nothing.
-                if open.is_empty() {
-                    return;
-                }
-                let need =
-                    super::memory_room::need_of(&open, &super::memory_room::processes());
-                if self.memory_room.fits(&mut starting, limit, need) {
-                    starting.push((std::time::Instant::now(), need));
+                let processes = super::memory_room::processes();
+                if self
+                    .memory_room
+                    .take(&mut starting, limit, &open, &processes)
+                {
                     return;
                 }
                 if !self.reclaim_idle_session(0).await {
@@ -9853,7 +9850,7 @@ for line in sys.stdin:
     #[tokio::test]
     async fn a_conversation_at_rest_makes_room_and_comes_back_later() {
         let dir = tempfile::tempdir().unwrap();
-        let pool = pool_short_of_memory(&dir, 1);
+        let pool = pool_short_of_memory(&dir, 2);
         let open = |key: &'static str| {
             let pool = &pool;
             async move { pool.state.read().await.active.contains_key(key) }

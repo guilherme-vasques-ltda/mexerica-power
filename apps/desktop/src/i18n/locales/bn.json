@@ -12500,7 +12500,7 @@
   "The Agent splits the issue": "এজেন্ট ইস্যুটি ভাগ করছে",
   "The Agent stops using files and the terminal. What it made stays on the computer.": "এজেন্ট আর ফাইল ও টার্মিনাল ব্যবহার করবে না। সে যা তৈরি করেছে তা কম্পিউটারে থেকে যায়।",
   "The Agent was told to continue.": "এজেন্টকে চালিয়ে যেতে জানানো হয়েছে।",
-  "The Agent's computer has no free memory right now. These start by themselves when there is room.": "Agent-এর কম্পিউটারে এখন খালি মেমরি নেই। জায়গা হলে এগুলো নিজে থেকেই শুরু হবে।",
+  "The Agent's computer has no free memory right now. These start by themselves when there is room.": "এজেন্টের কম্পিউটারে এখন খালি মেমোরি নেই। জায়গা হলে এগুলো নিজে থেকেই শুরু হবে।",
   "The Agent's computer ran out of memory, so this reply stopped halfway. What was done is kept, and the Agent goes on from there by itself in a few minutes.": "এজেন্টের কম্পিউটারের মেমোরি ফুরিয়ে গেছে, তাই এই উত্তর মাঝপথে থেমে গেছে। যা করা হয়েছে তা রাখা আছে, আর কয়েক মিনিটের মধ্যে এজেন্ট নিজে থেকেই সেখান থেকে এগোবে।",
   "The Agents of this channel are paused": "এই চ্যানেলের এজেন্টগুলো বিরতিতে আছে",
   "The Bot also gets {identifier} and reads the rest in Linear.": "এজেন্ট {identifier}-ও পায় এবং বাকিটা Linear-এ পড়ে।",

@@ -59,14 +59,28 @@ impl MemoryRoom {
         limit_of(self.limit_file.as_deref()?)
     }
 
-    /// Whether one more conversation of `need` bytes fits, with those still starting counted in.
-    pub(crate) fn fits(&self, starting: &mut Vec<(Instant, u64)>, limit: u64, need: u64) -> bool {
+    /// Whether one more conversation fits beside those open and those still starting; if so, its
+    /// place is taken. With none of either, waiting would free nothing of ours: it only waits while
+    /// the computer is already over the limit.
+    pub(crate) fn take(
+        &self,
+        starting: &mut Vec<(Instant, u64)>,
+        limit: u64,
+        open: &[i32],
+        processes: &[(i32, u64)],
+    ) -> bool {
         starting.retain(|(since, _)| since.elapsed() < SETTLES);
-        let Some(host) = (self.read)().filter(|host| host.total > 0) else {
-            return true;
-        };
+        let need = need_of(open, processes);
         let coming: u64 = starting.iter().map(|(_, bytes)| bytes).sum();
-        host.used + coming + need <= host.total / 100 * limit
+        let alone = open.is_empty() && starting.is_empty();
+        let wanted = if alone { 0 } else { coming + need };
+        let fits = (self.read)()
+            .filter(|host| host.total > 0)
+            .is_none_or(|host| host.used + wanted <= host.total / 100 * limit);
+        if fits {
+            starting.push((Instant::now(), need));
+        }
+        fits
     }
 }
 
@@ -134,32 +148,48 @@ fn host_memory() -> Option<HostMemory> {
         used: total.saturating_sub(of("MemAvailable:")?),
         total,
     };
-    // A cloud computer caps its agents below the whole memory: the tighter of the two counts.
-    Some(match capped_memory() {
-        Some(cap) if cap.used * host.total > host.used * cap.total => cap,
-        _ => host,
-    })
+    // A cloud computer caps its agents, in this group or one above it: the fullest counts.
+    let own = std::fs::read_to_string("/proc/self/cgroup").unwrap_or_default();
+    let caps = own
+        .trim()
+        .strip_prefix("0::/")
+        .map(|group| capped_memory(Path::new("/sys/fs/cgroup"), group))
+        .unwrap_or_default();
+    Some(caps.into_iter().fold(host, fuller))
 }
 
-fn capped_memory() -> Option<HostMemory> {
-    let own = std::fs::read_to_string("/proc/self/cgroup").ok()?;
-    let folder = Path::new("/sys/fs/cgroup").join(own.trim().strip_prefix("0::/")?);
-    let number = |file: &str| -> Option<u64> {
-        std::fs::read_to_string(folder.join(file))
-            .ok()?
+fn fuller(a: HostMemory, b: HostMemory) -> HostMemory {
+    let share = |of: HostMemory, whole: HostMemory| u128::from(of.used) * u128::from(whole.total);
+    if share(b, a) > share(a, b) {
+        b
+    } else {
+        a
+    }
+}
+
+/// The memory of `group` and of each group above it that has a limit.
+fn capped_memory(root: &Path, group: &str) -> Vec<HostMemory> {
+    let read = |folder: &Path| -> Option<HostMemory> {
+        let text = |file: &str| std::fs::read_to_string(folder.join(file)).ok();
+        let total = text("memory.max")?
             .trim()
             .parse()
             .ok()
+            .filter(|max| *max > 0)?;
+        let cached = text("memory.stat")?
+            .lines()
+            .find_map(|line| line.strip_prefix("inactive_file ")?.parse::<u64>().ok())
+            .unwrap_or(0);
+        let used: u64 = text("memory.current")?.trim().parse().ok()?;
+        Some(HostMemory {
+            used: used.saturating_sub(cached),
+            total,
+        })
     };
-    let cached = std::fs::read_to_string(folder.join("memory.stat"))
-        .ok()?
-        .lines()
-        .find_map(|line| line.strip_prefix("inactive_file ")?.parse::<u64>().ok())
-        .unwrap_or(0);
-    Some(HostMemory {
-        total: number("memory.max")?,
-        used: number("memory.current")?.saturating_sub(cached),
-    })
+    Path::new(group)
+        .ancestors()
+        .filter_map(|folder| read(&root.join(folder)))
+        .collect()
 }
 
 #[cfg(test)]
@@ -186,19 +216,50 @@ mod tests {
         assert_eq!(limit_of(&file), None);
     }
 
+    fn room(used: u64) -> MemoryRoom {
+        let total = 4000 * MB;
+        let read = move || Some(HostMemory { used, total });
+        MemoryRoom::new(None, Box::new(read), Duration::ZERO)
+    }
+
     #[test]
-    fn those_still_starting_count() {
-        let host = HostMemory {
-            used: 2000 * MB,
-            total: 4000 * MB,
-        };
-        let room = MemoryRoom::new(None, Box::new(move || Some(host)), Duration::ZERO);
+    fn those_that_start_together_count_even_with_none_open() {
+        let room = room(2000 * MB);
         let mut starting = Vec::new();
         for _ in 0..5 {
-            assert!(room.fits(&mut starting, 90, 300 * MB));
-            starting.push((Instant::now(), 300 * MB));
+            assert!(room.take(&mut starting, 90, &[], &[]));
         }
-        assert!(!room.fits(&mut starting, 90, 300 * MB));
+        assert!(!room.take(&mut starting, 90, &[], &[]));
+        assert_eq!(starting.len(), 5);
+    }
+
+    #[test]
+    fn alone_it_waits_only_for_a_computer_over_the_limit() {
+        assert!(room(3500 * MB).take(&mut Vec::new(), 90, &[], &[]));
+        assert!(!room(3700 * MB).take(&mut Vec::new(), 90, &[], &[]));
+    }
+
+    #[test]
+    fn a_limit_set_above_its_own_group_counts() {
+        let root = tempfile::tempdir().unwrap();
+        let group = |name: &str, max: &str, used: u64| {
+            let dir = root.path().join(name);
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join("memory.max"), max).unwrap();
+            std::fs::write(dir.join("memory.current"), used.to_string()).unwrap();
+            std::fs::write(dir.join("memory.stat"), "inactive_file 100\n").unwrap();
+        };
+        group("agents.slice", "8589934592", 7516192868);
+        group("agents.slice/one.scope", "max", 1000);
+        let caps = capped_memory(root.path(), "agents.slice/one.scope");
+        assert_eq!(caps.len(), 1);
+        // Products of sizes like these do not fit in 64 bits.
+        let host = HostMemory {
+            used: 12 << 30,
+            total: 16 << 30,
+        };
+        assert_eq!(fuller(host, caps[0]).used, 7516192768);
+        assert_eq!(fuller(caps[0], host).used, 7516192768);
     }
 
     #[cfg(target_os = "linux")]

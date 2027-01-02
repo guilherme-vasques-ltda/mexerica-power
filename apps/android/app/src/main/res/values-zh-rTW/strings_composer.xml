@@ -81,7 +81,7 @@
     <string name="composer_opening_draft">正在開啟你的新草稿。尚未傳送任何內容。</string>
     <string name="composer_cancel_share">取消分享</string>
     <string name="composer_queued_messages">佇列中的訊息 · 在前一輪結束後執行</string>
-    <string name="composer_queue_memory_held">智能體的電腦目前沒有可用記憶體。有空間時，這些訊息會自動開始。</string>
+    <string name="composer_queue_memory_held">智慧體的電腦目前沒有可用記憶體。有空間時，這些訊息會自動開始。</string>
     <string name="composer_queue_usage_held">用量已用完。將在用量重設後執行。</string>
     <string name="composer_queue_usage_held_days">用量已用完。將在 %1$d 天 %2$d 小時後用量重設時執行。</string>
     <string name="composer_queue_usage_held_hours">用量已用完。將在 %1$d 小時 %2$d 分後用量重設時執行。</string>

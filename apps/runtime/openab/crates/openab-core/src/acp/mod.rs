@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 #[cfg(feature = "agentcore")]
 pub mod agentcore;
 pub mod connection;
+#[path = "mexerica/memory_room.rs"]
 pub(crate) mod memory_room;
 pub mod pool;
 pub mod protocol;

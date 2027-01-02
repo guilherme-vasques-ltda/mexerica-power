@@ -82,7 +82,7 @@
     <string name="composer_opening_draft">Ojepe’a hína ne borrador pyahu. Mba’eve noñemondói.</string>
     <string name="composer_cancel_share">Ejoko komparti</string>
     <string name="composer_queued_messages">Marandu rysýipe · oñepyrũta kóva rire</string>
-    <string name="composer_queue_memory_held">Agente computadora ndorekói memoria nandi ko’ág̃a. Ko’ãva oñepyrũta ijehegui oĩ vove tenda.</string>
+    <string name="composer_queue_memory_held">Agente kompitadóra ndorekói memoria nandi ko’ág̃a. Ko’ãva oñepyrũta ijehegui oĩ vove tenda.</string>
     <string name="composer_queue_usage_held">Ojeporu’ỹre. Ko’ãva oñemboguata ojeporu jeývo.</string>
     <string name="composer_queue_usage_held_days">Jeporu opáma. Oñepyrũ jeýta %1$dd %2$dh rire.</string>
     <string name="composer_queue_usage_held_hours">Jeporu opáma. Oñepyrũ jeýta %1$dh %2$dm rire.</string>
