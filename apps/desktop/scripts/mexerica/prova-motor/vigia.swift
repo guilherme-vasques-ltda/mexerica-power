@@ -94,22 +94,40 @@ func latency(_ which: String) {
     try! child.run()
     while child.isRunning { spin(0.1) }
     spin(0.5); poll.invalidate(); pipe.fileHandleForReading.readabilityHandler = nil
-    let done = String(decoding: text, as: UTF8.self).split(separator: "\n").map { $0.split(separator: " ") }.filter { $0.first == "S" }.map { ($0[1] == "1", UInt64($0[2])!) }
+    var done: [(Bool, UInt64)] = []
+    for line in String(decoding: text, as: UTF8.self).split(separator: "\n") {
+        let parts: [Substring] = line.split(separator: " ")
+        if parts.count == 3, parts[0] == "S", let at = UInt64(parts[2]) { done.append((parts[1] == "1", at)) }
+    }
     func rows(_ found: (Bool, UInt64, UInt64) -> UInt64?) -> String {
-        for on in [true, false] { _ = on }
-        return [true, false].map { on -> String in
-            let times = done.enumerated().filter { $0.element.0 == on }.map { index, one -> Double? in
-                let end = index + 1 < done.count ? done[index + 1].1 : one.1 + 400_000_000
-                return found(on, one.1, end).map { Double($0 - one.1) / 1e6 }
+        var lines: [String] = []
+        for on in [true, false] {
+            var good: [Double] = []
+            var count = 0
+            for index in done.indices where done[index].0 == on {
+                count += 1
+                let from: UInt64 = done[index].1
+                let end: UInt64 = index + 1 < done.count ? done[index + 1].1 : from + 400_000_000
+                if let at = found(on, from, end) { good.append(Double(at - from) / 1e6) }
             }
-            let good = times.compactMap { $0 }.sorted()
-            return String(format: "%@ %d de %d, mediana %.1f, pior %.1f ms", on ? "liga" : "desliga", good.count, times.count, good.isEmpty ? -1 : good[good.count / 2], good.last ?? -1)
-        }.joined(separator: "; ")
+            good.sort()
+            let middle: Double = good.isEmpty ? -1 : good[good.count / 2]
+            let worst: Double = good.last ?? -1
+            lines.append((on ? "liga" : "desliga") + " \(good.count) de \(count), " + String(format: "mediana %.1f, pior %.1f ms", middle, worst))
+        }
+        return lines.joined(separator: "; ")
     }
     say("ok \(which) conferindo a cada 1 ms: " + rows { on, from, end in seen.first { $0.0 >= from && $0.0 < end && $0.1 == on }?.0 })
     say("ok \(which) aviso do macOS: " + rows { on, from, end in told.first { $0.0 >= from && $0.0 < end && $0.1 == on }?.0 })
     say("ok \(which) avisos recebidos: \(told.count) " + Set(told.map { $0.2 }).sorted().joined(separator: ", "))
-    for one in done.prefix(4) { say("  troca \(one.0) avisos ms: " + told.filter { $0.0 >= one.1 && $0.0 < one.1 + 300_000_000 }.map { String(format: "%.1f/%@/%@", Double($0.0 - one.1) / 1e6, $0.1 ? "1" : "0", $0.2) }.joined(separator: " ")) }
+    for one in done.prefix(4) {
+        var line = "  troca \(one.0) avisos ms:"
+        for note in told where note.0 >= one.1 && note.0 < one.1 + 300_000_000 {
+            let late: Double = Double(note.0 - one.1) / 1e6
+            line += String(format: " %.1f/", late) + (note.1 ? "1" : "0") + "/" + note.2
+        }
+        say(line)
+    }
 }
 
 let root = IORegistryGetRootEntry(kIOMainPortDefault)
