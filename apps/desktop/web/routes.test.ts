@@ -51,6 +51,19 @@ void test('no route that makes a credential or another way in is on the list', (
   assert.ok(committed.passed.every((route) => !route.includes('/admin/')))
 })
 
+void test('of an AI’s sign-in on a computer, only connecting it is on the list', () => {
+  // What it connects outlives the web session: after a computer's first AI, the API takes a new
+  // confirmation from the person (mexerica/web-ai-sign-in).
+  const login = '/teams/:teamId/agent-runtimes/:runtimeId/login'
+
+  assert.deepEqual(
+    committed.passed
+      .filter((route) => /\/agent(?:-runtime)?s\/:[^/]+\/(?:login|sign-in)/u.test(route))
+      .toSorted(),
+    [`DELETE ${login}`, `GET ${login}`, `POST ${login}`, `POST ${login}/code`].toSorted(),
+  )
+})
+
 void test('routes asked through a helper, or with a method given from outside, are on the list', () => {
   for (const route of [
     'GET /auth/ai-consent',

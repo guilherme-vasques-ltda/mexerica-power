@@ -15,6 +15,8 @@ import { zv } from '@/lib/validate'
 import { requireTeamRole } from '@/middleware/auth'
 
 import { assertLoginChoice, limitedLogin } from '@/mexerica/ios-model-limits/guard'
+import { fromWeb, requireWebConfirmation } from '@/mexerica/web-ai-sign-in/gate'
+import { connectedNotice } from '@/mexerica/web-ai-sign-in/notice'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { Hono, MiddlewareHandler } from 'hono'
@@ -54,12 +56,14 @@ export function registerRuntimeLoginRoutes(teamScoped: Hono<{ Variables: TeamAut
 
   teamScoped.post(path, requireLoginRole, async (c) => {
     c.header('Cache-Control', 'no-store')
+    const teamId = c.get('teamId')
+    const runtimeId = c.req.param('runtimeId')
+
+    await requireWebConfirmation(c, runtimeId)
+    const notice = fromWeb(c) ? await connectedNotice(teamId, runtimeId) : undefined
 
     return c.json(
-      limitedLogin(
-        c,
-        await startRuntimeLogin(c.get('teamId'), c.req.param('runtimeId'), c.get('userId')),
-      ),
+      limitedLogin(c, await startRuntimeLogin(teamId, runtimeId, c.get('userId'), notice)),
       202,
     )
   })
@@ -113,6 +117,7 @@ export function registerRuntimeLoginRoutes(teamScoped: Hono<{ Variables: TeamAut
       c.header('Cache-Control', 'no-store')
       const { attemptId, code } = c.req.valid('json')
 
+      await requireWebConfirmation(c, c.req.param('runtimeId'))
       assertLoginChoice(c, code)
 
       return c.json(

@@ -1,0 +1,48 @@
+// Whether a computer has had an AI a person connected. It is kept on the computer's record, so
+// removing that AI does not make the next one a first connection again.
+import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
+import { agentDevices } from '@/lib/agent/devices/store'
+
+import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
+import type { AgentDevice } from '@/lib/agent/devices/store'
+
+type Computer = { userId: string; deviceId: string }
+type Records = Pick<AgentDevice, 'signIns' | 'aiConnectedAt' | 'box'>
+
+export type HistoryDeps = {
+  device: (ref: Computer) => Promise<Records | null>
+  status: (ref: Computer) => Promise<LocalRuntimeStatus | undefined>
+}
+
+const historyDeps: HistoryDeps = {
+  device: ({ userId, deviceId }) =>
+    agentDevices().findOne(
+      { userId, deviceId },
+      { projection: { signIns: 1, aiConnectedAt: 1, 'box.provider': 1 } },
+    ),
+  status: async ({ userId, deviceId }) =>
+    (await runtimePresenceStore().get(userId, deviceId))?.status,
+}
+
+/** A computer that cannot say counts as having one. */
+export async function hasHadAi(ref: Computer, deps = historyDeps): Promise<boolean> {
+  const [device, status] = await Promise.all([deps.device(ref), deps.status(ref)])
+
+  if (!device || !status || device.aiConnectedAt || device.signIns?.length) return true
+  if (status.instances?.some(({ cli }) => cli.loggedIn === true)) return true
+
+  return Object.entries(status.agents).some(
+    ([provider, agent]) =>
+      // The OpenCode a bought computer comes with is signed in on its free models alone.
+      agent?.cli.loggedIn === true && !(provider === 'opencode' && device.box?.provider === 'stock'),
+  )
+}
+
+/** Kept before an AI is removed, whatever connected it. */
+export async function keepAiHistory(ref: Computer): Promise<void> {
+  if (!(await hasHadAi(ref))) return
+  await agentDevices().updateOne(
+    { userId: ref.userId, deviceId: ref.deviceId, aiConnectedAt: { $exists: false } },
+    { $set: { aiConnectedAt: new Date() } },
+  )
+}

@@ -1,0 +1,98 @@
+import { expect, test } from 'bun:test'
+import { Hono } from 'hono'
+
+import { AppError, errorHandler } from '@/lib/errors'
+import { WEB_CLIENT_HEADER } from '@/mexerica/web-client-channel'
+
+import emailCopy from './email-copy.json'
+import { requireWebConfirmation } from './gate'
+import { hasHadAi } from './history'
+import { buildConnectedEmail } from './notice'
+
+import type { HistoryDeps } from './history'
+import type { TeamAuthVariables } from '@/middleware/auth'
+
+type Agents = Record<string, { cli: { installed: boolean; loggedIn: boolean | null } }>
+
+const history = (record: object | null, agents: Agents = {}, instances: object[] = []) =>
+  ({
+    device: () => Promise.resolve(record),
+    status: () => Promise.resolve({ agents, instances }),
+  }) as unknown as HistoryDeps
+const cli = (loggedIn: boolean | null) => ({ cli: { installed: true, loggedIn } })
+const ref = { userId: 'u1', deviceId: 'd1' }
+
+test('a bought computer with its own OpenCode alone has had no AI', async () => {
+  const bought = { box: { provider: 'stock' } }
+
+  expect(await hasHadAi(ref, history(bought, { opencode: cli(true), pi: cli(false) }))).toBe(false)
+  expect(await hasHadAi(ref, history(bought, {}, [cli(null)]))).toBe(false)
+})
+
+test('a computer has had an AI once one is connected, and after it is removed', async () => {
+  const at = new Date()
+
+  for (const deps of [
+    history({ aiConnectedAt: at }),
+    history({ signIns: [{ agent: 'codex', endedAt: at }] }),
+    history({}, { opencode: cli(true) }),
+    history({ box: { provider: 'stock' } }, { codex: cli(true) }),
+    history({ box: { provider: 'stock' } }, {}, [cli(true)]),
+    history(null),
+    { ...history({}), status: () => Promise.resolve(undefined) },
+  ])
+    expect(await hasHadAi(ref, deps)).toBe(true)
+})
+
+test('from the web a first AI is connected as in the app, and a later one takes a confirmation', async () => {
+  let asked: unknown[] = []
+  const status = async (had: boolean, web: boolean) => {
+    const app = new Hono<{ Variables: TeamAuthVariables }>()
+
+    app.onError(errorHandler)
+    app.post('/:runtimeId', async (c) => {
+      c.set('userId', 'u1')
+      c.set('sessionId', 's1')
+      await requireWebConfirmation(c, c.req.param('runtimeId'), {
+        hasHadAi: () => Promise.resolve(had),
+        verify: (...args) => {
+          asked = args
+
+          return Promise.reject(new AppError(403, 'reauth_required', 'Sign in again to continue.'))
+        },
+      })
+
+      return c.body(null, 204)
+    })
+
+    return (
+      await app.request('/local_u1_d1', {
+        method: 'POST',
+        headers: web ? { [WEB_CLIENT_HEADER]: 'x' } : {},
+      })
+    ).status
+  }
+
+  expect(await status(false, true)).toBe(204)
+  expect(await status(true, false)).toBe(204)
+  expect(asked).toEqual([])
+  expect(await status(true, true)).toBe(403)
+  // Every account, with or without a second factor.
+  expect(asked).toEqual(['u1', 's1', true])
+})
+
+test('the e-mail says which computer, when and how to undo it, in every language', () => {
+  expect(Object.keys(emailCopy)).toHaveLength(21)
+  for (const language of Object.keys(emailCopy)) {
+    const { subject, text, html } = buildConnectedEmail(
+      { ai: 'Codex', computer: '<b>Casa</b>', at: new Date('2030-01-02T03:04:05Z') },
+      language,
+    )
+
+    expect(subject).toContain('Casa')
+    expect(text).toContain('Codex')
+    expect(`${subject}${text}`).not.toMatch(/[{}]/u)
+    expect(text.split('\n\n')).toHaveLength(3)
+    expect(html).not.toContain('<b>')
+  }
+})
