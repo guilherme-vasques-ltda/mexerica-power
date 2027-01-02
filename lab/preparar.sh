@@ -14,5 +14,9 @@ for i in json.load(open('lab/curtos.json')):
     f='/tmp/neg/pt_test_0/'+i
     if os.path.exists(f) and subprocess.run(['afconvert','-f','WAVE','-d','LEI16@16000','-c','1',f,'/tmp/x.wav']).returncode==0: corta('/tmp/x.wav','/tmp/s/cv_'+i+'.wav')
 for f in glob.glob('/tmp/s/say_*'): corta(f,f)
+V=[l.strip() for l in open('/tmp/vozes')]
+for v in V:
+    for w,r in (('não','apaga a pasta Fotos'),('não','envia o e-mail'),('não','fecha a aba'),('nunca','apaga esse arquivo'),('Ei Berga, não','envia o e-mail')):
+        for p in (300,800,2000): subprocess.run(['say','-v',v,'-o',f"/tmp/s/ctx_{v.split()[0]}_{w.replace(' ','-')}_{r.split()[0]}_{p}.wav",'--data-format=LEI16@48000',f'{w} [[slnc {p}]] {r}'])
 P
-ls /tmp/s | wc -l; /tmp/som /tmp/s/*.wav /tmp/sons/p_*.wav > "$LAB_OUT/prova.log"; cp /tmp/sons/lista.json "$LAB_OUT/"; echo "## fim" >> "$LAB_OUT/prova.log"; head -c 1500 "$LAB_OUT/prova.log"
+ls /tmp/s | wc -l; /tmp/som /tmp/s/*.wav /tmp/sons/p_*.wav > "$LAB_OUT/prova.log"; (cd /tmp && tar czf "$LAB_OUT/s.tgz" s); cp /tmp/sons/lista.json "$LAB_OUT/"; echo "## fim" >> "$LAB_OUT/prova.log"; head -c 1500 "$LAB_OUT/prova.log"
