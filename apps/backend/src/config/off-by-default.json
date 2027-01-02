@@ -77,7 +77,7 @@
       "decideBy": "2027-01-31"
     },
     "MEXERICA_PROJECT_TALK": {
-      "reason": "The conversation of a shared project has no screen in the apps yet.",
+      "reason": "The conversation of a shared project has its Desktop screen; turning it on waits for a decision.",
       "decideBy": "2027-01-31"
     },
     "MEXERICA_ROUTINE_PERSONAL_READS": {

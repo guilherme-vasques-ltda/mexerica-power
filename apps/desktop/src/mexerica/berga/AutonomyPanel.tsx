@@ -91,7 +91,7 @@ function RuleCard({
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-semibold text-primary [overflow-wrap:anywhere]">
         {rule.kind === 'handoff' ? (
           <>
-            <ArrowRight aria-hidden className="size-3.5 text-secondary rtl:rotate-180" />
+            <ArrowRight aria-hidden className="size-3.5 text-secondary" />
             <span className="sr-only">{t('To')}</span>
             <BotFace bot={faces?.find((row) => isBotRow(row) && row.title === rule.target)} />
             <bdi>{rule.target}</bdi>

@@ -11,7 +11,16 @@ import ts from 'typescript'
 
 import * as rulesOfList from './routes-rules.mjs'
 
-import { fileOf, methodOf, namesOf, ownNames, routeOf, texts } from './routes-read.mjs'
+import {
+  called,
+  fileOf,
+  methodOf,
+  namesOf,
+  optionsFromOutside,
+  routeOf,
+  texts,
+  written,
+} from './routes-read.mjs'
 
 const desktop = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const backend = resolve(desktop, '../backend/src')
@@ -64,35 +73,41 @@ const SENDS =
   /(?:^|\.)(?:call(?:Json|Text|Multipart|Api)?|fetch(?:WithRetry)?|\w*[Rr]equest|read|write|send)$/u
 const READS = /(?:^|\.)(?:fetch|read|callText)$/u
 
+/** How many functions of the page a route is followed through on its way to the one that sends. */
+const STEPS = 3
+
 /** Every route text in the page's code, with the method when the call says it. */
 export function asked(files) {
   const found = []
   const namesIn = namesOf(files)
+  const routesOf = (node, names) => texts(node, names).map(routeOf).filter(Boolean)
 
-  for (const [file, source] of files) {
-    const names = namesIn(file)
-    const visit = (node) => {
-      if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
-        const callee = node.expression.getText()
-        const said = methodOf(node, names)
-        const methods = said.length || !READS.test(callee) ? said : ['GET']
+  const add = (node, names, methods) => {
+    const source = node.getSourceFile()
+    const line = source.getLineAndCharacterOfPosition(node.pos).line + 1
+    const at = `${source.fileName.slice(desktop.length + 1)}:${String(line)}`
 
-        if (!said.length && !SENDS.test(callee)) return ts.forEachChild(node, visit)
-        for (const arg of node.arguments ?? [])
-          for (const text of texts(arg, names)) {
-            const route = routeOf(text)
-
-            if (!route) continue
-            const line = source.getLineAndCharacterOfPosition(arg.pos).line + 1
-
-            found.push({ route, methods, at: `${file.slice(desktop.length + 1)}:${String(line)}` })
-          }
-      }
-      ts.forEachChild(node, visit)
-    }
-
-    visit(source)
+    for (const route of routesOf(node, names)) found.push({ route, methods, at })
   }
+  const visit = (node, names, steps) => {
+    const request = written(node, names)
+
+    if (request) add(request.path, names, request.methods)
+    if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
+      const args = node.arguments ?? []
+      const callee = node.expression.getText()
+      const said = methodOf(node, names)
+      const assumed = READS.test(callee) && !optionsFromOutside(node) ? ['GET'] : []
+
+      if (said.length || SENDS.test(callee))
+        for (const arg of args) add(arg, names, said.length ? said : assumed)
+      if (steps && args.some((arg) => routesOf(arg, names).length))
+        for (const { fn, names: inside } of called(node, names)) visit(fn.body, inside, steps - 1)
+    }
+    ts.forEachChild(node, (child) => visit(child, names, steps))
+  }
+
+  for (const [file, source] of files) visit(source, namesIn(file), STEPS)
 
   return found
 }

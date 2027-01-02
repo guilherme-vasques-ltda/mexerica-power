@@ -2,6 +2,7 @@
 import { ObjectId } from 'mongodb'
 
 import { logError } from '@/lib/observability'
+import { tellTurnLost } from '@/mexerica/local-turn-disconnect'
 
 import { channelIdOf } from './channel-wake'
 import { NEVER_DELIVERED } from './lost-prompt'
@@ -114,9 +115,9 @@ export async function reportIfRestarted(
 }
 
 /**
- * A person's own sends whose computer went away before their agent had them: they go again once it
- * is back and says so. The turn already told them the computer dropped, and what else a turn
- * carries was settled then, so nothing more is said or sent.
+ * A turn whose computer went away. Once it is back, a person's own sends that their agent never had
+ * go again, and a turn it is no longer running is said to be lost. What else a turn carries was
+ * settled when it ended, so nothing more is sent.
  */
 export async function sendAgainIfUndelivered(
   data: Parameters<Report>[0],
@@ -124,9 +125,15 @@ export async function sendAgainIfUndelivered(
   unmarkRead: ((cutOff?: PendingUserMessage[]) => Promise<PendingUserMessage[]>) | undefined,
   lost: LostPrompt | undefined,
 ): Promise<void> {
-  if (!lost || !messages.every((message) => message.chat)) return
+  if (!lost) return
+  // Only a person's sends go again, so only theirs are taken back from the runtime.
+  const sends = messages.every((message) => message.chat)
+
   try {
-    if ((await lostTurnFate({ ...data, lost })) !== 'undelivered') return
+    const fate = await lostTurnFate({ ...data, ...(sends ? { lost } : {}) })
+
+    if (fate === 'restarted') await tellTurnLost(data, lost.id)
+    if (fate !== 'undelivered') return
     await lost.putBack()
     const [head, ...rest] = (await unmarkRead?.(messages)) ?? messages
 

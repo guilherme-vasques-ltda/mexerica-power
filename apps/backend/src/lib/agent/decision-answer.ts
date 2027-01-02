@@ -14,11 +14,12 @@ import {
   validateAnswerAttachments,
 } from '@/mexerica/decision-answer-files/validate'
 import { isEndingCard } from '@/mexerica/cloud-work/ending-card'
-import { answerEnding } from '@/mexerica/cloud-work/ending-notice'
+import { answerEnding } from '@/mexerica/cloud-work/ending-answer'
 import { askMark } from '@/mexerica/chrome-extension/asker'
 import { withAskedBy } from '@/mexerica/own-request/mark'
 import { isSensitiveSecretRequest } from '@/mexerica/slack-decision-blocks'
 import { reconcileSlackDecisionCards } from '@/mexerica/slack-decision-reconcile'
+import { agentWrittenMark } from '@/mexerica/own-request/agent-written'
 
 import { reopenInputRequest, resolveInputRequestRecord } from './db/pending-decision'
 import { answered, ownerBotChat, recordInChannel } from './decision-channel-reply'
@@ -351,6 +352,7 @@ async function wakeAsker(
     'agent.resource',
     {
       ...withAskedBy(systemSender(SENDER, 'Nuphos'), actorUserId),
+      ...agentWrittenMark(),
       decisionId: request.id,
       ...(answeredCard ? { answeredCard } : {}),
     },
@@ -410,7 +412,11 @@ async function tellAbout(
         target,
         answerNotice(request, answer, who, asker),
         'agent.resource',
-        { ...withAskedBy(systemSender(SENDER, 'Nuphos'), who.id), ...mark },
+        {
+          ...withAskedBy(systemSender(SENDER, 'Nuphos'), who.id),
+          ...mark,
+          ...agentWrittenMark(),
+        },
       )
 
       run.catch((error: unknown) => {

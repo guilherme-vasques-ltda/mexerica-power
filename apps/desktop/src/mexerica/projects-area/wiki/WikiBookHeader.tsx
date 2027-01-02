@@ -18,7 +18,7 @@ export function WikiBookHeader({
       <IconButton
         label={t('Back to project')}
         size="lg"
-        icon={<ArrowLeft aria-hidden className="rtl:rotate-180" />}
+        icon={<ArrowLeft aria-hidden />}
         onClick={onBack}
       />
       <Gomo size={24} />

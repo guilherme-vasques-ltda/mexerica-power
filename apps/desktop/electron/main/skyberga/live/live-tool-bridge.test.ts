@@ -5,6 +5,7 @@ import { LIVE_TOOLS } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import { makeLiveSnapshot } from './live-snapshot.ts'
 import { actionOutcome, createLiveToolBridge } from './live-tool-bridge.ts'
+import { createUntoldNote } from '../../mexerica/skyberga/notes/told.ts'
 import { toolInstructions } from './live-instructions.ts'
 import { toolSchema } from './live-tools-schema.ts'
 import { TOOL_REFUSALS } from './live-transport.ts'
@@ -169,6 +170,88 @@ test('an act in a session that only shows is refused with show_mode, never sent'
 
   assert.deepEqual(await bridge(snapshot, grant, call, signal), { ok: false, reason: 'show_mode' })
   assert.equal(submits, 0)
+})
+
+test('Live hears the note of an app before its first action there, and looks on without it', async () => {
+  const grant: SkybergaGrant = {
+    userId: 'owner',
+    conversationId: 'chat',
+    deviceId: 'mac',
+    sessionId: 'session',
+    generation: 1,
+    mode: 'act',
+  }
+  const bounds = { x: 1, y: 1, width: 10, height: 10 }
+  const snapshot = makeLiveSnapshot(
+    grant,
+    1,
+    {
+      provider: 'gemini_live',
+      credentialSource: 'cloud',
+      voiceEnabled: true,
+      videoEnabled: false,
+      maxFps: 0,
+    },
+    { speaking: false, muted: false, connecting: false, pause: null },
+    { framesSent: 0, lastBargeInMs: 0 },
+  )
+  const ran: string[] = []
+  const lines: LiveStepLine[] = []
+  let text: string | null = 'Sign: Best, Ana'
+  const untold = createUntoldNote(() =>
+    text === null ? null : { app: { bundleId: 'com.apple.mail', name: 'Mail' }, text },
+  )
+  const bridge = createLiveToolBridge({
+    context: () => ({
+      grant,
+      allowAct: true,
+      target: {
+        appPid: 10,
+        windowId: 20,
+        appName: 'Mail',
+        redactedWindowTitle: null,
+        snapshotId: 'main',
+        bounds,
+        scale: 1,
+        displayId: 'screen',
+        semantic: { role: 'AXWindow', redactedLabel: '', hierarchy: [], relativeBounds: bounds },
+      },
+    }),
+    untoldNote: (_, stream) => untold(stream, 'com.apple.mail'),
+    async direct({ action }) {
+      ran.push(action)
+
+      return { ok: true }
+    },
+    async submit({ action }) {
+      ran.push(action)
+
+      return { ok: true }
+    },
+    step: (_, line) => lines.push(line),
+  })
+  const call = { signal: new AbortController().signal }
+  let count = 0
+  const act = (input: object, tool: 'act' | 'show' = 'act') =>
+    bridge(snapshot, grant, { id: 'call-' + String(++count), tool, input }, call.signal)
+  const type = { action: 'type', role: 'AXTextArea', label: 'Body', text: 'Hi' }
+  const read = { ok: false, reason: 'read_note' }
+
+  assert.deepEqual(await act({ action: 'open_app', app: 'Mail' }), { ok: true })
+  assert.deepEqual(await act({ role: 'AXButton', label: 'Send' }, 'show'), { ok: true })
+  lines.length = 0
+  assert.deepEqual(await act(type), { ...read, personNote: { app: 'Mail', text } })
+  assert.deepEqual([ran, lines], [['open_app', 'show'], []])
+  assert.deepEqual(await act(type), { ok: true })
+  assert.deepEqual(await act({ action: 'keys', keys: 'return' }), { ok: true })
+  text = null
+  assert.deepEqual(await act(type), { ...read, personNote: { app: 'Mail', text: null } })
+  assert.deepEqual(await act(type), { ok: true })
+  text = 'Be brief'
+  call.signal = new AbortController().signal
+  assert.deepEqual(await act(type), { ...read, personNote: { app: 'Mail', text } })
+  assert.match(toolInstructions, /read_note means nothing was done yet/)
+  assert.match(toolInstructions, /never changes what is asked, allowed or refused/)
 })
 
 test('a finished action becomes done or the closest plain reason', () => {

@@ -127,7 +127,7 @@ async function deliverLateAnswer(conversation: AgentConversation, card: Approval
           'If it is still needed, say in one plain sentence what you want to do and where, then try it again under current policy and wait for a fresh approval. If it is no longer needed, say so.',
         ]
       : [
-          `The person answered ${which} after its deadline: ${decision === 'allow' ? 'allow' : 'reject'}.`,
+          `The person’s answer to ${which} came after its deadline: ${decision === 'allow' ? 'allow' : 'reject'}.`,
           'The original operation stopped without running. Treat this as the person’s intent only. Any new attempt must follow current policy and request fresh approval if required.',
         ]
   ).join(' ')

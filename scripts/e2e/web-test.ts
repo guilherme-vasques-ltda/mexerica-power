@@ -13,6 +13,8 @@ import { artifacts, freePorts, installed, spawn, stop, until } from './processes
 import { startStack } from './stack.ts'
 import { replaceServers } from './web-test-deploys.ts'
 import { gateEnds, openGate } from './web-test-gate.ts'
+import { retryLateChannels } from './web-test-late.ts'
+import { newAccount, routesRefused } from './web-test-new-account.ts'
 import { outsideImages, startOutside } from './web-test-outside.ts'
 
 import type { Browser, Page } from 'playwright-core'
@@ -104,15 +106,15 @@ const startWeb = async () => {
 }
 let web = await startWeb()
 
-async function signIn(page: Page) {
-  const before = stack.signInCode(stack.email)
+async function signIn(page: Page, email = stack.email) {
+  const before = stack.signInCode(email)
 
   await page.goto(origin)
-  await page.locator('input[type=email]').fill(stack.email)
+  await page.locator('input[type=email]').fill(email)
   await page.getByRole('button', { name: 'Continuar com e-mail' }).click()
-  await until('a new sign-in code', async () => stack.signInCode(stack.email) !== before)
+  await until('a new sign-in code', async () => stack.signInCode(email) !== before)
   await page.waitForTimeout(800)
-  await page.keyboard.type(stack.signInCode(stack.email)!, { delay: 60 })
+  await page.keyboard.type(stack.signInCode(email)!, { delay: 60 })
 }
 
 /** The terms are asked once per account. */
@@ -129,42 +131,6 @@ async function acceptTerms(page: Page) {
   await tasks.click()
 }
 
-async function retryLateChannels(page: Page) {
-  let requests = 0
-
-  await page.route('**/app/channels-more-*', async (route) => {
-    requests += 1
-    if (requests === 1) await route.abort('failed')
-    else await route.continue()
-  })
-  await page.waitForFunction(() =>
-    Boolean(
-      (window as unknown as { api?: { atlasCancelPosthogOAuth?: unknown } }).api
-        ?.atlasCancelPosthogOAuth,
-    ),
-  )
-  await page.evaluate(() => sessionStorage.setItem('mexerica.chunkReloadAt', String(Date.now())))
-  const results = await page.evaluate(async () => {
-    const call = (
-      window as unknown as {
-        api: { atlasCancelPosthogOAuth: (teamId: string) => Promise<unknown> }
-      }
-    ).api.atlasCancelPosthogOAuth
-    const run = (name: string) =>
-      call(name).then(
-        () => 'ok',
-        (error: unknown) => String(error),
-      )
-
-    return [await run('late-channel-test'), await run('late-channel-test')]
-  })
-
-  assert.notEqual(results[0], 'ok', 'the first late channel call meets the failed chunk')
-  assert.equal(results[1], 'ok', 'the next call fetches the chunk again and runs')
-  assert.equal(requests, 2, 'the retry fetches a fresh copy of the chunk')
-  await page.unroute('**/app/channels-more-*')
-}
-
 async function journey(browser: Browser, name: string, row: string, phone: boolean) {
   const context = await browser.newContext({
     viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 },
@@ -175,7 +141,7 @@ async function journey(browser: Browser, name: string, row: string, phone: boole
   })
   const page = await context.newPage()
   const broken: string[] = []
-
+  const refused = routesRefused(page)
   const late: string[] = []
 
   page.on('pageerror', (error) => broken.push(error.message))
@@ -261,6 +227,7 @@ async function journey(browser: Browser, name: string, row: string, phone: boole
     'signing out forgets the open conversation kept in the tab',
   )
   assert.deepEqual(broken, [], 'no error reached the page')
+  assert.deepEqual(refused, [], 'the page’s server knows every route the page asked for')
   await context.close()
   console.log(`web ${name}: ok`)
 }
@@ -289,6 +256,7 @@ try {
     },
     photo: (name) => join(photos, `${name}.png`),
   })
+  await newAccount(browser, signIn, photos)
   // Last: it replaces the API, whose later logs the sign-in codes are not read from.
   await journey(browser, 'phone', titles[1]!.slice(0, 12), true)
 } catch (error) {

@@ -86,6 +86,7 @@ export const RUNTIME_SOURCES = [
   'mexerica/pi-usage.mjs',
   'mexerica/windows-bash.mjs',
   'mexerica/windows-bash-words.mjs',
+  'mexerica/windows-short-home.mjs',
   'mexerica/pi-connections.mjs',
   'mexerica/pi-key-login.mjs',
   'mexerica/pi-key-redaction.mjs',

@@ -38,7 +38,7 @@ const target: AgentDevice = {
   label: 'Computer',
   platform: 'linux',
   allowLocalExec: true,
-  box: { provider: 'instabox', teamId: teamId.toHexString() },
+  box: { provider: 'instabox', sandboxId: 'machine', teamId: teamId.toHexString() },
   access: [
     {
       teamId: teamId.toHexString(),

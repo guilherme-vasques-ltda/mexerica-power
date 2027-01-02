@@ -1,5 +1,6 @@
 // Workflows (MEP-1389): the conditional update shared by every run transition.
 import { AppError } from '@/lib/errors'
+import { agentWrittenMark } from '@/mexerica/own-request/agent-written'
 
 import { preserveStepReads } from './after-read'
 import { CONFIRMATION_REASON } from './confirmation/model'
@@ -25,11 +26,17 @@ type TransitionExtra = Pick<WorkflowRun, 'lastOutputOrigin' | 'lastVerdictOrigin
   lastVerdict?: LoopVerdictRecord | null
   repair?: RepairState
   askedByOthers?: true
+  agentWritten?: true
 }
 
-/** On a run a person moves on: whether that person is not the workflow's creator. */
-export const movedBy = (run: WorkflowRun, userId?: string): { askedByOthers?: true } =>
-  userId && userId !== run.definitionSnapshot.createdBy ? { askedByOthers: true } : {}
+/** On a run a person moves on: whether they are not the workflow's creator, or an Agent did it as them. */
+export const movedBy = (
+  run: WorkflowRun,
+  userId?: string,
+): { askedByOthers?: true; agentWritten?: true } => ({
+  ...(userId && userId !== run.definitionSnapshot.createdBy ? { askedByOthers: true } : {}),
+  ...agentWrittenMark(),
+})
 
 export function transitionUpdate(
   state: RunState,
@@ -71,6 +78,7 @@ export function transitionUpdate(
     ...(extra.lastVerdictOrigin ? { lastVerdictOrigin: extra.lastVerdictOrigin } : {}),
     ...(extra.repair === undefined ? {} : { repair: extra.repair }),
     ...(extra.askedByOthers ? { askedByOthers: true } : {}),
+    ...(extra.agentWritten ? { agentWritten: true } : {}),
   }
   const unset: Record<string, ''> = {}
 

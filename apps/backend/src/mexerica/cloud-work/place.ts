@@ -5,6 +5,8 @@ import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { getAgentDevice } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 
+import { goes } from '../box-drivers/machines'
+
 import { cloudAvailability, cloudReason } from './availability'
 import { startCloudComputer } from './computer'
 import { openSpanOf } from './spans'
@@ -55,6 +57,9 @@ export async function wakeCloudComputer(
   if (!cloudWork || (await deps.usedAt(userId, deviceId)) !== undefined) return false
   const { workId, teamId } = cloudWork
   const row = await deps.lifecycle.machines.findByWork(workId)
+
+  // Its files are safe and only its machine is going: the message waits for the next one.
+  if (row?.endingAt) return true
   const starting = row !== null && (await openSpanOf(row._id)) !== null
   // Read after the count, which a failed start ends only once its failure is kept.
   const failedAt = (await getAgentDevice(userId, deviceId))?.cloudWork?.failedAt
@@ -67,7 +72,11 @@ export async function wakeCloudComputer(
   if (!(await deps.isMember(userId, teamId))) throw unavailable('off')
   const start = await startCloudComputer({ workId, teamId, userId }, deps)
 
-  if ('refused' in start) throw unavailable(cloudReason(start.refused))
+  if ('refused' in start) {
+    // Its disk began to go just now: the message waits for the next machine here too.
+    if (row?.machineId && goes(await deps.lifecycle.machines.find(row._id))) return true
+    throw unavailable(cloudReason(start.refused))
+  }
 
   return true
 }

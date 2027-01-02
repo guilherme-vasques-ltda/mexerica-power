@@ -5,6 +5,7 @@ import { cloudMachineLifecycleDeps, endCloudMachines } from '../box-drivers/life
 import { CLOUD_MACHINES, cloudMachines } from '../box-drivers/machines'
 
 import { eraseTeamCloudDevices } from '../cloud-work/device'
+import { CLOUD_KEPT, dropKept } from '../cloud-work/kept'
 import { CLOUD_WORK_SPANS, cloudWorkSpans } from '../cloud-work/spans'
 
 import { sameTeam } from './sign-in-erasure'
@@ -34,6 +35,14 @@ export const CLOUD_MACHINES_TEAM_DATA: TeamDataEntry[] = [
       await eraseTeamCloudDevices(teamId)
     },
     eraseAccount: async (userId) => endAll(await cloudMachines().find({ userId }).toArray()),
+  },
+  {
+    collection: CLOUD_KEPT,
+    holds: 'Where the files of each delivered piece of cloud work are kept, with size and hash',
+    exported: false,
+    why: 'The files themselves are downloaded from the work that made them',
+    eraseTeam: (teamId) => dropKept({ teamId }),
+    eraseAccount: (userId) => dropKept({ userId }),
   },
   // After the machines, whose end closes what they still count.
   {

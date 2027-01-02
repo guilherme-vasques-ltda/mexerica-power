@@ -222,7 +222,7 @@ export function SettingsPage({
             {page && !listing && !page.searchOnly && !origin && (
               <div className="px-4 pt-3">
                 <Button size="sm" variant="ghost" onClick={() => select(page.key)}>
-                  <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
+                  <ArrowLeft aria-hidden className="size-4" />
                   {page.title}
                 </Button>
               </div>
@@ -247,7 +247,7 @@ export function SettingsPage({
                           leaveSettings(() => setLanding(resolveSection('account.voice')))
                         }
                       >
-                        <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
+                        <ArrowLeft aria-hidden className="size-4" />
                         {t('Back to Voice')}
                       </Button>
                     )}

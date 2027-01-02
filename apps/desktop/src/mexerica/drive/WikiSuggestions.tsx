@@ -153,7 +153,7 @@ function SuggestionRow({
       {item.canReview ? (
         <Button onClick={open} size="sm" variant="secondary">
           {t('Review')}
-          <ChevronRight aria-hidden className="size-4 rtl:rotate-180" />
+          <ChevronRight aria-hidden className="size-4" />
         </Button>
       ) : item.mine ? (
         <Button

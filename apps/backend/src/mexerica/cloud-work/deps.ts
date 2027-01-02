@@ -2,18 +2,22 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { config } from '@/config'
-import { BOX_INSTALL_COMMAND, downloadEnv } from '@/lib/agent/devices/box-instabox-client'
+import { CLI_INSTALL_COMMAND, downloadEnv } from '@/lib/agent/devices/box-instabox-client'
 import { hashDeviceSecret, issueDeviceJoinToken } from '@/lib/agent/devices/join-tokens'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { getAgentDevice, isActiveTeamMember } from '@/lib/agent/devices/store'
+import { computerWaitEnded } from '@/lib/agent/session-released'
 
 import { cloudMachineLifecycleDeps } from '../box-drivers/lifecycle'
 import { heldWork } from '../box-idle/work'
 import { piOn } from '../engine/pi-switch'
 import { offersMexericaAi } from '../pi-mexerica-ai'
 
+import { endSessions, workDelivered } from './delivered'
 import { tellEnding } from './ending-notice'
+import { openStage } from './stage'
 
+import type { CloudWorkOwner } from './computer'
 import type { EndingTask } from './ending-notice'
 import type { CloudMachineLifecycleDeps } from '../box-drivers/lifecycle'
 import type { HostStart } from '../box-drivers/types'
@@ -37,6 +41,13 @@ export type CloudWorkDeps = {
   forget: (userId: string, deviceId: string) => Promise<void>
   /** Whether a reply, a queued message or an approval needs it; with `since`, also one begun after. */
   busy: (userId: string, deviceId: string, since?: Date) => Promise<boolean>
+  /** Whether all the work on it is done and handed over: nothing asked, waiting or running. */
+  delivered: (userId: string, deviceId: string) => Promise<boolean>
+  /** The agent's sessions go with the machine; the next message opens one from the history. */
+  endSessions: (userId: string, deviceId: string) => Promise<void>
+  openStage: typeof openStage
+  /** The computer is there: what waits for it goes now, not at the queue's next look. */
+  arrived: (owner: CloudWorkOwner) => void
   /** Tells the person the computer of this Task goes in a day, with what is only there. */
   tellEnding: (task: EndingTask) => Promise<void>
   wait: (ms: number) => Promise<unknown>
@@ -75,7 +86,7 @@ export const cloudWorkDeps = (): CloudWorkDeps => ({
   ...cloudWorkAvailabilityDeps,
   lifecycle: cloudMachineLifecycleDeps(),
   size: () => config.mexericaCloudWork.provider?.size ?? 'default',
-  setup: () => ({ command: BOX_INSTALL_COMMAND, envs: downloadEnv() }),
+  setup: () => ({ command: CLI_INSTALL_COMMAND, envs: downloadEnv() }),
   issueToken: async (userId, cloudMachineId) => {
     const { token } = await issueDeviceJoinToken(userId, {
       label: 'Mexerica Cloud',
@@ -99,6 +110,12 @@ export const cloudWorkDeps = (): CloudWorkDeps => ({
     const device = await getAgentDevice(userId, deviceId)
 
     return device ? (await heldWork(device, since)) !== undefined : false
+  },
+  delivered: workDelivered,
+  endSessions,
+  openStage,
+  arrived: ({ userId, workId }) => {
+    computerWaitEnded(userId, workId)
   },
   tellEnding,
   wait: (ms) => sleep(ms),

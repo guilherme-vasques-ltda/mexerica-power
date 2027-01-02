@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 398] -- The own-app page check sits with the other browser checks. */
+/* eslint max-lines: ["error", 429] -- The own-app page check sits with the other browser checks. */
 import { isProbed } from './surface-probe.ts'
 import {
   canCapture,
@@ -227,6 +227,39 @@ export class SafetyGate {
   open(grant: SkybergaGrant): CuaGateResult {
     try {
       return this.idle(grant) ? ALLOWED : this.inspect(grant)
+    } catch {
+      return OFFLINE
+    }
+  }
+
+  /**
+   * What the browser itself asks over a page, which hides the address of that page meanwhile: the
+   * `site` it asks about stands for it.
+   */
+  prompt(grant: SkybergaGrant, site?: string): CuaGateResult {
+    try {
+      const current = this.deps.currentGrant()
+
+      if (!this.deps.enabled() || !isSkybergaGrant(grant) || !current || !sameGrant(current, grant))
+        return DENIED
+      const { secureInput, tapActive } = this.deps.health()
+      const surface = this.deps.surface()
+
+      if (!tapActive || secureInput || !isSurfaceIdentity(surface) || !surface.focused)
+        return OFFLINE
+      const names = [surface.appName, surface.windowTitle, site?.replaceAll('.', ' ') ?? '']
+      const apps = [
+        ...systemApps,
+        ...(this.deps.mandatoryApps?.() ?? []),
+        ...(this.deps.userForbiddenApps?.() ?? []),
+      ]
+
+      return surface.category !== 'ordinary' ||
+        matchesProtectedApp(apps, surface) ||
+        bank.test(normalize(names.join(' '))) ||
+        (site !== undefined && isOwnWebPage('https://' + site + '/'))
+        ? DENIED
+        : ALLOWED
     } catch {
       return OFFLINE
     }
