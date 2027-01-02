@@ -27,7 +27,7 @@ import type { AgentTrigger } from './trigger-db'
 import type { TriggerDelivery, TriggerFireOptions } from './trigger-executor-context'
 import type { OutsideSpan } from '@/mexerica/outside-content'
 
-export { renderTriggerMessage } from './trigger-executor-context'
+export { renderTriggerMessage, triggerMetadata } from './trigger-executor-context'
 
 export async function executeTrigger(
   trigger: AgentTrigger,

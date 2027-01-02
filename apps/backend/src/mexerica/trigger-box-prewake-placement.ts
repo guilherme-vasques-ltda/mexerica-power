@@ -6,7 +6,7 @@
 import { admitsDelivery } from '@/lib/agent/conversation-turn'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
-import { triggerMetadata } from '@/lib/agent/trigger-executor-context'
+import { triggerMetadata } from '@/lib/agent/trigger-executor'
 import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/conversation-chat-route'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
