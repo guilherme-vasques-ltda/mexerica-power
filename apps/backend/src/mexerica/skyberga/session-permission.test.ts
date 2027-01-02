@@ -196,6 +196,10 @@ test('only a computer with replacement gets the Windows file dialog guidance', a
   expect(line).toContain('replace:true')
   expect(line).toContain('not to add text')
   expect(line).toContain('fill File name before clicking Open or Save')
+  expect(line).toContain('confirms the exact field value even if the screen hides it')
+  expect(line).toContain(
+    'only in the same unchanged dialog; it does not confirm the file was saved',
+  )
   expect(line).toContain('If the filename is not confirmed, do not click Open or Save')
 })
 
