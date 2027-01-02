@@ -1,7 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 303] -- Draft identification and evidence use the same fields. */
 import { createHash } from 'node:crypto'
 import { controlIdentityOf } from './control-identity.ts'
 import { driverFrame } from './geometry.ts'
+import { wholeMessageField } from './message-field.ts'
 import { nameless } from './named-alike.ts'
 import { showsPage } from './recipient.ts'
 import { sameSurface } from './surface-policy.ts'
@@ -18,6 +20,7 @@ export type DraftCheck = {
   role: string
   bounds: AxSnapshot['windowFrame']
   identity: ControlIdentity
+  plainMessage?: true
 }
 
 export type PendingDraft = Place & { turnId: string }
@@ -263,7 +266,11 @@ export async function appearedInSentItems(
   return false
 }
 
-export function expectedDraft(snapshot: AxSnapshot, action: WorkStep): DraftCheck | null {
+export function expectedDraft(
+  snapshot: AxSnapshot,
+  action: WorkStep,
+  privateMessage = false,
+): DraftCheck | null {
   if (!action.selector || action.step?.action !== 'type_text' || !snapshot.windowTitle.trim())
     return null
   const { role, redactedLabel } = action.selector
@@ -281,12 +288,16 @@ export function expectedDraft(snapshot: AxSnapshot, action: WorkStep): DraftChec
   const field = matches[0]
 
   if (matches.length !== 1 || !field?.frame) return null
+  const identity = controlIdentityOf(field)
+
+  if (privateMessage && (!wanted || !wholeMessageField(snapshot, field, identity))) return null
 
   return {
     title: textFingerprint(snapshot.windowTitle),
     text: textFingerprint(action.step.args.text),
     role,
     bounds: field.frame,
-    identity: controlIdentityOf(field),
+    identity,
+    ...(privateMessage && { plainMessage: true }),
   }
 }
