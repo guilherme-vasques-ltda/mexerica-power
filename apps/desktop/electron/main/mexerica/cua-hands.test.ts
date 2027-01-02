@@ -15,13 +15,24 @@ const said = (result: CuaToolResult) => JSON.stringify(result.content)
 
 function setup(
   yes = true,
-  window: { facts?: object; whole?: object; fails?: string; outside?: number } = {},
+  window: {
+    facts?: object
+    whole?: object
+    fails?: string
+    outside?: number
+    platform?: NodeJS.Platform
+  } = {},
 ) {
   const asked: string[] = []
-  const started: { env: Record<string, string>; manifest: string; calls: CuaCall[] }[] = []
+  const started: {
+    env: Record<string, string>
+    manifest: string
+    calls: CuaCall[]
+    over?: true
+  }[] = []
   let closed = 0
   const hands = new CuaHands('s1', {
-    platform: 'darwin',
+    platform: window.platform ?? 'darwin',
     appOf: async (pid) => {
       const id = { 7: 'com.apple.TextEdit', 8: 'org.libreoffice.script' }[pid]
 
@@ -31,11 +42,13 @@ function setup(
       const calls: CuaCall[] = []
       const { env } = config
 
-      started.push({
+      const driver: (typeof started)[number] = {
         env,
         manifest: readFileSync(env.CUA_DRIVER_CAPABILITY_MANIFEST_FILE ?? '', 'utf8'),
         calls,
-      })
+      }
+
+      started.push(driver)
 
       return {
         run: async (call: CuaCall) => {
@@ -58,6 +71,7 @@ function setup(
         },
         close: async () => {
           closed++
+          driver.over = true
           onExit()
         },
       }
@@ -198,6 +212,28 @@ test('a launch names an installed app and reaches only the document it opens', a
     urls: ['/Users/a/nota.txt'],
     session: 's1',
   })
+})
+
+test('on Windows the driver that opened an app ends before a text brings it to the front', async () => {
+  const { run, started, hands } = setup(true, { platform: 'win32' })
+  const target = { ...EDITOR, element_token: 's2:1' }
+  const over = () => started.map((driver) => !!driver.over)
+  const tools = () => started.map(({ calls }) => calls.map(({ tool }) => tool))
+
+  await run('launch_app', { name: 'TextEdit' })
+  await run('get_window_state', EDITOR)
+  await run('type_text', { ...target, text: 'a' })
+  assert.deepEqual(over(), [false, false])
+  await run('type_text', { ...target, text: 'b', delivery_mode: 'foreground' })
+  assert.deepEqual(over(), [true, false])
+  assert.deepEqual(tools(), [['launch_app'], ['get_window_state', 'type_text', 'type_text']])
+  for (const last of [3, 4]) {
+    await run('launch_app', { name: 'TextEdit' })
+    assert.equal(started.length, last)
+  }
+  assert.deepEqual(over(), [true, false, true, false])
+  await hands.close()
+  assert.deepEqual(over(), [true, true, true, true])
 })
 
 test('each app is asked about once a turn, before anything is sent, and a no is kept out', async () => {
