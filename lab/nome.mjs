@@ -1,19 +1,9 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-const O = process.env.LAB_OUT, dir = O + '/fala'; mkdirSync(dir, { recursive: true })
-const voices = execFileSync('/usr/bin/say', ['-v', '?']).toString().split('\n').filter((l) => /pt_BR/.test(l)).map((l) => l.split(/\s{2,}|\s+pt_BR/)[0].trim())
-console.log('VOZES', voices.join(', '))
-const cases = []
-function add(id, file, nome) {
-  const today = nome === 'sky' ? { hints: ['Skyberga'], model: 'hoje' } : { hints: ['Berga'] }
-  cases.push({ id: id + '|hoje', file, locale: 'pt-BR', speed: 10, ...today })
-  cases.push({ id: id + '|novo', file, locale: 'pt-BR', speed: 10, hints: ['Berga', 'Ei Berga', 'Hey Berga', 'Skyberga'], model: 'novo' })
-}
-const names = { berga: 'Bérga', ei: 'Ei, Bérga', hey: 'Rêi, Bérga', sky: 'Iscaibérga' }
-for (const v of voices) for (const [k, n] of Object.entries(names)) ['', ', abre a agenda de amanhã', ', que horas são'].forEach((a, i) => {
-  const f = `${dir}/${cases.length}.wav`
-  if (!spawnSync('/usr/bin/say', ['-v', v, '-o', f, '--file-format=WAVE', '--data-format=LEI16@22050', n + a]).status) add(`mac-${v.split(' ')[0]}|${k}|${i}|limpo`, f, k)
-})
-for (const r of JSON.parse(readFileSync('lab/fx/casos.json', 'utf8'))) add(`${r.voz}|${r.nome}|${r.pedido}|${r.ruido}`, `${process.cwd()}/lab/fx/${r.id}.m4a`, r.nome)
-writeFileSync('/tmp/casos.json', JSON.stringify(cases)); console.log('CASOS', cases.length)
-spawnSync(process.env.LAB_ROOT + '/sonda', ['/tmp/casos.json'], { stdio: 'inherit', timeout: 1700000 })
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+const [part, of] = readFileSync('lab/parte', 'utf8').trim().split('/').map(Number), H = 'https://huggingface.co/datasets/'
+execFileSync('/bin/bash', ['-c', `set -e; mkdir -p /tmp/neg; cd /tmp/neg; curl -fsSL ${H}fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/pt/test/pt_test_0.tar | tar x; curl -fsSL ${H}google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/pt_br/audio/test.tar.gz | tar xz`], { stdio: 'inherit' })
+const all = ['pt_test_0', 'test'].flatMap((d) => readdirSync('/tmp/neg/' + d).sort().map((f) => `/tmp/neg/${d}/${f}`))
+const pick = all.filter((_, i) => i % of === part)
+console.log('ARQUIVOS', all.length, 'PARTE', pick.length)
+writeFileSync('/tmp/casos.json', JSON.stringify(pick.map((file) => ({ id: file.split('/').pop(), file, locale: 'pt-BR', speed: 10, hints: ['Berga', 'Ei Berga', 'Hey Berga', 'Skyberga'], model: 'novo' }))))
+spawnSync(process.env.LAB_ROOT + '/sonda', ['/tmp/casos.json'], { stdio: 'inherit', timeout: 1740000 })
