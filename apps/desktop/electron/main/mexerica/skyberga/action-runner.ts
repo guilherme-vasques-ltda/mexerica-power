@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 450] -- Reading, choosing and writing share the same freshness rules. */
+/* eslint max-lines: ["error", 456] -- Reading, choosing and writing share the same freshness rules. */
 import { clickEnds, previewLocked } from './preview-lock.ts'
 import { aimAt } from './aim.ts'
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
