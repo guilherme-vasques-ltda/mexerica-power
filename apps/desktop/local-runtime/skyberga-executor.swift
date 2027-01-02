@@ -1258,7 +1258,7 @@ private func clickSeen(_ request: Request) -> Evidence {
           let expected = SeenLook.picture(seen.png),
           let (hit, owner) = hitAt(point), owner == request.pid, !secure(hit),
           attr(hit, kAXRoleAttribute) as? String == request.role, !textRoles.contains(request.role), nameless(hit),
-          let enclosing = container(hit).flatMap(frame), near(enclosing, window) else { return refused }
+          let enclosing = container(hit, in: window).flatMap(frame), near(enclosing, window) else { return refused }
     if request.hold == true {
         FileHandle.standardOutput.write(Data("held\n".utf8))
         guard readLine() == "go" else { return refused }
