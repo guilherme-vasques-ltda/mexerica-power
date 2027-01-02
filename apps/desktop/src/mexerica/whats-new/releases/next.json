@@ -417,6 +417,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, a private automation that runs on Mexerica AI can now read your notes, tasks or People with your permission, and keeps the report just for you.",
+        "pt-BR": "No Desktop, uma automação particular que usa a IA do Mexerica agora pode ler suas notas, tarefas ou Pessoas com sua permissão, e guarda o relatório só para você.",
+        "pt-PT": "No Desktop, uma automação privada que usa a IA do Mexerica já pode ler as suas notas, tarefas ou Pessoas com a sua autorização, e guarda o relatório só para si.",
+        "es": "En Desktop, una automatización privada que usa la IA de Mexerica ya puede leer tus notas, tareas o Personas con tu permiso, y guarda el informe solo para ti.",
+        "es-AR": "En Desktop, una automatización privada que usa la IA de Mexerica ya puede leer tus notas, tareas o Personas con tu permiso, y guarda el informe solo para vos.",
+        "fr": "Sur Desktop, une automatisation privée qui utilise l’IA de Mexerica peut désormais lire vos notes, vos tâches ou Personnes avec votre accord, et garde le rapport pour vous seul.",
+        "it": "Su Desktop, un’automazione privata che usa Mexerica AI ora può leggere note, compiti o Persone con il tuo permesso e conserva il rapporto solo per te.",
+        "de": "Auf dem Desktop kann eine private Automatisierung mit Mexerica KI jetzt mit deiner Erlaubnis Notizen, Aufgaben oder Menschen lesen und behält den Bericht nur für dich.",
+        "pl": "W aplikacji na komputer prywatna automatyzacja korzystająca z Mexerica AI może teraz za Twoją zgodą czytać notatki, zadania lub Ludzi, a raport zachowuje tylko dla Ciebie.",
+        "ru": "В приложении для компьютера личная автоматизация на Mexerica ИИ теперь может с вашего разрешения читать заметки, задачи или раздел «Люди», а отчёт видите только вы.",
+        "uk": "У програмі для комп’ютера приватна автоматизація на Mexerica AI тепер може з вашого дозволу читати нотатки, завдання або розділ «Люди», а звіт бачите лише ви.",
+        "id": "Di Desktop, otomatisasi pribadi yang memakai Mexerica AI kini bisa membaca catatan, tugas, atau Orang dengan izin Anda, dan menyimpan laporannya hanya untuk Anda.",
+        "ja": "デスクトップでは、Mexerica AI を使う非公開の自動化が、許可を得てメモ、タスク、ユーザーを読み取れるようになりました。レポートはあなただけに保存されます。",
+        "ko": "데스크톱에서 Mexerica AI를 쓰는 비공개 자동화가 이제 허락을 받아 메모, 할 일, 사용자를 읽고, 보고서는 나만 볼 수 있게 보관합니다.",
+        "zh-CN": "在桌面端，使用 Mexerica AI 的私人自动化现在可以在你允许后读取笔记、任务或“成员”，报告只有你能看到。",
+        "zh-TW": "在桌面版，使用 Mexerica AI 的私人自動化現在可以在你允許後讀取筆記、任務或「成員」，報告只有你看得到。",
+        "th": "ในแอปเดสก์ท็อป ระบบอัตโนมัติส่วนตัวที่ใช้ Mexerica AI อ่านบันทึก งาน หรือบุคคลของคุณได้เมื่อคุณอนุญาต และเก็บรายงานไว้ให้คุณคนเดียว",
+        "hi": "डेस्कटॉप पर Mexerica ऐ से चलने वाला निजी ऑटोमेशन अब आपकी अनुमति से आपके नोट, कार्य या लोग पढ़ सकता है और रिपोर्ट सिर्फ़ आपके लिए रखता है।",
+        "bn": "ডেস্কটপে Mexerica এআই-চালিত ব্যক্তিগত অটোমেশন এখন আপনার অনুমতি নিয়ে নোট, কাজ বা মানুষ পড়তে পারে এবং রিপোর্ট শুধু আপনার জন্য রাখে।",
+        "ur": "ڈیسک ٹاپ پر Mexerica AI سے چلنے والی نجی آٹومیشن اب آپ کی اجازت سے آپ کے نوٹس، کام یا لوگ پڑھ سکتی ہے اور رپورٹ صرف آپ کے لیے رکھتی ہے۔",
+        "gn": "Desktop-pe, peteĩ automatización ñemigua oipurúva Mexerica AI ikatúma omoñe’ẽ nde notas, tembiaporã térã Tapichakuéra reme’ẽrõ ñemoneĩ, ha oñongatu marandu ndéve g̃uarã añoite."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "In email, a draft you reopen is no longer erased, along with its attachments, when the earlier send is confirmed late.",
