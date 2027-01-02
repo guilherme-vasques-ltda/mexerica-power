@@ -70,9 +70,9 @@ try {
 
   await quit(app, executable)
   app = undefined
-  const { agents, ...rest } = JSON.parse(readFileSync(list, 'utf8')) as { agents: string[] }
+  const { agents: _, ...rest } = JSON.parse(readFileSync(list, 'utf8')) as { agents: string[] }
 
-  writeFileSync(list, JSON.stringify({ ...rest, agents: [...agents, 'opencode'] }))
+  writeFileSync(list, JSON.stringify({ ...rest, agents: ['opencode'] }))
   app = await launch(executable, stack.email, root)
   await until(
     'OpenCode to be ready',
