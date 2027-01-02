@@ -387,12 +387,20 @@ test('the keyboard comes back to who was writing when a step of Skyberga took it
 
   try {
     Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' })
-    for (const hers of [true, false, null]) {
+    for (const { hers, gives } of [
+      { hers: true, gives: true },
+      { hers: true, gives: false },
+      { hers: false, gives: true },
+      { hers: null, gives: true },
+    ]) {
       let asked = 0
+      let told: boolean | undefined
       const hud = createSkybergaHudWindow(HudPanelFixture as unknown as typeof BrowserWindow, {
         document: '/app/hud.html',
         preload: '/app/preload.js',
-        onInputScope() {},
+        onInputScope(scope) {
+          told = scope?.keyboard
+        },
         tookKeyboard: () => {
           asked++
 
@@ -422,12 +430,15 @@ test('the keyboard comes back to who was writing when a step of Skyberga took it
       await lose()
       assert.equal(asked, 0, 'nobody was writing')
       hud.setFocus('composer')
+      assert.equal(told, true)
+      if (!gives) panel.focus = () => {}
       await lose()
       assert.equal(asked, 1)
-      assert.equal(back, hers !== null, 'back before anybody answers who took it')
-      assert.equal(panel.focused, hers === true)
-      assert.equal(panel.focusable, hers === true)
-      hud.setFocus('composer')
+      assert.equal(back, hers !== null && gives, 'back before anybody answers who took it')
+      assert.equal(panel.focused, hers === true && gives)
+      assert.equal(panel.focusable, hers === true && gives)
+      assert.equal(told, panel.focused, 'the guard knows who has the keyboard')
+      if (gives) hud.setFocus('composer')
       hud.setFocus('passive')
       await lose()
       assert.equal(asked, 1, 'the person was done with the box')
