@@ -80,6 +80,7 @@ async function write<T>(
       { $inc: { guestFolderWrites: 1 } },
       { session },
     )
+
     if (!fence.matchedCount || !(await ownerAccountAvailable(scope, session))) throw missing()
     const conversation = await ownerConversation(scope, session)
 
