@@ -242,7 +242,10 @@ function writesRecipient(steps: readonly WorkStep[], end: number, name: string) 
 
     if (step?.action !== 'type_text') return false
     // The question names everyone written there. Any other word makes it a text, as in a note.
-    const written = step.args.text.split(/[,;\n]/u).map(plain).filter(Boolean)
+    const written = step.args.text
+      .split(/[,;\n]/u)
+      .map(plain)
+      .filter(Boolean)
     const people = written.every((one) => /^[^\s@]+@[^\s@]+$/u.test(one))
 
     if (isAddress(steps[at]!) && people && written.includes(name)) return true
