@@ -116,12 +116,14 @@ test('it is quiet when a step begins, and says what comes after the step', () =>
   assert.deepEqual(said, ['say Vou abrir a agenda.', 'say Abri a agenda.'])
 })
 
-test('while the person holds the button nothing is said, nor the rest of that answer', () => {
+test('while the person talks nothing is said, nor the rest of that answer', () => {
   const { aloud, said } = rig()
 
-  aloud.turn(true)
+  aloud.turn('button', true)
+  aloud.turn('talking', true)
+  aloud.turn('talking', false)
   aloud.hear('a', 'Um. ', false)
-  aloud.turn(false)
+  aloud.turn('button', false)
   aloud.hear('a', 'Um. Dois.', true)
   assert.deepEqual(said, [])
   aloud.hear('b', 'Outra.', true)

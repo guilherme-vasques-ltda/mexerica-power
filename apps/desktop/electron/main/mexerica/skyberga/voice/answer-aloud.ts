@@ -33,8 +33,8 @@ export function createAnswerAloud(options: {
   let speechId: string | null = null
   /** The person, or another speech, cut it: the rest is only written. */
   let cut = false
-  /** The person holds the button: what is written meanwhile, and after it in that answer, is not said. */
-  let theirs = false
+  /** What makes it the person's turn: what is written meanwhile, and after it in that answer, is not said. */
+  const theirs = new Set<'button' | 'talking'>()
   let over = true
 
   speech.onEvent((event) => {
@@ -47,7 +47,7 @@ export function createAnswerAloud(options: {
     const parts = partsOf(text.slice(told, until), locale())
 
     told = until
-    if (theirs) cut = true
+    if (theirs.size) cut = true
     if (cut || !parts.length) return
     if (speechId && speech.more(speechId, parts)) return
     speechId = speech.say(parts, locale())
@@ -66,10 +66,13 @@ export function createAnswerAloud(options: {
       cut = false
       told = text.length
     },
-    /** The button is the person's turn to talk, from the press until they let go. */
-    turn(on: boolean) {
-      theirs = on
-      if (on) speech.stop()
+    /** The person's turn to talk: with the button held, or once they called it by its name. */
+    turn(by: 'button' | 'talking', on: boolean) {
+      if (on === theirs.has(by)) return
+      if (on) {
+        theirs.add(by)
+        speech.stop()
+      } else theirs.delete(by)
     },
     /** The answer so far. What does not go on from the last text is a new stretch of it. */
     hear(id: string, next: string, done: boolean) {
