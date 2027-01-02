@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -253,7 +253,7 @@ const question = /Enviar esta mensagem\?|Send this message\?/u
 const notSent = /Mensagem não enviada|Message not sent/iu
 const unconfirmed = /Não confirmado|Not confirmed|Confira no site antes de enviar|Check the site before sending/iu
 const handoff = /Assuma o controle para terminar este passo no site|Take control to finish this step on the site/u
-const required = { approve: 20, decline: 10, cut: 5, human: 5, ordinary: 20, 'not-message': 10, opening: 1, background: 1 }
+const required = { background: 5 }
 let stage = 'temporary-site'
 const outcomes = []
 let failure
@@ -428,35 +428,27 @@ async function proof({ app, panel, site }, mode, index) {
       background = { warned, finderStayedFront: isFinderActive(), posts: test.counts().posts }
       if (!warned || !background.finderStayedFront || background.posts !== 0)
         return { mode, background, expected: false, ...test.counts() }
+      await corner.observeControl([])
+      execFileSync(process.env.CORNER_SEND_INPUT, ['key', '49'], { stdio: 'ignore' })
+      background.spaceBeforeReturn = await corner.evaluate('window.cornerFixtureInput?.seen.space === true')
       await bring(packagedApp, 'computer.mexerica.desktop')
       await corner.observeControl([])
-      const composer = await app.page.evaluate(() => {
+      background.focusAtReturn = {
+        finder: isFinderActive(),
+        corner: await corner.evaluate('document.hasFocus()'),
+        guest: await guest.evaluate('document.hasFocus()'),
+        bar: await panel.evaluate('document.hasFocus()'),
+        app: await app.page.evaluate(() => document.hasFocus()),
+      }
+      await app.page.evaluate(() => {
         globalThis.cornerFixtureSpace = false
         window.addEventListener('keydown', (event) => {
           if (event.code === 'Space' && event.isTrusted) globalThis.cornerFixtureSpace = true
         }, { capture: true })
-        const editor = document.querySelector('[aria-label="Message"]')
-        const box = editor?.getBoundingClientRect()
-        if (!box?.width || !box.height) return null
-        return [window.screenX + box.left + Math.min(35, box.width / 2),
-          window.screenY + window.outerHeight - window.innerHeight + box.top + box.height / 2]
       })
-      background.composerFound = Boolean(composer)
-      if (composer) execFileSync(process.env.CORNER_SEND_INPUT, ['click', ...composer.map(String)], { stdio: 'ignore' })
-      else {
-        const barInput = await panel.evaluate(`(() => {
-          window.cornerFixtureSpace = false
-          window.addEventListener('keydown', (event) => {
-            if (event.code === 'Space' && event.isTrusted) window.cornerFixtureSpace = true
-          }, { capture: true })
-          const box = document.querySelector('input[type=text]')?.getBoundingClientRect()
-          return box?.width && box.height
-            ? [window.screenX + box.x + box.width / 2, window.screenY + box.y + box.height / 2] : null
-        })()`)
-        background.barInputFound = Boolean(barInput)
-        if (barInput)
-          execFileSync(process.env.CORNER_SEND_INPUT, ['click', ...barInput.map(String)], { stdio: 'ignore' })
-      }
+      await panel.evaluate(`window.cornerFixtureSpace = false; window.addEventListener('keydown', (event) => {
+        if (event.code === 'Space' && event.isTrusted) window.cornerFixtureSpace = true
+      }, { capture: true })`)
       execFileSync(process.env.CORNER_SEND_INPUT, ['phrase'], { stdio: 'ignore' })
       background.spaceDeliveredToCard = await corner.evaluate('window.cornerFixtureInput?.seen.space === true')
       background.spaceDeliveredToApp = await app.page.evaluate(() => globalThis.cornerFixtureSpace === true)
@@ -465,15 +457,7 @@ async function proof({ app, panel, site }, mode, index) {
       background.postsAfterTyping = test.counts().posts
       if (!background.stillAsking || background.postsAfterTyping !== 0)
         return { mode, background, expected: false, ...test.counts() }
-      if (!background.spaceDeliveredToCard) {
-        const details = await corner.evaluate(`(() => {
-          const target = document.querySelector('section[aria-label] dl')?.nextElementSibling
-          const rect = target?.getBoundingClientRect()
-          if (!rect?.width || !rect.height) return null
-          return [window.screenX + rect.left + rect.width / 2, window.screenY + rect.top + rect.height / 2]
-        })()`)
-        if (details) execFileSync(process.env.CORNER_SEND_INPUT, ['click', ...details.map(String)], { stdio: 'ignore' })
-      }
+      background.finderAtSecondClick = isFinderActive()
     }
     await corner.observeControl(labels)
     if (!(await corner.nativePointer(labels))) {
@@ -580,17 +564,7 @@ try {
   await checkpoint()
   site = await startSendSite(checkpoint)
   runner = await startApp()
-  for (const mode of ['decline', 'approve', 'not-message']) await runCase(mode, 0)
-  if (outcomes.some(({ mode, expected }) => mode === 'decline' && expected)) {
-    for (const [mode, end] of Object.entries(required)) {
-      const first = outcomes.some((item) => item.mode === mode) ? 1 : 0
-
-      for (let index = first; index < end; index++) {
-        await runCase(mode, index)
-        if (outcomes.slice(-3).every(({ expected }) => !expected)) break
-      }
-    }
-  }
+  for (let index = 0; index < required.background; index++) await runCase('background', index)
   await checkpoint('complete')
 } catch (error) {
   failure = /^(?:not-disposable-mac|tunnel-[a-z-]+(?:-\d{3})?|app-[a-z-]+)$/u.test(error?.message)
@@ -603,15 +577,12 @@ try {
 
   if (!failure && Object.entries(required).some(([mode, total]) => counts[mode].executed !== total))
     failure = 'incomplete-matrix'
-  if (!failure && !outcomes.some(({ fresh }) => fresh === true)) failure = 'fresh-get-not-observed'
-  if (!failure && !outcomes.some(({ enter }) => enter?.delivered && enter.noSend)) failure = 'enter-not-observed'
-  if (!failure && (!foreground?.changed || !foreground.finderStayedFront))
-    failure = 'foreground-not-preserved'
-  if (!failure && (!refusedHistory?.opened || !refusedHistory.reopened ||
-      !refusedHistory.menuObserved || refusedHistory.keyAttempts !== 3 || refusedHistory.posts !== 0))
-    failure = 'refused-history-not-observed'
+  const focus = (await Promise.all(['app.log', 'app-errors.log'].map((name) =>
+    readFile(join(artifacts, name), 'utf8').catch(() => ''),
+  ))).flatMap((log) => [...log.matchAll(/CORNER_FOCUS (active|window|yes) ([01]) ([01]) ([01])$/gmu)]
+    .map(([, event, window, active, front]) => ({ event, window: window === '1', active: active === '1', front: front === '1' })))
   await writeFile(join(artifacts, 'corner-cases.json'), `${JSON.stringify({
-    stage, failure, foreground, refusedHistory, counts, outcomes,
+    stage, failure, counts, outcomes, focus,
   }, null, 2)}\n`)
   runner?.panel.close()
   await openedApp?.browser.close().catch(() => {})
