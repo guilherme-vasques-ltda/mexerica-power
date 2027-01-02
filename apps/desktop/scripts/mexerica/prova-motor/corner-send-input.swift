@@ -4,9 +4,32 @@ import CoreGraphics
 import Foundation
 
 let arguments = CommandLine.arguments
-if arguments.count == 4, arguments[1] == "click",
+if arguments.count == 4, ["click", "probed-click"].contains(arguments[1]),
    let x = Double(arguments[2]), let y = Double(arguments[3]) {
     let point = CGPoint(x: x, y: y)
+    if arguments[1] == "probed-click" {
+        let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        let hit = windows.lazy.compactMap { window -> [String: Any]? in
+            guard let bounds = window[kCGWindowBounds as String] as? [String: Any],
+                  let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
+                  rect.contains(point),
+                  let pid = window[kCGWindowOwnerPID as String] as? Int32,
+                  let layer = window[kCGWindowLayer as String] as? Int,
+                  (window[kCGWindowAlpha as String] as? Double ?? 1) > 0 else { return nil }
+            let bundle = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier
+            var process = "other"
+            if bundle == "computer.mexerica.desktop" { process = "mexerica" }
+            if bundle == "com.apple.finder" { process = "finder" }
+            return [
+                "process": process, "layer": layer,
+                "rect": [rect.minX, rect.minY, rect.width, rect.height],
+            ]
+        }.first
+        let sample: [String: Any] = ["at": Int64(Date().timeIntervalSince1970 * 1_000), "point": [x, y], "top": hit.map { $0 as Any } ?? NSNull()]
+        if let data = try? JSONSerialization.data(withJSONObject: sample) {
+            print(String(decoding: data, as: UTF8.self))
+        }
+    }
     let source = CGEventSource(stateID: .hidSystemState)
     for type: CGEventType in [.leftMouseDown, .leftMouseUp] {
         let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point, mouseButton: .left)

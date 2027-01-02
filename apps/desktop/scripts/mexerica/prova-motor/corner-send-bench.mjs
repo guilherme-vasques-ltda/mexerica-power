@@ -108,7 +108,7 @@ async function pageIn(cdp, match, prior = new Set()) {
     }
     return true
   }
-  async function nativePointer(labels) {
+  async function nativePointer(labels, probe = false) {
     const center = await evaluate(`(async () => {
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       const target = [...document.querySelectorAll('button')].find((element) =>
@@ -126,6 +126,9 @@ async function pageIn(cdp, match, prior = new Set()) {
       return after
     })()`)
     if (!center) return false
+    if (probe) return JSON.parse(execFileSync(process.env.CORNER_SEND_INPUT, ['probed-click', ...center.map(String)], {
+      encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+    }))
     execFileSync(process.env.CORNER_SEND_INPUT, ['click', ...center.map(String)], { stdio: 'ignore' })
     return true
   }
@@ -253,7 +256,7 @@ const question = /Enviar esta mensagem\?|Send this message\?/u
 const notSent = /Mensagem não enviada|Message not sent/iu
 const unconfirmed = /Não confirmado|Not confirmed|Confira no site antes de enviar|Check the site before sending/iu
 const handoff = /Assuma o controle para terminar este passo no site|Take control to finish this step on the site/u
-const required = { background: 5 }
+const required = { decline: 1, approve: 1, background: 5 }
 let stage = 'temporary-site'
 const outcomes = []
 let failure
@@ -422,10 +425,12 @@ async function proof({ app, panel, site }, mode, index) {
     let background
     if (mode === 'background') {
       await corner.observeControl(send)
-      const clicked = await corner.nativePointer(send)
+      const first = await corner.nativePointer(send, true)
+      const clicked = Boolean(first)
       const warned = clicked && await until('the native focus warning is shown', () =>
         contains(corner, warningText), 3500).then(() => true, () => false)
-      background = { warned, finderStayedFront: isFinderActive(), posts: test.counts().posts }
+      background = { first, warned, finderStayedFront: isFinderActive(), posts: test.counts().posts, attempts: [] }
+      returnTrace.push({ index, background })
       if (!warned || !background.finderStayedFront || background.posts !== 0)
         return { mode, background, expected: false, ...test.counts() }
       await corner.observeControl([])
@@ -433,13 +438,7 @@ async function proof({ app, panel, site }, mode, index) {
       background.spaceBeforeReturn = await corner.evaluate('window.cornerFixtureInput?.seen.space === true')
       await bring(packagedApp, 'computer.mexerica.desktop')
       await corner.observeControl([])
-      background.focusAtReturn = {
-        finder: isFinderActive(),
-        corner: await corner.evaluate('document.hasFocus()'),
-        guest: await guest.evaluate('document.hasFocus()'),
-        bar: await panel.evaluate('document.hasFocus()'),
-        app: await app.page.evaluate(() => document.hasFocus()),
-      }
+      background.returnedAt = Date.now()
       await app.page.evaluate(() => {
         globalThis.cornerFixtureSpace = false
         window.addEventListener('keydown', (event) => {
@@ -450,6 +449,7 @@ async function proof({ app, panel, site }, mode, index) {
         if (event.code === 'Space' && event.isTrusted) window.cornerFixtureSpace = true
       }, { capture: true })`)
       execFileSync(process.env.CORNER_SEND_INPUT, ['phrase'], { stdio: 'ignore' })
+      background.phraseEndedAt = Date.now()
       background.spaceDeliveredToCard = await corner.evaluate('window.cornerFixtureInput?.seen.space === true')
       background.spaceDeliveredToApp = await app.page.evaluate(() => globalThis.cornerFixtureSpace === true)
       background.spaceDeliveredToBar = await panel.evaluate('window.cornerFixtureSpace === true')
@@ -457,21 +457,32 @@ async function proof({ app, panel, site }, mode, index) {
       background.postsAfterTyping = test.counts().posts
       if (!background.stillAsking || background.postsAfterTyping !== 0)
         return { mode, background, expected: false, ...test.counts() }
-      background.finderAtSecondClick = isFinderActive()
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (!await contains(corner, question) || test.counts().posts !== 0) break
+        await corner.observeControl(labels)
+        const finder = isFinderActive()
+        const native = await corner.nativePointer(labels, true)
+        await sleep(1000)
+        const input = await corner.evaluate('window.cornerFixtureInput?.seen').catch(() => null)
+        const asking = await contains(corner, question)
+        const posts = test.counts().posts
+        background.attempts.push({ finder, native, input, asking, posts })
+        if (!native || !input || posts !== 0 || !asking || input.down || input.click) break
+      }
+    } else {
+      await corner.observeControl(labels)
     }
-    await corner.observeControl(labels)
-    if (!(await corner.nativePointer(labels))) {
+    if (background ? !background.attempts.at(-1)?.native : !(await corner.nativePointer(labels))) {
       return { mode, asked: true, answered: false, expected: false, ...test.counts() }
     }
     try {
       await until('final send state', async () =>
         (await contains(corner, notSent)) || (await contains(corner, unconfirmed)), 18_000)
     } catch {
-      const focused = await corner.evaluate('document.hasFocus()').catch(() => false)
       const stillAsking = await contains(corner, question).catch(() => false)
       const input = await corner.evaluate('window.cornerFixtureInput?.seen').catch(() => null)
       const focusWarning = await contains(corner, warningText).catch(() => false)
-      return { mode, asked: true, answered: false, focused, stillAsking, input, focusWarning, background, expected: false, ...test.counts() }
+      return { mode, asked: true, answered: false, stillAsking, input, focusWarning, background, expected: false, ...test.counts() }
     }
     const status = (await contains(corner, unconfirmed)) ? 'unconfirmed' : 'not-sent'
 
@@ -530,12 +541,20 @@ async function proof({ app, panel, site }, mode, index) {
     }
     return { mode, asked: true, full, answered: true, status,
       expected: expected && test.counts().posts === counts.posts &&
-        (!background || background.spaceDeliveredToCard || background.spaceDeliveredToApp ||
-          background.spaceDeliveredToBar),
+        (!refusedHistory || (refusedHistory.opened && refusedHistory.reopened &&
+          refusedHistory.menuObserved && refusedHistory.keyAttempts === 3 && refusedHistory.posts === 0)) &&
+        fresh !== false &&
+        (!background || (background.spaceBeforeReturn && !background.attempts.at(-1)?.finder &&
+          input?.down && input.up && input.click && (background.spaceDeliveredToCard ||
+            background.spaceDeliveredToApp || background.spaceDeliveredToBar))),
       fresh, input, enter, background,
       ...(fresh === false && { freshInput: await corner.evaluate('window.cornerFixtureInput?.seen').catch(() => null) }),
       ...test.counts() }
   } finally {
+    if (mode === 'background') {
+      const entry = returnTrace.find((entry) => entry.index === index)
+      if (entry) entry.background.closingAt = Date.now()
+    }
     const closed = await corner.pointer(close).catch(() => false)
     if (!closed) {
       await corner.pointer(['Parar', 'Stop']).catch(() => false)
@@ -544,16 +563,21 @@ async function proof({ app, panel, site }, mode, index) {
     }
     guest?.close()
     corner.close()
+    const trace = mode === 'background' && returnTrace.find((entry) => entry.index === index)
+    if (trace) trace.background.postsAfterClose = test.counts().posts
   }
 }
 
 let site
 let runner
 let openedApp
+const returnTrace = []
 
 async function runCase(mode, index) {
   try {
-    outcomes.push({ index, ...(await bounded(() => proof({ ...runner, site }, mode, index), 75)) })
+    const result = await bounded(() => proof({ ...runner, site }, mode, index), 75)
+    if (result.background && result.background.postsAfterClose !== 1) result.expected = false
+    outcomes.push({ index, ...result })
   } catch {
     outcomes.push({ mode, index, expected: false, stage })
   }
@@ -564,6 +588,8 @@ try {
   await checkpoint()
   site = await startSendSite(checkpoint)
   runner = await startApp()
+  await runCase('decline', 0)
+  await runCase('approve', 0)
   for (let index = 0; index < required.background; index++) await runCase('background', index)
   await checkpoint('complete')
 } catch (error) {
@@ -579,10 +605,11 @@ try {
     failure = 'incomplete-matrix'
   const focus = (await Promise.all(['app.log', 'app-errors.log'].map((name) =>
     readFile(join(artifacts, name), 'utf8').catch(() => ''),
-  ))).flatMap((log) => [...log.matchAll(/CORNER_FOCUS (active|window|yes) ([01]) ([01]) ([01])$/gmu)]
-    .map(([, event, window, active, front]) => ({ event, window: window === '1', active: active === '1', front: front === '1' })))
+  ))).flatMap((log) => [...log.matchAll(/CORNER_FOCUS (\d+) (active|window|yes) ([01]) ([01]) ([01])$/gmu)]
+    .map(([, at, event, window, active, front]) => ({ at: Number(at), event, window: window === '1', active: active === '1', front: front === '1' })))
+    .sort((a, b) => a.at - b.at)
   await writeFile(join(artifacts, 'corner-cases.json'), `${JSON.stringify({
-    stage, failure, counts, outcomes, focus,
+    stage, failure, counts, outcomes, returnTrace, focus,
   }, null, 2)}\n`)
   runner?.panel.close()
   await openedApp?.browser.close().catch(() => {})
