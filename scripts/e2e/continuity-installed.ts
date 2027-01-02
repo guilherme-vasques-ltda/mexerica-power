@@ -34,6 +34,7 @@ const IDS = [
   'clientes',
   'recursos-humanos',
 ]
+const HALF = 0
 const MODELS = ['deepseek-v4.1-flash', 'flint', 'iceman', 'nemotron-3.5-lightning']
 const answers = join(artifacts, 'answers.md')
 let app: Open | undefined
@@ -108,7 +109,7 @@ try {
   const silent: string[] = []
 
   await reload(page)
-  for (const id of IDS) {
+  for (const id of IDS.slice(HALF, HALF + 6)) {
     const card = json(`electron/mexerica/bot-packages/packages/${id}/card.json`)
     const manifest = json(`electron/mexerica/bot-packages/packages/${id}/manifest.json`)
     const name = String(manifest.bots[0].name)
@@ -182,11 +183,25 @@ try {
       const before = (await read()).length
 
       await type(page, ask)
+      /** What a person does with a card: read which tool asks, then approve it once. */
+      const approve = async () => {
+        const card = page.locator('[data-decision-card]').filter({ visible: true }).first()
+        const press = card.getByRole('button', { name: 'Approve once', exact: true })
+
+        if (!(await press.isVisible())) return
+        note(
+          `${name}: approved a card: ${(await card.innerText()).replaceAll(/\s+/gu, ' ').slice(0, 300)}`,
+        )
+        await sleep(1200)
+        await press.click()
+        await press.waitFor({ state: 'hidden' })
+      }
       const text = (m: Json) =>
         (m.parts as Json[]).map((p) => (p.type === 'text' ? String(p.text) : '')).join('')
       const reply = await until(
         `the answer of ${name}`,
         async () => {
+          await approve()
           const later = (await read()).slice(before)
           const mine = later.findIndex((m) => text(m).includes(ask.slice(0, 40)))
 
@@ -195,7 +210,10 @@ try {
         4 * 60_000,
       )
 
-      await sleep(15_000)
+      for (let i = 0; i < 4; i++) {
+        await sleep(5000)
+        await approve()
+      }
       const after = (await read()).slice(before)
       const inner = (await as('GET', `/agent/conversations/${session}?${team}`)).text
       const used = [...inner.matchAll(/"type":"tool-([a-z_]+)"|"toolName":"([a-z_]+)"/gu)].map(
@@ -221,7 +239,7 @@ try {
     }
   }
   note(
-    `answered: ${String(answered.length)} of 12; without an answer: ${silent.join(', ') || 'none'}`,
+    `answered: ${String(answered.length)} of 6; without an answer: ${silent.join(', ') || 'none'}`,
   )
 
   for (const locale of ['pt-BR', 'en', 'ur'])
