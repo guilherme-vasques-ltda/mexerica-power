@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
 import { piAgentDir } from '../image/pi-session.mjs'
@@ -153,6 +154,7 @@ test('every conversation loads the approvals and starts on Mexerica AI unless a 
     PI_KNOWN_MODELS,
     PI_FILES,
     PI_NOTICES,
+    fileURLToPath(new URL('../image/mexerica/project-files/pi.mjs', import.meta.url)),
   ])
   assert.equal(settings.defaultProvider, 'mexerica-ai')
   assert.equal(settings.defaultModel, 'mexerica-model')

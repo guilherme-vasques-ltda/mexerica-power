@@ -53,6 +53,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "On Linux, when a computer has no free memory for one more conversation, your message now waits in the queue with a notice and starts by itself when there is room. Conversations at rest close first and come back with your next message.",
+        "pt-BR": "No Linux, quando o computador não tem memória livre para mais uma conversa, sua mensagem agora espera na fila com um aviso e começa sozinha quando houver espaço. As conversas paradas fecham primeiro e voltam na sua próxima mensagem.",
+        "pt-PT": "No Linux, quando o computador não tem memória livre para mais uma conversa, a sua mensagem agora espera na fila com um aviso e começa sozinha quando houver espaço. As conversas paradas fecham primeiro e voltam na sua próxima mensagem.",
+        "es": "En Linux, cuando el ordenador no tiene memoria libre para una conversación más, tu mensaje ahora espera en la cola con un aviso y empieza solo cuando haya espacio. Las conversaciones inactivas se cierran primero y vuelven con tu próximo mensaje.",
+        "es-AR": "En Linux, cuando la computadora no tiene memoria libre para una conversación más, tu mensaje ahora espera en la cola con un aviso y empieza solo cuando haya lugar. Las conversaciones inactivas se cierran primero y vuelven con tu próximo mensaje.",
+        "fr": "Sous Linux, quand l’ordinateur n’a pas assez de mémoire libre pour une conversation de plus, votre message attend maintenant dans la file avec un avis et démarre tout seul dès qu’il y a de la place. Les conversations inactives se ferment d’abord et reviennent à votre prochain message.",
+        "it": "Su Linux, quando il computer non ha memoria libera per un’altra conversazione, il tuo messaggio ora aspetta in coda con un avviso e parte da solo quando c’è spazio. Le conversazioni ferme si chiudono per prime e tornano con il tuo prossimo messaggio.",
+        "de": "Hat ein Linux-Computer keinen freien Arbeitsspeicher für eine weitere Unterhaltung, wartet deine Nachricht jetzt mit einem Hinweis in der Warteschlange und startet von selbst, sobald Platz ist. Ruhende Unterhaltungen werden zuerst geschlossen und kommen mit deiner nächsten Nachricht zurück.",
+        "pl": "W systemie Linux, gdy komputer nie ma wolnej pamięci na kolejną rozmowę, Twoja wiadomość czeka teraz w kolejce z informacją i rusza sama, gdy zwolni się miejsce. Nieaktywne rozmowy zamykają się najpierw i wracają z Twoją następną wiadomością.",
+        "ru": "В Linux, если на компьютере нет свободной памяти для ещё одного разговора, ваше сообщение теперь ждёт в очереди с пояснением и запускается само, когда место появится. Сначала закрываются неактивные разговоры; они вернутся с вашим следующим сообщением.",
+        "uk": "У Linux, якщо на комп’ютері немає вільної пам’яті для ще однієї розмови, ваше повідомлення тепер чекає в черзі з поясненням і запускається саме, коли з’явиться місце. Спочатку закриваються неактивні розмови; вони повернуться з вашим наступним повідомленням.",
+        "id": "Di Linux, saat komputer tidak punya memori kosong untuk satu percakapan lagi, pesan Anda kini menunggu di antrean dengan pemberitahuan dan mulai sendiri saat ada ruang. Percakapan yang diam ditutup lebih dulu dan kembali dengan pesan Anda berikutnya.",
+        "ja": "Linux で、会話をもう1つ開くだけの空きメモリがコンピューターにないとき、メッセージはお知らせとともに順番を待ち、空きができると自動的に始まるようになりました。休止中の会話から先に閉じ、次のメッセージで元に戻ります。",
+        "ko": "Linux에서 컴퓨터에 대화를 하나 더 열 메모리가 없으면, 이제 메시지가 안내와 함께 대기열에서 기다리다가 여유가 생기면 저절로 시작됩니다. 쉬고 있는 대화가 먼저 닫히고 다음 메시지를 보내면 돌아옵니다.",
+        "zh-CN": "在 Linux 上，当电脑没有足够的空闲内存再打开一个对话时，您的消息现在会在队列中等待并显示提示，有空间时自动开始。闲置的对话会先关闭，您发送下一条消息时会恢复。",
+        "zh-TW": "在 Linux 上，當電腦沒有足夠的可用記憶體再開啟一個對話時，您的訊息現在會在佇列中等待並顯示提示，有空間時自動開始。閒置的對話會先關閉，您傳送下一則訊息時會恢復。",
+        "th": "บน Linux เมื่อคอมพิวเตอร์ไม่มีหน่วยความจำว่างสำหรับการสนทนาเพิ่มอีกหนึ่งรายการ ข้อความของคุณจะรอในคิวพร้อมคำแจ้ง และเริ่มเองเมื่อมีที่ว่าง การสนทนาที่ไม่ได้ใช้งานจะปิดก่อน และกลับมาเมื่อคุณส่งข้อความถัดไป",
+        "hi": "Linux पर, जब कंप्यूटर में एक और बातचीत के लिए खाली मेमोरी नहीं होती, तो आपका संदेश अब एक सूचना के साथ कतार में रुकता है और जगह होते ही अपने आप शुरू हो जाता है। रुकी हुई बातचीतें पहले बंद होती हैं और आपके अगले संदेश पर लौट आती हैं।",
+        "bn": "Linux-এ, কম্পিউটারে আরও একটি কথোপকথনের জন্য খালি মেমরি না থাকলে আপনার বার্তা এখন একটি বিজ্ঞপ্তিসহ সারিতে অপেক্ষা করে এবং জায়গা হলে নিজে থেকেই শুরু হয়। থেমে থাকা কথোপকথনগুলো আগে বন্ধ হয় এবং আপনার পরের বার্তায় ফিরে আসে।",
+        "ur": "Linux پر، جب کمپیوٹر میں ایک اور گفتگو کے لیے خالی میموری نہ ہو تو آپ کا پیغام اب اطلاع کے ساتھ قطار میں انتظار کرتا ہے اور جگہ ہوتے ہی خود شروع ہو جاتا ہے۔ رکی ہوئی گفتگوئیں پہلے بند ہوتی ہیں اور آپ کے اگلے پیغام پر واپس آ جاتی ہیں۔",
+        "gn": "Linux-pe, computadora ndorekóiramo memoria nandi ambue ñemongetarã, ne marandu oha’arõ ko’ág̃a tysýipe peteĩ marandu’i reheve ha oñepyrũ ijehegui oĩ vove tenda. Umi ñemongeta opytu’úva oñemboty raẽ ha ou jey nde marandu oúvape."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On Desktop, see what the Agent did in its browser, right below the reply that used it.",
@@ -674,6 +700,32 @@
         "bn": "Desktop-এর **সম্পূর্ণ এজেন্ট** অংশে দৈনন্দিন কাজ, বাড়ি ও ছোট ব্যবসার জন্য পর্তুগিজ ভাষার বারোটি নতুন এজেন্ট এসেছে: সূচি, ইমেল, খরচ, ব্যায়াম, খাবার, পড়াশোনা, লেখা, কেনাকাটা, বাড়ি, ভ্রমণ, গ্রাহক ও মানবসম্পদ। এদের রুটিন বন্ধ অবস্থায় আসে।",
         "ur": "Desktop میں **مکمل ایجنٹ** کے تحت روزمرہ، گھر اور چھوٹے کاروبار کے لیے پرتگالی زبان کے بارہ نئے ایجنٹ ہیں: شیڈول، ای میل، اخراجات، ورزش، کھانا، پڑھائی، تحریر، خریداری، گھر، سفر، گاہک اور انسانی وسائل۔ ان کی روٹینز بند حالت میں آتی ہیں۔",
         "gn": "Desktop-pe, **Agente oĩmbáva** oreko paukõi Agente pyahu português-pe ára ha ára, óga ha ñemu michĩme g̃uarã: agenda, correo, viru, ñembokatupyry, tembi’u, ñemoarandu, jehai, ñemu, óga, jeguata, cliente ha mba’apohára. Ijapopy meme ou ogue reheve."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Before a skill is installed, the check now finds orders hidden from you and scripts that send your keys to someone else, and refuses the skill.",
+        "pt-BR": "Antes de instalar uma skill, a checagem agora encontra ordens escondidas de você e scripts que enviam suas chaves para outra pessoa, e recusa a skill.",
+        "pt-PT": "Antes de instalar uma skill, a verificação agora encontra ordens escondidas de ti e scripts que enviam as tuas chaves a outra pessoa, e recusa a skill.",
+        "es": "Antes de instalar una skill, la revisión ahora encuentra órdenes ocultas y scripts que envían tus claves a otra persona, y rechaza la skill.",
+        "es-AR": "Antes de instalar una skill, la revisión ahora encuentra órdenes ocultas y scripts que mandan tus claves a otra persona, y rechaza la skill.",
+        "fr": "Avant d’installer une compétence, la vérification repère désormais les ordres cachés et les scripts qui envoient vos clés à quelqu’un d’autre, et refuse la compétence.",
+        "it": "Prima di installare un’abilità, il controllo ora trova gli ordini nascosti e gli script che inviano le tue chiavi ad altri, e rifiuta l’abilità.",
+        "de": "Vor dem Installieren einer Fertigkeit findet die Prüfung jetzt versteckte Anweisungen und Skripte, die deine Schlüssel an andere senden, und lehnt die Fertigkeit ab.",
+        "pl": "Przed instalacją umiejętności kontrola wykrywa teraz ukryte polecenia i skrypty, które wysyłają Twoje klucze komuś innemu, i odrzuca taką umiejętność.",
+        "ru": "Перед установкой навыка проверка теперь находит скрытые от вас команды и скрипты, которые отправляют ваши ключи посторонним, и отклоняет такой навык.",
+        "uk": "Перед встановленням навички перевірка тепер знаходить приховані від вас команди та скрипти, які надсилають ваші ключі стороннім, і відхиляє таку навичку.",
+        "id": "Sebelum skill dipasang, pemeriksaan kini menemukan perintah yang disembunyikan dari Anda dan skrip yang mengirim kunci Anda ke orang lain, lalu menolak skill itu.",
+        "ja": "スキルをインストールする前の確認で、隠された指示や、あなたのキーを他人に送るスクリプトを見つけて、そのスキルを拒否するようになりました。",
+        "ko": "스킬을 설치하기 전 검사에서 숨겨진 지시와 내 키를 다른 사람에게 보내는 스크립트를 찾아 해당 스킬을 거부합니다.",
+        "zh-CN": "安装技能前，检查现在会发现对你隐藏的指令，以及把你的密钥发给他人的脚本，并拒绝该技能。",
+        "zh-TW": "安裝技能前，檢查現在會找出對你隱藏的指令，以及把你的金鑰傳給他人的指令碼，並拒絕該技能。",
+        "th": "ก่อนติดตั้งสกิล การตรวจสอบจะพบคำสั่งที่ซ่อนจากคุณและสคริปต์ที่ส่งคีย์ของคุณให้คนอื่น แล้วปฏิเสธสกิลนั้น",
+        "hi": "स्किल इंस्टॉल होने से पहले, जाँच अब आपसे छिपाए गए निर्देश और आपकी कुंजियाँ किसी और को भेजने वाली स्क्रिप्ट ढूँढ लेती है और उस स्किल को अस्वीकार कर देती है।",
+        "bn": "স্কিল ইনস্টল করার আগে, যাচাই এখন আপনার কাছ থেকে লুকানো নির্দেশ এবং আপনার কী অন্য কাউকে পাঠানো স্ক্রিপ্ট খুঁজে বের করে এবং সেই স্কিল প্রত্যাখ্যান করে।",
+        "ur": "اسکل انسٹال ہونے سے پہلے، جانچ اب آپ سے چھپائے گئے احکامات اور آپ کی کلیدیں کسی اور کو بھیجنے والی اسکرپٹس ڈھونڈ لیتی ہے اور اس اسکل کو مسترد کر دیتی ہے۔",
+        "gn": "Remohenda mboyve peteĩ katupyry, pe jehecha ko'ág̃a ojuhu umi tembiapoukapy oñeñomíva ndehegui ha umi script omondóva ne clave ambuépe, ha omboyke upe katupyry."
       }
     },
     {

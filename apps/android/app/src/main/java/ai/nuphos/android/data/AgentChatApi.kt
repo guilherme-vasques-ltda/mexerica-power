@@ -340,7 +340,7 @@ object AgentChatApi {
     data class QueuedMessage(val id: String, val mine: Boolean, val text: String)
 
     /** The agent's usage limit holds the queue until [until], when the server knows the reset. */
-    data class UsageHold(val until: String?)
+    data class UsageHold(val until: String?, /** Not usage: the agent's computer has no free memory now. */ val memory: Boolean = false)
 
     /** The session queue in run order, and the usage hold on it, if any. */
     data class Queue(val messages: List<QueuedMessage>, val held: UsageHold? = null)
@@ -358,6 +358,7 @@ object AgentChatApi {
         // Only a usage limit holds the queue; a reason this build does not know is not shown.
         val held = json["held"]?.takeIf { it["reason"]?.stringValue == "usage_limit" }
             ?.let { UsageHold(it["until"]?.stringValue) }
+            ?: UsageHold(null, memory = true).takeIf { json["memoryHeld"]?.boolValue == true }
         return Queue(messages, held)
     }
 

@@ -102,6 +102,7 @@ export const REFUSED = {
     /\/voice-vault\//u,
     / \/mexerica-private\//u,
     /\/notes\/(?:key|sealed)/u,
+    /\/mexerica-cloud-work\/keys$/u,
   ],
   'A stream that needs an upgrade, or a shell, which the page does not have': [
     /\/runtime-(?:desktop|terminal|tunnel)(?:\/|$)/u,

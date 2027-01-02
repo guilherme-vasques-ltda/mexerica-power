@@ -190,11 +190,14 @@ export async function requeueTurnQueue(
   queued?: PendingUserMessage,
   {
     usage,
+    memory = false,
     waiting = false,
     expectedEpoch,
     offlineSince,
   }: {
     usage?: NonNullable<PendingUserMessage['usageHold']> | false
+    /** Its computer had no free memory for it. */
+    memory?: boolean
     waiting?: boolean
     expectedEpoch?: number
     /** Only a failed attempt to reach the computer extends its offline grace. */
@@ -217,6 +220,7 @@ export async function requeueTurnQueue(
   }
   const { attempts, awayTries, now, retryAfter, usageHold } = retrySchedule(queued, {
     usage,
+    memory,
     offlineSince,
   })
 
@@ -241,6 +245,7 @@ export async function requeueTurnQueue(
         retryAfter,
         refusedAt: retryAfter && new Date(now).toISOString(),
         usageHold,
+        memoryHold: memory || undefined,
         offlineSince,
       },
       ...carried.map((entry) => ({ ...entry, attempts: (entry.attempts ?? 0) + 1 })),
