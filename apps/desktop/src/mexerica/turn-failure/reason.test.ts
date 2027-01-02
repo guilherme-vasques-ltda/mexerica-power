@@ -33,6 +33,7 @@ test('each known error is told apart by what the provider or the runtime said', 
     ['403 Forbidden: invalid api key', 'auth'],
     ['429 Too Many Requests', 'usage'],
     ["Internal error: You've hit your usage limit", 'usage'],
+    ['Internal error: Credit balance is too low', 'usage'],
     [
       "Internal error: Prompt tokens limit exceeded: 42000 > 12000. To increase, visit https://openrouter.ai/workspaces/example-workspace/keys/0123456789abcdef and adjust the key's total limit",
       'usage',
