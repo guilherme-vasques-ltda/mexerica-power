@@ -106,7 +106,8 @@ export function registerPanelHost(
   async function deliver(
     { sender, senderFrame }: IpcMainInvokeEvent,
     text: string,
-    answer: typeof hold.answer = hold.answer,
+    /** The question a yes in these words is for. */
+    about: string | null,
   ) {
     const { source } = state
     const panel = state.hud?.win
@@ -115,7 +116,7 @@ export function registerPanelHost(
 
     if (!source || !panel || !context || !grant) return null
     // Something else than yes or no is a new request, and the question ended as a no.
-    const said = answer(text)
+    const said = hold.hear(text, about)
 
     if (said === 'answered') return null
     if (await hooks?.watch?.text(text)) return null
@@ -216,7 +217,7 @@ export function registerPanelHost(
 
         return null
       }
-      const code = await deliver(event, request.text, (text) => hold.hear(text, pressed))
+      const code = await deliver(event, request.text, pressed)
 
       if (code && !panel.isDestroyed())
         panel.webContents.mainFrame.send(HOST_IPC, { type: 'notice', code })
@@ -307,7 +308,7 @@ export function registerPanelHost(
       if (process.platform === 'win32') state.hud.setFocus('passive')
       if (process.platform === 'linux') runtime?.guard?.giveBackX11()
 
-      return deliver(event, request.text)
+      return deliver(event, request.text, request.about ?? null)
     }
     // A click alone never gives this window the keyboard.
     if (request.type === 'takeFocus')
