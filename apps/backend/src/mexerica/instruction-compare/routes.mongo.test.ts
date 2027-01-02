@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { seedActiveTeam } from '@/lib/test/team-membership-fixture'
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb, db } from '@/lib/db'
@@ -63,6 +64,7 @@ describe.skipIf(!hasMongo)('Comparing instructions with real sessions and MongoD
     await closeDb()
     Object.assign(config, { mongoDb: testDb })
     await connectDb()
+    await seedActiveTeam(team, ana.toHexString(), bia.toHexString())
     const now = new Date()
 
     await users().insertMany(

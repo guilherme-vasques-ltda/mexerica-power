@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { removeTestTeam, seedActiveTeam } from '@/lib/test/team-membership-fixture'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { persistAcceptedConversationTurn } from '@/routes/agent/transcript'
 import { buildMessagesForDiscordTurn, syncDiscordThread } from '@/routes/discord/transcript'
@@ -60,6 +61,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a channel turn in a long session
 
   beforeAll(async () => {
     await connectDb()
+    await seedActiveTeam(TEAM, OWNER)
     await setupAgentIndexes()
     installTurnRunner({ hasActiveAgentRunForSession: async () => false })
   })
@@ -89,6 +91,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a channel turn in a long session
     await agentMessages().deleteMany({ sessionId: SESSION })
     await agentConversations().deleteMany({ sessionId: SESSION })
     await threadLog().deleteMany({ sessionId: SESSION })
+    await removeTestTeam(TEAM)
     await closeDb()
   })
 
