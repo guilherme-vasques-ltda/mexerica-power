@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Reads fields back, to prove that they still show what was written there, with their window in
 // front. Only fingerprints of the texts are compared. The message of a send is read for its question.
-import { NOT_READ, readShown } from './message-text.ts'
+import { NOT_READ, readFieldsShown, readShown } from './message-text.ts'
 import { formMessage } from './one-field.ts'
 import { isBody } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
@@ -55,7 +55,7 @@ export function createReadBack(deps: ReadBackDeps) {
 
   /**
    * What a send takes, for its question. A form has many fields, so none of them is shown, unless
-   * it is the form of one field (`form`): then its field is read, and the question shows all of it.
+   * only one was written (`form`): then each is read, and the question shows all of it.
    */
   async function message(
     step: WorkStep,
@@ -73,12 +73,20 @@ export function createReadBack(deps: ReadBackDeps) {
       return NOT_READ
     const key = step.direct?.action === 'keys' && step.under === undefined
     const wrote = before?.step?.action === 'type_text' && isBody(before)
-    const from = form
-      ? { byCursor: false, tab: place.tab, draft: form.draft }
-      : { byCursor: key || wrote, tab: place.tab, ...(place.draft && { draft: place.draft }) }
-    const shown = await readShown(deps, grant, place.window, from, AbortSignal.any([live, signal]))
+    const either = AbortSignal.any([live, signal])
+    const read = (byCursor: boolean, draft?: DraftCheck | null) => {
+      const from = { byCursor, tab: place.tab, ...(draft && { draft }) }
 
-    return form ? formMessage(form.shown, shown) : shown
+      return readShown(deps, grant, place.window, from, either)
+    }
+
+    if (!form) return read(key || wrote, place.draft)
+    const { others } = form.shown
+
+    if (!others.length) return formMessage(form.shown, [await read(false, form.draft)])
+    const drafts = [form.draft, ...others.map(({ draft }) => draft)]
+
+    return formMessage(form.shown, await readFieldsShown(deps, grant, place.window, drafts, either))
   }
 
   return {
