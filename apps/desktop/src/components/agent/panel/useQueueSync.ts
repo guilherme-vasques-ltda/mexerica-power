@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 
 import { api } from '../../../api.ts'
 import { failureOf, runtimeTurnActive } from '../../../lib/runtimeExecution.ts'
+import { queueHoldOf } from '../../../mexerica/queue/hold.ts'
 
 import { observeHeldOutcome, syncQueued } from './queuedAutoSend.ts'
 
@@ -56,13 +57,13 @@ export function useQueueSync({
     const read = () =>
       void api
         .agentListQueue(sessionId, teamId)
-        .then(({ messages, held, computerWaitRecovery, serverNow }) => {
+        .then(({ messages, computerWaitRecovery, serverNow, ...listed }) => {
           if (!current) return
           setTabs((tabs) =>
             tabs.map((t) =>
               t.id === tabId
                 ? {
-                    ...syncQueued(t, messages, held, runtime, serverNow),
+                    ...syncQueued(t, messages, queueHoldOf(listed), runtime, serverNow),
                     computerWaitRecovery,
                   }
                 : t,

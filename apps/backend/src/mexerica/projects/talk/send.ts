@@ -4,6 +4,7 @@ import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { reserveKeyCheck } from '@/mexerica/voice/key-store'
 
 import { callableAgent } from '../agents/members'
@@ -32,8 +33,6 @@ export type TalkSend = {
   /** The app could not be sure of the copy its computer holds: answer without reading it. */
   noFiles?: boolean
 }
-
-const duplicate = (error: unknown) => (error as { code?: unknown }).code === 11000
 
 const full = () =>
   new AppError(409, 'project_talk_full', 'This conversation reached its size limit')
@@ -79,7 +78,7 @@ async function keepMessage(scope: TalkScope, { messageId, text }: TalkSend) {
         )
       })
     } catch (error) {
-      if (!duplicate(error)) throw error
+      if (!isDuplicateKey(error)) throw error
     }
   }
   if ((await kept())?.userId !== scope.userId)
@@ -106,7 +105,7 @@ async function claim(scope: TalkScope, messageId: string, agentId: string) {
 
     return run
   } catch (error) {
-    if (!duplicate(error)) throw error
+    if (!isDuplicateKey(error)) throw error
   }
 
   return talkRuns().findOneAndUpdate(

@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import type { Collection, ObjectId } from 'mongodb'
 
@@ -127,7 +128,7 @@ export async function savePolicy(
       { returnDocument: 'after' },
     )
   } catch (error) {
-    if ((error as { code?: number }).code === 11000) return null
+    if (isDuplicateKey(error)) return null
     throw error
   }
 }

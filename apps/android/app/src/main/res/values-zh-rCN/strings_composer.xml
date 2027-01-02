@@ -81,6 +81,7 @@
     <string name="composer_opening_draft">正在打开你的新草稿。尚未发送任何内容。</string>
     <string name="composer_cancel_share">取消分享</string>
     <string name="composer_queued_messages">队列中的消息 · 在前一轮结束后运行</string>
+    <string name="composer_queue_memory_held">智能体的电脑目前没有空闲内存。有空间时，这些消息会自动开始。</string>
     <string name="composer_queue_usage_held">用量已用完。将在用量重置后执行。</string>
     <string name="composer_queue_usage_held_days">用量已用完。将在 %1$d 天 %2$d 小时后用量重置时执行。</string>
     <string name="composer_queue_usage_held_hours">用量已用完。将在 %1$d 小时 %2$d 分后用量重置时执行。</string>

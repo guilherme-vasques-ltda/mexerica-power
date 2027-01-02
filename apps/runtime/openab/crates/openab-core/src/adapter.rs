@@ -3632,7 +3632,8 @@ for line in sys.stdin:
             60,
             std::collections::HashMap::new(),
         ));
-        let key = "acp:ended_for_memory";
+        // The pool keeps its sessions in the home folder: a second run must not find this one's.
+        let key = &format!("acp:ended_for_memory_{}", std::process::id());
         pool.get_or_create(key, None, &[], None).await.unwrap();
         let pid = pool
             .with_connection(key, |conn| {

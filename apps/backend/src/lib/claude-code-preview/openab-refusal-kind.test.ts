@@ -49,6 +49,12 @@ describe('a gateway refusal with data.kind', () => {
     expect(rejection.adapter).toEqual({ code: -32603, message: 'Internal error' })
   })
 
+  test('keeps why it refused', () => {
+    const data = { kind: 'too_many_prompts', reason: 'machine_memory_full' }
+
+    expect(settled({ code: -32603, message: 'reworded', data }).rejection.reason).toBe(data.reason)
+  })
+
   test('is recognised by its kind, whatever the message says', async () => {
     const { rejection, fenced } = settled({
       code: -32603,

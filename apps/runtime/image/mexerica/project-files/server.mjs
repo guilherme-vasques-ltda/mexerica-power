@@ -6,24 +6,47 @@ import path from 'node:path'
 import readline from 'node:readline'
 import { pathToFileURL } from 'node:url'
 
-import { plainPart } from './names.mjs'
+import { plainPart, writablePart } from './names.mjs'
+import { mexericaProjectWrites } from './write.mjs'
 
 const MAX_BYTES = 2_000_000
 const ONLY_PROJECT = 'Only the files of this project can be read.'
-export function mexericaProjectFiles(folder, redact, hooks = {}) {
+
+/**
+ * `staging` holds what this request prepares and `saved` what the person already said yes to; each
+ * lies over the copy of the commit. Without `staging` nothing here can write.
+ */
+export function mexericaProjectFiles(folder, redact, { staging, saved, ...hooks } = {}) {
   const root = fs.realpathSync.native(folder)
+  const layers = [staging, saved]
+    .filter(Boolean)
+    .map((one) => fs.realpathSync.native(one))
+    .concat(root)
   const refused = () => new Error(ONLY_PROJECT)
-  const partsOf = (name) => {
+  const partsOf = (name, allowed = plainPart) => {
     const parts = name === undefined || name === '' || name === '.' ? [] : String(name).split('/')
 
-    if (!parts.every(plainPart)) throw refused()
+    if (!parts.every(allowed)) throw refused()
 
     return parts
   }
-  const place = (repo, name) => {
-    if (typeof repo !== 'string' || !plainPart(repo) || repo.includes('/')) throw refused()
+  const repoOf = (repo) => {
+    const known = typeof repo === 'string' && plainPart(repo) && !repo.includes('/')
 
-    return path.join(root, repo, ...partsOf(name))
+    if (!known || !fs.statSync(path.join(root, repo), { throwIfNoEntry: false })?.isDirectory())
+      throw refused()
+
+    return repo
+  }
+  const inLayers = (parts) =>
+    layers
+      .map((layer) => path.join(layer, ...parts))
+      .filter((full) => fs.lstatSync(full, { throwIfNoEntry: false }))
+  /** Where the name is now: the topmost layer that has it, or the copy's own place. */
+  const place = (repo, name) => {
+    const parts = [repoOf(repo), ...partsOf(name)]
+
+    return inLayers(parts)[0] ?? path.join(root, ...parts)
   }
   /** The file as opened is the one named, inside the copy, with no link anywhere on the way. */
   const text = (full) => {
@@ -61,13 +84,24 @@ export function mexericaProjectFiles(folder, redact, hooks = {}) {
       .filter((entry) => plainPart(entry.name) && (entry.isFile() || entry.isDirectory()))
       .sort((a, b) => a.name.localeCompare(b.name))
   }
-  const walk = function* (full) {
-    if (fs.lstatSync(full).isFile()) return yield full
-    for (const entry of entries(full)) yield* walk(path.join(full, entry.name))
-  }
-  const shown = (repo, full) => path.relative(path.join(root, repo), full).split(path.sep).join('/')
+  /** One folder as the layers show it together. */
+  const children = (parts) => {
+    const held = inLayers(parts)
+    const found = new Map()
 
-  return {
+    for (const full of held.length ? held : [path.join(root, ...parts)])
+      for (const entry of entries(full)) if (!found.has(entry.name)) found.set(entry.name, entry)
+
+    return [...found.values()].sort((a, b) => a.name.localeCompare(b.name))
+  }
+  const walk = function* (parts) {
+    const full = inLayers(parts)[0] ?? path.join(root, ...parts)
+
+    if (fs.lstatSync(full).isFile()) return yield [parts.slice(1).join('/'), full]
+    for (const entry of children(parts)) yield* walk([...parts, entry.name])
+  }
+
+  const reads = {
     read_file: ({ repo, path: name, line = 1 }) => {
       const lines = text(place(repo, name)).split('\n')
       const from = Math.max(1, Math.trunc(line) || 1)
@@ -79,7 +113,7 @@ export function mexericaProjectFiles(folder, redact, hooks = {}) {
       return `${part}\n\n(from line ${from} of ${lines.length})`
     },
     list_files: ({ repo, path: name }) =>
-      entries(place(repo, name))
+      children([repoOf(repo), ...partsOf(name)])
         .slice(0, 2000)
         .map((entry) => (entry.isDirectory() ? `${entry.name}/` : entry.name))
         .join('\n'),
@@ -87,20 +121,31 @@ export function mexericaProjectFiles(folder, redact, hooks = {}) {
       if (typeof wanted !== 'string' || !wanted) throw new Error('Say what to look for.')
       const found = []
 
-      for (const file of walk(place(repo, name))) {
+      for (const [shown, file] of walk([repoOf(repo), ...partsOf(name)])) {
         let lines = []
         try {
           lines = text(file).split('\n')
         } catch {}
         for (const [index, line] of lines.entries())
-          if (line.includes(wanted))
-            found.push(`${shown(repo, file)}:${index + 1}: ${line.slice(0, 300)}`)
+          if (line.includes(wanted)) found.push(`${shown}:${index + 1}: ${line.slice(0, 300)}`)
         if (found.length >= 200) break
       }
 
       return found.slice(0, 200).join('\n') || 'Nothing found.'
     },
   }
+
+  return staging
+    ? {
+        ...reads,
+        ...mexericaProjectWrites({
+          layers,
+          redact,
+          repoOf,
+          partsOf: (name) => partsOf(name, writablePart),
+        }),
+      }
+    : reads
 }
 
 const repo = { type: 'string', description: 'The repository of the project' }
@@ -128,8 +173,31 @@ export const PROJECT_TOOLS = [
   ),
 ]
 
-function serve(folder, redact) {
-  const run = mexericaProjectFiles(folder, redact)
+/** Offered only over a staging folder: nothing is saved until the person confirms it in the app. */
+export const WRITE_TOOLS = [
+  {
+    name: 'write_file',
+    description: 'Prepares a new text for one file. The person confirms before it is saved.',
+    inputSchema: {
+      type: 'object',
+      properties: { repo, path: where, content: { type: 'string' } },
+      required: ['repo', 'path', 'content'],
+    },
+  },
+  {
+    name: 'edit_file',
+    description: 'Prepares the replacement of one text that occurs once in a file.',
+    inputSchema: {
+      type: 'object',
+      properties: { repo, path: where, old_text: { type: 'string' }, new_text: { type: 'string' } },
+      required: ['repo', 'path', 'old_text', 'new_text'],
+    },
+  },
+]
+
+function serve(folder, redact, saved, staging) {
+  const run = mexericaProjectFiles(folder, redact, { saved, staging })
+  const tools = staging ? [...PROJECT_TOOLS, ...WRITE_TOOLS] : PROJECT_TOOLS
   const answer = ({ method, params }) => {
     if (method === 'initialize')
       return {
@@ -137,7 +205,7 @@ function serve(folder, redact) {
         capabilities: { tools: {} },
         serverInfo: { name: 'project', version: '1' },
       }
-    if (method === 'tools/list') return { tools: PROJECT_TOOLS }
+    if (method === 'tools/list') return { tools }
     if (method !== 'tools/call') return {}
     try {
       if (!Object.hasOwn(run, params.name)) throw new Error(ONLY_PROJECT)
@@ -165,5 +233,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   // nothing is served.
   const { redact } = await import('./secret-rule.mjs')
 
-  serve(process.argv[2], redact)
+  serve(process.argv[2], redact, process.argv[3], process.argv[4])
 }

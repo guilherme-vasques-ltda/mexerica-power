@@ -3,12 +3,12 @@
 // not the conversation, not the task, not any other service. Out of every group is "Soltas".
 import { createHash, randomUUID } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
 import { z } from 'zod'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { TASK_REF, canFile, isCapyRef, stillFiled } from './area-refs'
 import { PROJECT_ID } from './schema'
@@ -200,7 +200,7 @@ export async function place(
     await write(owner, at, groupId)
   } catch (error) {
     // Two first placements of the same ref at once: the other one already won.
-    if (error instanceof MongoServerError && error.code === 11000) return
+    if (isDuplicateKey(error)) return
     throw error
   }
 }

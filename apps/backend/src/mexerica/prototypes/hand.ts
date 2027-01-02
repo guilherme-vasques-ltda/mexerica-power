@@ -1,5 +1,6 @@
 // Hands a page of an archived Bot to another Bot of the same person (MEP-2213).
-import { MongoServerError } from 'mongodb'
+
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { copyFile } from '../bot-storage/copy-file'
 import { BotStorageError, botSpace } from '../bot-storage/files'
@@ -9,9 +10,9 @@ import { deleteForever, trashFile } from '../bot-storage/trash'
 import { prototypes } from './store'
 import { writePrototype } from './write'
 
+import type { Prototype } from './store'
 import type { StorageBot } from '../bot-storage/bots'
 import type { BotStorageContext } from '../bot-storage/files'
-import type { Prototype } from './store'
 
 /** The value itself, or the first numbered one that is not taken. */
 function free(value: string, taken: Set<string>, numbered: (n: number) => string): string {
@@ -104,7 +105,7 @@ async function movePrototype(
       },
     )
     .catch((error: unknown) => {
-      if (error instanceof MongoServerError && error.code === 11000) return { matchedCount: 0 }
+      if (isDuplicateKey(error)) return { matchedCount: 0 }
       throw error
     })
 

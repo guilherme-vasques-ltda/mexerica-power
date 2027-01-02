@@ -4,8 +4,7 @@
 // provider billed, or is given back. A hold left by a stopped server is given back once stale.
 import { randomUUID } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
-
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 
 import {
@@ -29,7 +28,7 @@ export type CharHold = { usageId: string; id: string; chars: number }
 export const STALE_CHAR_HOLD_MS = 15 * 60_000
 
 const ignoreDuplicate = (error: unknown) => {
-  if (!(error instanceof MongoServerError && error.code === 11000)) throw error
+  if (!isDuplicateKey(error)) throw error
 }
 
 /** A person's monthly billed characters: their quota when one was set, else the free ones. */

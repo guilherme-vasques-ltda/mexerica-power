@@ -5,12 +5,11 @@ import { noConversationCredentials } from '@/lib/agent/db/credential-access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { resolveForNewSession } from '@/lib/agent/memory-slots/session-stamp'
 import { logError } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import type { SkybergaChat } from './chat-marker'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
-
-const DUPLICATE_KEY = 11000
 
 type Runtime = { agentRuntime: OpenAbProvider; runtimeId?: string; runtimeLabel?: string }
 type Deps = { resolveRuntime: (teamId: string, userId: string) => Promise<Runtime> }
@@ -90,8 +89,7 @@ export async function openSkybergaChat(
   try {
     await agentConversations().insertOne(chat)
   } catch (error) {
-    const winner =
-      (error as { code?: number }).code === DUPLICATE_KEY ? await find(scope) : undefined
+    const winner = isDuplicateKey(error) ? await find(scope) : undefined
 
     if (!winner) throw error
 

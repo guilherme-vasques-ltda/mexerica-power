@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 export const MAX_INTERVIEWS = 50
 /** Past this, a case still marked as running was left behind by a server that stopped. */
@@ -80,7 +81,7 @@ export async function openInterview(
   try {
     await interviews().insertOne(opened)
   } catch (error) {
-    if ((error as { code?: unknown }).code !== 11000) throw error
+    if (!isDuplicateKey(error)) throw error
     const before = await readInterview(row, row._id)
 
     return before && { row: before, created: false }
