@@ -6,7 +6,7 @@
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 
-import { InstaboxError, Sandbox } from '@insforge/instabox-sdk'
+import { Sandbox } from '@insforge/instabox-sdk'
 
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
@@ -32,6 +32,7 @@ import {
 } from './box-instabox-client'
 import { boxSize } from './box-instabox-limit'
 import { startBox } from './box-instabox-start'
+import { keepOn } from './box-keep-on'
 import {
   giveBoxOpenRouterKey,
   openCodeEnvs,
@@ -261,16 +262,6 @@ async function setUp(
     if (keyHash) await revokeOpenRouterKey(keyHash)
     await discard(userId, registration, sandbox?.sandboxId, order.mayExist, error)
   }
-}
-
-/** Keeps the Box on until paused. The free plan refuses and keeps its idle pause, as expected. */
-async function keepOn(userId: string, deviceId: string, sandbox: Sandbox): Promise<void> {
-  await sandbox.setAutoSuspend(0).catch((error: unknown) => {
-    const level =
-      error instanceof InstaboxError && error.code === 'spec_not_allowed' ? 'warn' : 'error'
-
-    logError('agent.box.idle_pause_kept', error, { user_id: userId, device_id: deviceId }, level)
-  })
 }
 
 /**
