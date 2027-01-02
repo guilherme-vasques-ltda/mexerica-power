@@ -1,6 +1,8 @@
 import { t } from '../../i18n/index.ts'
 import { chatRowIndicator } from '../../lib/runtimeExecution.ts'
 
+import { waitsForMemory } from './memory-wait.ts'
+
 import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
 
 /** Why a message got no answer, as far as the error says. */
@@ -15,6 +17,9 @@ export type FailureReason =
   | 'chat_model_incompatible'
   | 'project_plugins'
   | 'unknown'
+
+/** Why a message has no answer yet: it failed, or it waits for memory on its computer. */
+export type UnansweredReason = FailureReason | 'memory'
 
 /** What the server already knows about a failed turn (the stored failure line). */
 type Hint = { cause?: string; reason?: string }
@@ -58,7 +63,7 @@ export function failureReason(text: string, hint: Hint = {}): FailureReason {
 }
 
 /** The reason in plain words, in the person's language. Never the provider's or the tool's own text. */
-export function failureText(reason: FailureReason): string {
+export function failureText(reason: UnansweredReason): string {
   switch (reason) {
     case 'tools':
       return t('This model does not accept tools. Choose another model.')
@@ -84,6 +89,10 @@ export function failureText(reason: FailureReason): string {
       return t(
         'OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.',
       )
+    case 'memory':
+      return t(
+        "The Agent's computer has no free memory right now. These start by themselves when there is room.",
+      )
     case 'unknown':
       return t('The message could not be answered. Try again.')
   }
@@ -99,9 +108,10 @@ function outcomeError(snapshot: RuntimeExecution): string {
 /** Why a Bot's run shows the alert in the chat list, or undefined while it shows none. */
 export function runtimeFailureReason(
   snapshot: RuntimeExecution | undefined,
-): FailureReason | undefined {
+): UnansweredReason | undefined {
   if (!snapshot || chatRowIndicator(snapshot, false) !== 'error') return undefined
   if (snapshot.state === 'disconnected') return 'offline'
+  if (waitsForMemory(snapshot)) return 'memory'
 
   return snapshot.phase === 'failed' ? failureReason(outcomeError(snapshot)) : 'unknown'
 }

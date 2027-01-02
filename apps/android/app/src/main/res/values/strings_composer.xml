@@ -92,6 +92,7 @@
 
     <!-- ServerQueuedMessages -->
     <string name="composer_queued_messages">Queued messages · run after the turn ahead</string>
+    <string name="composer_queue_memory_held">The Agent\'s computer has no free memory right now. These start by themselves when there is room.</string>
     <string name="composer_queue_usage_held">Out of usage. These run when usage resets.</string>
     <string name="composer_queue_usage_held_days">Out of usage. These run when usage resets in %1$dd %2$dh.</string>
     <string name="composer_queue_usage_held_hours">Out of usage. These run when usage resets in %1$dh %2$dm.</string>

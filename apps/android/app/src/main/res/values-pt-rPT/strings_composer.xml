@@ -82,6 +82,7 @@
     <string name="composer_opening_draft">Abrindo seu novo rascunho. Nada foi enviado.</string>
     <string name="composer_cancel_share">Cancelar compartilhamento</string>
     <string name="composer_queued_messages">Mensagens na fila</string>
+    <string name="composer_queue_memory_held">O computador do Agente está sem memória livre neste momento. Estas mensagens começam sozinhas quando houver espaço.</string>
     <string name="composer_queue_usage_held">Limite de uso atingido. Elas são enviadas quando ele renovar.</string>
     <string name="composer_queue_usage_held_days">Sem uso disponível. Elas rodam quando o uso for redefinido em %1$dd %2$dh.</string>
     <string name="composer_queue_usage_held_hours">Sem uso disponível. Elas rodam quando o uso for redefinido em %1$dh %2$dmin.</string>
