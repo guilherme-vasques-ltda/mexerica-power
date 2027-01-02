@@ -52,6 +52,7 @@ const copy: CornerCopy = {
 async function mount(
   state: CornerBrowserState,
   exercise: (button: (name: string) => void, text: () => string) => void,
+  focusWarning?: string,
 ) {
   const container = dom.document.createElement('div')
   const root = createRoot(container as unknown as HTMLElement)
@@ -63,6 +64,7 @@ async function mount(
         <CornerBrowserChrome
           view={{ state, site: 'Pousada', host: 'example.org', expanded: true }}
           copy={copy}
+          focusWarning={focusWarning}
           onAction={(action) => actions.push(action)}
         />,
       ),
@@ -110,6 +112,22 @@ test('the question uses its own ticket and retains pause and stop', async () => 
     { type: 'pause' },
     { type: 'stop' },
   ])
+})
+
+test('the focus warning belongs only to the current send question', async () => {
+  const state: CornerBrowserState = {
+    mode: 'asking',
+    question: {
+      id: 'current',
+      title: 'Send this message?',
+      timeout: 'Without an answer in one minute, nothing is sent.',
+      send: { site: 'example.org', to: 'Example', message: 'Hello' },
+    },
+  }
+  const warning = /Bring Mexerica to the front and try again/u
+
+  await mount(state, (_button, text) => assert.match(text(), warning), 'current')
+  await mount(state, (_button, text) => assert.doesNotMatch(text(), warning), 'previous')
 })
 
 test('login and manual control do not show an approval or resume button', async () => {

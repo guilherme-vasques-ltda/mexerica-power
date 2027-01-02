@@ -30,7 +30,7 @@ export type CornerBrowserPage = {
   current: () => Promise<CornerBrowserView | null>
   subscribe: (listener: (view: CornerBrowserView) => void) => () => void
   resize: (height: number) => Promise<void>
-  action: (action: CornerBrowserAction) => Promise<void>
+  action: (action: CornerBrowserAction) => Promise<'focus-required' | void>
 }
 
 export type CornerBrowserAction =
