@@ -1,18 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
+import { listPendingUserMessages } from '@/lib/agent/pending-queue'
+import { noteYes } from '@/mexerica/decision-cards/claimed-yes'
+import { finishApprovalWait, registerApprovalCard } from '@/mexerica/decision-cards/store'
+
 import { forgetLocalRoute, lookupPreviewRoute, storePreviewRoute } from './decision-routes'
 import { waitForPreviewDecision } from './decision-wait-loop'
 import { requireNativeCuaSummary } from './native-cua-summary-receipt'
 import { runtimeRequestStore } from './runtime-request-store'
 
-import { listPendingUserMessages } from '@/lib/agent/pending-queue'
-import { noteYes } from '@/mexerica/decision-cards/claimed-yes'
-import { finishApprovalWait, registerApprovalCard } from '@/mexerica/decision-cards/store'
-
 import type { WaitAddress } from './decision-routes'
 import type { PreviewDecisionWait } from './decision-wait-loop'
-
 import type { NativeCuaApprovalSummary } from '@/mexerica/computer-use/native-cua'
 import type { CardExtras, CardRecord } from '@/mexerica/plan-status-approval/card'
 
@@ -122,7 +121,7 @@ export async function registerPreviewWait(args: {
         })
     }
   } catch (error) {
-    await expirePreviewWait(wait).catch(() => undefined)
+    await expirePreviewWait(wait).catch(() => {})
     throw error
   }
   await storePreviewRoute(wait)
@@ -185,9 +184,8 @@ export async function resolvePreviewDecision(args: ResolveDecision): Promise<boo
     return false
   }
   if (!(await settlePreviewDecision(args))) return false
-  if (yes && wait.approvalCard) await noteYes(args, args.payload.resolutionId)
 
-  return true
+  return yes && wait.approvalCard ? noteYes(args, args.payload.resolutionId) : true
 }
 
 export async function settlePreviewDecision(

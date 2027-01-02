@@ -4,8 +4,8 @@ import { agentConversations } from '@/lib/agent/db/shared'
 
 import { closeCard, waitingCard } from './store'
 
-import type { PreviewDecision } from '@/lib/claude-code-preview/decision-waiter'
 import type { WaitAddress } from './store'
+import type { PreviewDecision } from '@/lib/claude-code-preview/decision-waiter'
 
 export type YesMarks = {
   /** When the person said yes, until a turn closes the card: their computer forgets it with its turn. */
@@ -30,9 +30,13 @@ export async function claimYes(wait: WaitAddress, decision: PreviewDecision) {
     { decision: 'allow', ...(typeof resolutionId === 'string' && { resolutionId }) },
     now,
   )
-  const until = (at: Date) => at.getTime() + YES_LEASE_MS
+  const closedAt = matchedCount > 0 ? now : await closedByYes(wait, resolutionId, now)
 
-  if (matchedCount > 0) return until(now)
+  return closedAt ? closedAt.getTime() + YES_LEASE_MS : 0
+}
+
+/** When this same yes closed the card, if it did. */
+async function closedByYes(wait: WaitAddress, resolutionId: unknown, now = new Date()) {
   const row = await agentConversations().findOne(
     { sessionId: wait.sessionId, 'approvalCards.waitId': wait.waitId },
     { projection: { 'approvalCards.$': 1 } },
@@ -40,19 +44,21 @@ export async function claimYes(wait: WaitAddress, decision: PreviewDecision) {
   const card = row?.approvalCards?.[0]
 
   // A conversation without its document has no card to close, nor one the cleanup could take.
-  if (!card) return until(now)
+  if (!card) return now
 
   return card.status === 'finished' &&
     card.decision === 'allow' &&
-    card.resolutionId === resolutionId &&
-    card.resolvedAt
-    ? until(card.resolvedAt)
-    : 0
+    card.resolutionId === resolutionId
+    ? card.resolvedAt
+    : undefined
 }
 
-/** Before the person hears that their yes was taken: from here on it is never lost in silence. */
+/**
+ * Before the person hears that their yes was taken: from here on it is never lost in silence.
+ * False when the card closed first, without this yes: it runs nothing, and the person is told so.
+ */
 export async function noteYes(wait: WaitAddress, resolutionId?: unknown) {
-  await agentConversations().updateOne(
+  const { matchedCount } = await agentConversations().updateOne(
     { sessionId: wait.sessionId, approvalCards: { $elemMatch: waitingCard(wait) } },
     {
       $set: {
@@ -61,6 +67,8 @@ export async function noteYes(wait: WaitAddress, resolutionId?: unknown) {
       },
     },
   )
+
+  return matchedCount > 0 || Boolean(await closedByYes(wait, resolutionId))
 }
 
 /** A turn that ends without its answer closes its card. One with a yes stays for the cleanup to tell. */

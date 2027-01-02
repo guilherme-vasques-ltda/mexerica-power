@@ -2,8 +2,9 @@
 // cleanup has its card, and the Agent never hears that nothing ran when nobody can say so.
 import '@/routes/agent'
 
-import { afterAll, afterEach, beforeAll, expect, setSystemTime, test } from 'bun:test'
 import { randomBytes, randomUUID } from 'node:crypto'
+
+import { afterAll, afterEach, beforeAll, expect, setSystemTime, test } from 'bun:test'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { drainPendingUserMessages } from '@/lib/agent/pending-messages'
@@ -23,6 +24,7 @@ import { resumedApprovalWait } from './resumed-wait'
 import { cancelApprovalWaits } from './store'
 
 import type { PaymentMark } from '../payment-card/mark'
+import type { PreviewDecisionWait } from '@/lib/claude-code-preview/decision-wait-loop'
 
 const mongo = test.skipIf(!process.env.TEST_MONGODB_URI)
 const teamId = randomBytes(12).toString('hex')
@@ -40,7 +42,7 @@ useIdentity({
   getTeamMembership: async () => {
     if (!directory) throw new Error('Membership lookup unavailable')
 
-    return { role: 'MEMBER' } as never
+    return { role: 'MEMBER' }
   },
 })
 const {
@@ -89,8 +91,10 @@ async function conversation() {
   return sessionId
 }
 
-/** A card the person said yes to. */
-async function approved(payment?: (sessionId: string) => PaymentMark) {
+const yes = { decision: 'approved', resolutionId: 'click' }
+
+/** A card that waits for the person. */
+async function asking(payment?: (sessionId: string) => PaymentMark) {
   const sessionId = await conversation()
   const asked = {
     userId,
@@ -105,18 +109,22 @@ async function approved(payment?: (sessionId: string) => PaymentMark) {
   }
   const wait = await registerPreviewWait({ ...asked, kind: 'agent-permission', timeoutMs: 45_000 })
 
-  await resolvePreviewDecision({
-    ...wait,
-    payload: { decision: 'approved', resolutionId: 'click' },
-  })
-
   return { asked, wait, sessionId }
+}
+
+/** A card the person said yes to. */
+async function approved(payment?: (sessionId: string) => PaymentMark) {
+  const card = await asking(payment)
+
+  expect(await resolvePreviewDecision({ ...card.wait, payload: yes })).toBe(true)
+
+  return card
 }
 
 type Hooks = { read?: () => Promise<unknown>; expire?: () => Promise<unknown> }
 
 /** The turn that reads the answer; `after` runs once, right after that step. */
-const turn = (wait: Awaited<ReturnType<typeof approved>>['wait'], after: Hooks = {}) =>
+const turn = (wait: PreviewDecisionWait, after: Hooks = {}) =>
   waitForPreviewDecision(wait, {
     read: async (address) => {
       const found = await readPreviewRequest(address)
@@ -419,6 +427,31 @@ mongo('a yes the computer forgot with its turn is still told, in doubt', async (
   }
 })
 
+mongo('a yes its computer took while the turn ended counts only if the turn took it', async () => {
+  for (const end of ['lost its line', 'found nothing', 'was stopped', 'took it'] as const) {
+    const { wait, sessionId } = await asking()
+    const reply = rt.hold('resolve')
+    const click = resolvePreviewDecision({ ...wait, payload: yes })
+
+    await reply.taken
+    if (end === 'was stopped') await cancelApprovalWaits({ sessionId, userId, teamId })
+    if (end === 'found nothing') rt.records.delete(`${sessionId}:${wait.waitId}`)
+    const signal = end === 'lost its line' ? AbortSignal.abort() : undefined
+    const outcome = await turn({ ...wait, signal })
+
+    expect(outcome.timedOut).toBe(end !== 'took it')
+    reply.release()
+    // The person hears that the request ended, instead of a yes nobody would carry out.
+    expect(await click).toBe(end === 'took it')
+    await cleanup()
+    if (end === 'took it') await expectDoubt(sessionId)
+    else {
+      expect((await cardOf(sessionId))?.decision).toBeUndefined()
+      expect(await told(sessionId)).toEqual([])
+    }
+  }
+})
+
 mongo('a yes to a turn the person then stopped is not told', async () => {
   const { wait, sessionId } = await approved()
 
@@ -456,7 +489,6 @@ mongo('only the answer that was taken marks the card', async () => {
       timeoutMs,
     })
   const [refused, late] = [await ask(45_000), await ask(0)]
-  const yes = { decision: 'approved', resolutionId: 'click' }
 
   await resolvePreviewDecision({ ...refused, payload: { decision: 'rejected' } })
   expect(await resolvePreviewDecision({ ...refused, payload: yes })).toBe(false)
