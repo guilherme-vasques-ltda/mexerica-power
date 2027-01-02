@@ -32,7 +32,21 @@ test('a public link never reaches a log line', () => {
 })
 
 test.each([
+  ['/mexerica-storage/review/', '/mexerica-storage/review/[link]'],
+  ['/%6dexerica-storage/%72eview/', '/mexerica-storage/review/[link]'],
+  ['/cloud-sale-simulator/checkout/', '/cloud-sale-simulator/checkout/[link]'],
+  ['/cloud-sale-simulator/%63heckout/', '/cloud-sale-simulator/checkout/[link]'],
+  ['/%6dexerica-storage/%70ublic/', '/mexerica-storage/public/[link]'],
+  ['/%6dexerica-storage/%6fbjects/', '/mexerica-storage/objects/[ticket]'],
+])('a link is masked in log text for %s', (prefix, masked) => {
+  const logged = sanitizeProperties({ path: `GET ${prefix}sample%2Dvalue?lang=en` })
+
+  expect(logged.path).toBe(`GET ${masked}?lang=en`)
+})
+
+test.each([
   ['/mexerica-storage/objects', 'ticket', '[ticket]'],
+  ['/mexerica-storage/review', 'token', '[link]'],
   ['/mexerica-guest/share/enter', 'token', '[invite]'],
 ])('a trace keeps no credential on %s, in its name or path', async (prefix, param, mask) => {
   const seen: { name: string; attributes?: Attributes }[] = []
