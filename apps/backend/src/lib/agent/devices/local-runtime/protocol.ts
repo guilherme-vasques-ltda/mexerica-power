@@ -313,6 +313,7 @@ export type BackendFrame =
       purpose: TunnelPurpose
       provider?: LocalAgentProvider
       instanceId?: string
+      internalExec?: true
       /** The computer may send this stream's bytes in binary frames (`parseFrame`); an older one ignores it. */
       binary?: true
     }

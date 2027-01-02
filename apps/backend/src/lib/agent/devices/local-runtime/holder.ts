@@ -210,6 +210,9 @@ export async function attachRuntimeTunnel(
       purpose: message.purpose,
       provider: message.provider,
       ...(message.instanceId ? { instanceId: message.instanceId } : {}),
+      ...(message.purpose === 'exec' && message.internalExec === true
+        ? { internalExec: true }
+        : {}),
       ...(message.purpose === 'vnc' || message.purpose === 'browserView' ? { binary: true } : {}),
     })
   }

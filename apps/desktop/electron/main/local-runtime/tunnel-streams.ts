@@ -36,6 +36,7 @@ export type TunnelClientDeps = {
   connectAttachments?: (instanceId?: string) => SocketLike | null
   connectTerminal?: () => SocketLike
   connectExec?: () => SocketLike
+  internalExecOnly?: true
   connectUpload?: () => SocketLike
   connectDownload?: () => SocketLike
   /** Computer Use, only where the Codex App can provide it. */
