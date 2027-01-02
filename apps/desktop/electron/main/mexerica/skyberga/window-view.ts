@@ -10,11 +10,12 @@ import { redactAxLabel } from './decision-client.ts'
 import { redactKeepingDates } from './readable-dates.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { openNames } from './window-names.ts'
+import { provenFieldLabels } from './windows-headings.ts'
 import { asksPassword, withoutBrowserChanges } from './browser-content.ts'
 import { asksCard } from './confirm-policy.ts'
 import { causeIn } from './step-cause.ts'
 import { showsPage } from './recipient.ts'
-import { FIELDS, singleField } from './single-field.ts'
+import { FIELDS, insideField, singleField } from './single-field.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
 import { expectedDraft, messageItems } from './step-draft.ts'
 import { isTextEditSaveSheet } from './save-desktop.ts'
@@ -119,24 +120,6 @@ export const stillThere = (
 
 const TAB = /^AX(?:RadioButton|TabButton)$/
 const FOLLOWS_TYPING = /Button$|^AXImage$|^AXMenuItem$/
-
-/** Whether a node is inside a field: what was typed shows there too. */
-function insideField({ nodes }: AxSnapshot, editing?: AxSnapshot['windowsEditing']) {
-  const byIndex = new Map(nodes.map((node) => [node.index, node]))
-
-  return (parent: number | null, visible?: number) => {
-    for (let at = parent, depth = 0; at !== null && depth < 64; depth++) {
-      const node = byIndex.get(at)
-
-      if (!node) return false
-      if (FIELDS.has(node.role) || node.role === 'AXSecureTextField') return true
-      if (editing?.writable.has(at) && !editing.namedChoices.has(visible ?? -1)) return true
-      at = node.parent_index
-    }
-
-    return false
-  }
-}
 
 /** A page that grows past its window gets a scroll bar, which says nothing when it has no text. */
 function withoutScrollBars(nodes: AxSnapshot['nodes']) {
@@ -343,6 +326,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
 
 export function windowView(snapshot: AxSnapshot): WindowView {
   const typed = insideField(snapshot, snapshot.windowsEditing)
+  const captions = provenFieldLabels(snapshot)
   let above = ''
   const birth = speaksOfBirth(snapshot)
   const controls = snapshot.nodes.flatMap((node) => {
@@ -350,7 +334,9 @@ export function windowView(snapshot: AxSnapshot): WindowView {
 
     if (role === 'AXSecureTextField' || enabled === false || typed(parent_index, index)) return []
     if (snapshot.windowsEditing?.hideLabel.has(index)) return []
-    const fixedLabel = FIELDS.has(role) ? snapshot.windowsEditing?.fileNames.get(index) : label
+    const fixedLabel = FIELDS.has(role)
+      ? (snapshot.windowsEditing?.fileNames.get(index) ?? captions.get(index))
+      : label
     const text = fixedLabel || title || description || ''
     const own = redactKeepingReceipt(text, above, birth)
     const name = own && withBeside(own, redactedBeside(snapshot.nodes, node, birth))

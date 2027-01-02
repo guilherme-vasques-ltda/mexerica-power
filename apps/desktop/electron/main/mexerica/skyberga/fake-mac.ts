@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 608] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 614] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -6,6 +6,7 @@ import { createPointed } from './click-here.ts'
 import { createBehind } from './behind.ts'
 import { createLiveDirect } from './live-actions.ts'
 import { createHold } from './hold.ts'
+import { isBarQuestion } from './host-wire.ts'
 import { longReads } from './driver-read.ts'
 import { display, fakeRead } from './fake-reading.ts'
 import { createPurchase } from './purchase.ts'
@@ -533,7 +534,12 @@ export async function fakeSession(
   }
 
   const work = createWork(controller)
-  const hold = createHold(controller, work)
+  const held = createHold(controller, work)
+  // The real bar never gets a question it does not take.
+  const hold: typeof held = {
+    ...held,
+    subscribe: (listener) => held.subscribe((value) => isBarQuestion(value) && listener(value)),
+  }
 
   // The person reads the question for `holdMs` and says yes, unless the test answers first.
   if (bar)

@@ -20,6 +20,17 @@ function attachReservationHandle(
   return Object.assign(release, handle)
 }
 
+export async function isAgentRunReservationFree(
+  userId: string,
+  sessionId: string,
+): Promise<boolean> {
+  if (!redisEnabled()) return true
+
+  return (
+    (await withRedis((client) => client.exists(activeRunReservationKey(userId, sessionId)))) === 0
+  )
+}
+
 /**
  * Acquire the short session-claim lease and keep it alive until the handler
  * releases it. The active-run hash remains the primary guard, but its first

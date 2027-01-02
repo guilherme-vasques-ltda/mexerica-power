@@ -5,7 +5,7 @@ description: How Mexerica gives every agent shared context without extra install
 tags: [backend, memory, skills, instructions, prompt]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2027-01-02T04:24:38.914Z
 sources:
   - id: openwiki-source-3689385dcd5d5b5076d3a06d
     resource: repo://apps/backend/src/lib/agent/memory-native/error-sig.mongo.test.ts
@@ -23,14 +23,8 @@ sources:
     resource: repo://apps/backend/src/lib/agent/memory-native/types.ts
   - id: openwiki-source-a072e25c85f7f7622a1cdbc4
     resource: repo://apps/backend/src/lib/agent/memory-slots/index.ts
-  - id: openwiki-source-32185a50adbf099e34b961f3
-    resource: repo://apps/backend/src/lib/agent/skill-store/github/install.test.ts
   - id: openwiki-source-13f32e56082df6680254e262
     resource: repo://apps/backend/src/lib/agent/skill-store/github/install.ts
-  - id: openwiki-source-fc625f66b6b0d956eeeee27f
-    resource: repo://apps/backend/src/lib/agent/skill-store/github/updates.ts
-  - id: openwiki-source-ad792dde244cb4d764434047
-    resource: repo://apps/backend/src/lib/agent/skill-store/merge.ts
   - id: openwiki-source-121c12dfdd13485262ad7ef5
     resource: repo://apps/backend/src/lib/agent/skill-store/scope.ts
   - id: openwiki-source-a7eed2d6b4cc512b9e57b35b
@@ -41,48 +35,40 @@ sources:
     resource: repo://apps/backend/src/lib/agent/skill-store/service/put.ts
   - id: openwiki-source-e54807c7a9b45c9207b706c3
     resource: repo://apps/backend/src/lib/agent/skill-store/skills-s3.ts
-  - id: openwiki-source-bc13e07fd1cb1fc107756438
-    resource: repo://apps/backend/src/lib/agent/system-prompt.test.ts
   - id: openwiki-source-e250d0fbe5ad98eee37798fa
     resource: repo://apps/backend/src/lib/claude-code-preview/native-skills.ts
+  - id: openwiki-source-330621ff5e16cf0a1f076297
+    resource: repo://apps/backend/src/lib/claude-code-preview/nuphos-tools-mcp.ts
   - id: openwiki-source-05ab293c73fa18b0ee3694bb
     resource: repo://apps/backend/src/lib/instructions/prompt.ts
+  - id: openwiki-source-1980834117354dbbfcd125a3
+    resource: repo://apps/backend/src/mexerica/agent-prompt/identity.ts
   - id: openwiki-source-546f1a0c5a4f69c6485ca451
     resource: repo://apps/backend/src/mexerica/berga/autopilot-rules-policy.ts
   - id: openwiki-source-994b610a30e89afb2b38f368
     resource: repo://apps/backend/src/mexerica/berga/autopilot-rules-store.ts
-  - id: openwiki-source-bea1fdf280f12ddf3d2ea451
-    resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.mongo.test.ts
   - id: openwiki-source-9ba5038e13d1bd3cc22d24b6
     resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.ts
   - id: openwiki-source-d6a2f5e5b3ccd27a7699d5b6
     resource: repo://apps/backend/src/mexerica/berga/memory.ts
   - id: openwiki-source-0f754ca49103d5deca3c1f2f
     resource: repo://apps/backend/src/mexerica/language-prompt.test.ts
-  - id: openwiki-source-e4c4afca0f394c6815c26743
-    resource: repo://apps/backend/src/mexerica/memory-control/owner-dm-turn.test.ts
+  - id: openwiki-source-540db9dc60a4e5b4f65a4046
+    resource: repo://apps/backend/src/mexerica/language-prompt.ts
+  - id: openwiki-source-d00b2449c1d0863fc808cbe6
+    resource: repo://apps/backend/src/mexerica/memory-control/evidence.ts
   - id: openwiki-source-0f530f5a98eacd962b4e8307
     resource: repo://apps/backend/src/mexerica/memory-control/owner-dm-turn.ts
-  - id: openwiki-source-cda91bd42a6630c2249d1dad
-    resource: repo://apps/backend/src/mexerica/memory-control/unattended-guard.test.ts
   - id: openwiki-source-a87992aed9777d538d9893df
     resource: repo://apps/backend/src/mexerica/memory-control/unattended-guard.ts
-  - id: openwiki-source-07f07d6636c971c647c485eb
-    resource: repo://apps/backend/src/mexerica/notebooks/notebooks.mongo.test.ts
-  - id: openwiki-source-64788ec899e05192ee042a7a
-    resource: repo://apps/backend/src/mexerica/notebooks/take-home.mongo.test.ts
+  - id: openwiki-source-b2777262cc3a38db576631ce
+    resource: repo://apps/backend/src/mexerica/notebooks/store.ts
   - id: openwiki-source-ca27b34fc2a0394ec59135ae
     resource: repo://apps/backend/src/mexerica/notebooks/take-home.ts
   - id: openwiki-source-240434bb9e33ccbdc59e3509
     resource: repo://apps/backend/src/mexerica/personal-areas-tools/gate.ts
-  - id: openwiki-source-fbc926730c68c8287727fcd4
-    resource: repo://apps/backend/src/mexerica/personal-areas-tools/index.ts
-  - id: openwiki-source-91fedd9a1ef84d695ab3fa4b
-    resource: repo://apps/backend/src/mexerica/plugins/overview.test.ts
   - id: openwiki-source-2ecca034bbe3fc59d01d3762
     resource: repo://apps/backend/src/mexerica/projects/area-refs.ts
-  - id: openwiki-source-d1d866cd553e724c5238e4b8
-    resource: repo://apps/backend/src/mexerica/projects/area.mongo.test.ts
   - id: openwiki-source-1c9233d554996b85bde65244
     resource: repo://apps/backend/src/mexerica/projects/area.ts
   - id: openwiki-source-624c311e36855e5585313bf0
@@ -95,34 +81,24 @@ sources:
     resource: repo://apps/backend/src/mexerica/projects/sealed.mongo.test.ts
   - id: openwiki-source-f09a30b95ea9525b36f8ca9b
     resource: repo://apps/backend/src/mexerica/projects/sealed.ts
-  - id: openwiki-source-1cd37f21c7adcacc6790c8a6
-    resource: repo://apps/backend/src/mexerica/skill-links/latest.ts
-  - id: openwiki-source-103cef6621c7e9916448b001
-    resource: repo://apps/backend/src/mexerica/skill-links/watch.test.ts
+  - id: openwiki-source-a28389e82a90b50f672d6550
+    resource: repo://apps/backend/src/mexerica/skill-links/hourly-watch.ts
   - id: openwiki-source-37737b8d19b6f141b5e525dc
     resource: repo://apps/backend/src/mexerica/skill-links/watch.ts
-  - id: openwiki-source-59e407df60f4557a45e0aa67
-    resource: repo://apps/backend/src/mexerica/skill-packs/pack-updates.ts
-  - id: openwiki-source-d5dd7ce3054f5542ea6fcb25
-    resource: repo://apps/backend/src/mexerica/skill-packs/packs.ts
   - id: openwiki-source-550294fd6bcbb14a23f4ab87
     resource: repo://apps/backend/src/mexerica/skill-validation/delivery.ts
   - id: openwiki-source-220b16e69b0fe33f98dd6bfb
     resource: repo://apps/backend/src/mexerica/skill-validation/problem.ts
   - id: openwiki-source-66db1dca30ca56d99c0c42dd
     resource: repo://apps/backend/src/mexerica/skill-validation/scan.ts
-  - id: openwiki-source-2396ae190a325e291e762d09
-    resource: repo://apps/backend/src/mexerica/skill-validation/store-snapshot.ts
-  - id: openwiki-source-446b07d3e43907552d658a83
-    resource: repo://apps/backend/src/routes/agent/chat-system-messages.test.ts
-  - id: openwiki-source-27bee8066bd1c758635f6ae9
-    resource: repo://apps/backend/src/routes/claude-code-runtime-skills.test.ts
   - id: openwiki-source-2fa8b19b0961feaef61f6ea1
     resource: repo://apps/backend/src/routes/claude-code-runtime-skills.ts
   - id: openwiki-source-50ace6a01501ac1af8305e96
     resource: repo://apps/desktop/electron/mexerica/project-notes/current-key.ts
   - id: openwiki-source-0fdddf8d5dd61c85173fcec3
     resource: repo://apps/desktop/electron/mexerica/project-notes/key-cache.ts
+  - id: openwiki-source-5f55cb0ce87403039631af7a
+    resource: repo://apps/desktop/electron/mexerica/project-notes/keyring.ts
   - id: openwiki-source-04c381c57e5671910d68dccb
     resource: repo://apps/desktop/electron/mexerica/project-notes/private-notes.test.ts
   - id: openwiki-source-48d086c1111caf1fac00235f
@@ -131,32 +107,24 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/project-notes/reset.ts
   - id: openwiki-source-fdb8ea0fa519b4924b0f593b
     resource: repo://apps/desktop/electron/mexerica/project-notes/rotation.ts
-  - id: openwiki-source-37b57097d836dd89c63fdff0
-    resource: repo://apps/desktop/src/mexerica/notebooks/useTakeHome.ts
-  - id: openwiki-source-d8de7ff9f7cc961e093e70d7
-    resource: repo://apps/desktop/src/mexerica/projects-area/BergaSuggestion.tsx
-  - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
-    resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
   - id: openwiki-source-f74194bf41e827ceeeff4c1e
     resource: repo://apps/desktop/src/mexerica/projects-area/berga-suggestion.test.tsx
+  - id: openwiki-source-d8de7ff9f7cc961e093e70d7
+    resource: repo://apps/desktop/src/mexerica/projects-area/BergaSuggestion.tsx
   - id: openwiki-source-30d350a06e34fc1c6d7cc78d
     resource: repo://apps/desktop/src/mexerica/projects-area/model.ts
   - id: openwiki-source-a859eabb6bc6901b9f1d3d50
     resource: repo://apps/desktop/src/mexerica/projects-area/suggest.test.ts
   - id: openwiki-source-27058ecf86679587888b4752
     resource: repo://apps/desktop/src/mexerica/projects-area/suggest.ts
-  - id: openwiki-source-d69325daa05f5e716cbab24d
-    resource: repo://apps/desktop/src/mexerica/projects-area/useAreaData.ts
-  - id: openwiki-source-f37849bd5b7b6145e30ce3f7
-    resource: repo://apps/desktop/src/mexerica/projects-area/views.test.tsx
-  - id: openwiki-source-dc653825405c40d5775cb717
-    resource: repo://apps/desktop/src/mexerica/projects/PrivateNotes.tsx
+  - id: openwiki-source-64678db908c22a994d4dc73a
+    resource: repo://apps/desktop/src/mexerica/projects-area/view-state.ts
+  - id: openwiki-source-35a3aaf41697535b8095a960
+    resource: repo://apps/desktop/src/mexerica/projects-area/views.tsx
   - id: openwiki-source-081bd5f9350235cf2ac0039d
     resource: repo://apps/desktop/src/mexerica/projects/PrivateStartOver.tsx
   - id: openwiki-source-ac29011173900d1263c94068
     resource: repo://apps/desktop/src/mexerica/projects/ProjectNotes.tsx
-  - id: openwiki-source-59c9d024a7d64cfc798dc3e2
-    resource: repo://apps/desktop/src/mexerica/projects/workspace-nav.test.tsx
   - id: openwiki-source-8ff6354fc0a5659bd5ee5fa5
     resource: repo://apps/desktop/src/mexerica/skill-problem.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -265,8 +233,7 @@ Team skill routes (`routes/team-skills.ts`) expose the manifest, objects,
 single object and history, plus writes, promotion and deletion
 (`service/put.ts`, `promote.ts`, `delete.ts`). Skills can be installed from
 GitHub at the exact commit the member previewed (`github/install.ts`), and
-updates are discovered and retried (`github/updates.ts`). Agents can author team
-skills through `nuphos-tools`.
+updates are discovered and retried (`github/updates.ts`).
 
 ### Validating external skills
 
@@ -315,8 +282,8 @@ On the runtime side, `nuphos-sync-skills` swaps the bundle in atomically (see
 
 The prompt uses the person's app language for titles and questions. A valid
 client time zone adds the local calendar date and zone; a missing or invalid
-zone contributes no such context. Turn instructions cover mid-turn steering,
-preserving decisions through compaction and reporting blockers explicitly.
+zone contributes no such context. A delegated Task is told to report a useful
+result, readiness for review or a material blocker to its parent.
 
 `lib/instructions/` stores **team** and **personal** standing instructions, and a
 Bot's own instructions live on its conversation (written by the Bot through
@@ -326,8 +293,8 @@ context block, failing soft so an outage never blocks a conversation:
 - Team and personal instructions go inside `<nuphos_instructions>`.
 - A Bot's identity is rendered **outside** that block, because the agent wrote
   it itself and it must not borrow the authority of instructions a person
-  configured. Agent-written text cannot open or close a Mexerica block (a leading
-  `<nuphos_` loses its `<`).
+  configured. Agent-written text cannot open or close a Mexerica block: its `<nuphos_`
+  is written as `&lt;nuphos_`.
 - Agents read the system prompt only when a session starts, and neither Claude
   Code nor Codex replaces it on `session/load`. So when instructions change, the
   next turn carries the current ones in the prompt until the runtime accepts that

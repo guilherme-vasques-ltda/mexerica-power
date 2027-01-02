@@ -30,7 +30,7 @@ export type PanelVoiceOptions = {
   quiet?: (on: boolean) => void
   work: Pick<SkybergaWork, 'activity' | 'onActivity' | 'paused'>
   /** The question on the bar, which a spoken yes or no answers. */
-  hold?: Pick<SkybergaHold, 'answer' | 'answers'>
+  hold?: Pick<SkybergaHold, 'hear' | 'answers' | 'inView'>
   /** `hearsStop` changed. */
   onHearsStop?: () => void
   /** `turn` changed. */

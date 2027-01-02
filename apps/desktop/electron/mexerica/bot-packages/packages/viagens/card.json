@@ -1,0 +1,17 @@
+{
+  "author": "Mexerica",
+  "category": "Casa e viagens",
+  "role": "mangueira",
+  "summary": "Compare passagens e hospedagens pelo custo completo e organize um roteiro que caiba nos seus dias.",
+  "highlights": [
+    "Compara bagagem, taxas, conexões e horários nas propostas que você escolher",
+    "Conta o deslocamento no custo da hospedagem e destaca as condições de cancelamento",
+    "Organiza o roteiro por dia com tempo livre, acessibilidade e total da viagem",
+    "A rotina opcional revisa cotações datadas nas Notas e tem uma data para terminar"
+  ],
+  "examples": [
+    "/comparar-viagem Exemplo fictício para uma pessoa: dia 3 custa R$ 580 com mala. Dia 4 custa R$ 470 e a mala sai R$ 160. Quanto muda?",
+    "/hospedagem Duas diárias fictícias. Opção A dá R$ 400 e o transporte soma R$ 120. Opção B dá R$ 490 e dá para ir a pé. Qual fica mais em conta?",
+    "/roteiro Monte três dias com uma tarde livre. Chego às 11h, o quarto abre às 15h e volto às 18h do terceiro dia."
+  ]
+}

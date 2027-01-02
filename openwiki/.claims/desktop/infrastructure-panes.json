@@ -1,34 +1,34 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5f67863308295126f8ba7b36b128feb25c7c03719d45e32c2d5999e6ec603aa8",
+  "pageVersion": "sha256:f2bb620e0424c68e56b12c041725bd022dd07e30665709d9b097d7c7cb74650e",
   "claims": [
     {
       "id": "claim_7b75fecfee604af1ac44f07c8135263d",
       "statement": "The Desktop Kubernetes module keeps no global current context: every operation takes a context and resolves its own clients, so tabs on different clusters share no mutable state.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/k8s/kubeconfig.ts#L1-L7",
-          "version": "repo-lines-v1:sha256:d4e501920acf86d8efee93a73bd3b7cc7a3b54f3852ae195549b08cb9105f2c8:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTgyMDA5NjRhOTc4NjM1NTIyYjJhYjA5MGM2NTA2NWQ4ZWY4ZTg1YzQ3MzBiYjJlYjA0NjBkMzRjNjc3ZGRiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjkzZjcwMWU0OTA4ZDVkMDJlYWQ2OWFkODgzZmFlZDhlYzU3YTRiOWM1ODk2MTg5ZmE2YmY4MjA2M2E2Y2MxYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTA2MWRhMjBmMGZhZjEzOWI1YmI3ZWQ2NGNlYmJiOGM5OTczMGIzNWRkMThlN2Y3NmRiZTY2YzNhOGJjZGI5ZCJ9"
+          "resource": "repo://apps/desktop/electron/k8s/client.ts#L212-L236",
+          "version": "repo-lines-v1:sha256:673153f913bd3e23fb01f44fd65fb17daa542ce01317137944b2843f019c3c16:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhNWJiYzcwY2Q1MGVkMmJlYmZhNWZiYWRlZWRlMWQ3NDdhNGVmNTFkYTUzNWMyMmVkNTU5ZDY4ZDJkZjNhNDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1MWM0YTQwMTBjNTg3ZTJhZDk0NmU3MWIyNWUzN2MwYzU1YjQ0OTczOWJkYThiMTlhNWNjZmU1NzBhMWY5ZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk2NTc5Njk1OTYzOTQ0ZTc5OGRlMWIxODk4NWM1ODY2NTJjMGZlMjcyODBkMzJjN2U1YjYwYzEyNDExZTY3MDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhZjE5NjE2ZDNjOGY2ZTY5Mjc0NWM1YzE3Nzc2M2Q0NDZhMDMxYjAyNDAxNTQ0YjJiYzZkNDBlOGI4NmY5YTkifQ"
         }
       ]
     },
     {
       "id": "claim_35cf24552af74392b87ab0be282447fd",
-      "statement": "Available Kubernetes contexts are the union of the on-disk kubeconfig and kubeconfigs registered at runtime for Mexerica-fetched clusters, and a registered kubeconfig without a current context is rejected.",
+      "statement": "A kubeconfig registered at runtime with loadKubeconfigYaml must name a current context or hold exactly one context; otherwise the registration throws.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/k8s/kubeconfig.ts#L14-L110",
-          "version": "repo-lines-v1:sha256:b2dbebe2bf9f4f1255dbc9a074cb3fbe4e682710fb7d4b5e2e94454d92f164fb:eyJzZWxlY3RlZExpbmVDb3VudCI6OTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1OTVlODgwNzQxN2U0MzcyOTY0Nzk5MzdkYTVkMWY1MzgxNzI0MGI5MGNiYTIzZmI0YmM1YzBhMGQyZWU0YWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjMGNkMzg0MjU0NGQ4ZmE3NDM0Y2U3NDlhNThmMGE5YmExNjk5YzMyNTY1MTFiNzU5OTg3YjMxMmVmYzc5MDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY3ZTVlMWJhMjUyMGUwNTQ5YTliMTYwYjBmNWM0NWQxYzZiNmFlMzc5ZGUzZjc5MWE4YWQ4YTZlNmRlOTBmNjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgxZjkwYzUwNTEzYTU5ZDk0NDE3YTc0MjkzZWM2NGQ0ZTI2ZmYyZTA0MGJiMjlhMzRhNWI5YmIyNTE2MzFmMDEifQ"
+          "resource": "repo://apps/desktop/electron/k8s/kubeconfig.ts#L34-L47",
+          "version": "repo-lines-v1:sha256:4edff2a633f123c02261180d85e449272d69eaa4bec724c72b9962e3a15f0a76:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkMjAzNjRmZjdmODFkYWJlZTJiMTRlMWU3ZmU1NGFjOTZjMjVjYzgxNzA4NmVkMjFkMjg5ZGQwNzcwZTg5ZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1ZTI4NDFmODU2ZmYzMDI4NGNmYzI4NzE4NjdiNmUwZWU3MzJiM2M5ZjlkYTZiNzczOWNhMmU3YjdjYmJkOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2NjI5NWEwYWIzYzBkMGExOGRjZTE3MjY1NTU3YWY1NGQxYTI0ZWIxYzA4MzVhZmQ5OWEwOWY0MTA3NmE2ZjAifQ"
         }
       ]
     },
     {
       "id": "claim_c8144ee03b804096a38412a7100a0db8",
-      "statement": "Kubernetes operations are exposed to the renderer as k8s:* IPC channels such as k8s:listContexts, k8s:listPods and k8s:listDeployments.",
+      "statement": "Kubernetes operations are exposed to the renderer as k8s:* IPC channels such as k8s:listNamespaces, k8s:listPods and k8s:listDeployments.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/main/channels-k8s.ts#L1-L30",
-          "version": "repo-lines-v1:sha256:30fae55b7c922f49fb01ea2b5d8a95861b831334460db6e3e6f24f4c94e00f3d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlOWZmOGY0MDg1ODUzMDI2Y2VmZGFkMTM5ZDMzZWU2YTMzOTM2NWNmZGRjNTQ5ZDEzZWVkYjYwMDk1ZTU0YzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxMmEwOWVlMTVkZjgzZThmM2UyYTU3OWIwYmVmNTk2ZjY2ZmNmYjI0OGFmMjk0YjQxMDc4YmI1ODIyZmQ3MjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5ZmU4NzdhYzNkM2E5NGM1YmM2YzBiMTA5MWRjZjBkNWE3MGU5NGU3ZWVlYjNhZDRhMzhjZWQyN2MyZDU1MjkifQ"
+          "resource": "repo://apps/desktop/electron/main/channels-k8s.ts#L10-L16",
+          "version": "repo-lines-v1:sha256:96a3421fe71f82f8c1897830548d70acdb5ba58c3b7c0c1ff9b6587c023abd6e:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzY0YmIyODYxOThiZmQ0ZGNmMWQzMzliNzIxNjZiZTVjNjQ0YTFhYTNmZDZjYWY3NjAzNjdlYjhiNWZjNDJmNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGY0MjcyNjNjOGZjMWZiY2FlYzA5Y2U4OTYwMzk4M2MwZjk1YzFlNjRkM2IzMTAwNjcyOTY4YzExMmZjZTNhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTFkYmM1NGM0OTRhNzMwYjA5NzViYWE5MGJlYTQxODA0YTEwMmI3Zjc5ZDVlMTczNGYzN2RiY2UyZDcyZDc2MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzU4MTY2MjhiMzY5YmU0OWEwNDdiNTk5YmMyNDA0ZjhiMTBkZTE3ZjJiYmViNzY0NWZmNmQyZjVkZmQyMzEzNSJ9"
         }
       ]
     },
@@ -37,8 +37,12 @@
       "statement": "Grafana instances are managed per team and Desktop calls Grafana through the backend proxy route /teams/:teamId/grafana-instances/:id/proxy/<path>.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/atlas/grafana.ts#L15-L56",
-          "version": "repo-lines-v1:sha256:9ba3b562e2037911502c68a4cafdb5fe87cbb3413507d6a3f1c7bd386d7860f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzYzY0YjVhOTk2NTQzMmRmMzFhMWIwNWQxYzM4NDRiOTBiNDk4MGZmNjRmM2M3YWYzYTM3NTEwNTg0MTZmMTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4YTM2MDVhZGYxNzQ0NDY3YzBkMmM1NWZlZjU0ZmQ0ZTc3YTUyY2IwMzU5NWQ4NzM5MTA4NGQ0M2Q5YzFjM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwZDk1ZmI4Y2NiYTliNzE3YjMyYmRjMzUxM2QyNjE5ZjBjZjMxZTAzMDE0NzZkMDlmNTlmZTNjOTc5OTI3NjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkZTg4YzJmMTE4OWZmNjUwZDhhNjk2YjRmOTliNzI4MDVkODQ2NDI1N2NlYzQ3NWEwZDJlOGYwOGI4MTQwNmMifQ"
+          "resource": "repo://apps/desktop/electron/atlas/grafana.ts#L15-L19",
+          "version": "repo-lines-v1:sha256:f5a736dcf88b068bab5dc5584e788d6246731a55d15e6af545e2e4c4a543ab57:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTNjNjRiNWE5OTY1NDMyZGYzMWExYjA1ZDFjMzg0NGI5MGI0OTgwZmY2NGYzYzdhZjNhMzc1MTA1ODQxNmYxNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTYyNjc5MzVmYzYzMzQ2NWQ4NDhiNDBhNGVkNjk2N2U3YjdhMzIzZjgxY2Q1M2MxMTBhZTIxMDI5Njg3YWExMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzBkOTVmYjhjY2JhOWI3MTdiMzJiZGMzNTEzZDI2MTlmMGNmMzFlMDMwMTQ3NmQwOWY1OWZlM2M5Nzk5Mjc2NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjljNjkwOTY0NDIyYzhmYTM2NDFkYWE3NzdkZTEzNGQ0ZTg0OTRmMzg0NDUzM2I2ZTI4MTFmYmUwNTlkZjcwMSJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/atlas/grafana.ts#L44-L53",
+          "version": "repo-lines-v1:sha256:0c65c1c7d00d5421fcff7fc707fc5657e350a9b4c34e425d07483aaeef109161:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4OWEzODkzOGRmOTQ5OTQ4YzJlNzEzMjdmMmM4MTc5NzQzNGU2YjFkYjU1NGYzZTM4NDJhMGIxYmVmMjkxNzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2YzY4NmZmYWI3NTY5NWE2YWFlOGRkNjQ2NDhjMTM1ZDhkZjI2OWI1Mzk4YjE3NDRhOTQyMDNjYzU0MTkwMjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1ZDY2NDFiNjFhODJjNjgyZjA3YWE2OWEzMWY0ZThkMDU3ZWJlZmQ5MWY2NmIzMzRkZjQxNmY4YWMwMjFhODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxMDkyNzIxMmFiZmI5ZDM5ZjRmMDQ1NTM0YjI3YWRkNTE2YWE4M2YzNzVlZWU5ODcyZjg0OWQzNjQwYjM5ODgifQ"
         }
       ]
     },
@@ -47,8 +51,8 @@
       "statement": "The Grafana proxy runs as an admin-bound service account, so viewers may only perform reads (GET, HEAD and the data-source query POST).",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/middleware/auth/core.ts#L178-L196",
-          "version": "repo-lines-v1:sha256:2cb815d8511f72665bffbc84168e0959e98a3644961ff8e4166656d9821d8447:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzMzIzMzAyMzdlNWJhMGQ0MTYxZWIxMGZkZmQ1YTQyMTBiNDRkZmEzMDk4MjU5MjIyYzJjMGMxNjQ0ZGM1NWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/backend/src/middleware/auth/core.ts#L208-L224",
+          "version": "repo-lines-v1:sha256:1cba581e3aed4cff00b161585d2a7689332baaeb00b67c9fea37d59723933b0f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkNzcxNjEyODI5ZDIwZmY5ODBhZmM2MjgzNTJiNDE2ZmRmZjVhMjZkMDg1MDA3MTE4MDRlYTYyZWUwMGY4YjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyOWYzYzM0ZDk2NWFkNTVhYTQxNWQyYTI4NGMwMTZjNGRlZDNjMmZhZjNlYzdjOWE3NDNhODcwYzE1ZDhmMTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -57,18 +61,30 @@
       "statement": "Mexerica dashboards are Grafana-style canvases whose panels are stored JavaScript scripts re-executed on a team agent runtime on a daily, weekly or monthly cadence, producing immutable snapshots.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/dashboards/schema.ts#L1-L8",
-          "version": "repo-lines-v1:sha256:a0da240593e88aa310e21c9f515caba63e540700f87f04316aec5bb24cb6d6ea:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWQyMGFhY2M1MTAzNzIzYTFmODBiOTA5ZGYxYzcxMTZkN2U0MTNhMzMwMjg3OWVmMjVlOTRlZmEzNDJlMDkwYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDNhMGQzZTMxYTdiOTdjOTA4ODJiZTMzZmRiMzc3YjFkODIxYzMzNWFhZTNkNDIwN2EzMTE1YmNmNGQ5NDM2MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDM5OTM0N2Q3OThhNDYwYzJjOGFlMWZmZjMwNDUxYzkzOGVhZjNjZjhiMjUxOWMwMDJjZGJlZGQyNTY1NWRkYSJ9"
+          "resource": "repo://apps/desktop/src/dashboards/schema.ts#L2-L5",
+          "version": "repo-lines-v1:sha256:5170059443b8575b77d8d96fe35c307420d74df52797e075137c6df372466c74:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWQyMGFhY2M1MTAzNzIzYTFmODBiOTA5ZGYxYzcxMTZkN2U0MTNhMzMwMjg3OWVmMjVlOTRlZmEzNDJlMDkwYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWUyMDlhMzVjNjFmMjA3MWFmNWI5MTNhN2FmNTZkYTc5NTM2MDA2NjgzMzY2ZTViM2JlNjY1M2RhNTMxMDE5MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjY3OTFmYTE1ZTJiNjdjYjdjNmM0ZDlmMGQ3MzNmNTQ2ZTdhOTdkMzRmYjA2MjdiNmJjODhiOTAxY2JlMDUzNyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/dashboards/refresh-cadence.ts#L12-L13",
+          "version": "repo-lines-v1:sha256:63a4a807cb2b946ad8401b5a49edfdd74e92e3255f7d9731efe83227b8a4aa3c:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTA3YjU0ZjE1ZWM3ODE4NWJiNDM4YTQzMGE0YTNkZmIwNGMyNzgyYWQ1ZDEwOGU4NTQ5ZWRmYjgxZjUwZGEwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzdiY2M3MTIxYWU5OGViOTQ0YjgzMWI0NmYxNjE2Y2M0MWZmNGQ3M2FlMjc1ZTc5MGExNTUzZmEwOTkxNzZkNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmEzZjNhMmJkNTZiZjc4YTNhMGE0Y2I1NTg2NTE0MTdlNzY4OWMzMTBiY2QwMDAyOWEyODk5NWVkOTJhOTk5NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDEyMjVhZGMxODljZjUwODE3ZWE2YTNhYzlkOTU5M2ZlY2NhNDAxNTFjMmY3YjRjNzJmOWI2YWFhZjQxMGMwOSJ9"
         }
       ]
     },
     {
       "id": "claim_7acb42013dec438cadb42d19115cec92",
-      "statement": "The in-app browser's sessions install a guard on every guest and load Chrome extensions into the user's session before any window exists.",
+      "statement": "Before any window exists, Desktop installs the webview guard, watches passkeys on the in-app browser's own session and holds downloads on the app's default session. Browser profiles load their Chrome extensions the first time a profile is resolved.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/main/browser-sessions.ts",
-          "version": "repo-file-v1:sha256:57f39bf0b1f5b2fb07795b1438f6398b316d22925540d30e68af60730cb0d673"
+          "resource": "repo://apps/desktop/electron/main/browser-sessions.ts#L17-L32",
+          "version": "repo-lines-v1:sha256:d836f83262365bd33c049276e97dbe714f6ab738ca457fbd2c3872f5d8b38b86:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyMzUyNTg5YzM0ZDNjNjA2ODU5MzFiNmVjYzRkNTA5OTFhN2M1NmM4ZmJhMjg5NDExNDY1NzY5MDI3MmNhYzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0ZGM4ZmMyMTU2MDUzYjAzMWU4NjAzOGM1NTM2MDkxN2RiYjIwNWM4ZjAxOWQzNWY4YmQ4MDRkMmYxNjI0ZDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1ZWQxN2QzYjAwZGQzNzkyNmQ0Yzk1Yzg2MTBiODhmZDQyNjlmODJhMzFjNWE4Y2E5MDYwODcxYTQ2OTA2OWMifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/browser-extensions/manage.ts#L27-L27",
+          "version": "repo-lines-v1:sha256:314d8854829fd4d8eadc3b8578415c34d91193206161e94f4618afe9e83fb10e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzE0ZDg4NTQ4MjlmZDRkOGVhZGMzYjg1Nzg0MTVjMzRkOTExOTMyMDYxNjFlOTRmNDYxOGFmZTllODNmYjEwZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzE0ZDg4NTQ4MjlmZDRkOGVhZGMzYjg1Nzg0MTVjMzRkOTExOTMyMDYxNjFlOTRmNDYxOGFmZTllODNmYjEwZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGY1ZDI3YWRhZmViZTdiMGFkMGY5NjZjYWMxMjc2M2JmZjk0NDgwOGQyN2ExYmFhN2UxZWRhMWQ1YjhhYzBjNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODA0OTVkNTQ1NTkwM2NkMGE0YjBjNmQ4YmE1MWVlMGZmNDk2ZTRlNmZiNzhhMDI0Y2RjYzlhNTU4NWFjNWZhZCJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/browser-profiles/main.ts#L251-L262",
+          "version": "repo-lines-v1:sha256:d312224a8248d250376d9895c5b93a5a528b320d2373c19ada800202fd55dfc9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxMDU4ZjY3NjVhYTkyMDM2YTU5YjM1ZjVhYjMxZTE1YzQyOTMyZTI1OTA0Nzk3ZGUxMzQ3Mjg2MzU0OWQyNWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5Y2FiYTA2ZmIwYTZmYWE5ZWJkZjdjYTJjMjk1MTczN2YzNmMzZGFiMmQxMGNhNWNmN2YxZTJmYzIyZTBiZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM0YmVjMWZjNzlhNzI4ZjFmODU4N2E0NmRlYTg0ZmVkMzcxYzBlZTcwYmU5OTlkN2FlMjE5NDYwOTlhMjMyNjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3ZjYyZjc4NTY5NWQ4Zjg1MGEzMDI5NGUwYjg1MDk3OTkwMjRhZDZjN2Y1NWE2MGI5N2JmOWE4Y2ZkNjJhYzMifQ"
         }
       ]
     },
@@ -77,32 +93,32 @@
       "statement": "A quiet Kubernetes log stream remains open. A broken stream resumes from its last line without duplicates and closing the view cancels it.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/k8s/log-stream-resume.test.ts",
-          "version": "repo-file-v1:sha256:ee0990a97130c89e946bdbdf9c7a92eb16031ce46e2af2b23bdc84894ae68211"
+          "resource": "repo://apps/desktop/electron/k8s/follow-log.test.ts#L62-L76",
+          "version": "repo-lines-v1:sha256:8a2a6ce56bd809fc87e48aaabb0ee7c8db1a4d72179e4f11c7f4415729150899:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2YzRmYjhjODU5MjMwN2UwOGY1NThlMDg1MWE2NTgyZTQ3MWFhYTdjNGMzMDcxNjA3ZTRkZGY0NDRhZmY5ZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1ODBiNzY1MThkYWU5NzlmYWViZDAyMzY3YTI5MjkyYTUwZDk3NjA5MjI1MWEzOGE2Y2UzMDg4MGJhNDI4MjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjZjk2NzVjZDlkMDAwN2NiNmQ0ODQ2MGI2MjYzYmRhZWZhMDgyZjMyNjcwOWIzZTYzZmU1ODY4ZGE1ZWNhOTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxMDZhMGZjYzg0NDhlODY0MTJlNTBjNTkxNTA3OWMwMTk5NzZlMGQ0MTRhYzg2NzdiYjIxOTFkMTI1MmY2NDAifQ"
         },
         {
-          "resource": "repo://apps/desktop/electron/k8s/follow-log.test.ts",
-          "version": "repo-file-v1:sha256:bee2d5b612566173e1892be33db4adb5228af1e0a3a41fe1c342595f9095cdf2"
+          "resource": "repo://apps/desktop/electron/k8s/log-stream-resume.test.ts#L86-L120",
+          "version": "repo-lines-v1:sha256:0fbc2d421f2a28e53e16acf4bceade729b730e922f0c6da343555118525114c4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNTYxZDYyNWE1OWI5MTRhOGVlMzc1MjJjZTkyYTM2OTJmMGY4MzVmYzEyZWNiMTIyNzRhNDJiMThmN2YxNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0YjljOGIxNTY0MmM5NDc1OGQ0ODQ5Zjc0ODdjMmJhZDM1ZGM1N2Q0MjkxN2FlZTFjYWQyYzAwN2NiNWU4ZmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjczZTYwNWU0ZmNiYTU5NmU2MTk4NGUyMzA1NjlkN2E5MGQ2OGI4YjQyYTAxYWM1NjkxOTMyOTdmMjcwMTEwNGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjYjY2NmU2NmRmZTFhMjNmNGRkZTdlNDRkZmU0YTMwMmM1OTc4MTEzODdhZWMwOWFjM2U2ZWNiN2JhNWRhNzMifQ"
         },
         {
-          "resource": "repo://apps/desktop/electron/k8s/log-stream.ts",
-          "version": "repo-file-v1:sha256:7d5940d8fc647f53e9cb3004a5f2c15468567b06152c2721fe745be37a7a2f18"
+          "resource": "repo://apps/desktop/electron/k8s/log-stream-resume.test.ts#L139-L153",
+          "version": "repo-lines-v1:sha256:d37b06c3f3b8d0e0269560d5372fcfef8c8ca9446715c178a9cb553c464edb1d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwYzI0ZjUxNWYxNzhkMzhhZGRhNGVkMzQ0MWZjNGI1MjNhNTY3ZGFmNGMxM2RlMDgzYTYxZTljN2U4NTFkYWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1ODBiNzY1MThkYWU5NzlmYWViZDAyMzY3YTI5MjkyYTUwZDk3NjA5MjI1MWEzOGE2Y2UzMDg4MGJhNDI4MjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5MDU1NWRhNzAyNWZhN2JjNzhkZDkxZGQwNmU3ZDk1MTg1NjY3MmVlNjZlZjMzZGFmNWE5YWU3NTFjNTJjNzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
-      "id": "claim_222220094598d30e9d146bc9b49c984b",
-      "statement": "The Grafana proxy runs as an admin-bound service account, so viewers may only perform reads (GET, HEAD and the data-source query POST).",
+      "id": "claim_2a848a5eb8fd420283a215f458a26560",
+      "statement": "Removing a browser profile removes its extensions and clears its browser data before the profile leaves the catalog.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/middleware/auth/core.ts#L178-L196",
-          "version": "repo-lines-v1:sha256:2cb815d8511f72665bffbc84168e0959e98a3644961ff8e4166656d9821d8447:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzMzIzMzAyMzdlNWJhMGQ0MTYxZWIxMGZkZmQ1YTQyMTBiNDRkZmEzMDk4MjU5MjIyYzJjMGMxNjQ0ZGM1NWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/desktop/electron/mexerica/browser-profiles/main.ts#L239-L245",
+          "version": "repo-lines-v1:sha256:31337920f7763da9a7021a48d9d8962cd841399baf0c6261f95cdeea06e4fa0d:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODRjYjZjNjRhMmVmN2Q0MWIxODUyMzZkZWMzYzI4NmE2ZjAzYzNmOTEzYTkwYTQ5NjljNjZhNjhmNzkzODc0OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTQ4Y2FiMzdlN2NmNzdjMzc2NGQ0NTQ3YTQwNDZiNjY1M2IxNzJmMjRmNmFiZjZhYTVjZjUxMGU3MmJmZWViMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmJlYzZhODcyZWQ5MjBkYmFkMDg2YmJkZTk5ZGY5ZmY2ZjZhMWM4MzQzMzYwZTlkNTBiODMyNzY2ZWI0OTg2NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzc2OGNhYWY2ZWE4NmVlZWIzOGQzZGYxMTBkYTgwMGMyOTE0YmIyNGMzYTlmNDQwNWU0Yjc3YjE2ODRlZmIwZCJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2027-01-02T04:01:05.527Z"
   }
 }

@@ -39,6 +39,7 @@ export const VERIFY_LIMITS = Object.freeze({
 export const QUICK_ERRORS = Object.freeze([
   'quick_unknown',
   'quick_unsupported',
+  'quick_screen_unreadable',
   'quick_not_allowed',
   'quick_corner_disabled',
   'quick_protected_app',

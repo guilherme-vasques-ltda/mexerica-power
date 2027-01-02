@@ -1,3 +1,4 @@
+import { isRecord } from '@/mexerica/is-record'
 import { containsProtected } from '@/mexerica/mcp-discovery/protected-text'
 
 import { confusingNames } from './confusing-names'
@@ -34,9 +35,6 @@ const SHOWN_CHARS = 4000
 const WINDOW_CHARS = 128 * 1024
 const OVERLAP_CHARS = 1024
 const CONTROL_RE = /[^\P{C}\n]|[\p{Zl}\p{Zp}\p{Variation_Selector}\u034f]/gu
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === 'object' && !Array.isArray(value)
 
 /** Every text of a schema, its field names included: an engine hands all of it to the Bot. */
 function schemaTexts(schema: unknown): string[] {

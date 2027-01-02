@@ -5,6 +5,7 @@ import {
   readMcpHttpResponse,
 } from '@/lib/mcp/remote-declaration'
 import { pinnedFetch } from '@/lib/net/safe-outbound'
+import { isRecord } from '@/mexerica/is-record'
 
 import {
   MAX_PROMPT_TEXT,
@@ -89,10 +90,6 @@ async function pinnedPostTimeout(
   })
 
   return await readMcpHttpResponse(response, RESPONSE_BYTE_LIMIT)
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 function readRpcResult(response: McpHttpResponse, expectedId: number): Record<string, unknown> {

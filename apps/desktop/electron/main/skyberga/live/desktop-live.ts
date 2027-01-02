@@ -27,6 +27,7 @@ import { installLiveIndicator } from './live-indicator-tray.ts'
 import { registerLiveIpc } from './live-ipc.ts'
 import { createLiveQuestion } from './live-question.ts'
 import { readShown } from '../../mexerica/skyberga/message-text.ts'
+import { liveAnnotations } from './live-annotations.ts'
 import { createLiveHandoff } from './live-handoff.ts'
 import { createLiveMacSettings } from './live-mac-settings.ts'
 import { createLivePoint } from './live-point.ts'
@@ -235,8 +236,7 @@ export function registerDesktopLive(
       }
     },
     step: (grant, line) => live.caption.step(grant, liveStepText(line, activeLocaleCode())),
-    point: pointer.draw,
-    sketch: pointer.sketch,
+    ...liveAnnotations(core, handoff, pointer),
   })
   const consent = (config: unknown) => permitsLive(config, core.values())
   const voice = desktopVoiceVault(core, () => live)
@@ -324,10 +324,10 @@ export function registerDesktopLive(
   })
   const offIndicator = installLiveIndicator(live, undefined, barShown)
   const offPhase = live.subscribe((snapshot) => {
+    if (!snapshot.broadcast.active) handoff.forget()
     if (snapshot.broadcast.state === 'live_connecting' && phase !== 'live_connecting') {
       streamId = randomUUID()
       claimed = false
-      handoff.forget()
     }
     if (phase && phase !== 'live_off' && snapshot.broadcast.state === 'live_off')
       void runtime.guard?.live(false)

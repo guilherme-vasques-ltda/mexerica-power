@@ -6,6 +6,8 @@ import { existsSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import { noRoom } from './check-changed/room.mjs'
+
 const ROOT = path.resolve(import.meta.dirname, '..')
 const [folder, ...command] = process.argv.slice(2)
 
@@ -13,6 +15,12 @@ if (command.length === 0) {
   console.error(
     'Usage: bun run on:main <folder> <command…>, e.g. bun run on:main apps/backend bun test src/x.test.ts',
   )
+  process.exit(2)
+}
+const missing = noRoom()
+
+if (missing) {
+  console.error(`Not started, no room on this machine: ${missing}.`)
   process.exit(2)
 }
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim()
