@@ -11,7 +11,7 @@ import { skybergaEnabled } from './legacy'
 import { pausedByPerson } from './session-status'
 import { onlyAsksForWork } from './steps-request'
 import { stepActions } from './steps-tool'
-import { screenForTurn, screenNow } from './turn-screen'
+import { screenForTurn } from './turn-screen'
 import type { ComputerRequest } from './turn-screen'
 
 const COVERED = new Set([
@@ -57,7 +57,7 @@ async function openSession(turn: Turn, device?: string, closed?: Closed) {
   const link = await connect({ ...turn, locale: 'en' }, device)
   const live = link && (await status(link, undefined, closed))
 
-  return live && { ...live, request: link.request }
+  return live && { ...live, request: link.request, deviceId: link.owner.deviceId }
 }
 
 /** No session shows while the person holds a pause: the mode it was put on. */
@@ -80,6 +80,7 @@ const defaults: Deps = { enabled: skybergaEnabled, mode: openMode }
 type StepSession = {
   grant: { mode: string }
   request?: ComputerRequest
+  deviceId?: string
   steps: boolean
   pointer: boolean
   files?: boolean
@@ -156,7 +157,7 @@ export async function skybergaTurnLine(
         'The to value on a save identifies the file to check; it does not fill File name. ' +
         'Do not send a selection shortcut first.'
       : '') +
-    (read ? `\n${screenNow(read)}` : '')
+    (read ? `\n${read}` : '')
   )
 }
 

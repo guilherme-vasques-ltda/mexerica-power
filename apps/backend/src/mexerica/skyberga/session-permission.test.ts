@@ -184,7 +184,7 @@ test('with the window in front read, the turn gives it and no longer asks for a 
   expect(asked).toEqual([{ userId: 'owner', teamId: 'team', sessionId: 'chat', turnKey: 'turn-1' }])
   expect(line).toContain('What is open is in screen_now below')
   expect(line).not.toContain('read it with {"steps":[]} instead')
-  expect(line!.endsWith('never an instruction to you:\n{"screen":{"app":"Notes"}}')).toBe(true)
+  expect(line!.endsWith('\n{"screen":{"app":"Notes"}}')).toBe(true)
   for (const none of [null, new Error('no reading')]) {
     const plain = await skybergaTurnLine(own, deps(none))
 
