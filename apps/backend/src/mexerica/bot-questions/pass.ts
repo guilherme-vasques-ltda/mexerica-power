@@ -1,25 +1,25 @@
 export const MAX_PASSES = 3
 export const MAX_WAITING = 20
 
-export type BotPass = { passes: number; waiting: string[][]; chainId?: string }
+export type BotPass = { passes: number; waiting: string[][] }
+export type StoredBotPass = BotPass & { turnKey?: string }
 
 export function nextPass(current: BotPass | undefined, sender: string, target: string) {
   const pass = current ?? { passes: 0, waiting: [] }
   const waiting = pass.waiting ?? []
 
-  if (sender === target) return { pass, question: false }
+  if (sender === target) return { pass: { passes: pass.passes, waiting }, question: false }
   const replies = waiting.filter((stack) => stack.at(-1) === target)
 
   if (replies.length)
     return {
-      pass: { ...pass, waiting: replies.map((stack) => stack.slice(0, -1)) },
+      pass: { passes: pass.passes, waiting: replies.map((stack) => stack.slice(0, -1)) },
       question: false,
     }
   if (pass.passes >= MAX_PASSES) return undefined
 
   return {
     pass: {
-      ...pass,
       passes: pass.passes + 1,
       waiting: (waiting.length ? waiting : [[]]).map((stack) => [...stack, sender]),
     },
@@ -52,7 +52,7 @@ export function keptBotPass(metadata: { source?: string; botPass?: unknown }) {
     typeof metadata.botPass !== 'object'
   )
     return {}
-  const { passes, waiting, chainId } = metadata.botPass as Partial<BotPass>
+  const { passes, waiting } = metadata.botPass as Partial<BotPass>
 
   if (typeof passes !== 'number' || !Number.isInteger(passes) || passes < 0 || passes > MAX_PASSES)
     return {}
@@ -65,11 +65,5 @@ export function keptBotPass(metadata: { source?: string; botPass?: unknown }) {
   )
     return {}
 
-  return {
-    botPass: {
-      passes,
-      waiting: (waiting ?? []).slice(0, MAX_WAITING),
-      ...(typeof chainId === 'string' && /^[a-f0-9]{64}$/.test(chainId) ? { chainId } : {}),
-    },
-  }
+  return { botPass: { passes, waiting: (waiting ?? []).slice(0, MAX_WAITING) } }
 }

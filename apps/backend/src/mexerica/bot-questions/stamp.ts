@@ -19,11 +19,8 @@ export async function stampBotPass(
 ) {
   if (!config.mexericaBotQuestions.enabled) return
   const marks = messages.flatMap(({ metadata }) => parseMessageMetadata(metadata) ?? [])
-  const local = marks.flatMap(({ startsQuestionChain }) => startsQuestionChain ?? [])
+  const ids = [...new Set(marks.flatMap(({ startsQuestionChain }) => startsQuestionChain ?? []))]
   const incoming = marks.flatMap(({ botPass }) => botPass ?? [])
-
-  const remote = incoming.flatMap(({ chainId }) => chainId ?? [])
-  const ids = [...new Set([...local, ...remote])]
 
   if (!ids.length && !incoming.length) return
 
@@ -37,54 +34,34 @@ export async function stampBotPass(
     })
 
     if (!row) return
-    // Mark every chain in the turn as seen. Neither a replay nor a return to a
-    // previously seen chain may replace the active count with a lower one.
-    const fresh = new Set<string>()
+    // A start receipt and its reset must land together, even on another replica.
+    const reset =
+      ids.length > 0 &&
+      (
+        await starts().bulkWrite(
+          ids.map((id) => ({
+            updateOne: {
+              filter: { _id: `${sessionId}:${id}` },
+              update: { $setOnInsert: { sessionId, teamId, userId: row.userId } },
+              upsert: true,
+            },
+          })),
+          { session },
+        )
+      ).upsertedCount > 0
 
-    if (ids.length) {
-      const { upsertedIds } = await starts().bulkWrite(
-        ids.map((id) => ({
-          updateOne: {
-            filter: { _id: `${sessionId}:${id}` },
-            update: { $setOnInsert: { sessionId, teamId, userId: row.userId } },
-            upsert: true,
-          },
-        })),
-        { session },
-      )
-
-      for (const index of Object.keys(upsertedIds)) fresh.add(ids[Number(index)]!)
-    }
-
-    const start = local.find((id) => fresh.has(id))
-
-    if (!start && !incoming.length) return
+    if (!reset && !incoming.length) return
     const current = row.mexericaBotPass
     const previous = current ? [current] : []
-    const pass = mergePasses(start ? [...previous, ...incoming] : [...incoming, ...previous])
-    const newChain = remote.find((id) => fresh.has(id) && id !== current?.chainId)
-    const chainId = start ?? newChain ?? current?.chainId
-    // A mixed delivery takes the highest incoming count, including the count
-    // already reached locally if the active chain is part of that delivery.
-    const carriesCurrent = incoming.some(
-      (entry) => !entry.chainId || entry.chainId === current?.chainId,
-    )
-    const currentCount = !newChain || carriesCurrent ? (current?.passes ?? 0) : 0
-    const counted = newChain
-      ? incoming
-      : incoming.filter((entry) => !entry.chainId || entry.chainId === chainId)
+    const merged = mergePasses(reset ? [...previous, ...incoming] : [...incoming, ...previous])
+    // Each agent input carries its own count. A fresh request in the same
+    // batch starts at zero, so it cannot lower any agent input's count.
+    const sameTurn = !reset && current?.turnKey === turnKey
+    const passes = Math.max(sameTurn ? current.passes : 0, ...incoming.map((item) => item.passes))
 
     await agentConversations().updateOne(
       scope,
-      {
-        $set: {
-          mexericaBotPass: {
-            passes: start ? 0 : Math.max(currentCount, ...counted.map((entry) => entry.passes)),
-            waiting: pass?.waiting ?? [],
-            ...(chainId ? { chainId } : {}),
-          },
-        },
-      },
+      { $set: { mexericaBotPass: { turnKey, passes, waiting: merged?.waiting ?? [] } } },
       { session },
     )
   })

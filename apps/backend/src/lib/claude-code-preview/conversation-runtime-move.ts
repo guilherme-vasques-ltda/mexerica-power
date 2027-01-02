@@ -111,7 +111,10 @@ export async function moveConversationRuntime(
     const latest = await agentConversations().findOne(scope)
 
     if (!latest) throw moving()
-    if (!options.claimed && !(await canClaimAgentRun(ownerId, conversation.sessionId, true)))
+    if (
+      !options.claimed &&
+      !(await canClaimAgentRun(ownerId, conversation.sessionId, true, { readOnly: true }))
+    )
       throw busyMove()
     if (options.equivalentModel) {
       assertEquivalentModel(latest, options.equivalentModel.from)

@@ -12,6 +12,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { bergaProtected, isBerga } from '@/mexerica/berga/marker'
+import { keptBotPass } from '@/mexerica/bot-questions/pass'
 import { insideProjectWall, reservedRootOf, sameBoundary } from '@/mexerica/reserved-bots/boundary'
 import { nestInProject } from '@/mexerica/projects/nesting'
 import { notAppliedNotice } from '@/mexerica/work-executor/request'
@@ -332,7 +333,7 @@ export async function startThreadTurn(data: ThreadTurn) {
     ...(data.askedByOthers ? { askedByOthers: true } : await askMark(data)),
     ...(data.agentWritten ? { agentWritten: true } : {}),
     ...(data.askedFrom ? { askedFrom: data.askedFrom } : {}),
-    ...(botPass ? { botPass } : {}),
+    ...keptBotPass({ source: 'agent.thread', botPass }),
   })
 
   run.catch((error: unknown) => {

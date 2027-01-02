@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
+import { keptBotPass } from '@/mexerica/bot-questions/pass'
 import { createHash } from 'node:crypto'
 
 import { db } from '@/lib/db'
@@ -160,8 +161,8 @@ export async function reportTask(
     parentSessionId: parent.sessionId,
     ...report,
     ...(await askMark({ userId, sessionId })),
-    ...(config.mexericaBotQuestions.enabled && child.mexericaBotPass
-      ? { botPass: child.mexericaBotPass }
+    ...(config.mexericaBotQuestions.enabled
+      ? keptBotPass({ source: 'agent.thread', botPass: child.mexericaBotPass })
       : {}),
     createdAt: new Date(),
   }

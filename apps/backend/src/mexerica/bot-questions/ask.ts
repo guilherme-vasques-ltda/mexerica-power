@@ -118,7 +118,7 @@ async function reserveReply({ source, targetBotId }: Plan) {
         $exists: false,
       },
       'mexericaBotPass.passes': pass.passes,
-      'mexericaBotPass.chainId': pass.chainId ?? { $exists: false },
+      'mexericaBotPass.turnKey': pass.turnKey ?? { $exists: false },
       'mexericaBotPass.waiting': waiting,
     },
     { $pullAll: { 'mexericaBotPass.waiting': replies } },

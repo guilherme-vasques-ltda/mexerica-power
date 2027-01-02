@@ -14,6 +14,6 @@ export {
   startAgentRunOwnership,
 } from './run-store/ownership'
 export { markAgentRunAdopting, withAdoptingStream } from './run-store/queued-orphan'
-export { reserveActiveAgentRunForSession } from './run-store/reservation'
+export { isAgentRunReservationFree, reserveActiveAgentRunForSession } from './run-store/reservation'
 export { addRunChannels, knownRunChannels, readRunChannels } from './run-store/run-channels'
 export { streamAgentRunFromRedis } from './run-store/stream'

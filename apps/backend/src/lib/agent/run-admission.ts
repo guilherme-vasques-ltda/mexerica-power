@@ -9,6 +9,7 @@ import { letGoHeld } from '@/mexerica/queue-delivery/holds'
 
 import {
   getActiveAgentRunForSession,
+  isAgentRunReservationFree,
   readRunChannels,
   reserveActiveAgentRunForSession,
 } from './run-store'
@@ -85,11 +86,15 @@ export async function runChannels(run: {
  * The backend turn holding this session's claim. A turn the runtime started on
  * its own holds none: the runtime's status says whether it can take a message.
  */
-export async function activeRunForSession(userId: string, sessionId: string) {
+export async function activeRunForSession(
+  userId: string,
+  sessionId: string,
+  options?: { readOnly?: boolean },
+) {
   const local = getLocalActiveAgentRun(userId, sessionId, { claimsOnly: true })
 
   if (local) return local
-  const shared = await getActiveAgentRunForSession(userId, sessionId)
+  const shared = await getActiveAgentRunForSession(userId, sessionId, options)
 
   return shared?.runtimeOwned ? null : shared
 }
@@ -108,11 +113,12 @@ export type SessionRunClaim = (() => void) & {
   readonly verify?: () => Promise<boolean>
 }
 
-/** Read-only eligibility check. The actual claim still reserves the run atomically. */
+/** Eligibility check. A preview reads the existing leases without reserving or sweeping them. */
 export async function canClaimAgentRun(
   userId: string,
   sessionId: string,
   runtimeOperation: boolean,
+  { readOnly = false } = {},
 ) {
   // Redis is what keeps two backend replicas from moving or deleting the same
   // conversation at once. Development runs a single replica — and the local dev
@@ -127,8 +133,9 @@ export async function canClaimAgentRun(
   }
 
   return (
-    !(await hasActiveAgentRunForSession(userId, sessionId)) &&
-    !agentRunSessionReservations.has(agentRunSessionReservationKey(userId, sessionId))
+    !(await activeRunForSession(userId, sessionId, { readOnly })) &&
+    !agentRunSessionReservations.has(agentRunSessionReservationKey(userId, sessionId)) &&
+    (!readOnly || (await isAgentRunReservationFree(userId, sessionId)))
   )
 }
 
