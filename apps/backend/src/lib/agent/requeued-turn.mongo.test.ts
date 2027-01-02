@@ -6,6 +6,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { removeTestTeam, seedActiveTeam } from '@/lib/test/team-membership-fixture'
 import { refusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { closeDb, connectDb } from '@/lib/db'
 
@@ -66,6 +67,7 @@ const lastRunAt = async () => (await agentTriggers().findOne({ _id: TRIGGER }))?
 describe.skipIf(!process.env.TEST_MONGODB_URI)('a fire the runtime refused', () => {
   beforeAll(async () => {
     await connectDb()
+    await seedActiveTeam(TEAM, OWNER)
     await setupAgentIndexes()
     await agentConversations().insertOne({
       sessionId: SESSION,
@@ -112,6 +114,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a fire the runtime refused', () 
     await agentMessages().deleteMany({ sessionId: SESSION })
     await agentConversations().deleteMany({ sessionId: SESSION })
     await agentTriggers().deleteMany({ _id: TRIGGER })
+    await removeTestTeam(TEAM)
     await closeDb()
   })
 

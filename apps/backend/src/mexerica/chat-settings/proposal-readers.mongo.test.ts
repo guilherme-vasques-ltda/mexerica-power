@@ -3,6 +3,7 @@ import '@/routes/agent'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { removeTestTeam, seedActiveTeam } from '@/lib/test/team-membership-fixture'
 import { getConversationTranscriptForAgent, getConversationWithMessages } from '@/lib/agent/db'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
@@ -15,6 +16,7 @@ const task = `shared-${new ObjectId().toHexString()}`
 describe.skipIf(!process.env.TEST_MONGODB_URI)('stored settings steps, on a real database', () => {
   beforeAll(async () => {
     await connectDb()
+    await seedActiveTeam(TEAM, OWNER, MATE)
     await agentConversations().insertOne({
       sessionId: task,
       teamId: TEAM,
@@ -46,6 +48,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('stored settings steps, on a real
   afterAll(async () => {
     await agentConversations().deleteMany({ teamId: TEAM })
     await agentMessages().deleteMany({ sessionId: task })
+    await removeTestTeam(TEAM)
     await closeDb()
   })
 

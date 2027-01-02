@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { removeTestTeam, seedActiveTeam } from '@/lib/test/team-membership-fixture'
 import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { syncConversationTranscript } from '@/lib/agent/db'
@@ -35,6 +36,7 @@ describe.skipIf(!hasMongo)('summaries of real conversations in MongoDB', () => {
     await closeDb()
     Object.assign(config, { mongoDb: testDb })
     await connectDb()
+    await seedActiveTeam(teamId, me, other)
     const now = new Date()
 
     await users().insertMany(
@@ -334,10 +336,16 @@ describe.skipIf(!hasMongo)('summaries of real conversations in MongoDB', () => {
     expect(
       await codeOf(readableSources({ userId: other, teamId, sessionId: id }, ids, member)),
     ).toBe('not_found')
-    // The live check also asks for the person's place in the team, which they do not have.
-    expect(await codeOf(readableSources({ userId: me, teamId, sessionId: id }, ids))).toBe(
-      'not_found',
-    )
+    const scope = { userId: me, teamId, sessionId: id }
+
+    expect(await readableSources(scope, ids)).toEqual([`${id}-0`])
+    // The live check also asks for the person's current place in the team.
+    await removeTestTeam(teamId)
+    try {
+      expect(await codeOf(readableSources(scope, ids))).toBe('not_found')
+    } finally {
+      await seedActiveTeam(teamId, me, other)
+    }
   })
 
   test('only a signed-in person asks, with nothing but what is expected', async () => {
