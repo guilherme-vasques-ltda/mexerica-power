@@ -25,6 +25,7 @@ const { api } = await import('../../../api')
 const { registerNextPendingConversation } =
   await import('../../../mexerica/quick-send/nextPendingConversation')
 const { mentionedChipOffsets } = await import('./draftMentionSpans')
+const { toast } = await import('../../ui/toast')
 
 type Options = Parameters<typeof useComposerActions>[1]
 
@@ -35,6 +36,7 @@ async function mount(overrides: Partial<Options> = {}) {
   const sent: [string, string[]][] = []
   const modes: unknown[] = []
   let actions!: ReturnType<typeof useComposerActions>
+  let shown = 'A'
 
   function Editor({ draftKey = 'A' }: { draftKey?: string }) {
     const state = useComposerState({
@@ -70,12 +72,15 @@ async function mount(overrides: Partial<Options> = {}) {
   const root = createRoot(host)
   const client = new QueryClient()
 
-  const render = (draftKey: string) =>
-    act(async () =>
+  const render = (draftKey = shown) => {
+    shown = draftKey
+
+    return act(async () =>
       root.render(
         createElement(QueryClientProvider, { client }, createElement(Editor, { draftKey })),
       ),
     )
+  }
 
   await render('A')
   const editor = host.firstElementChild as HTMLDivElement
@@ -89,7 +94,12 @@ async function mount(overrides: Partial<Options> = {}) {
     key,
     sent,
     modes,
-    switchDraft: () => render('B'),
+    switchDraft: (key = 'B') => render(key),
+    block: (sendBlocked: boolean) => {
+      overrides.sendBlocked = sendBlocked
+
+      return render()
+    },
     actions: () => actions,
     unmount: () => act(() => root.unmount()),
   }
@@ -533,4 +543,100 @@ test('the pending marker is not counted in the saved mention positions', () => {
   editor.innerHTML =
     'see <span data-pending-image="">…</span> <span data-mention-user-id="u1">@Ana</span>'
   assert.deepEqual(mentionedChipOffsets(editor), [{ offset: 5, id: 'u1', displayName: 'Ana' }])
+})
+
+test('Enter while blocked sends once, as soon as it may, and only the same draft', async () => {
+  const pane = await mount({ sendBlocked: true })
+
+  try {
+    pane.editor.textContent = 'hello'
+    await act(async () => {
+      pane.key('Enter')
+      pane.key('Enter')
+    })
+    assert.equal(pane.sent.length, 0)
+    assert.equal(pane.actions().holdingEnter, true, 'the button shows that it is on its way')
+    await pane.block(false)
+    assert.deepEqual(pane.sent, [['hello', []]], 'once, with two presses')
+    assert.equal(pane.actions().holdingEnter, false)
+  } finally {
+    await pane.unmount()
+  }
+})
+
+test('a draft changed, erased or left while Enter waits does not go by itself', async () => {
+  for (const change of ['edit', 'erase', 'switch'] as const) {
+    const pane = await mount({ sendBlocked: true })
+
+    try {
+      pane.editor.textContent = 'hello'
+      await act(async () => {
+        pane.key('Enter')
+      })
+      if (change === 'switch') {
+        await pane.switchDraft()
+        assert.equal(pane.actions().holdingEnter, false, 'the other chat waits for nothing')
+        await pane.switchDraft('A')
+      } else
+        await act(async () => {
+          pane.editor.textContent = change === 'edit' ? 'hello, wait' : ''
+        })
+      await pane.block(false)
+      assert.equal(pane.sent.length, 0, change)
+      assert.equal(pane.actions().holdingEnter, false, change)
+    } finally {
+      await pane.unmount()
+    }
+  }
+})
+
+test('a draft changed and put back after Enter waits for another Enter', async () => {
+  const pane = await mount({ sendBlocked: true })
+
+  try {
+    pane.editor.textContent = 'hello'
+    await act(async () => {
+      pane.key('Enter')
+    })
+    await act(async () => {
+      pane.editor.textContent = 'hell'
+      pane.actions().onEdit()
+      pane.editor.textContent = 'hello'
+      pane.actions().onEdit()
+    })
+    await pane.block(false)
+    assert.equal(pane.sent.length, 0)
+  } finally {
+    await pane.unmount()
+  }
+})
+
+test('Enter that cannot go in time says why, and the draft stays', async () => {
+  const timers: (() => void)[] = []
+  const later = spyOn(globalThis, 'setTimeout').mockImplementation(((
+    run: () => void,
+    ms?: number,
+  ) => {
+    if (ms === 20_000) timers.push(run)
+
+    return 0
+  }) as unknown as typeof setTimeout)
+  const told = spyOn(toast, 'info').mockImplementation(() => '')
+  const pane = await mount({ sendBlocked: true, sendBlockedReason: 'Its computer is offline' })
+
+  try {
+    pane.editor.textContent = 'hello'
+    await act(async () => {
+      pane.key('Enter')
+    })
+    await act(async () => timers.at(-1)!())
+    assert.deepEqual(told.mock.calls[0]?.[0], 'Its computer is offline')
+    assert.equal(pane.editor.textContent, 'hello')
+    await pane.block(false)
+    assert.equal(pane.sent.length, 0, 'no longer waiting')
+  } finally {
+    later.mockRestore()
+    told.mockRestore()
+    await pane.unmount()
+  }
 })

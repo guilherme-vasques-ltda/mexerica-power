@@ -104,6 +104,24 @@ test('giving, depositing, withdrawing, selling and bidding pay as a button, and 
   )
 })
 
+test('with its price, a button that starts or goes on pays, and with none or as a link it does not', () => {
+  const priced =
+    'Assinar agora por R$ 50|Subscribe now for $9|Subscribe CA$ 9|Subscribe NZ$9/month|Continue for $9/month|' +
+    'Start trial for $9/month|Get for $9|Checkout CHF 20|Continuar por R$ 80,00|Confirmar R$ 80|' +
+    'Confirmar assinatura por R$ 50|Weiter für 9 €|Donate USD 20'
+
+  assert.deepEqual(wrong(priced, true), [])
+  assert.deepEqual(
+    wrong(
+      'Continue|Get|Get started|Start trial|Confirm|Continuar|Confirmar assinatura|Save $5|Get $5 off|' +
+        'Continue with 2 items|Ver planos a partir de R$ 50|Confirm 20 USDT notes',
+      false,
+    ),
+    [],
+  )
+  assert.deepEqual(wrong('Get for $9|Continue for $9/month|Começar por R$ 50', false, true), [])
+})
+
 test('ordinary words around shopping, files and forms stay free', () => {
   assert.deepEqual(
     wrong(

@@ -21,6 +21,8 @@ export function handleComposerKeyDown(
     recallsOnKeyDown: (e: ReactKeyboardEvent<HTMLDivElement>) => boolean
     insertText: (text: string, opts?: { appendToEnd?: boolean }) => void
     submit: (mode?: 'queue') => void
+    /** Enter while nothing can be sent. */
+    onBlocked?: (mode?: 'queue') => void
     onQuickSendKeyDown?: (e: ReactKeyboardEvent<HTMLDivElement>, queueOnly: boolean) => boolean
     onSendFirstQueued?: () => void
     onNextPrompt?: (insert: boolean) => boolean
@@ -84,5 +86,6 @@ export function handleComposerKeyDown(
   if (sendKey && !opts.readOnly) {
     e.preventDefault()
     if (!opts.sendBlocked || opts.allowLocalCommand) opts.submit(sendMode)
+    if (opts.sendBlocked) opts.onBlocked?.(sendMode)
   }
 }
