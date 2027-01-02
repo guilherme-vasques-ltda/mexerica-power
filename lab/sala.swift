@@ -18,24 +18,25 @@ let size = 1 << 18
 let ring = UnsafeMutablePointer<Float>.allocate(capacity: size); ring.initialize(repeating: 0, count: size)
 var w = 0, r = -1
 var leak: Float = 0.5
-var jumps = 0, holes = 0
+var jumps = 0, holes = 0, w0 = 0, t0 = 0.0
 let mic = AVAudioEngine(), player = AVAudioPlayerNode()
 var proc: AudioDeviceIOProcID?
 let speaker = device("Falante 2ch")
-let made = AudioDeviceCreateIOProcIDWithBlock(&proc, speaker, nil) { _, list, _, _, _ in
+let made = AudioDeviceCreateIOProcIDWithBlock(&proc, speaker, nil) { _, list, when, _, _ in
     let b = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: list)); guard b.count > 0, let p = b[0].mData?.assumingMemoryBound(to: Float.self) else { return }
     let step = Int(b[0].mNumberChannels), n = Int(b[0].mDataByteSize) / 4 / step
     for i in 0..<n { ring[(w + i) & (size - 1)] = p[i * step] }
-    w += n
+    (w0, t0) = (w, AVAudioTime.seconds(forHostTime: when.pointee.mHostTime)); w += n
 }
 print("ouvindo o falante", made, AudioDeviceStart(speaker, proc))
 use(mic.outputNode.audioUnit!, device("BlackHole 2ch"))
 let mono = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1)!
 // Direct sound and four early echoes of a desk and a wall, in samples and gain.
 let taps: [(Int, Float)] = [(0, 1), (173, 0.5), (431, 0.35), (1103, 0.25), (2311, 0.15)]
-let source = AVAudioSourceNode(format: mono) { _, _, n, list in
+let source = AVAudioSourceNode(format: mono) { _, when, n, list in
     let p = UnsafeMutableAudioBufferListPointer(list)[0].mData!.assumingMemoryBound(to: Float.self)
-    if r < 0 || w - r > 9600 { if r >= 0 { jumps += 1 }; r = max(0, w - 1024) }
+    let goal = w0 + Int((AVAudioTime.seconds(forHostTime: when.pointee.mHostTime) - t0) * 48000) - 4800
+    if r < 0 || abs(goal - r) > 48 { if r >= 0 { jumps += 1 }; r = max(0, goal) }
     for i in 0..<Int(n) {
         if r >= w { p[i] = 0; holes += 1; continue }
         var s: Float = 0; for (d, g) in taps where r - d >= 0 { s += ring[(r - d) & (size - 1)] * g }

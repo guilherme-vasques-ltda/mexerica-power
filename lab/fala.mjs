@@ -12,7 +12,7 @@ const long = (n) => Array.from({ length: n }, (_, i) => text[i % text.length])
 const dir = process.env.LAB_OUT
 for (const [name, eco] of [['baixo', 0.3], ['alto', 1]]) {
   const p = spawn(RT + '/skyberga-voice', [], { stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, DUMP: `${dir}/${name}.f32`, SEM_PARAR: '1' } }); let got = [], tape = []
-  createInterface({ input: p.stdout }).on('line', (l) => { const o = JSON.parse(l); o.type === 'fita' ? tape.push([Date.now(), o.desvio, o.n]) : got.push([Date.now(), o.type, o.part]) })
+  createInterface({ input: p.stdout }).on('line', (l) => { const o = JSON.parse(l); o.type === 'fita' ? tape.push([Date.now(), o.desvio, o.n, o.hz]) : got.push([Date.now(), o.type, o.part]) })
   const tell = (o) => p.stdin.write(JSON.stringify(o) + '\n'); sala.stdin.write(`eco ${eco}\n`); tell({ op: 'warm', locale: 'pt-BR' }); await wait(4000)
   tell({ op: 'say', speechId: 'a', locale: 'pt-BR', parts: long(28), listen: true }); const t = Date.now(); while (got.filter((g) => g[1] === 'end').length < 28 && Date.now() - t < 170000) await wait(50)
   console.log('SOZINHA', name, JSON.stringify({ de: t, ate: Date.now(), fita: tape.slice(0, 40), fitas: tape.length })); await wait(1000)
