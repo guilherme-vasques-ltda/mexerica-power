@@ -19,10 +19,13 @@ const { values } = parseArgs({
     opencode: { type: 'boolean' },
     rounds: { type: 'string', default: '1-10' },
     update: { type: 'boolean' },
+    'four-fixes': { type: 'boolean' },
   },
 })
 /** The proofs asked for by name, each its own script; none named is the installed app with Pi. */
-const named = ['move', 'cost', 'finish', 'switch', 'opencode'].filter((name) => values[name])
+const named = ['move', 'cost', 'finish', 'switch', 'opencode', 'four-fixes'].filter(
+  (name) => values[name],
+)
 const out = resolve(values.out)
 const windows = process.platform === 'win32'
 const desktop = resolve('apps/desktop')
@@ -255,6 +258,7 @@ const scripts = {
   finish: 'pi-installed-finish.ts',
   switch: 'pi-installed-switch.ts',
   opencode: 'opencode-move-installed.ts',
+  'four-fixes': 'four-fixes-installed.ts',
 }
 const over = () => (windows ? `"${built()}" /S` : fromImage(built()))
 

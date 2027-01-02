@@ -21,6 +21,18 @@ export type MailDial = (endpoint: MailEndpoint) => Promise<MailTarget>
 
 /** Resolved and classified again before every connection. Nothing is cached. */
 export const dialPublic: MailDial = async (endpoint) => {
+  const rehearsal = process.env.MEXERICA_E2E_MAIL
+
+  if (rehearsal) {
+    const fake = JSON.parse(rehearsal) as { imap: number; smtp: number; ca: string }
+
+    return {
+      address: '127.0.0.1',
+      port: endpoint.port === 993 ? fake.imap : fake.smtp,
+      secure: true,
+      tls: { servername: endpoint.host, ca: fake.ca },
+    }
+  }
   try {
     const target = await resolvePublicTarget(`https://${endpoint.host}/`)
 
