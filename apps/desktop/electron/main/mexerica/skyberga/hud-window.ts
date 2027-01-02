@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 316] -- One window, with every way it is shown and placed. */
+/* eslint max-lines: ["error", 319] -- One window, with every way it is shown and placed. */
 import { createRequire } from 'node:module'
 import { isAbsolute } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -214,8 +214,11 @@ export function createSkybergaHudWindow(
     // The keyboard comes back first: a letter typed while asking would go to the other app.
     if (took) {
       win.focus()
+      updateInputScope()
       void took.then((hers) => {
-        if (!hers && focus === 'composer') setFocus('passive')
+        if (focus !== 'composer' || win.isDestroyed()) return
+        // Without the keyboard the pill has to say so, or a key typed elsewhere would count as its own.
+        if (!hers || !win.isFocused()) setFocus('passive')
       })
 
       return
