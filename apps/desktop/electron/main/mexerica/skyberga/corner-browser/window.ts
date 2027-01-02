@@ -1,5 +1,6 @@
 import { app, BrowserWindow, screen } from 'electron'
 import { CORNER_PAGE_IPC, isCornerResult } from '../../../../../shared/mexerica/skyberga-corner.ts'
+import { loadNativeGestures } from '../../../sidebar-gestures.ts'
 import { staysBehind } from '../stays-behind.ts'
 import { appearanceArgs } from '../window-appearance.ts'
 import { cornerActionGate } from './action-gate.ts'
@@ -75,7 +76,14 @@ export function createCornerWindow(
   let header = 48
   let askedAt = 0
   let focusRequestedFor: string | undefined
-  const appActive = () => process.platform !== 'darwin' || app.isActive()
+  const appActive = () => {
+    if (process.platform !== 'darwin' || !app.isActive()) return false
+    try {
+      return loadNativeGestures().isFrontmostApp()
+    } catch {
+      return false
+    }
+  }
 
   const focusQuestion = () => {
     if (
