@@ -875,15 +875,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
     test('reply reservation stops after five conflicts and leaves the reply and quota available', async () => {
       await chain()
-      const updateOne = Collection.prototype.updateOne
       let attempts = 0
-      const conflict = spyOn(Collection.prototype, 'updateOne').mockImplementation(async function (
-        this: Collection,
-        filter,
-        update,
-        options,
-      ) {
-        if (!Array.isArray(update) && update.$pullAll?.['mexericaBotPass.waiting']) {
+      const conflict = spyOn(Collection.prototype, 'updateOne').mockImplementation(
+        async (_filter, update) => {
+          expect(update).toMatchObject({ $pullAll: { 'mexericaBotPass.waiting': [[a, b, c]] } })
           if (++attempts > 5) throw new Error('Reply reservation ran too many times')
 
           return {
@@ -893,10 +888,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
             upsertedCount: 0,
             upsertedId: null,
           }
-        }
+        },
+      )
 
-        return updateOne.call(this, filter, update, options)
-      })
       try {
         await expect(send(d, c)).rejects.toMatchObject({
           code: 'thread_send_conflict',

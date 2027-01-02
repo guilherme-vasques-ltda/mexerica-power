@@ -158,7 +158,7 @@ export async function askBot<T>(
   let plan = await classify(actor, targetId, shareApproved)
   let restoreReply: Awaited<ReturnType<typeof reserveReply>>
 
-  for (let attempt = 1; plan && !plan.step.question; attempt++) {
+  for (let attempt = 1; attempt <= 5 && plan && !plan.step.question; attempt++) {
     restoreReply = await reserveReply(plan)
     if (restoreReply) break
     if (attempt === 5)
@@ -173,6 +173,8 @@ export async function askBot<T>(
   if (!plan) return send()
   const { source, targetBotId, step, bot, limit, now } = plan
 
+  if (!step.question && !restoreReply)
+    throw new AppError(409, 'thread_send_conflict', 'The conversation changed. Try sending again.')
   if (step.question && !(await takeQuestion(bot, limit, now)))
     throw await dailyRefusal(plan, targetId)
 
