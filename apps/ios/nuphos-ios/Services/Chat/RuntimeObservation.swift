@@ -69,6 +69,11 @@ struct RuntimeObservation: Equatable, Sendable {
         !turnActive && snapshot["schemaVersion"]?.numberValue == 2 && phase == "background_tools"
     }
     var paused: Bool { phase == "resume_disconnected" }
+    /// Desktop's `waitsForMemory`: the agent's computer had no free memory for the message. Nothing ran,
+    /// and the server sends it again by itself.
+    var waitsForMemory: Bool {
+        phase == "failed" && snapshot["lastOutcome"]?["error"]?["data"]?["reason"]?.stringValue == "machine_memory_full"
+    }
     /// A registered request a person answers (approval, plan, decision); a client tool is the device's.
     var awaitsPerson: Bool {
         snapshot["requests"]?.arrayValue?.contains { $0["kind"]?.stringValue != "client-tool" } == true

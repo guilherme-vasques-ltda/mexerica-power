@@ -1483,6 +1483,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, the complete Agents in New Agent → Start from a template now show their names, descriptions, examples and details in the app's language.",
+        "pt-BR": "No Desktop, os Agentes completos em Novo Agente → Começar com um modelo agora mostram nomes, descrições, exemplos e detalhes no idioma do app.",
+        "pt-PT": "No Desktop, os Agentes completos em Novo Agente → Começar com um modelo mostram agora os nomes, descrições, exemplos e detalhes no idioma da app.",
+        "es": "En Desktop, los Agentes completos en Nuevo Agente → Empezar con una plantilla ahora muestran sus nombres, descripciones, ejemplos y detalles en el idioma de la app.",
+        "es-AR": "En Desktop, los Agentes completos en Nuevo Agente → Empezar con una plantilla ahora muestran sus nombres, descripciones, ejemplos y detalles en el idioma de la app.",
+        "fr": "Sur Desktop, les Agents complets dans Nouvel Agent → Partir d’un modèle affichent désormais leurs noms, descriptions, exemples et détails dans la langue de l’app.",
+        "it": "Su Desktop, gli Agenti completi in Nuovo Agente → Inizia da un modello mostrano ora nomi, descrizioni, esempi e dettagli nella lingua dell’app.",
+        "de": "Auf dem Desktop zeigen die vollständigen Agenten in Neuer Agent → Beginne mit einer Vorlage jetzt Namen, Beschreibungen, Beispiele und Details in der Sprache der App.",
+        "pl": "W aplikacji Desktop kompletni Agenci w Nowy Agent → Zacznij od szablonu pokazują teraz nazwy, opisy, przykłady i szczegóły w języku aplikacji.",
+        "ru": "В приложении Desktop готовые Агенты в разделе «Новый Агент → Начните с шаблона» теперь показывают названия, описания, примеры и подробности на языке приложения.",
+        "uk": "У програмі Desktop готові Агенти в розділі «Новий Агент → Почніть із шаблону» тепер показують назви, описи, приклади й подробиці мовою програми.",
+        "id": "Di Desktop, Agen lengkap di Agen Baru → Mulai dari templat kini menampilkan nama, deskripsi, contoh, dan detailnya dalam bahasa aplikasi.",
+        "ja": "デスクトップでは、「新しいエージェント → テンプレートから始める」のすぐ使えるエージェントが、名前、説明、例、詳細をアプリの言語で表示するようになりました。",
+        "ko": "데스크톱에서 새 에이전트 → 템플릿으로 시작의 완성된 에이전트가 이제 이름, 설명, 예시, 세부 정보를 앱 언어로 표시합니다.",
+        "zh-CN": "在桌面端，新建智能体 → 从模板开始中的完整智能体现在会用应用的语言显示名称、说明、示例和详情。",
+        "zh-TW": "在桌面版，新增智慧體 → 從範本開始中的完整智慧體現在會以應用程式語言顯示名稱、說明、範例與詳細資料。",
+        "th": "บนเดสก์ท็อป เอเจนต์แบบครบชุดในเอเจนต์ใหม่ → เริ่มจากเทมเพลตจะแสดงชื่อ คำอธิบาย ตัวอย่าง และรายละเอียดในภาษาของแอป",
+        "hi": "डेस्कटॉप पर, नया एजेंट → एक टेम्पलेट से प्रारंभ करें में पूरे एजेंट अब ऐप की भाषा में उनके नाम, विवरण, उदाहरण और जानकारी दिखाते हैं।",
+        "bn": "ডেস্কটপে, নতুন এজেন্ট → একটি টেমপ্লেট থেকে শুরু করুন-এর সম্পূর্ণ এজেন্টগুলো এখন অ্যাপের ভাষায় তাদের নাম, বিবরণ, উদাহরণ ও বিস্তারিত দেখায়।",
+        "ur": "ڈیسک ٹاپ پر، نیا ایجنٹ → ایک ٹیمپلیٹ سے شروع کریں میں مکمل ایجنٹ اب ایپ کی زبان میں اپنے نام، وضاحتیں، مثالیں اور تفصیلات دکھاتے ہیں۔",
+        "gn": "Desktop-pe, umi Agente oĩmbáva Agente pyahu → Eñepyrũ peteĩ plantilla-gui ohechauka ko’ág̃a héra, he’íva, techapyrã ha mba’emombe’u app ñe’ẽme."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "On Desktop, **Back** from the **Inbox** now returns to the same start screen you were on, with its list beside it.",
@@ -1558,6 +1584,58 @@
         "bn": "Mac-এ **Skyberga** খোলা মেনুর কোনো আইটেম কিবোর্ড দিয়ে বেছে নিলে, মুছে ফেলা বা পাঠানোর আইটেমের আগে এখন জিজ্ঞেস করে, ক্লিকের বেলায় যেমন করে।",
         "ur": "Mac پر، جب **Skyberga** کھلے مینو کا کوئی آئٹم کی بورڈ سے چنتا ہے تو اب حذف کرنے یا بھیجنے والے آئٹم سے پہلے پوچھتا ہے، جیسے کلک پر پوچھتا ہے۔",
         "gn": "Mac-pe, **Skyberga** oiporavóramo teclado rupive peteĩ mba’e menú ojepe’áva pegua, ko’ág̃a oporandu ombogue térã omondóva mboyve, clic-pe ojapoháicha."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, **Skyberga** can now click an item of a menu opened with the right button when that item has a variant for the Option key, such as “Compress” or “Duplicate” in Finder.",
+        "pt-BR": "No Mac, a **Skyberga** agora consegue clicar em um item de um menu aberto com o botão direito quando esse item tem uma variante da tecla Option, como “Comprimir” ou “Duplicar” no Finder.",
+        "pt-PT": "No Mac, a **Skyberga** já consegue clicar num item de um menu aberto com o botão direito quando esse item tem uma variante da tecla Option, como “Comprimir” ou “Duplicar” no Finder.",
+        "es": "En el Mac, **Skyberga** ya puede hacer clic en un elemento de un menú abierto con el botón derecho cuando ese elemento tiene una variante de la tecla Opción, como “Comprimir” o “Duplicar” en el Finder.",
+        "es-AR": "En la Mac, **Skyberga** ya puede hacer clic en una opción de un menú abierto con el botón derecho cuando esa opción tiene una variante de la tecla Opción, como “Comprimir” o “Duplicar” en el Finder.",
+        "fr": "Sur Mac, **Skyberga** peut désormais cliquer sur un élément d’un menu ouvert avec le bouton droit quand cet élément a une variante pour la touche Option, comme « Compresser » ou « Dupliquer » dans le Finder.",
+        "it": "Sul Mac, **Skyberga** ora riesce a fare clic su una voce di un menu aperto con il tasto destro quando quella voce ha una variante per il tasto Opzione, come “Comprimi” o “Duplica” nel Finder.",
+        "de": "Auf dem Mac kann **Skyberga** jetzt einen Menüpunkt in einem mit der rechten Maustaste geöffneten Menü anklicken, wenn dieser Menüpunkt eine Variante für die Wahltaste hat, etwa „Komprimieren“ oder „Duplizieren“ im Finder.",
+        "pl": "Na Macu **Skyberga** potrafi teraz kliknąć pozycję w menu otwartym prawym przyciskiem, gdy ta pozycja ma wariant dla klawisza Option, na przykład „Kompresuj” lub „Powiel” w Finderze.",
+        "ru": "На Mac **Skyberga** теперь может нажать пункт меню, открытого правой кнопкой, если у этого пункта есть вариант для клавиши Option, например «Сжать» или «Дублировать» в Finder.",
+        "uk": "На Mac **Skyberga** тепер може натиснути пункт меню, відкритого правою кнопкою, якщо цей пункт має варіант для клавіші Option, наприклад «Стиснути» або «Дублювати» у Finder.",
+        "id": "Di Mac, **Skyberga** kini bisa mengeklik item di menu yang dibuka dengan tombol kanan saat item itu punya varian untuk tombol Option, seperti “Kompres” atau “Duplikatkan” di Finder.",
+        "ja": "Mac で、**Skyberga** は右クリックで開いたメニューの項目に Option キー用の別の項目がある場合でも、その項目をクリックできるようになりました。Finder の「圧縮」や「複製」などです。",
+        "ko": "Mac에서 **Skyberga**가 오른쪽 버튼으로 연 메뉴의 항목에 Option 키용 변형이 있어도 그 항목을 클릭할 수 있습니다. Finder의 ‘압축’이나 ‘복제’가 그런 항목입니다.",
+        "zh-CN": "在 Mac 上，用右键打开的菜单中，即使某个项目带有 Option 键的变体，**Skyberga** 现在也能点按它，例如访达中的“压缩”或“复制”。",
+        "zh-TW": "在 Mac 上，用右鍵打開的選單中，即使某個項目帶有 Option 鍵的變體，**Skyberga** 現在也能點按它，例如 Finder 中的「壓縮」或「複製」。",
+        "th": "บน Mac ตอนนี้ **Skyberga** คลิกรายการในเมนูที่เปิดด้วยปุ่มขวาได้แล้ว แม้รายการนั้นจะมีอีกแบบสำหรับปุ่ม Option เช่น “บีบอัด” หรือ “ทำสำเนา” ใน Finder",
+        "hi": "Mac पर, **Skyberga** अब दाएँ बटन से खुले मेन्यू का वह विकल्प भी क्लिक कर सकता है जिसका Option कुंजी वाला दूसरा रूप होता है, जैसे Finder में “संपीड़ित करें” या “डुप्लिकेट”।",
+        "bn": "Mac-এ **Skyberga** এখন ডান বোতামে খোলা মেনুর এমন আইটেমেও ক্লিক করতে পারে, যার Option কী-র জন্য আলাদা রূপ আছে, যেমন Finder-এর “সংকুচিত করুন” বা “প্রতিলিপি”।",
+        "ur": "Mac پر، **Skyberga** اب دائیں بٹن سے کھلے مینو کے اس آئٹم پر بھی کلک کر سکتا ہے جس کی Option کلید والی دوسری شکل ہو، جیسے Finder میں “کمپریس کریں” یا “نقل بنائیں”۔",
+        "gn": "Mac-pe, **Skyberga** ko’ág̃a ikatu ojopy peteĩ mba’e menú ojepe’áva votõ akatuáva rupive pegua, upe mba’e oguerekóramo ambue háicha tecla Option-pe g̃uarã, “Comprimir” térã “Duplicar” ramigua Finder-pe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Desktop, the question before moving a conversation to another computer now appears only once, and a screen reader can reach its buttons.",
+        "pt-BR": "No Desktop, a pergunta antes de mudar uma conversa de computador agora aparece uma vez só, e o leitor de tela alcança os botões.",
+        "pt-PT": "No Desktop, a pergunta antes de mudar uma conversa de computador agora aparece só uma vez, e o leitor de ecrã chega aos botões.",
+        "es": "En Desktop, la pregunta antes de llevar una conversación a otro ordenador ahora aparece una sola vez, y el lector de pantalla llega a sus botones.",
+        "es-AR": "En Desktop, la pregunta antes de llevar una conversación a otra computadora ahora aparece una sola vez, y el lector de pantalla llega a sus botones.",
+        "fr": "Sur Desktop, la question posée avant de déplacer une conversation vers un autre ordinateur n’apparaît plus qu’une fois, et un lecteur d’écran atteint ses boutons.",
+        "it": "Su Desktop, la domanda prima di spostare una conversazione su un altro computer ora compare una sola volta, e lo screen reader raggiunge i pulsanti.",
+        "de": "Auf dem Desktop erscheint die Frage vor dem Umzug einer Unterhaltung auf einen anderen Computer jetzt nur noch einmal, und ein Screenreader erreicht ihre Schaltflächen.",
+        "pl": "W aplikacji na komputer pytanie przed przeniesieniem rozmowy na inny komputer pojawia się teraz tylko raz, a czytnik ekranu dociera do jego przycisków.",
+        "ru": "В приложении для компьютера вопрос перед переносом разговора на другой компьютер теперь появляется только один раз, и программа чтения с экрана видит его кнопки.",
+        "uk": "У програмі для комп’ютера запитання перед перенесенням розмови на інший комп’ютер тепер з’являється лише раз, і програма читання з екрана бачить його кнопки.",
+        "id": "Di Desktop, pertanyaan sebelum memindahkan percakapan ke komputer lain kini hanya muncul sekali, dan pembaca layar dapat menjangkau tombolnya.",
+        "ja": "デスクトップで、会話を別のパソコンに移す前の確認が一度だけ表示されるようになり、スクリーンリーダーでボタンを操作できます。",
+        "ko": "데스크톱에서 대화를 다른 컴퓨터로 옮기기 전의 확인 창이 이제 한 번만 나타나며, 화면 낭독기로 버튼을 사용할 수 있습니다.",
+        "zh-CN": "在桌面端，将对话移到另一台电脑前的确认现在只出现一次，屏幕阅读器可以找到其中的按钮。",
+        "zh-TW": "在桌面版，將對話移到另一台電腦前的確認現在只會出現一次，螢幕閱讀器可以找到其中的按鈕。",
+        "th": "ในแอปเดสก์ท็อป คำถามก่อนย้ายบทสนทนาไปคอมพิวเตอร์เครื่องอื่นจะปรากฏเพียงครั้งเดียว และโปรแกรมอ่านหน้าจอเข้าถึงปุ่มได้",
+        "hi": "डेस्कटॉप पर बातचीत को दूसरे कंप्यूटर पर ले जाने से पहले का सवाल अब सिर्फ़ एक बार आता है, और स्क्रीन रीडर उसके बटन तक पहुँच सकता है।",
+        "bn": "ডেস্কটপে কথোপকথন অন্য কম্পিউটারে নেওয়ার আগের প্রশ্নটি এখন একবারই আসে, আর স্ক্রিন রিডার তার বোতামগুলোতে পৌঁছাতে পারে।",
+        "ur": "ڈیسک ٹاپ پر گفتگو کو دوسرے کمپیوٹر پر لے جانے سے پہلے کا سوال اب صرف ایک بار آتا ہے، اور اسکرین ریڈر اس کے بٹنوں تک پہنچ سکتا ہے۔",
+        "gn": "Desktop-pe, porandu oñembohasa mboyve ñomongeta ambue computadora-pe osẽ peteĩ jey añoite, ha pantalla moñe’ẽha ohupyty umi botón."
       }
     }
   ]
