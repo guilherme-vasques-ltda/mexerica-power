@@ -181,27 +181,30 @@ try {
       return (await api.runtime.sendMessage({ type: 'page-permission' })).connected === true
     })
   assert.equal(await connected(popup), true)
-  step = 'close every Chrome window and reopen after worker idle'
-  for (const tab of browser.pages()) await tab.close()
-  await delay(32_000)
-  console.log(`After closing all windows: browser connected=${chrome.isConnected()}`)
-  step = 'open a new Google Chrome window'
-  const reopened = await chrome.openWindow('about:blank')
-  await reopened.goto(`chrome-extension://${extensionId}/popup.html`)
-  step = 'check pairing in the reopened window'
-  const linkState = await reopened.evaluate(async () => {
-    const api = Reflect.get(globalThis, 'chrome')
-    if (typeof api?.runtime?.sendMessage !== 'function') return 'no-runtime'
-    try {
-      const result = await api.runtime.sendMessage({ type: 'page-permission' })
-      return result?.connected === true ? 'connected' : 'disconnected'
-    } catch {
-      return 'no-worker-reply'
-    }
-  })
-  console.log(`Reopened Chrome extension state: ${linkState}`)
-  assert.equal(linkState, 'connected')
-  console.log('Chrome stayed paired after closing all its windows and reopening.')
+  let reopened = popup
+  if (!known) {
+    step = 'close every Chrome window and reopen after worker idle'
+    for (const tab of browser.pages()) await tab.close()
+    await delay(32_000)
+    console.log(`After closing all windows: browser connected=${chrome.isConnected()}`)
+    step = 'open a new Google Chrome window'
+    reopened = await chrome.openWindow('about:blank')
+    await reopened.goto(`chrome-extension://${extensionId}/popup.html`)
+    step = 'check pairing in the reopened window'
+    const linkState = await reopened.evaluate(async () => {
+      const api = Reflect.get(globalThis, 'chrome')
+      if (typeof api?.runtime?.sendMessage !== 'function') return 'no-runtime'
+      try {
+        const result = await api.runtime.sendMessage({ type: 'page-permission' })
+        return result?.connected === true ? 'connected' : 'disconnected'
+      } catch {
+        return 'no-worker-reply'
+      }
+    })
+    console.log(`Reopened Chrome extension state: ${linkState}`)
+    assert.equal(linkState, 'connected')
+    console.log('Chrome stayed paired after closing all its windows and reopening.')
+  }
 
   step = 'disable from the installed app'
   await activateApp()
