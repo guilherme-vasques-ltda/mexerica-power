@@ -67,6 +67,7 @@ export function chromeWindowProof(
       used = true
       if (
         clock() >= until ||
+        !window.started ||
         window.pid !== now.pid ||
         window.started !== now.started ||
         window.windowId !== now.windowId ||
@@ -88,5 +89,42 @@ export function chromeWindowProof(
 
       return { ...page, native: window }
     },
+  }
+}
+
+type ChromeProofPort = {
+  front: (signal: AbortSignal) => Promise<WindowSample | null>
+  mark: (marker: string, signal: AbortSignal) => Promise<boolean>
+  read: (window: WindowSample, signal: AbortSignal) => Promise<Snapshot | null>
+  confirm: (marker: string, signal: AbortSignal) => Promise<Confirmed | null>
+}
+
+export async function proveChromePage(
+  document: ChromeDocument,
+  port: ChromeProofPort,
+  signal: AbortSignal,
+) {
+  const expected = { ...document }
+  const within = AbortSignal.any([signal, AbortSignal.timeout(PROOF_MS)])
+
+  try {
+    if (within.aborted) return null
+    const before = await port.front(within)
+
+    if (!before?.stepTab || within.aborted) return null
+    const proof = chromeWindowProof(before, expected)
+
+    if (!(await port.mark(proof.marker, within)) || within.aborted) return null
+    const snapshot = await port.read(before, within)
+
+    if (!snapshot || within.aborted) return null
+    const confirmed = await port.confirm(proof.marker, within)
+
+    if (!confirmed || within.aborted) return null
+    const after = await port.front(within)
+
+    return !within.aborted && after ? proof.certify(after, snapshot, confirmed) : null
+  } catch {
+    return null
   }
 }

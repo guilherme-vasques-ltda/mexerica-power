@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { chromeWindowProof } from './chrome-window-proof.ts'
+import { chromeWindowProof, proveChromePage } from './chrome-window-proof.ts'
 
 const window = { pid: 5, started: 'start-time', windowId: 6, stepTab: 'native-tab' }
 const page = {
@@ -94,4 +94,67 @@ test('refuses partial readings, content outside the main page, and stale browser
       null,
     )
   }
+})
+
+test('proof orders document confirmation between the native read and the final window check', async () => {
+  const signals = new AbortController()
+  const order: string[] = []
+  let marker = ''
+  const proof = await proveChromePage(
+    page,
+    {
+      async front() {
+        order.push('front')
+
+        return window
+      },
+      async mark(value) {
+        order.push('mark')
+        marker = value
+
+        return true
+      },
+      async read(expected) {
+        order.push('read')
+        assert.deepEqual(expected, window)
+
+        return tree(marker)
+      },
+      async confirm(value) {
+        order.push('confirm')
+
+        return { ...page, marker: value }
+      },
+    },
+    signals.signal,
+  )
+
+  assert.deepEqual(proof, { ...page, native: window })
+  assert.deepEqual(order, ['front', 'mark', 'read', 'confirm', 'front'])
+})
+
+test('an interrupted read cannot reach confirmation even when a valid mark was placed', async () => {
+  const signals = new AbortController()
+  let confirmed = false
+  const proof = await proveChromePage(
+    page,
+    {
+      front: async () => window,
+      mark: async () => true,
+      async read() {
+        signals.abort()
+
+        return tree('Page')
+      },
+      async confirm(marker) {
+        confirmed = true
+
+        return { ...page, marker }
+      },
+    },
+    signals.signal,
+  )
+
+  assert.equal(proof, null)
+  assert.equal(confirmed, false)
 })
