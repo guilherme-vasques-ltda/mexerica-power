@@ -381,6 +381,36 @@ describe('deciding', () => {
     expect(sends).toHaveLength(0)
   })
 
+  const proofs = Array.from({ length: 5 }, (_, index) => index + 1).flatMap((round) =>
+    ['other-account', 'other-team', 'stale-revision', 'expired'].map((kind) => ({
+      round,
+      kind,
+    })),
+  )
+
+  test.each(proofs)('review refuses $kind (round $round)', async ({ round, kind }) => {
+    const { id, revision } = await pending()
+    const caller =
+      kind === 'other-account'
+        ? { ...scope, ownerId: `other-user-${round}` }
+        : kind === 'other-team'
+          ? { ...scope, teamId: `other-team-${round}` }
+          : scope
+
+    if (kind === 'expired') clock += 10 * 60_000 + round
+    const result = await service().decide(
+      caller,
+      id,
+      json({
+        decision: 'allow',
+        revision: kind === 'stale-revision' ? `gmail.send.v1:old-${round}` : revision,
+      }),
+    )
+
+    expect(result.status).toBe(kind.startsWith('other-') ? 404 : 409)
+    expect(sends).toHaveLength(0)
+  })
+
   const changes: [string, 'local' | 'remote', () => void][] = [
     [
       'profile',

@@ -215,12 +215,17 @@ const button = (scope: string, label: string) => waitFor(
 Object.assign(window, {
   showModelProof: async () => {
     const chip = document.querySelector<HTMLButtonElement>('#models [aria-haspopup="dialog"]')!
+    const confirmed = () => [...document.querySelectorAll('[role="status"]')]
+      .some((item) => item.textContent?.includes('Citrus Two'))
 
+    await waitFor(() => chip.getAttribute('aria-expanded') === 'false', 'closed selector')
     chip.scrollIntoView({ block: 'center' })
     chip.click()
-    ;(await button('body', t('Saved model settings'))).click()
-    await waitFor(() => [...document.querySelectorAll('[role="status"]')]
-      .some((item) => item.textContent?.includes('Citrus Two')), 'confirmed current model')
+    const next = await waitFor(() => confirmed() || [...document.querySelectorAll('button')]
+      .find((item) => item.textContent?.trim() === t('Saved model settings')), 'saved settings')
+
+    if (next !== true) next.click()
+    await waitFor(confirmed, 'confirmed current model')
   },
   runProof: async () => {
     const link = await waitFor(() => document.querySelector<HTMLAnchorElement>('#reviews a'), 'review link')

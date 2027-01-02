@@ -239,6 +239,7 @@ const dropped: HeldEdit[] = []
 
 type Caller = {
   role: 'ADMINISTRATOR' | 'EDITOR' | 'VIEWER'
+  teamId?: string
   userId?: string
   session?: boolean
   agentRun?: boolean
@@ -273,7 +274,7 @@ function server(caller: Caller, on = true) {
   const app = new Hono()
 
   app.use('*', async (c, next) => {
-    c.set('teamId' as never, TEAM)
+    c.set('teamId' as never, caller.teamId ?? TEAM)
     c.set('userId' as never, caller.userId ?? ADMIN)
     c.set('teamRole' as never, caller.role)
     if (caller.session !== false) c.set('sessionId' as never, 'session-1')
@@ -403,6 +404,33 @@ describe('the approval routes', () => {
 
     expect(res.status).toBe(403)
     expect(await held()).toEqual(['notes'])
+  })
+
+  const restoreProofs = Array.from({ length: 5 }, (_, index) => index + 1).flatMap((round) =>
+    ['other-team', 'non-admin', 'agent', 'stale'].map((kind) => ({ round, kind })),
+  )
+
+  test.each(restoreProofs)('skill approval refuses $kind (round $round)', async ({ round, kind }) => {
+    const name = `sample-${round}`
+
+    waiting(name, 'initial', 1)
+    const revision = revisionOf(name)
+    const caller =
+      kind === 'other-team'
+        ? server({ role: 'ADMINISTRATOR', teamId: 'b'.repeat(24) })
+        : kind === 'non-admin'
+          ? server({ role: 'EDITOR', userId: OUTSIDER })
+          : kind === 'agent'
+            ? server({ role: 'ADMINISTRATOR', agentRun: true })
+            : admin()
+
+    if (kind === 'stale') files[name]![0]!.etag = 'updated'
+    const result = await send(caller, 'POST', '/approve', { name, revision })
+
+    expect(result.status).toBe(kind === 'stale' ? 409 : kind === 'other-team' ? 404 : 403)
+    expect(await held()).toContain(name)
+    expect(applied).toEqual([])
+    expect(removed).toEqual([])
   })
 
   test('approving releases exactly the version reviewed', async () => {

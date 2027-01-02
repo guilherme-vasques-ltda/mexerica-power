@@ -78,7 +78,6 @@ async function run() {
       })()`)
 
       assert.equal(opening, result.reviewUrl, 'The native window opened a different review')
-      results.push({ round, locale, theme, ...result })
       if (round <= 8) {
         const file = `${process.platform}-${theme}-${locale}-${round}.png`
 
@@ -92,6 +91,7 @@ async function run() {
           captures.push(picker)
         }
       }
+      results.push({ round, locale, theme, ...result })
     } catch (error) {
       results.push({ round, locale, theme, failure: String(error) })
     }
