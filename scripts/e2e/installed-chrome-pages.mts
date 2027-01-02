@@ -179,8 +179,7 @@ try {
   await delay(32_000)
   console.log(`After closing all windows: browser connected=${chrome.isConnected()}`)
   step = 'open a new Google Chrome window'
-  const reopened = await chrome.openWindow('about:blank#skyberga-proof')
-  await reopened.goto(`chrome-extension://${extensionId}/popup.html`)
+  const reopened = await chrome.openWindow(`chrome-extension://${extensionId}/popup.html`)
   step = 'check pairing in the reopened window'
   const linkState = await reopened.evaluate(async () => {
     const api = Reflect.get(globalThis, 'chrome')

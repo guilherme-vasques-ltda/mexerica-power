@@ -65,16 +65,30 @@ export async function openProofChrome(profile: string, extension: string, expect
 
     const openWindow = async (url: string) => {
       assert(browser.isConnected(), 'Google Chrome did not remain running after its windows closed')
-      await promisify(execFile)(executable, [`--user-data-dir=${profile}`, '--new-window', url], {
-        timeout: 5000,
-      })
-      let opened = context.pages().find((page) => page.url() === url)
-      await until('Google Chrome to open the extension in a new window', async () => {
-        opened = context.pages().find((page) => page.url() === url)
-        return opened !== undefined
-      })
-      assert(opened)
-      return opened
+      const state = async (label: string) => {
+        const { targetInfos } = await session.send('Target.getTargets')
+        console.log(
+          `${label}: windows=${targetInfos.filter(({ type }) => type === 'page').length} workers=${targetInfos.filter(({ type }) => type === 'service_worker').length} contexts=${browser.contexts().length}`,
+        )
+      }
+      await state('before reopen')
+      const waiting = context.waitForEvent('page', { timeout: 5000 }).catch(() => null)
+      let made = false
+      try {
+        const { targetId } = await session.send('Target.createTarget', {
+          url: 'about:blank',
+          newWindow: true,
+        })
+        made = Boolean(targetId)
+      } catch {
+        console.log('Google Chrome refused the new-window debugging command.')
+      }
+      await state('after reopen')
+      const opened = await waiting
+      const page = opened ?? context.pages().at(-1)
+      assert(made && page, 'The browser did not expose a new window to the test')
+      await page.goto(url, { waitUntil: 'domcontentloaded' })
+      return page
     }
 
     return { context, stop, openWindow, isConnected: () => browser.isConnected() }
