@@ -89,5 +89,9 @@ export default function unstarted(pi) {
       }
     }
   })
-  pi.on('agent_end', forget)
+  // An answer that ended needs no proof. One cut short keeps it: Pi also ends so when the program that
+  // started it is gone. A Stop takes the proof away by itself (undelivered_prompts.rs).
+  pi.on('agent_end', ({ messages = [] }) => {
+    if (messages.findLast(({ role }) => role === 'assistant')?.stopReason !== 'aborted') forget()
+  })
 }
