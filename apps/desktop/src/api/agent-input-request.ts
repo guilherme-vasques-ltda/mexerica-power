@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { CloudKeysAsk } from '../../shared/mexerica/cloud-keys.ts'
 import type { OptionDetail, RecordedDetails } from '../mexerica/option-images/model.ts'
 import type { ToolRisk } from '../mexerica/outside-signals/tool-risk.ts'
 import type { Payment } from '../mexerica/payment-card/payment-field.ts'
@@ -64,6 +65,8 @@ export type AgentInputRequest = {
   mexericaConnect?: { service?: string }
   /** A settings authorization card (`preference`): the change a Bot proposed. */
   mexericaSettings?: { proposalId: string }
+  /** Mexerica: the project's keys a cloud computer's work asks for (mexerica/cloud-keys). */
+  cloudKeys?: CloudKeysAsk
   /** Mexerica: whether the Bot can be asked to say it in other words, and what it said. Absent from a server without it. */
   explain?: { status: 'available' | 'pending' | 'used'; text?: string }
   askedAt: string

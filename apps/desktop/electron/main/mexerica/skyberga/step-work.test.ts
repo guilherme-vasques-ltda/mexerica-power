@@ -3221,6 +3221,87 @@ for (const when of ['before the press', 'during the question'] as const)
     }
   })
 
+for (const [what, added, pressed] of [
+  ['one button more', ['AXButton'], [2]],
+  ['two buttons more', ['AXButton', 'AXButton'], []],
+  ['a notice with a button', ['AXStaticText', 'AXButton'], []],
+] as const)
+  test(`once its page loaded, Safari with ${what} is ${pressed.length ? 'the same' : 'another'}`, async () => {
+    const { all, window, cancelled } = await longOrders()
+
+    // A short page, with the buttons of Safari read after it.
+    window.controls.length = 11
+    delete window.short
+    await all([])
+    window.controls.push(...added.map((role, n) => ({ role, label: `Share ${n}` })))
+    await all([cancelLast])
+
+    assert.deepEqual(cancelled, pressed)
+  })
+
+test('the same page at another address is another, though only Safari seems to have changed', async () => {
+  for (const [tab, pressed] of [
+    [TAB, [2]],
+    [OTHER_ADDRESS, []],
+  ] as const) {
+    const { all, window, cancelled } = await longOrders()
+    const more = (...labels: string[]) =>
+      window.controls.push(...labels.map((label) => ({ role: 'AXButton', label })))
+
+    window.controls.length = 11
+    delete window.short
+    await all([])
+    more('Share', 'Downloads')
+    assert.equal((await all([cancelLast]))?.steps[0]?.reason, 'target_changed')
+    more('Extensions')
+    window.tab = tab
+    await all([cancelLast])
+
+    assert.deepEqual(cancelled, pressed, tab)
+  }
+})
+
+test('a message that makes the page taller than its window is still sent', async () => {
+  const { all, hold, mac } = await rig()
+  const window = mac.windows.Safari!
+  const area = window.controls[1]!
+  let text: string | undefined
+
+  mac.front = 'Safari'
+  Object.defineProperty(area, 'value', {
+    get: () => text,
+    set: (value: string) => {
+      text = value
+      window.controls.push(
+        { role: 'AXScrollBar', label: '' },
+        { role: 'AXValueIndicator', label: '', inside: window.controls.length },
+      )
+    },
+  })
+  hold.subscribe((now) => now && hold.accept(now.id))
+  const report = await all(form)
+
+  assert.deepEqual([report?.status, mac.sent.length], ['done', 1])
+})
+
+test('a scroll bar with a text, or with one in it, is another page', async () => {
+  for (const [label, inside] of [
+    ['Order 77', ''],
+    ['', 'Order 77'],
+  ] as const) {
+    const { all, window, cancelled } = await longOrders()
+
+    window.controls.length = 11
+    delete window.short
+    await all([])
+    window.controls.push({ role: 'AXScrollBar', label, inside: 1 })
+    window.controls.push({ role: 'AXStaticText', label: inside, inside: 11 })
+    await all([cancelLast])
+
+    assert.deepEqual(cancelled, [], label || inside)
+  }
+})
+
 test('a button just below the fold of a long page is not passed by', async () => {
   const { all, window, cancelled } = await longOrders({ apart: 400 })
 

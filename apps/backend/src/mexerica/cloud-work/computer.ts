@@ -9,7 +9,7 @@ import { logError, logEvent } from '@/lib/observability'
 import { BOAT_PROVIDER } from '../box-drivers/boat/driver'
 import { hostStartFor } from '../box-drivers/host-start'
 import { endCloudMachine, ref } from '../box-drivers/lifecycle'
-import { goes } from '../box-drivers/machines'
+import { goes, waitsForKeys } from '../box-drivers/machines'
 
 import { markCloudStart, readyCloudDevice, removeCloudDevice } from './device'
 import { dropKept, keptFiles } from './kept'
@@ -275,11 +275,13 @@ export async function endCloudWork(owner: CloudWorkOwner, deps: CloudWorkDeps): 
 
 /** Starts it again when something has needed it since. */
 export async function restartIfNeeded(
-  { workId, teamId, userId, deviceId }: CloudMachine,
+  row: CloudMachine,
   deps: CloudWorkDeps,
   since?: Date,
 ): Promise<void> {
-  if (!workId || !deviceId || !(await deps.isMember(userId, teamId))) return
+  const { workId, teamId, userId, deviceId } = row
+
+  if (waitsForKeys(row) || !workId || !deviceId || !(await deps.isMember(userId, teamId))) return
   if (await deps.busy(userId, deviceId, since))
     await startCloudComputer({ workId, teamId, userId }, deps)
 }

@@ -5,11 +5,13 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
+import { isActiveTeamMember } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 import { users } from '@/lib/identity/shared'
 import { zv } from '@/lib/validate'
 import { items as vaultItems } from '@/lib/vault'
 
+import { takeBackKeys } from '../../cloud-work/keys'
 import { keptByApp } from '../../vault-kept'
 import { closeNoLongerAllowed } from '../../vault-openings/sweep'
 import { PROJECT_ID } from '../schema'
@@ -190,6 +192,7 @@ export function createVaultRoutes(live: ProjectDeps, on: () => boolean) {
     const chosen = [...new Set(c.req.valid('json').items)].filter((id) => own.has(id))
 
     await chooseVaultItems({ teamId, projectId: project._id, userId }, chosen)
+    await takeBackKeys({ userId }, { isMember: isActiveTeamMember })
 
     return c.json(await view(project, userId))
   })
@@ -200,6 +203,8 @@ export function createVaultRoutes(live: ProjectDeps, on: () => boolean) {
     await placeKey(project, userId, change)
     // Kept first, so what is opened from here on follows it; then what is open and no longer may be.
     const left = await closeNoLongerAllowed(change.item)
+
+    await takeBackKeys({ userId }, { isMember: isActiveTeamMember })
 
     return c.json({ ...(await view(project, userId)), ...(left > 0 ? { closing: left } : {}) })
   })
