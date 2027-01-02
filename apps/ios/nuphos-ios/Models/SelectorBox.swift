@@ -41,6 +41,8 @@ struct AgentDevice: Decodable, Equatable, Sendable {
     var online: Bool? = nil
     /// MEP-1145: whether the person stopped the bots there; nil when the server or its app does not say.
     var computerPaused: Bool? = nil
+    /// Node's `process.platform` of the computer, such as `win32`; nil from an older server.
+    var platform: String? = nil
     /// A Box that brings its runtime by itself, as a new account's free one does: one coming up, or
     /// one whose host is up but whose runtime is not listed yet, as a host goes online before its
     /// runtime is listed (#4839). A running Box whose host is down is not on its way.
