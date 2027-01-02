@@ -4,6 +4,7 @@ import path from 'node:path'
 
 import { extraAgentCliDirs } from '../mexerica/agent-cli-dirs.ts'
 import { requireExternal } from '../mexerica/engine/external.ts'
+import { runsOnItsOwn, windowsManagedDirs } from '../mexerica/windows-managed-cli.ts'
 
 import {
   claudeDesktopClis,
@@ -147,40 +148,70 @@ const CLI_NAME: Partial<Record<LocalAgentProvider, string>> = {
   minimax: 'mcode',
 }
 
-/** The CLI a terminal would run, falling back to the installers' default locations and
- *  then to the copy a desktop app (Claude, ChatGPT) keeps for itself. */
+/** The command's files in each folder, in the order they are tried. */
+function cliFiles(provider: LocalAgentProvider, dirs: string[]): string[] {
+  const command = CLI_NAME[provider] ?? provider
+  const names = process.platform === 'win32' ? [`${command}.exe`, `${command}.cmd`] : [command]
+
+  return dirs
+    .filter(
+      (dir) =>
+        process.platform !== 'win32' ||
+        provider !== 'claude-code' ||
+        path.basename(dir).toLowerCase() !== 'windowsapps',
+    )
+    .flatMap((dir) => names.map((name) => path.join(dir, name)))
+}
+
+function firstCli(
+  provider: LocalAgentProvider,
+  files: string[],
+  usable: (file: string, target: string) => boolean = () => true,
+): string | null {
+  for (const file of files)
+    if (executable(file)) {
+      requireExternal(provider, file)
+      const target = npmShimTarget(file)
+
+      if (!usable(file, target)) continue
+      if (target !== file) requireExternal(provider, target)
+
+      return target
+    }
+
+  return null
+}
+
+/** Mexerica: the CLI a Windows version manager keeps, looked for after every other place. */
+function managedCli(provider: LocalAgentProvider, env: NodeJS.ProcessEnv): string | null {
+  if (process.platform !== 'win32') return null
+
+  return firstCli(provider, cliFiles(provider, windowsManagedDirs(env)), runsOnItsOwn)
+}
+
+/** The CLI a terminal would run, falling back to the installers' default locations, then to
+ *  the copy a desktop app (Claude, ChatGPT) keeps for itself, and last to a version manager's. */
 export function findAgentCli(provider: LocalAgentProvider, env: NodeJS.ProcessEnv): string | null {
   requireExternal(provider)
   const carried = bundledCli[provider]
   const included = carried && executable(carried) ? carried : null
 
   if (included && bundledFirst[provider]) return included
+
+  return installedCli(provider, env) ?? managedCli(provider, env) ?? included
+}
+
+/** Every place but the version managers'. */
+function installedCli(provider: LocalAgentProvider, env: NodeJS.ProcessEnv): string | null {
   const home = homeOf(env)
   const dirs = [
     ...(envValue(env, 'PATH') ?? '').split(path.delimiter).filter(Boolean),
     ...fallbackDirs(home, env),
     ...extraAgentCliDirs(home, env),
-  ].filter(
-    (dir) =>
-      process.platform !== 'win32' ||
-      provider !== 'claude-code' ||
-      path.basename(dir).toLowerCase() !== 'windowsapps',
-  )
-  const command = CLI_NAME[provider] ?? provider
-  const names = process.platform === 'win32' ? [`${command}.exe`, `${command}.cmd`] : [command]
+  ]
+  const found = firstCli(provider, [...cliFiles(provider, dirs), ...appClis(provider, home, env)])
 
-  for (const file of [
-    ...dirs.flatMap((dir) => names.map((name) => path.join(dir, name))),
-    ...appClis(provider, home, env),
-  ])
-    if (executable(file)) {
-      requireExternal(provider, file)
-      const target = npmShimTarget(file)
-
-      if (target !== file) requireExternal(provider, target)
-
-      return target
-    }
+  if (found) return found
   if (provider === 'claude-code') {
     const [desktop] = claudeDesktopClis(env)
 
@@ -188,7 +219,7 @@ export function findAgentCli(provider: LocalAgentProvider, env: NodeJS.ProcessEn
   }
   const stored = storeCli[provider]
 
-  if (!stored || !executable(stored)) return included
+  if (!stored || !executable(stored)) return null
   requireExternal(provider, stored)
 
   return stored
@@ -199,15 +230,17 @@ export async function locateAgentCli(
   provider: LocalAgentProvider,
   env: NodeJS.ProcessEnv,
 ): Promise<string | null> {
-  const found = findAgentCli(provider, env)
+  if (process.platform !== 'win32') return findAgentCli(provider, env)
+  requireExternal(provider)
+  // A Store app's copy comes before a version manager's, as it did before those were searched.
+  if (!bundledCli[provider] && !installedCli(provider, env)) {
+    const [store] = await windowsStoreClis(provider)
 
-  if (found || process.platform !== 'win32') return found
-  const [store] = await windowsStoreClis(provider)
-
-  if (store) {
-    requireExternal(provider, store)
-    storeCli[provider] = store
+    if (store) {
+      requireExternal(provider, store)
+      storeCli[provider] = store
+    }
   }
 
-  return store ?? null
+  return findAgentCli(provider, env)
 }
