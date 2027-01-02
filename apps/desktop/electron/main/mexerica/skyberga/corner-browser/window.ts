@@ -159,11 +159,19 @@ export function createCornerWindow(
       if (win.isDestroyed()) return
       const enteringManual = state?.state.mode !== 'manual' && next.state.mode === 'manual'
       const leavingManual = state?.state.mode === 'manual' && next.state.mode !== 'manual'
+      const askingInActiveApp =
+        state?.state.mode !== 'asking' &&
+        next.state.mode === 'asking' &&
+        Boolean(BrowserWindow.getFocusedWindow())
 
       state = next
       layout()
       win.webContents.send(`${CORNER_PAGE_IPC}:view`, next)
       if (!win.isVisible()) win.showInactive()
+      if (askingInActiveApp) {
+        win.focus()
+        win.webContents.focus()
+      }
       if (enteringManual && !page.isDestroyed()) {
         win.focus()
         page.focus()
