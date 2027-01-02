@@ -6,10 +6,9 @@ import { join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
 
-import { chromium } from 'playwright-core'
-
 import { assertLoopbackOnly, backendEnv } from './backend-env.ts'
 import { signIn } from './desktop-sign-in.ts'
+import { openProofChrome } from './installed-proof-chrome.mts'
 import { initiateReplicaSet, startMongo } from './mongo.ts'
 import { openApp, quitApp } from './packaged-mac-app.ts'
 import { freePorts, signInCode, spawn, stopAll, until } from './processes.ts'
@@ -33,6 +32,7 @@ const extensionId = createHash('sha256')
   .replace(/[a-f\d]/gu, (digit) => 'abcdefghijklmnop'[Number.parseInt(digit, 16)])
 const profile = await mkdtemp(join(process.env.RUNNER_TEMP!, 'mexerica-chrome-proof-'))
 let browser: BrowserContext | undefined
+let stopChrome: (() => Promise<void>) | undefined
 let desktop: Page | undefined
 let launched = false
 let step = 'local backend'
@@ -128,12 +128,9 @@ try {
   })
   console.log('The real first-use dialog offered both scopes.')
   step = 'open Chrome'
-  browser = await chromium.launchPersistentContext(profile, {
-    channel: 'chromium',
-    headless: false,
-    locale: 'pt-BR',
-    args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
-  })
+  const chrome = await openProofChrome(profile, extension, extensionId)
+  browser = chrome.context
+  stopChrome = chrome.stop
   const popup = await browser.newPage()
   await popup.goto(`chrome-extension://${extensionId}/popup.html`)
   const activateApp = async () => {
@@ -217,7 +214,7 @@ try {
       .catch(() => {})
   process.exitCode = 1
 } finally {
-  await browser?.close().catch(() => {})
+  await stopChrome?.().catch(() => {})
   if (launched) await quitApp().catch(() => {})
   await stopAll().catch(() => {})
   await rm(profile, { recursive: true, force: true })

@@ -54,7 +54,7 @@ tar -xzf "$mongo_archive" --strip-components=1 -C "$tool/mongo" >>"$log" 2>&1
 export MONGOD="$tool/mongo/bin/mongod"
 "$MONGOD" --version >>"$log" 2>&1
 (cd apps/backend && bun install --frozen-lockfile) >>"$log" 2>&1
-bunx playwright-core install chromium --no-shell >>"$log" 2>&1
+test -x '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 cd apps/desktop
 log="$tool/desktop-deps.log"
 pnpm install --frozen-lockfile >"$log" 2>&1
