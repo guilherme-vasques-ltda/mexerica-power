@@ -16,7 +16,7 @@ import { asksPassword, withoutBrowserChanges } from './browser-content.ts'
 import { asksCard } from './confirm-policy.ts'
 import { causeIn } from './step-cause.ts'
 import { showsPage } from './recipient.ts'
-import { FIELDS, insideField, singleField } from './single-field.ts'
+import { FIELDS, insideField, singleField, withoutText } from './single-field.ts'
 import { pageForm } from './page-form.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
 import { expectedDraft, messageItems } from './step-draft.ts'
@@ -104,6 +104,8 @@ export type Sight = {
   names: string[]
   sentItems: ReturnType<typeof messageItems>
   draft?: (action: WorkStep, privateMessage?: boolean) => ReturnType<typeof expectedDraft>
+  /** `content` without what the field of this step holds, which the person may change. */
+  besideText?: (step: WorkStep) => string | null
   /** A page of a browser is open, not a program. */
   page: boolean
 }
@@ -314,6 +316,11 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
       site: snapshot.site,
     },
     content: placeOf(snapshot, saveSheet),
+    besideText: (step) => {
+      const beside = withoutText(snapshot, step)
+
+      return beside && placeOf(beside)
+    },
     ...(saveSheet && { saveSheet: true }),
     draft: (action, privateMessage) => expectedDraft(snapshot, action, privateMessage),
     ...pageContent(snapshot, typed),

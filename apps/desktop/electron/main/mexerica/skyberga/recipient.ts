@@ -7,7 +7,7 @@ import { BROWSER_APPS } from '../../../mexerica/own-desktop.ts'
 import { namesOf } from './beside.ts'
 import { handsOver } from './form-names.ts'
 import { paysNow } from './pay-labels.ts'
-import { ADDRESS, ADDRESSEE, MESSAGE } from './recipient-labels.ts'
+import { ADDRESS, ADDRESSEE, MESSAGE, SUBJECT } from './recipient-labels.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { WorkStep } from './work-step.ts'
@@ -106,6 +106,10 @@ const isAddress = ({ selector }: WorkStep, names = ADDRESS) =>
 
 export const isBody = ({ selector }: WorkStep) =>
   selector?.role === 'AXTextArea' || MESSAGE.test(plain(selector?.redactedLabel ?? ''))
+
+/** A field whose name says that it has who a message is for, or what it is about, and not its text. */
+export const isBesideBody = (step: WorkStep) =>
+  isAddress(step) || isAddress(step, ADDRESSEE) || isAddress(step, SUBJECT)
 
 /** `drafts` with nothing left in the places of `gone`. */
 function without(drafts: Drafts, ...gone: (string | null)[]): Drafts {

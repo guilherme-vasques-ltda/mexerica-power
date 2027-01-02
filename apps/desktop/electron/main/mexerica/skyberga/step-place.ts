@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 428] -- Where a step belongs is one decision, read in one place. */
+/* eslint max-lines: ["error", 476] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
 import { paysNow } from './pay-labels.ts'
 import { justTaken, oneField, strayed } from './one-field.ts'
+import { bodyAfter, messageOn, onlyText } from './page-message.ts'
 import { isBody, isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
@@ -34,6 +35,11 @@ export type Place = {
   content: string | null
   draft?: DraftCheck | null
   tab?: string
+  /**
+   * The text about to go is in a field that does not say it is for a message, so it has to be read.
+   * `quiet`: it may be another thing of the message, such as its subject, and is not shown as its text.
+   */
+  reads?: 'shown' | 'quiet'
 }
 
 const atWindow = (window: StepWindow | null) => window && { window, content: null }
@@ -43,6 +49,8 @@ export type Shown = Place & {
   exact?: boolean
   /** The same content without the buttons of Safari itself, and how many they were. */
   beside?: Sight['beside']
+  /** The same content without the text of the message about to go, which is asked about by itself. */
+  besideText?: string | null
 }
 
 /**
@@ -256,7 +264,11 @@ export function createStepPlace({
       if (
         place.content &&
         sight.content !== place.content &&
-        (paused || !onlyLoaded(step, sight, place))
+        (paused ||
+          !(
+            onlyLoaded(step, sight, place) ||
+            onlyText(step, sight, place, pending.get(app(sight.window)))
+          ))
       ) {
         sight = paused ? null : await refreshedForm(retrying && firstForm, sight, look, step, place)
         if (!sight) return 'changed'
@@ -288,6 +300,20 @@ export function createStepPlace({
         if (!earlier.draft || !sameSurface(earlier.window, sight.window)) return 'changed'
         if (earlier.content && earlier.content !== sight.content) return 'changed'
         place.draft = earlier.draft
+      }
+      delete place.reads
+      if (
+        step.ends === 'send' &&
+        step.step?.action === 'click' &&
+        sight.page &&
+        !edge(sight.window) &&
+        !pays &&
+        !recipient?.form
+      ) {
+        const message = messageOn(sight, step, steps[index - 1], { drafts, earlier })
+
+        if (!message) return 'changed'
+        Object.assign(place, message)
       }
       if (isDraft(step) && !sight.page) place.draft = sight.draft?.(step) ?? null
       if (writing) place.draft = sight.tab ? (sight.draft?.(step, true) ?? null) : null
@@ -348,6 +374,8 @@ export function createStepPlace({
       const earlier = pending.get(app(place.window))
 
       if (earlier?.draft) pending.set(app(place.window), { ...earlier, draft: place.draft })
+      else if (earlier?.body || earlier?.line)
+        pending.set(app(place.window), { ...earlier, mark: text })
     },
     written(step: WorkStep, confirmed: boolean, tab?: string) {
       // Something was done on the page: from here on it may change its own address.
@@ -357,6 +385,7 @@ export function createStepPlace({
           ...place,
           content: null,
           draft: confirmed ? place.draft : null,
+          ...bodyAfter(step, confirmed, pending.get(app(place.window))),
           turnId,
         })
     },
@@ -397,6 +426,18 @@ export function createStepPlace({
       firstForm = null
       unread = null
 
+      if (step.ends === 'send' && confirmed && place) {
+        const gone = pending.get(app(place.window))
+
+        // What is written there from here on is another message.
+        if (gone)
+          pending.set(app(place.window), {
+            ...gone,
+            body: undefined,
+            line: undefined,
+            mark: undefined,
+          })
+      }
       unsettled = moves(step) && !editsDraft(step)
       if (opens(step)) place = atWindow(here())
       else if (place) {
@@ -409,7 +450,7 @@ export function createStepPlace({
           read: linked ? () => read() : look,
           around: linked ? around : undefined,
           drafted: () => {
-            pending.set(app(at.window), { ...at, turnId })
+            pending.set(app(at.window), { ...pending.get(app(at.window)), ...at, turnId })
           },
         })
 

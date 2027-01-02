@@ -47,7 +47,7 @@ const NEXT_STEPS: [RegExp, () => string][] = [
     /^This computer cannot keep your Agent in its own folder with this AI\./u,
     () =>
       t(
-        'This computer cannot keep your Agent in its own folder with this AI. Use OpenCode, or ask whoever manages the computer to update Mexerica on it.',
+        'This computer cannot keep your Agent in its own folder with this AI. Use OpenCode or Pi, or ask whoever manages the computer to update Mexerica on it.',
       ),
   ],
   [

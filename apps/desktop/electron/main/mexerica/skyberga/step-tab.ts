@@ -156,7 +156,7 @@ export const hasTabs = ({ site, bundleId, appName }: Paged) =>
 export const keptTab = (window: Paged, before?: string, now?: string) =>
   before || now || hasTabs(window) ? sameTab(before, now) : true
 
-const sameField = (a: WorkStep, b: WorkStep) =>
+export const sameField = (a: WorkStep, b: WorkStep) =>
   a.selector?.role === b.selector?.role && a.selector?.redactedLabel === b.selector?.redactedLabel
 
 /** A send that names someone or is called a message: any other may be the button of a form. */
