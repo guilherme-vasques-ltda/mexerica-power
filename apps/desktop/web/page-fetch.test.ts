@@ -59,3 +59,41 @@ test('another address is left as it is', async () => {
   assert.equal(seen[0]![0], 'https://files.invalid/a')
   assert.ok(!pageAccess.ended())
 })
+
+test('a read refused while the person signs in again is asked once more, a change is not', async () => {
+  const sent: string[] = []
+  let signIn = () => {}
+  let live = false
+  const call = pageFetch((input, init) => {
+    sent.push(String(input))
+    const answer = (status: number) =>
+      ({ headers: json, status, type: 'basic', body: null }) as Response
+
+    if (String(input).endsWith('/verify-code'))
+      return new Promise((resolve) => {
+        signIn = () => {
+          live = true
+          resolve(answer(200))
+        }
+      })
+
+    return Promise.resolve(answer(live && init?.method !== 'POST' ? 200 : 401))
+  })
+  const signingIn = call(`${API_ORIGIN}/auth/email/verify-code`, { method: 'POST' })
+  const read = call(`${API_ORIGIN}/auth/me`)
+  const change = call(`${API_ORIGIN}/teams`, { method: 'POST' })
+
+  assert.equal((await change).status, 401)
+  signIn()
+  await signingIn
+  assert.equal((await read).status, 200)
+  assert.deepEqual(sent, [
+    '/api/auth/email/verify-code',
+    '/api/auth/me',
+    '/api/teams',
+    '/api/auth/me',
+  ])
+  live = false
+  assert.equal((await call(`${API_ORIGIN}/auth/me`)).status, 401)
+  assert.equal(sent.length, 5)
+})

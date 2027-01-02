@@ -1,12 +1,12 @@
 // Reads a pull request's checks straight from GitHub, with a connection the
 // conversation may already use. Nothing a Bot says enters this reading.
-import { createHash } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
 import { getInstallationToken } from '@/lib/byos/github'
 import { GITHUB_API, githubFetch } from '@/lib/byos/github-http'
 import { githubScopeOf, inGithubScope } from '@/mexerica/projects/github-scope'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 import { teamByosBindings } from '@/models'
 
 import { pullOf, UNTIL_LIMITS } from './types'
@@ -73,17 +73,15 @@ const byText = (a: string, b: string) => a.localeCompare(b)
 export function readingOf(pull: Pull, runs: CheckRun[], statuses: CommitStatus[]): CheckReading {
   const { sha } = pull.head
   const live = counted(runs)
-  const id = createHash('sha256')
-    .update(
-      JSON.stringify([
-        sha,
-        ...live
-          .map((run) => `r${String(run.id)}:${run.status}:${String(run.conclusion)}`)
-          .sort(byText),
-        ...statuses.map((status) => `s${String(status.id)}:${status.state}`).sort(byText),
-      ]),
-    )
-    .digest('hex')
+  const id = sha256Hex(
+    JSON.stringify([
+      sha,
+      ...live
+        .map((run) => `r${String(run.id)}:${run.status}:${String(run.conclusion)}`)
+        .sort(byText),
+      ...statuses.map((status) => `s${String(status.id)}:${status.state}`).sort(byText),
+    ]),
+  )
   const reading = (state: CheckReading['state'], failed: string[] = []) => ({
     id,
     state,

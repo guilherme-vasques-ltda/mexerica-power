@@ -1,10 +1,9 @@
-import { createHash } from 'node:crypto'
-
 import { config } from '@/config'
 import { attentionInputRequests } from '@/lib/agent/db/pending-decision'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
 import { getTeamMembership } from '@/lib/identity'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { externalLinks, privateAppTask } from '../../internal-audience'
 import { sameBoundary } from '../../reserved-bots/boundary'
@@ -30,9 +29,7 @@ const dismissals = () =>
 
 // Repeated visits, edits to a pending question, and multiple devices share one decision address.
 export const inviteDecisionId = ({ sessionId, questionId }: Target) =>
-  `invite:${createHash('sha256')
-    .update(JSON.stringify([sessionId, questionId]))
-    .digest('hex')}`
+  `invite:${sha256Hex(JSON.stringify([sessionId, questionId]))}`
 
 async function privateTask(scope: CouncilScope, sessionId: string) {
   const task = await agentConversations().findOne(

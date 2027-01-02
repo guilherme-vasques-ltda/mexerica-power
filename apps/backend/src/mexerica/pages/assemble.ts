@@ -1,6 +1,5 @@
-import { createHash } from 'node:crypto'
-
 import { AppError } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import {
   PageTooLargeError,
@@ -11,9 +10,9 @@ import { storageFiles } from '../bot-storage/store'
 
 import { MAX_PAGE_BYTES, cdnFiles } from './cdn-files'
 
+import type { AssembledPage, FetchAsset } from '../../../../../packages/page-export/src/assemble.ts'
 import type { BotStorageContext } from '../bot-storage/files'
 import type { Prototype } from '../prototypes/store'
-import type { AssembledPage, FetchAsset } from '../../../../../packages/page-export/src/assemble.ts'
 
 /** The app words these; anything else in `missing` is the address of a file that did not load. */
 const TEXTS = {
@@ -38,7 +37,7 @@ async function keptPage(ctx: BotStorageContext, line: Prototype, version: number
   const stored = await (await providerFor(ctx, file.location)).read(file.objectKey)
   const bytes = stored && (await new Response(stored.body).bytes())
 
-  if (!bytes || createHash('sha256').update(bytes).digest('hex') !== kept.sha256)
+  if (!bytes || sha256Hex(bytes) !== kept.sha256)
     throw new BotStorageError(409, 'storage_file_unavailable', 'This file is not available')
 
   return { kind: 'html' as const, title: kept.title, content: new TextDecoder().decode(bytes) }

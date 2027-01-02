@@ -1,6 +1,5 @@
-import { createHash } from 'node:crypto'
-
 import { db } from '@/lib/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { OPEN_STATUSES } from './types'
 
@@ -12,8 +11,7 @@ const preferences = () =>
     'mexerica_berga_council_settings',
   )
 
-const keyOf = (...parts: string[]) =>
-  createHash('sha256').update(JSON.stringify(parts)).digest('hex')
+const keyOf = (...parts: string[]) => sha256Hex(JSON.stringify(parts))
 
 export const councilKey = (scope: CouncilScope, originSessionId: string, decisionId: string) =>
   keyOf(scope.teamId, scope.userId, originSessionId, decisionId)

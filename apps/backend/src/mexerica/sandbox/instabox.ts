@@ -1,6 +1,5 @@
-import { createHash } from 'node:crypto'
-
 import { AppError } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import type { AgentDevice } from '@/lib/agent/devices/store'
 
@@ -32,5 +31,5 @@ export function instaboxBinding(device: AgentDevice, teamId: string): Promise<st
     box.sandboxId,
   ]
 
-  return Promise.resolve(createHash('sha256').update(JSON.stringify(binding)).digest('hex'))
+  return Promise.resolve(sha256Hex(JSON.stringify(binding)))
 }

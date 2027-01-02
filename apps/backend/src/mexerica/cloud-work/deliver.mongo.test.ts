@@ -1,7 +1,7 @@
 // Delivered work against a real MongoDB, with machines that are folders here and run the commands a
 // cloud computer runs: what is kept, what comes back, and what never goes when keeping failed.
 import { execFileSync } from 'node:child_process'
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import {
   chmodSync,
   existsSync,
@@ -22,6 +22,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { agentDevices } from '@/lib/agent/devices/store'
 import { closeDb, connectDb } from '@/lib/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { botDeletions } from '../bot-deletion/store'
 import { cloudMachines } from '../box-drivers/machines'
@@ -36,9 +37,9 @@ import { wakeCloudComputer } from './place'
 import { closeSpan, openSpanOf } from './spans'
 import { sweepCloudWork } from './sweep'
 
-import type { AgentConversation } from '@/lib/agent/db/shared'
-import type { BotDeletion } from '../bot-deletion/store'
 import type { CloudWorkOwner } from './computer'
+import type { BotDeletion } from '../bot-deletion/store'
+import type { AgentConversation } from '@/lib/agent/db/shared'
 
 const WORKSPACE = '.local/share/mexerica/agent/users/person/workspace'
 const SECRET = '.mexerica-attachments/mexerica-secret-1/0/key'
@@ -299,7 +300,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
 
   test('a package still being written is never dropped by another, nor ready once deleted', async () => {
     const bytes = Buffer.from('the same package')
-    const packed = { size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') }
+    const packed = { size: bytes.length, sha256: sha256Hex(bytes) }
     const slowly = () => {
       const gate = Promise.withResolvers<undefined>()
       const body = new ReadableStream<Uint8Array>({

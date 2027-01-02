@@ -21,9 +21,11 @@ export type Challenge = { mfaToken: string; before: string | null }
 export function createEntry(store: Store, sessions: Sessions) {
   return {
     /** A new number at every sign-in; the session the browser had ends here and in the API. */
-    async signIn(headers: Headers, token: string, before: string | null) {
+    async signIn(request: Request, headers: Headers, token: string, before: string | null) {
       const id = await sessions.start(token)
+      const old = readCookie(request, SESSION_COOKIE)
 
+      if (old) await sessions.replace(old)
       if (before && before !== token) await sessions.revoke(before)
       headers.append('set-cookie', cookie(SESSION_COOKIE, id, KEEP_MS / 1000))
       headers.append('set-cookie', clearCookie(MFA_COOKIE))

@@ -4,7 +4,6 @@ import { validateInstantUrl } from './instant.ts'
 import { showsPage } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { watchFor } from './step-evidence.ts'
-import { otherTab } from './step-tab.ts'
 import { withColdFocus } from './windows-open.ts'
 
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -75,27 +74,6 @@ export function liveOpenUrl(
 
 export const showsSite = (state: AxSnapshot | null, url: string) =>
   state !== null && showsPage(state) && state.site === new URL(url).origin
-
-/**
- * Tells when an address just opened is in front. A browser may go to a tab that had it already, and
- * neither the window nor its title says so when both pages are called the same. `there`: the page
- * in front is at that very address, and was not before. One that was there loads again or comes in
- * another tab: what is done on the old one meanwhile would be lost.
- */
-export const comes =
-  (
-    url: string,
-    before: AxSnapshot | null,
-    look: () => Promise<AxSnapshot | null>,
-    there: () => Promise<boolean>,
-  ) =>
-  async () => {
-    // The address alone is read much faster than the page.
-    if (await there()) return true
-    const now = await look()
-
-    return showsSite(now, url) && (!showsSite(before, url) || otherTab(before?.tab, now?.tab, true))
-  }
 
 export async function waitForOpenedOrigin(
   url: string,

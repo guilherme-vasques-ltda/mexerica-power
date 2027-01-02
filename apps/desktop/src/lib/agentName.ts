@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../i18n/index.ts'
 import { shownLocalAgentLabel } from '../mexerica/chat/localAgentLabel.ts'
+import { freeModelsOnly } from '../mexerica/cloud-customer/connected-ai.ts'
 import { shownEngineName } from '../mexerica/engine/builtInName.ts'
 
 import type { LocalRuntimeSummary } from '../types/runtime.ts'
@@ -106,7 +107,8 @@ function nearness(agent: SelectableAgent, owner: ThisComputer): number {
 
 /**
  * A new conversation starts on the nearest usable agent; among equally near
- * ones, the one with the most quota left, unknown counting as full.
+ * ones, an AI someone connected before OpenCode on its free models, then the
+ * one with the most quota left, unknown counting as full.
  */
 export function defaultAgent<T extends SelectableAgent & { id: string }>(
   agents: readonly T[],
@@ -114,13 +116,14 @@ export function defaultAgent<T extends SelectableAgent & { id: string }>(
   usedPercent: (agent: T) => number | undefined = () => {},
 ): T | undefined {
   let best: T | undefined
-  let bestRank: [number, number] = [Infinity, Infinity]
+  let bestRank = [Infinity]
 
   for (const agent of agents) {
     if (!usable(agent)) continue
-    const rank: [number, number] = [nearness(agent, owner), usedPercent(agent) ?? 0]
+    const rank = [nearness(agent, owner), Number(freeModelsOnly(agent)), usedPercent(agent) ?? 0]
+    const differs = rank.findIndex((value, index) => value !== bestRank[index])
 
-    if (rank[0] < bestRank[0] || (rank[0] === bestRank[0] && rank[1] < bestRank[1])) {
+    if (differs >= 0 && rank[differs]! < (bestRank[differs] ?? Infinity)) {
       best = agent
       bestRank = rank
     }
