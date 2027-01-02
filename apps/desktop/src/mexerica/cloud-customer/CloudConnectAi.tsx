@@ -7,7 +7,7 @@ import { boxAgents, boxPollMs, boxState } from '../../views/settings/boxPresenta
 import { useAgentDevices } from '../../views/settings/useAgentDevices'
 import { useAgentSetup } from '../computers/useAgentSetup'
 
-import { hasConnectedAi } from './connected-ai'
+import { isConnectedAi } from './connected-ai'
 
 import type { ReactNode } from 'react'
 
@@ -31,7 +31,7 @@ export function CloudConnectAi({
     window.dispatchEvent(new Event(RUNTIME_INSTANCES_CHANGED))
   })
   const devices = list?.devices.filter(({ deviceId }) => deviceIds.includes(deviceId)) ?? []
-  const connected = devices.some(({ deviceId }) => hasConnectedAi(boxAgents(deviceId, instances)))
+  const connected = devices.some(({ deviceId }) => boxAgents(deviceId, instances).some(isConnectedAi))
   const device =
     loading || error || connected
       ? undefined

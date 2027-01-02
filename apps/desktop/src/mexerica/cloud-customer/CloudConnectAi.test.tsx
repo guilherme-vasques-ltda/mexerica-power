@@ -100,12 +100,12 @@ test('the notice goes once an AI is connected', async () => {
 
 test('only who manages the computer is offered an AI for it', async () => {
   assert.equal(await notice('use', [agent('opencode')]), 'Open computer')
-  const row = (access: AgentDevice['access']) =>
+  const row = (access: AgentDevice['access'], agents: RuntimeInstance[] = []) =>
     shown(
       <CloudComputerRow
         teamId="team"
         device={device(access)}
-        agents={[]}
+        agents={agents}
         onSelect={() => {}}
         onChanged={() => {}}
       />,
@@ -113,4 +113,8 @@ test('only who manages the computer is offered an AI for it', async () => {
 
   assert.ok((await row('manage')).includes('New AI'))
   assert.ok(!(await row('use')).includes('New AI'))
+  const own = agent('opencode', { instanceId: 'added', agentLabel: 'OpenCode 2' })
+
+  assert.ok((await row('manage', [agent('opencode'), own])).includes('OpenCode 2'))
+  assert.ok(!(await row('manage', [agent('opencode')])).includes('OpenCode'))
 })
