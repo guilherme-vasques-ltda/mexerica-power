@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "pages": {
     "/openwiki/architecture/repository-layout-and-tooling.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:650535bcde9a91f907242375db12896c83e18558ab0a23620dd08a81421796c4"
+      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
+      "pageVersion": "sha256:337679753ea26c77c8e9bd6027739f68aca0a850d0a126a161fe0c2695be2818"
     },
     "/openwiki/architecture/system-overview.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
@@ -14,8 +14,8 @@
       "pageVersion": "sha256:9f84db7dca7cbb1d9df69a15917df9c29b35bed1abc18c580e060590a4c1c711"
     },
     "/openwiki/backend/auth-and-identity.md": {
-      "pageVersion": "sha256:0b9147f249d2ff10a4126ac2ace35c0f7150750381b0ddb72cc44ba8a3099d56",
-      "gitHead": "f2ceb9d9bdc010281e750351e68ff391d701e033"
+      "gitHead": "f2ceb9d9bdc010281e750351e68ff391d701e033",
+      "pageVersion": "sha256:0b9147f249d2ff10a4126ac2ace35c0f7150750381b0ddb72cc44ba8a3099d56"
     },
     "/openwiki/backend/bots.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
@@ -26,8 +26,8 @@
       "pageVersion": "sha256:f8dcb534b36fb208ba36d0fc09ddc618e01e04867996791da9fb7b88e0788e44"
     },
     "/openwiki/backend/conversations-and-turns.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:11a8afd83185b658a9522d0dbc24234e67f9bd50d86feec091e44db9420bf080"
+      "pageVersion": "sha256:c5fa51d21ded76f05c2b3269b02b836706abc967af2175de018eb3bedb7b3860",
+      "gitHead": "2a12bd375012e7c2fa0e3fca50e552ff4c74f77d"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
@@ -62,8 +62,8 @@
       "pageVersion": "sha256:7a24f063192db24685097a17a65d316b7c071994d15aa61c5626bf4a17945528"
     },
     "/openwiki/clients/cli.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:14037627a618e397c5c6f40817b9e8b3933707cd686e9334ebe51a695e488368"
+      "pageVersion": "sha256:212cd942723a04ae4a0a37bbfbb51af11a52b61669b81538dfa84e499eff1fdb",
+      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f"
     },
     "/openwiki/clients/ios.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
@@ -74,16 +74,16 @@
       "pageVersion": "sha256:76db849273dffe7f487268955b108b1a042ff5e5dbe70a10ff5f4241fa87fd5d"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:1c621e17933cab3481e29db9979f0353a07528c23ceb0943b32e522031057e23"
+      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
+      "pageVersion": "sha256:9666e4e0512fa664fcfd8028c40b1b7dc14d27809676d04a6a0cab1eee1394de"
     },
     "/openwiki/desktop/electron-architecture.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
       "pageVersion": "sha256:7aee1d81071ed6599339e78474a7d4a97a86e906e93dff033dabf21b1aa228f5"
     },
     "/openwiki/desktop/infrastructure-panes.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:5f67863308295126f8ba7b36b128feb25c7c03719d45e32c2d5999e6ec603aa8"
+      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
+      "pageVersion": "sha256:d4491ce19a8c67edf9c4cd3b92d3357011dc448479e87897ec8b1bee9cdd9a66"
     },
     "/openwiki/desktop/local-runtime.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
@@ -94,8 +94,8 @@
       "pageVersion": "sha256:40151b74d51f9974f958bd2c9020d08b8816b1576378cacef0ef13c482dc1433"
     },
     "/openwiki/features/engine.md": {
-      "pageVersion": "sha256:da8e717f1908a78180453dc9d274a1ee34537b4e5e278524c4b989396698d5b3",
-      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f"
+      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
+      "pageVersion": "sha256:da8e717f1908a78180453dc9d274a1ee34537b4e5e278524c4b989396698d5b3"
     },
     "/openwiki/features/pages.md": {
       "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",

@@ -5,24 +5,28 @@ description: The professional GUI panes beside the chat in Mexerica Desktop — 
 tags: [desktop, kubernetes, grafana, dashboards, cloud, browser]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2027-01-02T03:50:24.341Z
 sources:
+  - id: openwiki-source-4e1e4f1760e9cb336c9c0564
+    resource: repo://apps/backend/src/lib/dashboards/refresh-cadence.ts
   - id: openwiki-source-a3cbd27cf204cb9444a6377d
     resource: repo://apps/backend/src/middleware/auth/core.ts
   - id: openwiki-source-4f39dc6e7e57fbeb2f8b67c5
     resource: repo://apps/desktop/electron/atlas/grafana.ts
+  - id: openwiki-source-4e70ddde2c64c1bb94a9f8cf
+    resource: repo://apps/desktop/electron/k8s/client.ts
   - id: openwiki-source-b8da1b428051ad6dcd93d241
     resource: repo://apps/desktop/electron/k8s/follow-log.test.ts
   - id: openwiki-source-b7bc3502bd0660d393a70b8d
     resource: repo://apps/desktop/electron/k8s/kubeconfig.ts
   - id: openwiki-source-217fc6af2be0ff4206612c74
     resource: repo://apps/desktop/electron/k8s/log-stream-resume.test.ts
-  - id: openwiki-source-af073efd9e5cf45b13e42d0d
-    resource: repo://apps/desktop/electron/k8s/log-stream.ts
   - id: openwiki-source-1e150a426ec231ed7c8f663e
     resource: repo://apps/desktop/electron/main/browser-sessions.ts
   - id: openwiki-source-45d0dd09ee87c120a9eb19d5
     resource: repo://apps/desktop/electron/main/channels-k8s.ts
+  - id: openwiki-source-029c3d85885a3d7e2577a4b5
+    resource: repo://apps/desktop/electron/mexerica/browser-profiles/main.ts
   - id: openwiki-source-4e0a7ebb03ffb816d3f1c41b
     resource: repo://apps/desktop/src/dashboards/schema.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -51,12 +55,13 @@ Two main-process families back them:
 
 - **No global current context.** Every operation takes a `context` and resolves
   its clients through `getClients(context)`, so two tabs on different clusters
-  share no mutable state (`k8s/kubeconfig.ts`).
-- **Contexts** are the union of the on-disk kubeconfig and kubeconfigs registered
-  at runtime with `loadKubeconfigYaml` — clusters Mexerica fetched for the team
-  (on-prem clusters, cloud-managed clusters via the team's bindings). A kubeconfig
-  without a current context is rejected rather than silently mis-routed, and
-  short-lived credentials are refreshed (`context-refreshers.ts`).
+  share no mutable state (`k8s/client.ts`). A context from the on-disk kubeconfig is
+  read fresh when its clients are first built.
+- **Runtime contexts** are kubeconfigs registered with `loadKubeconfigYaml` — clusters
+  Mexerica fetched for the team (on-prem clusters, cloud-managed clusters via the
+  team's bindings). Such a kubeconfig must name a current context or hold exactly one
+  context; otherwise the registration throws rather than silently mis-routing. Short-lived
+  credentials are refreshed (`context-refreshers.ts`).
 - **Resources**: list and detail views for pods, deployments, replica/stateful/
   daemon sets, jobs and cron jobs, services and endpoint slices, config maps and
   secrets, nodes, RBAC and custom resources, with usage metrics
@@ -69,7 +74,7 @@ Two main-process families back them:
   through privileged node-shell pods, which are deleted when the session closes
   (quit waits briefly for that deletion).
 
-`channels-k8s.ts` exposes these as `k8s:*` IPC channels (`k8s:listContexts`,
+`channels-k8s.ts` exposes these as `k8s:*` IPC channels (`k8s:listNamespaces`,
 `k8s:listPods`, `k8s:listDeployments`, …).
 
 ## Backend-mediated views (`electron/atlas/`)
@@ -115,8 +120,12 @@ issues; cloud consoles list resources per bound account. Bind dialogs
 ## Built-in browser
 
 The workspace browser (`src/views/BrowserView.tsx`) uses Electron web contents
-with their own history. `electron/main/browser-sessions.ts` installs a guard on
-every guest and loads Chrome extensions into the user's browser session before
-any window exists; downloads are handled in `browser-downloads.ts`. Agents can
-use these tabs through the `local_browser` tool without a debugging port (see
-[Desktop local runtime](local-runtime.md)).
+with their own history. `electron/main/browser-sessions.ts` installs, before any
+window exists, the webview guard, passkey watching and a download hold
+(`holdBrowserDownload` in `browser-downloads.ts`) on the default session.
+
+Browser profiles (`electron/mexerica/browser-profiles/`) give each webview partition
+its session through `resolvePartition`. A profile's Chrome extensions load the first
+time that profile is resolved, and removing a profile clears its extensions and data.
+Agents can use these tabs through the `local_browser` tool without a debugging port
+(see [Desktop local runtime](local-runtime.md)).
