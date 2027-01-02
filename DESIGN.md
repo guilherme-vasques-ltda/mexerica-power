@@ -37,6 +37,8 @@ Os números de seção valem nos dois lugares: 2 a 4 em `tokens.md`, 5 e 6 no ar
 
 ## Desktop
 
+Em [Arquivado](design/barra-lateral.md), a descrição vale para os itens arquivados da equipe. Por padrão, trabalhos parados continuam abertos.
+
 Nos [Trabalhos](design/chat.md#55-chat), o cartão do navegador acompanha a resposta do Agente que usou a página. Ao concluir, a resposta guarda um resumo de suas etapas.
 
 Em [Agentes completos](design/bots.md), Agenda e Triagem de E-mail aparecem primeiro. A busca aceita comandos e palavras sem acento. As rotinas chegam desligadas.

@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
 import { useRedis } from '@/lib/test/doubles/redis'
+import { originalAutomaticArchive } from '@/mexerica/task-completion/restore'
 
 import {
   idleConversationFilter,
@@ -11,7 +12,8 @@ import {
   withTheirBots,
 } from './conversation-auto-archive'
 
-let archives = 0
+let idleArchiveQueries = 0
+let recoveryQueries = 0
 
 useDb({
   db: () =>
@@ -20,7 +22,9 @@ useDb({
         find: (filter: Record<string, unknown>) => ({
           toArray: async () => [],
           batchSize: () => {
-            if (JSON.stringify(filter.archivedAt) === '{"$exists":false}') archives += 1
+            if (filter.lastActiveAt) idleArchiveQueries += 1
+            if (Array.isArray(filter.$and) && filter.$and[0] === originalAutomaticArchive)
+              recoveryQueries += 1
 
             return (async function* () {})()
           },
@@ -139,15 +143,17 @@ describe('withTheirBots', () => {
 })
 
 describe('sweepOnOneReplica', () => {
-  test('two replicas ticking together sweep once', async () => {
-    archives = 0
+  test('two replicas run recovery once without looking for idle Tasks by default', async () => {
+    idleArchiveQueries = 0
+    recoveryQueries = 0
     claims.clear()
     await Promise.all([sweepOnOneReplica(), sweepOnOneReplica()])
-    expect(archives).toBe(1)
+    expect(recoveryQueries).toBe(1)
     // The next hour, once the claim has expired, sweeps again.
     claims.clear()
     await sweepOnOneReplica()
-    expect(archives).toBe(2)
+    expect(recoveryQueries).toBe(2)
+    expect(idleArchiveQueries).toBe(0)
   })
 
   // A deploy starts replicas while the claim of one that is gone still holds; ticking again

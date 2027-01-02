@@ -78,7 +78,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('archiving withdraws questions ab
       { $push: { inputRequests: question('idle-only', [idle]) } },
     )
 
-    await archiveIdleConversations()
+    await archiveIdleConversations(new Date(), 7)
     const kept = await agentConversations().findOne({ sessionId: parent })
 
     expect((await agentConversations().findOne({ sessionId: idle }))?.archivedAt).toBeUndefined()

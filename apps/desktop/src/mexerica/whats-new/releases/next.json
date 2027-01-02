@@ -2001,6 +2001,32 @@
         "ur": "ڈیسک ٹاپ پر ورک فلو چلاتے وقت آپ پچھلی بار کی ہدایات دوبارہ لے کر بھیجنے سے پہلے بدل سکتے ہیں۔",
         "gn": "Desktop-pe, emoñepyrũvo peteĩ flujo, ikatu eiporujey umi ñe’ẽmondo ipahague ha emoambue emondo mboyve."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Idle jobs stay open by default.",
+        "pt-BR": "Por padrão, trabalhos parados continuam abertos.",
+        "pt-PT": "Por predefinição, os trabalhos inativos continuam abertos.",
+        "es": "Los trabajos inactivos siguen abiertos de forma predeterminada.",
+        "es-AR": "De forma predeterminada, los trabajos inactivos siguen abiertos.",
+        "fr": "Par défaut, les travaux inactifs restent ouverts.",
+        "it": "Per impostazione predefinita, i lavori inattivi rimangono aperti.",
+        "de": "Inaktive Aufträge bleiben standardmäßig offen.",
+        "pl": "Nieaktywne zlecenia domyślnie pozostają otwarte.",
+        "ru": "По умолчанию неактивные работы остаются открытыми.",
+        "uk": "За замовчуванням неактивні доручення залишаються відкритими.",
+        "id": "Secara default, pekerjaan yang tidak aktif tetap terbuka.",
+        "ja": "操作のないジョブも、既定では開いたままになります。",
+        "ko": "기본적으로 사용하지 않는 작업도 열린 상태로 유지됩니다.",
+        "zh-CN": "默认情况下，闲置的工作会保持打开。",
+        "zh-TW": "預設情況下，閒置的工作會保持開啟。",
+        "th": "ตามค่าเริ่มต้น ภารกิจที่ไม่ได้ใช้งานจะยังเปิดอยู่",
+        "hi": "डिफ़ॉल्ट रूप से निष्क्रिय काम खुले रहते हैं।",
+        "bn": "ডিফল্টভাবে নিষ্ক্রিয় জব খোলা থাকে।",
+        "ur": "عام ترتیب میں غیر فعال ٹاسک کھلے رہتے ہیں۔",
+        "gn": "Umi tembiapo ojeporu’ỹva opyta gueteri ojepe’a, remboambue peve ñemboheko."
+      }
     }
   ]
 }

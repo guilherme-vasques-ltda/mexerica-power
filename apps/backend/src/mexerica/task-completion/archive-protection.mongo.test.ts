@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 
+import { sweepOnOneReplica } from '@/lib/agent/conversation-auto-archive'
 import { agentConversations } from '@/lib/agent/db/shared'
 
-import { recoverProtectedAutoArchives, safelyArchiveIdle } from './archive'
+import { safelyArchiveIdle } from './archive'
 import {
   deliver,
   get,
@@ -67,7 +68,9 @@ describe.skipIf(!enabled)('Task archive protection without proof of completion',
     expect(await list(userId, 'active')).toEqual([sessionId])
   })
 
-  test('the sweep restores an auto archive when work is unknown, but leaves manual and clear archives', async () => {
+  test('the default sweep keeps a 30-day idle Task open and repairs only protected auto archives', async () => {
+    const idleSince = new Date(Date.now() - 30 * 86_400_000)
+    const idle = await task({ createdAt: idleSince, lastActiveAt: idleSince, linkedResources: [] })
     const archived = {
       archivedAt: old,
       archiveLog: [{ source: 'auto_archive' as const, archived: true, at: old }],
@@ -88,13 +91,14 @@ describe.skipIf(!enabled)('Task archive protection without proof of completion',
 
     if (!row) throw new Error('Missing archive fixture')
     expect(await workState(row)).toBe('unknown')
-    await recoverProtectedAutoArchives({ teamId })
+    expect(await sweepOnOneReplica()).toBe(true)
+    expect((await get(idle))?.archivedAt).toBeUndefined()
     expect((await get(restored))?.archivedAt).toBeUndefined()
     expect((await get(restored))?.archiveLog?.at(-1)?.source).toBe('auto_archive_recovery')
     expect((await get(manual))?.archivedAt).toEqual(old)
     expect((await get(clear))?.archivedAt).toEqual(old)
     expect(await safelyArchiveIdle(onlyUnarchived(restored), new Date())).toBe(0)
-    expect(await list(userId, 'active')).toEqual([restored])
+    expect(new Set(await list(userId, 'active'))).toEqual(new Set([idle, restored]))
   })
 
   test('a runtime that becomes unobservable after the archive flag does not leave the Task hidden', async () => {
