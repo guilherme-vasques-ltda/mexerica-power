@@ -101,6 +101,33 @@ test('a message that can no longer be read after the yes does not go', async () 
   assert.equal(mac.sent.length, 0)
 })
 
+test('a message with something that is not text is left to the person, also when it came meanwhile', async () => {
+  for (const [first, then, cards] of [
+    ['Veja \ufffc hoje', 'Veja \ufffc hoje', []],
+    ['\ufffc', '\ufffc', []],
+    ['Oi', 'Oi \ufffc', ['Oi']],
+  ] as const) {
+    let text: string = first
+    const { asked, mac, report } = await send(
+      () => text,
+      (hold, { id }) => {
+        text = then
+        hold.accept(id)
+      },
+      (fake) => {
+        fake.checkDraft = (draft) => first === then || draft.text === textFingerprint(text)
+      },
+    )
+
+    assert.deepEqual(
+      asked.map(({ message }) => message),
+      cards,
+    )
+    assert.equal(report?.steps.at(-1)?.reason, 'locked')
+    assert.equal(mac.sent.length, 0)
+  }
+})
+
 test('a password is not shown, and a field nobody can read leaves the question as it was', async () => {
   const secret = await send(() => 'a senha é girassol')
 
@@ -131,4 +158,6 @@ test('asked again each time the message is another one, and never on a text that
   assert.deepEqual(await ask(['Oi', 'Oi']), [{ grant: 1 }, ['Oi']])
   assert.deepEqual(await ask(['Oi', 'Olá', 'Olá']), [{ grant: 1 }, ['Oi', 'Olá']])
   assert.deepEqual(await ask(['Oi', null]), ['changed', ['Oi']])
+  assert.deepEqual(await ask(['Oi \ufffc']), ['partial', []])
+  assert.deepEqual(await ask(['Oi', 'Oi \ufffc']), ['partial', ['Oi']])
 })
