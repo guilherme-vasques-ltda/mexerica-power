@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 899] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 906] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -643,6 +643,13 @@ export function createStepWork(deps: Deps) {
           current.grant = after.grant
           if (reason === 'target_changed' && (another || (await place.gone(index))))
             return fail('target_changed')
+          if (
+            (reason === 'target_changed' || reason === 'not_found') &&
+            (await place.pastShort(index))
+          ) {
+            retrying = true
+            continue
+          }
           // Refused by the executor before it wrote anything: a slow computer, or a mark not drawn.
           const failure = await checkRefusal(reason, { place: target, look, appears })
 

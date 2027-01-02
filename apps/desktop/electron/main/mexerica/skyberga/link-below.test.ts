@@ -46,6 +46,7 @@ async function page(y: number, turn = 200) {
   const { controller, steps } = await fakeSession(mac)
 
   return {
+    mac,
     window,
     pressed: () => pressed,
     async run(...asked: object[]) {
@@ -69,6 +70,24 @@ for (const [where, y] of [
     assert.equal((await run(LINK)).status, 'done')
     assert.equal(pressed(), 1)
   })
+
+test('a link past the start of a long page is found, and only that click reads the page whole', async () => {
+  const { mac, window, pressed, run } = await page(2400)
+
+  window.short = 2
+  await run()
+  const reads = mac.whole
+
+  assert.equal((await run(LINK)).status, 'done')
+  assert.equal(pressed(), 1)
+  assert.ok(mac.whole > reads)
+  window.controls.splice(1, 1)
+  const before = mac.whole
+
+  await run({ action: 'click', role: 'AXLink', label: 'Contact' })
+  assert.equal(pressed(), 2)
+  assert.equal(mac.whole, before)
+})
 
 test('a page that does not move leaves the link alone', async () => {
   const { pressed, run } = await page(2400, 0)
