@@ -16,7 +16,7 @@ export type BriefPreferencesDoc = BriefScope &
   Partial<BriefPreferences> & {
     _id?: ObjectId
     /** Daily summary cadence: last day shown, last day acted on, summaries ignored in a row. */
-    digestState?: { lastShown?: string; lastActed?: string; ignored: number }
+    digestState?: { lastShown?: string; lastActed?: string; ignored: number; lastContent?: string }
     /** Ids of summary and decision items the person set aside. */
     dismissedIds?: string[]
     /** Consent and decisions only. Conversation words stay in their original transcript. */

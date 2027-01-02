@@ -31,6 +31,7 @@ export const FAMILIES = [
   '/teams/:/asana-accounts',
   '/teams/:/berga',
   '/teams/:/boards',
+  '/teams/:/box-accounts',
   '/teams/:/calendly',
   '/teams/:/connection-names',
   '/teams/:/dashboards',

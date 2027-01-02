@@ -1,12 +1,5 @@
 import clsx from 'clsx'
-import {
-  CircleAlert,
-  CirclePause,
-  Clock3,
-  LoaderCircle,
-  ScanEye,
-  TriangleAlert,
-} from 'lucide-react'
+import { LoaderCircle } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
@@ -16,11 +9,15 @@ import { queryClient } from '../../lib/query/client'
 
 import { mailClient } from './client'
 import { mailError } from './errors'
+import { draftFor } from './follow-up-draft'
 import { modeLabel } from './follow-up-label'
+import { stateMarks } from './follow-up-marks'
 import { FollowUpActions } from './FollowUpActions'
 import { FollowUpMessage } from './FollowUpMessage'
 import { FollowUpTiming, FollowUpWhen } from './FollowUpTiming'
 import { mailKeys } from './keys'
+import { StockNotice } from './StockNotice'
+import { refreshUnverifiedStockNotice } from './stock-notice-cache'
 
 import type { Message } from '../../../shared/mexerica/mail-contract'
 import type { FollowUpCard } from '../../../shared/mexerica/mail-follow-ups'
@@ -28,22 +25,6 @@ import type { FollowUpList, MailScope } from './client'
 import type { FollowUpCardAction } from './FollowUpActions'
 
 const oneHourLater = () => new Date(Date.now() + 3600000).toISOString()
-
-function draftFor(item: FollowUpCard) {
-  if (item.state !== 'pending' || item.mode === 'mine') return
-
-  return item.mode === 'approval' && item.reference
-    ? t('Hi, could you confirm whether you approve #{number}?', { number: item.reference })
-    : t('Hi, could you reply to this message?')
-}
-
-const stateMarks = {
-  pending: { Icon: CircleAlert, tone: 'text-link' },
-  review: { Icon: ScanEye, tone: 'text-link' },
-  unavailable: { Icon: TriangleAlert, tone: 'text-status-danger' },
-  scheduled: { Icon: Clock3, tone: 'text-secondary' },
-  paused: { Icon: CirclePause, tone: 'text-secondary' },
-}
 
 export function FollowUpCardRow({
   item,
@@ -126,6 +107,9 @@ export function FollowUpCardRow({
             result.state === 'pending' ? draftFor({ ...item, state: result.state }) : undefined,
           )
           const decision = {
+            ...(result.state === 'review' || result.state === 'unavailable'
+              ? { stockNotice: undefined }
+              : {}),
             linkedDecision: result.linkedDecision,
             decisionNeedsReview: result.decisionNeedsReview,
           }
@@ -142,6 +126,8 @@ export function FollowUpCardRow({
               ),
             }
           })
+          if (item.stockNotice?.proof)
+            await queryClient.invalidateQueries({ queryKey: mailKeys.reminders(scope) })
           setReviewedCheck(result.reviewedCheck)
           setDetail({ message: result.source, checked: { ...item, ...decision }, listed: item })
 
@@ -174,6 +160,10 @@ export function FollowUpCardRow({
       await queryClient.invalidateQueries({ queryKey: mailKeys.reminders(scope) })
     } catch (error) {
       mailError(t('Could not verify this conversation.'), error)
+      if (action === 'open' && item.stockNotice?.proof) {
+        setDetail(undefined)
+        await refreshUnverifiedStockNotice(scope, item)
+      }
     } finally {
       inFlight.current = false
       setPending(undefined)
@@ -263,6 +253,15 @@ export function FollowUpCardRow({
               </Button>
             )}
           </div>
+          {item.stockNotice && (
+            <StockNotice
+              key={JSON.stringify([item.version, item.stockNotice.proof?.revision])}
+              item={item}
+              scope={scope}
+              disabled={busy}
+              open={() => void change('open')}
+            />
+          )}
           {showAccount && (
             <p className="text-xs leading-snug text-tertiary">
               <bdi>{item.address}</bdi>
