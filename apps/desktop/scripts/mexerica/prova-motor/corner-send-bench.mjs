@@ -4,7 +4,7 @@ import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { signIn } from '../desktop-sign-in.ts'
-import { openApp, quitApp } from '../packaged-mac-app.ts'
+import { app as packagedApp, bring, openApp, quitApp } from '../packaged-mac-app.ts'
 import { artifacts, freePorts, stopAll, until } from '../processes.ts'
 import { startMongo, startStack } from '../stack.ts'
 import { appDevice, openBar, type } from './app.mjs'
@@ -246,6 +246,13 @@ const required = { approve: 20, decline: 10, cut: 5, human: 5, ordinary: 20, 'no
 let stage = 'temporary-site'
 const outcomes = []
 let failure
+let foreground
+
+function isFinderActive() {
+  const front = execFileSync('lsappinfo', ['front'], { encoding: 'utf8' }).trim()
+  return execFileSync('lsappinfo', ['info', '-only', 'bundleid', front], { encoding: 'utf8' })
+    .includes('com.apple.finder')
+}
 
 async function checkpoint(next = stage) {
   stage = next
@@ -266,6 +273,17 @@ async function proof({ app, panel, site }, mode, index) {
   let guest
   try {
     guest = await pageIn(app.cdp, (url) => url === test.url, known)
+    if (mode === 'decline' && index === 0) {
+      await checkpoint('foreground-preservation')
+      await bring('Finder', 'com.apple.finder')
+      const before = await corner.evaluate('innerWidth')
+      const clicked = await corner.nativePointer(['Expandir', 'Expand'])
+      const changed = clicked && await until('the corner grew', async () =>
+        (await corner.evaluate('innerWidth')) > before, 4000).then(() => true, () => false)
+
+      foreground = { clicked, changed, finderStayedFront: isFinderActive() }
+      execFileSync('open', ['-a', packagedApp], { stdio: 'ignore' })
+    }
     if (mode === 'ordinary') {
       const [command, changed] = index % 2 === 0
         ? ['preencher "Cidade" = "Bancada"', 'document.querySelector("#city")?.value === "Bancada"']
@@ -441,7 +459,11 @@ try {
     failure = 'incomplete-matrix'
   if (!failure && !outcomes.some(({ fresh }) => fresh === true)) failure = 'fresh-get-not-observed'
   if (!failure && !outcomes.some(({ enter }) => enter?.delivered && enter.noSend)) failure = 'enter-not-observed'
-  await writeFile(join(artifacts, 'corner-cases.json'), `${JSON.stringify({ stage, failure, counts, outcomes }, null, 2)}\n`)
+  if (!failure && (!foreground?.changed || !foreground.finderStayedFront))
+    failure = 'foreground-not-preserved'
+  await writeFile(join(artifacts, 'corner-cases.json'), `${JSON.stringify({
+    stage, failure, foreground, counts, outcomes,
+  }, null, 2)}\n`)
   runner?.panel.close()
   await openedApp?.browser.close().catch(() => {})
   await quitApp().catch(() => {})
