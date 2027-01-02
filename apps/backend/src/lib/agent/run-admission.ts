@@ -106,6 +106,15 @@ export async function hasActiveAgentRunForSession(
   return (await activeRunForSession(userId, sessionId)) !== null
 }
 
+/** A turn holds the session, on any replica, from its claim on: before it has a run too. */
+export async function sessionClaimed(userId: string, sessionId: string): Promise<boolean> {
+  return (
+    agentRunSessionReservations.has(agentRunSessionReservationKey(userId, sessionId)) ||
+    (await hasActiveAgentRunForSession(userId, sessionId)) ||
+    !(await isAgentRunReservationFree(userId, sessionId))
+  )
+}
+
 export type SessionRunClaim = (() => void) & {
   readonly token?: string
   readonly signal?: AbortSignal
