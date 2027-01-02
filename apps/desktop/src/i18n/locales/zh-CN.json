@@ -14087,6 +14087,7 @@
   "To add: {names}": "将添加：{names}",
   "To also end the permission at Microsoft, remove Mexerica from the apps in your Microsoft account.": "如需同时结束 Microsoft 那边的授权，请在你的 Microsoft 账号的应用中移除 Mexerica。",
   "To answer": "待回答",
+  "To attach a file, use the Mexerica app.": "要添加附件，请使用 Mexerica 应用。",
   "To build the preview, the Mexerica server visits the linked site as soon as the Bot's message appears, before anyone clicks. People's devices do not contact the site.": "为了生成预览，智能体的消息一出现，Mexerica 服务器就会访问链接所指的网站，早于任何人点击。用户的设备不会访问该网站。",
   "To change in {name}: {changes}": "更改 {name}：{changes}",
   "To change issues, connect your own Linear account.": "要修改议题，请连接您自己的 Linear 账号。",

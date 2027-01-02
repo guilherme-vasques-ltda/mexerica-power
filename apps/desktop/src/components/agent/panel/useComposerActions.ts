@@ -5,6 +5,7 @@ import { useCallback, useEffect } from 'react'
 import { api } from '../../../api'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n/index.ts'
+import { attachHere } from '../../../mexerica/computer/attachHere'
 import { keyboardSendMode } from '../../../mexerica/composer-send/mode.ts'
 import { readComposerSendKeyMode } from '../../../mexerica/composer-send/preference.ts'
 import { useHeldEnter } from '../../../mexerica/composer-send/useHeldEnter'
@@ -174,7 +175,7 @@ export function useComposerActions(
   })
 
   async function selectFile() {
-    if (readOnly) return
+    if (readOnly || !attachHere()) return
     try {
       const nextPaths = await api.selectLocalFile()
 
@@ -299,6 +300,7 @@ export function useComposerActions(
     const handler = readOnly
       ? null
       : (dt: DataTransfer) => {
+          if (!attachHere()) return
           void dropAttachmentPaths(dt)
             .then(attachPaths)
             .catch((err: unknown) => toast.apiError(t('Could not attach files'), err))
@@ -358,7 +360,7 @@ export function useComposerActions(
       Array.from(e.clipboardData.items).some((item) => item.kind === 'file')
     ) {
       e.preventDefault()
-      pastes.paste(e.clipboardData)
+      if (attachHere()) pastes.paste(e.clipboardData)
 
       return
     }

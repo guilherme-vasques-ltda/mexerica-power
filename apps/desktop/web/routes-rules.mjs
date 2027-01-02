@@ -49,6 +49,7 @@ export const FAMILIES = [
   '/teams/:/mexerica-shared-tasks',
   '/teams/:/mexerica-skill-links',
   '/teams/:/mexerica-skill-packs',
+  '/teams/:/mexerica-skill-trial',
   '/teams/:/official-mcp',
   '/teams/:/otto',
   '/teams/:/personal-inbox',

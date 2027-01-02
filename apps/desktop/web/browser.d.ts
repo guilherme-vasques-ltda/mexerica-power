@@ -44,6 +44,10 @@ type WebDocument = {
 
 type WebLocation = {
   readonly href: string
+  readonly origin: string
+  readonly pathname: string
+  readonly search: string
+  readonly hash: string
   reload(): void
   assign(url: string): void
 }
@@ -63,6 +67,7 @@ declare const __WEB_CHANNELS_MORE_URL__: string
 declare const window: WebWindow
 declare const document: WebDocument
 declare const location: WebLocation
+declare const history: { replaceState(state: unknown, title: string, url: string): void }
 declare function dispatchEvent(event: Event): boolean
 
 type RequestInfo = string | URL | Request
