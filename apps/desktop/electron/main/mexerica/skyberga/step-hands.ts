@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 396] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 367] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
@@ -11,12 +11,12 @@ import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { windowSelector } from './driver-window.ts'
 import { pauseFor, savesWith, watchFor } from './step-evidence.ts'
 import { sameSurface } from './safety-gate.ts'
-import { inTab, otherTab } from './step-tab.ts'
+import { inTab } from './step-tab.ts'
 import type { InTab } from './step-tab.ts'
 import { placeOf, sightOf } from './window-view.ts'
 import { finishSave, nameAsked } from './save-sheet.ts'
 import type { fileMark } from './save-sheet.ts'
-import { showsPage } from './recipient.ts'
+import { comes, waitForOpenedOrigin } from './live-open-url.ts'
 import { directOf, nameFieldOf } from './step-name.ts'
 import { createReadBack } from './step-read-back.ts'
 import { aimKey } from './aim.ts'
@@ -87,30 +87,15 @@ type Deps = ReadBackDeps & {
   finishTurn: (grant: SkybergaGrant, turnId: string) => void
   /** Whether the browser that opens addresses is closed right now. */
   browserClosed?: () => Promise<boolean>
+  coldOpenProof?: boolean
 }
 
 /** A page or an app may take this long to show what the next step needs. */
 const APPEAR = { watchMs: 8000, pollMs: 250 }
 /** A browser that was closed first starts, then loads the page. */
 const BROWSER_STARTS = { ...APPEAR, watchMs: 40_000 }
-const showsSite = (state: AxSnapshot | null, url: string) =>
-  state !== null && showsPage(state) && state.site === new URL(url).origin
 const plain = (text: string | undefined) =>
   (text ?? '').normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim()
-
-/**
- * Tells when an address just opened is in front. A browser may go to a tab that had it already, and
- * neither the window nor its title says so when both pages are called the same.
- */
-async function comes(url: string, look: () => Promise<AxSnapshot | null>) {
-  const before = await look()
-
-  return async () => {
-    const now = await look()
-
-    return showsSite(now, url) && (!showsSite(before, url) || otherTab(before?.tab, now?.tab, true))
-  }
-}
 
 export function createStepHands(deps: Deps) {
   const readBack = createReadBack(deps)
@@ -122,14 +107,13 @@ export function createStepHands(deps: Deps) {
     const live = deps.signalFor(grant)
 
     if (!live) return false
-    const either = AbortSignal.any([signal, live])
-    const seen = await watchFor(
-      async () => (showsSite(await read(grant, either).catch(() => null), url) ? true : null),
-      either,
+
+    return waitForOpenedOrigin(
+      url,
+      AbortSignal.any([signal, live]),
+      (active) => read(grant, active),
       starting ? BROWSER_STARTS : APPEAR,
     )
-
-    return seen === true
   }
 
   async function read(grant: SkybergaGrant, signal: AbortSignal): Promise<AxSnapshot | null> {
@@ -245,13 +229,15 @@ export function createStepHands(deps: Deps) {
       pressesAnswer(step, focus) || returnThatSends(step, window, () => focus) !== null
     if (planned.action === 'open_url') {
       starting = (await deps.browserClosed?.()) === true
-      there.came = await comes(planned.url, () => read(grant, either).catch(() => null))
+      if (starting && deps.coldOpenProof) there.cold = true
+      else there.came = await comes(planned.url, () => read(grant, either).catch(() => null))
     }
     const outcome = await deps.direct(action, grant, either, there)
 
     if (either.aborted && !outcome.ok && outcome.reason === 'unconfirmed' && !opens(step))
       return { outcome: refused('cancelled'), sent: true }
     if (planned.action === 'open_url' && (outcome.ok || outcome.reason === 'unconfirmed')) {
+      if (there.cold) return { outcome, sent: true }
       const opened = await arrives(planned.url, grant, signal)
 
       return { outcome: opened ? toolDone : refused('unconfirmed'), sent: true }

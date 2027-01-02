@@ -14,7 +14,7 @@ import { queuedAnswers } from '@/lib/agent/pending-queue'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { notifyNudge } from '@/lib/push/notify-entry'
 import { plainText, truncate } from '@/lib/push/turn-outcome'
-import { isEndingCard } from '@/mexerica/cloud-work/ending-card'
+import { isCloudCard } from '@/mexerica/cloud-work/ending-card'
 import { decisionFilesEnabled } from '@/mexerica/decision-files'
 import { releaseSettingsCardById } from '@/mexerica/chat-settings/release'
 import { correctedOptionDetails } from '@/mexerica/option-images/correction'
@@ -73,7 +73,7 @@ const requestFollowUps = {
         'Pass question, body, options, multiSelect, questions or optionDetails to change.',
       )
 
-    if (isEndingCard({ id: requestId })) return toolError(NOT_THE_AGENTS)
+    if (isCloudCard({ id: requestId })) return toolError(NOT_THE_AGENTS)
     const closed = await closedNotice(ctx, requestId)
 
     if (closed) return closed
@@ -106,7 +106,7 @@ const requestFollowUps = {
     return toolResult({ ok: true, requestId, status: 'updated' })
   },
   withdraw_user_decision: async (ctx: PreviewToolContext, { requestId }: RequestFollowUp) =>
-    (isEndingCard({ id: requestId }) ? toolError(NOT_THE_AGENTS) : undefined) ??
+    (isCloudCard({ id: requestId }) ? toolError(NOT_THE_AGENTS) : undefined) ??
     (await closedNotice(ctx, requestId)) ??
     (await explanationCall({ sessionId: ctx.sessionId, userId: requestOwner(ctx) }, requestId)) ??
     ((await releaseSettingsCardById(ctx.sessionId, requestOwner(ctx), requestId)) &&

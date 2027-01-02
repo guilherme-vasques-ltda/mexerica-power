@@ -5,6 +5,7 @@ import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
 import { mock, test } from 'node:test'
 
+import { createAddressed } from '../../mexerica/skyberga/addressed.ts'
 import { createLiveCapture } from '../../mexerica/skyberga/capture-adapter.ts'
 import { SafetyGate } from '../../mexerica/skyberga/safety-gate.ts'
 
@@ -151,6 +152,7 @@ function setup(t: { after: (done: () => void) => void }) {
       personStarted: () => person.started,
       revokeOnDisconnect: () => link.told++,
     },
+    addressed: createAddressed(),
     connected: () => link.up,
     hold: { current: () => null, subscribe: () => () => {} },
     purchase: { mayPay: () => false },

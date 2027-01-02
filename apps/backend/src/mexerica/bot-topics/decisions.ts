@@ -27,6 +27,7 @@ const privateFields = [
   'slackPublishPending',
   'mexericaConnect',
   'mexericaSettings',
+  'cloudKeys',
 ] as const
 
 type TopicDecision = InputRequest & { category: TopicDecisionCategory }
