@@ -33,8 +33,8 @@ import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-
 
 const teamId = new ObjectId().toHexString()
 const userId = new ObjectId().toHexString()
-const [a, b, c, d, e, helper, plain, berga] = Array.from(
-  { length: 8 }, () => crypto.randomUUID(),
+const [a, b, c, d, e, helper, plain, berga] = Array.from({ length: 8 }, () =>
+  crypto.randomUUID(),
 ) as [string, string, string, string, string, string, string, string]
 const actor = (sessionId: string) => ({ sessionId, userId, teamId, locale: 'pt-BR' })
 const owner = { userId, teamId }
@@ -204,9 +204,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const now = new Date()
 
       await agentMessages().insertOne({
-        sessionId: d, userId, messageId: crypto.randomUUID(), index: 0, role: 'user',
-        parts: [{ type: 'text', text: 'Can you help?' }], metadata: metadata.get(d),
-        createdAt: now, updatedAt: now,
+        sessionId: d,
+        userId,
+        messageId: crypto.randomUUID(),
+        index: 0,
+        role: 'user',
+        parts: [{ type: 'text', text: 'Can you help?' }],
+        metadata: metadata.get(d),
+        createdAt: now,
+        updatedAt: now,
       })
       await agentConversations().updateOne({ sessionId: d }, { $set: { messageCount: 1 } })
       await send(d, c)
@@ -229,11 +235,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
     test('the sending tool rejects a supplied count and delivers the refusal to the Agent', async () => {
       await chain()
-      const tools = threadToolModule({ publish: async () => {} }).handlers(actor(d) as PreviewToolContext)
+      const tools = threadToolModule({ publish: async () => {} }).handlers(
+        actor(d) as PreviewToolContext,
+      )
       const input = { threadId: e, label: 'Ask Agent', prompt: 'Can you help?' }
 
       const forged = await tools.send_message_to_thread!({
-        ...input, botPass: { passes: 0, waiting: [[e]] },
+        ...input,
+        botPass: { passes: 0, waiting: [[e]] },
       })
 
       expect(forged).toMatchObject({ isError: true })
@@ -275,7 +284,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(delivered).toHaveLength(1)
     })
 
-    const reasons: RefusalReason[] = ['passes', 'unknown', 'deleted', 'unavailable', 'daily', 'self']
+    const reasons: RefusalReason[] = [
+      'passes',
+      'unknown',
+      'deleted',
+      'unavailable',
+      'daily',
+      'self',
+    ]
 
     test.each(reasons)(
       'every refusal reason leaves one line in the conversation (%s)',
