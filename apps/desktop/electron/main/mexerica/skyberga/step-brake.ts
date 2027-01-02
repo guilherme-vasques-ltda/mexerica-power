@@ -70,6 +70,10 @@ export function createBrake() {
       // Only a look at the screen.
       if (!step) return inRow
       if (told.some((one) => one.status === 'done')) inRow = 0
+      // The same words, and what was out of view may be in it now. A scroll may leave no other sign.
+      const went = told.filter((one) => one.status === 'done' || one.status === 'unconfirmed')
+
+      if (went.some((one) => steps[one.index]?.direct?.action === 'window_scroll')) failed.clear()
       if (status !== 'failed' || resumed || !LASTS.has(last.reason)) return inRow
       inRow++
       if (refused && content) failed.add(key(step, content))

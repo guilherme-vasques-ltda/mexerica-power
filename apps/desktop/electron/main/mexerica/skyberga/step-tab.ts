@@ -107,11 +107,6 @@ export async function inTab<P extends Tabbed & { content: string | null }, R>(
   return { ...result, ...seen, ...(tab && { tab }) }
 }
 
-/** A step that only fills is held to its tab as it acts. Once refused, it looks before trying again. */
-export async function stillInTab(place: Tabbed | null, look: () => Promise<Tabbed | null>) {
-  return place?.tab && otherTab(place.tab, (await look())?.tab) ? 'changed' : 'here'
-}
-
 /**
  * What the app itself typed in one tab, with nothing since but scrolling, looking and choosing in
  * it. `window` is that tab's, as read after it, and `generation` ends with a pause. `paused`: a

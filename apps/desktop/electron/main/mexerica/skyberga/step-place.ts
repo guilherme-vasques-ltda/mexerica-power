@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 422] -- Where a step belongs is one decision, read in one place. */
+/* eslint max-lines: ["error", 436] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
@@ -19,7 +19,7 @@ import {
   settledPage,
 } from './step-retry.ts'
 import { wholeFor } from './step-whole.ts'
-import { filled, otherTab, placeFrom, stillInTab } from './step-tab.ts'
+import { filled, otherTab, placeFrom } from './step-tab.ts'
 import { sameWindow } from './window-view.ts'
 import { editsDraft, goesOut, moves, needsPlace, offScreen, opens } from './work-step.ts'
 
@@ -116,6 +116,18 @@ export function createStepPlace({
   const lost = (index: number) =>
     !opens(steps[index]!) && !unsettled && feeds(index) && !place?.content
 
+  /** Where the page goes to bring the control of this step into view, when it is out of it. */
+  const towards = (index: number, sight: Sight) => {
+    const to = sight.scrollTo?.(steps[index]!)
+
+    if (!to) return
+    // The page did not bring it any nearer.
+    if (away?.index === index && to.gap >= away.gap) return 'changed'
+    away = { index, gap: to.gap }
+
+    return to.way
+  }
+
   return {
     /**
      * Whether this step still belongs to what is in front. After a pause only an unchanged window
@@ -201,7 +213,16 @@ export function createStepPlace({
       const writing =
         place && edge(place.window) && step.step?.action === 'type_text' && isBody(step)
 
-      if (!paused && !feeds(index) && !writing) return retrying ? stillInTab(place, look) : 'here'
+      if (!paused && !feeds(index) && !writing) {
+        const again = retrying ? await look() : null
+
+        if (retrying && place?.tab && otherTab(place.tab, again?.tab)) return 'changed'
+
+        // Refused, it may be out of view on its page.
+        return (
+          (front && again && sameSurface(front, again.window) && towards(index, again)) || 'here'
+        )
+      }
       // A page still loading is not another place.
       if (!place?.content && step.selector) await appears(step)
       // A tab pressed after the text may have put another conversation under the button.
@@ -309,14 +330,7 @@ export function createStepPlace({
       place.tab = sight.tab ?? place.tab
       around ??= sight.around
 
-      const to = sight.scrollTo?.(step)
-
-      if (!to) return 'here'
-      // The page did not bring it any nearer.
-      if (away?.index === index && to.gap >= away.gap) return 'changed'
-      away = { index, gap: to.gap }
-
-      return to.way
+      return towards(index, sight) ?? 'here'
     },
     checked: () => checked,
     form: () => form,

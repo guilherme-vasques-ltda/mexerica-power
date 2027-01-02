@@ -1,0 +1,92 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// A link further down its page than the window shows: the page is brought to it, and it is pressed once.
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { test } from 'node:test'
+
+import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
+import { fakeMac, fakeSession } from './fake-mac.ts'
+import { readWorkSteps } from './work-step.ts'
+
+jumpClock()
+
+const LINK = { action: 'click', role: 'AXLink', label: 'Contact' }
+const SCROLL = { action: 'window_scroll', direction: 'down', amount: 10 }
+
+async function page(y: number, turn = 200) {
+  const mac = fakeMac()
+  const window = mac.windows.Safari!
+  let pressed = 0
+
+  mac.front = 'Safari'
+  window.tab = 'helper:1:1'
+  window.controls = [
+    { role: 'AXWebArea', label: 'Store' },
+    {
+      role: 'AXStaticText',
+      label: 'Welcome',
+      inside: 0,
+      frame: { x: 10, y: 20, width: 90, height: 20 },
+    },
+    {
+      role: 'AXLink',
+      label: 'Contact',
+      inside: 0,
+      frame: { x: 10, y, width: 90, height: 20 },
+      press: () => {
+        pressed++
+        window.controls.push({ role: 'AXStaticText', label: 'Write to us', inside: 0 })
+      },
+    },
+  ]
+  window.key = (_, what, amount = 0) => {
+    if (what === 'scroll')
+      for (const { frame } of window.controls) if (frame) frame.y -= amount * turn
+  }
+  const { controller, steps } = await fakeSession(mac)
+
+  return {
+    window,
+    pressed: () => pressed,
+    async run(...asked: object[]) {
+      const id = randomUUID()
+
+      steps.start(controller.grant()!, 'turn', id, readWorkSteps(asked)!)
+
+      return (await steps.wait(id, 60_000))!
+    },
+  }
+}
+
+for (const [where, y] of [
+  ['in view', 100],
+  ['below', 2400],
+] as const)
+  test(`a link ${where} is pressed once as the first step of a call`, async () => {
+    const { pressed, run } = await page(y)
+
+    await run()
+    assert.equal((await run(LINK)).status, 'done')
+    assert.equal(pressed(), 1)
+  })
+
+test('a page that does not move leaves the link alone', async () => {
+  const { pressed, run } = await page(2400, 0)
+
+  await run()
+  assert.deepEqual([(await run(LINK)).steps[0]?.reason, pressed()], ['target_changed', 0])
+})
+
+test('a link that failed is tried again after the page was scrolled in another call', async () => {
+  const { window, pressed, run } = await page(2400, 0)
+  const { key } = window
+
+  await run()
+  await run(LINK)
+  window.key = (mac, what) => key?.(mac, what, 0)
+  for (const { frame } of window.controls) if (frame) frame.y -= 2000
+  await run(SCROLL)
+  const again = await run(LINK)
+
+  assert.deepEqual([again.status, again.repeated, pressed()], ['done', undefined, 1])
+})

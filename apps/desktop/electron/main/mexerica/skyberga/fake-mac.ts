@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 646] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 651] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -141,6 +141,10 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow' 
   looking?: () => void
   reading?: (whole: boolean) => void
 }
+
+/** As the executor: what is not inside the window is not pressed. */
+const inView = ({ y, height }: AxSnapshot['windowFrame']) =>
+  y >= display.windowFrame.y && y + height <= display.windowFrame.y + display.windowFrame.height
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -336,6 +340,7 @@ export async function fakeSession(
         tab: window.tab,
         write: async () => {
           if (draft && mac.checkDraft?.(draft) === false) return 'not_dispatched'
+          if (window.site && control.frame && !inView(control.frame)) return 'not_dispatched'
 
           return act(window.app + ':' + intent.action + ':' + (control.label ?? ''), () => {
             if (typed) {
