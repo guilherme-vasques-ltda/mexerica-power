@@ -973,6 +973,8 @@ private final class PageLoads {
     private var browser: String?
     private var listening: (pid: pid_t, observer: AXObserver)?
     private var loaded: [AXUIElement] = []
+    /// The page that was in front before, and the first one seen at the address.
+    private var shown: AXUIElement?
     private var first: AXUIElement?
     private var startedEmpty = false
 
@@ -980,7 +982,7 @@ private final class PageLoads {
         browser = URL(string: address).flatMap { NSWorkspace.shared.urlForApplication(toOpen: $0) }
             .flatMap { Bundle(url: $0)?.bundleIdentifier }
         // Whatever a browser that was closed shows comes after this.
-        (loaded, first, startedEmpty) = ([], nil, browser != nil && running == nil)
+        (loaded, shown, first, startedEmpty) = ([], nil, nil, browser != nil && running == nil)
         listen()
     }
 
@@ -1026,13 +1028,16 @@ private final class PageLoads {
     /// `empty`: the page in front had no address yet, which only a new one goes through.
     func isNew(_ page: AXUIElement?, at address: Bool, empty: Bool, opens: Bool) -> Bool {
         listen()
-        if empty && !opens { startedEmpty = true }
-        guard let page else { return false }
         let known = first
         if address && first == nil { first = page }
-        let new = startedEmpty || loaded.contains { CFEqual($0, page) }
-            || (address && known.map { !CFEqual($0, page) } == true)
-        guard new, !opens else { return false }
+        if opens {
+            shown = page
+            return false
+        }
+        if empty { startedEmpty = true }
+        guard let page, shown.map({ CFEqual($0, page) }) != true,
+              startedEmpty || loaded.contains(where: { CFEqual($0, page) })
+                || (address && known.map { !CFEqual($0, page) } == true) else { return false }
         browser = nil
         stop()
         return true
@@ -1699,7 +1704,8 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(loads.isNew(two, at: true, empty: false, opens: false))
     precondition(!loads.isNew(two, at: false, empty: false, opens: false))
     precondition(!loads.isNew(nil, at: false, empty: true, opens: false))
-    precondition(loads.isNew(one, at: true, empty: false, opens: false))
+    precondition(loads.isNew(two, at: false, empty: false, opens: false))
+    precondition(!loads.isNew(one, at: true, empty: false, opens: false))
     let first = tabs.number([(one, "https://a.example/#1")], in: "w")
     precondition(first != nil && first == tabs.number([(AXUIElementCreateApplication(101), "https://a.example/#1")], in: "w"))
     var past = [first]

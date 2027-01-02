@@ -315,6 +315,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "On Mac, when Safari goes to a tab that already had the address, **Skyberga** waits for the page to load again before doing anything on it. What it writes is no longer lost.",
+        "pt-BR": "No Mac, quando o Safari vai para uma aba que já tinha o endereço, a **Skyberga** espera a página carregar de novo antes de mexer nela. O que ela escreve não se perde mais.",
+        "pt-PT": "No Mac, quando o Safari vai para um separador que já tinha o endereço, a **Skyberga** espera que a página carregue de novo antes de mexer nela. O que escreve já não se perde.",
+        "es": "En el Mac, cuando Safari va a una pestaña que ya tenía la dirección, **Skyberga** espera a que la página se cargue de nuevo antes de hacer nada en ella. Lo que escribe ya no se pierde.",
+        "es-AR": "En la Mac, cuando Safari va a una pestaña que ya tenía la dirección, **Skyberga** espera a que la página se cargue de nuevo antes de hacer algo en ella. Lo que escribe ya no se pierde.",
+        "fr": "Sur Mac, quand Safari va à un onglet qui avait déjà l’adresse, **Skyberga** attend que la page se recharge avant d’y faire quoi que ce soit. Ce qu’il écrit n’est plus perdu.",
+        "it": "Sul Mac, quando Safari va a un pannello che aveva già l’indirizzo, **Skyberga** aspetta che la pagina si ricarichi prima di fare qualcosa. Quello che scrive non va più perso.",
+        "de": "Wenn Safari auf dem Mac zu einem Tab wechselt, der die Adresse schon hatte, wartet **Skyberga**, bis die Seite neu geladen ist, bevor es dort etwas tut. Was es schreibt, geht nicht mehr verloren.",
+        "pl": "Na Macu, gdy Safari przechodzi do karty, która miała już ten adres, **Skyberga** czeka, aż strona wczyta się ponownie, zanim coś na niej zrobi. To, co wpisuje, już nie ginie.",
+        "ru": "Когда Safari на Mac переходит на вкладку, где этот адрес уже был открыт, **Skyberga** ждёт, пока страница загрузится снова, и только потом что-то на ней делает. Введённый текст больше не теряется.",
+        "uk": "Коли Safari на Mac переходить на вкладку, де ця адреса вже була відкрита, **Skyberga** чекає, доки сторінка завантажиться знову, і лише потім щось на ній робить. Введений текст більше не губиться.",
+        "id": "Di Mac, saat Safari berpindah ke tab yang sudah membuka alamat itu, **Skyberga** menunggu halaman dimuat ulang sebelum melakukan apa pun di sana. Yang ditulisnya tidak hilang lagi.",
+        "ja": "Mac で、Safari がすでにそのアドレスを開いていたタブに移ったとき、**Skyberga** はページが読み込み直されるのを待ってから操作します。入力した内容が消えなくなりました。",
+        "ko": "Mac에서 Safari가 이미 그 주소가 열려 있던 탭으로 이동하면, **Skyberga**는 페이지가 다시 로드될 때까지 기다린 뒤 작업합니다. 입력한 내용이 더 이상 사라지지 않습니다.",
+        "zh-CN": "在 Mac 上，当 Safari 转到已打开该网址的标签页时，**Skyberga** 会等页面重新加载后再操作。它写入的内容不会再丢失。",
+        "zh-TW": "在 Mac 上，當 Safari 切換到已開啟該網址的分頁時，**Skyberga** 會等頁面重新載入後再操作。它輸入的內容不會再遺失。",
+        "th": "บน Mac เมื่อ Safari ไปยังแท็บที่เปิดที่อยู่นั้นไว้แล้ว **Skyberga** จะรอให้หน้าโหลดใหม่ก่อนทำอะไรในหน้านั้น สิ่งที่พิมพ์จะไม่หายไปอีก",
+        "hi": "Mac पर, जब Safari ऐसे टैब पर जाता है जिसमें वह पता पहले से खुला था, तो **Skyberga** पेज के दोबारा लोड होने का इंतज़ार करता है और उसके बाद ही उस पर कुछ करता है। उसका लिखा हुआ अब खोता नहीं।",
+        "bn": "Mac-এ, Safari যখন এমন ট্যাবে যায় যেখানে ঠিকানাটি আগে থেকেই খোলা ছিল, তখন **Skyberga** পৃষ্ঠাটি আবার লোড হওয়া পর্যন্ত অপেক্ষা করে, তারপর সেখানে কিছু করে। তার লেখা আর হারিয়ে যায় না।",
+        "ur": "Mac پر، جب Safari ایسے ٹیب پر جاتا ہے جس میں وہ پتا پہلے سے کھلا تھا، تو **Skyberga** صفحے کے دوبارہ لوڈ ہونے کا انتظار کرتا ہے اور اس کے بعد ہی اس پر کچھ کرتا ہے۔ اس کا لکھا ہوا اب ضائع نہیں ہوتا۔",
+        "gn": "Mac-pe, Safari oho jave peteĩ tendayke oguerekóva voi pe kundaharape, **Skyberga** oha’arõ pe kuatiarogue henyhẽ jey peve ojapo mboyve mba’eve ipype. Pe ohaíva noñehundivéima."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "On Mac, when a button closes its own notice, **Skyberga** sees that it worked and goes on, without saying that it is not confirmed.",
         "pt-BR": "No Mac, quando um botão fecha o próprio aviso, a **Skyberga** vê que funcionou e segue, sem dizer que não está confirmado.",
         "pt-PT": "No Mac, quando um botão fecha o próprio aviso, a **Skyberga** vê que funcionou e continua, sem dizer que não está confirmado.",
