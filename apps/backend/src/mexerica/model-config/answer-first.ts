@@ -36,9 +36,7 @@ export async function answerFirst(
   stop: (userId: string, sessionId: string) => Promise<boolean>,
 ): Promise<boolean> {
   try {
-    return (
-      (await introducesInSilence(bot, chatId)) && (await stop(bot.userId, bot.sessionId))
-    )
+    return (await introducesInSilence(bot, chatId)) && (await stop(bot.userId, bot.sessionId))
   } catch (error) {
     // The message still reaches the Bot, once the introduction lets it.
     logError('agent.bot_onboarding.answer_first_failed', error, { session_id: bot.sessionId })
