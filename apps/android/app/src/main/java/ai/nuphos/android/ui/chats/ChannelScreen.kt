@@ -416,7 +416,8 @@ fun ChannelScreen(
         } else null
     } else null
     val items = ChannelPost.items(session.posts, session.events, typing, session.questions, cards, fallback = fallbackBot,
-        approvals = if (bot == null) emptyList() else session.approvals.list)
+        approvals = if (bot == null) emptyList() else session.approvals.list,
+        waitsForMemory = session.loaded && botId != null && RuntimeObservation.waitsForMemory(store.agentRuntime(botId)))
     val switching = switchingBot
     if (switching != null && auth.token != null && auth.aiAllowed) {
         val workspaceRevision = store.workspaceRevision
@@ -1074,6 +1075,8 @@ internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>
                         is ChannelItem.Time -> TimeDivider(item.at)
                         is ChannelItem.Paused -> PausedLine(item.text)
                         is ChannelItem.ReplyFailed -> ai.nuphos.android.mexerica.replyfailure.ReplyFailedLine(session, item, viewerId, sendScope ?: scope, allowed)
+                        is ChannelItem.MemoryWait -> Text(stringResource(R.string.composer_queue_memory_held),
+                            Modifier.fillMaxWidth().testTag("channel-memory-wait"), style = IosText.caption, color = LocalMuted.current)
                         is ChannelItem.Record -> RecordLine(item.text)
                         is ChannelItem.AnsweredInInbox -> AnsweredInInboxLine(item.post.isMine(viewerId))
                         is ChannelItem.Typing -> Unit
