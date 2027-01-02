@@ -20,9 +20,10 @@ type QuickToggle =
   | 'voiceLocal'
   | 'voiceContinuous'
   | 'quietMusic'
+  | 'spokenReply'
   | 'voiceLocalOnly'
 
-const NEEDS_VOICE = new Set<QuickToggle>(['voiceContinuous', 'quietMusic'])
+const NEEDS_VOICE = new Set<QuickToggle>(['voiceContinuous', 'quietMusic', 'spokenReply'])
 
 const CHILD_TOGGLES: readonly {
   key: QuickToggle
@@ -64,6 +65,12 @@ const CHILD_TOGGLES: readonly {
     label: 'Answer when I say “Skyberga”',
     description:
       'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.',
+  },
+  {
+    key: 'spokenReply',
+    label: 'Answer out loud',
+    description:
+      'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.',
   },
   {
     key: 'quietMusic',
