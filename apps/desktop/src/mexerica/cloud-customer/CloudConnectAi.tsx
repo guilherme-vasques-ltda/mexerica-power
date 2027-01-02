@@ -31,7 +31,9 @@ export function CloudConnectAi({
     window.dispatchEvent(new Event(RUNTIME_INSTANCES_CHANGED))
   })
   const devices = list?.devices.filter(({ deviceId }) => deviceIds.includes(deviceId)) ?? []
-  const connected = devices.some(({ deviceId }) => boxAgents(deviceId, instances).some(isConnectedAi))
+  const connected = devices.some(({ deviceId }) =>
+    boxAgents(deviceId, instances).some(isConnectedAi),
+  )
   const device =
     loading || error || connected
       ? undefined
