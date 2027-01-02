@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 575] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 578] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -9,6 +9,7 @@ import { createHold } from './hold.ts'
 import { longReads } from './driver-read.ts'
 import { display, fakeRead } from './fake-reading.ts'
 import { createPurchase } from './purchase.ts'
+import { createAddressed } from './addressed.ts'
 import { asksFirst } from './click-question.ts'
 import { SkybergaSessionController } from './session-controller.ts'
 import type { DownloadAsk } from './download-ask.ts'
@@ -338,6 +339,7 @@ export async function fakeSession(
       }
     },
   })
+  const addressed = createAddressed()
   const purchase = createPurchase(
     () => controller.grant()?.sessionId,
     () => hold,
@@ -377,7 +379,7 @@ export async function fakeSession(
     confirmCrop: () => {},
     startMode: () => 'act',
     atLock: purchase.atLock,
-    question: asksFirst(() => hold),
+    question: asksFirst(() => hold, addressed),
     ...overrides,
   })
 
@@ -540,6 +542,7 @@ export async function fakeSession(
     ...behind,
   })
   const steps = createStepWork({
+    addressed,
     locked,
     work,
     hold,

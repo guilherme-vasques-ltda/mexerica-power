@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 
+import { createAddressed } from '../../mexerica/skyberga/addressed.ts'
 import { createHold } from '../../mexerica/skyberga/hold.ts'
 import { createLiveQuestion } from './live-question.ts'
 import { toolDone } from './live-transport.ts'
@@ -24,22 +25,28 @@ const grant: SkybergaGrant = {
 }
 
 function rig(front = 'com.example.chat', focus: AxFacts | null = null) {
+  const addressed = createAddressed()
   const hold = createHold(
     { subscribe: () => () => {} },
     { checkpoint: async () => ({ grant, lookAgain: false }) },
   )
   const asked: string[] = []
+  const named: (string | null)[] = []
   const done: LiveDirectStep[] = []
   const question = createLiveQuestion(
     hold,
-    () => ({ bundleId: front }) as StepWindow,
+    () => ({ bundleId: front, appPid: 1, windowId: 2 }) as StepWindow,
     () => focus,
     30,
+    undefined,
+    undefined,
+    addressed,
   )
 
   hold.subscribe((value) => {
     if (!value) return
     asked.push(value.kind)
+    named.push(value.to)
     hold.shown(value.id, value.check)
   })
   const direct = question.guard(async (step) => {
@@ -50,6 +57,10 @@ function rig(front = 'com.example.chat', focus: AxFacts | null = null) {
 
   return {
     asked,
+    named,
+    write(role: string, label: string, text: string) {
+      addressed.typed(question.typed(role, label, text)!, { appPid: 1, windowId: 2 })
+    },
     done,
     question,
     run: (step: LiveDirectStep) => direct(step, grant, new AbortController().signal),
@@ -182,6 +193,7 @@ test('a key of Live on a page that asks for a card asks before what may pay', as
       30,
       () => false,
       undefined,
+      undefined,
       { look: async () => shown(role, label, field), mayPay: () => wanted },
     )
 
@@ -218,4 +230,25 @@ test('a key of Live on a page that asks for a card asks before what may pay', as
 
       assert.deepEqual([plain.asked, plain.pressed], [[], 1], role)
     }
+})
+
+test('a Return names everyone, and the next message does not bring them along', async () => {
+  const r = rig()
+  const send = async () => {
+    const sent = r.run({ action: 'keys', keys: 'return' })
+
+    await sleep(5)
+    r.question.hear('user', 'sim')
+    assert.equal((await sent).ok, true)
+    r.question.hear('user', '')
+  }
+
+  r.write('AXTextField', 'Para', 'ana@exemplo.test')
+  r.write('AXTextField', 'Cc', 'bia@exemplo.test')
+  r.write('AXTextArea', 'Message', 'oi')
+  await send()
+  r.write('AXTextArea', 'Message', 'tudo bem?')
+  await send()
+  assert.deepEqual(r.named, ['ana@exemplo.test, bia@exemplo.test', null])
+  r.question.dispose()
 })
