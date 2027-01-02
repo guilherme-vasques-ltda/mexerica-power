@@ -63,10 +63,7 @@ function isDay(value: string): boolean {
 const daysLeft = ({ decideBy }: Entry, today: string) =>
   Math.round((Date.parse(decideBy) - Date.parse(today)) / DAY)
 
-function problems(
-  off: string[],
-  { flags, kept, openWhenEmpty, before }: OffList,
-): string[] {
+function problems(off: string[], { flags, kept, openWhenEmpty, before }: OffList): string[] {
   const known = new Set([...Object.keys(flags), ...Object.keys(kept), ...openWhenEmpty, ...before])
   const inCode = new Set(off)
 
