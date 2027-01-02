@@ -1,15 +1,19 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 337] -- What a step is and what it does are read in one place. */
 // Who a message goes to. The Bot says who it is for, and only the window can say who is open: how
 // its title begins, or the heading above where the message is written. A name anywhere else, such as
 // in a list of conversations, inside a message or after the first part of the title, proves nothing.
 import { BROWSER_APPS } from '../../../mexerica/own-desktop.ts'
 import { namesOf } from './beside.ts'
+import { FRONT, hasDraft, hasMessage, inFront, PAGE, without } from './draft-places.ts'
 import { handsOver } from './form-names.ts'
 import { paysNow } from './pay-labels.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
+import type { Drafts } from './draft-places.ts'
 import type { WorkStep } from './work-step.ts'
+
+export { hasBody, hasDraft, inFront, newRequest, NO_DRAFTS } from './draft-places.ts'
+export type { Drafts } from './draft-places.ts'
 
 const anyOf = (...words: string[]) => new RegExp(words.join('|'), 'iu')
 const TO =
@@ -72,45 +76,6 @@ export const isField = (step: WorkStep, own?: Own) =>
     !SEARCH_WORD.test(plain(step.selector?.redactedLabel ?? ''))) &&
   !own?.(step)
 
-type Places = ReadonlySet<string | null>
-/**
- * Where the steps are, and the places left with text that was not sent. Among those, `addressed` has
- * where it was written who a text is for, and `written` where the text of a message was. `typed`:
- * the sites where text was written, '' for one not known. `emptied`: one of them was opened after.
- * `reopened`: some site was, which may lead to one of them.
- * `site`: that of the page in front. `opened`: the one asked for, while nothing but typing was
- * done since, as an address may lead to another.
- */
-export type Drafts = {
-  at: string | null
-  waiting: Places
-  addressed: Places
-  written: Places
-  typed?: ReadonlySet<string>
-  emptied?: boolean
-  reopened?: boolean
-  site?: string | null
-  opened?: string
-  /** The box that looks for a word was just opened by its shortcut, and only text went to it. */
-  finding?: boolean
-}
-export const NO_DRAFTS: Drafts = {
-  at: null,
-  waiting: new Set(),
-  addressed: new Set(),
-  written: new Set(),
-}
-/** What a new request of the person starts with: the drafts, not what was done to a page. */
-export const newRequest = (drafts: Drafts): Drafts => ({
-  ...drafts,
-  typed: undefined,
-  emptied: false,
-  reopened: false,
-  finding: false,
-})
-/** A page just opened. Its name cannot be mixed up with one of an app. */
-const PAGE = 'url:'
-
 const opensPlace = ({ direct }: WorkStep) =>
   /^(?:open_app|switch_app|switch_window|open_url)$/u.test(direct?.action ?? '')
 
@@ -121,14 +86,6 @@ const isAddress = ({ selector }: WorkStep, names = ADDRESS) =>
 
 export const isBody = ({ selector }: WorkStep) =>
   selector?.role === 'AXTextArea' || MESSAGE.test(plain(selector?.redactedLabel ?? ''))
-
-/** `drafts` with nothing left in the places of `gone`. */
-function without(drafts: Drafts, ...gone: (string | null)[]): Drafts {
-  const left = (places: Places) => new Set([...places].filter((place) => !gone.includes(place)))
-  const { waiting, addressed, written } = drafts
-
-  return { ...drafts, waiting: left(waiting), addressed: left(addressed), written: left(written) }
-}
 
 /** A site opened: its form is empty when text was written in it, or where nobody knows. */
 function reopened(drafts: Drafts, url: string): Drafts {
@@ -169,14 +126,21 @@ function stillFinding({ finding }: Drafts, { step, direct }: WorkStep) {
 /** The drafts after `step`. Going to another app leaves the text there, for when it is back. */
 export function afterStep(drafts: Drafts, step: WorkStep): Drafts {
   const finding = stillFinding(drafts, step)
+  const { at, seen } = drafts
+  const front = step.step?.action === 'type_text' ? drafts.front : undefined
+  // The place this app is in front as: the person may leave it and come back.
+  const known = drafts.front &&
+    at !== null &&
+    !opensPlace(step) && { seen: new Map([...(seen ?? []), [drafts.front, at]]) }
 
   // What is looked for is no draft.
-  return finding ? { ...drafts, finding } : { ...draftsAfter(drafts, step), finding }
+  return { ...(finding ? drafts : draftsAfter(drafts, step)), ...known, front, finding }
 }
 
 function draftsAfter(drafts: Drafts, step: WorkStep): Drafts {
   const { direct } = step
-  const { at, waiting, addressed, written } = drafts
+  const { at, front, waiting, addressed, written } = drafts
+  const place = at ?? (front ? FRONT + front : null)
 
   if (direct?.action === 'open_app' || direct?.action === 'switch_app')
     return { ...drafts, at: isBrowser(direct.app) ? PAGE : plain(direct.app) }
@@ -185,9 +149,10 @@ function draftsAfter(drafts: Drafts, step: WorkStep): Drafts {
     return {
       ...drafts,
       ...((at === null || at === PAGE) && typedOnPage(drafts)),
-      waiting: new Set([...waiting, at]),
-      addressed: isAddress(step, ADDRESSEE) ? new Set([...addressed, at]) : addressed,
-      written: isBody(step) ? new Set([...written, at]) : written,
+      ...(at !== null && !front && { astray: true }),
+      waiting: new Set([...waiting, place]),
+      addressed: isAddress(step, ADDRESSEE) ? new Set([...addressed, place]) : addressed,
+      written: isBody(step) ? new Set([...written, place]) : written,
     }
   if (!step.ends || (direct?.action === 'keys' && step.ends === 'delete'))
     return { ...drafts, opened: undefined }
@@ -201,19 +166,6 @@ export const afterSend = (drafts: Drafts, step: WorkStep, seen: boolean): Drafts
   addressed: new Set(),
   written: new Set(),
 })
-
-/** One written before any app was named may be in any of them. */
-const here = (places: Places, at: string | null) =>
-  places.has(at) || (at !== PAGE && places.has(null))
-
-/** Whether there is text to send here. */
-export const hasDraft = ({ at, waiting }: Drafts) => here(waiting, at)
-
-/** Whether the text of a message was written here, and not only the fields of a form. */
-export const hasBody = ({ at, written }: Drafts) => here(written, at)
-
-/** Who it is for and the text are both written: a message, whatever it is called. */
-const hasMessage = ({ at, addressed, written }: Drafts) => here(addressed, at) && here(written, at)
 
 /** What the steps from `index` on send, up to the first one that is not typing. */
 function sending(steps: readonly WorkStep[], index: number) {
@@ -292,13 +244,14 @@ export function recipientOf(
   steps: readonly WorkStep[],
   index: number,
   drafts: Drafts,
-  sight?: { own?: Own; window: { site?: string | null } },
+  sight?: { own?: Own; window: { site?: string | null; bundleId?: string } },
 ): { name: string | null; form: boolean; pair?: string } | null {
   const next = sending(steps, index)
 
   if (!next) return null
   const { ends, marked, mark, recipient } = next.step
-  const then = steps.slice(0, next.end).reduce(afterStep, drafts)
+  const after = steps.slice(0, next.end).reduce(afterStep, drafts)
+  const then = sight ? inFront(after, sight.window.bundleId) : after
   // After a site is opened again, a button alone would send its form empty.
   const site = sight?.window.site
   const led = !!then.reopened && !!site && !!then.typed?.has(site)

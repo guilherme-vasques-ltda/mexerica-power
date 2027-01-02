@@ -4,7 +4,7 @@
 // nothing to anyone. Its question shows all of it, as the page has it at that moment.
 import { isShownMessage } from '../../../../../../packages/skyberga/src/bar.ts'
 import { asksDatum, handsOver } from './form-names.ts'
-import { addresses, hasBody, afterStep, isBody, isField } from './recipient.ts'
+import { addresses, hasBody, afterStep, inFront, isBody, isField } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { textFingerprint } from './step-draft.ts'
 import { isPick, sameTab, staysInForm } from './step-tab.ts'
@@ -114,7 +114,7 @@ export async function oneField(
     (shown?.wrote && now.whole && !wrote) ||
     !isField(field, sight.own) ||
     isBody(field) ||
-    hasBody(steps.slice(0, end).reduce(afterStep, drafts))
+    hasBody(inFront(steps.slice(0, end).reduce(afterStep, drafts), sight.window.bundleId))
   )
     return null
   const { early, late } = picksOf(shown, steps, end)
