@@ -58,6 +58,9 @@ export async function noteLineBack(
   }
 }
 
+/** The ids of what the conversation says of a turn lost with its computer or its agent. */
+export const TURN_LOST_ID = /^(?:local-turn-disconnect|turn-cut-off):/u
+
 // The same id from every server and every check: it is stored once.
 const noticeOf = (turnKey: string) => ({
   id: `local-turn-disconnect:${turnKey}`,

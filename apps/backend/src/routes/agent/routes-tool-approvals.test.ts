@@ -278,6 +278,28 @@ test('the same yes again is taken, after the computer forgot the request', async
     expect((await decide({ ...same, decision: 'allow', ...other })).status).not.toBe(200)
 })
 
+test('a request whose computer is away is told from the record, so the app can still allow it', async () => {
+  const card = {
+    waitId: 'away',
+    toolCallId: 'tool-1',
+    actorUserId: OWNER,
+    toolName: 'Bash',
+    askedAt: new Date(),
+    status: 'waiting' as const,
+    chatClosable: true,
+    action: { title: 'bash', command: 'ls' },
+  }
+
+  conversation.approvalCards = [card]
+  expect((await fetchSummary('away')).status).toBe(404)
+  conversation.approvalCards = [{ ...card, call: 'mark' }]
+  expect(await (await fetchSummary('away')).json()).toEqual({
+    call: { title: 'bash', input: { command: 'ls' } },
+  })
+  viewer = TEAMMATE
+  expect((await fetchSummary('away')).status).toBe(404)
+})
+
 test('retrying one recorded choice returns its receipt while the other request stays open', async () => {
   const first = await agentPermission()
   const second = await agentPermission()

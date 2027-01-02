@@ -211,6 +211,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "If the computer or the Agent stops while an action waits for your approval, you can still answer. Your yes counts once, for that same action; if anything changed, the Agent asks again.",
+        "pt-BR": "Se o computador ou o Agente cair enquanto uma ação espera a sua aprovação, você ainda pode responder. O seu sim vale uma vez, para a mesma ação; se algo mudou, o Agente pergunta de novo.",
+        "pt-PT": "Se o computador ou o Agente parar enquanto uma ação espera a sua aprovação, ainda pode responder. O seu sim vale uma vez, para a mesma ação; se algo mudou, o Agente volta a perguntar.",
+        "es": "Si el ordenador o el Agente se detiene mientras una acción espera tu aprobación, aún puedes responder. Tu sí vale una vez, para esa misma acción; si algo cambió, el Agente vuelve a preguntar.",
+        "es-AR": "Si la computadora o el Agente se detiene mientras una acción espera tu aprobación, todavía podés responder. Tu sí vale una vez, para esa misma acción; si algo cambió, el Agente vuelve a preguntar.",
+        "fr": "Si l’ordinateur ou l’Agent s’arrête pendant qu’une action attend votre accord, vous pouvez encore répondre. Votre oui vaut une fois, pour cette même action ; si quelque chose a changé, l’Agent redemande.",
+        "it": "Se il computer o l’Agente si ferma mentre un’azione aspetta la tua approvazione, puoi ancora rispondere. Il tuo sì vale una volta, per quella stessa azione; se qualcosa è cambiato, l’Agente chiede di nuovo.",
+        "de": "Wenn der Computer oder der Agent ausfällt, während eine Aktion auf deine Freigabe wartet, kannst du noch antworten. Dein Ja gilt einmal, für genau diese Aktion; hat sich etwas geändert, fragt der Agent erneut.",
+        "pl": "Jeśli komputer lub Agent przestanie działać, gdy czynność czeka na Twoją zgodę, nadal możesz odpowiedzieć. Twoje „tak” działa raz, dla tej samej czynności; jeśli coś się zmieniło, Agent zapyta ponownie.",
+        "ru": "Если компьютер или Агент остановится, пока действие ждёт вашего одобрения, вы всё ещё сможете ответить. Ваше «да» действует один раз, для того же действия; если что-то изменилось, Агент спросит снова.",
+        "uk": "Якщо комп’ютер або Агент зупиниться, поки дія чекає на ваше схвалення, ви все одно зможете відповісти. Ваше «так» діє один раз, для тієї самої дії; якщо щось змінилося, Агент запитає знову.",
+        "id": "Jika komputer atau Agen berhenti saat suatu tindakan menunggu persetujuan Anda, Anda masih bisa menjawab. Jawaban ya berlaku sekali, untuk tindakan yang sama; jika ada yang berubah, Agen bertanya lagi.",
+        "ja": "操作があなたの承認を待っている間にコンピューターやエージェントが止まっても、あとから答えられます。「はい」が有効なのは同じ操作に一度だけで、何かが変わっていればエージェントがもう一度確認します。",
+        "ko": "작업이 승인을 기다리는 동안 컴퓨터나 에이전트가 멈춰도 답할 수 있습니다. 승인은 같은 작업에 한 번만 적용되며, 달라진 것이 있으면 에이전트가 다시 묻습니다.",
+        "zh-CN": "如果电脑或智能体在某个操作等待你批准时停止，你仍然可以回答。你的同意只对同一操作生效一次；如果有任何变化，智能体会再次询问。",
+        "zh-TW": "如果電腦或智慧體在某個操作等待你核准時停止，你仍然可以回答。你的同意只對同一操作生效一次；如果有任何變化，智慧體會再次詢問。",
+        "th": "หากคอมพิวเตอร์หรือเอเจนต์หยุดทำงานขณะที่การกระทำหนึ่งรอการอนุมัติจากคุณ คุณยังตอบได้ คำตอบว่าใช่มีผลครั้งเดียวกับการกระทำเดิมเท่านั้น หากมีอะไรเปลี่ยน เอเจนต์จะถามอีกครั้ง",
+        "hi": "अगर कोई काम आपकी मंज़ूरी का इंतज़ार कर रहा हो और कंप्यूटर या एजेंट रुक जाए, तो भी आप जवाब दे सकते हैं। आपकी हाँ उसी काम के लिए एक बार मान्य है; कुछ बदला हो तो एजेंट फिर पूछता है।",
+        "bn": "কোনো কাজ আপনার অনুমোদনের অপেক্ষায় থাকার সময় কম্পিউটার বা এজেন্ট থেমে গেলেও আপনি উত্তর দিতে পারবেন। আপনার হ্যাঁ ওই একই কাজের জন্য একবার কার্যকর; কিছু বদলালে এজেন্ট আবার জিজ্ঞাসা করে।",
+        "ur": "اگر کوئی کام آپ کی منظوری کا انتظار کر رہا ہو اور کمپیوٹر یا ایجنٹ رک جائے تو آپ پھر بھی جواب دے سکتے ہیں۔ آپ کی ہاں اسی کام کے لیے ایک بار چلتی ہے؛ کچھ بدلا ہو تو ایجنٹ دوبارہ پوچھتا ہے۔",
+        "gn": "Kompitadóra térã Agente opytárõ peteĩ tembiapo oha’arõ aja ne moneĩ, ikatu gueteri rembohovái. Ne moneĩ ovale peteĩ jey, upe tembiapo voítepe g̃uarã; oĩramo iñambuéva, Agente oporandu jey."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "On Mac, **Skyberga** now sees the window an app opens and waits on, such as the one to choose a file in LibreOffice. What macOS itself asks, such as a password or a permission, is still yours to answer.",
         "pt-BR": "No Mac, a **Skyberga** agora enxerga a janela que um app abre e fica esperando, como a de escolher um arquivo no LibreOffice. O que o próprio macOS pergunta, como senha ou permissão, continua com você.",
         "pt-PT": "No Mac, a **Skyberga** vê agora a janela que uma app abre e fica à espera, como a de escolher um ficheiro no LibreOffice. O que o próprio macOS pergunta, como uma palavra-passe ou uma permissão, continua consigo.",

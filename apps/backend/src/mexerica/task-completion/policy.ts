@@ -105,7 +105,13 @@ export const noLocalWork: Filter<AgentConversation> = {
   'waitingAnswers.0': { $exists: false },
   approvalCards: {
     $not: {
-      $elemMatch: { $or: [{ status: 'waiting' }, { delivery: { $in: ['pending', 'failed'] } }] },
+      $elemMatch: {
+        $or: [
+          { status: 'waiting' },
+          { status: 'timed_out', cut: true },
+          { delivery: { $in: ['pending', 'failed'] } },
+        ],
+      },
     },
   },
   'pendingUnsignedSteers.0': { $exists: false },
