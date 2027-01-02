@@ -6,6 +6,8 @@ import { explanationSteps, pointLabels, textMark } from './layout.ts'
 
 import type { AxSnapshot, Node } from '../ax-snapshot.ts'
 
+type Bounds = NonNullable<Node['frame']>
+
 const size = { width: 390, height: 205 }
 const frame = { x: 150, y: 313, ...size }
 
@@ -73,6 +75,105 @@ test('places three numbered badges without covering nearby controls', () => {
   }
 })
 
+function gap(a: Bounds, b: Bounds) {
+  return Math.hypot(
+    Math.max(0, b.x - a.x - a.width, a.x - b.x - b.width),
+    Math.max(0, b.y - a.y - a.height, a.y - b.y - b.height),
+  )
+}
+
+/** Where each number went, next to the local bounds of its own control. */
+function numbered(nodes: readonly Node[]) {
+  const steps = explanationSteps(snapshot(nodes), size)
+  const local = nodes.flatMap(({ title, frame: bounds }) =>
+    bounds ? [{ title, ...bounds, x: bounds.x - frame.x, y: bounds.y - frame.y }] : [],
+  )
+
+  return steps.map(({ title, mark }) => {
+    const { x, y } = mark
+
+    assert.ok(typeof x === 'number' && typeof y === 'number')
+    const badge = { x: x - 11, y: y - 11, width: 22, height: 22 }
+    const own = local.find((node) => node.title === title)
+
+    assert.ok(own)
+    for (const other of local)
+      if (other !== own) assert.ok(gap(badge, other) > gap(badge, own), `${title} / ${other.title}`)
+
+    const sides = { left: x < own.x, right: x > own.x + own.width, above: y < own.y }
+
+    return { title, side: Object.entries(sides).find(([, there]) => there)?.[0] }
+  })
+}
+
+test('every number takes the same side and stays closest to its own button', () => {
+  const sentence = {
+    ...button('Relatório pronto', 24, 342, 9),
+    role: 'AXStaticText',
+    frame: { x: frame.x + 24, y: frame.y + 112, width: 342, height: 38 },
+  }
+
+  assert.deepEqual(
+    numbered([
+      sentence,
+      button('Abrir', 42, 78, 1),
+      button('Revisar', 151, 78, 2),
+      button('Salvar', 265, 95, 3),
+    ]),
+    [
+      { title: 'Abrir', side: 'left' },
+      { title: 'Revisar', side: 'left' },
+      { title: 'Salvar', side: 'left' },
+    ],
+  )
+})
+
+test('a tight row puts every number above, never one on each side', () => {
+  assert.deepEqual(
+    numbered([
+      button('Abrir', 42, 78, 1),
+      button('Revisar', 132, 78, 2),
+      button('Salvar', 265, 95, 3),
+    ]),
+    [
+      { title: 'Abrir', side: 'above' },
+      { title: 'Revisar', side: 'above' },
+      { title: 'Salvar', side: 'above' },
+    ],
+  )
+})
+
+test('a list against the window edge is numbered on its right, all of it', () => {
+  const rows = ['Geral', 'Aparência', 'Teclado'].map((title, i) => ({
+    ...button(title, 10, 150, i),
+    frame: { x: frame.x + 10, y: frame.y + 40 + i * 32, width: 150, height: 28 },
+  }))
+
+  assert.deepEqual(
+    numbered(rows).map(({ side }) => side),
+    ['right', 'right', 'right'],
+  )
+})
+
+test('a field or a button that is off keeps its place clear too', () => {
+  const save = button('Salvar', 265, 95, 1)
+  const field = { ...button('', 230, 34, 2), role: 'AXTextField' }
+  const off = { ...button('Enviar', 230, 34, 2), enabled: false }
+
+  for (const neighbor of [field, off])
+    assert.deepEqual(numbered([neighbor, save]), [{ title: 'Salvar', side: 'above' }])
+})
+
+test('a heading and the link inside it get one number', () => {
+  const heading = { ...button('Notícias', 60, 200, 1), role: 'AXHeading' }
+  const link = { ...button('Notícias de hoje', 60, 120, 2), role: 'AXLink' }
+
+  assert.deepEqual(
+    explanationSteps(snapshot([heading, link]), size).map(({ title }) => title),
+    ['Notícias'],
+  )
+})
+
 test('uses the button bounds, not a nearby sentence or a control off the window', () => {
   const save = button('Salvar', 265, 95, 1)
   const sentence = { ...button('Relatório pronto para salvar', 20, 200, 2), role: 'AXStaticText' }
@@ -90,4 +191,11 @@ test('loose writing moves away from the actual floating bar, or leaves the scree
     { op: 'text', x: 18, y: 157, text: 'olá' },
   ])
   assert.deepEqual(textMark('olá', snapshot([]), size, frame), [])
+})
+
+test('wide letters reserve the lines they take', () => {
+  const low = { x: frame.x + 30, y: frame.y, width: 320, height: 60 }
+  const [mark] = textMark('明日の午後三時に会議室で報告書を確認する', snapshot([]), size, low)
+
+  assert.ok(mark?.op === 'text' && mark.y === size.height - 48 - 18)
 })
