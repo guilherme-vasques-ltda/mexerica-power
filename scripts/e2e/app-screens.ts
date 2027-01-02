@@ -72,8 +72,9 @@ async function listsOpen(page: Page, within: Locator): Promise<string[]> {
       if ((await opener.$$('option')).length === 0) dead.push(`${name} has nothing to choose`)
       continue
     }
+    // A notice is a dialog too, with its type on it, and may leave while the list opens.
     const lists = page.locator(
-      '[role="menu"]:visible, [role="listbox"]:visible, [role="dialog"]:visible',
+      '[role="menu"]:visible, [role="listbox"]:visible, [role="dialog"]:not([data-type]):visible',
     )
     const before = await lists.count()
 
