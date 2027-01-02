@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { removeTestTeam, seedActiveTeam } from '@/lib/test/team-membership-fixture'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
@@ -89,6 +90,7 @@ let conv: never
 describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn', () => {
   beforeAll(async () => {
     await connectDb()
+    await seedActiveTeam(teamId, owner)
     await store.setupTurnPauseIndexes()
     await agentConversations().insertMany([
       conversation(botA, { avatar: '05-rembrandt' }),
@@ -106,6 +108,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn', () => {
   afterAll(async () => {
     await store.turnPauses().deleteMany({ teamId })
     await agentConversations().deleteMany({ teamId })
+    await removeTestTeam(teamId)
     await closeDb()
   })
 

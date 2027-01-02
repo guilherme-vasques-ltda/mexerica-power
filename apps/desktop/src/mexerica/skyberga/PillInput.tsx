@@ -44,7 +44,7 @@ export function PillInput({ draft, onDraftChange, onSend, onLeave, inputRef }: P
         placeholder={sky('Ask or tell Skyberga what to do')}
         onChange={(event) => onDraftChange(event.target.value)}
         onKeyDown={onKeyDown}
-        className="h-[34px] w-[263px] flex-none text-[13px] text-main placeholder:text-tertiary"
+        className="h-[34px] w-[263px] min-w-0 flex-initial text-[13px] text-main placeholder:text-tertiary"
       />
       <button
         type="button"

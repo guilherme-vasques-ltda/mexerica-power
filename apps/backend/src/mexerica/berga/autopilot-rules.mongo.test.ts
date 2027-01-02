@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { Collection, ObjectId } from 'mongodb'
 
+import { removeTestTeam, seedActiveTeam } from '@/lib/test/team-membership-fixture'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { closeDb, connectDb, mongo } from '@/lib/db'
@@ -150,6 +151,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       mongo.options.monitorCommands = true
       mongo.on('commandStarted', recordCommand)
       await connectDb()
+      await seedActiveTeam(scope.teamId, scope.userId, teammate.userId)
       await setupAutopilotRules()
       await setupAutopilot()
       await setupAutopilotAudit()
@@ -158,6 +160,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
     afterAll(async () => {
       mongo.off('commandStarted', recordCommand)
       mongo.options.monitorCommands = monitoring
+      await removeTestTeam(scope.teamId)
       await closeDb()
     })
     afterEach(async () => {

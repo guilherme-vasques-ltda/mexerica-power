@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { removeTestTeam, seedActiveTeam } from '@/lib/test/team-membership-fixture'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { getConversationTranscriptForAgent } from '@/lib/agent/db/transcript-read'
 import { closeDb, connectDb } from '@/lib/db'
@@ -16,6 +17,7 @@ const read = (viewer: string) => getConversationTranscriptForAgent(viewer, { tea
 describe.skipIf(!process.env.TEST_MONGODB_URI)('read_conversation, on a real database', () => {
   beforeAll(async () => {
     await connectDb()
+    await seedActiveTeam(teamId, owner, teammate)
     // A Bot made a Task keeps its instructions and is read by the whole team.
     await agentConversations().insertOne({
       sessionId,
@@ -30,6 +32,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read_conversation, on a real dat
 
   afterAll(async () => {
     await agentConversations().deleteMany({ sessionId })
+    await removeTestTeam(teamId)
     await closeDb()
   })
 

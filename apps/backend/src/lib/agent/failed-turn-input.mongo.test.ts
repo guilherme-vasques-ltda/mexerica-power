@@ -8,6 +8,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { removeTestTeam, seedActiveTeam } from '@/lib/test/team-membership-fixture'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { registerAdminAgentRoutes } from '@/routes/admin/agent'
@@ -74,6 +75,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
   () => {
     beforeAll(async () => {
       await connectDb()
+      await seedActiveTeam(TEAM, OWNER)
       await setupAgentIndexes()
       await agentConversations().insertOne({
         sessionId: SESSION,
@@ -110,6 +112,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
     afterAll(async () => {
       await agentMessages().deleteMany({ sessionId: SESSION })
       await agentConversations().deleteMany({ sessionId: SESSION })
+      await removeTestTeam(TEAM)
       await closeDb()
     })
 

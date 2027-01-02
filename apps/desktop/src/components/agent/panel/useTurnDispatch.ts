@@ -439,7 +439,7 @@ export function useTurnDispatch(acc: Acc) {
         if (!heldTab) return false
         void dispatchTurn(
           heldTab,
-          trimmed,
+          text,
           filePaths,
           undefined,
           undefined,
@@ -553,7 +553,7 @@ export function useTurnDispatch(acc: Acc) {
 
             return false
           }
-          void sendSteering(activeId, trimmed, filePaths)
+          void sendSteering(activeId, text, filePaths)
 
           return true
         }
@@ -576,7 +576,7 @@ export function useTurnDispatch(acc: Acc) {
 
         void dispatchTurn(
           activeId,
-          trimmed,
+          text,
           filePaths,
           turnKind,
           route.decisionReplyTo,
