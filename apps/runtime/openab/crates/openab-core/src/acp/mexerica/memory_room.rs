@@ -1,20 +1,23 @@
 //! Mexerica (MEP-2978): how many conversations work at once follows the memory left on the computer.
-//! A start that would take the host over the limit its person set (`memory-limit.json`) waits for
-//! room instead of pushing what already works out of memory. Linux only; elsewhere the host itself
-//! refuses new conversations above the limit, as before.
+//! Each turn takes the place of what a turn is known to grow to there. One that would take the host
+//! over the limit its person set (`memory-limit.json`) waits for room instead of pushing what
+//! already works out of memory. Linux only; elsewhere the host itself refuses new conversations
+//! above the limit, as before.
+use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 /// Names the host's `memory-limit.json`; unset, as on a server, nothing is held back.
 const LIMIT_FILE: &str = "MEXERICA_MEMORY_LIMIT_FILE";
 const DEFAULT_LIMIT: u64 = 90;
 const MB: u64 = 1024 * 1024;
-/// What a conversation is taken to need: the average of those open, within these bounds.
-const LEAST: u64 = 150 * MB;
-const MOST: u64 = 1024 * MB;
-const UNKNOWN: u64 = 300 * MB;
-/// How long an agent that just started takes to show in the host's own numbers.
-const SETTLES: Duration = Duration::from_secs(20);
+/// What a turn grows to, its commands included: the largest of the last ones, and never less than
+/// this. Light turns say nothing of the next one, which may start a build.
+const LEAST: u64 = 500 * MB;
+const RECENT: usize = 10;
+/// A place taken by a turn that never ran is given back after this.
+const UNUSED: Duration = Duration::from_secs(120);
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct HostMemory {
@@ -22,15 +25,39 @@ pub(crate) struct HostMemory {
     pub total: u64,
 }
 
-type Read = Box<dyn Fn() -> Option<HostMemory> + Send + Sync>;
+/// The computer's memory and each tighter limit its agents run under: a turn must fit in all.
+type Read = Box<dyn Fn() -> Vec<HostMemory> + Send + Sync>;
+
+struct Turn {
+    since: Instant,
+    /// Its memory now and at most, once it runs.
+    size: Option<(u64, u64)>,
+    /// It waits for a person's decision, which can take hours: nothing is kept for it.
+    asks: bool,
+}
+
+struct Turns {
+    working: HashMap<String, Turn>,
+    recent: VecDeque<u64>,
+}
 
 pub(crate) struct MemoryRoom {
     limit_file: Option<PathBuf>,
     read: Read,
-    /// One start decides at a time; the starts that do not show in the numbers yet.
-    pub(crate) starting: tokio::sync::Mutex<Vec<(Instant, u64)>>,
-    /// How long a start waits here before its message goes back to the queue.
+    turns: Mutex<Turns>,
+    /// Turns are let in one at a time, in the order they came.
+    pub(crate) door: tokio::sync::Mutex<()>,
+    /// How long a turn waits here before its message goes back to the queue.
     pub(crate) patience: Duration,
+}
+
+/// Gives a turn's place back however it ends.
+pub(crate) struct Place<'a>(&'a MemoryRoom, &'a str);
+
+impl Drop for Place<'_> {
+    fn drop(&mut self) {
+        self.0.ended(self.1);
+    }
 }
 
 impl MemoryRoom {
@@ -46,7 +73,11 @@ impl MemoryRoom {
         Self {
             limit_file,
             read,
-            starting: tokio::sync::Mutex::new(Vec::new()),
+            turns: Mutex::new(Turns {
+                working: HashMap::new(),
+                recent: VecDeque::new(),
+            }),
+            door: tokio::sync::Mutex::new(()),
             patience,
         }
     }
@@ -59,28 +90,78 @@ impl MemoryRoom {
         limit_of(self.limit_file.as_deref()?)
     }
 
-    /// Whether one more conversation fits beside those open and those still starting; if so, its
-    /// place is taken. With none of either, waiting would free nothing of ours: it only waits while
-    /// the computer is already over the limit.
-    pub(crate) fn take(
-        &self,
-        starting: &mut Vec<(Instant, u64)>,
-        limit: u64,
-        open: &[i32],
-        processes: &[(i32, u64)],
-    ) -> bool {
-        starting.retain(|(since, _)| since.elapsed() < SETTLES);
-        let need = need_of(open, processes);
-        let coming: u64 = starting.iter().map(|(_, bytes)| bytes).sum();
-        let alone = open.is_empty() && starting.is_empty();
-        let wanted = if alone { 0 } else { coming + need };
-        let fits = (self.read)()
-            .filter(|host| host.total > 0)
-            .is_none_or(|host| host.used + wanted <= host.total / 100 * limit);
-        if fits {
-            starting.push((Instant::now(), need));
+    fn turns(&self) -> MutexGuard<'_, Turns> {
+        self.turns.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Takes a place for this turn when it fits beside those working; `own` is what its agent uses
+    /// already. With `alone`, a turn with no other working goes in on a computer under its limit:
+    /// waiting would free nothing.
+    pub(crate) fn take(&self, key: &str, limit: u64, own: u64, alone: bool) -> bool {
+        let mut turns = self.turns();
+        turns
+            .working
+            .retain(|_, turn| turn.size.is_some() || turn.since.elapsed() < UNUSED);
+        let levels: Vec<HostMemory> = (self.read)()
+            .into_iter()
+            .filter(|level| level.total > 0)
+            .collect();
+        if let Some(smallest) = levels.iter().map(|level| level.total).min() {
+            let most = turns.recent.iter().copied().max().unwrap_or(0);
+            let grows = most.max(LEAST).min(smallest / 2);
+            let others = || turns.working.iter().filter(|(of, _)| *of != key);
+            let coming: u64 = others()
+                .filter(|(_, turn)| !turn.asks)
+                .map(|(_, turn)| grows.saturating_sub(turn.size.map_or(0, |(now, _)| now)))
+                .sum();
+            let more = coming + grows.saturating_sub(own);
+            let within = |more: u64| {
+                levels
+                    .iter()
+                    .all(|level| level.used + more <= level.total / 100 * limit)
+            };
+            if !within(more) && !(alone && others().next().is_none() && within(0)) {
+                return false;
+            }
         }
-        fits
+        turns.working.insert(
+            key.to_string(),
+            Turn {
+                since: Instant::now(),
+                size: None,
+                asks: false,
+            },
+        );
+        true
+    }
+
+    pub(crate) fn place<'a>(&'a self, key: &'a str) -> Place<'a> {
+        Place(self, key)
+    }
+
+    /// What the turn uses now.
+    pub(crate) fn seen(&self, key: &str, bytes: u64, asks: bool) {
+        if let Some(turn) = self.turns().working.get_mut(key) {
+            let most = turn.size.map_or(0, |(_, most)| most).max(bytes);
+            turn.size = Some((bytes, most));
+            turn.asks = asks;
+        }
+    }
+
+    pub(crate) fn ended(&self, key: &str) {
+        let mut turns = self.turns();
+        let ended = turns.working.remove(key).and_then(|turn| turn.size);
+        if let Some((_, most)) = ended.filter(|(_, most)| *most > 0) {
+            turns.recent.push_back(most);
+            if turns.recent.len() > RECENT {
+                turns.recent.pop_front();
+            }
+        }
+    }
+
+    /// Those with a place, which must not be closed as conversations at rest.
+    pub(crate) fn working(&self) -> Vec<String> {
+        self.turns().working.keys().cloned().collect()
     }
 }
 
@@ -101,70 +182,74 @@ fn limit_of(file: &Path) -> Option<u64> {
     )
 }
 
-/// The average memory of the agents open now, each with everything in its process group.
-pub(crate) fn need_of(groups: &[i32], processes: &[(i32, u64)]) -> u64 {
-    let sizes: Vec<u64> = groups
-        .iter()
-        .map(|group| {
-            processes
-                .iter()
-                .filter(|(of, _)| of == group)
-                .map(|(_, bytes)| bytes)
-                .sum()
-        })
-        .filter(|bytes| *bytes > 0)
-        .collect();
-    if sizes.is_empty() {
-        return UNKNOWN;
+/// A process, the one that started it, and the memory only it uses: what several share, such as the
+/// program itself, would count once for each and make an agent look several times its size.
+type Process = (i32, i32, u64);
+
+/// The memory of `root` and of everything it started, commands with a group of their own included.
+pub(crate) fn tree_bytes(root: i32, processes: &[Process]) -> u64 {
+    let mut tree = vec![root];
+    let mut next = 0;
+    while let Some(&parent) = tree.get(next) {
+        next += 1;
+        for &(pid, by, _) in processes {
+            if by == parent && !tree.contains(&pid) {
+                tree.push(pid);
+            }
+        }
     }
-    (sizes.iter().sum::<u64>() / sizes.len() as u64).clamp(LEAST, MOST)
+    processes
+        .iter()
+        .filter(|(pid, _, _)| tree.contains(pid))
+        .map(|(_, _, bytes)| bytes)
+        .sum()
 }
 
-/// Every process as its group and its resident memory.
-pub(crate) fn processes() -> Vec<(i32, u64)> {
+pub(crate) fn processes() -> Vec<Process> {
     let Ok(entries) = std::fs::read_dir("/proc") else {
         return Vec::new();
     };
     entries
         .filter_map(|entry| {
-            let stat = std::fs::read_to_string(entry.ok()?.path().join("stat")).ok()?;
-            let fields: Vec<&str> = stat.rsplit_once(')')?.1.split_whitespace().collect();
+            let entry = entry.ok()?;
+            let pid = entry.file_name().to_str()?.parse().ok()?;
+            let stat = std::fs::read_to_string(entry.path().join("stat")).ok()?;
+            let parent = stat.rsplit_once(')')?.1.split_whitespace().nth(1)?;
+            let pages = std::fs::read_to_string(entry.path().join("statm")).ok()?;
+            let mut pages = pages
+                .split_whitespace()
+                .skip(1)
+                .filter_map(|count| count.parse::<u64>().ok());
+            let (resident, shared) = (pages.next()?, pages.next()?);
             Some((
-                fields.get(2)?.parse().ok()?,
-                fields.get(21)?.parse::<u64>().ok()? * 4096,
+                pid,
+                parent.parse().ok()?,
+                resident.saturating_sub(shared) * 4096,
             ))
         })
         .collect()
 }
 
-fn host_memory() -> Option<HostMemory> {
-    let raw = std::fs::read_to_string("/proc/meminfo").ok()?;
-    let of = |name: &str| -> Option<u64> {
-        let line = raw.lines().find(|line| line.starts_with(name))?;
-        Some(line.split_whitespace().nth(1)?.parse::<u64>().ok()? * 1024)
+fn host_memory() -> Vec<HostMemory> {
+    let whole = || -> Option<HostMemory> {
+        let raw = std::fs::read_to_string("/proc/meminfo").ok()?;
+        let of = |name: &str| -> Option<u64> {
+            let line = raw.lines().find(|line| line.starts_with(name))?;
+            Some(line.split_whitespace().nth(1)?.parse::<u64>().ok()? * 1024)
+        };
+        let total = of("MemTotal:")?;
+        Some(HostMemory {
+            used: total.saturating_sub(of("MemAvailable:")?),
+            total,
+        })
     };
-    let total = of("MemTotal:")?;
-    let host = HostMemory {
-        used: total.saturating_sub(of("MemAvailable:")?),
-        total,
-    };
-    // A cloud computer caps its agents, in this group or one above it: the fullest counts.
     let own = std::fs::read_to_string("/proc/self/cgroup").unwrap_or_default();
     let caps = own
         .trim()
         .strip_prefix("0::/")
         .map(|group| capped_memory(Path::new("/sys/fs/cgroup"), group))
         .unwrap_or_default();
-    Some(caps.into_iter().fold(host, fuller))
-}
-
-fn fuller(a: HostMemory, b: HostMemory) -> HostMemory {
-    let share = |of: HostMemory, whole: HostMemory| u128::from(of.used) * u128::from(whole.total);
-    if share(b, a) > share(a, b) {
-        b
-    } else {
-        a
-    }
+    whole().into_iter().chain(caps).collect()
 }
 
 /// The memory of `group` and of each group above it that has a limit.
@@ -197,12 +282,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn what_a_conversation_needs_follows_those_open() {
-        let open = [(10, 100 * MB), (10, 500 * MB), (20, 200 * MB), (30, 9 * MB)];
-        assert_eq!(need_of(&[10, 20], &open), 400 * MB);
-        assert_eq!(need_of(&[30], &open), LEAST);
-        assert_eq!(need_of(&[], &open), UNKNOWN);
-        assert_eq!(need_of(&[99], &open), UNKNOWN);
+    fn a_command_with_a_group_of_its_own_counts() {
+        let all = [(10, 1, 100), (11, 10, 20), (12, 11, 300), (20, 1, 5)];
+        assert_eq!(tree_bytes(10, &all), 420);
+        assert_eq!(tree_bytes(99, &all), 0);
     }
 
     #[test]
@@ -218,25 +301,61 @@ mod tests {
 
     fn room(used: u64) -> MemoryRoom {
         let total = 4000 * MB;
-        let read = move || Some(HostMemory { used, total });
+        let read = move || vec![HostMemory { used, total }];
         MemoryRoom::new(None, Box::new(read), Duration::ZERO)
     }
 
-    #[test]
-    fn those_that_start_together_count_even_with_none_open() {
-        let room = room(2000 * MB);
-        let mut starting = Vec::new();
-        for _ in 0..5 {
-            assert!(room.take(&mut starting, 90, &[], &[]));
+    /// How many of 20 turns that come together are let in.
+    fn let_in(room: &MemoryRoom) -> usize {
+        let keys: Vec<String> = (0..20).map(|n| format!("turn-{n}")).collect();
+        let inside = keys
+            .iter()
+            .filter(|key| room.take(key, 90, 0, false))
+            .count();
+        for key in &keys {
+            room.ended(key);
         }
-        assert!(!room.take(&mut starting, 90, &[], &[]));
-        assert_eq!(starting.len(), 5);
+        inside
+    }
+
+    #[test]
+    fn turns_that_come_together_leave_room_for_what_they_grow_to() {
+        let room = room(0);
+        assert_eq!(let_in(&room), 7);
+        // Light ones let no more in; a heavy one counts at once.
+        for _ in 0..RECENT {
+            room.take("light", 90, 0, false);
+            room.seen("light", 160 * MB, false);
+            room.ended("light");
+        }
+        assert_eq!(let_in(&room), 7);
+        room.take("heavy", 90, 0, false);
+        room.seen("heavy", 900 * MB, false);
+        room.seen("heavy", 200 * MB, false);
+        room.ended("heavy");
+        assert_eq!(let_in(&room), 4);
+    }
+
+    #[test]
+    fn what_already_grew_is_not_kept_twice_nor_for_one_that_asks() {
+        let room = room(3000 * MB);
+        assert!(room.take("one", 90, 0, false));
+        assert!(!room.take("two", 90, 0, false));
+        room.seen("one", 500 * MB, false);
+        assert!(room.take("two", 90, 0, false));
+        room.seen("one", 100 * MB, true);
+        room.ended("two");
+        assert!(room.take("two", 90, 0, false));
     }
 
     #[test]
     fn alone_it_waits_only_for_a_computer_over_the_limit() {
-        assert!(room(3500 * MB).take(&mut Vec::new(), 90, &[], &[]));
-        assert!(!room(3700 * MB).take(&mut Vec::new(), 90, &[], &[]));
+        assert!(!room(3500 * MB).take("one", 90, 0, false));
+        assert!(room(3500 * MB).take("one", 90, 0, true));
+        assert!(!room(3700 * MB).take("one", 90, 0, true));
+        let busy = room(3000 * MB);
+        assert!(busy.take("one", 90, 0, true));
+        assert!(!busy.take("two", 90, 0, true));
     }
 
     #[test]
@@ -253,20 +372,25 @@ mod tests {
         group("agents.slice/one.scope", "max", 1000);
         let caps = capped_memory(root.path(), "agents.slice/one.scope");
         assert_eq!(caps.len(), 1);
-        // Products of sizes like these do not fit in 64 bits.
-        let host = HostMemory {
-            used: 12 << 30,
-            total: 16 << 30,
+        assert_eq!(caps[0].used, 7516192768);
+
+        // A roomy computer, emptier by share than its agents' own limit, does not hide that limit.
+        let read = || {
+            let level = |used, total| HostMemory {
+                used: used * MB,
+                total: total * MB,
+            };
+            vec![level(3000, 8000), level(100, 4000)]
         };
-        assert_eq!(fuller(host, caps[0]).used, 7516192768);
-        assert_eq!(fuller(caps[0], host).used, 7516192768);
+        let room = MemoryRoom::new(None, Box::new(read), Duration::ZERO);
+        assert_eq!(let_in(&room), 7);
     }
 
     #[cfg(target_os = "linux")]
     #[test]
     fn this_computer_can_be_read() {
-        let host = host_memory().unwrap();
-        assert!(host.used > 0 && host.used < host.total);
-        assert!(processes().iter().any(|(_, bytes)| *bytes > MB));
+        let levels = host_memory();
+        assert!(levels[0].used > 0 && levels[0].used < levels[0].total);
+        assert!(tree_bytes(std::process::id() as i32, &processes()) > MB);
     }
 }

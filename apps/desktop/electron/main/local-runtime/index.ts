@@ -247,6 +247,11 @@ function pickedFolders() {
     : undefined
 }
 
+const onThisComputer = () => ({
+  projectFolders: pickedFolders(),
+  memoryLimitFile: memoryLimitFile(dataDir()),
+})
+
 export const piSwitch = createPiSwitch(
   () => controller,
   () => {
@@ -278,15 +283,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       withCustomAgentLaunch(
         withProviderKey(
           withAgentCredentials(
-            withMexericaAi(
-              piVideo.wrap(
-                new OpenabProcess({
-                  projectFolders: pickedFolders(),
-                  memoryLimitFile: memoryLimitFile(dataDir()),
-                }),
-              ),
-              mexericaAi,
-            ),
+            withMexericaAi(piVideo.wrap(new OpenabProcess(onThisComputer())), mexericaAi),
             agentCredentials.broker,
             () =>
               createHelperWrapper(

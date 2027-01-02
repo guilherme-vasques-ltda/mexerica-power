@@ -248,10 +248,13 @@ impl DispatchTarget for AdapterRouter {
         mcp_servers: &[serde_json::Value],
         session_meta: Option<&serde_json::Value>,
     ) -> Result<(bool, Option<SessionGuard>), SessionStartError> {
+        // Mexerica (MEP-2978): a turn starts only once it fits in the computer's memory.
+        self.pool().admit_turn(session_key).await?;
         let guard = self
             .pool()
             .acquire_session(session_key, working_dir, mcp_servers, session_meta)
-            .await?;
+            .await
+            .inspect_err(|_| self.pool().give_place_back(session_key))?;
         let created = guard.is_fresh();
         Ok((created, Some(guard)))
     }
@@ -298,7 +301,7 @@ impl DispatchTarget for AdapterRouter {
         recipient: Option<(String, String)>,
         session_guard: Option<SessionGuard>,
     ) -> Result<()> {
-        AdapterRouter::stream_prompt_blocks_with_guard(
+        let turn = AdapterRouter::stream_prompt_blocks_with_guard(
             self,
             adapter,
             session_key,
@@ -308,8 +311,8 @@ impl DispatchTarget for AdapterRouter {
             other_bot_present,
             recipient,
             session_guard,
-        )
-        .await
+        );
+        self.pool().in_its_place(session_key, turn).await
     }
 }
 
