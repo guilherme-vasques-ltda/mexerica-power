@@ -7,16 +7,14 @@ import { IconButton } from '../../../components/ui/icon-button'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../../components/ui/menu'
 import { sky } from '../copy.ts'
 
+import { Empty, LIST_BOX } from './Empty'
 import { problemText } from './saved-copy.ts'
 import { SavedEditor } from './SavedEditor'
 import { lineOf } from './step-line.ts'
 import { useSaved } from './useSaved.ts'
 
-import type { ReactNode } from 'react'
 import type { SkybergaSavedBridge } from '../../../../shared/mexerica/skyberga-saved/messages.ts'
 import type { SavedRequest, SavedState } from '../../../../shared/mexerica/skyberga-saved/types.ts'
-
-const BOX = 'rounded-xl border border-line-control/60 bg-surface/40'
 
 /** The request the card under the bar is about, for "Edit request" there. */
 function requestOn({ card, list }: SavedState): SavedRequest | null {
@@ -73,18 +71,6 @@ function Row({
         </Menu>
       </div>
     </li>
-  )
-}
-
-function Empty({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
-  return (
-    <div className={`flex items-center justify-between gap-4 px-4 py-3 ${BOX}`}>
-      <div>
-        <div className="text-[13px] text-main">{title}</div>
-        <div className="mt-0.5 text-[12px] text-tertiary">{hint}</div>
-      </div>
-      {children}
-    </div>
   )
 }
 
@@ -148,12 +134,10 @@ export function SavedList({
         <Empty
           title={sky('No saved requests')}
           hint={sky('This Mac has no safe place to keep them.')}
-        >
-          {null}
-        </Empty>
+        />
       ) : list.length ? (
         <>
-          <ul className={`divide-y divide-line-control/60 ${BOX}`}>
+          <ul className={`divide-y divide-line-control/60 ${LIST_BOX}`}>
             {list.map((request) => (
               <Row
                 key={request.id}
