@@ -37,6 +37,8 @@ private final class Echo {
     /// Blocks of its own voice needed to know a room, and to find it again in each reply.
     private static let learns = 125
     private static let confirms = 30
+    /// Blocks in a row, 0.14 s, that tell somebody from a hole in the sound of a busy Mac.
+    private static let lasts = 9
     /// How far from where it was the sound may come back in the next reply, in samples.
     private static let reach = 600
     private static let kept = 32 * block + 2 * reach
@@ -168,7 +170,7 @@ private final class Echo {
         echo = echo.map { old in (0..<12).map { max(voice[$0], 0.75 * old[$0]) } } ?? voice
         floor = floor.map { old in (0..<12).map { rest![$0] < old[$0] ? rest![$0] : old[$0] * 1.01 } } ?? rest
         let votes = (0..<12).filter { rest![$0] > 5 * left[$0] * echo![$0] + 6 * floor![$0] }.count
-        run = votes >= 4 ? min(12, run + 1) : max(0, run - 1)
+        run = votes >= 4 ? min(Self.lasts + 4, run + 1) : max(0, run - 1)
         let heardNow = heard.reduce(0) { $0 + $1 * $1 } / Float(block)
         quietest = min(heardNow + 1e-9, quietest * 1.001)
         // Before the room is known, a stranger and its own voice look the same: it goes on learning.
@@ -201,7 +203,7 @@ private final class Echo {
             let learned = spectrum(Array(wave(step)[0..<block]) + [Float](repeating: 0, count: block))
             for k in 0..<Self.bins { filter[p].re[k] += learned.re[k]; filter[p].im[k] += learned.im[k] }
         }
-        return run >= 4 && sure
+        return run >= Self.lasts && sure
     }
 }
 
