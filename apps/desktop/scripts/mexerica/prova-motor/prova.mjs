@@ -195,7 +195,7 @@ const closeBring = async () => {
   await wait(700)
 }
 const bringTicked = async () => {
-  const go = modal().locator('.project-writes-actions button').last()
+  const go = modal().getByRole('button').last()
   if (await go.isEnabled()) await go.click()
   else await closeBring()
   await wait(2000)
