@@ -81,7 +81,14 @@ test('the turn is told once per change, ends by itself, and the volume follows i
   assert.equal(changes, 2)
   turn.heard(true)
   assert.equal(turn.read().turn, 'listening')
+  until = performance.now() + 5000
+  turn.heard(true)
+  assert.equal(changes, 3)
   turn.heard(false)
+  assert.equal(changes, 4)
+  assert.ok(turn.read().until)
+  until = null
+  turn.tell()
   assert.equal(turn.read().turn, null)
   until = performance.now() + 30
   turn.tell()

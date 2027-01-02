@@ -42,7 +42,7 @@ export function createVoiceTurn(options: {
     const now = read()
     const { mic, turn, reason } = now
     const until = options.until()
-    const key = JSON.stringify([mic, turn, until, reason])
+    const key = JSON.stringify([mic, turn, now.until === null ? null : until, reason])
 
     clearTimeout(over)
     if (until !== null) over = setTimeout(tell, until - performance.now() + 20)
