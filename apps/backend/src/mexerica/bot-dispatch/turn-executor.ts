@@ -2,6 +2,7 @@ import { DelayedError } from 'bullmq'
 
 import { runTurn } from '@/lib/agent/conversation-turn'
 import { agentMessages, getConversationBySessionId } from '@/lib/agent/db'
+import { startQuestionChain } from '@/lib/agent/question-chain-start'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { buildPendingUserMessage, hasPendingUserMessage } from '@/lib/agent/pending-messages'
 import { resourceCredentialAllowed } from '@/lib/agent/session-resource-lookup'
@@ -247,10 +248,12 @@ export async function executeBotDispatchTurn(
 
     if (deliveryState === 'conflict') return skippedResult(job, 'delivery_conflict')
 
+    const attribution = systemSender(`mexerica-webhook:${job.provider}`, job.senderName)
     const pending = {
       ...buildPendingUserMessage({
         renderedText: job.promptText,
-        metadata: systemSender(`mexerica-webhook:${job.provider}`, job.senderName),
+        metadata:
+          job.provider === 'github' ? startQuestionChain(attribution, job.messageId) : attribution,
         source: 'agent.resource',
         actorUserId: conversation.userId,
       }),

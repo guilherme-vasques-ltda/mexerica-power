@@ -1,3 +1,5 @@
+import { publicMessageMetadata } from '@/lib/agent/public-message-metadata'
+
 import { groupReactions } from '@/lib/agent/db/message-reactions'
 import { CodexTurnFailedError } from '@/lib/claude-code-preview/codex-turn-failure'
 import {
@@ -34,7 +36,7 @@ export function serializeMessageDoc(message: {
     id: message.messageId,
     role: message.role,
     parts: message.parts,
-    ...(message.metadata ? { metadata: message.metadata } : {}),
+    ...(message.metadata ? { metadata: publicMessageMetadata(message.metadata) } : {}),
     // First-persisted time: turn start for user messages, turn end for
     // assistant messages — the pair yields a "worked for" duration client-side.
     createdAt: message.createdAt?.toISOString(),

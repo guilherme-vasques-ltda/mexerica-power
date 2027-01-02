@@ -1,3 +1,5 @@
+import { publicMessageMetadata } from '@/lib/agent/public-message-metadata'
+
 import { AGENT_TURN_START_EVENT } from './constants'
 import { appendAgentRunFrame, appendAgentRunPhase } from './run-frames'
 import { registerAgentRun } from './run-registry'
@@ -34,7 +36,10 @@ export function acceptAgentRun(
 
 export function appendAgentRunTurnStart(run: AgentRun, messages: readonly UIMessage[]): void {
   // Converted as a whole so each message keeps the id the transcript stores.
-  const input = turnInputMessages(uiMessagesToTranscript([...messages]))
+  const input = turnInputMessages(uiMessagesToTranscript([...messages])).map((message) => ({
+    ...message,
+    metadata: publicMessageMetadata(message.metadata),
+  }))
 
   if (input.length === 0) return
   appendAgentRunFrame(

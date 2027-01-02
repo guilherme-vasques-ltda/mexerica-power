@@ -4,7 +4,7 @@
 
 Only what every task needs. Read the rest when you touch it:
 
-- Backend: `apps/backend/CLAUDE.md`. Desktop: `apps/desktop/CLAUDE.md`.
+- Backend: `apps/backend/AGENTS.md`. Desktop: `apps/desktop/AGENTS.md`.
 - Any screen or visible text: `DESIGN.md`, then only the `design/` file of the area you change.
 - Translation tool, CI runners: "Working Guidelines" in `README.md`.
 
