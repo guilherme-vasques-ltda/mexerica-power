@@ -25,6 +25,8 @@ import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { createBotBridge, GROK_BRIDGE_PATH } from '@/mexerica/bot-bridge/routes'
 import { retryBridgeStartup, startBridgeSweeps } from '@/mexerica/bot-bridge/sweeps'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
+import { GUEST_FOLDER_PATH } from '@/mexerica/guest-folders/contract'
+import { createGuestFolderPages } from '@/mexerica/guest-folders/pages'
 import { createPageOpenerRoutes } from '@/mexerica/pages/opener'
 import { startPlanBoxSweep } from '@/mexerica/box-idle/plan-sweep'
 import { startIdleBoxSweep } from '@/mexerica/box-idle/sweep'
@@ -293,6 +295,7 @@ app.route('/mexerica-outside-check', createOutsideCheckRoutes(outsideCheckRouteD
 app.route('/mexerica-images', createImageRoutes(imageRouteDeps(), requireAuth))
 app.route('/mexerica-fal', createFalRelayRoutes(falRelayDeps(), requireAuth))
 app.route('/mexerica-storage', createBotStorageObjectRoutes())
+app.route(GUEST_FOLDER_PATH, createGuestFolderPages())
 app.route('/mexerica-pages', createPageOpenerRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
 app.route('/mexerica-reserved', createReservedBotRoutes())
