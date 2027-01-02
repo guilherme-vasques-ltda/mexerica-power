@@ -58,7 +58,7 @@ export async function plantNamed(
         platform: 'linux',
         allowLocalExec: true,
         agents: [{ provider: 'pi', signedIn: false, neverSignedIn: true }],
-        cloudWork: { workId, teamId },
+        cloudWork: { workId, teamId, agentOnly: true },
         createdAt: now,
         updatedAt: now,
       },

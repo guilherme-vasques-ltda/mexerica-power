@@ -31,6 +31,7 @@ const { flushGuardWrites, startAgentRunOwnership } = await import('../run-store'
 const { backfillRunIndexes, sweepAbandonedAgentRuns } = await import('./run-index')
 const { ABANDONED_GUARD_GRACE_MS, ACTIVE_RUN_TTL_SEC } = await import('./shared')
 const { RUNTIME_HANDOFFS_KEY } = await import('@/lib/claude-code-preview/runtime-handoff-store')
+const { leftRunKey } = await import('@/mexerica/calm-shutdown/left-runs')
 
 const USER = 'index-user'
 const INDEX = 'atlas:agentrun-active-sessions'
@@ -73,6 +74,67 @@ describe.skipIf(!client)('run and queue indexes', () => {
       await flushGuardWrites(5_000)
       await redis.hdel(RUNTIME_HANDOFFS_KEY, `index-team:${session}`)
     }
+  })
+
+  test('a run whose guard lapsed with every server away is offered, once and as old as it is', async () => {
+    const redis = client!
+    const session = 'index-away'
+    const guard = `atlas:agentrun-active:${USER}:${session}`
+    const release = startAgentRunOwnership(USER, session, 'index-stream-3', {
+      teamId: 'index-team',
+      turnKey: 'turn-3',
+      actorUserId: 'teammate',
+      humanTurn: true,
+      heartbeatMs: 1_000_000,
+    })
+
+    try {
+      await flush()
+      const seen = Number(await redis.hget(leftRunKey(USER, session), 'seen'))
+
+      // Nobody was up to sweep it: the lease and the guard both lapsed.
+      await redis.del(guard, `atlas:agentrun:${USER}:index-stream-3:owner`)
+      await Promise.all([sweepAll(), sweepAll()])
+      const raw = await redis.hget(RUNTIME_HANDOFFS_KEY, `index-team:${session}`)
+
+      expect(JSON.parse(raw!)).toEqual({
+        teamId: 'index-team',
+        conversationId: session,
+        ownerUserId: USER,
+        actorUserId: 'teammate',
+        locale: 'en-US',
+        turnKey: 'turn-3',
+        humanTurn: true,
+        at: seen,
+        abandonedStreamId: 'index-stream-3',
+      })
+      expect(await redis.sismember(INDEX, `${USER}:${session}`)).toBe(0)
+      expect(await redis.exists(leftRunKey(USER, session))).toBe(0)
+      await redis.hdel(RUNTIME_HANDOFFS_KEY, `index-team:${session}`)
+      await sweepAll()
+      expect(await redis.hexists(RUNTIME_HANDOFFS_KEY, `index-team:${session}`)).toBe(0)
+    } finally {
+      release()
+      await flushGuardWrites(5_000)
+      await redis.hdel(RUNTIME_HANDOFFS_KEY, `index-team:${session}`)
+    }
+  })
+
+  test('a released run leaves no copy, and a guard that is there is left alone', async () => {
+    const redis = client!
+    const session = 'index-copy'
+    const release = startAgentRunOwnership(USER, session, 'index-stream-4', {
+      teamId: 'index-team',
+      heartbeatMs: 1_000_000,
+    })
+
+    await flush()
+    await sweepAll()
+    expect(await redis.exists(leftRunKey(USER, session))).toBe(1)
+    expect(await redis.hexists(RUNTIME_HANDOFFS_KEY, `index-team:${session}`)).toBe(0)
+    release()
+    await flushGuardWrites(5_000)
+    expect(await redis.exists(leftRunKey(USER, session))).toBe(0)
   })
 
   test('a run is indexed while it holds the session, and leaves the index when released', async () => {

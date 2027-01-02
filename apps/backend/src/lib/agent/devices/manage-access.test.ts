@@ -64,11 +64,30 @@ test('only those who manage the computer sign its agents in or out', async () =>
 test('the owner and manager cannot open a terminal on a managed cloud computer', async () => {
   const device = box()
 
-  device.box = { provider: 'instabox', teamId: 't1', createdBy: 'owner' }
+  device.box = { provider: 'instabox', agentOnly: true, teamId: 't1', createdBy: 'owner' }
 
   for (const actor of ['owner', 'manager'])
     for (const purpose of ['exec', 'terminal'] as const)
       await expect(
         requireShellAccess(actor, 't1', 'box', purpose, deps(device)),
       ).rejects.toMatchObject({ status: 403, code: 'managed_computer_agent_only' })
+})
+
+test('a cloud computer made before the mark keeps its shell for whoever manages it, and nobody else', async () => {
+  const device = box()
+
+  device.box = { provider: 'instabox', teamId: 't1', createdBy: 'owner' }
+
+  for (const purpose of ['exec', 'terminal'] as const) {
+    for (const actor of ['owner', 'manager'])
+      expect((await requireShellAccess(actor, 't1', 'box', purpose, deps(device))).deviceId).toBe(
+        'box',
+      )
+    await expect(
+      requireShellAccess('user', 't1', 'box', purpose, deps(device)),
+    ).rejects.toMatchObject({ status: 403, code: 'device_manage_required' })
+    await expect(
+      requireShellAccess('stranger', 't1', 'box', purpose, deps(device)),
+    ).rejects.toMatchObject({ status: 404 })
+  }
 })

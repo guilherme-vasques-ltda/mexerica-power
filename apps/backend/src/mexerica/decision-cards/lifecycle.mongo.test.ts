@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
-import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { randomBytes, randomUUID } from 'node:crypto'
+
+import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
@@ -17,7 +18,6 @@ import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-prev
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
-
 import { serializeConversationForViewer } from '@/routes/agent/conversation-view'
 
 import { askedAction } from './asked'
@@ -389,7 +389,7 @@ test.skipIf(!mongoEnabled)(
 )
 
 test.skipIf(!mongoEnabled)(
-  'reconciliation distinguishes vanished, offline, and timed-out waits',
+  'a card past its time expires in sight, its request vanished, offline or still there',
   async () => {
     const row = await conversation()
     const vanished = await open(row, userId, true, 0)
@@ -401,7 +401,7 @@ test.skipIf(!mongoEnabled)(
 
     await reconcileApprovalWaits(now)
     expect((await load(row))?.approvalCards).toMatchObject([
-      { status: 'finished', runtimeReleased: true },
+      { status: 'timed_out', runtimeReleased: true },
       { status: 'timed_out', runtimeReleased: true },
       { status: 'waiting' },
     ])
@@ -412,7 +412,7 @@ test.skipIf(!mongoEnabled)(
     await reconcileApprovalWaits(new Date(now.getTime() + 120_000))
     expect(
       (await load(row))?.approvalCards?.find(({ waitId }) => waitId === current.waitId),
-    ).toMatchObject({ status: 'finished' })
+    ).toMatchObject({ status: 'timed_out' })
 
     await pruneClosedApprovalCards(new Date(now.getTime() + APPROVAL_RETENTION_MS + 1))
     expect(
@@ -477,7 +477,7 @@ test.skipIf(!mongoEnabled)(
       launchQueuedChatTurn: async () => {
         launched += 1
       },
-    } as unknown as Parameters<typeof installTurnRunner>[0])
+    })
     try {
       await acceptAfterTimeout(row)
       const [notice] = await listPendingUserMessages(userId, row.sessionId)

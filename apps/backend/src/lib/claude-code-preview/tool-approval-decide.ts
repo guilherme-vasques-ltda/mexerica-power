@@ -4,6 +4,7 @@ import {
   findPreviewWaitByRef,
   resolvePreviewDecision,
 } from './decision-waiter'
+import { isCutInput } from '@/mexerica/decision-cards/resumed-wait'
 
 import type { AppClick } from '@/mexerica/berga/autonomy-read-click'
 
@@ -35,9 +36,11 @@ export async function decideToolApproval(
     resolutionId?: string
     decision: ToolApprovalDecision
     appClick?: AppClick
+    /** Mexerica: the app offers no yes to a call it shows cut. */
+    readsWhole?: boolean
   },
   deps: Deps = defaultDeps,
-): Promise<'decided' | 'expired' | 'forbidden'> {
+): Promise<'decided' | 'expired' | 'forbidden' | 'cut'> {
   const nativeId = /^(?:openab:|nuphos-)/.test(args.toolCallId)
     ? args.toolCallId.replace(/^openab:/, '')
     : undefined
@@ -62,6 +65,8 @@ export async function decideToolApproval(
 
   if (wait?.sessionId !== args.sessionId) return 'expired'
   if (wait.userId !== args.userId) return 'forbidden'
+  if (args.decision === 'allow' && !args.readsWhole && isCutInput(wait.toolCall?.input))
+    return 'cut'
   const decided = await deps.resolve({
     userId: wait.userId,
     sessionId: wait.sessionId,
