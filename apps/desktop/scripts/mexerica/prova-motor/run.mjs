@@ -10,6 +10,8 @@ import { openRemote, appDevice, openBar, type } from './skyberga-requests/app.mj
 
 const [out, input, fixture] = process.argv.slice(2)
 const releaseOnly = process.argv.includes('--release-watch')
+const drawingBaseline = process.argv.includes('--drawing-baseline')
+const mode = drawingBaseline ? 'show' : 'background'
 const started = spawn(join(fixture, 'Contents/MacOS/Fixture'), [input], { stdio: 'ignore' })
 let desktop
 const mac = {
@@ -129,14 +131,14 @@ try {
       socket.close()
     }
   }
-  await until('background mode', async () => {
+  await until('test mode', async () => {
     const result = await panel.evaluate(`(async () => {
       const session = window.mexericaSkyberga.session
       const current = await session.getSnapshot()
-      if (current?.mode === 'background') return { ok: true }
+      if (current?.mode === ${JSON.stringify(mode)}) return { ok: true }
       if (!current) return null
       const { sessionId, generation } = current
-      return session.command({ type: 'setMode', mode: 'background', sessionId, generation })
+      return session.command({ type: 'setMode', mode: ${JSON.stringify(mode)}, sessionId, generation })
     })()`)
     if (result?.error) throw new Error('Background setting refused: ' + result.error)
     return result?.ok === true
@@ -169,6 +171,46 @@ try {
     await until('watch stopped', async () => (await frame())?.phase !== 'watching')
     await send({ type: 'watchStop' })
     await until('watch cleared', async () => !(await frame()))
+  }
+  if (drawingBaseline) {
+    await panel.evaluate(`(() => {
+      const trace = { visibleAt: null }
+      window.drawingBaseline = trace
+      trace.off = window.mexericaSkyberga.host.onInk(({ visible }) => {
+        if (visible && trace.visibleAt === null) trace.visibleAt = Date.now()
+      })
+      return true
+    })()`)
+    for (const dark of [false, true]) {
+      for (const [mark, prompt] of [
+        ['salvar', 'mostre onde clico para salvar'],
+        ['ola', 'escreva olá na tela'],
+        ['explicar', 'explique esta tela'],
+      ]) {
+        await send({ type: 'clearInk' })
+        await replace({ slot: 0, text: 'Relatório pronto para salvar', front: true, dark })
+        const before = Number(readFileSync(input + '.actions', 'utf8'))
+        await panel.evaluate('window.drawingBaseline.visibleAt = null')
+        const startedAt = Date.now()
+        await type(panel, prompt)
+        await sleep(10_000)
+        const visibleAt = await panel.evaluate('window.drawingBaseline.visibleAt')
+        const suffix = `${mark}-${dark ? 'escuro' : 'claro'}`
+        await shot(`${suffix}-barra.png`).catch((error) => console.log(error.message))
+        spawnSync('/usr/sbin/screencapture', ['-x', join(out, `${suffix}-tela.png`)], {
+          stdio: 'ignore',
+        })
+        const after = Number(readFileSync(input + '.actions', 'utf8'))
+        emit({
+          case: mark,
+          dark,
+          overlayShown: visibleAt !== null,
+          msToInkEvent: visibleAt === null ? null : visibleAt - startedAt,
+          actions: after - before,
+        })
+      }
+    }
+    await panel.evaluate('window.drawingBaseline.off()')
   }
   if (releaseOnly) {
     const actionCount = () => Number(readFileSync(input + '.actions', 'utf8'))
@@ -236,7 +278,7 @@ try {
     emit({ case: 'watch-takes-no-action', passed: true, actionsDuringWatch: 0, witnessControl: 1 })
     await panel.evaluate('window.releaseWatchProof.off()')
   }
-  if (!releaseOnly) {
+  if (!releaseOnly && !drawingBaseline) {
     await replace({ slot: 0, text: 'Preparando', front: true })
     await choose('Me avise quando aparecer “Exportação concluída”')
     await replace({ slot: 0, secure: true, text: 'Exportação concluída' })
@@ -271,7 +313,7 @@ try {
     emit({ case: 'stop-button', passed: true })
     await stop()
   }
-  if (!releaseOnly) {
+  if (!releaseOnly && !drawingBaseline) {
     const edgesOnly = process.argv.includes('--edges-only')
     const positives = [
       'Exportação concluída',

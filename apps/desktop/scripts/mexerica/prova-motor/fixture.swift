@@ -38,7 +38,7 @@ for slot in 0...1 {
     password.stringValue = "valor-ficticio"
     password.isHidden = true
     window.contentView?.addSubview(password)
-    let button = NSButton(title: "Executar", target: actionProbe, action: #selector(WatchActionProbe.run(_:)))
+    let button = NSButton(title: "Salvar", target: actionProbe, action: #selector(WatchActionProbe.run(_:)))
     button.frame = NSRect(x: 265, y: 17, width: 95, height: 28)
     window.contentView?.addSubview(button)
     windows.append(window)
@@ -62,6 +62,7 @@ Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
         labels[slot].setAccessibilityLabel(text)
     }
     if let secure = obj["secure"] as? Bool { passwords[slot].isHidden = !secure }
+    if let dark = obj["dark"] as? Bool { windows[slot].appearance = NSAppearance(named: dark ? .darkAqua : .aqua) }
     if obj["minimize"] as? Bool == true { windows[slot].miniaturize(nil); return }
     if obj["hideApp"] as? Bool == true { app.hide(nil); return }
     if obj["front"] as? Bool == true {
