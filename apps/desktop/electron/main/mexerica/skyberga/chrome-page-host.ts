@@ -1,8 +1,9 @@
 import { clipboard, ipcMain } from 'electron'
 
+import { credentialServices } from '../../../../../../brand/credential-services.ts'
 import { CHROME_PAGE_IPC } from '../../../../shared/mexerica/skyberga-chrome-permission.ts'
 import { authSession } from '../../../auth-session.ts'
-import { keychainStore, secureStorageEnabled } from '../../../auth/token-store.ts'
+import { keychainFor, secureStorageEnabled } from '../../../auth/token-store.ts'
 import { chromeExtensionPath } from '../chrome-agent/install.ts'
 import { chromePageKeys } from './chrome-page-key.ts'
 import { readChromeControls } from './chrome-page-remote.ts'
@@ -19,7 +20,7 @@ import type { IpcMainInvokeEvent, WebContents } from 'electron'
 type Read = Parameters<typeof readChromeControls>
 
 export function createChromePageHost() {
-  const keys = chromePageKeys(keychainStore)
+  const keys = chromePageKeys(keychainFor(`${credentialServices.provider}.skyberga-chrome`))
   let route:
     | {
         account: string
