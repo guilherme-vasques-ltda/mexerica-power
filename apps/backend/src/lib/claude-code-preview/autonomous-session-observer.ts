@@ -61,10 +61,6 @@ export function setClaudeCodeBackgroundToolHandler(handler: BackgroundToolHandle
   backgroundToolHandler = handler
 }
 
-function autonomousUpdate(session: TeamSession, update: OpenAbSessionUpdate) {
-  return { ...autonomousContext(session), update }
-}
-
 const cancelled = (): OpenAbPermissionOutcome => ({ outcome: { outcome: 'cancelled' } })
 
 /** The durable attachment still names this exact runtime and inner session. */
@@ -148,13 +144,14 @@ function logHandlerError(error: unknown, session: TeamSession): void {
 export async function invokeUpdateHandler(
   session: TeamSession,
   update: OpenAbSessionUpdate,
+  context = autonomousContext(session),
 ): Promise<void> {
   if (!(await attachmentIsCurrent(session))) {
     evictStaleSession(session)
 
     return
   }
-  await updateHandler?.(autonomousUpdate(session, update))
+  await updateHandler?.({ ...context, update })
 }
 
 export function observeAutonomousUpdates(session: TeamSession): void {
@@ -176,6 +173,17 @@ export function observeAutonomousUpdates(session: TeamSession): void {
       .catch((error: unknown) => {
         logHandlerError(error, session)
       })
+  }
+  const hand = (update: OpenAbSessionUpdate) => {
+    // Whose turn it is now: the next one may have the session by the time this is handled.
+    const context = autonomousContext(session)
+    const delivery = updateChain.then(() => invokeUpdateHandler(session, update, context))
+    const settled = delivery.catch((error: unknown) => {
+      logHandlerError(error, session)
+      if (updateChain === settled) session.autonomousTranscriptOpen = false
+    })
+
+    updateChain = settled
   }
   const deliver = (update: OpenAbSessionUpdate) => {
     if (update.kind === 'agent' && update.update.kind === 'runtime-state') {
@@ -266,18 +274,20 @@ export function observeAutonomousUpdates(session: TeamSession): void {
 
       return
     }
-    const delivery = updateChain.then(() => invokeUpdateHandler(session, observedUpdate))
-    const settled = delivery.catch((error: unknown) => {
-      logHandlerError(error, session)
-      if (updateChain === settled) session.autonomousTranscriptOpen = false
-    })
-
-    updateChain = settled
+    hand(observedUpdate)
   }
   // Background output streams too; it is redacted the same way as a prompt's.
   const live = redactStreamedUpdates(deliver)
   const stopUpdates = session.client.onSessionUpdate(session.openabSessionId, live.deliver)
 
+  // Mexerica: a resume gives what the last turn still had to say, and not always its end. The
+  // runtime takes a prompt only once that turn is over, and then speaks of the new one alone.
+  session.endTurnBeforePrompt = () => {
+    const over = { kind: 'complete' } as const
+
+    live.flush()
+    if (closeAutonomousTranscript(session, over)) hand(over)
+  }
   session.stopObserving = () => {
     clearCodexAsyncTaskState(session)
     session.runtimeThreadStatus = undefined

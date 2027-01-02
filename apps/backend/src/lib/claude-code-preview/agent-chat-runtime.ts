@@ -459,6 +459,7 @@ async function promptTurn(
         fileTouch?.forwardUpdates(text.onAgentUpdate) ?? text.onAgentUpdate,
         namingConnectors(args.onPermissionRequest, nextContext.mcpServers),
         () => {
+          session.endTurnBeforePrompt?.()
           args.onPromptAccepted?.()
           if (!activeTurn.cancelled) admitDelta(session, personal)
           Object.assign(session, nextContext)
