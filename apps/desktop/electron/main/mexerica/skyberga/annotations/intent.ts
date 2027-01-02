@@ -41,7 +41,9 @@ export function annotationIntent(input: string): AnnotationIntent | null {
 
   if (begin && end && end.index > begin.length)
     return { kind: 'write', text: unquote(command.slice(begin.length, end.index).trim()) }
-  if (parseWhere(text)) return { kind: 'point' }
+  const point = parseWhere(text)
+
+  if (point?.whole === false) return { kind: 'point' }
   if (READ_ONLY.test(folded)) return { kind: 'unsupported' }
 
   return null
