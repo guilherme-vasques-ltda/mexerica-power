@@ -4,6 +4,7 @@
 import { composioPostOnce, composioRequest } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
 import { executeComposioTool } from '@/lib/personal-credentials/composio'
+import { isRecord } from '@/mexerica/is-record'
 
 import { digestOf } from './approval-edit'
 
@@ -29,9 +30,6 @@ export class ReviewUnavailable extends Error {
     this.name = 'ReviewUnavailable'
   }
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** The schema takes recipient_email, subject and body as text, and requires nothing else. */
 function takesPlainMail(input: Record<string, unknown>): boolean {

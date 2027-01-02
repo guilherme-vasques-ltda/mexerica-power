@@ -2,6 +2,7 @@
 // Server-side provenance adapters for direct Gmail MIME/RFC2822, Linear, GitHub,
 // generic external payloads and personal credential token handouts (MEP-900).
 import { AppError } from '@/lib/errors'
+import { isRecord } from '@/mexerica/is-record'
 
 import { appendProvenanceStamp, detectProvenanceFormat } from './connector-provenance-format'
 
@@ -22,9 +23,6 @@ export type StampOutcome = {
   stamped: boolean
   stampedFields?: readonly string[]
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 export function resolveArgsFormat(args: Record<string, unknown>, text: string): 'text' | 'html' {
   if (typeof args.is_html === 'boolean') return detectProvenanceFormat(args.is_html, text)

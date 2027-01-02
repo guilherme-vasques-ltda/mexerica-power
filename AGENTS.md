@@ -10,10 +10,9 @@ Only what every task needs. Read the rest when you touch it:
 
 ## How we work
 
-- **Decide and go.** Choose, do it, open the PR and merge it yourself when CI is green. Ask first only about new spending, publishing or production, deleting data for good, sending something in someone's name, new access or keys, and real product choices.
+- **Decide and go.** Choose, do it, open the PR and merge it yourself when CI is green and the automatic review has no confirmed high finding. Ask first only about new spending, publishing or production, deleting data for good, sending something in someone's name, new access or keys, and real product choices.
 - **Check once, only what changed:** `bun run check:changed --fix`; CI does the rest. `git push` stops on a lint, type or format error; to push anyway, say why: `MEXERICA_SKIP_PUSH_CHECK="reason"`.
 - **No cross-review**, no reviewer agent and no security review unless asked.
-- **Medium reasoning effort**; lower for mechanical work.
 - **Look closer only at what a revert does not undo:** data, keys, money, permissions.
 - **Do what was asked, in full.** A connector reads and writes; do not cut it to read-only out of caution.
 
@@ -30,7 +29,7 @@ Only what every task needs. Read the rest when you touch it:
 - **Never print a secret** or a process's environment. If one leaks, tell the maintainer.
 - **Back up production before changing it.**
 - **App and server work with the other side one version behind.**
-- **Every platform that has the feature** (Desktop, iOS, Android, CLI, extension, server), or the PR says which stayed out. New features ship on, with a switch; one that ships off needs a reason and a date in `apps/backend/src/config/off-by-default.json`, or its test fails.
+- **Every platform that has the feature** (Desktop, iOS, Android, CLI, extension, server), or the PR says which stayed out. New features ship on, with a switch.
 - **Product vocabulary across all apps and languages.** Use Conversations (Conversas) for the destination or list of chats. Use Agent and Agents (Agente and Agentes) for Mexerica assistants, including creation, settings, counts and filters. Translate these terms in each locale. Keep Berga, third-party names, commands, identifiers and protocol keys intact.
 - **Mexerica in every screen.** Use a small flat citrus detail in a useful element, such as a leaf in an avatar, a segment in a progress indicator or a tangerine accent in a selected icon. Keep backgrounds plain, avoid 3D and respect reduced motion.
 - **Visible text ships in all 21 languages** in the same PR: `node scripts/i18n-check.mjs`.
@@ -45,7 +44,7 @@ Only what every task needs. Read the rest when you touch it:
 - Changes you did not make are someone else's: stage your files by name, never stash or revert theirs.
 - `git commit -s`. PR title like `fix(desktop): …`, template filled in, ready for review.
 - "It already failed before" needs proof: `bun run on:main <folder> <command>`.
-- Final answer under 100 words: the result, then what was not checked. Claim only what you saw.
+- Final answer: the result first, then what was not checked. Claim only what you saw.
 
 <!-- OPENWIKI:START -->
 

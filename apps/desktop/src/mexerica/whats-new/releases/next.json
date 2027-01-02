@@ -211,6 +211,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "On Mac, **Skyberga** can press the buttons of a notice that an app opens over its own window, such as a welcome screen.",
+        "pt-BR": "No Mac, a **Skyberga** consegue apertar os botões de um aviso que o app abre sobre a própria janela, como uma tela de boas-vindas.",
+        "pt-PT": "No Mac, a **Skyberga** consegue carregar nos botões de um aviso que a aplicação abre sobre a própria janela, como um ecrã de boas-vindas.",
+        "es": "En el Mac, **Skyberga** puede pulsar los botones de un aviso que la app abre sobre su propia ventana, como una pantalla de bienvenida.",
+        "es-AR": "En la Mac, **Skyberga** puede tocar los botones de un aviso que la app abre sobre su propia ventana, como una pantalla de bienvenida.",
+        "fr": "Sur Mac, **Skyberga** peut cliquer sur les boutons d’un avis que l’app ouvre par-dessus sa propre fenêtre, comme un écran de bienvenue.",
+        "it": "Sul Mac, **Skyberga** può premere i pulsanti di un avviso che l’app apre sopra la propria finestra, come una schermata di benvenuto.",
+        "de": "Auf dem Mac kann **Skyberga** die Tasten eines Hinweises drücken, den eine App über ihrem eigenen Fenster öffnet, etwa eine Willkommensseite.",
+        "pl": "Na Macu **Skyberga** może naciskać przyciski komunikatu, który aplikacja otwiera nad własnym oknem, na przykład ekranu powitalnego.",
+        "ru": "На Mac **Skyberga** может нажимать кнопки уведомления, которое приложение открывает поверх своего окна, например экрана приветствия.",
+        "uk": "На Mac **Skyberga** може натискати кнопки сповіщення, яке програма відкриває поверх власного вікна, наприклад екрана привітання.",
+        "id": "Di Mac, **Skyberga** bisa menekan tombol pada pemberitahuan yang dibuka aplikasi di atas jendelanya sendiri, seperti layar selamat datang.",
+        "ja": "Mac で、アプリが自分のウインドウの上に開くお知らせ（ようこそ画面など）のボタンを **Skyberga** が押せるようになりました。",
+        "ko": "Mac에서 앱이 자기 창 위에 여는 알림(예: 시작 화면)의 버튼을 **Skyberga**가 누를 수 있습니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 可以按下应用在自己窗口上方打开的提示中的按钮，例如欢迎界面。",
+        "zh-TW": "在 Mac 上，**Skyberga** 可以按下應用程式在自己視窗上方開啟的提示中的按鈕，例如歡迎畫面。",
+        "th": "บน Mac **Skyberga** กดปุ่มในการแจ้งที่แอปเปิดทับหน้าต่างของตัวเองได้ เช่น หน้าจอต้อนรับ",
+        "hi": "Mac पर **Skyberga** उस सूचना के बटन दबा सकता है जिसे ऐप अपनी ही विंडो के ऊपर खोलता है, जैसे स्वागत स्क्रीन।",
+        "bn": "Mac-এ কোনো অ্যাপ নিজের উইন্ডোর ওপরে যে বার্তা খোলে, যেমন স্বাগত স্ক্রিন, **Skyberga** তার বোতাম চাপতে পারে।",
+        "ur": "Mac پر **Skyberga** اس اطلاع کے بٹن دبا سکتا ہے جو ایپ اپنی ہی ونڈو کے اوپر کھولتی ہے، جیسے خوش آمدید کی اسکرین۔",
+        "gn": "Mac-pe, **Skyberga** ikatu ojopy umi votõ oĩva marandu app oipe’ávape ijovetã ári, techapyrã pantalla de bienvenida."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "In Urdu, the back and next arrows now point the right way on every Desktop screen.",
         "pt-BR": "Em urdu, as setas de voltar e avançar agora apontam para o lado certo em todas as telas do Desktop.",
         "pt-PT": "Em urdu, as setas de voltar e avançar apontam agora para o lado certo em todos os ecrãs do Desktop.",
