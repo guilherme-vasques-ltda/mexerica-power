@@ -3239,6 +3239,28 @@ for (const [what, added, pressed] of [
     assert.deepEqual(cancelled, pressed)
   })
 
+test('the same page at another address is another, though only Safari seems to have changed', async () => {
+  for (const [tab, pressed] of [
+    [TAB, [2]],
+    [OTHER_ADDRESS, []],
+  ] as const) {
+    const { all, window, cancelled } = await longOrders()
+    const more = (...labels: string[]) =>
+      window.controls.push(...labels.map((label) => ({ role: 'AXButton', label })))
+
+    window.controls.length = 11
+    delete window.short
+    await all([])
+    more('Share', 'Downloads')
+    assert.equal((await all([cancelLast]))?.steps[0]?.reason, 'target_changed')
+    more('Extensions')
+    window.tab = tab
+    await all([cancelLast])
+
+    assert.deepEqual(cancelled, pressed, tab)
+  }
+})
+
 test('a message that makes the page taller than its window is still sent', async () => {
   const { all, hold, mac } = await rig()
   const window = mac.windows.Safari!
