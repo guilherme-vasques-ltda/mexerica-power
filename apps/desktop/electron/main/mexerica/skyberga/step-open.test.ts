@@ -124,3 +124,34 @@ for (const [name, tab, takes] of [
     assert.equal(report?.status, 'done')
     assert.ok(took >= takes && took < takes + 1500, String(took))
   })
+
+test('a page of the site that stays in front is not told as the one just opened', async () => {
+  const mac = fakeMac()
+  const safari = mac.windows.Safari!
+
+  mac.front = 'Safari'
+  safari.site = 'https://lab.test'
+  safari.tab = '1/a:1:1'
+  safari.controls = [
+    { role: 'AXWebArea', label: 'Order' },
+    { role: 'AXTextField', label: 'Note' },
+  ]
+  const { controller, steps } = await fakeSession(mac)
+
+  steps.start(
+    controller.grant()!,
+    'turn',
+    'work',
+    readWorkSteps([
+      { action: 'open_url', url: 'https://lab.test/?order=2' },
+      { action: 'type', role: 'AXTextField', label: 'Note', text: 'paid' },
+    ])!,
+  )
+  const report = await steps.wait('work', 30_000)
+
+  assert.equal(report?.status, 'uncertain')
+  assert.deepEqual(
+    report.steps.map(({ status }) => status),
+    ['uncertain'],
+  )
+})

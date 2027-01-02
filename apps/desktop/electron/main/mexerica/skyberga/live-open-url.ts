@@ -73,22 +73,19 @@ export function liveOpenUrl(
   }
 }
 
-const showsSite = (state: AxSnapshot | null, url: string) =>
+export const showsSite = (state: AxSnapshot | null, url: string) =>
   state !== null && showsPage(state) && state.site === new URL(url).origin
 
 /**
  * Tells when an address just opened is in front. A browser may go to a tab that had it already, and
  * neither the window nor its title says so when both pages are called the same.
  */
-export async function comes(url: string, look: () => Promise<AxSnapshot | null>) {
-  const before = await look()
-
-  return async () => {
+export const comes =
+  (url: string, before: AxSnapshot | null, look: () => Promise<AxSnapshot | null>) => async () => {
     const now = await look()
 
     return showsSite(now, url) && (!showsSite(before, url) || otherTab(before?.tab, now?.tab, true))
   }
-}
 
 export async function waitForOpenedOrigin(
   url: string,

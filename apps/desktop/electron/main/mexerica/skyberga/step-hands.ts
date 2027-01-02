@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 367] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 373] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
@@ -16,7 +16,7 @@ import type { InTab } from './step-tab.ts'
 import { placeOf, sightOf } from './window-view.ts'
 import { finishSave, nameAsked } from './save-sheet.ts'
 import type { fileMark } from './save-sheet.ts'
-import { comes, waitForOpenedOrigin } from './live-open-url.ts'
+import { comes, showsSite, waitForOpenedOrigin } from './live-open-url.ts'
 import { directOf, nameFieldOf } from './step-name.ts'
 import { createReadBack } from './step-read-back.ts'
 import { aimKey } from './aim.ts'
@@ -227,10 +227,14 @@ export function createStepHands(deps: Deps) {
     if (planned.action !== 'window_scroll') there.moved = place?.binding?.moved
     there.asks = (window, focus) =>
       pressesAnswer(step, focus) || returnThatSends(step, window, () => focus) !== null
+    const look = () => read(grant, either).catch(() => null)
+    let before: AxSnapshot | null = null
+
     if (planned.action === 'open_url') {
       starting = (await deps.browserClosed?.()) === true
       if (starting && deps.coldOpenProof) there.cold = true
-      else there.came = await comes(planned.url, () => read(grant, either).catch(() => null))
+      else before = await look()
+      if (!there.cold) there.came = comes(planned.url, before, look)
     }
     const outcome = await deps.direct(action, grant, either, there)
 
@@ -238,7 +242,9 @@ export function createStepHands(deps: Deps) {
       return { outcome: refused('cancelled'), sent: true }
     if (planned.action === 'open_url' && (outcome.ok || outcome.reason === 'unconfirmed')) {
       if (there.cold) return { outcome, sent: true }
-      const opened = await arrives(planned.url, grant, signal)
+      // A page of that site was there already, and nothing says that another took its place.
+      const same = !outcome.ok && showsSite(before, planned.url)
+      const opened = !same && (await arrives(planned.url, grant, signal))
 
       return { outcome: opened ? toolDone : refused('unconfirmed'), sent: true }
     }
