@@ -121,6 +121,32 @@ async function pageIn(cdp, match, prior = new Set()) {
     execFileSync(process.env.CORNER_SEND_INPUT, ['click', ...center.map(String)], { stdio: 'ignore' })
     return true
   }
+  async function observeControl(labels) {
+    return evaluate(`(() => {
+      window.cornerFixtureInput?.stop()
+      const targets = ${JSON.stringify(labels)}
+      const seen = { down: false, up: false, click: false, key: false, otherPointer: false }
+      const trace = event => {
+        const button = event.target instanceof Element && event.target.closest('button')
+        const expected = button && targets.includes((button.getAttribute('aria-label') || button.textContent).trim())
+        if (!expected) {
+          if (event.type === 'pointerdown') seen.otherPointer = true
+          return
+        }
+        if (event.type === 'pointerdown') seen.down = event.isTrusted
+        if (event.type === 'pointerup') seen.up = event.isTrusted
+        if (event.type === 'click') seen.click = event.isTrusted
+        if (event.type === 'keydown') seen.key = event.isTrusted
+      }
+      const events = ['pointerdown', 'pointerup', 'click', 'keydown']
+      for (const name of events) document.addEventListener(name, trace, true)
+      window.cornerFixtureInput = {
+        seen,
+        stop: () => { for (const name of events) document.removeEventListener(name, trace, true) },
+      }
+      return true
+    })()`)
+  }
   async function activate(labels) {
     const focused = await evaluate(`(() => {
       const target = [...document.querySelectorAll('button')].find((element) =>
@@ -157,7 +183,7 @@ async function pageIn(cdp, match, prior = new Set()) {
     }
     return { ...page, baseline }
   }
-  return { evaluate, pointer, nativePointer, activate, shot, formDiagnostics, close: () => ws.close() }
+  return { evaluate, pointer, nativePointer, activate, observeControl, shot, formDiagnostics, close: () => ws.close() }
 }
 
 
@@ -325,6 +351,7 @@ async function proof({ app, panel, site }, mode, index) {
     }
     await checkpoint(`${mode}-answer`)
     const labels = mode === 'decline' ? decline : send
+    await corner.observeControl(labels)
     if (!(await (mode === 'decline' ? corner.nativePointer(labels) : corner.activate(labels)))) {
       return { mode, asked: true, answered: false, expected: false, ...test.counts() }
     }
@@ -334,7 +361,8 @@ async function proof({ app, panel, site }, mode, index) {
     } catch {
       const focused = await corner.evaluate('document.hasFocus()').catch(() => false)
       const stillAsking = await contains(corner, question).catch(() => false)
-      return { mode, asked: true, answered: false, focused, stillAsking, expected: false, ...test.counts() }
+      const input = await corner.evaluate('window.cornerFixtureInput?.seen').catch(() => null)
+      return { mode, asked: true, answered: false, focused, stillAsking, input, expected: false, ...test.counts() }
     }
     const status = (await contains(corner, unconfirmed)) ? 'unconfirmed' : 'not-sent'
 
@@ -343,10 +371,12 @@ async function proof({ app, panel, site }, mode, index) {
     const expected = mode !== 'decline'
       ? status === 'unconfirmed' && counts.posts === 1 && counts.matches === 1
       : status === 'not-sent' && counts.posts === 0
+    const input = await corner.evaluate('window.cornerFixtureInput?.seen').catch(() => null)
 
     let fresh
     if (mode === 'approve' && index === 0 && expected) {
       await checkpoint('approved-fresh-get')
+      await corner.observeControl(['Abrir página', 'Open page'])
       fresh = await corner.activate(['Abrir página', 'Open page'])
         .then(async (opened) => {
           if (!opened) return false
@@ -356,7 +386,9 @@ async function proof({ app, panel, site }, mode, index) {
         }).catch(() => false)
     }
     return { mode, asked: true, full, answered: true, status,
-      expected: expected && test.counts().posts === counts.posts, fresh, ...test.counts() }
+      expected: expected && test.counts().posts === counts.posts, fresh, input,
+      ...(fresh === false && { freshInput: await corner.evaluate('window.cornerFixtureInput?.seen').catch(() => null) }),
+      ...test.counts() }
   } finally {
     const closed = await corner.pointer(close).catch(() => false)
     if (!closed) {
