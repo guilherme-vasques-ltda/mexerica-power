@@ -6,6 +6,7 @@ import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
 import type { BergaOperation, BergaResponse } from './contract'
+import type { RuntimeInstance } from '../../types/runtime'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -20,10 +21,18 @@ for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
 let reply: () => Promise<BergaResponse>
+let instances: RuntimeInstance[] = []
 const asked: { teamId: string; op: BergaOperation }[] = []
+const needsRuntime = {
+  ok: false,
+  status: 409,
+  code: 'berga_runtime_required',
+  message: 'No computer',
+} as const
 
 Object.assign(dom, {
   api: {
+    atlasListRuntimeInstances: () => Promise.resolve(instances),
     mexericaBerga: (teamId: string, op: BergaOperation) => {
       asked.push({ teamId, op })
 
@@ -42,6 +51,7 @@ const settle = () =>
   })
 
 beforeEach(() => {
+  instances = []
   markNeedsComputer('team1', 'u1', false)
   markNeedsComputer('team2', 'u1', false)
   asked.length = 0
@@ -102,7 +112,7 @@ test('BERGA opens the person’s own conversation', async () => {
 })
 
 test('with no computer, the press offers to connect one or open the tower', async () => {
-  reply = () => Promise.resolve({ ok: false, status: 409, message: 'No computer' })
+  reply = () => Promise.resolve(needsRuntime)
   const rail = await render()
 
   await rail.press('Chat with Berga')
@@ -113,6 +123,47 @@ test('with no computer, the press offers to connect one or open the tower', asyn
   await rail.press('Connect a computer')
   assert.deepEqual(rail.events, ['tower', 'computers'])
   await rail.unmount()
+})
+
+test('waits on the first press for a registered computer to reconnect', async () => {
+  instances = [
+    {
+      id: 'agent-1',
+      label: 'Codex',
+      provider: 'codex',
+      status: 'active',
+      kind: 'local',
+      createdAt: '',
+      local: {
+        ownerUserId: 'u1',
+        deviceId: 'pc-1',
+        deviceLabel: 'Test PC',
+        signedIn: true,
+        online: false,
+      },
+    },
+  ]
+  let ready = false
+
+  reply = () =>
+    Promise.resolve(ready ? { ok: true, value: { sessionId: 'berga-1' } } : needsRuntime)
+  const rail = await render()
+
+  try {
+    await rail.press('Chat with Berga')
+    assert.ok(!rail.button('Connect a computer'), 'setup is hidden while the computer reconnects')
+    assert.equal(rail.button('Chat with Berga')?.getAttribute('aria-busy'), 'true')
+    assert.deepEqual(rail.events, [])
+
+    ready = true
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1_100))
+    })
+    assert.deepEqual(rail.events, ['agent-session:berga-1'])
+    assert.equal(rail.button('Chat with Berga')?.getAttribute('aria-busy'), null)
+  } finally {
+    await rail.unmount()
+  }
 })
 
 test('a reply that arrives after the team changed opens nothing', async () => {
