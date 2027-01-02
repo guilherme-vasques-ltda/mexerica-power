@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 333] -- The engine, its stub and its replay share one contract. */
+/* eslint max-lines: ["error", 338] -- The engine, its stub and its replay share one contract. */
 // Common AsrEngine interface with macOS Apple Speech adapter, Windows/Linux stub, and WAV replay fake.
 // Audio stays strictly in memory; no PCM or WAV files are ever written to disk.
 import { spawn } from 'node:child_process'
@@ -49,6 +49,8 @@ export type AsrEngine = {
   start(options: AsrStartOptions): Promise<boolean>
   /** `text`, the last partial, is already a whole command: a shorter silence closes it. */
   hurry?(text: string): void
+  /** Tells the volume or not. With the button held it is always told. */
+  level?(on: boolean): void
   /** Throws away what was heard so far, with the microphone left open. */
   forget?(): void
   stop(): Promise<void>
@@ -81,7 +83,10 @@ export function createAppleSpeechAsrEngine(options: {
     for (const listener of listeners) listener(event)
   }
 
-  const tell = (message: { op: 'hurry'; text: string } | { op: 'forget' | 'cancel' }) => {
+  const tell = (
+    message:
+      { op: 'hurry'; text: string } | { op: 'forget' | 'cancel' } | { op: 'level'; on: boolean },
+  ) => {
     try {
       child?.stdin?.write(JSON.stringify(message) + '\n')
     } catch {
@@ -186,6 +191,7 @@ export function createAppleSpeechAsrEngine(options: {
       return true
     },
     hurry: (text) => tell({ op: 'hurry', text }),
+    level: (on) => tell({ op: 'level', on }),
     forget: () => tell({ op: 'forget' }),
     async stop() {
       const proc = child

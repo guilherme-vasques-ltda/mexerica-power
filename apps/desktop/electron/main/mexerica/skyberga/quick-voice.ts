@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 363] -- One place decides who holds the microphone. */
+/* eslint max-lines: ["error", 364] -- One place decides who holds the microphone. */
 // The voice on this Mac: wake word, mute, barge-in, one microphone with Live, and corrections.
 import { isClosedCommand } from './voice/closed.ts'
 import { withoutFillers } from './voice/fillers.ts'
@@ -268,6 +268,7 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
 
   return {
     phase: () => phase,
+    until: () => wake.until(),
     follow: (ms: number) => wake.follow(ms),
     called: (text: string) => wake.peek(text) !== null,
     micOwner: () => micOwner,

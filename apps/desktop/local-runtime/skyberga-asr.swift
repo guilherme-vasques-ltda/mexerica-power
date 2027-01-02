@@ -3,7 +3,7 @@
 // Audio stays strictly in memory (`requiresOnDeviceRecognition = true`); never writes to disk.
 //
 // One line of JSON per message. In: start, hurry (`text` is already a whole command),
-// forget (throw away what was heard, with the microphone left open), stop
+// forget (throw away what was heard, with the microphone left open), level (`on`: tell the volume), stop
 // (keep what was said) and cancel. Out: ready (the
 // microphone is open), partial, final (`cut` when it went past the longest request or its last words
 // may be missing), level, end (nothing more will come) and error.
@@ -100,6 +100,32 @@ private final class Intake: @unchecked Sendable {
     }
 }
 
+/// How loud the person is, 20 times a second at most, for the screen to follow. Silent while the
+/// microphone only waits for the name, so waiting costs nothing more.
+private final class Meter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var on = false
+    private var last: TimeInterval = 0
+
+    func set(_ next: Bool) {
+        lock.lock()
+        on = next
+        lock.unlock()
+    }
+
+    func read(_ buffer: AVAudioPCMBuffer) {
+        let now = ProcessInfo.processInfo.systemUptime
+        lock.lock()
+        let due = on && now - last >= 0.05
+        if due { last = now }
+        lock.unlock()
+        guard due, buffer.frameLength > 0, let samples = buffer.floatChannelData?[0] else { return }
+        var sum: Float = 0
+        for i in 0..<Int(buffer.frameLength) { sum += samples[i] * samples[i] }
+        emit(["type": "level", "rms": Double((sum / Float(buffer.frameLength)).squareRoot())])
+    }
+}
+
 /// What one request heard. After a pause the recognizer starts its text again from nothing, right
 /// after an answer that carries metadata: what came before the pause is kept here.
 private struct Heard {
@@ -169,6 +195,7 @@ private func nameModel(_ name: String) async -> SFSpeechLanguageModel.Configurat
 private final class LocalAsrHost: @unchecked Sendable {
     private let audioEngine = AVAudioEngine()
     private let intake = Intake()
+    private let meter = Meter()
     private var recognizer: SFSpeechRecognizer?
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
@@ -243,6 +270,8 @@ private final class LocalAsrHost: @unchecked Sendable {
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { return fail("voice_unavailable") }
         let intake = self.intake
+        let meter = self.meter
+        meter.set(!continuous)
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
             if IsSecureEventInputEnabled() {
                 intake.set(nil)
@@ -254,6 +283,7 @@ private final class LocalAsrHost: @unchecked Sendable {
                 return
             }
             intake.append(buffer)
+            meter.read(buffer)
         }
         open = true
         failures = 0
@@ -315,6 +345,11 @@ private final class LocalAsrHost: @unchecked Sendable {
     func hurry(_ text: String) {
         guard open, continuous, !text.isEmpty, heard.text == text else { return }
         closeAfterGap(turn, wait: commandGap)
+    }
+
+    /// The person has the word, or not any more: the screen follows the volume only then.
+    func follow(_ on: Bool) {
+        if continuous { meter.set(on) }
     }
 
     /// What was heard was not the person: the next request begins from nothing.
@@ -460,6 +495,8 @@ private func run(_ json: [String: Any], on host: LocalAsrHost) {
             hints: json["hints"] as? [String] ?? [])
     case "hurry":
         host.hurry(json["text"] as? String ?? "")
+    case "level":
+        host.follow(json["on"] as? Bool ?? false)
     case "forget":
         host.forget()
     case "stop":

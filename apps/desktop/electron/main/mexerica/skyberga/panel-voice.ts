@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 319] -- The three ways of opening one microphone stay together. */
 // The panel's voice on this Mac: one microphone, three ways of opening it. Holding the button is one
 // take, pointing is another, and with the wake word on the microphone waits in between. Whoever
 // opened it says where the words go: commands happen right away, the rest is the person's text.
@@ -7,6 +8,7 @@ import { createQuickVoiceController } from './quick-voice.ts'
 import { parseLocalVoiceControl } from './voice/control.ts'
 import { withoutFillers } from './voice/fillers.ts'
 import { paceOf } from './scroll-words.ts'
+import { createVoiceTurn } from './voice/turn.ts'
 
 import type { PanelVoiceOptions } from './panel-voice-types.ts'
 import type { VoiceErrorCode } from '../../../../../../packages/skyberga/src/quick.ts'
@@ -34,6 +36,8 @@ export function createPanelVoice(options: PanelVoiceOptions) {
   let retry: ReturnType<typeof setTimeout> | undefined
   let disposed = false
   let stopHeard = false
+  /** macOS said no to what the last take needed. */
+  let denied: 'microphone' | 'speech' | null = null
 
   const settings = () => options.settings()
   const allowed = () => settings().quick.enabled && settings().quick.voiceLocal
@@ -41,12 +45,17 @@ export function createPanelVoice(options: PanelVoiceOptions) {
   const here = (of: Take | null) => of !== null && options.session()?.id === of.session
 
   const offSpeaker = options.asr.onEvent((event) => {
+    if (event.type === 'ready') denied = null
+    if (event.type === 'level') return
     if (event.type === 'final')
       speaker = take && { ...take, early: take.mode === 'hold' && !take.ending }
     // Waiting for the name, only a request turns the sound down, not any voice nearby.
     if (take?.mode !== 'wake') return
     if (event.type === 'final') quiet(false)
-    else if (event.type === 'partial' && voice.called(event.text)) quiet(true)
+    else if (event.type === 'partial' && voice.called(event.text)) {
+      quiet(true)
+      turn.heard(true)
+    }
   })
 
   /** Nothing acts on half of a request: it fills the box, for the person to check and send. */
@@ -135,11 +144,23 @@ export function createPanelVoice(options: PanelVoiceOptions) {
         (parseLocalVoiceControl(withoutFillers(text)) === 'pause' ||
           (options.work.activity().hold && paceOf(text) !== null))),
     onCut: review,
-    onPhase: () => tell(),
+    onPhase: () => {
+      tell()
+      if (voice.phase() !== 'transcribing') turn.heard(false)
+    },
     onNotice: (notice) => {
       if (notice.kind === 'error') failed(notice.code)
     },
     locale: options.locale,
+  })
+
+  const turn = createVoiceTurn({
+    take: () => take,
+    open: () => voice.phase() === 'listening' || voice.phase() === 'transcribing',
+    until: () => voice.until(),
+    reason: () => (retry ? 'password' : 'missing'),
+    level: (on) => options.asr.level?.(on),
+    changed: () => options.onTurn?.(),
   })
 
   /** Says the phase of the take, and whether the microphone is waiting for the wake word. */
@@ -154,12 +175,15 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     if (wake !== waiting) options.show({ type: 'wake', on: wake })
     waiting = wake
     tellStop()
+    turn.tell()
   }
 
   function failed(code: VoiceErrorCode) {
     const lost = take
 
     take = null
+    if (code === 'voice_permission_denied')
+      denied = options.microphone.granted() ? 'speech' : 'microphone'
     tell()
     if (!lost) return
     if (lost.mode === 'wake' && code === 'voice_unavailable') {
@@ -250,6 +274,7 @@ export function createPanelVoice(options: PanelVoiceOptions) {
   return {
     refresh,
     hearsStop,
+    turn: () => ({ ...turn.read(), missing: denied }),
     /** The person changed a setting: what could not work before may work now. */
     changed() {
       wakeless = null
@@ -259,7 +284,9 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     },
     /** Skyberga finished answering what was said: the person may go on without the name. */
     answered() {
-      if (waiting) voice.follow(FOLLOW_MS)
+      if (!waiting) return
+      voice.follow(FOLLOW_MS)
+      turn.tell()
     },
     /** The panel's microphone button. False hands it to the voice of the conversation. */
     request(type: 'startVoice' | 'stopVoice' | 'cancelVoice'): boolean {
@@ -282,6 +309,7 @@ export function createPanelVoice(options: PanelVoiceOptions) {
       disposed = true
       quiet(false)
       clearTimeout(retry)
+      turn.dispose()
       take = null
       voice.dispose()
       offSpeaker()

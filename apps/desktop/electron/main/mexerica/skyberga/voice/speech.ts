@@ -34,7 +34,7 @@ export function createSpeech(options: {
 }) {
   const listeners = new Set<(event: SpeechEvent) => void>()
   let child: ChildProcess | null = null
-  let current: { id: string; text: string; left: Set<number> } | null = null
+  let current: { id: string; text: string; begun: boolean; left: Set<number> } | null = null
 
   const off = () =>
     (options.platform ?? process.platform) !== 'darwin' || options.allowed?.() === false
@@ -63,7 +63,8 @@ export function createSpeech(options: {
     if (!current || speechId !== current.id) return
     if (type === 'error') return cancelLeft()
     if (!isSpeechEvent(type) || typeof part !== 'number' || !current.left.has(part)) return
-    if (type !== 'start') current.left.delete(part)
+    if (type === 'start') current.begun = true
+    else current.left.delete(part)
     if (!current.left.size) current = null
     emit({ speechId, part, event: type })
   }
@@ -106,6 +107,8 @@ export function createSpeech(options: {
     },
     /** Turned off, or a system with no voice for it. */
     off,
+    /** Its voice is out, and not only asked for. */
+    speaking: () => current?.begun ?? false,
     /** What is being said, whole, or null in silence. */
     saying: () => current?.text ?? null,
     /** Says the parts in order, over whatever was being said. Null when it is off. */
@@ -115,7 +118,7 @@ export function createSpeech(options: {
       const id = randomUUID()
       const proc = open()
 
-      current = { id, text: parts.join(' '), left: new Set(parts.keys()) }
+      current = { id, text: parts.join(' '), begun: false, left: new Set(parts.keys()) }
       proc.stdin?.write(JSON.stringify({ op: 'say', speechId: id, locale, parts }) + '\n')
 
       return id

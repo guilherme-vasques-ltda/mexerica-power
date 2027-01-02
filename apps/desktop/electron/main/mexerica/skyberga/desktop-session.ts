@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 394] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 402] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -176,11 +176,19 @@ export function createDesktopSession(state: PanelState) {
       return enabled && (!quick || (quick.enabled && quick.voiceLocal && quick.spokenReply))
     },
   })
+  let replied: string | null = null
   const { chat, target } = createPanelResults({
     start: startChat,
     abort: abortChat,
     locale: activeLocaleCode,
-    publish: (reply) => toPanel(REPLY_IPC, reply),
+    publish: (reply) => {
+      toPanel(REPLY_IPC, reply)
+      const now = reply && `${reply.status} ${reply.text !== ''}`
+
+      // Each word of an answer passes here. Only its beginning and its end change the state.
+      if (now !== replied) state.barMoved?.()
+      replied = now
+    },
     aloud: (answer) => {
       const said = speech.say(partsOf(answer, activeLocaleCode()), activeLocaleCode())
 

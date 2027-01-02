@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 501] -- Skyberga's features share the panel lifecycle. */
+/* eslint max-lines: ["error", 517] -- Skyberga's features share the panel lifecycle. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -25,6 +25,7 @@ import { createPanelVoice } from './panel-voice.ts'
 import { createAppleSpeechAsrEngine } from './voice/asr.ts'
 import { microphone } from './voice/microphone.ts'
 import { createQuiet } from './voice/quiet.ts'
+import { voiceNow } from './voice/now.ts'
 import { withoutOwnVoice } from './voice/own-voice.ts'
 import { HOST_IPC } from './host-wire.ts'
 import { registerSkybergaIpc } from './ipc.ts'
@@ -263,6 +264,13 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     core.speech,
     () => state.answered?.(),
   )
+  const offSpeech = core.speech.onEvent(() => state.barMoved?.())
+  const offLevel = asr.onEvent((event) => {
+    const panel = state.hud?.win
+
+    if (event.type === 'level' && panel && !panel.isDestroyed())
+      panel.webContents.mainFrame.send(HOST_IPC, { type: 'level', level: event.rms })
+  })
   const voice = createPanelVoice({
     asr,
     settings: () => ({
@@ -309,6 +317,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     work: core.work,
     hold: core.hold,
     onHearsStop: () => state.barMoved?.(),
+    onTurn: () => state.barMoved?.(),
     locale: activeLocaleCode,
   })
 
@@ -329,6 +338,11 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     onShow: () => focusPanel(false),
     onLive: live.onPhase,
     hearsStop: () => voice.hearsStop(),
+    voice: (now) =>
+      voiceNow(core, now, {
+        ...voice.turn(),
+        callable: effectiveQuickSettings(values()).voiceContinuous,
+      }),
     pointing: pointing.button,
     numbers,
   })
@@ -470,6 +484,8 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       watch?.dispose()
       powerMonitor.off('suspend', sleepWatch)
       voice.dispose()
+      offLevel()
+      offSpeech()
       asr.dispose()
       core.speech.dispose()
       results.dispose()

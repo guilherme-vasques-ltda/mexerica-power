@@ -177,6 +177,8 @@ export function createWakeWordGate(
 
       return now() <= armedUntil || options.alone?.(text) ? text.trim() : null
     },
+    /** Until when words count without the name, or null. */
+    until: () => (now() <= armedUntil ? armedUntil : null),
     isArmed() {
       return now() <= armedUntil
     },
