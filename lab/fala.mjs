@@ -22,6 +22,7 @@ for (const [name, eco] of [['baixo', 0.3], ['alto', 1]]) {
     say(8); await until(() => got.some((g) => g[1] === 'start'), 5000); await wait(1500 + (i * 370) % 2500); const early = got.some((g) => g[1] === 'over'), t = Date.now(), v = i % list.length, w = i % words.length; sala.stdin.write(`play /tmp/u${v}${w}.aiff ${gain}\n`)
     await until(() => got.some((g) => g[1] === 'over'), 2500); const o = got.find((g) => g[1] === 'over'); console.log('CORTA', JSON.stringify({ eco, gain, em: t, v: list[v].slice(0, 8), w: words[w], cedo: early, ms: o ? o[0] - t : null })); tell({ op: 'stop' }); await wait(700)
   }
+  if (name === 'alto') for (let i = 0; i < 3; i++) { const t = say(4); await wait(5000); execFileSync('/opt/homebrew/bin/SwitchAudioSource', ['-t', 'output', '-s', 'BlackHole 2ch']); await wait(4000); execFileSync('/opt/homebrew/bin/SwitchAudioSource', ['-t', 'output', '-s', 'Falante 2ch']); await until(() => ended(4), 40000); console.log('TROCA', JSON.stringify(got.map(([a, k, q]) => [a - t, k, q]))); await wait(1000) }
   p.stdin.end(); await wait(800); p.kill()
 }
 sala.kill(); process.exit(0)
