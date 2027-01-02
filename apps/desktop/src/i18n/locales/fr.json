@@ -16565,6 +16565,7 @@
   "{name} removed from {provider}": "{name} retiré de {provider}",
   "{name} runtime added": "Moteur {name} ajouté",
   "{name} saw the list of files": "{name} a consulté la liste des fichiers",
+  "{name} saw the messages": "{name} a consulté les messages",
   "{name} sent a message": "{name} a envoyé un message",
   "{name} sent a request": "{name} a envoyé une demande",
   "{name} sent a request without explaining it": "{name} a fait une demande sans l’expliquer",

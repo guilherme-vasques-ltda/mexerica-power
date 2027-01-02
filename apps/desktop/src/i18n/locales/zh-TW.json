@@ -16565,6 +16565,7 @@
   "{name} removed from {provider}": "已從 {provider} 移除 {name}",
   "{name} runtime added": "已新增 {name} 引擎",
   "{name} saw the list of files": "{name} 查看了檔案清單",
+  "{name} saw the messages": "{name} 查看了訊息",
   "{name} sent a message": "{name} 傳送了一則訊息",
   "{name} sent a request": "{name} 傳送了一項請求",
   "{name} sent a request without explaining it": "{name} 傳來了一個沒有說明的請求",

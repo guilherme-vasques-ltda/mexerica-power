@@ -16565,6 +16565,7 @@
   "{name} removed from {provider}": "{name} usunięto z {provider}",
   "{name} runtime added": "{name} Dodano narzędzie AI",
   "{name} saw the list of files": "{name}: wyświetlono listę plików",
+  "{name} saw the messages": "{name}: wyświetlono wiadomości",
   "{name} sent a message": "{name}: wysłano wiadomość",
   "{name} sent a request": "{name}: wysłano prośbę",
   "{name} sent a request without explaining it": "{name} wysyła prośbę bez wyjaśnienia",

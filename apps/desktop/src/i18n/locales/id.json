@@ -16565,6 +16565,7 @@
   "{name} removed from {provider}": "{name} dihapus dari {provider}",
   "{name} runtime added": "Mesin {name} ditambahkan",
   "{name} saw the list of files": "{name} melihat daftar file",
+  "{name} saw the messages": "{name} melihat pesan",
   "{name} sent a message": "{name} mengirim pesan",
   "{name} sent a request": "{name} mengirim permintaan",
   "{name} sent a request without explaining it": "{name} mengirim permintaan tanpa menjelaskannya",

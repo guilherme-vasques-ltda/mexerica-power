@@ -16565,6 +16565,7 @@
   "{name} removed from {provider}": "{provider} から {name} を削除しました",
   "{name} runtime added": "{name} エンジンを追加しました",
   "{name} saw the list of files": "{name} さんがファイル一覧を見ました",
+  "{name} saw the messages": "{name} さんがメッセージを見ました",
   "{name} sent a message": "{name} さんがメッセージを送りました",
   "{name} sent a request": "{name} さんが依頼を送りました",
   "{name} sent a request without explaining it": "{name} が説明のないリクエストを送りました",

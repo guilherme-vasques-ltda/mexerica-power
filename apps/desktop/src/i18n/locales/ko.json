@@ -16565,6 +16565,7 @@
   "{name} removed from {provider}": "{provider}에서 {name} 제거됨",
   "{name} runtime added": "{name} 엔진 추가됨",
   "{name} saw the list of files": "{name}님이 파일 목록을 보았습니다",
+  "{name} saw the messages": "{name}님이 메시지를 보았습니다",
   "{name} sent a message": "{name}님이 메시지를 보냈습니다",
   "{name} sent a request": "{name}님이 요청을 보냈습니다",
   "{name} sent a request without explaining it": "{name}에서 설명 없이 요청을 보냈습니다",

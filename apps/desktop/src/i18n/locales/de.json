@@ -16565,6 +16565,7 @@
   "{name} removed from {provider}": "{name} wurde aus {provider} entfernt",
   "{name} runtime added": "{name}-KI hinzugefügt",
   "{name} saw the list of files": "{name} hat die Dateiliste angesehen",
+  "{name} saw the messages": "{name} hat die Nachrichten angesehen",
   "{name} sent a message": "{name} hat eine Nachricht gesendet",
   "{name} sent a request": "{name} hat eine Anfrage gesendet",
   "{name} sent a request without explaining it": "{name} hat eine Anfrage ohne Erklärung gestellt",

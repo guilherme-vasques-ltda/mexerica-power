@@ -16565,6 +16565,7 @@
   "{name} removed from {provider}": "นำ {name} ออกจาก {provider} แล้ว",
   "{name} runtime added": "เพิ่มเอนจิน {name} แล้ว",
   "{name} saw the list of files": "{name} ดูรายการไฟล์",
+  "{name} saw the messages": "{name} ดูข้อความ",
   "{name} sent a message": "{name} ส่งข้อความ",
   "{name} sent a request": "{name} ส่งคำขอ",
   "{name} sent a request without explaining it": "{name} ส่งคำขอโดยไม่ได้อธิบาย",

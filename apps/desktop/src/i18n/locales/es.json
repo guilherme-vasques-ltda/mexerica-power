@@ -16565,6 +16565,7 @@
   "{name} removed from {provider}": "{name} se quitó de {provider}",
   "{name} runtime added": "IA de {name} añadida",
   "{name} saw the list of files": "{name} vio la lista de archivos",
+  "{name} saw the messages": "{name} vio los mensajes",
   "{name} sent a message": "{name} envió un mensaje",
   "{name} sent a request": "{name} envió una petición",
   "{name} sent a request without explaining it": "{name} hizo una solicitud sin explicarla",

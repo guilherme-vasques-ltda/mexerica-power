@@ -16565,6 +16565,7 @@
   "{name} removed from {provider}": "{name} удален из {provider}",
   "{name} runtime added": "{name} Добавлен инструмент искусственного интеллекта",
   "{name} saw the list of files": "{name}: просмотрен список файлов",
+  "{name} saw the messages": "{name}: просмотрены сообщения",
   "{name} sent a message": "{name}: отправлено сообщение",
   "{name} sent a request": "{name}: отправлен запрос",
   "{name} sent a request without explaining it": "{name} отправляет запрос без объяснения",

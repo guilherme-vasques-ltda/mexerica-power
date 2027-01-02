@@ -16565,6 +16565,7 @@
   "{name} removed from {provider}": "{name} видалено з {provider}",
   "{name} runtime added": "{name} Додано інструмент ШІ",
   "{name} saw the list of files": "{name}: переглянуто список файлів",
+  "{name} saw the messages": "{name}: переглянуто повідомлення",
   "{name} sent a message": "{name}: надіслано повідомлення",
   "{name} sent a request": "{name}: надіслано запит",
   "{name} sent a request without explaining it": "{name} надсилає запит без пояснення",

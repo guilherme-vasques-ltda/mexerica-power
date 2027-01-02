@@ -13,6 +13,8 @@ function describe({ action, guestName = '', path = '', by }: GuestActivity) {
     if (action === 'publish') return t('You published a version')
   }
   if (action === 'enter') return t('{name} entered', { name: guestName })
+  if (action === 'list' && path === 'messages')
+    return t('{name} saw the messages', { name: guestName })
   if (action === 'list') return t('{name} saw the list of files', { name: guestName })
   if (action === 'file') return t('{name} opened {file}', { name: guestName, file: path })
   if (action === 'comment') return t('{name} sent a message', { name: guestName })

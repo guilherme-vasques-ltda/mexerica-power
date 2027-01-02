@@ -16565,6 +16565,7 @@
   "{name} removed from {provider}": "{name} को {provider} से हटा दिया गया",
   "{name} runtime added": "{name} AI जोड़ा गया",
   "{name} saw the list of files": "{name} ने फ़ाइलों की सूची देखी",
+  "{name} saw the messages": "{name} ने संदेश देखे",
   "{name} sent a message": "{name} ने एक संदेश भेजा",
   "{name} sent a request": "{name} ने एक अनुरोध भेजा",
   "{name} sent a request without explaining it": "{name} ने बिना समझाए एक अनुरोध भेजा",
