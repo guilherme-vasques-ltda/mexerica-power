@@ -52,6 +52,10 @@ type Left = { wrote?: Wrote; picks?: readonly WorkStep[] } | null
 /** The last thing chosen by the calls before this one, when nothing was written after it. */
 const lastPick = (left: Left) => (left?.wrote ?? left)?.picks?.at(-1)
 
+/** What was taken from a list right before this step, which the page shows in it a moment later. */
+export const justTaken = (shown: Left, steps: readonly WorkStep[], index: number) =>
+  choicesIn([...((shown?.wrote ?? shown)?.picks ?? []), ...steps.slice(0, index)].slice(-2))?.[0]
+
 /** What was chosen in this call and the ones before it: `late`, after a text was written. */
 function picksOf(shown: Left, steps: readonly WorkStep[], index: number) {
   const now = since(steps, index)

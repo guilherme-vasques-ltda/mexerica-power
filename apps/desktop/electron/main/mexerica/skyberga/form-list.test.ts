@@ -24,10 +24,15 @@ type Page = {
   boxes?: FakeControl[]
   /** What the list has once an item is taken, when it is not that one. */
   takes?: string
+  /** How long the page takes to show it. */
+  after?: number
   meanwhile?: (mac: FakeMac) => void
 }
 
-async function run(calls: object[][], { list, boxes = [], takes, meanwhile }: Page = {}) {
+async function run(
+  calls: object[][],
+  { list, boxes = [], takes, after = 0, meanwhile }: Page = {},
+) {
   const mac = fakeMac()
   const safari = mac.windows.Safari!
   const inside = 0
@@ -46,7 +51,9 @@ async function run(calls: object[][], { list, boxes = [], takes, meanwhile }: Pa
       label,
       inside: 2,
       press: (now: FakeMac) => {
-        room(now).value = takes ?? label
+        setTimeout(() => {
+          room(now).value = takes ?? label
+        }, after)
       },
     })),
     ...boxes.map((box) => ({ inside, ...box })),
@@ -103,6 +110,11 @@ test('a name and an item of a list go after a yes to a question that shows both'
     [[NAME, OPEN, click('AXMenuItem', 'Casal'), OPEN, TAKE, SEND]],
   ])
     assert.deepEqual(await run(calls), sent, JSON.stringify(calls))
+})
+
+test('a page that shows the item in the list only a moment later is waited for', async () => {
+  for (const calls of [[[NAME, OPEN, TAKE, SEND]], [[NAME, OPEN, TAKE], [SEND]]])
+    assert.deepEqual(await run(calls, { after: 700 }), sent, JSON.stringify(calls))
 })
 
 test('a list nobody chose from, or that did not take what was asked, proves no form', async () => {

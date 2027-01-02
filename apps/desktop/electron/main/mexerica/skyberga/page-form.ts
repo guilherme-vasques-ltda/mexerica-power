@@ -123,15 +123,13 @@ export function pageForm(snapshot: AxSnapshot, area: ReadonlySet<number>, called
 
     return { others, lists, options, ticked }
   }
-  /** Whether a list of the page has chosen what the steps took from it. */
+  /** Whether a list of the page has chosen what the steps took from it. Null when it does not say. */
   const took = ({ list, item }: Choice) => {
     const node = only(list, /^AXPopUpButton$/u)
 
-    return (
-      !!node?.chosen &&
-      area.has(node.index) &&
-      norm(node.chosen) === norm(item.selector?.redactedLabel ?? '')
-    )
+    return node?.chosen && area.has(node.index)
+      ? norm(node.chosen) === norm(item.selector?.redactedLabel ?? '')
+      : null
   }
 
   return {
@@ -140,6 +138,7 @@ export function pageForm(snapshot: AxSnapshot, area: ReadonlySet<number>, called
      * switch or a button that stays pressed, or it belongs to the browser.
      */
     option,
+    took,
     /**
      * The form in which one field was written, when the page was read whole: the field and the button
      * are its own, every option pressed is still chosen, every list still has what was taken from it,
