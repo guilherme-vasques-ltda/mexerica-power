@@ -203,6 +203,8 @@ private struct Evidence: Encodable {
     let verified: Bool
     let via: String?
     let observedSummary: String?
+    /// The press closed the sheet of its own button, and left the window under it with nothing over it.
+    var closed: Bool?
 }
 
 private struct KeyboardLayout {
@@ -1128,6 +1130,45 @@ private func chooseFile(_ control: AXUIElement, inPanel: Bool, permitted: () -> 
     return nil
 }
 
+/// The sheet of a button and the window it hangs from, as they were before the press. The system tells
+/// when the sheet goes.
+private struct Sheet {
+    let item, window: AXUIElement
+    private let observer: AXObserver
+
+    init?(_ place: AXUIElement, of pid: pid_t) {
+        var made: AXObserver?
+        guard attr(place, kAXRoleAttribute) as? String == kAXSheetRole,
+              let parent = element(attr(place, kAXParentAttribute)),
+              AXObserverCreate(pid, { _, _, _, _ in }, &made) == .success, let made,
+              AXObserverAddNotification(made, place, kAXUIElementDestroyedNotification as CFString, nil) == .success
+        else { return nil }
+        CFRunLoopAddSource(CFRunLoopGetCurrent(), AXObserverGetRunLoopSource(made), .defaultMode)
+        (item, window, observer) = (place, parent, made)
+    }
+
+    /// Until the system tells something, or for this long.
+    func wait(_ seconds: TimeInterval) { _ = CFRunLoopRunInMode(.defaultMode, seconds, true) }
+
+    /// Whether the app took the sheet away and went back to that very window. False when it put another sheet
+    /// in its place, and nil while nobody can tell: a sheet that is only covered or minimized, or whose app
+    /// does not answer, is still there.
+    func closed(_ app: AXUIElement) -> Bool? {
+        var role: CFTypeRef?
+        return Self.closed(AXUIElementCopyAttributeValue(item, kAXRoleAttribute as CFString, &role),
+                           back: element(attr(app, kAXFocusedWindowAttribute)).map { CFEqual($0, window) } == true,
+                           over: (attr(window, kAXChildrenAttribute) as? [AXUIElement])?.map {
+                               attr($0, kAXRoleAttribute) as? String
+                           })
+    }
+    static func closed(_ sheet: AXError, back: Bool, over: [String?]?) -> Bool? {
+        guard sheet == .invalidUIElement, let over else { return nil }
+        if over.contains(kAXSheetRole) { return false }
+        return back && !over.contains(nil) ? true : nil
+    }
+}
+
+
 /// What was around a place with no name when its picture was taken. The place is pressed only while the
 /// window still looks the same there.
 private struct SeenCheck: Decodable {
@@ -1408,6 +1449,7 @@ private func perform(_ request: Request) -> Evidence {
     }
     let prior = State(hit, request)
     let draft = request.action == "click" ? Draft(app, besides: hit) : nil
+    let sheet = request.action == "click" && request.mode == "act" && role == "AXButton" ? Sheet(enclosing, of: request.pid) : nil
     let expected = isText ? expectedText(hit, prior, request.text) : nil
     if isText && (expected == nil || expected == prior.value) { return refused }
     guard request.chosen?.holds(app) ?? true else { return refused }
@@ -1518,21 +1560,32 @@ private func perform(_ request: Request) -> Evidence {
         result = .success
     }
     if request.action == "paste" { via = "paste-protected" }
-    for _ in 0..<looks {
-        Thread.sleep(forTimeInterval: 0.04)
+    // A sheet takes up to half a second to go, and its own frame may change on the way.
+    var moved = false
+    let ends = DispatchTime.now().uptimeNanoseconds + 700_000_000
+    var look = 0
+    while sheet == nil ? look < looks : DispatchTime.now().uptimeNanoseconds < ends {
+        look += 1
+        if let sheet { sheet.wait(0.04) } else { Thread.sleep(forTimeInterval: 0.04) }
         guard allowedProcess(request), !secure(hit) else {
             return Evidence(verified: false, via: via, observedSummary: "unconfirmed")
         }
+        if let closed = sheet?.closed(app) {
+            if !closed { break }
+            return Evidence(verified: true, via: via, observedSummary: "window_changed", closed: true)
+        }
         let next = State(hit, request)
         if let effect = prior.effect(next, text: isText, field: textRoles.contains(role)), !isText || next.value == expected {
-            return Evidence(verified: true, via: via, observedSummary: effect)
+            moved = sheet != nil && effect == "window_changed"
+            if !moved { return Evidence(verified: true, via: via, observedSummary: effect) }
         }
         if draft?.left == true {
             return Evidence(verified: true, via: via, observedSummary: "state_changed")
         }
     }
     // An app can answer with an error and still do what was asked, so only the effect tells.
-    return Evidence(verified: false, via: via, observedSummary: result == .success ? "no_change" : "unconfirmed")
+    return Evidence(verified: moved, via: via,
+                    observedSummary: moved ? "window_changed" : result == .success ? "no_change" : "unconfirmed")
 }
 
 /// A mark of the file open in the window with the focus, that changes when the file is written. Only
@@ -1868,6 +1921,11 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     precondition(pressed(1, drop: drop, clearFor: 2) == (.all, ["move", "down", "drop"]))
     precondition(pressed(1, drop: drop, clearFor: 2, endsFor: 0) == (.nothing, []))
     precondition(pressed(1, drop: drop, clearFor: 2, endsFor: 1) == (.part, ["move", "down", "up"]))
+    precondition(Sheet.closed(.invalidUIElement, back: true, over: ["AXButton", "AXGroup"]) == true)
+    precondition(Sheet.closed(.success, back: true, over: []) == nil && Sheet.closed(.cannotComplete, back: true, over: []) == nil)
+    precondition(Sheet.closed(.invalidUIElement, back: false, over: []) == nil) // Another window came to the front.
+    for back in [true, false] { precondition(Sheet.closed(.invalidUIElement, back: back, over: ["AXButton", kAXSheetRole]) == false) }
+    for over in [["AXButton", nil], nil] as [[String?]?] { precondition(Sheet.closed(.invalidUIElement, back: true, over: over) == nil) }
     let blank = [UInt8](repeating: 200, count: SeenLook.width * SeenLook.height * 4)
     var word = blank
     for y in 48..<56 { for x in 64..<72 { for channel in 0..<3 { word[(y * SeenLook.width + x) * 4 + channel] = 40 } } }
