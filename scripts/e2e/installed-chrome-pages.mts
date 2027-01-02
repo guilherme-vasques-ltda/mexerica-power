@@ -108,13 +108,12 @@ try {
     return (await api?.settings?.chromePages?.state())?.available === true
   })
   assert(available, 'The installed app must offer Chrome access from its main process')
-  const access = page.getByRole('switch', { name: 'Usar páginas pelo Chrome' })
+  const access = page.getByRole('switch', { name: 'A Skyberga pode usar as páginas pelo Chrome' })
   assert.equal(await access.isChecked(), false)
+  step = 'open the Chrome access switch'
   await access.click()
   step = 'first-use dialog'
-  const dialog = page
-    .getByRole('dialog')
-    .filter({ hasText: 'A Skyberga pode usar as páginas pelo Chrome' })
+  const dialog = page.getByRole('dialog', { name: 'Usar páginas pelo Chrome' })
   await dialog.getByText('Só os sites escolhidos', { exact: true }).waitFor()
   await dialog.getByText('Todos os sites', { exact: true }).waitFor()
   await dialog.screenshot({ path: join(out, 'chrome-primeira-vez-instalada.png') })
@@ -134,7 +133,9 @@ try {
   step = 'paste the invitation in the Chrome popup'
   await popup.bringToFront()
   await popup.keyboard.press('Meta+V')
-  const permission = popup.getByRole('switch', { name: 'Usar páginas pelo Chrome' })
+  const permission = popup.getByRole('switch', {
+    name: 'A Skyberga pode usar as páginas pelo Chrome',
+  })
   await permission.waitFor()
   if (!(await permission.isChecked())) await permission.click()
   await popup.getByText('Só os sites escolhidos', { exact: true }).waitFor()
