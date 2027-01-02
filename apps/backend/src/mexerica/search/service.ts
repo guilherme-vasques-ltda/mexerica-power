@@ -1,5 +1,5 @@
 // Original clean-room implementation for Mexerica (MEP-898).
-import { ACCESS_PROJECTION, readableByFilter, readsConversation } from '@/lib/agent/db/access'
+import { ACCESS_PROJECTION, readableByFilter } from '@/lib/agent/db/access'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { NOT_BERGA } from '@/mexerica/berga/marker'
 import { NOT_SKYBERGA_CHAT } from '@/mexerica/skyberga/chat-marker'
@@ -12,12 +12,14 @@ import {
   parseSearchQuery,
   querySignature,
 } from './query-sanitize'
-import { closedFiles, fileSearchTurn, fileText, textForViewer, unreadFiles } from './file-text'
-import { classifySearchMatch, rankCandidatesByRrf, toMessageSearchHit } from './ranking'
-import { textHasAnyToken, textHasAnyWord } from './snippet'
+import { closedFiles, fileSearchTurn, fileText, unreadFiles } from './file-text'
+import { readCandidateBatches, prepareCandidate, searchHit } from './search-candidates'
+import { rankCandidatesByRrf } from './ranking'
+import { textHasAnyWord } from './snippet'
 import { messageSearchIndex } from './store'
 
-import type { ClassifiedSearchCandidate, ScoredSearchDoc, SearchConvDoc } from './ranking'
+import type { ScoredSearchDoc, SearchConvDoc } from './ranking'
+import type { SearchCandidate } from './search-candidates'
 import type { MessageSearchQuery, MessageSearchResponse } from './types'
 
 const READABLE_FAST_PATH_LIMIT = 2_000
@@ -72,13 +74,13 @@ async function fetchCandidates(args: {
   convFilter: Record<string, unknown>
   convCol: ReturnType<typeof agentConversations>
   idxCol: ReturnType<typeof messageSearchIndex>
-}): Promise<{ docs: ScoredSearchDoc[]; convBySession: Map<string, SearchConvDoc> }> {
+}): Promise<{ candidates: SearchCandidate[]; convBySession: Map<string, SearchConvDoc> }> {
   const readable = (await args.convCol
     .find(args.convFilter, { projection: CONV_SEARCH_PROJECTION })
     .limit(READABLE_FAST_PATH_LIMIT + 1)
     .toArray()) as SearchConvDoc[]
 
-  if (readable.length === 0) return { docs: [], convBySession: new Map() }
+  if (readable.length === 0) return { candidates: [], convBySession: new Map() }
 
   const all = readable.length <= READABLE_FAST_PATH_LIMIT
   const channels = all
@@ -108,7 +110,7 @@ async function fetchCandidates(args: {
       .sort({ score: { $meta: 'textScore' }, messageCreatedAt: -1, _id: 1 })
       .skip(batch * TEXT_QUERY_BATCH_LIMIT)
       .limit(TEXT_QUERY_BATCH_LIMIT)
-      .toArray() as Promise<ScoredSearchDoc[]>
+
   // Mongo's text search reads every file's text, so messages with a file closed to this person are
   // matched here, by their visible words alone: neither the results nor their order tell of the rest.
   const findClosed = async (where: object) => {
@@ -130,16 +132,33 @@ async function fetchCandidates(args: {
       .map((doc): ScoredSearchDoc => ({ ...doc, attachmentText: '', score: 0 }))
   }
 
-  if (all) {
-    const convBySession = new Map(readable.map((conv) => [conv.sessionId, conv]))
-    const where = { sessionId: { $in: [...convBySession.keys()] } }
-    const [open, visible] = await Promise.all([findOpen(where), findClosed(where)])
+  const convBySession = new Map(all ? readable.map((conv) => [conv.sessionId, conv]) : [])
+  const candidates: SearchCandidate[] = []
+  const collect = (docs: ScoredSearchDoc[]) => {
+    for (const doc of docs) {
+      const candidate = prepareCandidate(
+        doc,
+        convBySession.get(doc.sessionId),
+        args.query,
+        args.tokens,
+      )
 
-    return { docs: [...open, ...visible.slice(0, TEXT_QUERY_BATCH_LIMIT)], convBySession }
+      if (candidate) candidates.push(candidate)
+    }
   }
 
-  const convBySession = new Map<string, SearchConvDoc>()
+  if (all) {
+    const where = { sessionId: { $in: [...convBySession.keys()] } }
+
+    for await (const docs of readCandidateBatches(findOpen(where), args.query.inFiles))
+      collect(docs)
+    collect((await findClosed(where)).slice(0, TEXT_QUERY_BATCH_LIMIT))
+
+    return { candidates, convBySession }
+  }
+
   const readableOnly = async (docs: ScoredSearchDoc[]) => {
+    if (!docs.length) return docs
     const sessionIds = [...new Set(docs.map((doc) => doc.sessionId))]
     const verified = (await args.convCol
       .find(
@@ -147,33 +166,41 @@ async function fetchCandidates(args: {
         { projection: CONV_SEARCH_PROJECTION },
       )
       .toArray()) as SearchConvDoc[]
+    const readableIds = new Set(verified.map((conv) => conv.sessionId))
 
     for (const conv of verified) convBySession.set(conv.sessionId, conv)
 
-    return docs.filter((doc) => convBySession.has(doc.sessionId))
+    return docs.filter((doc) => readableIds.has(doc.sessionId))
   }
   const where = args.query.ownerId ? { ownerUserId: args.query.ownerId } : {}
-  const accepted: ScoredSearchDoc[] = []
   const targetCount = args.offset + args.query.limit + 15
+  let acceptedCount = 0
 
   for (let batch = 0; batch < FALLBACK_MAX_BATCHES; batch += 1) {
-    const rawBatch = await findOpen(where, batch)
+    let rawCount = 0
 
-    if (rawBatch.length === 0) break
-    accepted.push(...(await readableOnly(rawBatch)))
-    if (accepted.length >= targetCount || rawBatch.length < TEXT_QUERY_BATCH_LIMIT) break
+    for await (const docs of readCandidateBatches(findOpen(where, batch), args.query.inFiles)) {
+      rawCount += docs.length
+      const accepted = await readableOnly(docs)
+
+      acceptedCount += accepted.length
+      collect(accepted)
+    }
+    if (acceptedCount >= targetCount || rawCount < TEXT_QUERY_BATCH_LIMIT) break
   }
   const visible = await readableOnly(await findClosed(where))
 
-  return { docs: [...accepted, ...visible.slice(0, TEXT_QUERY_BATCH_LIMIT)], convBySession }
+  collect(visible.slice(0, TEXT_QUERY_BATCH_LIMIT))
+
+  return { candidates, convBySession }
 }
 
 async function filterLiveMessages(args: {
-  candidates: ClassifiedSearchCandidate[]
+  candidates: SearchCandidate[]
   teamId: string
   msgCol: ReturnType<typeof agentMessages>
   scheduleDelete: (payload: { sessionId: string; teamId?: string; messageIds?: string[] }) => void
-}): Promise<ClassifiedSearchCandidate[]> {
+}): Promise<SearchCandidate[]> {
   if (args.candidates.length === 0) return []
   const keys = args.candidates.map((item) => ({
     sessionId: item.doc.sessionId,
@@ -184,7 +211,7 @@ async function filterLiveMessages(args: {
     .toArray()
   const liveSet = new Set(liveDocs.map((row) => `${row.sessionId}:${row.messageId}`))
   const staleBySession = new Map<string, string[]>()
-  const kept: ClassifiedSearchCandidate[] = []
+  const kept: SearchCandidate[] = []
 
   for (const item of args.candidates) {
     const key = `${item.doc.sessionId}:${item.doc.messageId}`
@@ -235,7 +262,7 @@ async function runSearch(
   const msgCol = (deps?.messagesCollection ?? agentMessages)()
   const idxCol = (deps?.messageSearchIndexCollection ?? messageSearchIndex)()
   const scheduleDelete = deps?.scheduleDelete ?? scheduleSessionMessagesDelete
-  const { docs, convBySession } = await fetchCandidates({
+  const { candidates, convBySession } = await fetchCandidates({
     query,
     tokens: parsed.tokens,
     mongoSearch: parsed.mongoSearch,
@@ -245,30 +272,7 @@ async function runSearch(
     idxCol,
   })
 
-  const classified: ClassifiedSearchCandidate[] = []
-
-  for (const doc of docs) {
-    const conv = convBySession.get(doc.sessionId)
-
-    if (!conv || !readsConversation(conv, query.viewerUserId)) continue
-    const seen = textForViewer(doc, conv, query)
-
-    // The words may be only in a file's text this search leaves out.
-    if (
-      seen.hidden &&
-      !textHasAnyToken(
-        `${doc.messageText}\n${doc.attachmentNames}\n${seen.doc.attachmentText}`,
-        parsed.tokens,
-      )
-    )
-      continue
-    const match = classifySearchMatch(seen.doc, parsed.tokens, query.match)
-
-    if (!match) continue
-    classified.push({ doc: seen.doc, conv, match })
-  }
-
-  const ranked = rankCandidatesByRrf(classified)
+  const ranked = rankCandidatesByRrf(candidates)
   const window = ranked.slice(offset, offset + query.limit + 10)
   const live = await filterLiveMessages({
     candidates: window,
@@ -281,7 +285,7 @@ async function runSearch(
   const nextCursor = hasMore ? encodeSearchCursor(offset + pageItems.length, qh) : null
 
   return {
-    hits: pageItems.map((item) => toMessageSearchHit(item, parsed.tokens)),
+    hits: pageItems.map(searchHit),
     nextCursor,
     hasMore,
     indexingPending: await checkPending(),
