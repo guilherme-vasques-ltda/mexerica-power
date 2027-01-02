@@ -18,7 +18,7 @@ import type { SkybergaGrant } from '../../../../../../../packages/skyberga/src/v
 import type { WorkReport } from '../step-left.ts'
 import type { Job } from '../step-result.ts'
 import type { Landing, WorkStep } from '../work-step.ts'
-import type { VolumeAction } from '../volume.ts'
+import type { VolumeAction } from '../mac-settings.ts'
 import type { SkybergaSavedHelp } from './help.ts'
 import type { RunnerSteps } from './runner-parts.ts'
 import type { SkybergaYours } from './yours.ts'

@@ -144,7 +144,7 @@ export function jobOf(
     yours:
       status === 'finished' &&
       ending === 'failed' &&
-      (reason === 'locked' || reason === 'protected_app'),
+      (reason === 'locked' || reason === 'protected_app' || reason === 'macos_asks'),
   }
 }
 

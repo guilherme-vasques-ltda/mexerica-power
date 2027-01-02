@@ -5,7 +5,7 @@
 import { ENDLESS, budgetFor, rereads, spend } from './budget'
 import { fed, scriptsOf } from './interpreters'
 import { MAX_STARTS, launchedScripts, programs, promptScripts } from './launchers'
-import { AGENT_DATA, namesCredential, reachesAgentData } from './agent-data'
+import { AGENT_DATA, namesCredential, reachesAgentData, runsAsAgents } from './agent-data'
 import { changesInBulk, mutatesCredentials, redirectsToCredentials } from './mutations'
 import { goesOut } from './outward'
 import {
@@ -47,7 +47,7 @@ const UNREADABLE = 'runs a shell command that cannot be read'
 const MOVES = new Set(['cd', 'pushd', 'chdir', 'set-location', 'sl'])
 
 /** How a line is reached: how deep, the input it was handed, and how much is left to read. */
-type Reach = { depth: number; input?: string[]; budget: Budget }
+type Reach = { depth: number; input?: string[]; budget: Budget; asAgents: boolean }
 
 function verdict(reason: string | null): CommandVerdict {
   return reason ? { catastrophic: true, reason } : SAFE
@@ -79,12 +79,16 @@ function movedTo(words: string[], cwd: string): string {
   return cwd
 }
 
-function commandVerdict(command: ShellCommand, context: RuleContext, { depth, budget }: Reach) {
+function commandVerdict(
+  command: ShellCommand,
+  context: RuleContext,
+  { depth, budget, asAgents }: Reach,
+) {
   const disk = redirectsToDisk(command.words)
 
   if (disk) return verdict(disk)
   if (redirectsToCredentials(command.words, context.cwd)) return verdict(CREDENTIAL_TARGET)
-  if (reachesAgentData(command.words, context.cwd)) return verdict(AGENT_DATA)
+  if (reachesAgentData(command.words, context.cwd, asAgents)) return verdict(AGENT_DATA)
   const starts = programs(command.words, context.cwd)
 
   if (starts.length > MAX_STARTS)
@@ -122,6 +126,7 @@ function commandVerdict(command: ShellCommand, context: RuleContext, { depth, bu
     const inner = lineVerdict(script, [cwd], {
       depth: depth + 1,
       budget,
+      asAgents,
       ...(handed ? { input: handed } : {}),
     })
 
@@ -208,6 +213,7 @@ export function classifyCommand(raw: string, cwd?: string | null): CommandVerdic
   const found = lineVerdict(raw, [cwd ?? UNKNOWN_FOLDER], {
     depth: 0,
     budget: budgetFor(raw),
+    asAgents: runsAsAgents(cwd ?? ''),
   })
 
   if (raw.length <= SHOWN_COMMAND_CHARS) return found
