@@ -161,6 +161,13 @@ On Desktop, iPhone and Android, press **Continue** and the Agent goes on from wh
 - Claude Code tries to finish by itself a few times first; the line appears only if it still could not. Codex and models connected by key or plan in the Desktop app say it right away. OpenCode does not tell anyone that a reply was cut, so no line appears there: if a reply ends in the middle, ask the Agent to continue.
 - The terminal app shows the line without the button. Type "continue" there.
 
+### When the computer or the Agent stops in the middle of a reply
+
+- **On an Agent that uses Pi, before any action started,** the Agent answers again by itself, once. A line in the conversation says so, and the second attempt counts in your usage. If it stops a second time, you are told and decide.
+- **If an action had started, or nobody can say,** nothing is repeated: you are told, and you can check what happened before you ask again.
+- **A message with a file, several messages answered together, or a reply you stopped** is not answered again by itself.
+- Other Agents, and a computer with an older version of the app, only tell you that the reply stopped.
+
 ## When the AI takes long to start (Desktop)
 
 In a job, if 30 seconds pass after you send and the AI has shown nothing yet (no text, thinking, step or plan), a calm notice appears under the working line: **The AI is taking a while to start.**

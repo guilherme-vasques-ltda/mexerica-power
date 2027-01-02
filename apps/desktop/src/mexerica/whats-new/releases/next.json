@@ -237,6 +237,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "On Agents that use Pi, if the computer or the Agent stops in the middle of a reply and no action had started, the Agent answers again by itself, once.",
+        "pt-BR": "Nos Agentes que usam o Pi, se o computador ou o Agente cair no meio de uma resposta e nenhuma ação tiver começado, o Agente responde de novo sozinho, uma vez.",
+        "pt-PT": "Nos Agentes que usam o Pi, se o computador ou o Agente parar a meio de uma resposta e nenhuma ação tiver começado, o Agente responde de novo sozinho, uma vez.",
+        "es": "En los Agentes que usan Pi, si el ordenador o el Agente se detiene a mitad de una respuesta y no había empezado ninguna acción, el Agente vuelve a responder por su cuenta, una vez.",
+        "es-AR": "En los Agentes que usan Pi, si la computadora o el Agente se detiene en medio de una respuesta y no había empezado ninguna acción, el Agente vuelve a responder solo, una vez.",
+        "fr": "Pour les Agents qui utilisent Pi, si l’ordinateur ou l’Agent s’arrête au milieu d’une réponse et qu’aucune action n’avait commencé, l’Agent répond de nouveau tout seul, une fois.",
+        "it": "Negli Agenti che usano Pi, se il computer o l’Agente si ferma a metà di una risposta e nessuna azione era iniziata, l’Agente risponde di nuovo da solo, una volta.",
+        "de": "Bei Agenten, die Pi verwenden: Hält der Computer oder der Agent mitten in einer Antwort an und hatte noch keine Aktion begonnen, antwortet der Agent von selbst noch einmal, ein einziges Mal.",
+        "pl": "W przypadku Agentów korzystających z Pi: jeśli komputer lub Agent zatrzyma się w połowie odpowiedzi i żadne działanie się nie rozpoczęło, Agent sam odpowie ponownie, jeden raz.",
+        "ru": "У Агентов, которые используют Pi: если компьютер или Агент остановится посреди ответа и ни одно действие ещё не началось, Агент сам ответит заново, один раз.",
+        "uk": "В Агентів, які використовують Pi: якщо комп’ютер або Агент зупиниться посеред відповіді й жодна дія ще не почалася, Агент сам відповість знову, один раз.",
+        "id": "Pada Agen yang memakai Pi, jika komputer atau Agen berhenti di tengah jawaban dan belum ada tindakan yang dimulai, Agen menjawab lagi sendiri, satu kali.",
+        "ja": "Pi を使うエージェントでは、返信の途中でコンピューターかエージェントが止まり、まだ何の操作も始まっていなければ、エージェントが自動で一度だけもう一度返信します。",
+        "ko": "Pi를 사용하는 에이전트는 답변 도중에 컴퓨터나 에이전트가 멈췄고 시작된 작업이 없었다면 스스로 한 번 다시 답변합니다.",
+        "zh-CN": "对于使用 Pi 的智能体，如果电脑或智能体在回复中途停止，而且还没有开始任何操作，智能体会自动重新回复一次。",
+        "zh-TW": "對於使用 Pi 的智慧體，如果電腦或智慧體在回覆中途停止，而且還沒有開始任何操作，智慧體會自動重新回覆一次。",
+        "th": "สำหรับเอเจนต์ที่ใช้ Pi หากคอมพิวเตอร์หรือเอเจนต์หยุดกลางคำตอบและยังไม่ได้เริ่มทำอะไร เอเจนต์จะตอบใหม่เองหนึ่งครั้ง",
+        "hi": "Pi का उपयोग करने वाले एजेंट में, अगर कंप्यूटर या एजेंट जवाब के बीच में रुक जाए और कोई काम शुरू न हुआ हो, तो एजेंट अपने आप एक बार फिर से जवाब देता है।",
+        "bn": "Pi ব্যবহার করা এজেন্টে, উত্তরের মাঝপথে কম্পিউটার বা এজেন্ট থেমে গেলে এবং কোনো কাজ শুরু না হয়ে থাকলে, এজেন্ট নিজে থেকেই একবার আবার উত্তর দেয়।",
+        "ur": "Pi استعمال کرنے والے ایجنٹوں میں، اگر کمپیوٹر یا ایجنٹ جواب کے بیچ میں رک جائے اور کوئی کام شروع نہ ہوا ہو، تو ایجنٹ خود ایک بار دوبارہ جواب دیتا ہے۔",
+        "gn": "Umi Agente oipurúvape Pi, kompitadóra térã Agente opytáramo ñembohovái mbytépe ha noñepyrũiramo mba’eve, Agente ombohovái jey ijehegui, peteĩ jey."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "On Mac, **Skyberga** now sees the window an app opens and waits on, such as the one to choose a file in LibreOffice. What macOS itself asks, such as a password or a permission, is still yours to answer.",
         "pt-BR": "No Mac, a **Skyberga** agora enxerga a janela que um app abre e fica esperando, como a de escolher um arquivo no LibreOffice. O que o próprio macOS pergunta, como senha ou permissão, continua com você.",
         "pt-PT": "No Mac, a **Skyberga** vê agora a janela que uma app abre e fica à espera, como a de escolher um ficheiro no LibreOffice. O que o próprio macOS pergunta, como uma palavra-passe ou uma permissão, continua consigo.",

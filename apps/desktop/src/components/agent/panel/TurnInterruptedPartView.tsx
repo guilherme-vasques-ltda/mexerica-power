@@ -36,7 +36,8 @@ export function TurnInterruptedPartView({ part }: { part: TurnInterruptedPart })
     voiceNotRunText(part.code) ??
     limitGoesOnText(part.code) ??
     (part.code === 'no_reply' || part.code === 'answers_again'
-      ? part.message : interruptionDetail(part, known))
+      ? part.message
+      : interruptionDetail(part, known))
   const copyText = [HEADLINE[part.reason], detail, part.createdAt].filter(Boolean).join('\n')
   const turnSwitch = useContext(TurnSwitchAgentContext)
 
