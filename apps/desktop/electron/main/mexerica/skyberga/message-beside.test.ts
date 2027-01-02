@@ -40,13 +40,14 @@ test('what goes too has its name, and without one it is not known', () => {
 })
 
 test('a photo that only the picture of the window shows is not known', () => {
-  for (const name of ['Chrome v=foto-alt-vazio-x-mudo', 'Native foto-desenhada-muda']) {
-    const one = screen(name)
+  const one = screen('Native foto-desenhada-muda')
 
-    assert.deepEqual(besideOf({ ...one, drawn: null }).names, [], name)
-    assert.equal(besideOf(one).names, null, name)
-  }
+  assert.deepEqual(besideOf({ ...one, drawn: null }).names, [])
+  assert.equal(besideOf(one).names, null)
 })
+
+test('a button alone over the field, with no name, is enough to doubt', () =>
+  assert.equal(besideOf({ ...screen('Chrome v=foto-alt-vazio-x-mudo'), drawn: null }).names, null))
 
 test('what was not read to the end is not known', () =>
   assert.equal(besideOf({ ...screen('Chrome v=nada'), whole: false }).names, null))

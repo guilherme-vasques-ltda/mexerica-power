@@ -216,7 +216,7 @@ export function besideOf({ field, items, whole, drawn }: Around & Drawn): Beside
     if (words.length) names.push(words.join(' · '))
     else if (file) names.push(file)
     else if (near.length) unknown = true
-    else if (how === 'named' && !onRow(remover, field)) {
+    else if (!onRow(remover, field)) {
       // It takes away something that the window does not tell of. A bar of tools has other buttons.
       const tools = parts.some(
         (one) => one !== remover && CONTROLS.test(one.role) && apartDown(one, remover) < 0,
