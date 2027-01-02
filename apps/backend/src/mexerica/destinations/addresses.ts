@@ -18,13 +18,29 @@ const SAID =
 
 const MAILBOX = /[\p{L}\p{N}.!#$%&'*+/=?^_`{|}~-]/u
 const DOMAIN = /[\p{L}\p{N}.-]/u
-const MARKUP = ['**', '__', '~~', '`', '*', '_', "'"]
+const MARKUP = /[*_~`']/u
+const MAX_MARKUP = 8
 const MAX_MAILBOX = 64
 const MAX_DOMAIN = 255
 
+function trimBalancedMarkup(text: string, start: number, at: number, end: number) {
+  let length = 0
+
+  while (length < MAX_MARKUP && start + length < at && MARKUP.test(text[start + length] ?? ''))
+    length++
+  for (; length > 0; length--) {
+    let matched = 0
+
+    while (matched < length && text[start + matched] === text[end + length - matched - 1]) matched++
+    if (matched === length) return start + length
+  }
+
+  return start
+}
+
 /** The e-mail address around the `@` at this place, or undefined when there is none. */
 function mailAt(text: string, at: number, prose = true): string | undefined {
-  const scanLimit = prose ? MAX_MAILBOX + 2 : MAX_MAILBOX
+  const scanLimit = prose ? MAX_MAILBOX + MAX_MARKUP : MAX_MAILBOX
   let start = at
   let end = at + 1
 
@@ -33,13 +49,7 @@ function mailAt(text: string, at: number, prose = true): string | undefined {
   if (MAILBOX.test(text[start - 1] ?? '') || DOMAIN.test(text[end] ?? '')) return undefined
   while (start < at && text[start] === '.') start++
   while (end > at && (text[end - 1] === '.' || text[end - 1] === '-')) end--
-  if (prose) {
-    const wrapper = MARKUP.find(
-      (mark) => text.startsWith(mark, start) && text.startsWith(mark, end),
-    )
-
-    if (wrapper) start += wrapper.length
-  }
+  if (prose) start = trimBalancedMarkup(text, start, at, end)
   const domain = text.slice(at + 1, end)
 
   return start < at && at - start <= MAX_MAILBOX && domain.includes('.') && !domain.includes('..')

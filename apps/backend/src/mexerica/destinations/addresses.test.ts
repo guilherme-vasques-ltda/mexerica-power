@@ -103,6 +103,15 @@ describe('the addresses in a text', () => {
     expect(addressesInText('a' + longest)).toEqual([])
   })
 
+  test('unwraps combined markup without assigning the address to a different mailbox', () => {
+    const longest = 'a'.repeat(64) + '@example.test'
+
+    expect(addressesInText(`***ana@example.test*** and __*${longest}*__`)).toEqual([
+      'ana@example.test',
+      longest,
+    ])
+  })
+
   test('a web link does not make its path or query part of a mailbox', () => {
     expect(addressesInText('https://example.test/ana@example.test')).toEqual(['ana@example.test'])
     expect(addressesInText('https://example.test/?to=ana%40example.test')).toEqual([
