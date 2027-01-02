@@ -435,6 +435,45 @@ describe.skipIf(!mongoEnabled)('what the BERGA brief learned, in Mongo', () => {
     }
   })
 
+  test.each(['openedId', 'dismissId'])(
+    'an earlier summary with no kept notices does not hide the next summary after %s',
+    async (action) => {
+      const scope = await person()
+      const news = await triggerFor(scope, 'Boletins')
+      const today = {
+        language,
+        now: at(1),
+        deps: {
+          ...deps,
+          tasks: async () => ({ ...noTasks, waiting: 1, changeKey: taskSetKey(['task']) }),
+        },
+      }
+      const seen = await bergaBrief(scope, today)
+      const digest = seen.items.find((item) => item.kind === 'digest')!
+
+      expect(seen.later).toHaveLength(0)
+      await mail(news, 2)
+      const afternoon = { ...today, now: at(2) }
+      const shown = await bergaBrief(scope, afternoon)
+      const notice = shown.items.find((item) => item.kind === 'mail')!
+      const updated = await updateBergaBrief(
+        scope,
+        {
+          answer: { id: notice.id, answer: 'later' },
+        },
+        afternoon,
+      )
+
+      expect(updated.later).toHaveLength(1)
+      const acted = await updateBergaBrief(scope, { [action]: digest.id, told: [] }, afternoon)
+
+      expect(acted.later).toHaveLength(1)
+      const tomorrow = await bergaBrief(scope, { ...today, now: at(nextDay) })
+
+      expect(tomorrow.items.find((item) => item.kind === 'digest')?.detail).toContain('Boletins')
+    },
+  )
+
   test('“later” shows at once when the summary is off or no longer daily', async () => {
     const scope = await person()
     const news = await triggerFor(scope, 'Boletins')

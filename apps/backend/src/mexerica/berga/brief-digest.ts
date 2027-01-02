@@ -115,6 +115,15 @@ export async function digestDay(
       )
 }
 
+export async function forgetDigestContent(scope: BriefScope, id: string) {
+  const day = id.slice('digest.'.length)
+
+  await briefPreferences().updateOne(
+    { ...scope, 'digestState.lastShown': day, 'digestState.lastActed': day },
+    { $unset: { 'digestState.lastContent': '' } },
+  )
+}
+
 /**
  * Acting on today's summary: opening it resets the cadence, setting it aside counts as ignored.
  * False when it was already acted on.
