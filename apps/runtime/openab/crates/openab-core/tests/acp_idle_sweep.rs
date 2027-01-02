@@ -1,4 +1,5 @@
 //! Exercise both independent cleanup paths with actual ACP subprocesses.
+use openab_core::acp::connection::ENDED_FOR_MEMORY;
 use openab_core::acp::{ContentBlock, SessionPool};
 use openab_core::config::AgentConfig;
 use serde_json::Value;
@@ -171,6 +172,28 @@ async fn verify_cleanup() {
     assert_ne!(restored_pid, original.1);
     let next = prompt(&pool, "acp:idle", "follow-up").await.unwrap();
     assert_eq!(next["history"], serde_json::json!(["one", "follow-up"]));
+
+    // Out of memory with nothing idle left: the one conversation named ends, working or not, and
+    // goes on with its history on its next prompt.
+    let (working_id, working_pid) = worker(&pool, "acp:tool").await.unwrap();
+    let activity = pool
+        .with_connection("acp:tool", |conn| {
+            Box::pin(async move { Ok(conn.activity_handle()) })
+        })
+        .await
+        .unwrap();
+    assert!(!pool.end_session_for_memory(i32::MAX).await);
+    assert!(pool.end_session_for_memory(working_pid).await);
+    assert_eq!(activity.process_death().as_deref(), Some(ENDED_FOR_MEMORY));
+    assert!(worker(&pool, "acp:background").await.is_some());
+    pool.get_or_create("acp:tool", None, &[], None)
+        .await
+        .unwrap();
+    let (again_id, again_pid) = worker(&pool, "acp:tool").await.unwrap();
+    assert_eq!(again_id, working_id);
+    assert_ne!(again_pid, working_pid);
+    let next = prompt(&pool, "acp:tool", "go on").await.unwrap();
+    assert_eq!(next["history"], serde_json::json!(["tool", "go on"]));
 
     // The normal timer is independent of host pressure. A zero cutoff makes
     // the restored idle worker eligible for this test.

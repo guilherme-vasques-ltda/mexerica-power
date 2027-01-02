@@ -201,15 +201,42 @@ export const buttonOnPage = (step: WorkStep, at: AxFacts | null, window?: StepWi
     ? keyThatEnds({ ...step, ends: null }, at, { written: true, page: true })
     : null
 
-const nameAt = ({ label, title, description }: AxFacts) => label || title || description || ''
+export const nameAt = ({ label, title, description }: AxFacts) =>
+  label || title || description || ''
 
 /** Whether the button with the cursor may pay, on a page that asks for a card, or nobody can tell. */
 export async function mayPayAt(at: AxFacts | null, look: () => Promise<Sight | null>) {
-  if (at?.role !== 'AXButton' || !mayPay(nameAt(at))) return false
+  if (!at || !mayPay(at.role, nameAt(at))) return false
   const sight = await look()
   const aim = sight?.aim?.(at.role, nameAt(at))
 
   return aim && aim !== 'many' ? !!aim.charges || !!aim.unsaid : sight?.takesCard !== false
+}
+
+/**
+ * A key on what may pay, on a page that asks for a card, with what the screen says of it. Null for
+ * any other, and `unclear` when the screen does not tell which one it is.
+ */
+export async function keyThatPays(
+  step: WorkStep,
+  at: AxFacts | null,
+  look: () => Promise<Sight | null>,
+): Promise<WorkStep | 'unclear' | null> {
+  const ending = at && keyThatEnds(step, at, { written: true, page: true })
+
+  if (!ending) return null
+  let sight: Sight | null = null
+
+  const seen = async () => {
+    sight = await look()
+
+    return sight
+  }
+
+  if (!(await mayPayAt(at, seen))) return null
+  const aim = (sight as Sight | null)?.aim?.(at.role, nameAt(at))
+
+  return aim && aim !== 'many' ? { ...ending, aim } : 'unclear'
 }
 
 /** The control to look for on the screen before the question: the one clicked, or under the key. */
@@ -226,7 +253,9 @@ function maySend(at: AxFacts): Ending | null {
   const name = nameAt(at)
   const care = careOf(name.normalize('NFKC').toLowerCase())
 
-  return at.role === 'AXButton' && !care.undoes && !care.denies ? { ends: 'send', name } : null
+  return (at.role === 'AXButton' || mayPay(at.role, name)) && !care.undoes && !care.denies
+    ? { ends: 'send', name }
+    : null
 }
 
 const redacted = (name: string | null) => (name && redactAxLabel(name)) || null
