@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 /// Names the host's `memory-limit.json`; unset, as on a server, nothing is held back.
 const LIMIT_FILE: &str = "MEXERICA_MEMORY_LIMIT_FILE";
 const DEFAULT_LIMIT: u64 = 90;
+/// Turns beside others stop this far below the limit: from 90% the host ends their commands.
 const SPARE: u64 = 5;
 const MB: u64 = 1024 * 1024;
 /// What a turn grows to, its commands included: the largest of the last ones, and never less than
@@ -83,13 +84,12 @@ impl MemoryRoom {
         }
     }
 
-    /// The share of the host's memory turns are let in up to, or `None` when nothing is held back.
-    /// Below the limit, at which the host starts ending commands.
+    /// The share of the host's memory nothing new may pass, or `None` when nothing is held back.
     pub(crate) fn limit(&self) -> Option<u64> {
         if !cfg!(target_os = "linux") {
             return None;
         }
-        Some(limit_of(self.limit_file.as_deref()?)?.min(DEFAULT_LIMIT) - SPARE)
+        limit_of(self.limit_file.as_deref()?)
     }
 
     fn turns(&self) -> MutexGuard<'_, Turns> {
@@ -117,12 +117,13 @@ impl MemoryRoom {
                 .map(|(_, turn)| grows.saturating_sub(turn.size.map_or(0, |(now, _)| now)))
                 .sum();
             let more = coming + grows.saturating_sub(own);
-            let within = |more: u64| {
+            let within = |more: u64, share: u64| {
                 levels
                     .iter()
-                    .all(|level| level.used + more <= level.total / 100 * limit)
+                    .all(|level| level.used + more <= level.total / 100 * share)
             };
-            if !within(more) && !(alone && others().next().is_none() && within(0)) {
+            let fits = within(more, limit.min(DEFAULT_LIMIT) - SPARE);
+            if !fits && !(alone && others().next().is_none() && within(0, limit)) {
                 return false;
             }
         }
@@ -323,24 +324,24 @@ mod tests {
     #[test]
     fn turns_that_come_together_leave_room_for_what_they_grow_to() {
         let room = room(0);
-        assert_eq!(let_in(&room), 7);
+        assert_eq!(let_in(&room), 6);
         // Light ones let no more in; a heavy one counts at once.
         for _ in 0..RECENT {
             room.take("light", 90, 0, false);
             room.seen("light", 160 * MB, false);
             room.ended("light");
         }
-        assert_eq!(let_in(&room), 7);
+        assert_eq!(let_in(&room), 6);
         room.take("heavy", 90, 0, false);
         room.seen("heavy", 900 * MB, false);
         room.seen("heavy", 200 * MB, false);
         room.ended("heavy");
-        assert_eq!(let_in(&room), 4);
+        assert_eq!(let_in(&room), 3);
     }
 
     #[test]
     fn what_already_grew_is_not_kept_twice_nor_for_one_that_asks() {
-        let room = room(3000 * MB);
+        let room = room(2800 * MB);
         assert!(room.take("one", 90, 0, false));
         assert!(!room.take("two", 90, 0, false));
         room.seen("one", 500 * MB, false);
@@ -385,7 +386,7 @@ mod tests {
             vec![level(3000, 8000), level(100, 4000)]
         };
         let room = MemoryRoom::new(None, Box::new(read), Duration::ZERO);
-        assert_eq!(let_in(&room), 7);
+        assert_eq!(let_in(&room), 6);
     }
 
     #[cfg(target_os = "linux")]

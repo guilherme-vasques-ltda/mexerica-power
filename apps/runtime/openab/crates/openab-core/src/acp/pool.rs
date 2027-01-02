@@ -5007,6 +5007,7 @@ impl SessionPool {
         turn: impl std::future::Future<Output = T>,
     ) -> T {
         if self.memory_room.limit().is_none() {
+            self.give_place_back(thread_id);
             return turn.await;
         }
         let _place = self.memory_room.place(thread_id);
