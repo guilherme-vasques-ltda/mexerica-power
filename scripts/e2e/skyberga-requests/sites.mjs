@@ -2,7 +2,7 @@
 // Invented sites on this computer. What reaches them is the proof; no page tells the agent it did well.
 import { createServer } from 'node:http'
 
-export const PORT = 8080
+export const PORT = Number(process.env.E2E_SKYBERGA_SITE_PORT ?? 8080)
 export const names = [
   'oficina',
   'chamados',
