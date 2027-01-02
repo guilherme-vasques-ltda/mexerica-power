@@ -2,12 +2,16 @@
 import { randomUUID } from 'node:crypto'
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db'
 import { agentDevices } from '@/lib/agent/devices/store'
+import { localQueues, pendingKey } from '@/lib/agent/pending-messages'
 import { closeDb, connectDb } from '@/lib/db'
-import { teams } from '@/lib/identity/shared'
+import { errorHandler } from '@/lib/errors'
+import { createUserSession, findLiveSession } from '@/lib/identity/sessions'
+import { teams, users } from '@/lib/identity/shared'
 import {
   devices,
   getVaultItem,
@@ -18,6 +22,8 @@ import {
   removeVaultDevice,
 } from '@/lib/vault'
 import { getVaultItemForComputer } from '@/lib/vault-computer'
+import { serializeConversationDoc } from '@/routes/agent/conversation-doc'
+import { readComputerItem, vaultRoutes } from '@/routes/vault'
 
 import { cloudMachines } from '../box-drivers/machines'
 import { projects } from '../projects/store'
@@ -30,11 +36,13 @@ import { startCloudComputer } from './computer'
 import { cloudDeviceId } from './device'
 import { answerEnding } from './ending-answer'
 import { giveKeys, takeBackKeys } from './keys'
+import { askedByItsPerson } from './keys-offer'
 import { placeInCloud, wakeCloudComputer } from './place'
 import { cloudWorkSpans, openSpanOf } from './spans'
 import { sweepCloudWork } from './sweep'
 
 import type { AgentConversation } from '@/lib/agent/db'
+import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { KeysGiven } from './keys'
 
 const long = new Date('2026-01-01T00:00:00Z')
@@ -138,6 +146,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project keys on a cloud computer
     await vaultOpenings().deleteMany({ teamId })
     await projects().deleteMany({ teamId })
     await teams().deleteMany({ _id: new ObjectId(teamId) })
+    await users().deleteMany({ _id: new ObjectId(userId) })
   }
 
   beforeAll(async () => {
@@ -463,6 +472,172 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project keys on a cloud computer
     expect(await copies()).toEqual([])
   })
 
+  test('the sweep takes back what changed elsewhere', async () => {
+    await begin()
+    await wake()
+    await giveKeys(who, await given(), bench.deps)
+    await sweepCloudWork(bench.deps)
+    expect(await copies()).toEqual(['LOJA_API_KEY'])
+    bench.outside.add(userId)
+    await sweepCloudWork(bench.deps)
+    expect(await copies()).toEqual([])
+  })
+
+  test('removing the device that gave them takes the copies back at once', async () => {
+    await users().insertOne({
+      _id: new ObjectId(userId),
+      email: `${userId}@example.com`,
+      name: 'Ana',
+      createdAt: long,
+    } as never)
+    const token = await createUserSession(userId)
+    const second = randomUUID()
+
+    await devices().insertOne({
+      _id: second,
+      userId,
+      name: 'Celular',
+      publicKey: 'Y2Vs',
+      state: 'enrolled',
+      createdAt: long,
+      enrolledAt: long,
+      sessionId: (await findLiveSession(token, false))!._id.toString(),
+    } as never)
+    await vaultItems().updateMany(
+      { userId },
+      { $push: { keys: { deviceId: second, wrapped: 'Y2Vs' } } },
+    )
+    await begin()
+    await wake()
+    await giveKeys(who, await given(), bench.deps)
+    expect(await copies()).toEqual(['LOJA_API_KEY'])
+    const app = new Hono()
+
+    app.onError(errorHandler)
+    app.route('/vault', vaultRoutes)
+    const removed = await app.request(`/vault/devices/${laptop}`, {
+      method: 'DELETE',
+      headers: { authorization: `Bearer ${token}` },
+    })
+
+    expect(removed.status).toBeLessThan(300)
+    expect(await copies()).toEqual([])
+  })
+
+  const changes: [string, () => Promise<unknown>, string[]][] = [
+    [
+      'another work was given the same key',
+      async () => {
+        const mine = owner
+
+        await begin()
+        await wake()
+        await giveKeys(who, await given(), bench.deps)
+        owner = mine
+      },
+      ['BANCO', 'LOJA_API_KEY'],
+    ],
+    ['one of them is turned off', () => choose([loja]), ['LOJA_API_KEY']],
+    [
+      'a new value is saved',
+      async () => {
+        const seen = await getVaultItem(userId, 'LOJA_API_KEY')
+
+        await putVaultItem(userId, 'LOJA_API_KEY', 'bm92bw==', seen.keys, seen.updatedAt)
+      },
+      ['BANCO', 'LOJA_API_KEY'],
+    ],
+  ]
+
+  test.each(changes)(
+    '%s: the card is asked anew, and its yes counts',
+    async (_what, change, got) => {
+      await choose([loja, banco])
+      await begin()
+      await wake()
+      const before = await given()
+
+      await change()
+      expect(await wake()).toBe(true)
+      const now = await given()
+
+      expect(now.askedAt).not.toBe(before.askedAt)
+      expect(now.publicKey).toBe(before.publicKey)
+      expect(
+        (await agentConversations().findOne({ sessionId: owner.workId }))?.inputRequests,
+      ).toHaveLength(1)
+      expect(await code(giveKeys(who, before, bench.deps))).toBe('cloud_keys_changed')
+      expect(await code(giveKeys(who, now, bench.deps))).toBe('done')
+      const mine = await devices().findOne({ userId, 'computer.deviceId': cloudDeviceId(owner) })
+      const names = (await vaultItems().find({ 'keys.deviceId': mine!._id }).toArray()).map(
+        ({ name }) => name,
+      )
+
+      expect(names.toSorted((a, b) => a.localeCompare(b, 'en'))).toEqual(got)
+    },
+  )
+
+  test('a colleague is told of the card, never of the keys it asks for', async () => {
+    await begin()
+    await wake()
+    const doc = (await agentConversations().findOne({ sessionId: owner.workId })) as never
+    const seenBy = (viewer?: string) =>
+      JSON.stringify(serializeConversationDoc(doc, undefined, viewer).inputRequests)
+
+    expect(seenBy(userId)).toContain('LOJA_API_KEY')
+    for (const viewer of [other, undefined]) {
+      expect(seenBy(viewer)).toContain((await card())!.id)
+      expect(seenBy(viewer)).not.toMatch(/LOJA_API_KEY|Loja Aurora|cloudKeys/)
+    }
+  })
+
+  const metadata = (over: object = {}) => ({
+    version: 1,
+    source: 'nuphos',
+    sentAt: long.toISOString(),
+    sender: { type: 'user', id: userId, displayName: 'Ana' },
+    ...over,
+  })
+  const message = (over: object = {}) =>
+    ({
+      id: randomUUID(),
+      renderedText: 'Corrija o pedido',
+      source: 'nuphos',
+      receivedAt: long.toISOString(),
+      chat: { signedIn: true, message: { metadata: metadata() } },
+      ...over,
+    }) as unknown as PendingUserMessage
+  const waiting: [string, PendingUserMessage[], boolean][] = [
+    ['its person, signed in', [message()], true],
+    ['its person, named as the one who acts', [message({ actorUserId: userId })], true],
+    ['nobody', [], false],
+    ['a send from no signed-in app', [message({ chat: { message: {} } })], false],
+    ['a token', [message({ byAgent: true })], false],
+    ['a colleague', [message({ actorUserId: other })], false],
+    [
+      'an Agent, in its person name',
+      [
+        message({
+          chat: { signedIn: true, message: { metadata: metadata({ agentWritten: true }) } },
+        }),
+      ],
+      false,
+    ],
+    ['its person, then a colleague', [message(), message({ actorUserId: other })], false],
+  ]
+
+  test.each(waiting)('what waits was written by %s', async (_who, queue, asks) => {
+    const mine = { workId: randomUUID(), teamId, userId }
+    const key = pendingKey(userId, mine.workId)
+
+    localQueues.set(key, queue)
+    try {
+      expect(await askedByItsPerson(mine)).toBe(asks)
+    } finally {
+      localQueues.delete(key)
+    }
+  })
+
   test('the apps never see that reader; sharing anew keeps it, a new value does not', async () => {
     await begin()
     await wake()
@@ -508,7 +683,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project keys on a cloud computer
       renewedAt: new Date(),
     }
 
+    const app = new Hono()
+
+    app.onError(errorHandler)
+    app.get('/items/:name', (c) =>
+      readComputerItem(c, {
+        liveDevice: async () => ({ device }) as never,
+        getItem: getVaultItemForComputer,
+      }),
+    )
+    const fetched = async () => (await app.request(`/items/LOJA_API_KEY?user=${userId}`)).status
+
     expect(await read()).toBe('not_found')
+    expect(await fetched()).toBe(404)
     // A person's own app reads for their computers, which this is not.
     expect(await code(ownComputerItem(userId, device, 'LOJA_API_KEY'))).toBe('not_found')
     await agentConversations().updateOne(
@@ -522,6 +709,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project keys on a cloud computer
     )
     await vaultOpenings().insertOne(opening)
     expect(await read()).toBe('done')
+    expect(await fetched()).toBe(200)
     expect((await getVaultItemForComputer(userId, device, 'LOJA_API_KEY')).item.keys).toHaveLength(
       1,
     )
