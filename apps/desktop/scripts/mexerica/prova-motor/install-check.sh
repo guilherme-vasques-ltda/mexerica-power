@@ -66,6 +66,8 @@ installed=/Applications/Mexerica.app
 step=install
 test ! -e "$installed"
 sudo ditto "$app" "$installed"
+sudo chown -R "$(id -u):$(id -g)" "$installed"
+xattr -dr com.apple.quarantine "$installed" 2>/dev/null || true
 test -s "$installed/Contents/Resources/chrome-extension/page-document.js"
 step=keychain
 log=
@@ -89,13 +91,13 @@ step=smoke
 log=
 printf 'version=' >"$out/installed-version.txt"
 plutil -extract CFBundleShortVersionString raw "$installed/Contents/Info.plist" >>"$out/installed-version.txt"
-enabled=0
-MEXERICA_SMOKE_IMAGE="$out/installed-enabled.png" node scripts/mexerica/smoke-cdp.mjs "$installed" --timeout-ms=90000 2>&1 | tee "$out/installed-enabled.log" || enabled=$?
-step=disabled-smoke
 disabled=0
-MEXERICA_SKYBERGA_CHROME_PAGES=0 MEXERICA_SKYBERGA_CHROME_WRITE=0 \
-  MEXERICA_SMOKE_IMAGE="$out/installed-disabled.png" node scripts/mexerica/smoke-cdp.mjs "$installed" --timeout-ms=90000 2>&1 |
+node scripts/mexerica/prova-motor/open-installed.mjs "$installed" "$out" disabled 2>&1 |
   tee "$out/installed-disabled.log" || disabled=$?
+step=enabled-smoke
+enabled=0
+node scripts/mexerica/prova-motor/open-installed.mjs "$installed" "$out" enabled 2>&1 |
+  tee "$out/installed-enabled.log" || enabled=$?
 if [ "$enabled" = 0 ] && [ "$disabled" = 0 ]; then exit 0; fi
 step=control-smoke
 mkdir -p "$tool/control"
