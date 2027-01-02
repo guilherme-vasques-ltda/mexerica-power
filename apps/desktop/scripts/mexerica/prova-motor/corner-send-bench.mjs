@@ -314,22 +314,20 @@ async function proof({ app, panel, site }, mode, index) {
     })()`) : null
     await type(panel, `Navegador no canto: enviar "${test.label}"`)
     if (mode === 'opening') {
+      await corner.observeControl(send)
       const safety = await corner.evaluate(`new Promise((resolve) => {
-        const observer = new MutationObserver(inspect)
-        const timer = setTimeout(() => { observer.disconnect(); resolve(null) }, 6000)
+        const started = performance.now()
         function inspect() {
           const button = [...document.querySelectorAll('button')].find((element) =>
             ['Enviar mensagem', 'Send message'].includes(element.textContent.trim()))
-          if (!button) return
           const xy = ${JSON.stringify(formerStop)}
-          const rect = button.getBoundingClientRect()
-          const overlap = xy && xy[0] >= window.screenX + rect.left && xy[0] <= window.screenX + rect.right &&
+          const rect = button?.getBoundingClientRect()
+          const overlap = xy && rect && xy[0] >= window.screenX + rect.left && xy[0] <= window.screenX + rect.right &&
             xy[1] >= window.screenY + rect.top && xy[1] <= window.screenY + rect.bottom
-          observer.disconnect()
-          clearTimeout(timer)
-          resolve({ disabled: button.disabled, overlap: Boolean(overlap) })
+          if (overlap) return resolve({ disabled: button.disabled, overlap: true })
+          if (performance.now() - started >= 500) return resolve(null)
+          requestAnimationFrame(inspect)
         }
-        observer.observe(document.body, { subtree: true, childList: true, attributes: true })
         inspect()
       })`)
 
@@ -337,7 +335,8 @@ async function proof({ app, panel, site }, mode, index) {
         execFileSync(process.env.CORNER_SEND_INPUT, ['click', ...formerStop.map(String)], { stdio: 'ignore' })
       await sleep(300)
       const counts = test.counts()
-      return { mode, safety, expected: Boolean(safety?.disabled && safety.overlap) && counts.posts === 0, ...counts }
+      const input = await corner.evaluate('window.cornerFixtureInput?.seen').catch(() => null)
+      return { mode, safety, input, expected: Boolean(safety?.disabled && safety.overlap) && counts.posts === 0, ...counts }
     }
     await until('confirmation or handoff', async () =>
       (await contains(corner, question)) || (await contains(corner, handoff)), 9000)
