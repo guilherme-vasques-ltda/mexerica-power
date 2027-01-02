@@ -12,13 +12,17 @@ import type { HoldFor, SkybergaHold } from './hold.ts'
 import type { createAddressed } from './addressed.ts'
 import type { Agreed, Aim } from './aim.ts'
 
-/** The question before a button that goes on with a notice: its name, and what the notice says. */
-export function noticeQuestion({ name, deletes }: Aim): HoldFor | null {
-  const message = deletes && messageShown(deletes).message
+/**
+ * The question before a button that goes on with a notice: what the notice says, and the name of the
+ * button when that does not say that it deletes.
+ */
+export function noticeQuestion({ name, deletes, notice }: Aim): HoldFor | null {
+  const says = deletes ?? notice
+  const message = says && messageShown(says).message
 
-  return deletes
-    ? { kind: 'approve', what: 'other', to: forBar(name), ...(message && { message }) }
-    : null
+  if (!deletes) return message ? { kind: 'delete', what: 'other', to: null, message } : null
+
+  return { kind: 'approve', what: 'other', to: forBar(name), ...(message && { message }) }
 }
 
 /** Null when it takes no question. */

@@ -29,6 +29,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "On Mac, ask Skyberga to point to a button or write a note on the screen. It doesn’t click or type in your app.",
+        "pt-BR": "No Mac, peça à Skyberga para apontar um botão ou escrever uma nota na tela. Ela não clica nem digita no seu app.",
+        "pt-PT": "No Mac, peça à Skyberga para apontar um botão ou escrever uma nota no ecrã. Não clica nem escreve na aplicação.",
+        "es": "En el Mac, pídele a Skyberga que señale un botón o escriba una nota en la pantalla. No hace clic ni escribe en tu app.",
+        "es-AR": "En la Mac, pedile a Skyberga que señale un botón o escriba una nota en la pantalla. No hace clic ni escribe en tu app.",
+        "fr": "Sur Mac, demandez à Skyberga de montrer un bouton ou d’écrire une note à l’écran. Skyberga ne clique pas et ne saisit rien dans votre application.",
+        "it": "Sul Mac, chiedi a Skyberga di indicare un pulsante o scrivere una nota sullo schermo. Non fa clic e non digita nella tua app.",
+        "de": "Bitte Skyberga auf dem Mac, auf eine Schaltfläche zu zeigen oder eine Notiz auf den Bildschirm zu schreiben. Skyberga klickt und tippt nicht in deiner App.",
+        "pl": "Na Macu poproś Skyberga o wskazanie przycisku lub napisanie notatki na ekranie. Skyberga nie klika ani nie wpisuje niczego w Twojej aplikacji.",
+        "ru": "На Mac попросите Skyberga указать на кнопку или написать заметку на экране. Skyberga не нажимает кнопки и ничего не вводит в вашем приложении.",
+        "uk": "На Mac попросіть Skyberga вказати на кнопку або написати нотатку на екрані. Skyberga не натискає кнопок і нічого не вводить у вашій програмі.",
+        "id": "Di Mac, minta Skyberga menunjukkan letak tombol atau menulis catatan di layar. Skyberga tidak mengeklik atau mengetik di aplikasi Anda.",
+        "ja": "Mac で、ボタンの場所を示したり、画面にメモを書いたりするよう Skyberga に頼めます。アプリ内でのクリックや入力は行いません。",
+        "ko": "Mac에서 Skyberga에 버튼을 가리키거나 화면에 메모를 써 달라고 하세요. 앱에서 클릭하거나 입력하지는 않아요.",
+        "zh-CN": "在 Mac 上，你可以请 Skyberga 指出按钮的位置，或在屏幕上写下便笺。它不会在你的应用中点击或输入。",
+        "zh-TW": "在 Mac 上，你可以請 Skyberga 指出按鈕的位置，或在螢幕上寫下便條。它不會在你的應用程式中點按或輸入。",
+        "th": "บน Mac ขอให้ Skyberga ชี้ตำแหน่งปุ่มหรือเขียนโน้ตบนหน้าจอได้ โดยไม่คลิกหรือพิมพ์อะไรลงในแอปของคุณ",
+        "hi": "Mac पर Skyberga से कोई बटन दिखाने या स्क्रीन पर नोट लिखने को कहें। वह आपके ऐप में क्लिक या टाइप नहीं करता।",
+        "bn": "Mac-এ Skyberga-কে কোনো বোতাম দেখিয়ে দিতে বা স্ক্রিনে নোট লিখতে বলুন। এটি আপনার অ্যাপে ক্লিক করে না বা কিছু টাইপ করে না।",
+        "ur": "Mac پر Skyberga سے کہیں کہ کسی بٹن کی جگہ دکھائے یا اسکرین پر نوٹ لکھے۔ یہ آپ کی ایپ میں کلک یا ٹائپ نہیں کرتا۔",
+        "gn": "Mac-pe, ejerure Skyberga-pe tohechauka peteĩ votõ térã tohai peteĩ nota pantalla ári. Ndojapói clic ni ndohai ne app ryepýpe."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "On Desktop, see what the Agent did in its browser, right below the reply that used it.",
         "pt-BR": "No Desktop, veja o que o Agente fez no navegador logo abaixo da resposta em que ele o usou.",
         "pt-PT": "No Desktop, veja o que o Agente fez no navegador logo abaixo da resposta em que o usou.",
@@ -315,6 +341,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "**Skyberga** can delete more than one thing in the same request. It asks about each one, with its own name or with what the notice says.",
+        "pt-BR": "A **Skyberga** consegue apagar mais de uma coisa no mesmo pedido. Ela pergunta sobre cada uma, com o nome dela ou com o que o aviso diz.",
+        "pt-PT": "A **Skyberga** consegue apagar mais do que uma coisa no mesmo pedido. Pergunta sobre cada uma, com o nome dela ou com o que o aviso diz.",
+        "es": "**Skyberga** puede eliminar más de una cosa en la misma petición. Pregunta por cada una, con su nombre o con lo que dice el aviso.",
+        "es-AR": "**Skyberga** puede eliminar más de una cosa en el mismo pedido. Pregunta por cada una, con su nombre o con lo que dice el aviso.",
+        "fr": "**Skyberga** peut supprimer plusieurs éléments dans une même demande. Il pose la question pour chacun, avec son nom ou avec ce que dit l’avis.",
+        "it": "**Skyberga** può eliminare più di una cosa nella stessa richiesta. Chiede conferma per ciascuna, con il suo nome o con quello che dice l’avviso.",
+        "de": "**Skyberga** kann in einer Anfrage mehrere Dinge löschen. Es fragt bei jedem nach, mit dem Namen oder mit dem Text des Hinweises.",
+        "pl": "**Skyberga** może usunąć więcej niż jedną rzecz w tej samej prośbie. Pyta o każdą, podając jej nazwę lub treść komunikatu.",
+        "ru": "**Skyberga** может удалить несколько объектов в одном запросе. Она спрашивает о каждом, называя его или показывая текст уведомления.",
+        "uk": "**Skyberga** може видалити кілька об’єктів в одному запиті. Вона питає про кожен, називаючи його або показуючи текст сповіщення.",
+        "id": "**Skyberga** bisa menghapus lebih dari satu hal dalam permintaan yang sama. Ia bertanya untuk masing-masing, dengan namanya atau dengan isi pemberitahuannya.",
+        "ja": "**Skyberga** は 1 つの依頼で複数のものを削除できるようになりました。それぞれについて、その名前またはお知らせの文を示して確認します。",
+        "ko": "**Skyberga**가 한 요청에서 여러 항목을 삭제할 수 있습니다. 각 항목마다 이름이나 알림의 내용을 보여 주며 묻습니다.",
+        "zh-CN": "**Skyberga** 可以在同一个请求中删除多项内容。它会逐一询问，并显示名称或提示中的文字。",
+        "zh-TW": "**Skyberga** 可以在同一個要求中刪除多項內容。它會逐一詢問，並顯示名稱或提示中的文字。",
+        "th": "**Skyberga** ลบได้มากกว่าหนึ่งอย่างในคำขอเดียวกัน โดยจะถามทีละอย่าง พร้อมชื่อหรือข้อความในการแจ้ง",
+        "hi": "**Skyberga** एक ही अनुरोध में एक से ज़्यादा चीज़ें हटा सकता है। वह हर एक के बारे में उसके नाम या सूचना के शब्दों के साथ पूछता है।",
+        "bn": "**Skyberga** একই অনুরোধে একাধিক জিনিস মুছতে পারে। প্রতিটির জন্য তার নাম বা বার্তার কথা দেখিয়ে জিজ্ঞেস করে।",
+        "ur": "**Skyberga** ایک ہی درخواست میں ایک سے زیادہ چیزیں حذف کر سکتا ہے۔ وہ ہر ایک کے بارے میں اس کے نام یا اطلاع کے الفاظ کے ساتھ پوچھتا ہے۔",
+        "gn": "**Skyberga** ikatu ombogue hetave mba’e peteĩ jerurépe. Oporandu peteĩteĩ rehe, héra térã marandu he’íva reheve."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "In email, a draft you reopen is no longer erased, along with its attachments, when the earlier send is confirmed late.",
         "pt-BR": "No e-mail, o rascunho que você reabre não é mais apagado, junto com os anexos, quando o envio anterior é confirmado com atraso.",
         "pt-PT": "No e-mail, o rascunho que reabre já não é apagado, com os anexos, quando o envio anterior é confirmado com atraso.",
@@ -596,6 +648,32 @@
         "bn": "মডেল বাছাইয়ের সময় কী দিয়ে যুক্ত প্রতিটি AI এখন নিজের নাম ও আইকনসহ দেখায়, একই AI দুবার যুক্ত করলে বা নাম বদলালেও।",
         "ur": "ماڈل چنتے وقت، کلید سے منسلک ہر AI اب اپنے نام اور آئیکن کے ساتھ نظر آتی ہے، چاہے آپ ایک ہی AI کو دو بار منسلک کریں یا اس کا نام بدلیں۔",
         "gn": "Reiporavo jave modelo, peteĩteĩ IA oñembojoajúva clave rupive ohechauka ko’ág̃a héra ha ta’anga’i tee, rembojoaju ramo jepe mokõi jey térã remoambue ramo héra."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, **Complete Agents** has twelve new Agents in Portuguese for everyday life, home and small business: Agenda, E-mail triage, Bills, Training, Meals, Studies, Writing, Shopping, Home, Travel, Clients and HR. Their routines arrive off.",
+        "pt-BR": "No Desktop, **Agentes completos** ganha doze Agentes para o dia a dia, a casa e os pequenos negócios: Agenda, Triagem de E-mail, Contas e gastos, Treino, Alimentação, Estudos, Escrita e ideias, Compras, Casa, Viagens, Clientes e Recursos Humanos. As rotinas chegam desligadas.",
+        "pt-PT": "No Desktop, **Agentes completos** ganha doze Agentes em português para o dia a dia, a casa e os pequenos negócios: Agenda, Triagem de E-mail, Contas e gastos, Treino, Alimentação, Estudos, Escrita e ideias, Compras, Casa, Viagens, Clientes e Recursos Humanos. As rotinas chegam desligadas.",
+        "es": "En Desktop, **Agentes completos** suma doce Agentes en portugués para el día a día, la casa y los pequeños negocios: agenda, correo, cuentas, entrenamiento, comidas, estudios, escritura, compras, casa, viajes, clientes y recursos humanos. Sus rutinas llegan apagadas.",
+        "es-AR": "En Desktop, **Agentes completos** suma doce Agentes en portugués para el día a día, la casa y los pequeños negocios: agenda, correo, cuentas, entrenamiento, comidas, estudio, escritura, compras, casa, viajes, clientes y recursos humanos. Sus rutinas llegan apagadas.",
+        "fr": "Sur Desktop, **Agents complets** accueille douze Agents en portugais pour le quotidien, la maison et les petites entreprises : agenda, e-mails, comptes, sport, repas, études, écriture, courses, maison, voyages, clients et ressources humaines. Leurs routines arrivent désactivées.",
+        "it": "Su Desktop, **Agenti completi** ha dodici nuovi Agenti in portoghese per la vita quotidiana, la casa e le piccole attività: agenda, e-mail, conti, allenamento, pasti, studio, scrittura, spesa, casa, viaggi, clienti e risorse umane. Le routine arrivano disattivate.",
+        "de": "Auf Desktop bietet **Vollständige Agenten** zwölf neue Agenten auf Portugiesisch für Alltag, Haushalt und kleine Betriebe: Kalender, E-Mail, Finanzen, Training, Essen, Lernen, Schreiben, Einkauf, Haushalt, Reisen, Kunden und Personal. Ihre Routinen sind zunächst ausgeschaltet.",
+        "pl": "W aplikacji Desktop sekcja **Kompletni Agenci** ma dwunastu nowych Agentów po portugalsku do codziennych spraw, domu i małej firmy: kalendarz, e-mail, rachunki, trening, posiłki, nauka, pisanie, zakupy, dom, podróże, klienci i kadry. Ich rutyny są na początku wyłączone.",
+        "ru": "В Desktop в разделе **Готовые Агенты** появились двенадцать Агентов на португальском для повседневных дел, дома и малого бизнеса: календарь, почта, счета, тренировки, питание, учёба, тексты, покупки, дом, поездки, клиенты и кадры. Их регулярные задачи изначально выключены.",
+        "uk": "У Desktop у розділі **Готові Агенти** з’явилися дванадцять Агентів португальською для щоденних справ, дому та малого бізнесу: календар, пошта, рахунки, тренування, харчування, навчання, тексти, покупки, дім, подорожі, клієнти та кадри. Їхні регулярні завдання спочатку вимкнені.",
+        "id": "Di Desktop, **Agen lengkap** kini punya dua belas Agen berbahasa Portugis untuk keseharian, rumah, dan usaha kecil: agenda, email, tagihan, latihan, makan, belajar, menulis, belanja, rumah, perjalanan, pelanggan, dan SDM. Rutinitasnya awalnya nonaktif.",
+        "ja": "Desktop の**すぐ使えるエージェント**に、日常、家庭、小さな事業向けのポルトガル語エージェント12種が加わりました。予定、メール、支払い、運動、食事、学習、文章、買い物、家、旅行、顧客、人事です。ルーティンは最初はオフです。",
+        "ko": "Desktop의 **완성된 에이전트**에 일상, 집, 소규모 사업을 위한 포르투갈어 에이전트 12개가 추가되었습니다. 일정, 이메일, 지출, 운동, 식사, 공부, 글쓰기, 장보기, 집, 여행, 고객, 인사입니다. 루틴은 꺼진 상태로 제공됩니다.",
+        "zh-CN": "Desktop 的**完整智能体**新增十二个葡萄牙语智能体，用于日常生活、家庭和小生意：日程、邮件、账单、健身、饮食、学习、写作、购物、家务、旅行、客户和人力资源。例行任务默认关闭。",
+        "zh-TW": "Desktop 的**完整智慧體**新增十二個葡萄牙語代理程式，適用於日常生活、家庭與小型生意：行程、郵件、帳單、健身、飲食、學習、寫作、購物、居家、旅行、客戶與人資。例行工作預設關閉。",
+        "th": "ใน Desktop ส่วน**เอเจนต์แบบครบชุด**มีเอเจนต์ภาษาโปรตุเกสใหม่สิบสองตัวสำหรับชีวิตประจำวัน บ้าน และธุรกิจขนาดเล็ก ได้แก่ ปฏิทิน อีเมล ค่าใช้จ่าย ออกกำลังกาย อาหาร การเรียน การเขียน การซื้อของ บ้าน การเดินทาง ลูกค้า และงานบุคคล รูทีนจะปิดไว้ก่อน",
+        "hi": "Desktop में **पूरे एजेंट** के तहत रोज़मर्रा, घर और छोटे कारोबार के लिए पुर्तगाली के बारह नए एजेंट हैं: कार्यक्रम, ईमेल, खर्च, व्यायाम, भोजन, पढ़ाई, लेखन, खरीदारी, घर, यात्रा, ग्राहक और मानव संसाधन। उनकी रूटीन बंद मिलती हैं।",
+        "bn": "Desktop-এর **সম্পূর্ণ এজেন্ট** অংশে দৈনন্দিন কাজ, বাড়ি ও ছোট ব্যবসার জন্য পর্তুগিজ ভাষার বারোটি নতুন এজেন্ট এসেছে: সূচি, ইমেল, খরচ, ব্যায়াম, খাবার, পড়াশোনা, লেখা, কেনাকাটা, বাড়ি, ভ্রমণ, গ্রাহক ও মানবসম্পদ। এদের রুটিন বন্ধ অবস্থায় আসে।",
+        "ur": "Desktop میں **مکمل ایجنٹ** کے تحت روزمرہ، گھر اور چھوٹے کاروبار کے لیے پرتگالی زبان کے بارہ نئے ایجنٹ ہیں: شیڈول، ای میل، اخراجات، ورزش، کھانا، پڑھائی، تحریر، خریداری، گھر، سفر، گاہک اور انسانی وسائل۔ ان کی روٹینز بند حالت میں آتی ہیں۔",
+        "gn": "Desktop-pe, **Agente oĩmbáva** oreko paukõi Agente pyahu português-pe ára ha ára, óga ha ñemu michĩme g̃uarã: agenda, correo, viru, ñembokatupyry, tembi’u, ñemoarandu, jehai, ñemu, óga, jeguata, cliente ha mba’apohára. Ijapopy meme ou ogue reheve."
       }
     }
   ]
