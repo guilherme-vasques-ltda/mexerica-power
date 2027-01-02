@@ -135,7 +135,7 @@ const PROVIDER_ICON: Record<AgentProvider, (props: SVGProps<SVGSVGElement>) => R
   opencode: OpenCodeIcon,
   hermes: HermesIcon,
   dsh: DeepSeekIcon,
-  pi: PiIcon,
+  pi: EngineIcon,
   cursor: CursorIcon,
   codebuddy: CodeBuddyIcon,
   minimax: MiniMaxIcon,

@@ -7,6 +7,7 @@ import { useId } from 'react'
 import { t } from '../../../i18n'
 import { useComposerSendKeyMode } from '../../../mexerica/composer-send/preference'
 import { useStopGuard } from '../../../mexerica/composer-send/useStopGuard'
+import { NewWorkPlace } from '../../../mexerica/where-it-runs/NewWorkPlace'
 import { ComposerWhereItRuns } from '../../../mexerica/where-it-runs/ComposerWhereItRuns'
 import { Button } from '../../ui/button'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../ui/menu'
@@ -22,6 +23,7 @@ import { RuntimeSelector } from './RuntimeSelector'
 import { ComposerRuntime } from './RuntimeTrigger'
 import { usePastedTextChips } from './usePastedTextChips'
 
+import type { DraftPlace } from '../../../mexerica/where-it-runs/NewWorkPlace'
 import type { AgentSlackThread } from '../../../api'
 import type { Composer } from './Composer'
 import type { ComposerVoiceScope } from './ComposerVoice'
@@ -32,6 +34,12 @@ import type {
   ReactNode,
   RefObject,
 } from 'react'
+
+declare global {
+  interface Window {
+    __onde?: DraftPlace[]
+  }
+}
 
 export function ComposerEditor({
   conversationLabel,
@@ -313,7 +321,9 @@ export function ComposerSecondaryControls({
 
   return (
     <ComposerTools>
-      {runtime?.statusOnly ? (
+      {window.__onde && !runtime?.movable ? (
+        <NewWorkPlace places={window.__onde} />
+      ) : runtime?.statusOnly ? (
         <ComposerRuntime control={runtime} />
       ) : runtime?.movable ? (
         <ComposerWhereItRuns

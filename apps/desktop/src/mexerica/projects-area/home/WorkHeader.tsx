@@ -75,7 +75,10 @@ export function WorkState({ row }: { row: WorkRow }) {
               row.state === 'running' && 'motion-safe:animate-spin',
             )}
           />
-          <span className={wordTone(row.state)}>{label()}</span>
+          <span className={wordTone(row.state)}>
+            {label()}
+            {'onCloud' in row.conversation && row.state === 'running' && ' na nuvem'}
+          </span>
         </>
       )}
     </span>

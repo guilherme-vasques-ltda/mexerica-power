@@ -1,5 +1,5 @@
 import { clsx } from 'clsx'
-import { ChevronRight, Play, Square } from 'lucide-react'
+import { ChevronRight, Cloud, Play, Square } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { AgentAvatar } from '../../components/agent/AgentAvatar'
@@ -218,6 +218,7 @@ export function WorkTreeRow({
           </span>
           {!row.finished && (
             <span className="flex shrink-0 items-center gap-2 text-[12px] tabular-nums text-tertiary">
+              {'onCloud' in conversation && <Cloud aria-label="Na nuvem" className="size-3.5" />}
               <span
                 className={clsx(
                   'min-w-[52px] text-end',
