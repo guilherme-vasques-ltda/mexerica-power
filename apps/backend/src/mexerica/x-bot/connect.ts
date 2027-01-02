@@ -2,18 +2,20 @@
 // X account. Each start is tied to the browser that began it (a one-time cookie) and, for the bot,
 // to an admin session still valid when X sends the browser back, or, when the admin started it from
 // the app with a ticket, to an admin still in the admin team.
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 
 import { logEvent } from '@/lib/observability'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { openSessionValue, sealSessionValue } from '../whatsapp/session-crypto'
+
 import { sealTokens } from './bot-access'
 import { authorizeUrl, botScopes, LINK_SCOPES, pkcePair } from './x-api'
 
-import type { SessionSealKeys } from '../whatsapp/session-crypto'
 import type { XLinkStore } from './links'
 import type { BotTokenStore, PendingConnection } from './token-store'
 import type { XClient } from './x-api'
+import type { SessionSealKeys } from '../whatsapp/session-crypto'
 
 const START_TTL_MS = 10 * 60 * 1000
 /** A bot ticket is short: the admin opens it right after asking for it. */
@@ -34,7 +36,7 @@ export type ConnectDeps = {
   now?: () => Date
 }
 
-export const hashBinding = (binding: string) => createHash('sha256').update(binding).digest('hex')
+export const hashBinding = (binding: string) => sha256Hex(binding)
 const newSecret = () => randomBytes(32).toString('base64url')
 
 function urlFor(deps: ConnectDeps, pending: PendingConnection): string {

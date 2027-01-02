@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 513] -- Skyberga's features share the panel lifecycle. */
+/* eslint max-lines: ["error", 523] -- Skyberga's features share the panel lifecycle. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -22,6 +22,7 @@ import { createQuickHostHooks } from './quick-host.ts'
 import { createNumbersHost } from './numbers/host.ts'
 import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
 import { createIdleStop } from './idle-stop.ts'
+import { slidesIn } from './slides-in.ts'
 import { staysBehind } from './stays-behind.ts'
 import { createPanelVoice } from './panel-voice.ts'
 import { createAppleSpeechAsrEngine } from './voice/asr.ts'
@@ -238,13 +239,17 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   state.cropTaken = () => quickHost.forget()
   const screenAway = watchScreenAway(powerMonitor, () => {
     voice.refresh()
-    if (screenAway.away()) watch?.pause()
-    else {
+    if (screenAway.away()) {
+      core.speech.stop()
+      watch?.pause()
+    } else {
       const context = active()
 
       if (context && controller.snapshot(context)?.state === 'idle') watch?.resume()
     }
   })
+
+  state.away = screenAway.away
   const watch = wireWatch(core, screenAway.away, idle, () => state.barMoved?.())
   const sleepWatch = () => watch?.sleep()
 
@@ -313,7 +318,10 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     work: core.work,
     hold: core.hold,
     onHearsStop: () => state.barMoved?.(),
-    onTurn: () => state.barMoved?.(),
+    onTurn: () => {
+      core.answerAloud.turn('talking', voice.theirs())
+      state.barMoved?.()
+    },
     onCalled: () => core.speech.warm(activeLocaleCode()),
     locale: activeLocaleCode,
   })
@@ -327,7 +335,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     onCarryOn: () => requests?.carryOn(),
     onVoice: (type) => {
       // The button is the person's turn to talk.
-      core.answerAloud.turn(type === 'startVoice')
+      core.answerAloud.turn('button', type === 'startVoice')
       if (type === 'startVoice') core.speech.warm(activeLocaleCode())
 
       return voice.request(type)
@@ -442,7 +450,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       })
       void panel.ready
         .then(() => {
-          if (state.hud === panel && !state.closed) panel.show()
+          if (state.hud === panel && !state.closed) slidesIn(panel)
         })
         .catch(() => {
           if (state.hud === panel) stop()

@@ -31,6 +31,8 @@ export function createSpeech(options: {
   launch?: typeof spawn
   /** False while the person has the spoken reply turned off. */
   allowed?: () => boolean
+  /** True while the person talks: nothing begins to be said over them. */
+  theirs?: () => boolean
 }) {
   const listeners = new Set<(event: SpeechEvent) => void>()
   let child: ChildProcess | null = null
@@ -121,7 +123,7 @@ export function createSpeech(options: {
     saying: () => current?.text ?? null,
     /** Says the parts in order, over whatever was being said. Null when it is off. */
     say(parts: readonly string[], locale: string): string | null {
-      if (off() || !parts.length) return null
+      if (off() || options.theirs?.() || !parts.length) return null
       stop()
       const id = randomUUID()
 

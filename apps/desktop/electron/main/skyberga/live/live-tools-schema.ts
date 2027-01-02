@@ -6,6 +6,7 @@ import type { LiveDirectStep } from '../../mexerica/skyberga/live-actions.ts'
 import type { ToolCall } from './live-transport.ts'
 import { DRAW_SHAPES, readShapes } from './live-draw.ts'
 import { askBotSchema } from './live-handoff.ts'
+import { permitsReplacement } from './live-tools-text.ts'
 import { ASK_BOT } from './live-transport.ts'
 
 const DIRECT_ACTIONS = [
@@ -245,8 +246,6 @@ function directStepOf(value: Record<string, unknown>): LiveDirectStep | null {
 const BUTTONS = { click: 'left', double_click: 'double', right_click: 'right' } as const
 const isRole = (value: unknown): value is string =>
   typeof value === 'string' && /^AX[A-Za-z]{1,60}$/.test(value)
-const isReplaceableRole = (role: unknown) =>
-  role === 'AXTextField' || role === 'AXTextArea' || role === 'AXComboBox'
 
 function stepOf(value: Record<string, unknown>, platform: NodeJS.Platform): LiveStep | null {
   const { action = 'click', role, text, direction, amount, to_role: to, to_label: name } = value
@@ -266,8 +265,7 @@ function stepOf(value: Record<string, unknown>, platform: NodeJS.Platform): Live
 
     if (
       plain(lines, 2000) &&
-      (replace === undefined ||
-        (replace === true && platform === 'win32' && isReplaceableRole(role)))
+      (replace === undefined || (replace === true && permitsReplacement(platform, role, text)))
     )
       return { action: 'type_text', args: { text, ...(replace === true && { replace: true }) } }
   }

@@ -158,7 +158,6 @@ export function registerPanelHost(
       ...(hooks?.pointing && { point: hooks.pointing.help() }),
       live: liveHere(),
       ...(hooks?.voice && { voice: hooks.voice(liveHere()) }),
-      ...(state.hud?.frame() ?? { notch: null, home: true }),
     }
   }
   /** For the icon in the app: how it goes, with no countdown to answer and no result to close. */

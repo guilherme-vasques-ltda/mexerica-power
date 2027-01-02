@@ -1,9 +1,10 @@
 // The transcription queue: one record per received audio or video a bot will send to be
 // transcribed. It survives a restart; a record no worker finishes expires on its own.
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
 import { isDuplicateKey } from '@/mexerica/duplicate-key'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 import { openSessionValue, sealSessionValue } from '@/mexerica/whatsapp/session-crypto'
 
 import type { TranscriptionMedia } from './settings'
@@ -83,7 +84,7 @@ export function ensureJobIndexes(): Promise<unknown> {
 export const jobContext = (id: string) => `transcription-job:${id}`
 
 export function jobId(botId: string, chat: string, waId: string): string {
-  return createHash('sha256').update(`${botId}\0${chat}\0${waId}`).digest('hex')
+  return sha256Hex(`${botId}\0${chat}\0${waId}`)
 }
 
 export type NewJob = Pick<

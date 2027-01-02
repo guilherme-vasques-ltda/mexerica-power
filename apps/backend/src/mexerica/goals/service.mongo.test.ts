@@ -1,11 +1,10 @@
-import { createHash } from 'node:crypto'
-
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb, db } from '@/lib/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { removeAccess, seedTeam } from '../workflows/access-test-support'
 
@@ -19,9 +18,7 @@ const sessionId = `goal-${teamId}`
 const now = new Date('2026-12-29T12:00:00Z')
 const tasks = () =>
   db().collection<{ _id: string } & Record<string, unknown>>('mexerica_personal_tasks_v1')
-const tasksKey = createHash('sha256')
-  .update(JSON.stringify([config.auth.publicBaseUrl, teamId, userId]))
-  .digest('hex')
+const tasksKey = sha256Hex(JSON.stringify([config.auth.publicBaseUrl, teamId, userId]))
 const at = (minutes: number) => new Date(now.getTime() + minutes * 60_000)
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('measurable goals', () => {

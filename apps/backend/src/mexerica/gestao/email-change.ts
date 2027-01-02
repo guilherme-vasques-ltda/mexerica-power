@@ -1,10 +1,5 @@
-import { createHash } from 'node:crypto'
-
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
-
-import { recordCompletion } from './audit'
-import { protectedFrom } from './person-actions'
 
 import { config } from '@/config'
 import { withTransaction } from '@/lib/db'
@@ -13,15 +8,17 @@ import { resetFromSupport, signOutEverywhere } from '@/lib/identity/password'
 import { users } from '@/lib/identity/shared'
 import { normalizeInviteeEmail } from '@/lib/team-invitations'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 import { deletionRequests } from '@/mexerica/team-data/origin/account-teams'
 import { teamInvitations } from '@/models'
+
+import { recordCompletion } from './audit'
+import { protectedFrom } from './person-actions'
 
 // Both codes belong to this account and this exact pair of addresses.
 // Neither works at sign-in, nor can the operator finish the change.
 const scope = (id: string, from: string, to: string) =>
-  `email-change:${createHash('sha256')
-    .update(JSON.stringify([id, from, to]))
-    .digest('hex')}`
+  `email-change:${sha256Hex(JSON.stringify([id, from, to]))}`
 
 export const eligible = {
   deletedAt: { $exists: false },

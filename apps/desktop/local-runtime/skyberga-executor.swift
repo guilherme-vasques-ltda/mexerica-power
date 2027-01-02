@@ -93,7 +93,8 @@ private struct DraftCheck: Decodable {
             ? exactBackgroundElement(app, area, request, field: self)
             : exactElementAtCenter(app, request, field: self)
         // Keys go where the cursor is. For a click, the page may have scrolled past the field.
-        let candidate = inView ?? (request.action == "click" ? onlyPageField(in: window, role, bounds.rect) : nil)
+        let candidate = inView ?? (request.action == "click" && !covered(app, area, bounds.rect)
+            ? onlyPageField(in: window, role, bounds.rect) : nil)
         guard let field = candidate, !secure(field), let enclosing = container(field, in: area),
               CFEqual(enclosing, window) else { return nil }
         if request.action == "live_keys" {
@@ -988,6 +989,16 @@ private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ requ
     }
     guard matching.count == 1 else { return nil }
     return onlyElement(in: matching[0], request, field: field)
+}
+
+/// Whether the page itself answers in the middle of this place: something of it is over the field.
+private func covered(_ app: AXUIElement, _ area: CGRect, _ place: CGRect) -> Bool {
+    let middle = CGPoint(x: place.midX, y: place.midY)
+    var hit: AXUIElement?
+    guard area.contains(middle),
+          AXUIElementCopyElementAtPosition(app, Float(middle.x), Float(middle.y), &hit) == .success,
+          let hit else { return false }
+    return insideWebPage(hit)
 }
 
 /// The only text field a page has in this place, also when it was scrolled out of the window or under

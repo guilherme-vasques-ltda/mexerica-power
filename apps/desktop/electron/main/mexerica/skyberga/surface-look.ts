@@ -17,6 +17,8 @@ export type Sample = Surface & {
   startTime: string
   /** The helper's numbers for the page of the tab in front, for steps. */
   stepTab?: string
+  /** Whether the page in front is at the address the question named. */
+  atAddress?: boolean
 }
 /** Asks for the pages of a browser window too. */
 const PAGES = ['--pages', BROWSER_APPS.map(({ source }) => source).join('|')]
@@ -34,12 +36,13 @@ function sampleOf(value: Sample): Sample | null {
   )
     return null
 
-  const { tab, stepTab, pageTakesExecution, noteApp, ...sample } = value
+  const { tab, stepTab, atAddress, pageTakesExecution, noteApp, ...sample } = value
 
   return {
     ...sample,
     ...(typeof tab === 'string' && { tab }),
     ...(typeof stepTab === 'string' && { stepTab }),
+    ...(typeof atAddress === 'boolean' && { atAddress }),
     ...(typeof pageTakesExecution === 'boolean' && { pageTakesExecution }),
     ...(noteApp === true && { noteApp }),
     category: 'ordinary',

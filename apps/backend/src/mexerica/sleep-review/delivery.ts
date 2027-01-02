@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto'
-
 import { reportUndelivered } from '@/lib/agent/conversation-turn'
 import { agentMessages, appendConversationMessages, bumpConversationActivity } from '@/lib/agent/db'
 import { systemSender } from '@/lib/agent/message-metadata'
@@ -15,6 +13,7 @@ import { formatConfirmationMarker } from '@/mexerica/bot-dispatch/parser'
 import { ERROR_COPY } from '@/mexerica/error-copy'
 import { accountLanguage, pushTemplate } from '@/mexerica/push-copy'
 import { conversationPageUrl } from '@/mexerica/routine-notices/landing'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { discardSleepReview, sleepReviews } from './store'
 
@@ -109,7 +108,7 @@ async function deliverComment(
   const remaining = row.commentRetryAt && +row.commentRetryAt - +deps.now()
 
   if (remaining && remaining > 0) waitForComment(remaining)
-  const tag = createHash('sha256').update(row._id).digest('hex').slice(0, 25)
+  const tag = sha256Hex(row._id).slice(0, 25)
   const marker = formatConfirmationMarker(`review-${tag}`)
   const reconcile = () =>
     deps.findComment(installationId, repository, number, marker, {

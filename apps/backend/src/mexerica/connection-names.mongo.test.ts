@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
-import { createHash } from 'node:crypto'
 
 import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 import {
   databaseConnections,
   personalCredentialPendingOAuth,
@@ -14,8 +14,8 @@ import {
 
 import { connectionNames, connectionRename } from './connection-names'
 
-import type { PersonalCredentialSummary } from '@/lib/personal-credentials'
 import type { NuphosTeam } from '@/lib/identity'
+import type { PersonalCredentialSummary } from '@/lib/personal-credentials'
 import type { PersonalCredential } from '@/models'
 
 const team = new ObjectId()
@@ -182,7 +182,7 @@ describe.skipIf(!mongoEnabled)('connection names API with MongoDB', () => {
       _id: state,
       userId: alice,
       provider: 'github',
-      codeHash: createHash('sha256').update(code).digest('hex'),
+      codeHash: sha256Hex(code),
       expiresAt: new Date(Date.now() + 60_000),
       staged: {
         login: 'reconnected',

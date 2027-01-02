@@ -1,20 +1,19 @@
-import { createHash } from 'node:crypto'
-
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb } from '@/lib/db'
 import { teams, users } from '@/lib/identity/shared'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
-import { resolveCloudOffer } from '../cloud-commerce/offer'
 import { cloudCheckouts } from '../cloud-checkout/store'
-import { STOCK_OFFER } from '../cloud-stock/store'
+import { resolveCloudOffer } from '../cloud-commerce/offer'
 import { TEST_SIMULATOR_OFFER } from '../cloud-sale-simulator/offer'
+import { STOCK_OFFER } from '../cloud-stock/store'
 
 import { sendCloudRetentionEmails } from './retention-notices'
 
-import type { CheckoutRecord } from '../cloud-checkout/store'
 import type { ProviderCheckout } from '../cloud-checkout/ports'
+import type { CheckoutRecord } from '../cloud-checkout/store'
 import type { SendEmailInput } from '@/lib/email'
 
 const enabled = Boolean(process.env.TEST_MONGODB_URI)
@@ -33,7 +32,7 @@ if (!quote) throw new Error('Expected the simulator offer')
 describe.skipIf(!enabled)('cloud computer retention emails', () => {
   const emails: SendEmailInput[] = []
   const keepUntil = new Date(now.getTime() + 300_000)
-  const person = createHash('sha256').update(userId).digest('hex').slice(0, 16)
+  const person = sha256Hex(userId).slice(0, 16)
   const allocation = {
     _id: checkoutId,
     teamId,

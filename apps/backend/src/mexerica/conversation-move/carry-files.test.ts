@@ -1,5 +1,4 @@
 // MEP-1353: the worker that imports a moved conversation's staged files on the destination.
-import { createHash } from 'node:crypto'
 
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
@@ -9,6 +8,7 @@ import { AppError } from '@/lib/errors'
 import { useDb } from '@/lib/test/doubles/db'
 import { useFileTransferService } from '@/lib/test/doubles/file-transfer-service'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import {
   carryDestinationPath,
@@ -24,7 +24,6 @@ import type { ConversationFileMove } from './store'
 import type * as dbActual from '@/lib/db'
 
 const TEAM = '0123456789abcdef01234567'
-const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
 
 type ManifestFn = (
   teamId: string,
@@ -85,7 +84,7 @@ function record(overrides: Partial<ConversationFileMove> = {}): ConversationFile
         area: 'home',
         path: 'notes/a.txt',
         size: 5,
-        sha256: sha256('hello'),
+        sha256: sha256Hex('hello'),
         groupId: 'g-home',
         state: 'staged',
       },
@@ -93,7 +92,7 @@ function record(overrides: Partial<ConversationFileMove> = {}): ConversationFile
         area: 'imported',
         path: 'sub/b.bin',
         size: 3,
-        sha256: sha256('bin'),
+        sha256: sha256Hex('bin'),
         groupId: 'g-import',
         state: 'staged',
       },
@@ -172,7 +171,7 @@ test('imports home and imported files to their destination paths and marks the c
       destination: 'home-2/notes/a.txt',
       url: 'https://storage.test/g-home',
       size: 5,
-      sha256: sha256('hello'),
+      sha256: sha256Hex('hello'),
     },
     {
       teamId: TEAM,
@@ -182,7 +181,7 @@ test('imports home and imported files to their destination paths and marks the c
       destination: 'sub/b.bin',
       url: 'https://storage.test/g-import',
       size: 3,
-      sha256: sha256('bin'),
+      sha256: sha256Hex('bin'),
     },
   ])
   for (const call of resolveCalls) {
@@ -261,7 +260,7 @@ test('all files failing ends the record as failed without marking the conversati
         area: 'home',
         path: 'a.txt',
         size: 1,
-        sha256: sha256('a'),
+        sha256: sha256Hex('a'),
         groupId: 'g',
         state: 'staged',
       },
@@ -286,7 +285,7 @@ test('retrying a failed record imports its failed staged files again', async () 
         area: 'home',
         path: 'a.txt',
         size: 1,
-        sha256: sha256('a'),
+        sha256: sha256Hex('a'),
         groupId: 'g',
         state: 'staged',
       },
@@ -321,7 +320,7 @@ test('an unsafe destination path fails the file instead of importing it', async 
         area: 'home',
         path: '../escape',
         size: 1,
-        sha256: sha256('a'),
+        sha256: sha256Hex('a'),
         groupId: 'g',
         state: 'staged',
       },
@@ -353,7 +352,7 @@ test('a held lease keeps a second worker from importing the same files', async (
         area: 'imported',
         path: 'a.txt',
         size: 5,
-        sha256: sha256('hello'),
+        sha256: sha256Hex('hello'),
         groupId: 'g-home',
         state: 'staged',
       },
@@ -421,8 +420,8 @@ describe('stageConversationMoveFiles', () => {
   test('stages each file, stores only its group id and checkpoints it', async () => {
     manifestImpl = async () => ({
       files: [
-        { area: 'home', path: 'notes/a.txt', size: 5, sha256: sha256('hello') },
-        { area: 'imported', path: 'sub/b.bin', size: 3, sha256: sha256('bin') },
+        { area: 'home', path: 'notes/a.txt', size: 5, sha256: sha256Hex('hello') },
+        { area: 'imported', path: 'sub/b.bin', size: 3, sha256: sha256Hex('bin') },
       ],
       count: 2,
       bytes: 8,
@@ -447,7 +446,7 @@ describe('stageConversationMoveFiles', () => {
         area: 'home',
         path: 'notes/a.txt',
         size: 5,
-        sha256: sha256('hello'),
+        sha256: sha256Hex('hello'),
         state: 'staged',
         groupId: 'g-home',
       },
@@ -455,7 +454,7 @@ describe('stageConversationMoveFiles', () => {
         area: 'imported',
         path: 'sub/b.bin',
         size: 3,
-        sha256: sha256('bin'),
+        sha256: sha256Hex('bin'),
         state: 'staged',
         groupId: 'g-import',
       },
@@ -480,7 +479,7 @@ describe('stageConversationMoveFiles', () => {
 
   test('a staged size mismatch aborts and marks the record failed', async () => {
     manifestImpl = async () => ({
-      files: [{ area: 'home', path: 'notes/a.txt', size: 5, sha256: sha256('hello') }],
+      files: [{ area: 'home', path: 'notes/a.txt', size: 5, sha256: sha256Hex('hello') }],
       count: 1,
       bytes: 5,
       skipped: 0,

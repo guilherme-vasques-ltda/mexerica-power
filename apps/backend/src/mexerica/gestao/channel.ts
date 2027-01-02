@@ -1,7 +1,9 @@
 // The signed channel between the panel's Worker and the private entry. Every request carries an
 // HMAC-SHA256 over everything that gives it authority, so a request cannot be replayed, altered or
 // moved to another route, and the entry checks it before it reads a body or touches the database.
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
+import { createHmac, timingSafeEqual } from 'node:crypto'
+
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 export const CHANNEL_HEADERS = {
   timestamp: 'x-gestao-timestamp',
@@ -18,7 +20,7 @@ const NONCE = /^[A-Za-z0-9_-]{22,64}$/
 const SIGNATURE = /^[0-9a-f]{64}$/
 const HASH = /^[0-9a-f]{64}$/
 
-export const EMPTY_BODY_HASH = createHash('sha256').update('').digest('hex')
+export const EMPTY_BODY_HASH = sha256Hex('')
 
 export type ChannelRequest = {
   method: string
@@ -120,5 +122,4 @@ export function verifyChannel(
 }
 
 /** After the body is read: it must be the one the signature covered. */
-export const bodyMatches = (body: Uint8Array, signedHash: string) =>
-  createHash('sha256').update(body).digest('hex') === signedHash
+export const bodyMatches = (body: Uint8Array, signedHash: string) => sha256Hex(body) === signedHash

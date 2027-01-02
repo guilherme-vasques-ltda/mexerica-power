@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto'
-
 import { z } from 'zod'
+
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 export type Scope = {
   teamId: string
@@ -62,8 +62,7 @@ export type Ledger = {
   replace(before: Receipt, after: Receipt): Promise<boolean>
 }
 
-export const digest = (parts: string[]) =>
-  createHash('sha256').update(JSON.stringify(parts)).digest('hex')
+export const digest = (parts: string[]) => sha256Hex(JSON.stringify(parts))
 
 const waitId = z.guid()
 
