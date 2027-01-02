@@ -1128,15 +1128,25 @@ private func chooseFile(_ control: AXUIElement, inPanel: Bool, permitted: () -> 
     return nil
 }
 
-/// The sheet of a button and the window it hangs from, as they were before the press.
+/// The sheet of a button and the window it hangs from, as they were before the press. The system tells
+/// when the sheet goes.
 private struct Sheet {
     let item, window: AXUIElement
+    private let observer: AXObserver
 
-    init?(_ place: AXUIElement) {
+    init?(_ place: AXUIElement, of pid: pid_t) {
+        var made: AXObserver?
         guard attr(place, kAXRoleAttribute) as? String == kAXSheetRole,
-              let parent = element(attr(place, kAXParentAttribute)) else { return nil }
-        (item, window) = (place, parent)
+              let parent = element(attr(place, kAXParentAttribute)),
+              AXObserverCreate(pid, { _, _, _, _ in }, &made) == .success, let made,
+              AXObserverAddNotification(made, place, kAXUIElementDestroyedNotification as CFString, nil) == .success
+        else { return nil }
+        CFRunLoopAddSource(CFRunLoopGetCurrent(), AXObserverGetRunLoopSource(made), .defaultMode)
+        (item, window, observer) = (place, parent, made)
     }
+
+    /// Until the system tells something, or for this long.
+    func wait(_ seconds: TimeInterval) { _ = CFRunLoopRunInMode(.defaultMode, seconds, true) }
 
     /// Whether the app took the sheet away and went back to that very window, with no other sheet on it. A
     /// sheet that is only covered or minimized, or whose app does not answer, is still there.
@@ -1241,7 +1251,7 @@ private func perform(_ request: Request) -> Evidence {
     }
     let prior = State(hit, request)
     let draft = request.action == "click" ? Draft(app, besides: hit) : nil
-    let sheet = request.action == "click" && request.mode == "act" && role == "AXButton" ? Sheet(enclosing) : nil
+    let sheet = request.action == "click" && request.mode == "act" && role == "AXButton" ? Sheet(enclosing, of: request.pid) : nil
     let expected = isText ? expectedText(hit, prior, request.text) : nil
     if isText && (expected == nil || expected == prior.value) { return refused }
     guard request.chosen?.holds(app) ?? true else { return refused }
@@ -1354,8 +1364,11 @@ private func perform(_ request: Request) -> Evidence {
     if request.action == "paste" { via = "paste-protected" }
     // A sheet takes up to half a second to go, and its own frame may change on the way.
     var moved = false
-    for _ in 0..<(sheet == nil ? looks : 70) {
-        Thread.sleep(forTimeInterval: sheet == nil ? 0.04 : 0.01)
+    let ends = DispatchTime.now().uptimeNanoseconds + 700_000_000
+    var look = 0
+    while sheet == nil ? look < looks : DispatchTime.now().uptimeNanoseconds < ends {
+        look += 1
+        if let sheet { sheet.wait(0.04) } else { Thread.sleep(forTimeInterval: 0.04) }
         guard allowedProcess(request), !secure(hit) else {
             return Evidence(verified: false, via: via, observedSummary: "unconfirmed")
         }
