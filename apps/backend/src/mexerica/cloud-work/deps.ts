@@ -2,17 +2,24 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { config } from '@/config'
-import { BOX_INSTALL_COMMAND, downloadEnv } from '@/lib/agent/devices/box-instabox-client'
+import { CLI_INSTALL_COMMAND, downloadEnv } from '@/lib/agent/devices/box-instabox-client'
 import { hashDeviceSecret, issueDeviceJoinToken } from '@/lib/agent/devices/join-tokens'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { getAgentDevice, isActiveTeamMember } from '@/lib/agent/devices/store'
+import { computerWaitEnded } from '@/lib/agent/session-released'
+import { computerPublicKey } from '@/lib/vault-computer'
 
 import { cloudMachineLifecycleDeps } from '../box-drivers/lifecycle'
 import { heldWork } from '../box-idle/work'
+import { piOn } from '../engine/pi-switch'
 import { offersMexericaAi } from '../pi-mexerica-ai'
 
+import { endSessions, workDelivered } from './delivered'
 import { tellEnding } from './ending-notice'
+import { askedByItsPerson } from './keys-offer'
+import { openStage } from './stage'
 
+import type { CloudWorkOwner } from './computer'
 import type { EndingTask } from './ending-notice'
 import type { CloudMachineLifecycleDeps } from '../box-drivers/lifecycle'
 import type { HostStart } from '../box-drivers/types'
@@ -25,17 +32,28 @@ export type CloudWorkDeps = {
   limits: (teamId: string, now: Date) => Promise<SpanLimits | null>
   /** Whether the person is still in the team, and the team still there. */
   isMember: (userId: string, teamId: string) => Promise<boolean>
-  /** Whether the person has an AI the cloud computer can answer with, without a sign-in there. */
-  hasAi: (userId: string) => Promise<boolean>
+  /** Whether Pi runs for the team and answers the person by Mexerica AI, with no sign-in there. */
+  hasAi: (userId: string, teamId: string) => Promise<boolean>
   setup: () => HostStart
   /** A token that joins one computer, and the id it can be revoked by. */
   issueToken: (userId: string, cloudMachineId: string) => Promise<{ token: string; ref: string }>
-  /** When the connected computer was last used; undefined while it is not connected. */
+  /** When the computer was last used; undefined until it is connected and lists its Pi. */
   usedAt: (userId: string, deviceId: string) => Promise<number | undefined>
   /** Forgets its connection, so the next message starts it instead of trusting that one. */
   forget: (userId: string, deviceId: string) => Promise<void>
   /** Whether a reply, a queued message or an approval needs it; with `since`, also one begun after. */
   busy: (userId: string, deviceId: string, since?: Date) => Promise<boolean>
+  /** Whether all the work on it is done and handed over: nothing asked, waiting or running. */
+  delivered: (userId: string, deviceId: string) => Promise<boolean>
+  /** The agent's sessions go with the machine; the next message opens one from the history. */
+  endSessions: (userId: string, deviceId: string) => Promise<void>
+  openStage: typeof openStage
+  /** Whether all that waits for it was written by its person, signed in to an app. */
+  askedByItsPerson: (owner: CloudWorkOwner) => Promise<boolean>
+  /** Has the computer make its own key pair, and answers the public one. */
+  makeKey: (userId: string, teamId: string, deviceId: string) => Promise<string>
+  /** The computer is there: what waits for it goes now, not at the queue's next look. */
+  arrived: (owner: CloudWorkOwner) => void
   /** Tells the person the computer of this Task goes in a day, with what is only there. */
   tellEnding: (task: EndingTask) => Promise<void>
   wait: (ms: number) => Promise<unknown>
@@ -66,7 +84,7 @@ async function limits(teamId: string): Promise<SpanLimits | null> {
 export const cloudWorkAvailabilityDeps = {
   limits,
   isMember: isActiveTeamMember,
-  hasAi: offersMexericaAi,
+  hasAi: async (userId: string, teamId: string) => piOn(teamId) && (await offersMexericaAi(userId)),
   now: () => new Date(),
 }
 
@@ -74,7 +92,7 @@ export const cloudWorkDeps = (): CloudWorkDeps => ({
   ...cloudWorkAvailabilityDeps,
   lifecycle: cloudMachineLifecycleDeps(),
   size: () => config.mexericaCloudWork.provider?.size ?? 'default',
-  setup: () => ({ command: BOX_INSTALL_COMMAND, envs: downloadEnv() }),
+  setup: () => ({ command: CLI_INSTALL_COMMAND, envs: downloadEnv() }),
   issueToken: async (userId, cloudMachineId) => {
     const { token } = await issueDeviceJoinToken(userId, {
       label: 'Mexerica Cloud',
@@ -87,7 +105,7 @@ export const cloudWorkDeps = (): CloudWorkDeps => ({
   usedAt: async (userId, deviceId) => {
     const presence = await runtimePresenceStore().get(userId, deviceId)
 
-    return presence ? (presence.usedAt ?? 0) : undefined
+    return presence?.status?.agents.pi ? (presence.usedAt ?? 0) : undefined
   },
   forget: async (userId, deviceId) => {
     const presence = await runtimePresenceStore().get(userId, deviceId)
@@ -98,6 +116,14 @@ export const cloudWorkDeps = (): CloudWorkDeps => ({
     const device = await getAgentDevice(userId, deviceId)
 
     return device ? (await heldWork(device, since)) !== undefined : false
+  },
+  delivered: workDelivered,
+  endSessions,
+  openStage,
+  askedByItsPerson,
+  makeKey: computerPublicKey,
+  arrived: ({ userId, workId }) => {
+    computerWaitEnded(userId, workId)
   },
   tellEnding,
   wait: (ms) => sleep(ms),

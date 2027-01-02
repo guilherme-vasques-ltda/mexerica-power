@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { AppError } from '@/lib/errors'
 
 import { advanceCheckout } from './reconcile'
+import { noteFailedRefunds } from './refund-failed'
 import { cloudCheckouts, cloudSaleEvents, ensureCheckoutIndexes } from './store'
 
 import type { SaleEvent, SalePorts } from './ports'
@@ -41,7 +42,8 @@ async function ordersOf({
 
 /**
  * Throws only for an event that cannot be trusted or stored. A failed reconciliation does not
- * refuse it: the periodic pass takes the order up again.
+ * refuse it: the periodic pass takes the order up again. Nothing else looks for a refund the bank
+ * sent back, so without that answer the event is refused and comes again.
  */
 export async function receiveSaleEvent(
   source: SaleSource,
@@ -63,7 +65,10 @@ export async function receiveSaleEvent(
     { $setOnInsert: { _id: randomUUID(), receivedAt: now }, $set: { orderIds } },
     { upsert: true },
   )
-  for (const orderId of orderIds) await advanceCheckout(orderId, ports, now).catch(() => null)
+  for (const orderId of orderIds) {
+    await advanceCheckout(orderId, ports, now).catch(() => null)
+    await noteFailedRefunds(orderId, ports, now)
+  }
 
   return orderIds
 }

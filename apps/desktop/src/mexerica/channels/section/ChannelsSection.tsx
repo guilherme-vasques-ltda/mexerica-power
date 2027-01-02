@@ -99,9 +99,8 @@ export function ChannelsSection({
             aria-hidden
             className={clsx(
               'size-3 shrink-0 text-tertiary',
-              collapsed
-                ? 'rtl:-scale-x-100'
-                : 'opacity-0 group-hover/title:opacity-100 group-focus-visible/title:opacity-100',
+              !collapsed &&
+                'opacity-0 group-hover/title:opacity-100 group-focus-visible/title:opacity-100',
             )}
           />
           <NewsDot news={hidden.find((news) => news === 'waiting') ?? hidden.find(Boolean)} />

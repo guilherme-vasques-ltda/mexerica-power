@@ -8,7 +8,7 @@ import type { CloudBillingSnapshot } from '../cloud-commerce/reading'
 import type { CloudAllocation, CloudSubscription, RenewalAction } from '../cloud-commerce/renewal'
 import type { StockQuote } from '../cloud-stock/commerce'
 import type { BillingActionName, CloudBillingAction, ResolutionName } from './billing-action-record'
-import type { OperatorNoticeKind } from './ports'
+import type { FailedRefund, OperatorNoticeKind } from './ports'
 
 export type * from './billing-action-record'
 
@@ -165,6 +165,12 @@ export type CheckoutRecord = {
   refundRequestedAt?: Date
   /** Set only after the provider confirms the refund. */
   refundedAt?: Date
+  /** Returns the customer's bank sent back, until a person settles them. */
+  failedRefunds?: FailedRefund[]
+  /** The ones a person settled: the same event never brings them back. */
+  settledRefunds?: string[]
+  /** By payment: money a person returned another way, which the provider does not know of. */
+  returnedByHand?: Record<string, number>
   /** First provider-confirmed payment time, whether or not the plan was granted. */
   paymentConfirmedAt?: Date
   /** A payment after the retention deadline needs an operator before this machine can move. */
@@ -198,7 +204,7 @@ export type CloudRefundRequest = {
   requestedAt: Date
   /** The longest unread goes first, so held requests never keep a new one waiting. */
   checkedAt?: Date
-  hold?: 'disputed' | 'refund_incomplete'
+  hold?: 'disputed' | 'refund_incomplete' | 'refund_failed'
   /** Exists only while MEXERICA_CLOUD_SALE=simulated, once the purchase itself is erased. */
   simulated?: SimulatedCheckout
 }

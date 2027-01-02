@@ -112,6 +112,8 @@ export type WorkflowDefinition = {
   maxAttemptsPerStage: number
   maxTokensPerRun?: number
   enabled: boolean
+  /** An Agent switched it on with its person's access; the person doing it takes this away. */
+  enabledByAgent?: true
   reviewedDraft?: boolean
   revision: number
   createdAt: Date

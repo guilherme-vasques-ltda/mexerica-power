@@ -80,7 +80,7 @@ export function BotSettingsDetail({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Button size="sm" variant="ghost" onClick={() => leaveSettings(onBack)}>
-          <ChevronLeft aria-hidden className="size-3.5 rtl:rotate-180" />
+          <ChevronLeft aria-hidden className="size-3.5" />
           {backLabel}
         </Button>
         {onOpenConversation && openChat && (

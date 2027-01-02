@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { config } from '@/config'
+import { getTeamMembership } from '@/lib/identity/teams'
 
 import { deliverableVersions } from './history'
 import { canChangeDeliverable } from './access'
@@ -89,9 +90,23 @@ export async function approvedVersions(
       },
       { projection: { content: 0 } },
     )
+    .sort({ folder: 1, title: 1, deliverableId: 1, revision: 1 })
     .toArray()
+  const stillActive = new Set(
+    (await deps.store.list(actor.teamId, projectId, {})).map((row) => row._id),
+  )
 
-  return rows.map((row) => ({ ...versionView(row), deliverableId: row.deliverableId }))
+  await recheckReadAccess(deps, actor, projectId)
+
+  return rows
+    .filter((row) => stillActive.has(row.deliverableId))
+    .map((row) => ({ ...versionView(row), deliverableId: row.deliverableId }))
+}
+
+async function recheckReadAccess(deps: DeliverableDeps, actor: ProjectActor, projectId: string) {
+  // Both project sharing and team membership may change after the request starts.
+  await seen(deps, actor, projectId)
+  if (!(await getTeamMembership(actor.userId, actor.teamId))) throw forbidden()
 }
 
 async function readable(deps: DeliverableDeps, actor: ProjectActor, projectId: string, id: string) {
@@ -125,6 +140,7 @@ export async function readDeliverableVersion(
   const row = await deps.store.version(actor.teamId, projectId, id, revision)
 
   if (!row) throw notFound()
+  await recheckReadAccess(deps, actor, projectId)
 
   return { ...versionView(row), content: row.content }
 }

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 480] -- Skyberga's features share the panel lifecycle. */
+/* eslint max-lines: ["error", 484] -- Skyberga's features share the panel lifecycle. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -35,6 +35,7 @@ import { desktopFeatures } from '../../../../../../packages/skyberga/src/release
 import { keyDialog, scopedKeyDialog } from './byok-dialog.ts'
 import { ownDecisionPatch } from './byok-settings.ts'
 import { credentialDialogs } from './credential-window.ts'
+import { startNotes } from './notes/desktop.ts'
 import { startSaved } from './saved/desktop.ts'
 import { matches } from './session-link.ts'
 import { registerSkybergaSettingsIpc, pickMacProtectedApp } from './settings-ipc.ts'
@@ -153,8 +154,10 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       job: (job) => requests?.over(job),
       planned: (...turn) => requests?.plannedFor(...turn),
       outside: () => requests?.recorder.spoil('other'),
+      note: (bundleId) => notes?.noteFor(bundleId) ?? null,
     },
   )
+  const notes = startNotes(core, settingsFrame)
   const requests = live.steps && startSaved(core, state, settingsFrame, live.steps, live.password)
   const panelProtocol = session.fromPartition(partition).protocol
   const manageKey = keyDialog(core.keychain, openCredentialDialog)
@@ -169,9 +172,14 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     voiceConnection: live.voiceConnection,
     controller,
     keychain: core.keychain,
-    load: async () => ({ ...values(), ...watch?.settings(), decision: decision() }),
-    update: async (_, { windowWatch, ...patch }, status) => {
+    load: async () => {
+      const settings = { ...values(), ...watch?.settings(), ...corner.settings() }
+
+      return { ...settings, decision: decision() }
+    },
+    update: async (_, { windowWatch, cornerBrowser, ...patch }, status) => {
       if (windowWatch !== undefined) watch?.setting(windowWatch)
+      if (cornerBrowser !== undefined) corner.setSetting(cornerBrowser)
       if (patch.enabled === false || patch.quick || patch.userApps) void core.ink.clear('session')
 
       const saved = core.prefs.update(core.account(), ownDecisionPatch(patch, decision), status)
@@ -203,6 +211,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const quickHost = createQuickHostHooks(core, undefined, undefined, undefined, quiet.setVolume)
   const corner = startCornerBrowser({
     partition,
+    setting: (enabled) => core.prefs.cornerBrowser(core.account(), enabled),
     source: () => state.hud?.win,
     allowed: () =>
       !state.closed &&
@@ -449,6 +458,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       voice.dispose()
       results.dispose()
       requests?.dispose()
+      notes?.dispose()
       live.dispose?.()
       offIpc()
       availability.dispose()

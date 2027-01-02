@@ -81,7 +81,7 @@ export function ProofLine({ tab, message }: { tab: Tab; message: Message }) {
         </span>
         <ChevronRight
           aria-hidden
-          className="mt-0.5 size-3.5 shrink-0 transition-transform group-data-[panel-open]:rotate-90 motion-reduce:transition-none rtl:-scale-x-100"
+          className="mt-0.5 size-3.5 shrink-0 transition-transform group-data-[panel-open]:rotate-90 motion-reduce:transition-none"
           strokeWidth={1.8}
         />
       </Collapsible.Trigger>

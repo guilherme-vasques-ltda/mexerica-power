@@ -7,6 +7,7 @@ import {
 } from '@/lib/claude-code-preview/decision-waiter'
 import { logError } from '@/lib/observability'
 
+import { answerLateApproval } from './late-answer'
 import {
   chatsWithCard,
   finishApprovalWait,
@@ -18,6 +19,30 @@ import {
 // consume the winning runtime decision before taking over abandoned cleanup.
 const WAIT_GRACE_MS = 60_000
 const LEGACY_WAIT_MS = 120_000
+
+/**
+ * A yes still on an open card reached nobody: the server went away before it could pass it on, and
+ * the call ended without running. It counts as a late answer, so the Agent hears that and may ask again.
+ */
+async function yesReachedNobody(
+  address: { sessionId: string; userId: string; waitId: string },
+  toolCallId: string,
+  { decision, wait }: Awaited<ReturnType<typeof readPreviewRequest>>,
+  now: Date,
+) {
+  await finishApprovalWait(address, 'timed_out', now, wait?.toolCall)
+  const conversation = await agentConversations().findOne({ sessionId: address.sessionId })
+  const resolutionId = decision?.payload.resolutionId
+
+  if (conversation)
+    await answerLateApproval(conversation, {
+      actorUserId: address.userId,
+      toolCallId,
+      waitId: address.waitId,
+      choice: 'allow',
+      ...(typeof resolutionId === 'string' && { resolutionId }),
+    })
+}
 
 export async function reconcileApprovalWaits(now = new Date()) {
   const cutoff = new Date(now.getTime() - WAIT_GRACE_MS)
@@ -52,7 +77,13 @@ export async function reconcileApprovalWaits(now = new Date()) {
         }
         if (current.decision) {
           if (current.decision.resolvedAt > cutoff.getTime()) continue
-          await persistApprovalDecision(address, current.decision, current.wait?.toolCall)
+          if (
+            ['waiting', 'timed_out'].includes(card.status) &&
+            !current.decision.timedOut &&
+            current.decision.payload.decision === 'approved'
+          )
+            await yesReachedNobody(address, card.toolCallId, current, now)
+          else await persistApprovalDecision(address, current.decision, current.wait?.toolCall)
         } else if (current.wait) {
           // On a lost race, leave the winning decision for the active waiter.
           if (!(await settlePreviewDecision({ ...address, payload: {} }, true))) continue

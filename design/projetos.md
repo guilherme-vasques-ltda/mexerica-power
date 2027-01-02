@@ -119,7 +119,7 @@ No painel de comentários, **Transformar em correção** vira **Ver correção**
 
 No histórico, quem tem permissão para alterar o entregável pode selecionar também a versão atual. O texto completo vem antes das diferenças. “Aprovar esta versão” registra a pessoa e a data ao lado daquela versão. “Revogar” desfaz o aceite. “Pronto” continua mostrando apenas o andamento. Uma restauração cria uma nova versão sem aceite.
 
-“Baixar versões aprovadas” abre a prévia dos itens visíveis. A ordem segue pasta, título e versão. A pessoa marca cada versão de propósito, inclusive quando há duas do mesmo trabalho. Cada escolha recebe um número que vai para o nome da cópia, sem tocar no original. Links externos podem mudar e ficam de fora. O pacote inteiro para se o acesso, a versão ou o aceite mudar durante a montagem. Feche e abra a prévia de novo para conferir. O aceite só vale enquanto a versão estiver guardada no histórico.
+“Baixar versões aprovadas” abre a prévia dos itens visíveis. A ordem segue pasta e título. Quando o mesmo entregável tem duas versões na mesma pasta e com o mesmo título, a mais antiga aparece primeiro. A pessoa marca cada versão de propósito. Cada escolha recebe um número que vai para o nome da cópia, sem tocar no original. Links externos podem mudar e ficam de fora. O pacote inteiro para se o acesso, a versão ou o aceite mudar durante a montagem. Feche e abra a prévia de novo para conferir. O aceite só vale enquanto a versão estiver guardada no histórico.
 
 ### Levar a versão aprovada ao Drive
 
@@ -187,6 +187,18 @@ Abre por cima da lista, que fica montada: voltar cai na mesma linha e rolagem.
 - **Atividade**: comentários, mudanças, pull requests e resultados numa linha só; o que o Agente escreveu leva a etiqueta **Agente**. Mudanças seguidas da mesma pessoa viram uma.
 - **Comentar** fica sempre embaixo; o rascunho sobrevive a uma falha e a ir e voltar.
 - **Propriedades** ao lado.
+
+## Conversa do projeto compartilhado (Desktop)
+
+`mexerica/project-talk/`: projeto de equipe ou de pessoas escolhidas, em servidor com `projectTalk`.
+
+- **Abre na conversa.** No topo, gomo, nome, quem participa e quem vê; **Trabalhos** leva à página de grupos, que tem **Voltar à conversa**.
+- **Falas:** pessoas com foto e nome; respostas com rosto, nome do Agente e, em cinza, de quem foi a IA ("na IA de Caio", "na sua IA").
+- **Caixa:** **@** oferece o Agente do projeto e só os Agentes da própria pessoa ("só os seus Agentes"); embaixo, "Quem responde: …, na sua IA" e quais IAs respondem. Na primeira citação de um Agente seu, uma confirmação diz que a resposta fica visível para quem vê o projeto.
+- **Sem computador ou IA:** aviso em `status.attention` embaixo da mensagem, com **Pedir de novo** ou **Escolher IA**. Outra falha usa a frase de sempre, acima da caixa.
+- **Linhas no meio:** quem entrou e quem mudou Instruções (com **Ver**) ou Regras.
+- **Adicionar pessoa:** antes de salvar, confirmação de que ela lê a conversa inteira.
+- Imagem de fora só carrega com um clique.
 
 ## Vários Agentes na conversa do projeto (Desktop)
 

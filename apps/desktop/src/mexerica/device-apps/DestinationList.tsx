@@ -43,7 +43,7 @@ export function DestinationList({
           className={
             open
               ? 'h-3.5 w-3.5 shrink-0 rotate-90 transition-transform'
-              : 'h-3.5 w-3.5 shrink-0 transition-transform rtl:rotate-180'
+              : 'h-3.5 w-3.5 shrink-0 transition-transform'
           }
         />
         <span className="min-w-0 truncate">{destinationsTitle(app)}</span>

@@ -1,0 +1,139 @@
+/* The one conversation of a shared project (MEP-2716). */
+.project-talk {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  flex-direction: column;
+}
+[dir='rtl'] .project-talk > .project-home-bar,
+.project-talk > .project-home-bar {
+  padding-right: var(--project-bar-end, 12px);
+}
+[data-workspace-focus-surface='session']
+  .workspace-content-surface:not(.workspace-content-surface--leading)
+  .project-talk {
+  --project-bar-end: var(--dock-toggle-pad);
+}
+.project-talk-log {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px 8px;
+}
+.project-talk-column,
+.project-talk-foot {
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+}
+.project-talk-column {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  gap: 16px;
+  font-size: 14px;
+  color: rgb(var(--color-text-base));
+}
+.project-talk-foot {
+  flex: none;
+  padding: 0 20px 10px;
+}
+.project-talk-message {
+  display: flex;
+  gap: 10px;
+}
+.project-talk-message > :first-child {
+  flex: none;
+}
+.project-talk-message > div:last-child {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.project-talk-who {
+  font-weight: 600;
+}
+.project-talk-who small {
+  margin-inline-start: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  color: rgb(var(--color-text-tertiary));
+}
+.project-talk-line {
+  text-align: center;
+  font-size: 12.5px;
+  color: rgb(var(--color-text-secondary));
+}
+.project-talk-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-inline-start: 38px;
+  border: 1px solid rgba(var(--color-status-attention), 0.4);
+  border-radius: 10px;
+  background: rgba(var(--color-status-attention), 0.08);
+  padding: 10px 12px;
+}
+.project-talk-notice button {
+  flex: none;
+}
+.project-talk-empty {
+  display: flex;
+  margin: auto;
+  max-width: 440px;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  color: rgb(var(--color-text-secondary));
+}
+.project-talk-empty h2 {
+  font-size: 20px;
+  font-weight: 600;
+  color: rgb(var(--color-text-base));
+}
+.project-talk-composer {
+  position: relative;
+}
+.project-talk-input {
+  field-sizing: content;
+  max-height: 160px;
+  width: 100%;
+  resize: none;
+  background: transparent;
+  font-size: 14px;
+  color: rgb(var(--color-text-base));
+  outline: none;
+}
+.project-talk-menu {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  inset-inline-start: 0;
+  z-index: 10;
+  max-height: 240px;
+  min-width: 240px;
+  overflow-y: auto;
+  border: 1px solid rgb(var(--color-border));
+  border-radius: 12px;
+  background: rgb(var(--color-surface-raised));
+  padding: 4px;
+  font-size: 13px;
+}
+.project-talk-menu li {
+  display: flex;
+  cursor: pointer;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.project-talk-menu li[aria-selected='true'] {
+  background: rgb(var(--color-surface-muted));
+}
+/* As replies do (rtl.css): what a person wrote keeps its own direction. */
+[dir='rtl'] .project-talk-said {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
