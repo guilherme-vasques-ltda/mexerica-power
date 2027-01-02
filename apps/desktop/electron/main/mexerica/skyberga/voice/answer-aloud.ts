@@ -33,6 +33,8 @@ export function createAnswerAloud(options: {
   let speechId: string | null = null
   /** The person, or another speech, cut it: the rest is only written. */
   let cut = false
+  /** The person holds the button: what is written meanwhile, and after it in that answer, is not said. */
+  let theirs = false
   let over = true
 
   speech.onEvent((event) => {
@@ -45,6 +47,7 @@ export function createAnswerAloud(options: {
     const parts = partsOf(text.slice(told, until), locale())
 
     told = until
+    if (theirs) cut = true
     if (cut || !parts.length) return
     if (speechId && speech.more(speechId, parts)) return
     speechId = speech.say(parts, locale())
@@ -62,6 +65,11 @@ export function createAnswerAloud(options: {
       speech.stop()
       cut = false
       told = text.length
+    },
+    /** The button is the person's turn to talk, from the press until they let go. */
+    turn(on: boolean) {
+      theirs = on
+      if (on) speech.stop()
     },
     /** The answer so far. What does not go on from the last text is a new stretch of it. */
     hear(id: string, next: string, done: boolean) {
