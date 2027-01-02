@@ -100,11 +100,27 @@ export function createCornerWindow(
     win.webContents.focus()
   }
 
-  app.on('browser-window-focus', focusQuestion)
-  app.on('did-become-active', focusQuestion)
+  const observeFocus = (event: string) => {
+    if (win.isDestroyed() || state?.state.mode !== 'asking') return
+    let front = false
+    try {
+      front = loadNativeGestures().isFrontmostApp()
+    } catch {}
+    console.log(`CORNER_FOCUS ${event} ${Number(win.isFocused())} ${Number(app.isActive())} ${Number(front)}`)
+  }
+  const windowFocused = () => {
+    observeFocus('window')
+    focusQuestion()
+  }
+  const appActivated = () => {
+    observeFocus('active')
+    focusQuestion()
+  }
+  app.on('browser-window-focus', windowFocused)
+  app.on('did-become-active', appActivated)
   win.once('closed', () => {
-    app.off('browser-window-focus', focusQuestion)
-    app.off('did-become-active', focusQuestion)
+    app.off('browser-window-focus', windowFocused)
+    app.off('did-become-active', appActivated)
   })
 
   staysBehind(win)
@@ -174,6 +190,7 @@ export function createCornerWindow(
       (state?.state.mode !== 'asking' || action.id !== state.state.question.id)
     )
       return
+    if (action.type === 'answer' && action.yes) observeFocus('yes')
     const permission = cornerActionGate(
       action,
       win.isFocused(),
