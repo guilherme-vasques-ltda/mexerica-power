@@ -47,6 +47,13 @@ export async function runProjects(
 
       return { ok: true, value: null }
     }
+    // Without the copy the answer just has no files, so the message goes all the same.
+    if (op.kind === 'askProjectTalk')
+      await (
+        await import('./project-copy.ts')
+      )
+        .prepareProjectCopy(teamId, op.projectId)
+        .catch(() => {})
     const own = isIssuesOperation(op) ? null : await privateOperation(teamId, op)
 
     if (own) return own
