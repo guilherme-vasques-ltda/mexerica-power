@@ -8,6 +8,7 @@ import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
 import { t } from '../../i18n'
 import { isThisComputer } from '../../lib/agentName'
 import { CloudComputerRow } from '../../mexerica/computers/CloudComputerRow'
+import { CloudBaseSection } from '../../mexerica/computers/CloudBaseSection'
 import { CloudPreview } from '../../mexerica/computers/CloudPreview'
 import { ComputerList } from '../../mexerica/computers/ComputerList'
 
@@ -47,6 +48,7 @@ export function BoxSection({
   canCreate,
   cloudFixture,
   openDeviceId,
+  onOpenConversation,
 }: {
   teamId: string
   /** Only the team's administrators add computers, from the page's Add computer; the backend enforces it. */
@@ -55,6 +57,7 @@ export function BoxSection({
   onSelect: (runtimeId: string) => void
   cloudFixture?: CloudFixture
   openDeviceId?: string | null
+  onOpenConversation?: (sessionId: string) => void
 }) {
   const thisComputer = useThisComputer()
   const previous = useRef<AgentDevice[]>([])
@@ -97,6 +100,9 @@ export function BoxSection({
     previous.current = list.devices
   }, [list, teamId])
 
+  // A computer in the cloud is its Task's, and goes away with it; the person's base has its own row.
+  const base = list?.devices.find((device) => device.cloud === 'base')
+  const own = list?.devices.filter((device) => !device.cloud)
   const shownTarget = useRef<string | null>(null)
 
   // Once per visit: the list is read again while the page is open, and focus must not jump back.
@@ -133,8 +139,9 @@ export function BoxSection({
         }
       />
       {cloudFixture && <CloudPreview key={teamId} {...cloudFixture} />}
+      {base && <h3 className="mb-2 text-xs font-semibold text-secondary">{t('Your computers')}</h3>}
       <ComputerList error={loadError} onRetry={reload}>
-        {list?.devices.map((device) => {
+        {own?.map((device) => {
           // One machine signed in with two accounts is listed once for each.
           const key = `${device.ownerUserId ?? ''}:${device.deviceId}`
           const agents = boxAgents(device.deviceId, instances)
@@ -149,7 +156,7 @@ export function BoxSection({
             />
           ) : (
             <BoxRow
-              boxAvailable={list.boxAvailable === true || list.boxTeamAccountOnly === true}
+              boxAvailable={list?.boxAvailable === true || list?.boxTeamAccountOnly === true}
               thisComputer={isThisComputer(thisComputer, {
                 userId: device.ownerUserId,
                 deviceId: device.deviceId,
@@ -164,6 +171,12 @@ export function BoxSection({
           )
         })}
       </ComputerList>
+      <CloudBaseSection
+        teamId={teamId}
+        device={base}
+        onChanged={reload}
+        onOpenConversation={onOpenConversation}
+      />
     </section>
   )
 }
