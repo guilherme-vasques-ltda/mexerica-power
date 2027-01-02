@@ -12,6 +12,7 @@ type NativeGestures = {
   clipboardChangeCount: () => number
   keepOthersActive: (handle: Buffer) => boolean
   slideIn: (handle: Buffer) => void
+  isFrontmostApp: () => boolean
 }
 
 let initialized = false
