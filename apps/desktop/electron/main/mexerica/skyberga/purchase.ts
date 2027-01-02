@@ -75,6 +75,8 @@ export function createPurchase(
         (agreed?.kind === 'send' && wanted(asked.text) && !paysNow(name, false) && !books(name)))
 
     if (agreed && agreed.aim !== null && agreed.aim !== aimKey(aim)) return 'changed'
+    // How much it is may be in the part of the page that was not read.
+    if (agreed && aim?.cut) return 'changed'
     if (!answered) {
       const held = await hold().wait(
         grant,
