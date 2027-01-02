@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A key that answers a notice that speaks of deleting.
 import { allNames, nameAt, pressesKey, redacted } from './approve-step.ts'
+import { norm } from './named-alike.ts'
 import { returns } from './work-step.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
@@ -23,14 +24,17 @@ export function keyInNotice(
 ): { step: WorkStep | null } | null {
   if (!sight?.deletes || !pressesKey(step) || step.ends === 'approve' || step.under !== undefined)
     return null
-  const { buttons, says, alone } = sight.deletes
+  const { buttons, names, says, alone } = sight.deletes
   const main = returns(step.direct)
-  const named = main ? at?.main : at?.role === 'AXButton' ? nameAt(at) : ''
-  const [aim, other] = named === undefined ? buttons : buttons.filter(({ name }) => name === named)
+  const wanted = norm(main ? (at?.main ?? '') : at?.role === 'AXButton' ? nameAt(at) : '')
+  // A main button that this notice does not have is of another window, or goes by another name.
+  const told = !main || names.some((name) => norm(name) === wanted)
+  const [aim, other] = told ? buttons.filter(({ name }) => norm(name) === wanted) : buttons
 
-  // Another button, such as the one that saves, may be the main one.
-  if (!aim || (named === undefined && !alone)) return null
+  if (!aim) return null
   if (other) return { step: null }
+  // Another button, such as the one that saves, may be the main one.
+  if (!told && !alone) return null
   const to = redacted(says.replace(/\s+/gu, ' ').slice(0, 60))
   const under = at ? allNames(at) : undefined
 
