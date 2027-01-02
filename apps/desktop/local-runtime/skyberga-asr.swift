@@ -69,8 +69,8 @@ private let nameWait: TimeInterval = 5
 private let shortVoice: TimeInterval = 0.9
 /// A silence this long between two sounds is a pause, and not the inside of a word.
 private let pauseAtLeast: TimeInterval = 0.2
-/// The first word may be told to start a little after its sound. Later than this, something was said
-/// before it that nobody wrote.
+/// The times of a word may be a little off its sound. A longer stretch of sound without a word, up to
+/// the length of a word alone, is something nobody wrote.
 private let unwrittenAtLeast: TimeInterval = 0.25
 /// From this on, the classifier of macOS makes a short sound a voice. Of 702 short words people said, 698
 /// were above it; of 150 coughs, knocks and other noises, 11 were.
@@ -200,12 +200,11 @@ private struct Quiet {
     }
 }
 
-/// The sounds of one request by its own clock, and the audio of the short ones, which stays in memory
-/// until the next request.
+/// The sounds of one request by its own clock, and their audio, which stays in memory until the next
+/// request.
 private struct Pieces {
     struct Piece {
         var start: TimeInterval, end: TimeInterval
-        /// Only as much of its start as a word alone may last.
         var audio: [Float]
         var short: Bool { end - start <= shortVoice }
     }
@@ -238,31 +237,44 @@ private struct Pieces {
         }
         if let last = all.last, at - last.end < pauseAtLeast {
             all[all.count - 1].end = at + long
-            let room = Int(shortVoice * rate) - last.audio.count
-            if room > 0 { all[all.count - 1].audio += (after + part).prefix(room) }
+            all[all.count - 1].audio += after
+            all[all.count - 1].audio += part
         } else {
             all.append(Piece(start: at, end: at + long, audio: part))
         }
         after = []
     }
 
-    /// How many words came before each short sound that was said alone, or that was said right before a
-    /// word and not written. The only word of a request is the request. Words written together over a pause
-    /// do not tell which sound each one was, so the places between them count too.
+    /// The stretches of a sound that no word covers.
+    private func unwritten(_ piece: Piece, _ words: [Group]) -> [(TimeInterval, TimeInterval)] {
+        var found: [(TimeInterval, TimeInterval)] = []
+        var at = piece.start
+        func covered(from: TimeInterval, to: TimeInterval) {
+            let end = min(from, piece.end), long = end - at
+            if long >= unwrittenAtLeast && long <= shortVoice { found.append((at, end)) }
+            at = max(at, to)
+        }
+        for word in words where word.to > at { covered(from: word.from, to: word.to) }
+        covered(from: piece.end, to: piece.end)
+        return found
+    }
+
+    /// How many words came before each short sound that was said alone, or stuck to others and not
+    /// written. The only word of a request is the request. Words written together over a pause do not tell
+    /// which sound each one was, so the places between them count too.
     func alone(_ words: [Group], isVoice: ([Float]) -> Bool) -> [Int] {
         var found: [Int] = []
         for (index, piece) in all.enumerated() {
             let before = words.filter { $0.from < piece.start - 0.1 }
-            let count = before.reduce(0) { $0 + $1.count }
-            guard count <= 3 else { continue }
             if piece.short, index < all.count - 1 || before.count == words.count {
-                if isVoice(piece.audio) { found.append(count) }
-                continue
+                let count = before.reduce(0) { $0 + $1.count }
+                if count <= 3 && isVoice(piece.audio) { found.append(count) }
             }
-            guard before.count < words.count, (before.last?.to ?? 0) < piece.start + 0.1 else { continue }
-            let unwritten = words[before.count].from - piece.start
-            guard unwritten >= unwrittenAtLeast, words[before.count].from < piece.end else { continue }
-            if isVoice(Array(piece.audio.prefix(Int(unwritten * rate)))) { found.append(count) }
+            for (from, to) in unwritten(piece, words) {
+                let count = words.filter { $0.from < from }.reduce(0) { $0 + $1.count }
+                let first = Int((from - piece.start) * rate), many = Int((to - from) * rate)
+                if count <= 3 && isVoice(Array(piece.audio.dropFirst(first).prefix(many))) { found.append(count) }
+            }
         }
         var count = 0
         for group in words {
@@ -894,7 +906,10 @@ private func selfTest() {
     precondition(pieces.alone([(0.5, 1.5, 1), (2.5, 4.8, 1), (4.8, 5, 3)]) { _ in true } == [1], "or whose word is there")
     precondition(pieces.alone([(0.5, 1.5, 1), (3.6, 4.8, 3)]) { _ in false }.isEmpty, "a knock is no voice")
     precondition(pieces.alone([(0.5, 4.8, 4)]) { _ in false } == [1, 2, 3], "words written over a pause are in doubt")
-    precondition(pieces.alone([(0.5, 1.5, 1), (4, 4.8, 3)]) { (5000..<8000).contains($0.count) } == [1], "a voice stuck to the request that nobody wrote")
+    func stuck(_ audio: [Float]) -> Bool { audio.count >= 6000 && audio.count < 7000 }
+    precondition(pieces.alone([(0.5, 1.5, 1), (4, 4.8, 3)], isVoice: stuck) == [1], "a voice stuck to the request that nobody wrote")
+    precondition(pieces.alone([(0.5, 1.1, 1), (3.6, 4.8, 3)], isVoice: stuck) == [1], "or to the name")
+    precondition(pieces.alone([(0.5, 1.5, 1), (3.7, 4.7, 3)], isVoice: { $0.count != 4800 }).isEmpty, "the times of a word are not exact")
     pieces.begin()
     says(0.1, 0.3)
     says(0.001, 1)
