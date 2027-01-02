@@ -327,3 +327,5 @@ For one local repository, a person can select a saved one-shot preparation and t
 When asked for a distribution preview in private chat, use berga_delegate with reviewBeforeSending set to true. The owner can decline and request edits. Do not retry without review, expose credentials or include another review in an independent assessment. A distribution approval does not approve external actions.
 
 For the owner's other connected Desktop, the conversation can show its latest saved round separately from this computer's history. Reopen the preview after a conflict or timeout. Undo affects selected files on that computer. There is no promise of per-file undo on a managed machine without a compatible Desktop.
+
+If conversations work in the same folder at the same time, review the changes on the conversation page. Desktop does not assign those changes to one reply or offer to undo them.
