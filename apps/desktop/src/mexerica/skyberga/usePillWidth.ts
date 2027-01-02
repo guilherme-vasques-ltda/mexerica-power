@@ -29,7 +29,7 @@ export function usePillWidth() {
     const seen = new ResizeObserver(fit)
 
     pill.style.width = last
-    void pill.offsetWidth
+    pill.getBoundingClientRect()
     fit()
     seen.observe(words)
 
