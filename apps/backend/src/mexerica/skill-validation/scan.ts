@@ -229,7 +229,6 @@ async function inspectSkill(
   if (now() > deadline) return result({ outcome: 'incomplete', reason: 'limit' }, digest)
   if (incomplete) return unreadable()
 
-
   return result(review ?? { outcome: 'pass' }, digest, [
     ...checkSkillReadiness(files, { sourcePath: readinessName ?? sourcePath }),
     ...warnings.values(),

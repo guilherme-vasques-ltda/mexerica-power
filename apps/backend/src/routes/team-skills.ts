@@ -159,13 +159,10 @@ teamSkillsRoutes.post(
 
     await using _skillPackHold = await holdLocalSkillEdit(resolveScope(c), { key: keyField })
     const bytes = Buffer.from(await fileField.arrayBuffer())
-    const saved = await putSkillObject(
-      resolveScope(c),
-      keyField,
-      bytes,
-      fileField.type || null,
-      { ...mutationContext(c), acceptsRemoteCode: isAppSession(c) ? accepted : [] },
-    )
+    const saved = await putSkillObject(resolveScope(c), keyField, bytes, fileField.type || null, {
+      ...mutationContext(c),
+      acceptsRemoteCode: isAppSession(c) ? accepted : [],
+    })
 
     return c.json(saved, 201)
   },

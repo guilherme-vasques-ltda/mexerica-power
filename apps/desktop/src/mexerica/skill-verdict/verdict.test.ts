@@ -22,14 +22,22 @@ const taken = { name: 'taken', problem: { code: 'exists', message: '' }, notes: 
 const fromOldServer = { name: 'old', problem: null }
 
 test('the verdict says what the check knows, and nothing when it knows nothing', () => {
-  assert.deepEqual(
-    [clean, warned, runs, worse, taken, fromOldServer].map(verdictOf),
-    ['ok', 'attention', 'attention', 'refused', null, null],
-  )
-  assert.deepEqual(
-    [clean, warned, runs, worse, taken, fromOldServer].map(canInstall),
-    [true, true, true, false, false, true],
-  )
+  assert.deepEqual([clean, warned, runs, worse, taken, fromOldServer].map(verdictOf), [
+    'ok',
+    'attention',
+    'attention',
+    'refused',
+    null,
+    null,
+  ])
+  assert.deepEqual([clean, warned, runs, worse, taken, fromOldServer].map(canInstall), [
+    true,
+    true,
+    true,
+    false,
+    false,
+    true,
+  ])
 })
 
 test('only the chosen skills with an askable problem are sent as accepted', () => {

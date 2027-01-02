@@ -52,7 +52,7 @@ function locate(path: string, text: string, code: NoteCode, checkTime: () => voi
   let end = lines.length
 
   if (!gives(0, end)) return {}
-  for (let low = 1; low < end; ) {
+  for (let low = 1; low < end;) {
     const middle = (low + end) >> 1
 
     if (gives(0, middle)) end = middle
@@ -60,7 +60,7 @@ function locate(path: string, text: string, code: NoteCode, checkTime: () => voi
   }
   let start = 0
 
-  for (let high = end - 1; start < high; ) {
+  for (let high = end - 1; start < high;) {
     const middle = (start + high + 1) >> 1
 
     if (gives(middle, end)) start = middle
