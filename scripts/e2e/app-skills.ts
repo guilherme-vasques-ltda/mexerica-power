@@ -1,6 +1,7 @@
-// Mexerica: bringing a skill in, from GitHub and from this computer. What the check found is read
+// Mexerica: bringing a skill in, from GitHub, Discover and this computer. What the check found is read
 // first, one that downloads and runs a program waits for the person, and a harmful one never enters.
-// The two GitHub skills are public, at a fixed commit, so this area needs the internet.
+// The two GitHub skills are public, at a fixed commit, so this area needs the internet;
+// Discover also asks skills.sh.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -106,6 +107,27 @@ export async function skillsArea(context: AreaContext) {
       await press('Done')
       must((await stored()).includes(RUNS.name), 'the accepted skill to be installed')
       must((await decisionOn(RUNS.name)) === 'keep', 'the decision to be kept')
+    })
+    await remove(RUNS.name)
+    await step('Find the same skill in Discover: it asks for attention there too', async () => {
+      await page.getByRole('button', { name: 'Discover', exact: true }).click()
+      await dialog.getByRole('textbox', { name: 'Search skills' }).fill(RUNS.name)
+      await dialog
+        .locator('.grid > div')
+        .filter({ hasText: 'higgsfield-ai/skills' })
+        .filter({ hasText: RUNS.name })
+        .first()
+        .getByRole('button', { name: 'Install' })
+        .click()
+      await dialog.getByText('Attention').waitFor()
+      must(!(await stored()).includes(RUNS.name), 'the skill to stay out')
+    })
+    await step('Install it anyway from Discover', async () => {
+      await press('Install anyway')
+      await dialog.getByRole('textbox', { name: 'Search skills' }).waitFor()
+      must((await stored()).includes(RUNS.name), 'the accepted skill to be installed')
+      must((await decisionOn(RUNS.name)) === 'keep', 'the decision to be kept')
+      await press('Done')
     })
     await step('Import three skills from this computer: only the clean one enters', async () => {
       await page.getByRole('button', { name: 'Import from this computer' }).click()
