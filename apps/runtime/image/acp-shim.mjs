@@ -267,6 +267,8 @@ export const PROVIDERS = {
     // Mexerica: the configuration is not shared; each start reads only the runtime's
     // provider settings (mexerica/opencode-config-home.mjs).
     shared: [join('.local', 'share', 'opencode')],
+    // Mexerica: what it writes in the conversation's home when held to a folder (own-folder.mjs).
+    keeps: [join('.cache', 'opencode'), join('.local', 'state', 'opencode')],
     // No system prompt parameter over ACP: the instructions lead the first prompt.
     instruct: null,
     // A prompt sent while a turn runs joins that turn instead of starting its own.
@@ -711,6 +713,8 @@ export function runShim({
   const opening = new Set()
   // Mexerica: the session asked for is gone, so the next prompt goes back for the history.
   let historyGone = false
+  // Where this program put the team's skills for the session.
+  let skillsFolder
   // A prompt's turn can end before its answer reaches the client, and a wakeup can
   // start in between; until the answer, the session's later updates wait here.
   const held = new Map()
@@ -929,6 +933,13 @@ export function runShim({
           : [executable, ...args],
         env,
         runtimeEnv,
+        {
+          keeps: spec.keeps,
+          // The runtime's own, never where the home's link leads.
+          data: spec.keeps && join(runtimeEnv.HOME || homedir(), ...spec.shared[0].split(sep)),
+          config: configHome?.env.XDG_CONFIG_HOME,
+          skills: skillsFolder,
+        },
       )
       env = launch.env
       child = spawnAgent(
@@ -1497,7 +1508,8 @@ export function runShim({
     // Read by the skills sync, here and on Desktop.
     if (context && spec.personalSkills) context.personalSkills = true
     // Before the agent starts under this session's home: some read their skills only then.
-    const { skills: teamSkills } = await nuphosSyncRuntimeSkills(message.params)
+    const { skills: teamSkills, folder: teamFolder } = await nuphosSyncRuntimeSkills(message.params)
+    skillsFolder = teamFolder
     const servers =
       provider === 'opencode'
         ? [

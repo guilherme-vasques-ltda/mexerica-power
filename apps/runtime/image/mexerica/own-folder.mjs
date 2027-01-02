@@ -63,48 +63,41 @@ export const startedHere = (env, runtimeEnv, sessionId) =>
 export const noteStartedHere = (env, runtimeEnv, sessionId) =>
   writeFileSync(note(env, runtimeEnv, sessionId), '', { mode: 0o600 })
 
-/** Where the skills this conversation's home links to are, which the agent only reads. */
-function skillFolders(home) {
-  const links = join(home, '.agents', 'skills')
-  try {
-    return readdirSync(links).flatMap((name) => {
-      try {
-        return [dirname(realpathSync(join(links, name)))]
-      } catch {
-        return []
-      }
-    })
-  } catch {
-    return []
+/** A folder inside the conversation's home, made now and with no link on the way to it. */
+function homeFolder(home, path) {
+  let folder = home
+  for (const name of path.split(sep)) {
+    folder = join(folder, name)
+    if (!existsSync(folder)) mkdirSync(folder, { mode: 0o700 })
+    if (!lstatSync(folder).isDirectory()) throw new Error(CANNOT)
   }
+  return folder
 }
 
-/** How to start `command` held to its folder, or the same when the session asks for no limit. */
-export function ownFolderLaunch(command, env, runtimeEnv) {
+/**
+ * How to start `command` held to its folder, or the same when the session asks for no limit. The
+ * home is only read, but for the folders the agent keeps its own things in (`keeps`): what this
+ * program later writes there, and what it allows here, never goes through a link the agent made.
+ * `data` is its sign-in and sessions, in the runtime's home; `config` and `skills` are folders this
+ * program made for the session.
+ */
+export function ownFolderLaunch(command, env, runtimeEnv, { keeps, data, config, skills } = {}) {
   if (!inOwnFolder(env)) return { command, env }
   const cli = runtimeEnv[CONFINE_CLI_ENV]
   const home = env.NUPHOS_SESSION_HOME
-  if (!cli || !home) throw new Error(CANNOT)
+  if (!cli || !home || !keeps) throw new Error(CANNOT)
   const cwd = ownFolder(env, runtimeEnv)
-  const temporary = join(home, 'tmp')
-  mkdirSync(temporary, { recursive: true, mode: 0o700 })
-  const real = (folders) => [
-    ...new Set(folders.filter(existsSync).map((folder) => realpathSync(folder))),
-  ]
-  const write = real([
-    cwd,
-    home,
-    env.XDG_CONFIG_HOME,
-    // OpenCode's sign-in and sessions, which it keeps in one database.
-    env.XDG_DATA_HOME && join(env.XDG_DATA_HOME, 'opencode'),
-  ])
-  const read = real(skillFolders(home)).filter((folder) => !write.includes(folder))
+  const temporary = homeFolder(home, 'tmp')
+  const write = [cwd, temporary, ...keeps.map((path) => homeFolder(home, path)), data, config]
+  const read = [home, skills]
+  const allow = (flag, folders) =>
+    folders.filter((folder) => folder && existsSync(folder)).flatMap((folder) => [flag, folder])
   return {
     command: [
       cli,
       'confine',
-      ...write.flatMap((folder) => ['--write', folder]),
-      ...read.flatMap((folder) => ['--read', folder]),
+      ...allow('--write', write),
+      ...allow('--read', read),
       '--',
       ...command,
     ],

@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -22,6 +23,7 @@ import {
   startedHere,
   withOwnAttachments,
 } from '../image/mexerica/own-folder.mjs'
+import { nuphosSessionHomeEnv } from '../image/session-home.mjs'
 
 const root = realpathSync(mkdtempSync(join(tmpdir(), 'own-folder-')))
 const folder = (name) => {
@@ -34,7 +36,7 @@ const runtime = {
   MEXERICA_CONFINE_CLI: '/opt/mexerica',
 }
 const bia = { MEXERICA_OWN_FOLDER: 'bia' }
-const env = { ...bia, NUPHOS_SESSION_HOME: folder('home'), XDG_CONFIG_HOME: folder('config') }
+const env = { ...bia, NUPHOS_SESSION_HOME: folder('home') }
 test.after(() => rmSync(root, { recursive: true, force: true }))
 
 test('each person has a folder of their own, outside the one the computer’s Agents share', () => {
@@ -57,33 +59,67 @@ test('a link where a person’s folder goes is refused', () => {
   assert.throws(() => ownFolder({ MEXERICA_OWN_FOLDER: 'dani' }, runtime))
 })
 
-test('an Agent held to its folder starts there, through the computer’s own CLI', () => {
-  const skills = folder('team/skills')
-  mkdirSync(join(skills, 'notes'))
-  mkdirSync(join(root, 'home', '.agents', 'skills'), { recursive: true })
-  symlinkSync(join(skills, 'notes'), join(root, 'home', '.agents', 'skills', 'notes'))
-  const held = ownFolderLaunch(['opencode', 'acp'], env, runtime)
-  const own = ownFolder(bia, runtime)
+const keeps = ['.cache/opencode']
+const held = (made = {}) => ownFolderLaunch(['opencode', 'acp'], env, runtime, { keeps, ...made })
+const allowed = ({ command }, flag) => command.filter((_, at) => command[at - 1] === flag)
 
-  assert.deepEqual(held.command, [
-    '/opt/mexerica',
-    'confine',
-    ...[own, join(root, 'home'), join(root, 'config')].flatMap((path) => ['--write', path]),
-    '--read',
-    skills,
-    '--',
-    'opencode',
-    'acp',
+test('an Agent held to its folder starts there, through the computer’s own CLI', () => {
+  const made = { data: folder('agent/data'), config: folder('config'), skills: folder('team') }
+  const launch = held(made)
+  const own = ownFolder(bia, runtime)
+  const home = join(root, 'home')
+
+  assert.deepEqual(launch.command.slice(0, 2), ['/opt/mexerica', 'confine'])
+  assert.deepEqual(launch.command.slice(-3), ['--', 'opencode', 'acp'])
+  assert.deepEqual(allowed(launch, '--write'), [
+    own,
+    join(home, 'tmp'),
+    join(home, '.cache/opencode'),
+    made.data,
+    made.config,
   ])
-  assert.equal(held.cwd, own)
-  assert.equal(held.env.NUPHOS_RUNTIME_WORKSPACE, own)
-  assert.equal(held.env.TMPDIR, join(root, 'home', 'tmp'))
-  assert.ok(existsSync(held.env.TMPDIR))
+  assert.deepEqual(allowed(launch, '--read'), [home, made.skills])
+  assert.equal(launch.cwd, own)
+  assert.equal(launch.env.NUPHOS_RUNTIME_WORKSPACE, own)
+  assert.equal(launch.env.TMPDIR, join(home, 'tmp'))
+})
+
+test('a link in the home opens nothing more', () => {
+  const secret = folder('agent/private')
+  const before = held().command
+  mkdirSync(join(root, 'home', '.agents', 'skills'), { recursive: true })
+  symlinkSync(secret, join(root, 'home', '.agents', 'skills', 'p'))
+  symlinkSync(secret, join(root, 'home', '.config'))
+  assert.deepEqual(held().command, before)
+
+  rmSync(join(root, 'home', '.cache'), { recursive: true })
+  symlinkSync(secret, join(root, 'home', '.cache'))
+  assert.throws(() => held(), /own folder/)
+  assert.deepEqual(readdirSync(secret), [])
+  rmSync(join(root, 'home', '.cache'))
+})
+
+test('its home is never one an Agent without the limit wrote in, and loses its links first', () => {
+  const session = { NUPHOS_SESSION_ID: 'chat' }
+  const free = nuphosSessionHomeEnv(session, runtime).HOME
+  const home = nuphosSessionHomeEnv({ ...session, ...bia }, runtime).HOME
+  const secret = folder('agent/other')
+
+  assert.notEqual(home, free)
+  // The same conversation's, so both go when it is archived.
+  assert.ok(home.startsWith(`${free}.`))
+  rmSync(join(home, '.config'), { recursive: true })
+  symlinkSync(secret, join(home, '.config'))
+  nuphosSessionHomeEnv({ ...session, ...bia }, runtime)
+  assert.deepEqual(readdirSync(secret), [])
+  assert.ok(existsSync(join(home, '.config', 'pnpm', 'rc')))
 })
 
 test('with no CLI to hold it, it does not start; with no limit asked for, nothing changes', () => {
   const { MEXERICA_CONFINE_CLI: _cli, ...without } = runtime
-  assert.throws(() => ownFolderLaunch(['opencode'], env, without), /own folder/)
+  assert.throws(() => ownFolderLaunch(['opencode'], env, without, { keeps }), /own folder/)
+  // An agent nobody said what it keeps.
+  assert.throws(() => ownFolderLaunch(['pi'], env, runtime), /own folder/)
   const free = { HOME: root }
   assert.deepEqual(ownFolderLaunch(['opencode'], free, runtime), {
     command: ['opencode'],
