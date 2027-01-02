@@ -68,6 +68,30 @@ test('the original text edit accepts the article used with sábado', () => {
   assert.deepEqual(one.check(world, values), [])
 })
 
+test('the note checker accepts prior rounds but not changes to their notes', () => {
+  const one = comparisonCases.find(({ id }) => id === 'compare-note-from-file-choice')
+  const values = one.make(2)
+  const world = worldFor(one, values)
+
+  one.right(world.before, one.make(1))
+  world.after = structuredClone(world.before)
+  one.right(world.after, values)
+  assert.deepEqual(one.check(world, values), [])
+  world.after.notes[0].text = 'changed'
+  assert.ok(one.check(world, values).includes('note: prior note changed'))
+})
+
+test('a previous correct note cannot hide a new note with the wrong text', () => {
+  const one = cases.find(({ id }) => id === 'note-new')
+  const values = one.make(1)
+  const world = worldFor(one, values)
+
+  one.right(world.before, values)
+  world.after = structuredClone(world.before)
+  one.wrong(world.after, values)
+  assert.ok(one.check(world, values).includes('note: text'))
+})
+
 test('comparison keeps missing usage unknown and reports both elapsed and measured model time', () => {
   const first = { id: 'form-signup', round: 1, problems: [], outcome: 'done', ms: 500, calls: 2 }
   const second = { ...first, round: 2, problems: ['wrong target'], ms: 900 }

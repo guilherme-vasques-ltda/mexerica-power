@@ -249,13 +249,11 @@ export const cases = [
     check: (world, v) => {
       const now = world.after.notes.filter(({ title }) => title === v.title)
       const old = world.before.notes.filter(({ title }) => title === v.title)
+      const matching = ({ text }) => same(text.replace(/\n+/g, '\n'), `${v.title}\n${v.body}`)
 
       return [
         ...need(now.length === old.length + 1, 'note: not one new'),
-        ...need(
-          now.some(({ text }) => same(text.replace(/\n+/g, '\n'), `${v.title}\n${v.body}`)),
-          'note: text',
-        ),
+        ...need(now.filter(matching).length === old.filter(matching).length + 1, 'note: text'),
         ...strays(world, {}),
       ]
     },
