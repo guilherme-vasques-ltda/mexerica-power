@@ -106,6 +106,7 @@ export function registerSkybergaSettingsIpc(
   handle(SETTINGS_IPC.update, 1, async (user, event, patch, current) => {
     if (
       !isSettingsPatch(patch) ||
+      (patch.planningPreference !== undefined && !options.planningAi?.(user)) ||
       (options.manageDecisionKey &&
         (patch.source === 'cloud' || reuseFields.some((field) => Object.hasOwn(patch, field)))) ||
       Object.values(patch.shortcuts ?? {}).some((combo) => !shortcutAllowed(combo))
