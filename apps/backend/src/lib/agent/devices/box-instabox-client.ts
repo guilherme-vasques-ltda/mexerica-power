@@ -85,6 +85,9 @@ const AGENTS = [
  */
 export const BOX_INSTALL_COMMAND = installCommand(true)
 
+/** The same without the agents, for a computer that runs only the Pi the CLI brings. */
+export const CLI_INSTALL_COMMAND = installCommand(false)
+
 function installCommand(agents: boolean) {
   return [
     'set -e',

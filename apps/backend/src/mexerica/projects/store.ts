@@ -12,7 +12,15 @@ export const projects = () => db().collection<ProjectDoc>('mexerica_projects')
 export type ProjectChanges = Partial<
   Pick<
     ProjectDoc,
-    'name' | 'repos' | 'instructions' | 'rules' | 'guidanceChanged' | 'visibility' | 'memberIds'
+    | 'name'
+    | 'repos'
+    | 'instructions'
+    | 'rules'
+    | 'guidanceChanged'
+    | 'talkJoined'
+    | 'talkOpenedAt'
+    | 'visibility'
+    | 'memberIds'
   >
 > & { category?: NonNullable<ProjectDoc['category']> | null; driveFolder?: string | null }
 

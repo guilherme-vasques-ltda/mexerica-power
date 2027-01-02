@@ -1,4 +1,5 @@
 import { bool, boundedInt, optional, optionalList, required } from './env'
+import { filesPlace } from './files-place'
 
 const MAX_HOURS = 100_000
 
@@ -28,15 +29,28 @@ export function mexericaCloudWorkConfig() {
   if (!apiKey) {
     if (enabled) throw new Error('MEXERICA_CLOUD_WORK needs MEXERICA_BOAT_API_KEY')
 
-    return { enabled: false as const, provider: null }
+    return { enabled: false as const, provider: null, files: null }
   }
   const micros = { min: 1, max: 1_000_000_000_000 }
 
   required('MEXERICA_CLOUD_WORK_MICROS_PER_HOUR')
   required('MEXERICA_CLOUD_WORK_DAILY_MICROS')
 
+  const files = filesPlace({
+    dir: optional('MEXERICA_CLOUD_WORK_FILES_DIR'),
+    bucket: optional('MEXERICA_CLOUD_WORK_FILES_S3_BUCKET'),
+    endpoint: optional('MEXERICA_CLOUD_WORK_FILES_S3_ENDPOINT'),
+    region: optional('MEXERICA_CLOUD_WORK_FILES_S3_REGION'),
+    accessKeyId: optional('MEXERICA_CLOUD_WORK_FILES_S3_ACCESS_KEY_ID'),
+    secretAccessKey: optional('MEXERICA_CLOUD_WORK_FILES_S3_SECRET_ACCESS_KEY'),
+  })
+
+  // A computer goes once its work is delivered, so there must be a place its files outlive it in.
+  if (enabled && !files) throw new Error('MEXERICA_CLOUD_WORK needs MEXERICA_CLOUD_WORK_FILES_*')
+
   return {
     enabled,
+    files,
     provider: {
       apiKey,
       serverId: required('MEXERICA_CLOUD_WORK_SERVER_ID'),

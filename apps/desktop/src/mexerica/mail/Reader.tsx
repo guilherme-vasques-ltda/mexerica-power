@@ -186,7 +186,7 @@ export function Reader({
       className="me-[calc(var(--dock-toggle-pad)-1rem)] self-start @5xl/mail:hidden"
       onClick={onBack}
     >
-      <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden />
+      <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
       {t('Back')}
     </Button>
   )

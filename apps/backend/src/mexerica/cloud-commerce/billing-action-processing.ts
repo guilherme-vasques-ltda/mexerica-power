@@ -11,6 +11,7 @@ import {
   cloudCheckouts,
   ensureBillingActionIndexes,
 } from '../cloud-checkout/store'
+import { answeredBy } from '../cloud-checkout/refund-failed'
 import { notifyOnce, queueOrderNotice } from '../cloud-checkout/operator-notices'
 import { ACTION_UNANSWERED_MS } from '../cloud-checkout/timing'
 import { stockOrders } from '../cloud-stock/store'
@@ -136,10 +137,19 @@ async function finishBillingAction(
       )
     }
 
+    const refunded =
+      command.action === 'refund' && providerResult.status === 'applied' && sale.failedRefunds
+        ? answeredBy(command, sale.failedRefunds)
+        : null
+
+    if (refunded?.left.length) set.failedRefunds = refunded.left
+    else if (refunded) unset.failedRefunds = ''
     const kept =
       command.action === 'refund' && command.full && providerResult.status === 'refused'
         ? { $pull: { operatorRefunds: command.paymentId } }
-        : {}
+        : refunded?.settled.length
+          ? { $addToSet: { settledRefunds: { $each: refunded.settled } } }
+          : {}
     const updated = await cloudCheckouts().updateOne(
       { _id: sale._id, billingActionId: action._id },
       { $set: set, $unset: unset, ...kept },

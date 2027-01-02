@@ -372,6 +372,9 @@
 .project-home-rows strong {
   font-weight: 500;
 }
+.project-home-rows strong.font-mono {
+  font-weight: 600;
+}
 .project-home-rows small {
   font-size: 12px;
   color: rgb(var(--color-text-secondary));

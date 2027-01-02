@@ -27,6 +27,8 @@ export type TaskReport = {
   data?: Record<string, unknown>
   /** Mexerica: not only the owner asked for the work it reports (chrome-extension/asker.ts). */
   askedByOthers?: true
+  /** Mexerica: the work follows words an Agent wrote with its person's access. */
+  agentWritten?: true
   createdAt: Date
   enqueuedAt?: Date
   deliveryError?: string

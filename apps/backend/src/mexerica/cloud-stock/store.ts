@@ -67,6 +67,8 @@ export type StockOrder = {
   /** As offered to this buyer when reserving; never changed afterwards. */
   quote: StockQuote
   attemptKey: string
+  /** What the delivered computer is called, in the buyer's language. */
+  computerName?: string
   machineId: string
   /** The install of the machine that was reserved. */
   generation: number

@@ -5,6 +5,7 @@ import { teams, users } from '@/lib/identity/shared'
 import { machinesWithAddresses } from '../cloud-agent/address'
 import { cloudHistory } from '../cloud-history/store'
 import { cloudCheckouts } from '../cloud-checkout/store'
+import { returnedMinor } from '../cloud-checkout/refund-failed'
 import { saleSummaries } from '../cloud-checkout/summary'
 import { stockMachines, stockOrders } from '../cloud-stock/store'
 
@@ -96,22 +97,26 @@ export async function billingCustomer(input: {
         date,
         description,
         amountMinor,
-        refundedMinor,
+        refundedMinor: byProvider,
         currency,
         methodKind,
         lastFour,
         status,
-      }) => ({
-        id,
-        date: date.toISOString(),
-        description,
-        amountMinor,
-        currency,
-        methodKind,
-        ...(lastFour && /^\d{4}$/.test(lastFour) ? { lastFour } : {}),
-        status,
-        ...(refundedMinor ? { refundedMinor } : {}),
-      }),
+      }) => {
+        const refundedMinor = returnedMinor(sale, { id, refundedMinor: byProvider })
+
+        return {
+          id,
+          date: date.toISOString(),
+          description,
+          amountMinor,
+          currency,
+          methodKind,
+          ...(lastFour && /^\d{4}$/.test(lastFour) ? { lastFour } : {}),
+          status,
+          ...(refundedMinor ? { refundedMinor } : {}),
+        }
+      },
     ) ?? null
 
   return {

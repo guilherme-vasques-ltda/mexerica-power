@@ -90,7 +90,7 @@ function BotDetailsToggle({
         </span>
         <ChevronRight
           aria-hidden
-          className="size-3.5 shrink-0 text-tertiary transition-transform group-hover:text-secondary group-aria-expanded:rotate-180 group-aria-expanded:text-secondary rtl:-scale-x-100 motion-reduce:transition-none"
+          className="size-3.5 shrink-0 text-tertiary transition-transform group-hover:text-secondary group-aria-expanded:rotate-180 group-aria-expanded:text-secondary motion-reduce:transition-none"
         />
       </button>
     </Tooltip>

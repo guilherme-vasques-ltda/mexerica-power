@@ -1358,6 +1358,8 @@ if arguments.first == "--focus" {
             .compactMap { $0 }.joined(separator: " ")
         result = ["focus": kind, "role": role]
         if named != nil { result["nameField"] = true }
+        if role == "AXTextField", read(item, kAXIdentifierAttribute) as? String == "title-field",
+           NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == "com.apple.iCal" { result["eventTitle"] = true }
         // Where the cursor is, how much is selected and how long the text is. Never the text.
         if ["AXTextField", "AXTextArea", "AXComboBox"].contains(role),
            let selected = read(item, kAXSelectedTextRangeAttribute), CFGetTypeID(selected) == AXValueGetTypeID() {

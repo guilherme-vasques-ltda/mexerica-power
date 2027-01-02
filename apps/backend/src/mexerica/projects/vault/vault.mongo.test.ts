@@ -456,6 +456,8 @@ describe.skipIf(!database)('Projects • which Vault items a project may use', (
         { id: expect.any(String), name: 'BANCO', on: false },
         { id: chave, name: 'LOJA', on: false },
       ],
+      audience: { team: true, version: expect.any(String), people: ['', ''] },
+      shared: [],
     })
     const saved = await (await put([chave, his, 'nada'])).text()
 

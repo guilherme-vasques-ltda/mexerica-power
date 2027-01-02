@@ -33,6 +33,7 @@ import { advanceCloudRenewal } from '../cloud-commerce/renewal-events'
 import { eligibleMachines, registerMachine, renewGeneration } from '../cloud-stock/machines'
 import { linkPaidOrder, reserveMachine } from '../cloud-stock/orders'
 import { STOCK_OFFER, stockMachines, stockOrders } from '../cloud-stock/store'
+import { sandboxBinding } from '../sandbox/binding'
 
 import { BINDING_DOMAIN } from './claim'
 import { currentBinding, fenceState, provenDestination } from './current'
@@ -448,8 +449,13 @@ describe.skipIf(!enabled)('a sold stock computer bound to its team', () => {
       { _id: b.order._id },
       { $set: { access: { revision: 0, suspendedAt: now() } } },
     )
+    const device = await getAgentDevice(b.userId, b.joined.deviceId)
+
+    if (!device) throw new Error('no device')
+    await expect(sandboxBinding(device, b.teamId)).rejects.toMatchObject({ status: 404 })
     expect(await join(token!)).toBeNull()
     await stockOrders().updateOne({ _id: b.order._id }, { $unset: { access: '' } })
+    expect((await sandboxBinding(device, b.teamId))?.provider).toBe('stock')
     agentB = await connect(b.userId, b.joined.deviceId)
   })
 

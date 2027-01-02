@@ -65,12 +65,13 @@ export async function reserveMachine(
     attemptKey: string
     quote: StockQuote
     expiresAt?: Date
+    computerName?: string
   },
   now = new Date(),
   /** Written in the reservation's own transaction: both exist or neither does. */
   alsoWrite?: (order: StockOrder, session: ClientSession, units: StockOrder[]) => Promise<unknown>,
 ): Promise<StockOrder> {
-  const { teamId, userId, attemptKey, quote, expiresAt } = input
+  const { teamId, userId, attemptKey, quote, expiresAt, computerName } = input
 
   if (quote.offerId !== STOCK_OFFER.id)
     throw new AppError(409, 'offer_unavailable', 'This offer is not available')
@@ -119,6 +120,7 @@ export async function reserveMachine(
           status: 'reserved',
           createdAt: now,
           ...(expiresAt ? { expiresAt } : {}),
+          ...(computerName ? { computerName } : {}),
         }
         const machine = await stockMachines().findOneAndUpdate(
           eligibleMachines(now),
@@ -251,7 +253,7 @@ export async function linkPaidPurchase(
         current.userId,
         {
           deviceId,
-          label: 'Cloud computer',
+          label: current.computerName ?? 'Cloud computer',
           platform: 'linux',
           allowLocalExec: false,
           box: { provider: 'stock', teamId: current.teamId, agentOnly: true },

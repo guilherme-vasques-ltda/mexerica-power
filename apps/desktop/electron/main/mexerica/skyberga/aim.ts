@@ -2,10 +2,11 @@
 // The very button a press reaches, as one reading of the window shows it. The question before it is
 // pressed says this, and the yes is good for this alone.
 import { amountIn, amountsIn, isPart, totalIn } from './amount.ts'
-import { besideOf, nameOf, twinsOf } from './beside.ts'
-import { books } from './booking-labels.ts'
+import { besideOf, nameOf, rowOf, toldApart, twinsOf } from './beside.ts'
+import { books, finishes } from './booking-labels.ts'
 import { asksCard } from './confirm-policy.ts'
 import { standsIn } from './decision-client.ts'
+import { mayPay } from './form-buttons.ts'
 import { endingOfButton, targetIn } from './label-ending.ts'
 import { foldedItems, norm } from './named-alike.ts'
 import { paysNow } from './pay-labels.ts'
@@ -20,11 +21,17 @@ type Window = Pick<AxSnapshot, 'nodes' | 'cut'>
 export type Aim = {
   role: string
   name: string
-  /** What its row or card says. */
+  /** What its row or card says, as far as the bar has room. */
   beside: string | null
+  /** All that row or card says. The yes is for it whole, and it is never shown or sent. */
+  row: string | null
+  /** The window was not read to its end: another button like this one may be there. */
+  cut?: true
   ends: Ending['ends'] | null
-  /** It books or orders, on a page that asks for a card: it pays, whatever its name says. */
+  /** It books, orders or finishes on a page that asks for a card: it pays, whatever its name says. */
   charges?: true
+  /** A button of such a page whose name does not say what it does: it may pay. */
+  unsaid?: true
 }
 /** What the person said yes to. */
 export type Agreed = { kind: HoldFor['kind']; aim: string | null }
@@ -66,6 +73,12 @@ function paidAt({ nodes, cut }: Window, button: Node) {
 
   if (card && (twinsOf(nodes, button).length || (amountsIn(card).length === 1 && !isPart(card))))
     return card
+
+  return totalOf({ nodes, cut })
+}
+
+/** The only total that the window shows. */
+function totalOf({ nodes, cut }: Window) {
   if (cut) return null
   const totals = new Set(
     nodes.flatMap(({ label, title, description }) =>
@@ -76,6 +89,10 @@ function paidAt({ nodes, cut }: Window, button: Node) {
   return totals.size === 1 ? [...totals][0]! : null
 }
 
+/** A page that asks for a card, and the total it shows: what sends its form pays. */
+export const checkoutIn = (window: Window) =>
+  asksCard(window.nodes) ? { total: totalOf(window) } : null
+
 /** What a press on this part of the window does. */
 export function aimAt(window: Window, node: Node | undefined): Aim | null {
   if (!node) return null
@@ -83,7 +100,9 @@ export function aimAt(window: Window, node: Node | undefined): Aim | null {
   const at = reached(nodes, node) ?? node
   const ending = endingOfButton(at)
   const name = ending?.name ?? nameOf(at)
-  const charges = books(name) && asksCard(nodes)
+  const card = asksCard(nodes)
+  const charges = (books(name) || (at.role === 'AXButton' && finishes(name))) && card
+  const unsaid = card && !charges && !ending && at.role === 'AXButton' && mayPay(name)
 
   return {
     role: at.role,
@@ -94,8 +113,11 @@ export function aimAt(window: Window, node: Node | undefined): Aim | null {
           ? null
           : paidAt(window, at)
         : besideOf(nodes, at),
+    row: rowOf(nodes, at),
+    ...(window.cut && { cut: true as const }),
     ends: ending?.ends ?? null,
     ...(charges && { charges }),
+    ...(unsaid && { unsaid }),
   }
 }
 
@@ -111,13 +133,23 @@ export function aimFor(window: Window, role: string, label: string): Aim | 'many
   )
   const names = ({ label: a, title, description }: Node) =>
     [a, title, description].flatMap((name) => (name ? norm(name) : []))
-  const exact = seen.filter((node) => names(node).includes(wanted))
+  const told = toldApart(nodes, role, label)
+  const exact = told ?? seen.filter((node) => names(node).includes(wanted))
   const stands = standsIn(wanted)
-  const found = exact.length
-    ? exact
-    : seen.filter((node) => names(node).some((name) => stands(name, node)))
+  const found =
+    told || exact.length
+      ? exact
+      : seen.filter((node) => names(node).some((name) => stands(name, node)))
 
-  return found.length > 1 ? 'many' : aimAt(window, found[0])
+  const [one] = found
+
+  // Told apart by its place alone, or cut short, when it may be there once more with the same row.
+  const repeats =
+    found.length > 1 ||
+    (!!one && !!window.cut && twinsOf(nodes, one).length > 0) ||
+    (!!one && !!told && !besideOf(nodes, one))
+
+  return repeats ? 'many' : aimAt(window, one)
 }
 
 /** Who or what it is for, by the button itself or by what is beside it. */
@@ -125,4 +157,4 @@ export const aimedAt = (aim: Aim | null | undefined) =>
   aim ? (targetIn(aim.name) ?? aim.beside) : null
 
 export const aimKey = (aim: Aim | null | undefined) =>
-  aim ? JSON.stringify([aim.name, aim.beside]) : null
+  aim ? JSON.stringify([aim.name, aim.beside, aim.row, aim.cut]) : null

@@ -71,6 +71,20 @@ export function memoryCloudMachineStore(): CloudMachineStore {
 
   return {
     setMachine: (id, machineId) => setWhileKept(id, { machineId }),
+    claimDelivery: async (id) => {
+      const by = crypto.randomUUID()
+      const taken = (rows.get(id)?.delivering?.until.getTime() ?? 0) > Date.now()
+      const until = new Date(Date.now() + 120_000)
+
+      return !taken && (await setWhileKept(id, { delivering: { by, until } })) ? by : null
+    },
+    holdDelivery: async (id, by) => rows.get(id)?.delivering?.by === by && !rows.get(id)?.endingAt,
+    releaseDelivery: async (id) => {
+      delete rows.get(id)?.delivering
+    },
+    markDelivered: async (id, by) =>
+      rows.get(id)?.delivering?.by === by &&
+      setWhileKept(id, { delivered: true, endingAt: new Date() }),
     setJoinToken: (id, joinTokenRef) => setWhileKept(id, { joinTokenRef }),
     find: async (id) => copy(rows.get(id)),
     findByWork: async (workId) => copy([...rows.values()].find((row) => row.workId === workId)),
@@ -108,6 +122,14 @@ export function memoryCloudMachineStore(): CloudMachineStore {
 
       if (row) row.tasks = [...new Set([...(row.tasks ?? []), ...sessionIds])]
     },
+    setUnkept: (id, unkept) => setWhileKept(id, { unkept }),
+    setNotice: (id, notice) => setWhileKept(id, { notice }),
+    clearTold: async (id) => {
+      const row = rows.get(id)
+
+      delete row?.notice
+      delete row?.unkept
+    },
     clearExpiresAt: async (id) => {
       delete rows.get(id)?.expiresAt
     },
@@ -121,7 +143,7 @@ export function memoryCloudMachineStore(): CloudMachineStore {
     listTeam: async (teamId) => [...rows.values()].filter((row) => row.teamId === teamId),
     listDue: async (now, limit, afterId) =>
       [...rows.values()]
-        .filter((row) => (row.expiresAt && row.expiresAt <= now) || row.endingAt)
+        .filter((row) => (!row.workId && row.expiresAt && row.expiresAt <= now) || row.endingAt)
         .filter((row) => !afterId || row._id > afterId)
         .sort((a, b) => a._id.localeCompare(b._id))
         .slice(0, limit),
