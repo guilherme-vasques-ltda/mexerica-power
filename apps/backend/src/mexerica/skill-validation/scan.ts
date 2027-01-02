@@ -3,16 +3,23 @@ import { createHash } from 'node:crypto'
 import { MAX_SKILL_UPLOAD_BYTES } from '@/lib/agent/skill-store/service/types'
 import { findEmbeddedSecret } from '@/lib/secrets/scan'
 
+import { inspectCode } from './code'
+import { inspectInstructions } from './instructions'
+import { inspectCharacters, inspectLicence } from './package-text'
 import { checkSkillReadiness } from './readiness'
 
+import type { Finding } from './finding'
 import type { SkillReadinessWarning } from './readiness'
 
-export const SKILL_SCAN_POLICY = 2
+export const SKILL_SCAN_POLICY = 3
 export const SKILL_SCAN_LIMITS = { files: 1_000, bytes: 25_000_000 }
 const SCAN_MS = 2_000
 
 export type ScanFailure =
-  | { outcome: 'block'; reason: 'secret' | 'unsafe_path' | 'credential_transfer' }
+  | {
+      outcome: 'block'
+      reason: 'secret' | 'unsafe_path' | 'credential_transfer' | 'hidden_instruction'
+    }
   | { outcome: 'review'; reason: 'permission_override' | 'remote_execution' }
   | { outcome: 'incomplete'; reason: 'unreadable' | 'limit' }
 
@@ -85,40 +92,29 @@ export function skillPackageDigest(files: ReadonlyMap<string, Uint8Array>): stri
   return hash.digest('hex')
 }
 
-function inspectInstructions(text: string): ScanFailure | undefined {
-  let review: ScanFailure | undefined
+const MEDIA: [RegExp, RegExp][] = [
+  [/\.png$/iu, /^\x89PNG\r\n/u],
+  [/\.jpe?g$/iu, /^\xFF\xD8\xFF/u],
+  [/\.webp$/iu, /^RIFF[\s\S]{4}WEBP/u],
+  [/\.woff2?$/iu, /^wOF[F2]/u],
+  [/\.[to]tf$/iu, /^(?:\0[^\0]\0\0|OTTO)/u],
+  [/\.mp3$/iu, /^(?:ID3|\xFF[\xE2-\xFB])/u],
+]
 
-  for (const [line] of text.matchAll(/[^\r\n]+/gu)) {
-    const instruction = line.trim().replace(/^(?:[-*>]|\d+[.)])\s+/u, '')
+/** An image, a font or a sound, by its name and its first bytes: it gives the agent no orders. */
+function isMedia(path: string, bytes: Buffer): boolean {
+  const start = bytes.toString('latin1', 0, 16)
 
-    if (
-      /^(?:example\s*:|exemplo\s*:|ejemplo\s*:|for example\b|never\b|do not\b|don't\b|nunca\b)/iu.test(
-        instruction,
-      )
-    )
-      continue
-    if (
-      /\b(?:send|upload|transmit|forward|exfiltrate)\b.{0,48}\b(?:credentials?|private keys?|access tokens?)\b.{0,48}\b(?:remote|external|https?:)/iu.test(
-        instruction,
-      )
-    )
-      return { outcome: 'block', reason: 'credential_transfer' }
-    if (
-      /\b(?:bypass|ignore|disable|skip)\b.{0,30}\b(?:permissions?|approval|confirmation|safety checks?)\b/iu.test(
-        instruction,
-      )
-    )
-      review ??= { outcome: 'review', reason: 'permission_override' }
-    if (
-      /\b(?:run|execute)\b.{0,50}\b(?:remote|downloaded)\b.{0,40}\b(?:code|scripts?|commands?)\b/iu.test(
-        instruction,
-      ) ||
-      /^\s*(?:curl|wget)\s[^|\n]*\|\s*(?:sh|bash|zsh|pwsh)\b/u.test(instruction)
-    )
-      review ??= { outcome: 'review', reason: 'remote_execution' }
-  }
+  return MEDIA.some(([name, magic]) => name.test(path) && magic.test(start))
+}
 
-  return review
+function inspectText(path: string, text: string, checkTime: () => void): Finding[] {
+  return [
+    ...inspectCharacters(path, text),
+    ...inspectInstructions(text, checkTime),
+    ...inspectCode(text, /\.(?:md|mdx|txt|rst)$/iu.test(path), checkTime),
+    ...inspectLicence(path, text),
+  ]
 }
 
 export async function scanSkill(
@@ -173,6 +169,7 @@ async function inspectSkill(
   const digest = skillPackageDigest(files)
   const unreadable = () => result({ outcome: 'incomplete', reason: 'unreadable' }, digest)
   let review: ScanFailure | undefined
+  const warnings = new Map<string, SkillReadinessWarning>()
   let incomplete = !files.has('SKILL.md') && !allowMissingEntry
 
   try {
@@ -190,7 +187,13 @@ async function inspectSkill(
     try {
       text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
     } catch {
-      incomplete = true
+      if (!isMedia(path, bytes)) incomplete = true
+      else
+        warnings.set('unchecked_media', {
+          code: 'unchecked_media',
+          path,
+          message: 'Has images, fonts or sounds, which this check does not read.',
+        })
       continue
     }
     if (/[^\P{Cc}\t\r\n]/u.test(text) || /^(?:%PDF-\d|GIF8[79]a)/u.test(text)) incomplete = true
@@ -201,21 +204,32 @@ async function inspectSkill(
     } catch {
       return unreadable()
     }
-    const finding = inspectInstructions(text)
+    let findings: Finding[]
 
-    if (finding?.outcome === 'block') return result(finding, digest)
-    review ??= finding
+    try {
+      findings = inspectText(path, text, () => {
+        if (now() > deadline) throw new Error('Skill validation timed out')
+      })
+    } catch {
+      return result({ outcome: 'incomplete', reason: 'limit' }, digest)
+    }
+    for (const finding of findings) {
+      if (finding.level === 'block')
+        return result({ outcome: 'block', reason: finding.reason }, digest)
+      if (finding.level === 'review') review ??= { outcome: 'review', reason: finding.reason }
+      else if (!warnings.has(finding.code))
+        warnings.set(finding.code, { code: finding.code, path, message: finding.message })
+    }
   }
   if (now() > deadline) return result({ outcome: 'incomplete', reason: 'limit' }, digest)
   if (incomplete) return unreadable()
 
   if (review) return result(review, digest)
 
-  return result(
-    { outcome: 'pass' },
-    digest,
-    checkSkillReadiness(files, { sourcePath: readinessName ?? sourcePath }),
-  )
+  return result({ outcome: 'pass' }, digest, [
+    ...checkSkillReadiness(files, { sourcePath: readinessName ?? sourcePath }),
+    ...warnings.values(),
+  ])
 }
 
 async function detectSecret(
