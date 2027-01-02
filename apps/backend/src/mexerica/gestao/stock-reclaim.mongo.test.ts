@@ -1,23 +1,20 @@
-import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto'
+import { generateKeyPairSync, randomBytes, sign } from 'node:crypto'
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { agentDevices, listTeamBoxes } from '@/lib/agent/devices/store'
 import { closeDb, connectDb, db } from '@/lib/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
+import { SIGNAL_DOMAIN } from '../cloud-agent/contract'
+import { issueEnrollment, redeemEnrollment } from '../cloud-agent/enrollment'
+import { verifyMachineRequest } from '../cloud-agent/signal'
+import { agentMachines } from '../cloud-agent/store'
 import { stockDenial } from '../cloud-binding/gate'
-import { applyRenewalAccess } from '../cloud-binding/renewal-access'
 import { endPreviousInstall } from '../cloud-binding/reinstall'
 import { startRelocation } from '../cloud-binding/relocation'
-import { reclaimStockMachine } from '../cloud-stock/reclaim'
-import { advanceCloudRenewal } from '../cloud-commerce/renewal-events'
-import { renewalRecord } from '../cloud-commerce/renewal-record'
-import { startCloudSubscription } from '../cloud-commerce/renewal'
-import { issueEnrollment, redeemEnrollment } from '../cloud-agent/enrollment'
-import { agentMachines } from '../cloud-agent/store'
-import { SIGNAL_DOMAIN } from '../cloud-agent/contract'
-import { verifyMachineRequest } from '../cloud-agent/signal'
+import { applyRenewalAccess } from '../cloud-binding/renewal-access'
 import {
   cloudCheckouts,
   cloudOperatorNotices,
@@ -25,24 +22,28 @@ import {
   ensureCheckoutIndexes,
 } from '../cloud-checkout/store'
 import { advancePendingCheckouts } from '../cloud-checkout/worker'
+import { startCloudSubscription } from '../cloud-commerce/renewal'
 import { deliverRenewalAction } from '../cloud-commerce/renewal-delivery'
-import { linkPaidOrder, reserveMachine, teamOrder } from '../cloud-stock/orders'
+import { advanceCloudRenewal } from '../cloud-commerce/renewal-events'
+import { renewalRecord } from '../cloud-commerce/renewal-record'
 import { receiveSignal, registerMachine } from '../cloud-stock/machines'
 import { setStockMachine } from '../cloud-stock/operator'
+import { linkPaidOrder, reserveMachine, teamOrder } from '../cloud-stock/orders'
+import { reclaimStockMachine } from '../cloud-stock/reclaim'
 import { confirmReentryWipe } from '../cloud-stock/reentry'
-import type { VerifyReentryWipe } from '../cloud-stock/reentry'
 import { ensureStockIndexes, stockMachines, stockOrders } from '../cloud-stock/store'
 import { MEXERICA_TEAM_DATA } from '../team-data/registry'
 
-import { KEY, NOW, OWNER_TOKEN } from './app-test-support'
 import { createGestaoApp } from './app'
+import { KEY, NOW, OWNER_TOKEN } from './app-test-support'
 import { gestaoAudit } from './audit'
-import { capabilitiesFor } from './contract'
 import { CHANNEL_HEADERS, EMPTY_BODY_HASH, NonceMemory, channelText, signChannel } from './channel'
+import { capabilitiesFor } from './contract'
 
-import type { RenewalPorts } from '../cloud-commerce/renewal-events'
 import type { SessionDeps } from '../cloud-binding/sessions'
 import type { ProviderCheckout, RetainedPaymentPort, SalePorts } from '../cloud-checkout/ports'
+import type { RenewalPorts } from '../cloud-commerce/renewal-events'
+import type { VerifyReentryWipe } from '../cloud-stock/reentry'
 
 const enabled = Boolean(process.env.TEST_MONGODB_URI)
 const OPERATOR_ID = 'op-stock-reclaim-test'
@@ -120,7 +121,7 @@ function keyPair() {
 
 function request(path: string, method: 'GET' | 'POST', at: Date, body?: object) {
   const text = body ? JSON.stringify(body) : ''
-  const bodyHash = text ? createHash('sha256').update(text).digest('hex') : EMPTY_BODY_HASH
+  const bodyHash = text ? sha256Hex(text) : EMPTY_BODY_HASH
   const fields = {
     method,
     target: path,

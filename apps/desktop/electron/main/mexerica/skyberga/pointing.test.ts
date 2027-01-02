@@ -35,8 +35,6 @@ const bar = {
   halt: 'stopped',
   live: null,
   hearsStop: false,
-  notch: null,
-  home: true,
 }
 const sample = (front: typeof surface): Sample => ({
   ...front,

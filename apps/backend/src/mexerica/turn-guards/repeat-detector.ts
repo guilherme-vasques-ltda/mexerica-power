@@ -1,7 +1,7 @@
+import { sha256Hex } from '@/mexerica/sha256-hex'
 // Notices a turn calling the same tool with the same arguments over and over.
 // It only observes: no model, no storage, and it never ends the turn. The person
 // sees a warning next to Stop and decides.
-import { createHash } from 'node:crypto'
 
 export const REPEAT_THRESHOLDS: readonly number[] = [3, 6]
 export const MAX_REPEAT_SIGNATURES = 256
@@ -47,7 +47,7 @@ export function hasRealArguments(value: unknown): boolean {
 
 export function callSignature(tool: string, args: unknown): string | null {
   if (!tool || !hasRealArguments(args)) return null
-  const digest = createHash('sha256').update(stableJson(args)).digest('hex').slice(0, 16)
+  const digest = sha256Hex(stableJson(args)).slice(0, 16)
 
   return `${tool}:${digest}`
 }

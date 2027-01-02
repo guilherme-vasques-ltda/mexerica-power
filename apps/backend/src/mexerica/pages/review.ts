@@ -1,10 +1,9 @@
-import { createHash } from 'node:crypto'
-
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { reviewed, UNSAFE_PREVIEW } from '@/mexerica/publication-review/state'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { prototypes } from '../prototypes/store'
 import { writePrototype } from '../prototypes/write'
@@ -12,8 +11,8 @@ import { writePrototype } from '../prototypes/write'
 import { callPages } from './gateway'
 import { withoutDecidedShare } from './review-status'
 
-import type { Prototype } from '../prototypes/store'
 import type { PageReviewBase, PageState, PublishedPage } from './gateway'
+import type { Prototype } from '../prototypes/store'
 import type { MexericaPagesSettings } from '@/config/mexerica-pages'
 import type { RejectionReason, ReviewState } from '@/mexerica/publication-review/state'
 
@@ -36,8 +35,6 @@ export type PageReview = {
   pageId: string
   request?: { id: string; fingerprint: string }
 } & ReviewState<Candidate>
-
-const digest = (value: string) => createHash('sha256').update(value).digest('hex')
 const active = { deletingPage: { $exists: false }, erasingAccountSpaces: { $exists: false } }
 const reference = (line: Prototype) => ({ _id: line._id, userId: line.userId, ...active })
 const conflict = () =>
@@ -65,7 +62,7 @@ export function replayUpdate(line: Prototype, input: Publication) {
 }
 
 function updateFingerprint(input: Publication) {
-  return digest(JSON.stringify([input.version, input.html, input.replaces]))
+  return sha256Hex(JSON.stringify([input.version, input.html, input.replaces]))
 }
 
 async function submit(
@@ -123,7 +120,7 @@ export async function requestShare(
       version,
       title,
       action: 'share',
-      fingerprint: digest(inspected.html),
+      fingerprint: sha256Hex(inspected.html),
     },
     inspected.html,
   )
@@ -189,7 +186,7 @@ async function fetchCandidate(
       id: pageId,
       version: candidate.version,
     })
-    const sameHTML = digest(actual.html) === candidate.fingerprint
+    const sameHTML = sha256Hex(actual.html) === candidate.fingerprint
     const unchanged =
       actual.title === candidate.before.title && actual.visibility === candidate.before.visibility
     const alreadyApplied = actual.title === candidate.title && actual.visibility === 'link'

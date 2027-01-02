@@ -1,12 +1,12 @@
 // One receipt per message an app may deliver more than once (MEP-725). An app that lost the
 // answer to its send posts the same message id again, and this row decides which of the two runs.
-import { createHash } from 'node:crypto'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { hasPendingUserMessage } from '@/lib/agent/pending-messages'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { isDuplicateKey } from '@/mexerica/duplicate-key'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 export type ReceiptScope = {
   teamId: string
@@ -45,9 +45,7 @@ function ensureIndexes() {
 }
 
 const receiptId = ({ teamId, actorUserId, sessionId, messageId }: ReceiptScope) =>
-  createHash('sha256')
-    .update(JSON.stringify(['mep725', teamId, actorUserId, sessionId, messageId]))
-    .digest('hex')
+  sha256Hex(JSON.stringify(['mep725', teamId, actorUserId, sessionId, messageId]))
 
 /** Whether the conversation already holds this person's message, said or still in its queue. */
 export async function messageStored({ sessionId, messageId, actorUserId }: ReceiptScope) {
