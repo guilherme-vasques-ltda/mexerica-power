@@ -2,7 +2,7 @@
 // The very button a press reaches, as one reading of the window shows it. The question before it is
 // pressed says this, and the yes is good for this alone.
 import { amountIn, amountsIn, isPart, showsTotal, totalIn } from './amount.ts'
-import { besideOf, nameOf, rowOf, toldApart, twinsOf } from './beside.ts'
+import { besideOf, nameOf, rowOf, speaksOfBirth, toldApart, twinsOf } from './beside.ts'
 import { books, finishesAs } from './booking-labels.ts'
 import { asksCard } from './confirm-policy.ts'
 import { standsIn } from './decision-client.ts'
@@ -18,7 +18,8 @@ import type { Ending } from './label-ending.ts'
 
 type Nodes = AxSnapshot['nodes']
 type Node = Nodes[number]
-type Window = Pick<AxSnapshot, 'nodes' | 'cut'>
+type Window = Pick<AxSnapshot, 'nodes' | 'cut'> &
+  Partial<Pick<AxSnapshot, 'windowTitle' | 'pageText'>>
 export type Aim = {
   role: string
   name: string
@@ -169,7 +170,7 @@ export function aimFor(window: Window, role: string, label: string): Aim | 'many
   )
   const names = ({ label: a, title, description }: Node) =>
     [a, title, description].flatMap((name) => (name ? norm(name) : []))
-  const told = toldApart(nodes, role, label)
+  const told = toldApart(nodes, role, label, speaksOfBirth(window))
   const exact = told ?? seen.filter((node) => names(node).includes(wanted))
   const stands = standsIn(wanted)
   const found =
