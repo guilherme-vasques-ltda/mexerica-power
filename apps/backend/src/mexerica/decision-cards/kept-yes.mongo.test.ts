@@ -532,6 +532,10 @@ mongo('switched off, a cut card closes as before', async () => {
 
   expect(await cutIfGone({ sessionId, userId, waitId: card.waitId })).toBe(false)
   await reconcileApprovalWaits(later())
-  expect(await cards(sessionId)).toMatchObject([{ status: 'finished' }])
+  const [closed] = await cards(sessionId)
+
+  // Past its time, as any other card nobody answered: seen as expired, and nothing kept to run.
+  expect(closed).toMatchObject({ status: 'timed_out' })
+  expect(closed).not.toHaveProperty('cut')
   expect(await listPendingPreviewWaits(userId, sessionId)).toEqual([])
 })
