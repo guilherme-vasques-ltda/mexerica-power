@@ -14,11 +14,13 @@ import {
 } from '@/mexerica/bot-dispatch/github-api'
 import { BotDispatchTransientError } from '@/mexerica/bot-dispatch/idempotency'
 import { executeBotDispatchTurn } from '@/mexerica/bot-dispatch/turn-executor'
+import { BOT_DISPATCH_TEAM_DATA } from '@/mexerica/team-data/bot-dispatch-data'
+import { deletionRequests } from '@/mexerica/team-data/origin/account-teams'
 
 import { sleepingBox } from './asleep'
 import { beforeMachine } from './review'
 import { deviceId, fixture, owner, ownerId, team, useReviewFixtures } from './review-fixtures'
-import { boxConnected, sleepReviews } from './store'
+import { boxConnected, insertReview, sleepReviews } from './store'
 
 import type { BotDispatchExecutorDeps } from '@/mexerica/bot-dispatch/turn-executor'
 import type { BotDispatchTurnJob } from '@/lib/agent/thread-queue'
@@ -196,6 +198,78 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('sleep review races', () => {
       await presence.clear(ownerId, deviceId, conn)
     }
   })
+
+  const requestDeletion = (dueAt: Date) =>
+    deletionRequests().insertOne({
+      _id: ownerId,
+      email: '',
+      requestedAt: new Date(+dueAt - 30 * 86_400_000),
+      status: 'requested',
+      dueAt,
+    })
+
+  test('does not recreate an erased review while the overdue account still exists', async () => {
+    const { job, deps, run, row } = await fixture()
+
+    await insertReview({
+      _id: job.messageId,
+      teamId: job.teamId,
+      ownerId,
+      botId: job.botSessionId,
+      sessionId: job.sessionId,
+      resourceKey: job.resourceKey,
+      deviceId,
+      at: new Date(),
+      state: 'asking',
+    })
+    expect(await row()).toMatchObject({ state: 'asking' })
+    await requestDeletion(new Date(Date.now() - 1))
+    try {
+      const reviewData = BOT_DISPATCH_TEAM_DATA.find(
+        ({ collection }) => collection === 'mexerica_sleep_reviews',
+      )
+
+      await reviewData?.eraseAccount?.(ownerId)
+      expect(await row()).toBeNull()
+      const account = await users().findOne({ _id: owner })
+
+      expect(account).not.toBeNull()
+      expect(account).not.toHaveProperty('deletedAt')
+
+      expect(await run()).toBe('denied')
+      expect(await row()).toBeNull()
+      expect(deps.complete).not.toHaveBeenCalled()
+    } finally {
+      await deletionRequests().deleteOne({ _id: ownerId })
+    }
+  })
+
+  test.each([
+    ['overdue', -1000],
+    ['pending', 60_000],
+  ] as const)(
+    'does not call AI if account deletion is %s after the diff lookup',
+    async (_state, dueOffset) => {
+      const { deps, run, row } = await fixture()
+
+      try {
+        const result = await run({
+          read: async () => {
+            expect(await row()).toMatchObject({ state: 'asking' })
+            await requestDeletion(new Date(Date.now() + dueOffset))
+
+            return deps.read()
+          },
+        })
+
+        expect(result).toBe('denied')
+        expect(await row()).toMatchObject({ state: 'discarded' })
+        expect(deps.complete).not.toHaveBeenCalled()
+      } finally {
+        await deletionRequests().deleteOne({ _id: ownerId })
+      }
+    },
+  )
 
   for (const parent of ['team', 'account', 'Bot'] as const) {
     for (const when of ['Box lookup', 'diff lookup'] as const) {

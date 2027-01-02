@@ -7,6 +7,7 @@ import { MongoServerError, ObjectId } from 'mongodb'
 import { agentConversations } from '@/lib/agent/db'
 import { db, withTransaction } from '@/lib/db'
 import { teams, users } from '@/lib/identity/shared'
+import { accountDeletionRequested } from '@/mexerica/account-standing'
 import { fenceRow } from '@/mexerica/team-data/fence'
 
 import type { ClientSession } from 'mongodb'
@@ -57,10 +58,12 @@ export async function setupSleepReviewIndexes() {
 async function fenceReviewParents(row: SleepReview, session: ClientSession) {
   if (!ObjectId.isValid(row.teamId) || !ObjectId.isValid(row.ownerId)) return false
   const active = { $exists: false }
+  const owner = new ObjectId(row.ownerId)
 
   return (
     (await fenceRow(teams(), { _id: new ObjectId(row.teamId), deletedAt: active }, session)) &&
-    (await fenceRow(users(), { _id: new ObjectId(row.ownerId), deletedAt: active }, session)) &&
+    (await fenceRow(users(), { _id: owner, deletedAt: active }, session)) &&
+    !(await accountDeletionRequested(owner.toHexString(), session)) &&
     (await fenceRow(
       agentConversations(),
       {
