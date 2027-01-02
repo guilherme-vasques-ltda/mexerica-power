@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { ObjectId } from 'mongodb'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db'
+import { setConversationArchived } from '@/lib/agent/db/archive'
 import { agentDevices } from '@/lib/agent/devices/store'
 import { closeDb, connectDb } from '@/lib/db'
 
@@ -22,6 +23,7 @@ import { sweepCloudWork } from './sweep'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { DecisionAnswer } from '@/lib/agent/decision-answer'
+import type { BotDeletion } from '../bot-deletion/store'
 
 const DAY = 24 * 60
 
@@ -40,6 +42,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
     await agentDevices().deleteMany({ userId })
     await agentConversations().deleteMany({ teamId })
     await agentMessages().deleteMany({ userId })
+    await botDeletions().deleteMany({ teamId })
   }
   const start = async () => {
     const answer = await startCloudComputer(owner, bench.deps)
@@ -326,6 +329,216 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
       expect(bench.api.sandboxes.size).toBe(1)
     },
   )
+
+  describe('of a deleted Agent, with Tasks open there', () => {
+    let tasks: string[] = []
+    const openCards = async () => {
+      const rows = await agentConversations().find({ teamId }).toArray()
+
+      return rows.flatMap(({ sessionId, inputRequests = [] }) =>
+        inputRequests
+          .filter(({ status }) => status === 'open')
+          .map((request) => ({ sessionId, request })),
+      )
+    }
+    const choose = async (option: 0 | 1) => {
+      const [{ sessionId, request }] = (await openCards()) as [
+        Awaited<ReturnType<typeof openCards>>[0],
+      ]
+
+      await answerEnding(
+        { sessionId, userId },
+        request,
+        { choices: [request.options![option]!] },
+        userId,
+        bench.deps,
+      )
+    }
+    const archive = (sessionId: string, archived = true) =>
+      setConversationArchived(sessionId, archived, { source: 'user', userId })
+    const deleteBot = () =>
+      botDeletions().insertOne({
+        _id: owner.workId,
+        teamId,
+        userId,
+        sessionIds: [owner.workId],
+      } as BotDeletion)
+
+    beforeEach(async () => {
+      const bot = await agentConversations().findOne({ sessionId: owner.workId })
+
+      tasks = [randomUUID(), randomUUID()]
+      for (const sessionId of tasks) {
+        const { _id, ...rest } = bot!
+
+        await agentConversations().insertOne({ ...rest, sessionId, title: sessionId })
+      }
+    })
+
+    test('one of them is told on day 13, and it goes on day 14', async () => {
+      await asleep()
+      await deleteBot()
+      bench.pass(13 * DAY)
+      await sweep()
+      await sweep()
+      expect(bench.kinds).toEqual(['idle'])
+      expect(await openCards()).toHaveLength(1)
+      expect(tasks).toContain((await openCards())[0]!.sessionId)
+      bench.pass(DAY - 5)
+      await sweep()
+      expect(state()).toBe('paused')
+      bench.pass(10)
+      await sweep()
+      await sweep()
+      expect(bench.api.sandboxes.size).toBe(0)
+    })
+
+    test('kept from that Task, it is on again and its days count anew', async () => {
+      await asleep()
+      await deleteBot()
+      bench.pass(13 * DAY)
+      await sweep()
+      await choose(0)
+      expect(state()).toBe('running')
+      await asleep()
+      expect(await openCards()).toEqual([])
+      bench.pass(12 * DAY)
+      await sweep()
+      expect(state()).toBe('paused')
+      expect(bench.kinds).toEqual(['idle'])
+    })
+
+    test('told before its Agent was deleted, they are told again with a day to answer', async () => {
+      await asleep()
+      bench.pass(13 * DAY)
+      await sweep()
+      await deleteBot()
+      bench.pass(DAY + 5)
+      await sweep()
+      expect(state()).toBe('paused')
+      expect(bench.kinds).toEqual(['idle', 'idle'])
+      bench.pass(DAY - 5)
+      await sweep()
+      expect(state()).toBe('paused')
+      bench.pass(10)
+      await sweep()
+      await sweep()
+      expect(bench.api.sandboxes.size).toBe(0)
+    })
+
+    test('the Task told is archived: the other is told, and only its card is open', async () => {
+      await asleep()
+      await deleteBot()
+      bench.pass(13 * DAY)
+      await sweep()
+      const first = (await openCards())[0]!.sessionId
+
+      await archive(first)
+      await sweep()
+      expect(bench.kinds).toEqual(['idle', 'idle'])
+      expect((await openCards()).map(({ sessionId }) => sessionId)).toEqual(
+        tasks.filter((task) => task !== first),
+      )
+    })
+
+    test('all archived after the notice, then one brought back: it has a whole day again', async () => {
+      await asleep()
+      await deleteBot()
+      bench.pass(13 * DAY)
+      await sweep()
+      for (const task of tasks) await archive(task)
+      await sweep()
+      expect(bench.kinds).toEqual(['idle', 'left'])
+      expect(await openCards()).toHaveLength(1)
+      bench.pass(DAY - 5)
+      await archive(tasks[0]!, false)
+      await sweep()
+      await sweep()
+      expect(state()).toBe('paused')
+      expect(bench.kinds).toEqual(['idle', 'left', 'idle'])
+      expect((await openCards()).map(({ sessionId }) => sessionId)).toEqual([tasks[0]!])
+    })
+
+    test('the card names every Task there, and one that came later is asked about first', async () => {
+      await deleteBot()
+      await unkept()
+      const body = (await openCards())[0]!.request.body
+
+      for (const task of tasks) expect(body).toContain(task)
+      const { _id, inputRequests, ...rest } = (await agentConversations().findOne({
+        sessionId: tasks[0]!,
+      }))!
+      const later = randomUUID()
+
+      await agentConversations().insertOne({ ...rest, sessionId: later, title: later })
+      expect(await refusal(choose(1))).toBe('decision_already_answered')
+      expect(bench.api.sandboxes.size).toBe(1)
+      await sweep()
+      const cards = await openCards()
+
+      expect(cards).toHaveLength(1)
+      expect(cards[0]!.request.body).toContain(later)
+      await choose(1)
+      await sweep()
+      expect(bench.api.sandboxes.size).toBe(0)
+    })
+
+    test('a Task that came after the 14-day notice is told of it before anything goes', async () => {
+      await asleep()
+      await deleteBot()
+      bench.pass(13 * DAY)
+      await sweep()
+      const { _id, inputRequests, ...rest } = (await agentConversations().findOne({
+        sessionId: tasks[0]!,
+      }))!
+
+      await agentConversations().insertOne({ ...rest, sessionId: randomUUID(), title: 'Nova' })
+      bench.pass(DAY + 5)
+      await sweep()
+      expect(state()).toBe('paused')
+      const { body } = (await openCards())[0]!.request
+
+      expect(body).toContain('Nova')
+      // The provider may have taken it by now, so no day is promised.
+      expect(body).not.toContain('24 hours')
+    })
+
+    test.each(['someone else', 'a Task that was not told'])(
+      'the card of %s lets nothing go',
+      async (who) => {
+        await deleteBot()
+        await unkept()
+        const [{ sessionId, request }] = (await openCards()) as [
+          Awaited<ReturnType<typeof openCards>>[0],
+        ]
+        const other = new ObjectId().toHexString()
+        const from =
+          who === 'someone else'
+            ? { sessionId, userId: other }
+            : { sessionId: tasks.find((task) => task !== sessionId)!, userId }
+
+        for (const option of request.options!)
+          expect(
+            await refusal(
+              answerEnding(from, request, { choices: [option] }, from.userId, bench.deps),
+            ),
+          ).toBe('decision_already_answered')
+        expect(state()).toBe('paused')
+        expect(bench.api.sandboxes.size).toBe(1)
+      },
+    )
+
+    test('files that could not be kept are said there at once, and can be let go', async () => {
+      await deleteBot()
+      await unkept()
+      expect(bench.kinds).toEqual(['unkept'])
+      await sweep()
+      expect(bench.kinds).toEqual(['unkept'])
+      await choose(1)
+      await sweep()
+      expect(bench.api.sandboxes.size).toBe(0)
+    })
+  })
 
   test('a card about files never kept deletes nothing made since', async () => {
     await unkept()

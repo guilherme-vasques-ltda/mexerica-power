@@ -53,6 +53,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, **Skyberga** now tells buttons with the same name apart by the row or card each one is in, reads a long page to its end and sees which options are already chosen.",
+        "pt-BR": "No Mac, a **Skyberga** agora separa botões de mesmo nome pela linha ou pelo cartão em que cada um está, lê uma página longa até o fim e vê quais opções já estão marcadas.",
+        "pt-PT": "No Mac, a **Skyberga** distingue agora botões com o mesmo nome pela linha ou pelo cartão em que cada um está, lê uma página longa até ao fim e vê que opções já estão marcadas.",
+        "es": "En el Mac, **Skyberga** ahora distingue los botones con el mismo nombre por la fila o la tarjeta en que está cada uno, lee una página larga hasta el final y ve qué opciones ya están marcadas.",
+        "es-AR": "En la Mac, **Skyberga** ahora distingue los botones con el mismo nombre por la fila o la tarjeta en que está cada uno, lee una página larga hasta el final y ve qué opciones ya están marcadas.",
+        "fr": "Sur Mac, **Skyberga** distingue désormais les boutons de même nom par la ligne ou la carte où se trouve chacun, lit une longue page jusqu’au bout et voit quelles options sont déjà choisies.",
+        "it": "Sul Mac, **Skyberga** ora distingue i pulsanti con lo stesso nome dalla riga o dalla scheda in cui si trova ciascuno, legge una pagina lunga fino in fondo e vede quali opzioni sono già scelte.",
+        "de": "Auf dem Mac unterscheidet **Skyberga** gleichnamige Tasten jetzt nach der Zeile oder Karte, in der sie stehen, liest lange Seiten bis zum Ende und sieht, welche Optionen schon gewählt sind.",
+        "pl": "Na Macu **Skyberga** rozróżnia teraz przyciski o tej samej nazwie po wierszu lub karcie, w której jest każdy z nich, czyta długą stronę do końca i widzi, które opcje są już zaznaczone.",
+        "ru": "На Mac **Skyberga** теперь различает кнопки с одинаковым названием по строке или карточке, в которой находится каждая, читает длинную страницу до конца и видит, какие варианты уже выбраны.",
+        "uk": "На Mac **Skyberga** тепер розрізняє кнопки з однаковою назвою за рядком або карткою, де розташована кожна, читає довгу сторінку до кінця й бачить, які варіанти вже вибрано.",
+        "id": "Di Mac, **Skyberga** kini membedakan tombol bernama sama dari baris atau kartu tempat tombol itu berada, membaca halaman panjang sampai akhir, dan melihat opsi mana yang sudah dipilih.",
+        "ja": "Mac で、**Skyberga** が同じ名前のボタンをそれぞれの行やカードで見分け、長いページを最後まで読み、選択済みの項目がわかるようになりました。",
+        "ko": "Mac에서 **Skyberga**가 이름이 같은 버튼을 각각이 있는 행이나 카드로 구분하고, 긴 페이지를 끝까지 읽고, 이미 선택된 항목을 알아봅니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在能根据按钮所在的行或卡片区分同名按钮，会把长页面读到最后，并看得出哪些选项已选中。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在能根據按鈕所在的列或卡片區分同名按鈕，會把長頁面讀到最後，並看得出哪些選項已選取。",
+        "th": "บน Mac ตอนนี้ **Skyberga** แยกปุ่มที่ชื่อเหมือนกันได้จากแถวหรือการ์ดที่ปุ่มนั้นอยู่ อ่านหน้าที่ยาวจนจบ และเห็นว่าตัวเลือกใดถูกเลือกแล้ว",
+        "hi": "Mac पर **Skyberga** अब एक ही नाम वाले बटनों को उनकी पंक्ति या कार्ड से अलग पहचानता है, लंबा पेज अंत तक पढ़ता है और देखता है कि कौन से विकल्प पहले से चुने हैं।",
+        "bn": "Mac-এ **Skyberga** এখন একই নামের বোতামগুলোকে তাদের সারি বা কার্ড দেখে আলাদা করে, লম্বা পেজ শেষ পর্যন্ত পড়ে এবং কোন বিকল্প আগে থেকেই বাছা আছে তা দেখে।",
+        "ur": "Mac پر **Skyberga** اب ایک ہی نام والے بٹنوں کو ان کی قطار یا کارڈ سے الگ پہچانتا ہے، لمبا صفحہ آخر تک پڑھتا ہے اور دیکھتا ہے کہ کون سے اختیارات پہلے سے چنے ہوئے ہیں۔",
+        "gn": "Mac-pe, **Skyberga** ohechakuaa ko'ág̃a umi votõ héra joja oĩháicha peteĩteĩ fila térã tarjeta-pe, omoñe'ẽ peteĩ página puku ipaha peve ha ohecha mba'e opción-pa ojeporavóma."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "Each project can have a **Wiki**: your AI writes a small book about what the project is, what it does, its parts and its decisions. It updates by itself, only where something changed, and never overwrites what a person wrote. Open it in the project's settings.",
@@ -1194,6 +1220,32 @@
         "bn": "Mac-এ “undo” বলুন বা লিখুন, Skyberga কোনো ঘরে এইমাত্র বদলানো লেখাটি ফিরিয়ে দেবে, সর্বোচ্চ ১০ মিনিট পর্যন্ত। ক্লিক, পাঠানো জিনিস বা সেভ করা ফাইল এটি ফেরায় না।",
         "ur": "Mac پر “undo” کہیں یا لکھیں، اور Skyberga کسی خانے میں ابھی بدلا ہوا متن واپس رکھ دیتا ہے، زیادہ سے زیادہ 10 منٹ تک۔ یہ کلک، بھیجی گئی چیزیں یا محفوظ فائلیں واپس نہیں کرتا۔",
         "gn": "Mac-pe, ere térã ehai “undo” ha Skyberga omoĩ jey pe jehaipyre omyengovia ramóva peteĩ tendápe, 10 aravoʼi peve. Ndojevýi clic, mba’e oñemondóva ni marandurenda oñeñongatúva."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "On Mac, write a note for an app, such as “sign it: Best, Ana” for Mail, and Skyberga follows it only there. It’s in **Settings → Skyberga → App notes**. A note doesn’t change what it asks before doing something.",
+        "pt-BR": "No Mac, escreva uma nota para um aplicativo, como “assine: Abraço, Ana” no Mail, e a Skyberga segue só nele. Fica em **Configurações → Skyberga → Notas por aplicativo**. A nota não muda o que ela pergunta antes de fazer.",
+        "pt-PT": "No Mac, escreva uma nota para uma app, como “assine: Abraço, Ana” no Mail, e a Skyberga segue-a só aí. Está em **Definições → Skyberga → Notas por app**. A nota não muda o que ela pergunta antes de fazer.",
+        "es": "En el Mac, escribe una nota para una app, como «firma: Un abrazo, Ana» en Mail, y Skyberga la sigue solo ahí. Está en **Configuración → Skyberga → Notas por app**. La nota no cambia lo que te pregunta antes de hacer algo.",
+        "es-AR": "En la Mac, escribí una nota para una app, como “firmá: Un abrazo, Ana” en Mail, y Skyberga la sigue solo ahí. Está en **Configuración → Skyberga → Notas por app**. La nota no cambia lo que te pregunta antes de hacer algo.",
+        "fr": "Sur Mac, écrivez une note pour une app, par exemple « signe : Bien à vous, Ana » dans Mail, et Skyberga ne la suit que là. Elle se trouve dans **Paramètres → Skyberga → Notes par app**. La note ne change pas ce que Skyberga demande avant d’agir.",
+        "it": "Sul Mac, scrivi una nota per un’app, per esempio “firma: Un abbraccio, Ana” in Mail, e Skyberga la segue solo lì. È in **Impostazioni → Skyberga → Note per app**. La nota non cambia quello che ti chiede prima di agire.",
+        "de": "Schreib auf dem Mac eine Notiz für eine App, zum Beispiel „unterschreibe: Viele Grüße, Ana“ in Mail, und Skyberga hält sich nur dort daran. Du findest sie unter **Einstellungen → Skyberga → Notizen pro App**. Eine Notiz ändert nicht, was Skyberga dich vorher fragt.",
+        "pl": "Na Macu napisz notatkę do aplikacji, na przykład „podpisuj: Pozdrawiam, Ana” w Mail, a Skyberga zastosuje ją tylko tam. Znajdziesz ją w **Ustawienia → Skyberga → Notatki do aplikacji**. Notatka nie zmienia tego, o co Skyberga pyta przed działaniem.",
+        "ru": "На Mac напишите заметку для приложения, например «подписывай: С уважением, Ана» в Mail, и Skyberga будет следовать ей только там. Она находится в **Настройки → Skyberga → Заметки для приложений**. Заметка не меняет того, о чём Skyberga спрашивает перед действием.",
+        "uk": "На Mac напишіть нотатку для застосунку, наприклад «підписуй: З повагою, Ана» у Mail, і Skyberga дотримуватиметься її лише там. Вона в **Налаштування → Skyberga → Нотатки для застосунків**. Нотатка не змінює того, про що Skyberga питає перед дією.",
+        "id": "Di Mac, tulis catatan untuk sebuah app, misalnya “tanda tangani: Salam, Ana” di Mail, dan Skyberga mengikutinya hanya di sana. Ada di **Pengaturan → Skyberga → Catatan per app**. Catatan tidak mengubah apa yang ditanyakannya sebelum bertindak.",
+        "ja": "Mac で、アプリごとにメモを書けます。たとえば Mail に「署名：よろしくお願いします、Ana」と書くと、Skyberga はそのアプリでだけ従います。**設定 → Skyberga → アプリごとのメモ**にあります。メモを書いても、実行前に確認する内容は変わりません。",
+        "ko": "Mac에서 앱에 메모를 적어 두세요. 예를 들어 Mail에 “서명: 감사합니다, Ana”라고 쓰면 Skyberga가 그 앱에서만 따릅니다. **설정 → Skyberga → 앱별 메모**에 있습니다. 메모는 실행 전에 묻는 내용을 바꾸지 않습니다.",
+        "zh-CN": "在 Mac 上为某个 App 写一条备注，比如在 Mail 里写“签名：祝好，Ana”，Skyberga 只会在那里照做。位置：**设置 → Skyberga → 按 App 的备注**。备注不会改变它在操作前要问你的内容。",
+        "zh-TW": "在 Mac 上為某個 App 寫一則備註，例如在 Mail 裡寫「簽名：祝好，Ana」，Skyberga 只會在那裡照做。位置：**設定 → Skyberga → 依 App 的備註**。備註不會改變它在操作前要問你的內容。",
+        "th": "บน Mac เขียนโน้ตให้แอปหนึ่ง เช่น “ลงชื่อ: ด้วยความนับถือ Ana” ใน Mail แล้ว Skyberga จะทำตามเฉพาะในแอปนั้น อยู่ที่ **การตั้งค่า → Skyberga → โน้ตแยกตามแอป** โน้ตไม่เปลี่ยนสิ่งที่ Skyberga ถามก่อนลงมือทำ",
+        "hi": "Mac पर किसी ऐप के लिए नोट लिखें, जैसे Mail में “साइन करो: शुभकामनाएँ, Ana”, और Skyberga उसे सिर्फ़ वहीं मानेगा। यह **सेटिंग्स → Skyberga → ऐप के नोट** में है। नोट से यह नहीं बदलता कि कुछ करने से पहले वह आपसे क्या पूछता है।",
+        "bn": "Mac-এ কোনো অ্যাপের জন্য নোট লিখুন, যেমন Mail-এ “সই করো: শুভেচ্ছা, Ana”, আর Skyberga শুধু সেখানেই তা মানবে। এটি আছে **সেটিংস → Skyberga → অ্যাপের নোট**-এ। কিছু করার আগে সে যা জিজ্ঞেস করে, নোট তা বদলায় না।",
+        "ur": "Mac پر کسی ایپ کے لیے نوٹ لکھیں، جیسے Mail میں “دستخط کرو: نیک تمنائیں، Ana”، اور Skyberga اسے صرف وہیں مانے گا۔ یہ **ترتیبات → Skyberga → ایپ کے نوٹس** میں ہے۔ نوٹ سے یہ نہیں بدلتا کہ کچھ کرنے سے پہلے وہ آپ سے کیا پوچھتا ہے۔",
+        "gn": "Mac-pe, ehai peteĩ nota peteĩ app-pe g̃uarã, péicha “emboguapy: Aguyje, Ana” Mail-pe, ha Skyberga ojapo upéicha upépe añoite. Oĩ **Ñemboheko → Skyberga → App-kuéra nota**-pe. Nota nomoambuéi mba’épa oporandu ndéve ojapo mboyve."
       }
     },
     {
