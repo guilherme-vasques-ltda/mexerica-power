@@ -1,11 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 422] -- Where a step belongs is one decision, read in one place. */
+/* eslint max-lines: ["error", 452] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
 import { paysNow } from './pay-labels.ts'
 import { oneField, strayed } from './one-field.ts'
-import { isBody, isDraft, recipientOf } from './recipient.ts'
+import { hasBody, isBody, isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
 import {
@@ -58,6 +58,12 @@ const onlyLoaded = ({ step, ends }: WorkStep, sight: Sight, place: Shown) =>
   Math.abs(place.beside.buttons - sight.beside.buttons) < 2 &&
   !!sight.tab &&
   sight.tab === place.tab
+
+/** The text of the message waiting on a page, after another step typed there. */
+const bodyAfter = (step: WorkStep, confirmed: boolean, earlier?: PendingDraft) =>
+  isBody(step)
+    ? { body: confirmed ? step : null }
+    : { body: earlier?.body, ...(earlier?.mark && { mark: earlier.mark }) }
 
 type Deps = {
   steps: readonly WorkStep[]
@@ -284,6 +290,28 @@ export function createStepPlace({
         if (earlier.content && earlier.content !== sight.content) return 'changed'
         place.draft = earlier.draft
       }
+      // The text of a message an earlier call wrote on a page: the question shows what it holds now.
+      if (
+        step.ends === 'send' &&
+        step.step?.action === 'click' &&
+        sight.page &&
+        !edge(sight.window) &&
+        !pays &&
+        !recipient?.form &&
+        hasBody(drafts) &&
+        !steps.slice(0, index).some((one) => one.step?.action === 'type_text' && isBody(one))
+      ) {
+        const same =
+          earlier?.body &&
+          sameWindow(earlier.window, sight.window) &&
+          earlier.window.site === sight.window.site &&
+          !otherTab(earlier.tab, sight.tab)
+
+        const draft = same && sight.draft?.(earlier.body!)
+
+        if (!draft) return 'changed'
+        place.draft = { ...draft, text: earlier.mark ?? draft.text }
+      }
       if (isDraft(step) && !sight.page) place.draft = sight.draft?.(step) ?? null
       if (writing) place.draft = sight.tab ? (sight.draft?.(step, true) ?? null) : null
       if (step.ends === 'send' && edge(sight.window) && !pays && step.mark?.what !== 'form')
@@ -343,6 +371,7 @@ export function createStepPlace({
       const earlier = pending.get(app(place.window))
 
       if (earlier?.draft) pending.set(app(place.window), { ...earlier, draft: place.draft })
+      else if (earlier?.body) pending.set(app(place.window), { ...earlier, mark: text })
     },
     written(step: WorkStep, confirmed: boolean, tab?: string) {
       // Something was done on the page: from here on it may change its own address.
@@ -352,6 +381,7 @@ export function createStepPlace({
           ...place,
           content: null,
           draft: confirmed ? place.draft : null,
+          ...bodyAfter(step, confirmed, pending.get(app(place.window))),
           turnId,
         })
     },
@@ -404,7 +434,7 @@ export function createStepPlace({
           read: linked ? () => read() : look,
           around: linked ? around : undefined,
           drafted: () => {
-            pending.set(app(at.window), { ...at, turnId })
+            pending.set(app(at.window), { ...pending.get(app(at.window)), ...at, turnId })
           },
         })
 
