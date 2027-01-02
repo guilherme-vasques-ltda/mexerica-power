@@ -1,7 +1,6 @@
 // Installed skills that the check no longer passes: which version, why, and what the person chose.
-import { MongoServerError } from 'mongodb'
-
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import type { ScanFailure } from '../skill-validation/scan'
 
@@ -58,7 +57,7 @@ async function raise(scope: string, finding: SkillFinding) {
     )
   } catch (error) {
     // The same alert is already there, from another request.
-    if (!(error instanceof MongoServerError && error.code === 11_000)) throw error
+    if (!isDuplicateKey(error)) throw error
   }
 }
 

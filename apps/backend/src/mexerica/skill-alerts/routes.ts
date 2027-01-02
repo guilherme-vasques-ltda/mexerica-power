@@ -7,7 +7,6 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 import { getMyTeams } from '@/lib/identity/teams'
 import { zv } from '@/lib/validate'
-import { requireAuth } from '@/middleware/auth/core'
 
 import {
   appSessionGate,
@@ -23,7 +22,8 @@ import { decideAlert, markAlertsSeen, scopeAlerts, unseenAlerts } from './store'
 
 import type { SkillAlert } from './store'
 import type { ScopeVariables } from '../skill-packs/scope-gates'
-import type { AuthVariables } from '@/middleware/auth'
+import type { AuthVariables } from '@/lib/identity/request-variables'
+import type { MiddlewareHandler } from 'hono'
 
 const digest = z.string().regex(/^[0-9a-f]{64}$/u)
 const decisionSchema = z.object({
@@ -89,10 +89,13 @@ async function unseen(userId: string) {
   )
 }
 
-export function createSkillAlertNoticeRoutes() {
+/** `signedIn` is the server's sign-in check. */
+export function createSkillAlertNoticeRoutes(
+  signedIn: MiddlewareHandler<{ Variables: AuthVariables }>,
+) {
   const app = new Hono<{ Variables: AuthVariables }>()
 
-  app.use('*', requireAuth)
+  app.use('*', signedIn)
   app.get('/notices', async (c) =>
     c.json({
       notices: (await unseen(c.get('userId'))).map((alert) => ({
