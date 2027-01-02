@@ -1,10 +1,20 @@
-// Whether an account the server's operators blocked is behind a request, a turn or a credential.
-// Team membership does not say it: a blocked person stays in their teams, with their links and
-// Triggers, so lifting the block gives everything back.
+// An account’s deletion request and operator block are recorded separately from team membership.
 import { ObjectId } from 'mongodb'
 
+import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { users } from '@/lib/identity/shared'
+
+import type { ClientSession } from 'mongodb'
+
+/** Whether the account was marked for deletion, including after its deadline or completion. */
+export async function accountDeletionRequested(userId: string, session?: ClientSession) {
+  const request = await db()
+    .collection<{ _id: string }>('account_deletion_requests')
+    .findOne({ _id: userId }, { projection: { _id: 1 }, session })
+
+  return request !== null
+}
 
 export const ACCOUNT_DISABLED = 'account_disabled'
 

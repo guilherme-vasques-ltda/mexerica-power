@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 import { client } from './binding-access-scenarios.ts'
 import { instaboxExec } from './instabox-stub.ts'
-import { artifacts, spawn, until, withoutAgentClis } from './processes.ts'
+import { artifacts, spawn, stop, until, withoutAgentClis } from './processes.ts'
 import { DESKTOP_DIR, fixtureBundle, signedInAgent } from './second-computer.ts'
 
 import type { Stack } from './stack.ts'
@@ -13,7 +13,7 @@ import type { Stack } from './stack.ts'
 type Runtime = { id: string; provider: string; local?: { box?: unknown; online?: boolean } }
 
 /** Before `startStack({ boxes: true, freeBox: true })`; the result starts the Box's host and answers its agent's runtime. */
-export function awaitBox() {
+export function awaitBox(onStarted?: (stopHost: () => Promise<void>) => void) {
   let joinToken = ''
 
   instaboxExec.onRun = (_cmd, envs) => {
@@ -32,7 +32,7 @@ export function awaitBox() {
 
     mkdirSync(agentHome, { recursive: true })
     agent.prepare(home, agentHome)
-    spawn('box-host', ['node', join(DESKTOP_DIR, 'build', 'e2e-host.mjs')], {
+    const host = spawn('box-host', ['node', join(DESKTOP_DIR, 'build', 'e2e-host.mjs')], {
       env: {
         HOME: home,
         PATH: `${join(home, '.local', 'bin')}:${withoutAgentClis(process.env.PATH ?? '')}`,
@@ -42,6 +42,8 @@ export function awaitBox() {
         NUPHOS_JOIN_TOKEN: joinToken,
       },
     })
+
+    onStarted?.(() => stop(host))
     let runtime: Runtime | undefined
 
     await until(
