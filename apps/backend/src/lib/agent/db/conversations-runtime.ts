@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { updateConversationSettings } from './settings-history'
+import { savedPick, updateConversationSettings } from './settings-history'
 import { agentConversations, liveAttachment } from './shared'
 
 import type { SettingsChangeBy } from './settings-history'
@@ -213,9 +213,8 @@ export async function setConversationPreviewAttachment(
 
 /**
  * Forgets a session its agent lost, so the next prompt opens a new one, as a brand-new
- * conversation does, starting from the settings the lost one ran with. An empty pick leaves the
- * stored one alone. Only that session: one opened since is kept. What failed is kept until the
- * next session opens: the runtime's record of it goes with the session.
+ * conversation does, on what was picked for it. An empty pick leaves the stored one alone. Only
+ * that session: one opened since is kept. What failed is kept until the next session opens.
  */
 export async function forgetConversationPreviewSession(
   sessionId: string,
@@ -225,13 +224,15 @@ export async function forgetConversationPreviewSession(
   failure?: string,
 ): Promise<void> {
   const pick = initialSessionConfig && Object.keys(initialSessionConfig).length > 0
+  const doc = pick ? await agentConversations().findOne({ sessionId, teamId }) : null
+  const picked = doc ? savedPick(doc, doc.agentRuntime) : {}
 
   await updateConversationSettings(
     { sessionId, teamId, 'claudeCodePreview.openabSessionId': openabSessionId },
     {
       $unset: { claudeCodePreview: '', pendingUnsignedSteers: '' },
       $set: {
-        ...(pick ? { initialSessionConfig } : {}),
+        ...(pick ? { initialSessionConfig: { ...initialSessionConfig, ...picked } } : {}),
         ...(failure ? { forgottenFailure: failure } : {}),
       },
     },

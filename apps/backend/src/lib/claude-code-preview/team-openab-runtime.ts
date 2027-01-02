@@ -112,6 +112,7 @@ export type TeamSession = {
     /** When the computer accepted the message. */
     acceptedAt?: number
     client?: TeamPreviewClient
+    modelPickedBy?: string
     turnKey?: string
     turnOrigin?: AgentSessionOrigin
   }
