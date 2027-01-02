@@ -79,8 +79,10 @@ describe('announced providers', () => {
     })
   })
 
-  test('ships with instabox alone, so a server without drivers announces what it did', () => {
-    expect(announcedBoxProviders(true)).toEqual([INSTABOX_PROVIDER])
-    expect(announcedBoxProviders(false)).toEqual([])
+  test('a server without additional drivers announces only instabox where available', () => {
+    const empty = boxDriverRegistry([])
+
+    expect(announcedBoxProviders(true, empty)).toEqual([INSTABOX_PROVIDER])
+    expect(announcedBoxProviders(false, empty)).toEqual([])
   })
 })

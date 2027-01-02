@@ -59,6 +59,8 @@ const REVIEWED_BLOCKED = new Set([
   ...['skill_delete', 'report_task', 'rename_conversation', 'update_self', 'create_bot', 'todos'],
   ...['meeting_join', 'meeting_chat', 'meeting_leave', 'bot_files_save', 'bot_files_list'],
   ...['notebook_save', 'notebook_search', 'bot_documents_create', 'bot_documents_patch'],
+  // Even discovery can probe an enrolled VPS through the command transport.
+  ...['sandbox_targets', 'sandbox_run'],
   ...['local_exec', 'render_artifact', 'render_chart', 'update_session_checkpoint'],
   ...['chrome_extension', 'skyberga_show', 'skyberga_act', 'skyberga_browser', 'skyberga_ink'],
   'skyberga_steps',

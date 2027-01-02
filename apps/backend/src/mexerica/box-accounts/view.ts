@@ -57,6 +57,15 @@ export const limitsSchema = z
     sizes: z.array(z.string().trim().min(1).max(64)).max(20),
     autoStopHours: z.number().int().min(1).max(168),
     createsPerDay: z.number().int().min(1).max(50),
+    routing: z
+      .object({
+        hourlyUsd: z.number().nonnegative().max(10000).optional(),
+        latencyMs: z.number().nonnegative().max(3600000).optional(),
+        priority: z.number().int().min(0).max(100).optional(),
+        automatic: z.boolean().optional(),
+      })
+      .strict()
+      .optional(),
     usdPerDay: z.number().positive().max(10_000).optional(),
   })
   .strict()

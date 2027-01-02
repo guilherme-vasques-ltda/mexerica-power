@@ -184,7 +184,7 @@ export function FollowUps({
       : []
   const account = commonAccount(items)
   const needsYou = items.filter(
-    (item) => item.state !== 'scheduled' && item.state !== 'paused',
+    (item) => item.stockNotice?.proof || (item.state !== 'scheduled' && item.state !== 'paused'),
   ).length
   const list = (
     <div
