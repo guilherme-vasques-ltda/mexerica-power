@@ -41,6 +41,11 @@ for slot in 0...1 {
     let button = NSButton(title: "Salvar", target: actionProbe, action: #selector(WatchActionProbe.run(_:)))
     button.frame = NSRect(x: 265, y: 17, width: 95, height: 28)
     window.contentView?.addSubview(button)
+    for (title, x) in [("Abrir", 42), ("Revisar", 151)] {
+        let extra = NSButton(title: title, target: actionProbe, action: #selector(WatchActionProbe.run(_:)))
+        extra.frame = NSRect(x: CGFloat(x), y: 17, width: 78, height: 28)
+        window.contentView?.addSubview(extra)
+    }
     windows.append(window)
     labels.append(label)
     passwords.append(password)
@@ -70,6 +75,14 @@ Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
         if windows[slot].isMiniaturized { windows[slot].deminiaturize(nil) }
         windows[slot].makeKeyAndOrderFront(nil)
         app.activate(ignoringOtherApps: true)
+    }
+    if let view = buttons[slot].superview, let screen = NSScreen.screens.first {
+        let button = buttons[slot]
+        let rect = windows[slot].convertToScreen(view.convert(button.frame, to: nil))
+        let value = [rect.minX, screen.frame.maxY - rect.maxY, rect.width, rect.height]
+        if let bytes = try? JSONSerialization.data(withJSONObject: value) {
+            try? bytes.write(to: URL(fileURLWithPath: input + ".save"), options: .atomic)
+        }
     }
 }
 app.run()

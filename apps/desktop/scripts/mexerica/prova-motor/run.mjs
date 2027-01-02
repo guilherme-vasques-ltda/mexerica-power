@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync, spawn } from 'node:child_process'
-import { writeFileSync, renameSync, appendFileSync, readFileSync } from 'node:fs'
+import { writeFileSync, renameSync, appendFileSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { startStack } from './stack.ts'
@@ -173,14 +173,48 @@ try {
     await until('watch cleared', async () => !(await frame()))
   }
   if (drawingBaseline) {
+    const actionCount = () => Number(readFileSync(input + '.actions', 'utf8'))
+    const composition = async (suffix, since, target) => {
+      let file
+      await until(
+        'native ink layer',
+        async () => {
+          file = readdirSync(out).find((name) => {
+            const timestamp = Number(/^ink-(\d+)\.json$/.exec(name)?.[1])
+            return timestamp >= since
+          })
+          return Boolean(file)
+        },
+        1500,
+      ).catch(() => null)
+
+      if (!file) return { match: false }
+      const metadata = JSON.parse(readFileSync(join(out, file), 'utf8'))
+      renameSync(join(out, file), join(out, `${suffix}-ink.json`))
+      renameSync(join(out, file.replace(/\.json$/, '.png')), join(out, `${suffix}-ink.png`))
+      const outline = metadata.shapes.find(({ op }) => op === 'box')?.rect
+      const arrow = metadata.shapes.find(({ op }) => op === 'arrow')?.end
+      const close = (a, b) => Math.abs(a - b) <= 20
+      const inside = ([x, y, w, h], [a, b]) => a >= x && a <= x + w && b >= y && b <= y + h
+      const distance = ([x, y, w, h], [a, b]) =>
+        Math.hypot(Math.max(x - a, a - x - w, 0), Math.max(y - b, b - y - h, 0))
+      const match =
+        outline &&
+        arrow &&
+        outline.every((v, i) => close(v, target[i])) &&
+        !inside(outline, arrow) &&
+        distance(target, arrow) <= 24
+      return { match: Boolean(match), shapes: metadata.shapes, scale: metadata.scale }
+    }
     await panel.evaluate(`(() => {
-      const trace = { visibleAt: null, sentAt: null }
+      const trace = { visibleAt: null, sentAt: null, clearedAt: null }
       window.drawingBaseline = trace
       document.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' && event.target instanceof HTMLInputElement) trace.sentAt = Date.now()
       }, true)
       trace.off = window.mexericaSkyberga.host.onInk(({ visible }) => {
         if (visible && trace.visibleAt === null) trace.visibleAt = Date.now()
+        if (!visible && trace.visibleAt !== null && trace.clearedAt === null) trace.clearedAt = Date.now()
       })
       return true
     })()`)
@@ -193,10 +227,12 @@ try {
       ]) {
         await send({ type: 'clearInk' })
         await replace({ slot: 0, text: 'Relatório pronto para salvar', front: true, dark })
-        const before = Number(readFileSync(input + '.actions', 'utf8'))
+        const before = actionCount()
+        const target = JSON.parse(readFileSync(input + '.save', 'utf8'))
         await panel.evaluate(
-          'Object.assign(window.drawingBaseline, {visibleAt:null,sentAt:null}) && true',
+          'Object.assign(window.drawingBaseline, {visibleAt:null,sentAt:null,clearedAt:null}) && true',
         )
+        const sent = Date.now()
         await type(panel, prompt)
         await until(
           'ink or observation time',
@@ -212,7 +248,8 @@ try {
         spawnSync('/usr/sbin/screencapture', ['-x', join(out, `${suffix}-tela.png`)], {
           stdio: 'ignore',
         })
-        const after = Number(readFileSync(input + '.actions', 'utf8'))
+        const details = times.visibleAt !== null ? await composition(suffix, sent, target) : {}
+        const after = actionCount()
         emit({
           case: mark,
           dark,
@@ -222,9 +259,56 @@ try {
               ? null
               : times.visibleAt - times.sentAt,
           actions: after - before,
+          ...details,
         })
       }
     }
+    for (let i = 0; i < 20; i++) {
+      const slot = i % 2
+      await send({ type: 'clearInk' })
+      await replace({ slot, text: 'Relatório pronto para salvar', front: true, dark: i % 4 >= 2 })
+      const target = JSON.parse(readFileSync(input + '.save', 'utf8'))
+      const before = actionCount()
+      await panel.evaluate(
+        'Object.assign(window.drawingBaseline, {visibleAt:null,sentAt:null,clearedAt:null}) && true',
+      )
+      const sent = Date.now()
+      await type(panel, 'mostre onde clico para salvar')
+      const shown = await until(
+        'ink',
+        async () => panel.evaluate('window.drawingBaseline.visibleAt !== null'),
+        5000,
+      ).then(
+        () => true,
+        () => false,
+      )
+      const details = shown ? await composition(`alvo-${i + 1}`, sent, target) : { match: false }
+      const switchStarted = Date.now()
+      await replace({ slot: 1 - slot, front: true })
+      const cleared =
+        shown &&
+        (await until(
+          'ink clears after switching windows',
+          async () => panel.evaluate('window.drawingBaseline.clearedAt >= ' + switchStarted),
+          1700,
+        ).then(
+          () => true,
+          () => false,
+        ))
+      emit({
+        case: 'target',
+        slot,
+        target,
+        dark: i % 4 >= 2,
+        shown,
+        cleared,
+        ...details,
+        actions: actionCount() - before,
+      })
+    }
+    const last = actionCount()
+    await replace({ slot: 0, probe: true })
+    emit({ case: 'input-positive-control', actions: actionCount() - last })
     await panel.evaluate('window.drawingBaseline.off()')
   }
   if (releaseOnly) {
