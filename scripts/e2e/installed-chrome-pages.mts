@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
+import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import { promisify } from 'node:util'
 
 import { chromium } from 'playwright-core'
 
@@ -15,6 +17,7 @@ import type { BrowserContext, Page } from 'playwright-core'
 import type { Stack } from './stack.ts'
 
 const app = '/Applications/Mexerica.app'
+const exec = promisify(execFile)
 const out = resolve(process.argv[3] ?? '')
 assert.equal(process.platform, 'darwin')
 assert.equal(process.env.GITHUB_ACTIONS, 'true')
@@ -132,13 +135,23 @@ try {
   })
   const popup = await browser.newPage()
   await popup.goto(`chrome-extension://${extensionId}/popup.html`)
+  step = 'activate Mexerica at the macOS level'
+  await exec('/usr/bin/open', ['-a', app], { timeout: 5000 })
+  await page.waitForFunction(() => document.hasFocus())
   step = 'copy the invitation from the first-use dialog'
-  await page.bringToFront()
   const proceed = dialog.getByRole('button', { name: 'Continuar no Chrome' })
   await proceed.focus()
   await proceed.press('Enter')
   step = 'finish creating the invitation'
-  await dialog.waitFor({ state: 'hidden' })
+  await Promise.race([
+    dialog.waitFor({ state: 'hidden' }),
+    dialog
+      .getByRole('alert')
+      .waitFor({ state: 'visible' })
+      .then(() => {
+        throw new Error('Invitation was refused after the visible button was pressed')
+      }),
+  ])
   step = 'paste the invitation in the Chrome popup'
   await popup.bringToFront()
   await popup.keyboard.press('Meta+V')
