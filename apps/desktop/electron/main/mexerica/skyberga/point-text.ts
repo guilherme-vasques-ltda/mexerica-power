@@ -116,5 +116,6 @@ export async function pointAtText(
 
     return false
   }
+
   return drawn.ok && drawn.drawnIds.length > 0
 }
