@@ -169,7 +169,7 @@ test('a wake with a browser card stays visible while a neighboring silent wake f
     toggles(container)
       .map((toggle) => toggle.textContent)
       .filter((text) => text?.startsWith('Berga in the background')),
-    ['Berga in the background · 1'],
+    ['Berga in the background'],
   )
   assert.ok(container.querySelector('[data-chat-fold-anchor][data-message-id="a1"]'))
   assert.ok(
@@ -177,11 +177,14 @@ test('a wake with a browser card stays visible while a neighboring silent wake f
       .querySelector('[data-message-id="browser-wake"]')
       ?.textContent?.includes('Browser wake'),
   )
-  assert.ok(
-    container
-      .querySelector('[data-message-id="browser-reply"]')
-      ?.textContent?.includes('example.org'),
+  const browserReply = container.querySelector('[data-message-id="browser-reply"]')
+  const summary = [...(browserReply?.querySelectorAll('button') ?? [])].find((button) =>
+    button.textContent?.includes('Agent browser'),
   )
+
+  assert.ok(summary)
+  await act(async () => summary.click())
+  assert.ok(browserReply?.textContent?.includes('example.org'))
 })
 
 test('opening the line shows every wake and reply in full', async () => {
