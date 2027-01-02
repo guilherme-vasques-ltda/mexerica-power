@@ -367,12 +367,16 @@ async function tarefas(rodada) {
       let depois = primeiro
       const caixa = (await janelas()).find((j) => j.window_id === janelaWeb.window_id)?.bounds ?? {}
       for (const [nome, fazer] of [
-        ['centro do proprio campo', async () => {
-          const campo = (await elementos(mesa, janelaWeb)).find((e) => e.element_token && /edit|entry|^text$|text ?field/i.test(e.role ?? ''))
-          const onde = { x: Math.round(campo.frame.x + campo.frame.w / 2 - (caixa.x ?? 0)), y: Math.round(campo.frame.y + campo.frame.h / 2 - (caixa.y ?? 0)) }
-          await mesa.chamar('get_window_state', { ...ref(janelaWeb), include_screenshot: true })
-          const r = await mesa.chamar('click', { ...ref(janelaWeb), ...onde })
-          return JSON.stringify([campo.role, campo.label, campo.frame, caixa, onde]) + ' ' + r.texto.slice(0, 200)
+        ['atalho para a pagina', async () => {
+          const todos = await elementos(mesa, janelaWeb)
+          const pagina = todos.find((e) => e.element_token && /webarea/i.test(e.role ?? ''))
+          if (!pagina) return 'sem pagina: ' + [...new Set(todos.map((e) => e.role))].join(',')
+          const r = await manda(pagina.element_token)
+          return 'pagina ' + (r.erro ? 'recusou ' : 'FOI ') + r.texto.slice(0, 160)
+        }],
+        ['atalho para a janela', async () => {
+          const r = await manda((await elementos(mesa, janelaWeb)).find((e) => e.element_token && /AXWindow/.test(e.role ?? ''))?.element_token)
+          return 'janela ' + (r.erro ? 'recusou ' : 'FOI ') + r.texto.slice(0, 160)
         }],
         ['clique de verdade', async () => { execFileSync(path.join(pasta, 'foco'), [String(janelaWeb.pid), 'clica', String((caixa.x ?? 20) + (caixa.width ?? 900) / 2), String((caixa.y ?? 50) + (caixa.height ?? 600) * 0.8)]); return '' }],
       ]) {
