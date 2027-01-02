@@ -7,7 +7,6 @@ import { Collection, ObjectId } from 'mongodb'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { closeDb, connectDb, mongo } from '@/lib/db'
-import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { collectQuotes, verifiedQuotes } from '../memory-control/evidence'
 import { digest, preferences, settings, updatePreferences } from '../memory-control/settings'
@@ -38,8 +37,6 @@ import type { AutopilotRuleDoc, PromptAutopilotRule } from './autopilot-rules-po
 import type { Scope } from './proposal-store'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 import type { CommandStartedEvent } from 'mongodb'
-
-useIdentity({ getTeamMembership: (async () => ({ role: 'EDITOR' })) as never })
 
 const oid = () => new ObjectId().toHexString()
 const scope = { teamId: oid(), userId: oid() }

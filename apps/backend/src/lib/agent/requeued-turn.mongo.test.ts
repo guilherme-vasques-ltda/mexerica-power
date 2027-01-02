@@ -8,7 +8,6 @@ import { ObjectId } from 'mongodb'
 
 import { refusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { closeDb, connectDb } from '@/lib/db'
-import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { setupAgentIndexes } from './db/events'
 import { agentConversations, agentMessages } from './db/shared'
@@ -23,8 +22,6 @@ import {
 import { startQueuedTurn } from './queued-turn'
 import { agentTriggers } from './trigger-db'
 import { installTurnRunner, resetTurnRunner } from './turn-runner'
-
-useIdentity({ getTeamMembership: (async () => ({ role: 'EDITOR' })) as never })
 
 const SESSION = new ObjectId().toHexString()
 const OWNER = new ObjectId().toHexString()

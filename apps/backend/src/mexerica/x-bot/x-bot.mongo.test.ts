@@ -8,7 +8,6 @@ import { ObjectId } from 'mongodb'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
-import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { sessionSealKeys } from '../whatsapp/session-crypto'
 import { sealTokens } from './bot-access'
@@ -17,8 +16,6 @@ import { mongoXLinkStore, xLinks } from './links'
 import { botTokens, mongoBotTokenStore } from './token-store'
 
 import type { AckRow } from './acks'
-
-useIdentity({ getTeamMembership: (async () => ({ role: 'EDITOR' })) as never })
 
 const OWNER = new ObjectId().toHexString()
 const STRANGER = new ObjectId().toHexString()

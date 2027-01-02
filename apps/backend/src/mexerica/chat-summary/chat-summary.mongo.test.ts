@@ -10,7 +10,6 @@ import { closeDb, connectDb, db } from '@/lib/db'
 import { AppError, errorHandler } from '@/lib/errors'
 import { createUserSession } from '@/lib/identity/sessions'
 import { users } from '@/lib/identity/shared'
-import { useIdentity } from '@/lib/test/doubles/identity'
 import { ENGINE } from '@/mexerica/engine/report'
 import { requireAuth } from '@/middleware/auth'
 
@@ -19,10 +18,6 @@ import { chatSummaryDeps, readableSources, summarizeChat } from './service'
 
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 import type { ChatSummaryDeps } from './service'
-
-const identity = useIdentity({
-  getTeamMembership: (async () => ({ role: 'EDITOR' })) as never,
-})
 
 const hasMongo = Boolean(
   process.env.TEST_MONGODB_URI && process.env.TEST_MONGODB_URI === config.mongoUri,
@@ -340,7 +335,6 @@ describe.skipIf(!hasMongo)('summaries of real conversations in MongoDB', () => {
       await codeOf(readableSources({ userId: other, teamId, sessionId: id }, ids, member)),
     ).toBe('not_found')
     // The live check also asks for the person's place in the team, which they do not have.
-    identity({ getTeamMembership: async () => null })
     expect(await codeOf(readableSources({ userId: me, teamId, sessionId: id }, ids))).toBe(
       'not_found',
     )

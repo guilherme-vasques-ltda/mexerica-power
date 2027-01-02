@@ -8,9 +8,6 @@ import { ObjectId } from 'mongodb'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
-import { useIdentity } from '@/lib/test/doubles/identity'
-
-useIdentity({ getTeamMembership: (async () => ({ role: 'EDITOR' })) as never })
 
 const owner = new ObjectId().toHexString()
 const stranger = new ObjectId().toHexString()

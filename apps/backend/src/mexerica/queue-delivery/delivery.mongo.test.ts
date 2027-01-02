@@ -19,7 +19,6 @@ import { requeueTurnQueue } from '@/lib/agent/session-released'
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { closeDb, connectDb } from '@/lib/db'
 import { useRedis } from '@/lib/test/doubles/redis'
-import { useIdentity } from '@/lib/test/doubles/identity'
 import { releaseClaim, sweepStaleClaims } from '@/mexerica/steer-claim-store'
 
 import { CLAIMED_SESSIONS_KEY, claimsKey, HOLD_MS } from './claims'
@@ -30,8 +29,6 @@ import { deliveryOf, recordDelivered, recordReturned, recordStarting } from './r
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { TriggerRunParams } from '@/lib/agent/turn-runner'
-
-useIdentity({ getTeamMembership: (async () => ({ role: 'EDITOR' })) as never })
 
 const url = process.env.TEST_MONGODB_URI ? process.env.TEST_REDIS_URL : undefined
 const redis = url ? await flakyRedis(url) : null

@@ -6,7 +6,6 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb, db } from '@/lib/db'
-import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { storedTranscriptTail } from '@/routes/agent/transcript-tail'
 
@@ -14,8 +13,6 @@ import { readTurnHistory } from '../turn-history'
 import { setupAgentIndexes } from './events'
 import { agentConversations, agentMessages } from './shared'
 import { appendTranscriptMessages } from './transcript'
-
-useIdentity({ getTeamMembership: (async () => ({ role: 'EDITOR' })) as never })
 
 const SESSION = new ObjectId().toHexString()
 const OWNER = new ObjectId().toHexString()

@@ -5,12 +5,9 @@ import { ObjectId } from 'mongodb'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
-import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { readAgentExchange } from './read'
 import { undeliveredMark } from './undelivered-mark'
-
-useIdentity({ getTeamMembership: (async () => ({ role: 'EDITOR' })) as never })
 
 const sessions: string[] = []
 const scope = { userId: 'dona', teamId: 'loja' }

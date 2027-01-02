@@ -8,7 +8,6 @@ import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { users } from '@/lib/identity/shared'
-import { useIdentity } from '@/lib/test/doubles/identity'
 import { requireAuth } from '@/middleware/auth'
 
 import { CONTENT_RULE } from '../agent-prompt/content-rule'
@@ -20,8 +19,6 @@ import { INTERVIEW_STALE_MS, interviews, MAX_INTERVIEWS } from './store'
 import type { Asked, InterviewBot } from './ask'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { AuthVariables } from '@/lib/identity/request-variables'
-
-useIdentity({ getTeamMembership: (async () => ({ role: 'EDITOR' })) as never })
 
 const hasMongo = Boolean(
   process.env.TEST_MONGODB_URI && process.env.TEST_MONGODB_URI === config.mongoUri,

@@ -10,7 +10,6 @@ import { appendTranscriptMessages, syncConversationTranscript } from '@/lib/agen
 import { getMemoryProvider } from '@/lib/agent/memory-slots'
 import { PERSONAL_RECALL_UNAVAILABLE } from '@/lib/agent/memory-slots/recall-notice'
 import { closeDb, connectDb } from '@/lib/db'
-import { useIdentity } from '@/lib/test/doubles/identity'
 import { TURN_PART, runTurnKey } from '@/mexerica/turn-undo/reply-key'
 
 import {
@@ -21,8 +20,6 @@ import {
 
 import type { AgentRun } from './types'
 import type { UIMessage } from 'ai'
-
-useIdentity({ getTeamMembership: (async () => ({ role: 'EDITOR' })) as never })
 
 const userId = new ObjectId().toHexString()
 const teamId = new ObjectId().toHexString()
