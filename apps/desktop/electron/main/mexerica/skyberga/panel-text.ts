@@ -22,11 +22,16 @@ export function panelText(
   },
 ) {
   return async (text: string) => {
+    let local = false
     const annotation = await onAnnotation(core, text, {
-      before: () => quick.forget({ blockRepeat: true }),
+      before: () => {
+        local = true
+        quick.forget({ blockRepeat: true })
+      },
     })
 
     if (annotation) return annotation
+    if (local) return { handled: false } as const
     const cornerResult = await corner.request(text)
 
     if (cornerResult) return cornerResult

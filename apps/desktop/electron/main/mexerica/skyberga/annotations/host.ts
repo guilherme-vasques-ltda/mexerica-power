@@ -7,7 +7,7 @@ import { pointAtText } from '../point-text.ts'
 import { sameSurface } from '../safety-gate.ts'
 import { effectiveQuickSettings } from '../settings-wire.ts'
 import { explainOnScreen } from './explain.ts'
-import { annotationIntent } from './intent.ts'
+import { annotationIntent, whereMayContinue } from './intent.ts'
 import { explanationSteps, pointLabels, textMark } from './layout.ts'
 
 import type { createDesktopSession } from '../desktop-session.ts'
@@ -29,6 +29,7 @@ export async function onAnnotation(
   const intent = annotationIntent(input)
 
   if (!intent) return null
+  const miss = intent.kind === 'point' && whereMayContinue(input) ? null : cause
   if (cancellation?.aborted) return cause
   before?.()
   if (intent.kind === 'clear') {
@@ -52,17 +53,17 @@ export async function onAnnotation(
     )
   }
 
-  if (!grant || !allowed()) return cause
+  if (!grant || !allowed()) return miss
   const sessionSignal = core.controller.signalFor(grant)
 
-  if (!sessionSignal) return cause
+  if (!sessionSignal) return miss
   const signal = cancellation ? AbortSignal.any([cancellation, sessionSignal]) : sessionSignal
   const seen = await core.lookInFront(signal)
 
-  if (!seen || !allowed()) return cause
+  if (!seen || !allowed()) return miss
   const gate = core.runtime.checkCapture(grant, seen)
 
-  if (gate.kind !== 'allowed') return cause
+  if (gate.kind !== 'allowed') return miss
   const target = { appPid: gate.surface.appPid, windowId: gate.surface.windowId }
   const snapshot = await core.driver.snapshot({ grant, target }, signal)
   const fresh = await core.lookInFront(signal)
@@ -76,7 +77,7 @@ export async function onAnnotation(
     snapshot.surfaceIdentity !== fresh.identity ||
     snapshot.nodes.some(({ role }) => /secure|password/i.test(role))
   )
-    return cause
+    return miss
   if (intent.kind === 'point')
     return (await pointAtText(core, input, {
       allowed: () => Boolean(allowed()),
@@ -86,7 +87,7 @@ export async function onAnnotation(
       hud: core.annotationHudBounds,
     }))
       ? drawn
-      : cause
+      : miss
   const turnId = randomUUID()
   const ticket = await core.ink.issue(grant, turnId, intent.kind === 'write' ? 'written' : 'guide')
 

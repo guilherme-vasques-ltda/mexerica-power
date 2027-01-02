@@ -21,12 +21,23 @@ const CLEAR =
   /^(?:limpa|limpar|limpe|apague) (?:as anotações|os desenhos|a tela)$|^(?:limpa|limpe|limpar|clear (?:the )?(?:ink|annotations|drawings))$/iu
 const READ_ONLY =
   /^(?:mostr[ae] onde|onde (?:está|fica|clico)|where (?:is|do i click)|show me where|(?:me )?(?:explica|explique) (?:esta|essa|a) tela|explain (?:this|the) screen)\b/iu
+const WHERE_QUESTION = /^(?:onde (?:esta|ta|fica)|cade|where is|where's)\s/iu
 
-function unquote(text: string) {
+export function whereMayContinue(input: string) {
+  return WHERE_QUESTION.test(
+    input
+      .trim()
+      .normalize('NFKD')
+      .replace(/\p{Diacritic}/gu, '')
+      .replace(/’/gu, "'"),
+  )
+}
+
+function quotedText(text: string) {
   const opening = text[0]
   const closing = opening && QUOTES.get(opening)
 
-  return closing && text.endsWith(closing) ? text.slice(1, -1).trim() : text
+  return closing && text.endsWith(closing) ? text.slice(1, -1).trim() : null
 }
 
 export function annotationIntent(input: string): AnnotationIntent | null {
@@ -39,8 +50,13 @@ export function annotationIntent(input: string): AnnotationIntent | null {
   const begin = WRITE_START.exec(command)?.[0]
   const end = WRITE_END.exec(command)
 
-  if (begin && end && end.index > begin.length)
-    return { kind: 'write', text: unquote(command.slice(begin.length, end.index).trim()) }
+  if (begin && end && end.index > begin.length) {
+    const literal = command.slice(begin.length, end.index).trim()
+    const quoted = quotedText(literal)
+
+    if (quoted !== null || !/^\s+(?:aqui|here)$/iu.test(end[0]))
+      return { kind: 'write', text: quoted ?? literal }
+  }
   const point = parseWhere(text)
 
   if (point?.whole === false) return { kind: 'point' }

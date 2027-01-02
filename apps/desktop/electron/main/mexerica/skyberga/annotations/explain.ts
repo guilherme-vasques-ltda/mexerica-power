@@ -20,7 +20,12 @@ export function spokenSteps(steps: readonly ExplanationStep[], english: boolean)
   return steps.map(({ mark, role, title }) => {
     const name = title.trim()
     const kind = ROLES[role]?.[Number(english)] ?? (english ? 'Control' : 'Controle')
-    const quoted = SHORT_NAME.test(name) && isWatchLine(name) ? `: “${name}”` : ''
+    const quoted =
+      SHORT_NAME.test(name) && isWatchLine(name)
+        ? english
+          ? `. The ${kind.toLowerCase()} on this screen reads “${name}”`
+          : `. Na tela, ${role === 'AXTab' || role === 'AXCheckBox' ? 'a' : 'o'} ${kind.toLowerCase()} diz “${name}”`
+        : ''
 
     return `${mark.k}. ${kind}${quoted}.`
   })

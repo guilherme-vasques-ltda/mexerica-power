@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { annotationIntent } from './intent.ts'
+import { annotationIntent, whereMayContinue } from './intent.ts'
 
 test('explicit writing preserves the person’s words in any script', () => {
   assert.deepEqual(annotationIntent('escreva olá na tela'), { kind: 'write', text: 'olá' })
@@ -14,6 +14,8 @@ test('explicit writing preserves the person’s words in any script', () => {
     text: 'سلام 👨‍👩‍👧',
   })
   assert.equal(annotationIntent('escreva um e-mail'), null)
+  assert.equal(annotationIntent('escreva uma resposta educada aqui'), null)
+  assert.equal(annotationIntent('write a friendly reply here'), null)
 })
 
 test('screen questions, explanations and clearing are distinct from acting', () => {
@@ -27,4 +29,12 @@ test('screen questions, explanations and clearing are distinct from acting', () 
   assert.equal(annotationIntent('clique em salvar'), null)
   assert.equal(annotationIntent('mostre minhas conversas'), null)
   assert.equal(annotationIntent('show me my calendar'), null)
+})
+
+test('unanswered general questions can continue, but instructions to point stay read-only', () => {
+  assert.equal(whereMayContinue('Onde fica Lisboa?'), true)
+  assert.equal(whereMayContinue('Onde está meu pedido?'), true)
+  assert.equal(whereMayContinue('Where is my order?'), true)
+  assert.equal(whereMayContinue('mostre onde clico para salvar'), false)
+  assert.equal(whereMayContinue('onde clico para salvar'), false)
 })
