@@ -39,6 +39,7 @@ const { liveDirectDeps } = await import(D + 'mexerica/skyberga/live-actions.ts')
 const { createBehind } = await import(D + 'mexerica/skyberga/behind.ts')
 const { createStepHands } = await import(D + 'mexerica/skyberga/step-hands.ts')
 const { createStepWork } = await import(D + 'mexerica/skyberga/step-work.ts')
+const { keepTabs } = await import(D + 'mexerica/skyberga/step-tab-kept.ts')
 const { readWorkSteps } = await import(D + 'mexerica/skyberga/work-step.ts')
 const { registerBrowserAccess } = await import(
   process.env.LAB_SRC + '/apps/desktop/electron/mexerica/cua-policy.ts'
@@ -141,6 +142,8 @@ const steps = createStepWork({
   }),
 })
 
+// As the app does, so that the helper that numbers tabs stays from one request to the next.
+keepTabs(steps, controller, driver.holdProbe)
 if (existsSync(new URL('./so-telas.mjs', import.meta.url))) {
   const { telas } = await import('./so-telas.mjs')
   await telas({ core, steps, driver, runtime, session, readWorkSteps, trilha: () => trail, limpa: () => (trail = []), perguntas })
