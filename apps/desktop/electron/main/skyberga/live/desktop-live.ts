@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 440] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 452] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -166,7 +166,7 @@ export function registerDesktopLive(
     snapshot: driver.snapshot,
     seen: core.seen,
     ...behind,
-    direct: seen.guard(behind.direct),
+    direct: seen.guard((...step) => behind.direct(...step)),
     turn(turnId) {
       behind.turn(turnId)
       seen.turn(turnId)
@@ -411,6 +411,7 @@ export function registerDesktopLive(
     onPhase: (listener: Parameters<typeof live.subscribe>[0]) => live.subscribe(listener),
     request: desktopRequest({
       ...device,
+      seen,
       steps: keepTabs(steps, controller, driver.holdProbe),
       pointer: process.platform !== 'linux',
       showResult,

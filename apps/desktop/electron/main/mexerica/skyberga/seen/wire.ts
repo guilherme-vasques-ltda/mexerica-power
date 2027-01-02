@@ -2,10 +2,11 @@
 import { randomUUID } from 'node:crypto'
 
 import { isActionIntent } from '../../../../../../../packages/skyberga/src/v1.3.ts'
-import { refused, toolDone } from '../../../skyberga/live/live-transport.ts'
 import { actionOutcome } from '../../../skyberga/live/live-tool-bridge.ts'
+import { refused, toolDone } from '../../../skyberga/live/live-transport.ts'
 import { windowSelector } from '../driver-window.ts'
 import { placeOf } from '../window-view.ts'
+
 import { createSeenFlow } from './flow.ts'
 import { cutPicture, shrinkPicture } from './images.ts'
 import { createSeenPictures } from './pictures.ts'
