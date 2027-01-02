@@ -33,6 +33,10 @@ export type SettingsChangeVia =
   | 'runtime_reported'
   /** The agent lost the session; the next one starts from its settings. */
   | 'session_lost'
+  /** Mexerica: the model a new Agent starts on, which nobody chose (mexerica/first-model). */
+  | 'first_model'
+  /** Mexerica: the next one, as the provider does not serve that model to this account. */
+  | 'model_closed'
 
 /** Who changed the settings, and how. `actorId` is a user id, or 'system'. */
 export type SettingsChangeBy = {
