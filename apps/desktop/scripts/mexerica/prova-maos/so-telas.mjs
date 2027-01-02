@@ -166,13 +166,13 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   await site(CHROME, 'Chrome', ['AXDateField', 'AXTimeField'])
   await site(EDGE, 'Edge', ['AXDateField', 'AXTimeField'])
   await lembretes()
-  sh('/usr/bin/defaults', 'write', '-g', 'AppleLocale', 'en_US'); sh('/usr/bin/defaults', 'write', '-g', 'AppleLanguages', '(en-US)'); await wait(1500)
-  await site(SAFARI, 'Safari', ['AXDateTimeArea', 'AXDateTimeArea'], '-en')
-  await site(CHROME, 'Chrome', ['AXDateField', 'AXTimeField'], '-en')
   for (const [região, idioma, sufixo] of [['pt_BR', '(en-US)', '-regiao-br'], ['en_US', '(pt-BR)', '-regiao-us'], ['pt_BR', '(en-BR)', '-en-br']]) {
     sh('/usr/bin/defaults', 'write', '-g', 'AppleLocale', região); sh('/usr/bin/defaults', 'write', '-g', 'AppleLanguages', idioma); await wait(1500)
     await site(SAFARI, 'Safari', ['AXDateTimeArea', 'AXDateTimeArea'], sufixo, ['2027-03-04', '15:45'], 4)
     await site(CHROME, 'Chrome', ['AXDateField', 'AXTimeField'], sufixo, ['2027-03-04', '15:45'], 4)
   }
+  sh('/usr/bin/defaults', 'write', '-g', 'AppleLocale', 'en_US'); sh('/usr/bin/defaults', 'write', '-g', 'AppleLanguages', '(en-US)'); await wait(1500)
+  await site(SAFARI, 'Safari', ['AXDateTimeArea', 'AXDateTimeArea'], '-en', undefined, 10)
+  await site(CHROME, 'Chrome', ['AXDateField', 'AXTimeField'], '-en', undefined, 10)
   console.log('PLACAR', JSON.stringify(placar, null, 1))
 }
