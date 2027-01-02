@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useState } from 'react'
 
+import { isSupportReportCardPart } from '../../../shared/mexerica/support'
 import { api } from '../../api'
 import {
   useBotChatRequestedArtifact,
@@ -99,7 +100,12 @@ export function useBotChatCards(
   return messages.flatMap((message) =>
     message.parts.flatMap((part) => {
       if (part.type !== 'tool') return []
-      if (!CARD_TOOLS.has(part.toolName) && !isImageCardPart(part) && part !== notSearched)
+      if (
+        !CARD_TOOLS.has(part.toolName) &&
+        !isImageCardPart(part) &&
+        !isSupportReportCardPart(part) &&
+        part !== notSearched
+      )
         return []
       const key = `card-${part.toolCallId}`
       const card = renderCardToolPart(part, key, context)
