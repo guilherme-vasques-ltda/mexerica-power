@@ -4,6 +4,7 @@
 import { namesOf } from './beside.ts'
 import { books, finishes, isDrawn, subscribes } from './booking-labels.ts'
 import { careOf } from './careful-labels.ts'
+import { putsOff } from './notice-labels.ts'
 
 import type { WorkStep } from './work-step.ts'
 
@@ -72,6 +73,22 @@ const inDoubt = (label: string) => {
 
   return sendsForm(name) && (!SHOWS.test(name) || TWO.test(name)) && !/^\p{Nd}+$/u.test(name)
 }
+
+/** To leave things as they are, in a notice that offers to delete them. */
+const STAYS = new RegExp(
+  `^(?:${list(`
+    keep | stay | stop | quit | manter | ficar | parar | mantener | conservar | detener | garder | conserver | arrêter
+    | mantieni | conserva | interrompi | behalten | beibehalten | stoppen | zachowaj | zatrzymaj | оставить | сохранить
+    | остановить | залишити | зберегти | зупинити | pertahankan | simpan | hentikan | रखें | রাখুন | رکھیں
+  `).join('|')})(?![\\p{L}\\p{M}])|残す|保持|保留|유지|เก็บ`,
+  'u',
+)
+
+/** Whether a button of a notice goes on with what it says: "OK", "Continue", "Install". */
+export const confirms = (label: string) =>
+  !putsOff(label) &&
+  !STAYS.test(label.normalize('NFKC').toLowerCase().trim()) &&
+  (inDoubt(label) || NEXT.has(bareOf(label)))
 
 /** To keep what was filled in, which on such a page may be the card or the plan. */
 const SAVES = new Set(

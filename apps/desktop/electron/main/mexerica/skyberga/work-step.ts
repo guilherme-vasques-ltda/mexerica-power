@@ -14,7 +14,7 @@ import { menuPath } from './live-keys.ts'
 import { savesWith } from './step-evidence.ts'
 import { afterStep, hasDraft, isBrowser, isDraft, NO_DRAFTS } from './recipient.ts'
 
-import type { Aim } from './aim.ts'
+import type { Agreed, Aim } from './aim.ts'
 import type { EndingKind } from './hold.ts'
 import type { Drafts } from './recipient.ts'
 import type { LiveDirectStep } from './live-actions.ts'
@@ -55,6 +55,8 @@ export type WorkStep = (
   under?: string
   /** The button it reaches, as the question before it says. */
   aim?: Aim | null
+  /** The yes that a notice after it only asks for once more. */
+  covered?: Agreed
   /** Right after a password: the only place where this press may land. */
   lands?: Landing
   saveAs?: string

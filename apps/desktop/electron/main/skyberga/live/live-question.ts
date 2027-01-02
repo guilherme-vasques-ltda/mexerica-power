@@ -4,11 +4,15 @@
 import { createAddressed } from '../../mexerica/skyberga/addressed.ts'
 import { previewLocked } from '../../mexerica/skyberga/preview-lock.ts'
 import {
+  keyInNotice,
   keyThatEnds,
   keyThatPays,
   leftButton,
   nameAt,
+  pressesKey,
+  writesAt,
 } from '../../mexerica/skyberga/approve-step.ts'
+import { aimKey } from '../../mexerica/skyberga/aim.ts'
 import { questionOf } from '../../mexerica/skyberga/step-activity.ts'
 import { mayPay } from '../../mexerica/skyberga/form-buttons.ts'
 import { askShowing, NOT_READ } from '../../mexerica/skyberga/message-text.ts'
@@ -59,7 +63,7 @@ export function createLiveQuestion(
   ) => Promise<MessageShown> = async () => NOT_READ,
   /** Who the message in that window was written to. */
   addressed: Pick<ReturnType<typeof createAddressed>, 'at' | 'sent'> = createAddressed(),
-  /** What the window shows, read only for a key on a button of a page. */
+  /** What the window shows, read only for a key on a button of a page or in a notice. */
   page: {
     look: (grant: SkybergaGrant, signal: AbortSignal) => Promise<Sight | null>
     /** Whether the person asked to buy or pay. */
@@ -113,11 +117,14 @@ export function createLiveQuestion(
         }
         const field = window && returns(action) ? fieldInFocus(focus(window)) : null
         const on = window && action.action === 'keys' ? focus(window) : null
+        const inPage = isBrowser(window?.bundleId ?? '')
         const pays = (at: AxFacts | null) =>
-          page && read && isBrowser(window?.bundleId ?? '')
-            ? keyThatPays(read, at, () => page.look(grant, signal))
+          page && read && inPage ? keyThatPays(read, at, () => page.look(grant, signal)) : null
+        const inNotice = async () =>
+          page && read && pressesKey(read) && !(on && writesAt(on, inPage))
+            ? keyInNotice(read, on, await page.look(grant, signal))
             : null
-        const paying = await pays(on)
+        const paying = (await pays(on)) ?? (await inNotice())
 
         if (paying === 'unclear') return refused('target_changed')
         let step = paying ?? (read && keyThatEnds(read, on)) ?? ending(field ?? typed)
@@ -187,6 +194,13 @@ export function createLiveQuestion(
         const asked = step
 
         if (at && question.kind === 'send') addressed.sent(at, false)
+        if (asked.aim?.deletes) {
+          const { role, name } = asked.aim
+          const aim = (await page?.look(held.grant, signal))?.aim?.(role, name)
+
+          if (!aim || aim === 'many' || aimKey(aim) !== aimKey(asked.aim))
+            return refused('target_changed')
+        }
 
         // The yes was for that window and button, and for none that came in their place meanwhile.
         return direct(

@@ -173,6 +173,7 @@ export function createStepHands(deps: Deps) {
             aim: aimKey(planned.aim),
           },
         }),
+        ...(planned.covered && { agreed: planned.covered }),
         held: planned.lands !== undefined,
         goesOn: ends === null,
         retried: true,

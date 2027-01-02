@@ -30,6 +30,8 @@ import type { DraftCheck } from './step-draft.ts'
 
 export type FakeControl = AxFacts & {
   automation_id?: string
+  /** A sheet or a dialog. */
+  notice?: true
   /** What was typed into it. */
   value?: string
   /** The control that holds it, by position in the window. */

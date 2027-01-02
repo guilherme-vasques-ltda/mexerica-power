@@ -15,6 +15,8 @@ import {
   aimsAt,
   asApproval,
   buttonOnPage,
+  coveredBy,
+  keyInNotice,
   keyThatEnds,
   landsOn,
   leftButton,
@@ -22,9 +24,11 @@ import {
   namedNow,
   namesUnder,
   pressesAnswer,
+  writesAt,
   sightNaming,
 } from './approve-step.ts'
 import { unsaidEffect } from './form-buttons.ts'
+import { sameDeletion } from './notice-deletes.ts'
 import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { answeredBy } from './page-answer.ts'
 import { previewLocked } from './preview-lock.ts'
@@ -66,7 +70,7 @@ import {
 
 import type { createAddressed } from './addressed.ts'
 import type { DownloadAsk } from './download-ask.ts'
-import type { SkybergaHold } from './hold.ts'
+import type { HoldFor, SkybergaHold } from './hold.ts'
 import type { UntoldNote } from './notes/told.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
@@ -128,6 +132,8 @@ export function createStepWork(deps: Deps) {
   /** The buttons the Bot said send what a page has filled in: it cannot take that back. */
   const senders = new Set<string>()
   let picked: WorkStep['selector'] = null
+  /** What the person said yes to delete in the step that went last. */
+  let deleted: { turnId: string; appPid: number; to: string } | null = null
   const names = createNameSteps(
     (grant) => deps.nameField(grant),
     (grant) => deps.here(grant),
@@ -151,6 +157,8 @@ export function createStepWork(deps: Deps) {
     const attempted = effects
     /** The step the person said yes to. */
     let agreed = -1
+    /** What the question said. */
+    let yes: HoldFor | null = null
     /** The mark of the message that yes was for. */
     let said: string | null = null
     /** Typing nobody could confirm since the last app was opened. */
@@ -385,8 +393,11 @@ export function createStepWork(deps: Deps) {
 
         if (leftButton(step, at)) return fail('target_changed')
         const page = !!target && isBrowser(target.window.bundleId ?? '')
+        const inNotice = at && !writesAt(at, page) ? keyInNotice(step, at, await look()) : null
+
+        if (inNotice === 'unclear') return fail('target_changed')
         const written = hasDraft(drafts) || (page && (await mayPayAt(at, look)))
-        const ending = keyThatEnds(step, at, { written, page })
+        const ending = inNotice ?? keyThatEnds(step, at, { written, page })
 
         if (ending) {
           agreed = -1
@@ -465,6 +476,17 @@ export function createStepWork(deps: Deps) {
           })
 
           if (question.kind === 'pay' && deps.mayPay?.() === false) return fail('locked')
+          // The notice that came after the yes only asks the same thing once more.
+          if (
+            deleted?.turnId === current.turnId &&
+            deleted.appPid === target?.window.appPid &&
+            step.aim?.deletes &&
+            sameDeletion(deleted.to, step.aim.deletes)
+          ) {
+            agreed = index
+            yes = null
+            continue
+          }
           const shown = await message()
           const held = await deps.hold.wait(current.grant, withMessage(question, shown), signal)
 
@@ -481,6 +503,7 @@ export function createStepWork(deps: Deps) {
           }
           current.grant = held.grant
           agreed = index
+          yes = question
           said = shown.mark
           // Answering takes a while: the place is looked at again right before the step.
           continue
@@ -489,10 +512,21 @@ export function createStepWork(deps: Deps) {
 
         deps.paid?.(true)
         current.tried = index
-        const { outcome, sent, savedOnDesktop, tab, another, askedName } = await run(step)
+        const covered =
+          deleted?.turnId === current.turnId && deleted.appPid === target?.window.appPid
+            ? coveredBy(deleted.to, step, await look())
+            : null
+        const { outcome, sent, savedOnDesktop, tab, another, askedName } = await run(
+          covered ? { ...step, covered } : step,
+        )
 
         deps.paid?.(sent)
         if (!sent) delete current.tried
+        else
+          deleted =
+            agreed === index && yes?.kind === 'delete' && yes.to && target
+              ? { turnId: current.turnId, appPid: target.window.appPid, to: yes.to }
+              : null
         if (sent && !askedName) attempted.add(step, target)
         // A form with no text yet was asked about with no names: nobody saw them.
         if (
