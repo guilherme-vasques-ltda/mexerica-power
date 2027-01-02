@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { copyFile, mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { once } from 'node:events'
 import { setTimeout } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
@@ -32,7 +33,11 @@ try {
     process.kill(child.pid, 0)
     summary.launched = true
   } finally {
-    child.kill()
+    const exited = child.exitCode === null && child.signalCode === null ? once(child, 'exit') : null
+    if (exited) {
+      child.kill()
+      await Promise.race([exited, setTimeout(5000)])
+    }
   }
   const desktop = join(process.env.HOME, 'src', 'apps', 'desktop')
 

@@ -120,7 +120,17 @@ async function startApp() {
   await checkpoint('backend')
   const stack = await startStack()
   await checkpoint('app')
-  const app = await openApp(stack)
+  let app
+  try {
+    app = await openApp(stack)
+  } catch (error) {
+    const reason = String(error?.message ?? '')
+    if (reason.includes('the app window')) throw new Error('app-window-missing')
+    if (reason.includes('Timed out waiting for the app')) throw new Error('app-debugger-unavailable')
+    if (error?.code === 'ENOENT') throw new Error('app-launch-file-missing')
+    if (typeof error?.status === 'number') throw new Error('app-launch-rejected')
+    throw new Error('app-launch-other')
+  }
   tied = app.browser
   await checkpoint('sign-in')
   await signIn(app.page, stack)
@@ -317,7 +327,7 @@ try {
   }
   await checkpoint('complete')
 } catch (error) {
-  failure = /^(?:not-disposable-mac|tunnel-[a-z-]+(?:-\d{3})?)$/u.test(error?.message)
+  failure = /^(?:not-disposable-mac|tunnel-[a-z-]+(?:-\d{3})?|app-[a-z-]+)$/u.test(error?.message)
     ? error.message : 'fixture-failed'
 } finally {
   await writeFile(join(artifacts, 'corner-cases.json'), `${JSON.stringify({ stage, failure, outcomes }, null, 2)}\n`)
