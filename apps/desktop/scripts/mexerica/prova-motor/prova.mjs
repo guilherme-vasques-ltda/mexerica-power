@@ -67,6 +67,30 @@ const muda = async (on) => { const r = ouve(); campo.stdin.write(on ? '1\n' : '0
 await ouve()
 const resumo = (v) => { const o = [...v].sort((a, b) => a - b); return o.length ? `mediana ${o[o.length >> 1].toFixed(1)}, pior ${o.at(-1).toFixed(1)} ms` : 'nenhum' }
 
+// Main goes silent with an executor armed: the helper has to end it by itself, also right after a rest.
+for (const bate of [true, false]) {
+  const g = guarda('depois'); await espera(500)
+  let vivos = 0, mortos = 0, avisos = 0, armou = 0; const t = []
+  for (let i = 1; i <= 20; i++) {
+    if (g.vistos.findLast((m) => m.kind === 'health')?.tapActive === false) await g.pede({ op: 'recover' })
+    g.manda({ op: 'scope', sessionId: 's', generation: 1000 + i, phase: 'idle', personStarted: true, live: false })
+    await espera(900)
+    g.manda({ op: 'scope', sessionId: 's', generation: 1000 + i, phase: 'acting', personStarted: true, live: false })
+    const filho = spawn('/bin/sleep', ['20']); let fim = 0
+    filho.once('exit', () => { fim = agora() })
+    await espera(30)
+    const de = agora(); const r = await g.pede({ op: 'arm', sessionId: 's', generation: 1000 + i, pid: filho.pid })
+    if (r.ok) armou++
+    const n = g.vistos.length; const pulso = bate ? setInterval(() => g.manda({ op: 'heartbeat' }), 150) : null
+    await espera(1500); clearInterval(pulso)
+    if (fim) { mortos++; t.push((fim - de) / 1e6) } else vivos++
+    if (g.vistos.slice(n).some((m) => m.kind === 'event' && m.event.type === 'tapLost')) avisos++
+    await g.pede({ op: 'revoke' }); filho.kill('SIGKILL')
+  }
+  diz(`ok principal ${bate ? 'falando' : 'calado'}: armou ${armou} de 20, executor vivo ${vivos}, encerrado ${mortos}, avisou ${avisos}, ${resumo(t)}`)
+  await g.fecha()
+}
+
 for (const [nome, fase, live] of [['Live ligado', 'idle', true], ['pedido em curso', 'observing', false], ['parada', 'idle', false]])
   for (const qual of ['antes', 'depois']) {
     const g = guarda(qual); await espera(500)
