@@ -102,6 +102,39 @@ test('only a whole message title and a form without other hidden actions can be 
   assert.ok(messageEvidence({ ...sample, title: 'Nova mensagem' }, site))
 })
 
+test('page context and decoded route cannot identify a different kind of action', () => {
+  for (const context of ['Pedidos em aberto', 'Team memberships', 'Abrechnung: Konto'])
+    assert.equal(messageEvidence({ ...sample, context }, site), null)
+  for (const path of ['/team/removeMember', '/orders/new', '/contas/manage', '/actions/%70romote'])
+    assert.equal(messageEvidence({ ...sample, action: `${site.origin}${path}` }, site), null)
+})
+
+test('only known form tokens and a submit value matching the visible action may stay undisplayed', () => {
+  for (const name of ['_csrf', 'csrf_token', '__RequestVerificationToken', 'csrfmiddlewaretoken']) {
+    const entries = [
+      ...sample.entries.slice(0, 2),
+      { name, label: '', value: 'fixture', kind: 'hidden' },
+    ]
+
+    assert.ok(messageEvidence({ ...sample, entries }, site))
+  }
+  for (const [name, value] of [
+    ['submit', 'release'],
+    ['permission', 'Enviar'],
+    ['submit', 'Enviar\n'],
+  ]) {
+    const entries = [...sample.entries, { name, label: '', value, kind: 'submit' }]
+
+    assert.equal(messageEvidence({ ...sample, entries }, site), null)
+  }
+  const entries = [
+    ...sample.entries,
+    { name: 'submit', label: '', value: 'Enviar', kind: 'submit' },
+  ]
+
+  assert.ok(messageEvidence({ ...sample, entries }, site))
+})
+
 test('only the admitted same-site request headers can be forwarded', () => {
   const post = {
     url: new URL(sample.action),
