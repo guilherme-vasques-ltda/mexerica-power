@@ -1119,6 +1119,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, Analyze all checks the skills you already have: which ones have a problem, look repeated or do not load. You can fix them right there, and nothing changes before you confirm.",
+        "pt-BR": "No Desktop, Analisar todas confere as skills que você já tem: quais têm problema, parecem repetidas ou não carregam. Dá para consertar ali mesmo, e nada muda antes de você confirmar.",
+        "pt-PT": "No Desktop, Analisar todas verifica as skills que já tens: quais têm problemas, parecem repetidas ou não carregam. Podes corrigi-las ali mesmo, e nada muda antes de confirmares.",
+        "es": "En Desktop, Analizar todas revisa las skills que ya tienes: cuáles tienen un problema, parecen repetidas o no cargan. Puedes arreglarlas ahí mismo, y nada cambia antes de que confirmes.",
+        "es-AR": "En Desktop, Analizar todas revisa las skills que ya tenés: cuáles tienen un problema, parecen repetidas o no cargan. Podés arreglarlas ahí mismo, y nada cambia antes de que confirmes.",
+        "fr": "Sur Desktop, Tout analyser vérifie les skills que vous avez déjà : lesquelles ont un problème, semblent répétées ou ne se chargent pas. Vous pouvez les corriger sur place, et rien ne change avant votre confirmation.",
+        "it": "Su Desktop, Analizza tutte controlla le skill che hai già: quali hanno un problema, sembrano ripetute o non si caricano. Puoi sistemarle lì, e nulla cambia prima della tua conferma.",
+        "de": "Am Desktop prüft „Alle analysieren“ die Skills, die du schon hast: welche ein Problem haben, doppelt wirken oder nicht laden. Du kannst sie gleich dort beheben, und nichts ändert sich, bevor du bestätigst.",
+        "pl": "W aplikacji na komputer „Przeanalizuj wszystkie” sprawdza umiejętności, które już masz: które mają problem, wyglądają na powtórzone lub się nie wczytują. Możesz je od razu naprawić, a nic się nie zmieni bez twojego potwierdzenia.",
+        "ru": "На компьютере «Проверить все» проверяет навыки, которые у вас уже есть: у каких есть проблема, какие похожи на повторы или не загружаются. Их можно исправить там же, и ничего не изменится без вашего подтверждения.",
+        "uk": "На комп’ютері «Перевірити всі» перевіряє навички, які у вас уже є: які мають проблему, схожі на повтори або не завантажуються. Їх можна виправити там само, і нічого не зміниться без вашого підтвердження.",
+        "id": "Di Desktop, Analisis semua memeriksa skill yang sudah Anda miliki: mana yang bermasalah, tampak berulang, atau tidak dimuat. Anda dapat memperbaikinya di sana, dan tidak ada yang berubah sebelum Anda mengonfirmasi.",
+        "ja": "Desktop の「すべて分析」で、すでにあるスキルのうち、問題があるもの、重複していそうなもの、読み込まれないものを確認できます。その場で直すことができ、確認するまで何も変わりません。",
+        "ko": "Desktop의 모두 분석은 이미 있는 스킬 중 문제가 있거나, 중복되어 보이거나, 불러오지 못하는 것을 확인합니다. 그 자리에서 고칠 수 있으며, 확인하기 전에는 아무것도 바뀌지 않습니다.",
+        "zh-CN": "在桌面端，“全部分析”会检查你已有的技能：哪些有问题、看起来重复或无法加载。你可以直接在那里修复，确认之前不会有任何更改。",
+        "zh-TW": "在桌面版，「全部分析」會檢查你已有的技能：哪些有問題、看起來重複或無法載入。你可以直接在那裡修正，確認之前不會有任何變更。",
+        "th": "บน Desktop วิเคราะห์ทั้งหมดจะตรวจสกิลที่คุณมีอยู่แล้วว่าอันไหนมีปัญหา ดูซ้ำกัน หรือโหลดไม่ได้ คุณแก้ไขได้ตรงนั้นเลย และไม่มีอะไรเปลี่ยนก่อนที่คุณจะยืนยัน",
+        "hi": "Desktop पर, सभी का विश्लेषण करें आपकी मौजूदा स्किल जाँचता है: किनमें समस्या है, कौन-सी दोहराई हुई लगती हैं या लोड नहीं होतीं। आप उन्हें वहीं ठीक कर सकते हैं, और आपकी पुष्टि से पहले कुछ नहीं बदलता।",
+        "bn": "Desktop-এ সব বিশ্লেষণ করুন আপনার থাকা স্কিলগুলো যাচাই করে: কোনগুলোতে সমস্যা আছে, পুনরাবৃত্ত মনে হয় বা লোড হয় না। সেখানেই ঠিক করতে পারেন, আর আপনি নিশ্চিত করার আগে কিছুই বদলায় না।",
+        "ur": "Desktop پر، سب کا تجزیہ کریں آپ کی موجودہ اسکلز جانچتا ہے: کن میں مسئلہ ہے، کون سی دہرائی ہوئی لگتی ہیں یا لوڈ نہیں ہوتیں۔ آپ انہیں وہیں ٹھیک کر سکتے ہیں، اور آپ کی تصدیق سے پہلے کچھ نہیں بدلتا۔",
+        "gn": "Desktop-pe, Ehesaʼỹijo opavave ohecha umi katupyry reguerekóva: mávapa oguereko apañuái, ojojogua térã noñemyenyhẽi. Ikatu remyatyrõ upépe voi, ha mbaʼeve noñambuéi remoneĩ mboyve."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "When a skill you already use no longer passes the check, it keeps working and Mexerica asks you what to do. Only a skill that steals keys or hides orders stops by itself, and you are told.",
@@ -1379,6 +1405,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, the complete Agents in New Agent → Start from a template now show their names, descriptions, examples and details in the app's language.",
+        "pt-BR": "No Desktop, os Agentes completos em Novo Agente → Começar com um modelo agora mostram nomes, descrições, exemplos e detalhes no idioma do app.",
+        "pt-PT": "No Desktop, os Agentes completos em Novo Agente → Começar com um modelo mostram agora os nomes, descrições, exemplos e detalhes no idioma da app.",
+        "es": "En Desktop, los Agentes completos en Nuevo Agente → Empezar con una plantilla ahora muestran sus nombres, descripciones, ejemplos y detalles en el idioma de la app.",
+        "es-AR": "En Desktop, los Agentes completos en Nuevo Agente → Empezar con una plantilla ahora muestran sus nombres, descripciones, ejemplos y detalles en el idioma de la app.",
+        "fr": "Sur Desktop, les Agents complets dans Nouvel Agent → Partir d’un modèle affichent désormais leurs noms, descriptions, exemples et détails dans la langue de l’app.",
+        "it": "Su Desktop, gli Agenti completi in Nuovo Agente → Inizia da un modello mostrano ora nomi, descrizioni, esempi e dettagli nella lingua dell’app.",
+        "de": "Auf dem Desktop zeigen die vollständigen Agenten in Neuer Agent → Beginne mit einer Vorlage jetzt Namen, Beschreibungen, Beispiele und Details in der Sprache der App.",
+        "pl": "W aplikacji Desktop kompletni Agenci w Nowy Agent → Zacznij od szablonu pokazują teraz nazwy, opisy, przykłady i szczegóły w języku aplikacji.",
+        "ru": "В приложении Desktop готовые Агенты в разделе «Новый Агент → Начните с шаблона» теперь показывают названия, описания, примеры и подробности на языке приложения.",
+        "uk": "У програмі Desktop готові Агенти в розділі «Новий Агент → Почніть із шаблону» тепер показують назви, описи, приклади й подробиці мовою програми.",
+        "id": "Di Desktop, Agen lengkap di Agen Baru → Mulai dari templat kini menampilkan nama, deskripsi, contoh, dan detailnya dalam bahasa aplikasi.",
+        "ja": "デスクトップでは、「新しいエージェント → テンプレートから始める」のすぐ使えるエージェントが、名前、説明、例、詳細をアプリの言語で表示するようになりました。",
+        "ko": "데스크톱에서 새 에이전트 → 템플릿으로 시작의 완성된 에이전트가 이제 이름, 설명, 예시, 세부 정보를 앱 언어로 표시합니다.",
+        "zh-CN": "在桌面端，新建智能体 → 从模板开始中的完整智能体现在会用应用的语言显示名称、说明、示例和详情。",
+        "zh-TW": "在桌面版，新增智慧體 → 從範本開始中的完整智慧體現在會以應用程式語言顯示名稱、說明、範例與詳細資料。",
+        "th": "บนเดสก์ท็อป เอเจนต์แบบครบชุดในเอเจนต์ใหม่ → เริ่มจากเทมเพลตจะแสดงชื่อ คำอธิบาย ตัวอย่าง และรายละเอียดในภาษาของแอป",
+        "hi": "डेस्कटॉप पर, नया एजेंट → एक टेम्पलेट से प्रारंभ करें में पूरे एजेंट अब ऐप की भाषा में उनके नाम, विवरण, उदाहरण और जानकारी दिखाते हैं।",
+        "bn": "ডেস্কটপে, নতুন এজেন্ট → একটি টেমপ্লেট থেকে শুরু করুন-এর সম্পূর্ণ এজেন্টগুলো এখন অ্যাপের ভাষায় তাদের নাম, বিবরণ, উদাহরণ ও বিস্তারিত দেখায়।",
+        "ur": "ڈیسک ٹاپ پر، نیا ایجنٹ → ایک ٹیمپلیٹ سے شروع کریں میں مکمل ایجنٹ اب ایپ کی زبان میں اپنے نام، وضاحتیں، مثالیں اور تفصیلات دکھاتے ہیں۔",
+        "gn": "Desktop-pe, umi Agente oĩmbáva Agente pyahu → Eñepyrũ peteĩ plantilla-gui ohechauka ko’ág̃a héra, he’íva, techapyrã ha mba’emombe’u app ñe’ẽme."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "On Desktop, **Back** from the **Inbox** now returns to the same start screen you were on, with its list beside it.",
@@ -1454,6 +1506,32 @@
         "bn": "Mac-এ **Skyberga** খোলা মেনুর কোনো আইটেম কিবোর্ড দিয়ে বেছে নিলে, মুছে ফেলা বা পাঠানোর আইটেমের আগে এখন জিজ্ঞেস করে, ক্লিকের বেলায় যেমন করে।",
         "ur": "Mac پر، جب **Skyberga** کھلے مینو کا کوئی آئٹم کی بورڈ سے چنتا ہے تو اب حذف کرنے یا بھیجنے والے آئٹم سے پہلے پوچھتا ہے، جیسے کلک پر پوچھتا ہے۔",
         "gn": "Mac-pe, **Skyberga** oiporavóramo teclado rupive peteĩ mba’e menú ojepe’áva pegua, ko’ág̃a oporandu ombogue térã omondóva mboyve, clic-pe ojapoháicha."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, **Skyberga** can now click an item of a menu opened with the right button when that item has a variant for the Option key, such as “Compress” or “Duplicate” in Finder.",
+        "pt-BR": "No Mac, a **Skyberga** agora consegue clicar em um item de um menu aberto com o botão direito quando esse item tem uma variante da tecla Option, como “Comprimir” ou “Duplicar” no Finder.",
+        "pt-PT": "No Mac, a **Skyberga** já consegue clicar num item de um menu aberto com o botão direito quando esse item tem uma variante da tecla Option, como “Comprimir” ou “Duplicar” no Finder.",
+        "es": "En el Mac, **Skyberga** ya puede hacer clic en un elemento de un menú abierto con el botón derecho cuando ese elemento tiene una variante de la tecla Opción, como “Comprimir” o “Duplicar” en el Finder.",
+        "es-AR": "En la Mac, **Skyberga** ya puede hacer clic en una opción de un menú abierto con el botón derecho cuando esa opción tiene una variante de la tecla Opción, como “Comprimir” o “Duplicar” en el Finder.",
+        "fr": "Sur Mac, **Skyberga** peut désormais cliquer sur un élément d’un menu ouvert avec le bouton droit quand cet élément a une variante pour la touche Option, comme « Compresser » ou « Dupliquer » dans le Finder.",
+        "it": "Sul Mac, **Skyberga** ora riesce a fare clic su una voce di un menu aperto con il tasto destro quando quella voce ha una variante per il tasto Opzione, come “Comprimi” o “Duplica” nel Finder.",
+        "de": "Auf dem Mac kann **Skyberga** jetzt einen Menüpunkt in einem mit der rechten Maustaste geöffneten Menü anklicken, wenn dieser Menüpunkt eine Variante für die Wahltaste hat, etwa „Komprimieren“ oder „Duplizieren“ im Finder.",
+        "pl": "Na Macu **Skyberga** potrafi teraz kliknąć pozycję w menu otwartym prawym przyciskiem, gdy ta pozycja ma wariant dla klawisza Option, na przykład „Kompresuj” lub „Powiel” w Finderze.",
+        "ru": "На Mac **Skyberga** теперь может нажать пункт меню, открытого правой кнопкой, если у этого пункта есть вариант для клавиши Option, например «Сжать» или «Дублировать» в Finder.",
+        "uk": "На Mac **Skyberga** тепер може натиснути пункт меню, відкритого правою кнопкою, якщо цей пункт має варіант для клавіші Option, наприклад «Стиснути» або «Дублювати» у Finder.",
+        "id": "Di Mac, **Skyberga** kini bisa mengeklik item di menu yang dibuka dengan tombol kanan saat item itu punya varian untuk tombol Option, seperti “Kompres” atau “Duplikatkan” di Finder.",
+        "ja": "Mac で、**Skyberga** は右クリックで開いたメニューの項目に Option キー用の別の項目がある場合でも、その項目をクリックできるようになりました。Finder の「圧縮」や「複製」などです。",
+        "ko": "Mac에서 **Skyberga**가 오른쪽 버튼으로 연 메뉴의 항목에 Option 키용 변형이 있어도 그 항목을 클릭할 수 있습니다. Finder의 ‘압축’이나 ‘복제’가 그런 항목입니다.",
+        "zh-CN": "在 Mac 上，用右键打开的菜单中，即使某个项目带有 Option 键的变体，**Skyberga** 现在也能点按它，例如访达中的“压缩”或“复制”。",
+        "zh-TW": "在 Mac 上，用右鍵打開的選單中，即使某個項目帶有 Option 鍵的變體，**Skyberga** 現在也能點按它，例如 Finder 中的「壓縮」或「複製」。",
+        "th": "บน Mac ตอนนี้ **Skyberga** คลิกรายการในเมนูที่เปิดด้วยปุ่มขวาได้แล้ว แม้รายการนั้นจะมีอีกแบบสำหรับปุ่ม Option เช่น “บีบอัด” หรือ “ทำสำเนา” ใน Finder",
+        "hi": "Mac पर, **Skyberga** अब दाएँ बटन से खुले मेन्यू का वह विकल्प भी क्लिक कर सकता है जिसका Option कुंजी वाला दूसरा रूप होता है, जैसे Finder में “संपीड़ित करें” या “डुप्लिकेट”।",
+        "bn": "Mac-এ **Skyberga** এখন ডান বোতামে খোলা মেনুর এমন আইটেমেও ক্লিক করতে পারে, যার Option কী-র জন্য আলাদা রূপ আছে, যেমন Finder-এর “সংকুচিত করুন” বা “প্রতিলিপি”।",
+        "ur": "Mac پر، **Skyberga** اب دائیں بٹن سے کھلے مینو کے اس آئٹم پر بھی کلک کر سکتا ہے جس کی Option کلید والی دوسری شکل ہو، جیسے Finder میں “کمپریس کریں” یا “نقل بنائیں”۔",
+        "gn": "Mac-pe, **Skyberga** ko’ág̃a ikatu ojopy peteĩ mba’e menú ojepe’áva votõ akatuáva rupive pegua, upe mba’e oguerekóramo ambue háicha tecla Option-pe g̃uarã, “Comprimir” térã “Duplicar” ramigua Finder-pe."
       }
     },
     {

@@ -231,6 +231,21 @@ enum ChannelPostTests {
         #expect(ChannelPost.items(posts: [post("a", "x", at: 1), answered], events: [odd], typing: [], replyFailures: true).map(\.id) == ["time.a", "post.a", "post.r"])
     }
 
+    @Test static func tellsAMessageThatWaitsForMemory() {
+        let mine = post("a", "x", at: 1)
+        let answer = ChannelPost(id: "r", senderId: "agent-1", isAgent: true, name: "Ops", text: "Done", sentAt: Date(timeIntervalSince1970: 9))
+        let agent = ChannelAgent(sessionId: "agent-1", title: "Ops", ownerId: "me")
+        func ids(_ posts: [ChannelPost], typing: [ChannelAgent] = [], waits: Bool = true) -> [String] {
+            ChannelPost.items(posts: posts, events: [], typing: typing, waitsForMemory: waits).map(\.id)
+        }
+        #expect(ids([mine]) == ["time.a", "post.a", "memory-wait"])
+        #expect(ids([]) == ["memory-wait"])
+        #expect(ids([mine], waits: false) == ["time.a", "post.a"])
+        // It started, or it was answered.
+        #expect(ids([mine], typing: [agent]).last == "typing")
+        #expect(ids([mine, answer]).last == "post.r")
+    }
+
     private static func placesQuestionsWhereTheyWereAsked() {
         let ask = { (id: String, at: String) in
             BotQuestion(sessionId: "bot", title: "Bot", request: .init(

@@ -55,6 +55,7 @@ Object.assign(dom, {
 const { createRoot } = await import('react-dom/client')
 const { MemoryProvenancePartView } =
   await import('../../components/agent/panel/MemoryProvenancePartView')
+const { MemoryIngestPartView } = await import('../../components/agent/panel/MemoryIngestPartView')
 const { handleSseControlFrame } = await import('../../components/agent/panel/agentEventsSse')
 const { fromPersistedMessages } = await import('../../components/agent/panel/persistence')
 const { takeMemoryOpening } = await import('../memory-center/openMemory')
@@ -268,4 +269,35 @@ test('replayed transcript tail and reopened history show one read failure on the
   assert.equal(host.querySelector('button'), null)
   assert.deepEqual(reads, [])
   await act(async () => root.unmount())
+})
+
+test('a saved memory shows a readable type, and a failed read no technical text', async () => {
+  const part = {
+    type: 'memory-ingest',
+    id: 'event',
+    sessionId: 's',
+    text: 'Memory updated',
+    memories: [{ ...memory('a'), scopes: ['personal'] }],
+  }
+  const failing = { ...part, memories: undefined }
+
+  Object.assign((dom as unknown as { api: object }).api, {
+    agentGetMemoryIngestEvent: async () => {
+      throw new Error('ECONNRESET 502')
+    },
+  })
+  for (const shown of [part, failing]) {
+    const root = createRoot(host as unknown as HTMLElement)
+
+    await act(async () => root.render(<MemoryIngestPartView part={shown as never} />))
+    await act(async () => host.querySelector('button')?.click())
+    if (shown === part) {
+      assert.match(host.textContent, /Fact/)
+      assert.doesNotMatch(host.textContent, /fact/)
+    } else {
+      assert.match(host.textContent, /Couldn’t load the memory details\. Try again\./)
+      assert.doesNotMatch(host.textContent, /ECONNRESET/)
+    }
+    await act(async () => root.unmount())
+  }
 })
