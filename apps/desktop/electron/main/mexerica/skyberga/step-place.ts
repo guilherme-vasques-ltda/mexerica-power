@@ -6,6 +6,7 @@ import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
 import { paysNow } from './pay-labels.ts'
 import { isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
+import { leftHere, onlyLoaded } from './same-page.ts'
 import { showsSaved } from './step-evidence.ts'
 import {
   followed,
@@ -39,20 +40,6 @@ export type Shown = Place & {
   /** The same content without the buttons of Safari itself, and how many they were. */
   beside?: Sight['beside']
 }
-
-/**
- * A button that sends, pays or deletes goes on when Safari itself only renamed its buttons or showed
- * one more, such as Share, as it does once a page has loaded. A notice brings a text, or more than one
- * button. The page is the same, word for word, and what the yes was for is compared again after this.
- */
-const onlyLoaded = ({ step, ends }: WorkStep, sight: Sight, place: Shown) =>
-  !!ends &&
-  step?.action === 'click' &&
-  !!place.beside &&
-  place.beside.rest === sight.beside?.rest &&
-  Math.abs(place.beside.buttons - sight.beside.buttons) < 2 &&
-  !!sight.tab &&
-  sight.tab === place.tab
 
 type Deps = {
   steps: readonly WorkStep[]
@@ -243,7 +230,7 @@ export function createStepPlace({
         if (!sight) return 'changed'
       }
       if (!isOpen(sight) && !(await filled(shown, sight, steps, index, drafts))) return 'recipient'
-      const earlier = pending.get(app(sight.window))
+      const earlier = leftHere(pending.get(app(sight.window)), sight)
       // Text left in another page of the browser does not go with a payment, whose question says it.
       const pays =
         sight.page &&

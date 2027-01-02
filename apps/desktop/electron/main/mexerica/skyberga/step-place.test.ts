@@ -50,6 +50,30 @@ test('what was typed is not kept with what is left to send', () => {
   assert.ok(!JSON.stringify([...pending.values()]).includes('Ana at home'))
 })
 
+test('a text left in another site does not hold a link that opens a reply', async () => {
+  const reply = readWorkSteps([{ action: 'click', role: 'AXLink', label: 'Reply' }])!
+  const mail = page('mail')
+  const check = (site: string | undefined) =>
+    createStepPlace({
+      steps: reply,
+      turnId: 'now',
+      shown: null,
+      drafts: NO_DRAFTS,
+      pending: new Map([
+        ['10', { window: { ...mail.window, site }, content: null, draft: null, turnId: 'before' }],
+      ]),
+      here: () => mail.window,
+      look: async () => mail,
+      appears: async () => true,
+      wait: async () => false,
+    }).check(0, false)
+
+  assert.equal(await check('https://notes.test'), 'here')
+  // What was written in this site, or nobody knows where, may still be what goes out.
+  assert.equal(await check('https://lab.test'), 'recipient')
+  assert.equal(await check(undefined), 'recipient')
+})
+
 function opening(items: object[], readings: Sight[]) {
   const steps = readWorkSteps(items)!
   const place = createStepPlace({
