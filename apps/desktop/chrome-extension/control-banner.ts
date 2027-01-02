@@ -7,7 +7,10 @@ export class ControlBanner {
   private proofTimer?: ReturnType<typeof setTimeout>
   private proofUntil = 0
 
-  mount(stop: () => void): void {
+  mount(
+    stop: () => void,
+    words = { label: 'Mexerica is controlling this tab', stop: 'Stop' },
+  ): void {
     if (this.host?.isConnected) return
     const host = document.createElement('div')
     const shadow = host.attachShadow({ mode: 'closed' })
@@ -16,9 +19,9 @@ export class ControlBanner {
 
     host.style.cssText =
       'all: initial; position: fixed !important; top: 8px !important; right: 8px !important; z-index: 2147483647 !important;'
-    label.textContent = 'Mexerica is controlling this tab'
+    label.textContent = words.label
     label.style.cssText = 'font: 14px system-ui; color: white; background: #2b211b; padding: 8px;'
-    button.textContent = 'Stop'
+    button.textContent = words.stop
     button.type = 'button'
     button.style.cssText =
       'font: 14px system-ui; color: #281304; background: #ffad68; padding: 8px; cursor: pointer;'
