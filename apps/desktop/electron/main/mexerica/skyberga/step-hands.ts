@@ -93,8 +93,6 @@ type Deps = ReadBackDeps & {
 const APPEAR = { watchMs: 8000, pollMs: 250 }
 /** A browser that was closed first starts, then loads the page. */
 const BROWSER_STARTS = { ...APPEAR, watchMs: 40_000 }
-/** The site of an address just opened was in front already, and stays there. */
-const STAYS_MS = 2000
 const showsSite = (state: AxSnapshot | null, url: string) =>
   state !== null && showsPage(state) && state.site === new URL(url).origin
 const plain = (text: string | undefined) =>
@@ -102,28 +100,15 @@ const plain = (text: string | undefined) =>
 
 /**
  * Tells when an address just opened is in front. A browser may go to a tab that had it already, and
- * neither the window nor its title says so when both pages are called the same. A new tab takes the
- * place of the old page at once, so a page of that site that stays is the one that was opened.
+ * neither the window nor its title says so when both pages are called the same.
  */
 async function comes(url: string, look: () => Promise<AxSnapshot | null>) {
   const before = await look()
-  let since: number | null = null
 
   return async () => {
     const now = await look()
 
-    if (!showsSite(now, url)) {
-      since = null
-
-      return false
-    }
-    since ??= performance.now()
-
-    return (
-      !showsSite(before, url) ||
-      otherTab(before?.tab, now?.tab, true) ||
-      performance.now() - since > STAYS_MS
-    )
+    return showsSite(now, url) && (!showsSite(before, url) || otherTab(before?.tab, now?.tab, true))
   }
 }
 

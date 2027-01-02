@@ -91,12 +91,12 @@ for (const [name, loadsMs, shows] of [
     assert.ok(report.screen?.controls.some(({ label }) => label === shows))
   })
 
-for (const [name, tab, most] of [
-  ['an address already open in another tab of the same title', '1/a:2:2', 1500],
-  ['the address of the page already in front', '1/a:1:1', 4000],
-  ['an address in a tab that another helper numbered', '1/b:1:1', 4000],
+for (const [name, tab, takes] of [
+  ['an address already open in another tab of the same title', '1/a:2:2', 0],
+  ['the address of the page in front, loaded again', '1/a:2:1', 0],
+  ['a tab that takes its time to come', '1/a:2:2', 3000],
 ] as const)
-  test(`${name} is told as open without waiting for a title`, async () => {
+  test(`${name} is told as open when it comes`, async () => {
     const mac = fakeMac()
     const safari = mac.windows.Safari!
 
@@ -105,7 +105,9 @@ for (const [name, tab, most] of [
     safari.tab = '1/a:1:1'
     safari.controls = [{ role: 'AXWebArea', label: 'Orders' }]
     mac.opened = () => {
-      safari.tab = tab
+      setTimeout(() => {
+        safari.tab = tab
+      }, takes)
     }
     const { controller, steps } = await fakeSession(mac)
     const began = performance.now()
@@ -117,7 +119,8 @@ for (const [name, tab, most] of [
       readWorkSteps([{ action: 'open_url', url: 'https://lab.test/?order=2' }])!,
     )
     const report = await steps.wait('work', 30_000)
+    const took = performance.now() - began
 
     assert.equal(report?.status, 'done')
-    assert.ok(performance.now() - began < most)
+    assert.ok(took >= takes && took < takes + 1500, String(took))
   })
