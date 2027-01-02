@@ -175,6 +175,7 @@ test('Pi reports the sessions in which it cannot act, and its extensions are sta
   assert.deepEqual(ADAPTERS.pi.version.split('+').slice(1), [
     'mexerica-toolless-turn.1',
     'mexerica-plan-first.1',
+    'mexerica-project-files.1',
   ])
   for (const file of ['mexerica/pi-turn-profile.mjs', 'mexerica/pi-tool-images.mjs']) {
     assert.ok(RUNTIME_SOURCES.includes(file), file)

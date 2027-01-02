@@ -8,6 +8,7 @@
 // It signs in with the root's login (~/.pi/agent/auth.json) and starts on the model the
 // sign-in chose, which is copied from the root's settings.
 import {
+  existsSync,
   copyFileSync,
   mkdirSync,
   readdirSync,
@@ -17,12 +18,15 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { PI_APPROVALS } from './mexerica/pi-approvals.mjs'
 import { PI_NOTICES } from './mexerica/pi-notices.mjs'
 import { PI_TURN_PROFILE, piToolless } from './mexerica/pi-turn-profile.mjs'
 import { PI_KNOWN_MODELS } from './mexerica/pi-known-models.mjs'
 import { withoutSavedKeys } from './mexerica/pi-key-redaction.mjs'
+
+const PI_PROJECT_FILES = fileURLToPath(new URL('./mexerica/project-files/pi.mjs', import.meta.url))
 
 // By its path: Desktop builds this module into the app, without the packages that one reads with.
 const PI_FILES = join(dirname(PI_APPROVALS), 'pi-files.mjs')
@@ -116,7 +120,15 @@ export function piAgentDir(runtimeHome, sessionHome, workspace = process.cwd()) 
     // and video the person attached (mexerica/pi-files.mjs), and reports a summary of the
     // conversation (mexerica/pi-notices.mjs). Before them all, what the session may not use at all
     // (mexerica/pi-turn-profile.mjs).
-    extensions: [PI_TURN_PROFILE, PI_APPROVALS, PI_KNOWN_MODELS, PI_FILES, PI_NOTICES],
+    // A Desktop also carries the project files of a shared conversation.
+    extensions: [
+      PI_TURN_PROFILE,
+      PI_APPROVALS,
+      PI_KNOWN_MODELS,
+      PI_FILES,
+      PI_NOTICES,
+      ...(existsSync(PI_PROJECT_FILES) ? [PI_PROJECT_FILES] : []),
+    ],
   })
   return dir
 }

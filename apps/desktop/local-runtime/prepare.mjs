@@ -89,7 +89,8 @@ export const ADAPTERS = {
     shim: true,
     dir: 'pi-acp',
     entry: 'index.mjs',
-    version: 'pi-acp@0.0.34+mexerica-toolless-turn.1+mexerica-plan-first.1',
+    version:
+      'pi-acp@0.0.34+mexerica-toolless-turn.1+mexerica-plan-first.1+mexerica-project-files.1',
   },
 }
 /** The shim and the modules it imports, as the image ships them. */
@@ -205,6 +206,12 @@ function buildShim(provider, out) {
   if (provider === 'pi') {
     patch('node_modules/pi-acp/dist/index.js', (source) => namePiKeyModels(markPiNotices(source)))
     stagePi(join(RUNTIME_DIR, 'pi'), join(cache, 'adapter-work-pi'), out, install)
+    // Mexerica: the project files of a shared conversation, which only a Desktop carries.
+    const files = join(out, 'mexerica/project-files')
+
+    stageSecretRule(files)
+    for (const name of ['pi.mjs', 'server.mjs', 'write.mjs', 'turn.mjs'])
+      cpSync(join(RUNTIME_DIR, 'mexerica/project-files', name), join(files, name))
   }
   writeFileSync(join(out, '.complete'), '')
 
@@ -253,7 +260,8 @@ async function buildAdapter(provider) {
     const files = join(out, 'mexerica-project-files')
 
     stageSecretRule(files)
-    cpSync(join(work, 'mexerica/project-files/server.mjs'), join(files, 'server.mjs'))
+    for (const name of ['server.mjs', 'write.mjs'])
+      cpSync(join(work, 'mexerica/project-files', name), join(files, name))
   }
   writeFileSync(join(out, '.complete'), '')
   rmSync(work, { recursive: true, force: true })

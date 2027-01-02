@@ -7,6 +7,7 @@ import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 import { supportsRuntimeAuthority } from '@/lib/claude-code-preview/openab-acp-session'
 import {
   denyAllPermissions,
+  restrictedPiRuntime,
   restrictedTurnRuntime,
   TOOLLESS_TURN_ENV,
   toollessTurnRuntime,
@@ -70,6 +71,17 @@ function provesToolless(provider: OpenAbProvider | undefined, init: Record<strin
   const caps = init.agentCapabilities as { _meta?: Record<string, unknown> } | undefined
 
   return caps?._meta?.['ai.mexerica/toollessTurn'] === 1
+}
+
+/** The engines whose computer can add the project files, each saying so with the same mark. */
+function holdsLock(
+  provider: OpenAbProvider | undefined,
+  init: Record<string, unknown>,
+  mark: string,
+) {
+  if (provider === 'claude-code') return restrictedTurnRuntime(init, mark)
+
+  return provider === 'pi' && restrictedPiRuntime(init, mark)
 }
 
 const dial = (endpoint: TeamRuntimeEndpoint): Promise<ToollessClient> =>
@@ -169,9 +181,7 @@ export async function ownAiAnswerLater(
       if (provider !== ENGINE || !model || caps?._meta?.['ai.mexerica/replyDecision'] !== 1) return
     }
     const files =
-      question.files &&
-      provider === 'claude-code' &&
-      restrictedTurnRuntime(initialized, question.files.mark)
+      question.files && holdsLock(provider, initialized, question.files.mark)
         ? question.files
         : undefined
     const instructions = files ? files.system : system

@@ -9,7 +9,7 @@ import type {
   OpenAbPermissionOutcome,
 } from '@/lib/claude-code-preview/openab-acp-session'
 
-/** The runtime says it holds the lock: the Desktop's Claude Code with the project file server. */
+/** The runtime says it holds the lock: the Desktop's Claude Code or Pi with the project files. */
 export const PROJECT_FILES_MARK = 'mexerica-project-files.1'
 
 const TOOLS = new Set(

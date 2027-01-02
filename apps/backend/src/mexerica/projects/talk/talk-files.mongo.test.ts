@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -90,6 +92,29 @@ describe.skipIf(!enabled)('the project files in a shared conversation (MEP-2716)
     expect(
       await sessions[1]!.permit!({ sessionId: 's', options, toolCall: { title: read } }),
     ).toEqual({ outcome: { outcome: 'selected', optionId: 'no' } })
+  })
+
+  test('a Pi with the lock is told the project, and one without is not', async () => {
+    const piMark = 'pi-acp@0.0.34+mexerica-toolless-turn.1'
+
+    state.instances.set(bia, [instance(bia, 'bia-pi', {}, 'pi')])
+    await agentConversations().insertOne({
+      sessionId: randomUUID(),
+      userId: bia,
+      teamId,
+      runtimeId: 'bia-pi',
+      agentRuntime: 'pi',
+      initialSessionConfig: { model: 'key/one' },
+      lastActiveAt: new Date(),
+    } as never)
+    state.adapter = `${piMark}+mexerica-project-files.1`
+    await ask(deps, scope())
+    state.adapter = piMark
+    await ask(deps, scope())
+    expect(sessions.map((one) => one.runtime.env.MEXERICA_PROJECT_FILES)).toEqual([
+      `${teamId}/${projectId}`,
+      undefined,
+    ])
   })
 
   test('a computer without the lock is refused a file it asks for', async () => {
