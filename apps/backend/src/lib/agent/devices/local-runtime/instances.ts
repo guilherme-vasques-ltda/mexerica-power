@@ -8,6 +8,7 @@ import { tunnelBus } from './bus'
 import { runtimePresenceStore } from './presence'
 import { agentInstanceSchema } from './protocol'
 import { DeviceRuntimeSocket } from './socket'
+import { instanceTiming } from './skyberga-timing'
 
 import type { AgentInstance, RemovableAgent } from './protocol'
 import type { DeviceRuntimeSocketDeps } from './socket'
@@ -111,6 +112,7 @@ export function requestInstances(
   } & Record<string, unknown>,
   options: Options,
 ): Promise<Answer> {
+  const timing = instanceTiming(body.method, body.op)
   const socket = new DeviceRuntimeSocket(
     { ...target, purpose: 'instances' },
     options.deps ?? { bus: tunnelBus(), presence: runtimePresenceStore() },
@@ -123,6 +125,7 @@ export function requestInstances(
       settled = true
       clearTimeout(timer)
       socket.close()
+      timing?.done()
       if (error) reject(error)
       else resolve(result)
     }
@@ -131,12 +134,14 @@ export function requestInstances(
     }, options.timeoutMs ?? 10_000)
 
     socket.addEventListener('open', () => {
+      timing?.sent()
       socket.send(JSON.stringify(body))
     })
     socket.addEventListener('close', () => {
       finish(new AppError(409, 'runtime_offline', 'The computer disconnected before answering.'))
     })
     socket.addEventListener('message', (event) => {
+      timing?.received()
       try {
         const response = responseSchema.parse(JSON.parse(String(event.data)))
 

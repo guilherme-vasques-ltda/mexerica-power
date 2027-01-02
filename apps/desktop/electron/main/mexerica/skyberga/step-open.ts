@@ -2,6 +2,7 @@
 import { isDeepStrictEqual } from 'node:util'
 
 import { watchFor } from './step-evidence.ts'
+import { timed } from './step-timing.ts'
 import { sameWindow } from './window-view.ts'
 
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -61,11 +62,13 @@ const menuGone =
     if (!open(seen)) return seen
     let latest = seen
 
-    await watchFor(async () => {
-      latest = (await look()) ?? latest
+    await timed('wait.menu_gone', () =>
+      watchFor(async () => {
+        latest = (await look()) ?? latest
 
-      return open(latest) ? null : true
-    }, signal)
+        return open(latest) ? null : true
+      }, signal),
+    )
 
     return latest
   }
@@ -109,17 +112,19 @@ const pageCame =
     if (!waits(seen)) return seen
     let latest = seen
 
-    await watchFor(
-      async () => {
-        const next = await look()
-        const settled = next?.content === latest.content
+    await timed('wait.page_settled', () =>
+      watchFor(
+        async () => {
+          const next = await look()
+          const settled = next?.content === latest.content
 
-        latest = next ?? latest
+          latest = next ?? latest
 
-        return settled && !waits(latest) ? true : null
-      },
-      signal,
-      { watchMs: PAGE_MS },
+          return settled && !waits(latest) ? true : null
+        },
+        signal,
+        { watchMs: PAGE_MS },
+      ),
     )
 
     return latest

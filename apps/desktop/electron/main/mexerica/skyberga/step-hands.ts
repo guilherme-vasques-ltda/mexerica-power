@@ -10,6 +10,7 @@ import { actionOutcome } from '../../skyberga/live/live-tool-bridge.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { windowSelector } from './driver-window.ts'
 import { pauseFor, savesWith, watchFor } from './step-evidence.ts'
+import { timed } from './step-timing.ts'
 import { sameSurface } from './safety-gate.ts'
 import { inTab } from './step-tab.ts'
 import type { InTab } from './step-tab.ts'
@@ -120,7 +121,7 @@ export function createStepHands(deps: Deps) {
     const admitted = deps.checkCapture(grant)
 
     return admitted.kind === 'allowed'
-      ? deps.snapshot({ grant, target: admitted.surface }, signal)
+      ? timed('read.capture', () => deps.snapshot({ grant, target: admitted.surface }, signal))
       : null
   }
 
@@ -165,23 +166,25 @@ export function createStepHands(deps: Deps) {
     let locked = false
 
     try {
-      const result = await deps.submit(intent, turnId, {
-        signal,
-        ...(ends && {
-          agreed: {
-            kind: questionOf(planned, { window: metadata }).kind,
-            aim: aimKey(planned.aim),
+      const result = await timed('exec.submit', () =>
+        deps.submit(intent, turnId, {
+          signal,
+          ...(ends && {
+            agreed: {
+              kind: questionOf(planned, { window: metadata }).kind,
+              aim: aimKey(planned.aim),
+            },
+          }),
+          held: planned.lands !== undefined,
+          goesOn: ends === null,
+          retried: true,
+          onLocked: () => {
+            locked = true
           },
+          ...place?.binding,
+          ...(place?.draft && ends === 'send' && { draft: place.draft }),
         }),
-        held: planned.lands !== undefined,
-        goesOn: ends === null,
-        retried: true,
-        onLocked: () => {
-          locked = true
-        },
-        ...place?.binding,
-        ...(place?.draft && ends === 'send' && { draft: place.draft }),
-      })
+      )
 
       if (locked) return nothing('locked')
 
@@ -232,13 +235,13 @@ export function createStepHands(deps: Deps) {
       if (starting && deps.coldOpenProof) there.cold = true
       else there.came = await comes(planned.url, () => read(grant, either).catch(() => null))
     }
-    const outcome = await deps.direct(action, grant, either, there)
+    const outcome = await timed('exec.direct', () => deps.direct(action, grant, either, there))
 
     if (either.aborted && !outcome.ok && outcome.reason === 'unconfirmed' && !opens(step))
       return { outcome: refused('cancelled'), sent: true }
     if (planned.action === 'open_url' && (outcome.ok || outcome.reason === 'unconfirmed')) {
       if (there.cold) return { outcome, sent: true }
-      const opened = await arrives(planned.url, grant, signal)
+      const opened = await timed('wait.page', () => arrives(planned.url, grant, signal))
 
       return { outcome: opened ? toolDone : refused('unconfirmed'), sent: true }
     }
