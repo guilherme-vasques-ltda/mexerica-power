@@ -27,21 +27,25 @@ export async function undoLast(
     : { ok: false, error: `quick_undo_${undone}` }
 }
 
-const NOT_CHANGED: Record<Exclude<MacSettingResult, 'done'>, QuickRunError> = {
+const NOT_CHANGED: Record<Exclude<MacSettingResult, 'done' | 'done_for_now'>, QuickRunError> = {
   not_found: 'quick_unsupported',
   failed: 'quick_setting_unsure',
   unconfirmed: 'quick_setting_unsure',
   protected_app: 'quick_setting_denied',
+  macos_asks: 'quick_setting_asks',
 }
 
-/** Null when the setting was read back as asked. */
 export async function changeSetting(
   settings: Pick<MacSettings, 'change'>,
   step: MacSettingStep,
-): Promise<QuickRunError | null> {
+): Promise<Told> {
   const result = await settings.change(step)
 
-  return result === 'done' ? null : NOT_CHANGED[result]
+  if (result === 'done') return { ok: true }
+
+  return result === 'done_for_now'
+    ? { ok: true, notice: 'quick_setting_for_now' }
+    : { ok: false, error: NOT_CHANGED[result] }
 }
 
 /** "Undo", when the last thing Skyberga did was to change a setting of the Mac. */

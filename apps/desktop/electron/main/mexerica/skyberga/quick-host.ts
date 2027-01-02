@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 305] -- Every quick command reaches the window through the same checks. */
+/* eslint max-lines: ["error", 306] -- Every quick command reaches the window through the same checks. */
 // Desktop main-process hooks wiring HUD `clearInk` and Quick instant-command interception.
 import { desktopApps } from './windows-apps.ts'
 import { executorKeys, isQuickShortcut, quickScrollInput } from './quick-input.ts'

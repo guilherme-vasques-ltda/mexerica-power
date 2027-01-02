@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 313] -- One place checks what crosses from the panel. */
+/* eslint max-lines: ["error", 319] -- One place checks what crosses from the panel. */
 import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { fields } from './settings-wire.ts'
 import { isWatchFrame, isWatchRequest } from '../../../../../../packages/skyberga/src/watch.ts'
@@ -293,6 +293,8 @@ export const isQuickRunError = (v: unknown): v is QuickNotice =>
   v === 'quick_setting_undone' ||
   v === 'quick_setting_unsure' ||
   v === 'quick_setting_denied' ||
+  v === 'quick_setting_asks' ||
+  v === 'quick_setting_for_now' ||
   v === 'quick_setting_changed'
 
 export function isPanelVoiceUpdate(v: unknown): v is PanelVoiceUpdate {

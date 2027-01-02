@@ -19,8 +19,8 @@ import type { MacSettingStep } from './mac-settings.ts'
  * `quick_not_repeated`: "again" with nothing sure to repeat.
  * `quick_point_first`: "click this" with nothing to click under the mouse.
  * `quick_undo_…`: what came of putting back the text Skyberga had replaced.
- * `quick_setting_…`: a setting of the Mac could not be read back, macOS did not allow it, or the
- * person changed it since.
+ * `quick_setting_…`: a setting of the Mac could not be read back, macOS did not allow it or
+ * waits for the person to, or the person changed it since.
  */
 export type QuickRunError =
   | QuickErrorCode
@@ -33,10 +33,11 @@ export type QuickRunError =
   | 'quick_undo_unsure'
   | 'quick_setting_unsure'
   | 'quick_setting_denied'
+  | 'quick_setting_asks'
   | 'quick_setting_changed'
 
 /** Said after a command that worked. */
-export type QuickDone = 'quick_undone' | 'quick_setting_undone'
+export type QuickDone = 'quick_undone' | 'quick_setting_undone' | 'quick_setting_for_now'
 export type QuickNotice = QuickRunError | QuickDone
 
 export type QuickRunResult =
@@ -97,7 +98,9 @@ export type QuickRunnerDeps = {
   stopSession: () => Promise<void> | void
   cancelPending: () => Promise<void> | void
   /** Touches no window, so it needs none in front. Null when it changed. */
-  changeSetting?: (step: MacSettingStep) => Promise<QuickRunError | null>
+  changeSetting?: (
+    step: MacSettingStep,
+  ) => Promise<{ ok: boolean; error?: QuickRunError; notice?: QuickDone }>
   /** Null when the last thing Skyberga did was not a setting. */
   undoSetting?: () => Promise<{ ok: boolean; error?: QuickRunError; notice?: QuickDone } | null>
   scroll: (args: {

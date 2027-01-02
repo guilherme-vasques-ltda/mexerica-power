@@ -37,12 +37,16 @@ const PHRASES = new Map([
   ),
 ])
 
+const ASKS = /^(?:coloca|colocar|bota|poe|deixa|deixar|muda|mudar|set|put|turn) /u
 const LEVEL =
-  /^(?:(?:coloca|colocar|bota|poe|deixa|deixar|muda|mudar|set|put|turn) )?(?:(?:o|the) )?(?:volume|som|sound) (?:em|no|para|pra|a|to|at) (\d{1,3})(?: ?%| por cento| percent)?$/u
+  /^(?:(?:o|the) )?(?:volume|som|sound) (?:em|no|para|pra|a|to|at) (\d{1,3})(?: ?%| por cento| percent)?$/u
 
 /** `folded`: in lower case, with no accents. */
 export function parseSetting(folded: string): MacSettingStep | null {
-  const [setting, value] = PHRASES.get(folded) ?? ['volume', LEVEL.exec(folded)?.[1]]
+  const [setting, value] = PHRASES.get(folded) ?? [
+    'volume',
+    LEVEL.exec(folded.replace(ASKS, ''))?.[1],
+  ]
 
   return readMacSetting({ action: 'mac_setting', setting, value })
 }

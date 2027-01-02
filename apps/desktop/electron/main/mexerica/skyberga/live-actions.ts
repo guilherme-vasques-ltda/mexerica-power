@@ -325,7 +325,9 @@ export function createLiveDirect(deps: Deps) {
 
         if (admitted.kind !== 'allowed') return refusal(admitted.kind)
 
-        return deps.changeSetting?.(step) ?? 'not_found'
+        const result = (await deps.changeSetting?.(step)) ?? 'not_found'
+
+        return result === 'done_for_now' ? 'done' : result
       }
     }
   }

@@ -19,6 +19,7 @@ export type LiveDirectResult =
   | 'act_only'
   | 'locked'
   | 'protected_app'
+  | 'macos_asks'
   | 'person_busy'
   | 'target_changed'
   | 'not_found'

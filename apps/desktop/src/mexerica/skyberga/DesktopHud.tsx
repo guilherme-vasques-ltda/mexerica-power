@@ -44,6 +44,10 @@ const NOTICE: Partial<Record<Notice, SkyKey>> = {
   quick_setting_undone: 'I put the setting back as it was.',
   quick_setting_changed: 'That setting has changed since, so I left it as it is.',
   quick_setting_unsure: 'I tried to change it, but could not confirm it. Check it on your Mac.',
+  quick_setting_for_now:
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.',
+  quick_setting_asks:
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.',
   quick_setting_denied:
     'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.',
   quick_point_first:
@@ -71,6 +75,7 @@ const DONE_WITH: ReadonlySet<Notice> = new Set([
   'quick_undo_changed',
   'quick_undo_unsure',
   'quick_setting_undone',
+  'quick_setting_for_now',
   'quick_setting_changed',
   'quick_setting_unsure',
 ])

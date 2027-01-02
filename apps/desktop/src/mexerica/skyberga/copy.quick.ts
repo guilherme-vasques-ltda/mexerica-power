@@ -74,6 +74,10 @@ export const QUICK_PT_BR = {
   'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
     'Tentei devolver o texto de antes, mas não consegui confirmar. Confira a tela: ele pode estar em outro campo.',
   'I put the setting back as it was.': 'Devolvi o ajuste como estava.',
+  'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+    'Feito por enquanto. Este Mac alterna sozinho entre claro e escuro, então pode mudar de novo mais tarde.',
+  'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+    'O macOS está perguntando se o Mexerica pode controlar o System Events. Responda você e peça de novo.',
   'That setting has changed since, so I left it as it is.':
     'Esse ajuste mudou depois disso, então deixei como está.',
   'I tried to change it, but could not confirm it. Check it on your Mac.':
@@ -201,6 +205,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Intenté devolver el texto anterior, pero no pude confirmarlo. Revisa la pantalla: puede estar en otro campo.',
     'I put the setting back as it was.': 'Dejé el ajuste como estaba.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'Hecho por ahora. Este Mac alterna solo entre claro y oscuro, así que puede volver a cambiar más tarde.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS pregunta si Mexerica puede controlar System Events. Respóndelo tú y vuelve a pedírmelo.',
     'That setting has changed since, so I left it as it is.':
       'Ese ajuste cambió después, así que lo dejé como está.',
     'I tried to change it, but could not confirm it. Check it on your Mac.':
@@ -323,6 +331,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'J’ai essayé de remettre le texte d’avant, sans pouvoir le confirmer. Vérifiez l’écran : il est peut-être dans un autre champ.',
     'I put the setting back as it was.': 'J’ai remis le réglage comme il était.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'C’est fait pour l’instant. Ce Mac passe seul du clair au sombre, il peut donc changer à nouveau plus tard.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS demande si Mexerica peut contrôler System Events. Répondez vous-même, puis redemandez-moi.',
     'That setting has changed since, so I left it as it is.':
       'Ce réglage a changé depuis, je l’ai donc laissé tel quel.',
     'I tried to change it, but could not confirm it. Check it on your Mac.':
@@ -444,6 +456,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Saya mencoba mengembalikan teks sebelumnya, tetapi tidak bisa memastikannya. Periksa layar: teksnya mungkin ada di kolom lain.',
     'I put the setting back as it was.': 'Saya mengembalikan pengaturan itu seperti semula.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'Selesai untuk saat ini. Mac ini berganti sendiri antara terang dan gelap, jadi bisa berubah lagi nanti.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS bertanya apakah Mexerica boleh mengontrol System Events. Jawab sendiri, lalu minta lagi.',
     'That setting has changed since, so I left it as it is.':
       'Pengaturan itu sudah berubah setelahnya, jadi saya biarkan apa adanya.',
     'I tried to change it, but could not confirm it. Check it on your Mac.':
@@ -566,6 +582,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       '前のテキストに戻そうとしましたが、確認できませんでした。画面を確認してください。別の入力欄に入っているかもしれません。',
     'I put the setting back as it was.': '設定を元に戻しました。',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'いったん変更しました。この Mac はライトとダークを自動で切り替えるため、あとでまた変わることがあります。',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS が、Mexerica に System Events の制御を許可するか確認しています。ご自身で答えてから、もう一度頼んでください。',
     'That setting has changed since, so I left it as it is.':
       'その設定はあとで変わっていたため、そのままにしました。',
     'I tried to change it, but could not confirm it. Check it on your Mac.':
@@ -688,6 +708,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       '이전 텍스트로 되돌리려 했지만 확인하지 못했습니다. 화면을 확인하세요. 다른 입력란에 들어갔을 수 있습니다.',
     'I put the setting back as it was.': '설정을 원래대로 되돌렸습니다.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      '지금은 바꿨습니다. 이 Mac은 라이트와 다크를 자동으로 오가므로 나중에 다시 바뀔 수 있습니다.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS가 Mexerica의 System Events 제어를 허용할지 묻고 있습니다. 직접 답한 다음 다시 요청하세요.',
     'That setting has changed since, so I left it as it is.':
       '그 뒤에 설정이 바뀌어서 그대로 두었습니다.',
     'I tried to change it, but could not confirm it. Check it on your Mac.':
@@ -808,6 +832,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'พยายามคืนข้อความเดิมแล้ว แต่ยืนยันไม่ได้ โปรดดูที่หน้าจอ ข้อความอาจอยู่ในช่องอื่น',
     'I put the setting back as it was.': 'คืนการตั้งค่ากลับเป็นเหมือนเดิมแล้ว',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'เปลี่ยนให้แล้วในตอนนี้ Mac เครื่องนี้สลับสว่างกับมืดเอง จึงอาจเปลี่ยนอีกในภายหลัง',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS กำลังถามว่าจะให้ Mexerica ควบคุม System Events ได้หรือไม่ โปรดตอบเอง แล้วขออีกครั้ง',
     'That setting has changed since, so I left it as it is.':
       'การตั้งค่านี้เปลี่ยนไปหลังจากนั้น จึงปล่อยไว้ตามเดิม',
     'I tried to change it, but could not confirm it. Check it on your Mac.':
@@ -926,6 +954,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       '我尝试恢复之前的文字，但无法确认。请查看屏幕，它可能在另一个输入框中。',
     'I put the setting back as it was.': '已将设置恢复原样。',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      '目前已更改。这台 Mac 会自动切换浅色和深色，之后可能会再次变化。',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS 正在询问是否允许 Mexerica 控制 System Events。请您自己回答，然后再说一次。',
     'That setting has changed since, so I left it as it is.':
       '该设置之后又有变化，所以我没有动它。',
     'I tried to change it, but could not confirm it. Check it on your Mac.':
@@ -1040,6 +1072,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       '我嘗試恢復先前的文字，但無法確認。請查看螢幕，它可能在另一個欄位中。',
     'I put the setting back as it was.': '已將設定恢復原狀。',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      '目前已更改。這台 Mac 會自動切換淺色和深色，之後可能會再次變動。',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS 正在詢問是否允許 Mexerica 控制 System Events。請您自己回答，然後再說一次。',
     'That setting has changed since, so I left it as it is.':
       '該設定之後又有變動，所以我沒有動它。',
     'I tried to change it, but could not confirm it. Check it on your Mac.':
@@ -1156,6 +1192,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Intenté devolver el texto anterior, pero no pude confirmarlo. Revisá la pantalla: puede estar en otro campo.',
     'I put the setting back as it was.': 'Dejé el ajuste como estaba.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'Listo por ahora. Esta Mac alterna sola entre claro y oscuro, así que puede volver a cambiar más tarde.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS pregunta si Mexerica puede controlar System Events. Respondelo vos y volvé a pedírmelo.',
     'That setting has changed since, so I left it as it is.':
       'Ese ajuste cambió después, así que lo dejé como está.',
     'I tried to change it, but could not confirm it. Check it on your Mac.':
@@ -1278,6 +1318,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Tentei repor o texto anterior, mas não consegui confirmar. Verifique o ecrã: pode estar noutro campo.',
     'I put the setting back as it was.': 'Repus a definição como estava.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'Feito por agora. Este Mac alterna sozinho entre claro e escuro, por isso pode voltar a mudar mais tarde.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'O macOS está a perguntar se o Mexerica pode controlar o System Events. Responda você e peça de novo.',
     'That setting has changed since, so I left it as it is.':
       'Essa definição mudou entretanto, por isso deixei-a como está.',
     'I tried to change it, but could not confirm it. Check it on your Mac.':
@@ -1399,6 +1443,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'मैंने पहले वाला टेक्स्ट वापस रखने की कोशिश की, लेकिन पुष्टि नहीं हो सकी। स्क्रीन देख लें: वह किसी दूसरे फ़ील्ड में हो सकता है।',
     'I put the setting back as it was.': 'मैंने सेटिंग पहले जैसी कर दी।',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'अभी के लिए हो गया। यह Mac लाइट और डार्क के बीच अपने आप बदलता है, इसलिए बाद में फिर बदल सकता है।',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS पूछ रहा है कि क्या Mexerica, System Events को नियंत्रित कर सकता है। इसका जवाब आप दें, फिर मुझसे दोबारा कहें।',
     'That setting has changed since, so I left it as it is.':
       'वह सेटिंग बाद में बदल गई थी, इसलिए मैंने उसे वैसे ही रहने दिया।',
     'I tried to change it, but could not confirm it. Check it on your Mac.':
@@ -1521,6 +1569,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Ho provato a rimettere il testo di prima, ma non ho potuto confermarlo. Controlla lo schermo: potrebbe essere in un altro campo.',
     'I put the setting back as it was.': 'Ho rimesso l’impostazione com’era.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'Fatto, per ora. Questo Mac passa da solo da chiaro a scuro, quindi può cambiare di nuovo più tardi.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS chiede se Mexerica può controllare System Events. Rispondi tu, poi chiedimelo di nuovo.',
     'That setting has changed since, so I left it as it is.':
       'Quell’impostazione è cambiata dopo, quindi l’ho lasciata così.',
     'I tried to change it, but could not confirm it. Check it on your Mac.':
@@ -1641,6 +1693,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'আগের লেখাটি ফেরানোর চেষ্টা করেছি, কিন্তু নিশ্চিত হতে পারিনি। স্ক্রিন দেখে নিন: লেখাটি অন্য ঘরে থাকতে পারে।',
     'I put the setting back as it was.': 'সেটিংটি আগের মতো করে দিয়েছি।',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'আপাতত হয়ে গেছে। এই Mac নিজে থেকেই লাইট আর ডার্কের মধ্যে বদলায়, তাই পরে আবার বদলাতে পারে।',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS জানতে চাইছে Mexerica System Events নিয়ন্ত্রণ করতে পারবে কি না। উত্তরটা আপনি দিন, তারপর আমাকে আবার বলুন।',
     'That setting has changed since, so I left it as it is.':
       'সেটিংটি পরে বদলে গেছে, তাই যেমন আছে তেমনই রেখেছি।',
     'I tried to change it, but could not confirm it. Check it on your Mac.':
@@ -1763,6 +1819,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Не удалось подтвердить, что прежний текст вернулся. Проверьте экран: он может быть в другом поле.',
     'I put the setting back as it was.': 'Настройка снова такая, как была.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'Пока готово. Этот Mac сам переключается между светлым и тёмным, поэтому позже всё может снова измениться.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS спрашивает, может ли Mexerica управлять System Events. Ответьте сами и попросите меня снова.',
     'That setting has changed since, so I left it as it is.':
       'Эта настройка с тех пор изменилась, поэтому я её не трогаю.',
     'I tried to change it, but could not confirm it. Check it on your Mac.':
@@ -1884,6 +1944,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'میں نے پہلے والا متن واپس رکھنے کی کوشش کی، لیکن تصدیق نہیں ہو سکی۔ اسکرین دیکھ لیں: وہ کسی دوسرے خانے میں ہو سکتا ہے۔',
     'I put the setting back as it was.': 'میں نے سیٹنگ پہلے جیسی کر دی۔',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'فی الحال ہو گیا۔ یہ Mac خود ہی لائٹ اور ڈارک کے درمیان بدلتا ہے، اس لیے بعد میں پھر بدل سکتا ہے۔',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS پوچھ رہا ہے کہ کیا Mexerica، System Events کو کنٹرول کر سکتا ہے۔ اس کا جواب آپ دیں، پھر مجھ سے دوبارہ کہیں۔',
     'That setting has changed since, so I left it as it is.':
       'وہ سیٹنگ بعد میں بدل گئی تھی، اس لیے میں نے اسے ویسے ہی رہنے دیا۔',
     'I tried to change it, but could not confirm it. Check it on your Mac.':
@@ -2004,6 +2068,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Añeha’ã amoĩ jey pe jehaipyre mboyvegua, ha katu ndaikatúi amoañete. Ehecha pe pantalla: ikatu oĩ ambue tendápe.',
     'I put the setting back as it was.': 'Amoĩ jey pe ñemboheko oĩ haguéicha.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'Oĩma ko’ág̃a. Ko Mac omoambue ijehegui claro ha oscuro, upévare ikatu iñambue jey upéi.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS oporandu ikatúpa Mexerica oñangareko System Events rehe. Embohovái nde voi, upéi ejerure jey chéve.',
     'That setting has changed since, so I left it as it is.':
       'Pe ñemboheko iñambue rire, upévare aheja oĩháicha.',
     'I tried to change it, but could not confirm it. Check it on your Mac.':
@@ -2126,6 +2194,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Ich wollte den vorherigen Text zurückholen, konnte es aber nicht bestätigen. Sieh auf dem Bildschirm nach: Er kann in einem anderen Feld stehen.',
     'I put the setting back as it was.': 'Ich habe die Einstellung wieder wie vorher gesetzt.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'Vorerst erledigt. Dieser Mac wechselt von selbst zwischen Hell und Dunkel und kann sich später wieder ändern.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS fragt, ob Mexerica System Events steuern darf. Antworte selbst und bitte mich dann noch einmal.',
     'That setting has changed since, so I left it as it is.':
       'Die Einstellung hat sich inzwischen geändert, daher habe ich sie so gelassen.',
     'I tried to change it, but could not confirm it. Check it on your Mac.':
@@ -2248,6 +2320,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Nie udało się potwierdzić, że poprzedni tekst wrócił. Sprawdź ekran: może być w innym polu.',
     'I put the setting back as it was.': 'Ustawienie jest znowu takie jak wcześniej.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'Na razie gotowe. Ten Mac sam przełącza się między jasnym a ciemnym, więc później może się to znowu zmienić.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS pyta, czy Mexerica może sterować System Events. Odpowiedz samodzielnie, a potem poproś mnie ponownie.',
     'That setting has changed since, so I left it as it is.':
       'To ustawienie zmieniło się później, więc zostało bez zmian.',
     'I tried to change it, but could not confirm it. Check it on your Mac.':
@@ -2369,6 +2445,10 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Не вдалося підтвердити, що попередній текст повернувся. Перевірте екран: він може бути в іншому полі.',
     'I put the setting back as it was.': 'Налаштування знову таке, як було.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'Поки що готово. Цей Mac сам перемикається між світлим і темним, тож згодом усе може знову змінитися.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS запитує, чи може Mexerica керувати System Events. Дайте відповідь самі й попросіть мене ще раз.',
     'That setting has changed since, so I left it as it is.':
       'Це налаштування відтоді змінилося, тож я його не чіпаю.',
     'I tried to change it, but could not confirm it. Check it on your Mac.':
