@@ -8,7 +8,7 @@ import { mayReadChrome } from '@/mexerica/chrome-extension/model-lock'
 import { wokenBy } from '@/mexerica/own-request/woken-by'
 import { noticeAsk } from '@/mexerica/own-request/channel'
 
-import { channelPage, POSTS_BYTES } from './channel-wake-page'
+import { channelPage, POSTS_BYTES, readWakePage } from './channel-wake-page'
 import { newestPost } from './channel-newest-post'
 import { postedSince } from './channel-unanswered'
 import { guestChat } from './db/bot-guests'
@@ -19,7 +19,6 @@ import {
   noticeChannelId,
   SLACK_CHANNEL_SENDER_PREFIX,
 } from './db/channel-notes'
-import { readChannelMessages } from './db/channels'
 import { agentConversations } from './db/shared'
 import { liveChannels } from './live-channels'
 import { systemSender } from './message-metadata'
@@ -212,18 +211,7 @@ export async function withChannelPosts<
     if (guestChat(channel, agentSessionId, ownerId)) continue
     // A requeued notice and a newer one of its chat show the same posts: once is enough (MEP-2856).
     if (shown.has(channelId)) continue
-    const startsQuestionChain: string[] = []
-    const page = await readChannelMessages(
-      channel,
-      agentSessionId,
-      ownerId,
-      true,
-      undefined,
-      false,
-      (ids) => {
-        startsQuestionChain.push(...ids)
-      },
-    )
+    const { page, startsQuestionChain } = await readWakePage(channel, agentSessionId, ownerId)
 
     if (page.messages.length === 0) continue
     shown.add(channelId)

@@ -6,7 +6,6 @@ import { withRedisLogContext } from '@/lib/redis-op-log'
 import { instructionsDigest } from '@/mexerica/automation-permissions/rule'
 import { markGoogleRead } from '@/mexerica/chrome-extension/web-lock'
 import { openDeliveryNewsRun } from '@/mexerica/news-only/runs'
-import { withAskedBy } from '@/mexerica/own-request/mark'
 import { enqueueCompletionNotice } from '@/mexerica/routine-notices/completed'
 import { holdSignedOutRoutine, reconnectTarget } from '@/mexerica/routine-reconnect/state'
 import { shouldRunScheduledTrigger } from '@/mexerica/scheduled-gate'
@@ -14,24 +13,16 @@ import { dropOutsideFire } from '@/mexerica/scheduled-gate/reads/drop'
 import { withTriggerEventSpans } from '@/mexerica/trigger-event-values'
 import { recordGoodRun } from '@/mexerica/trigger-good-run'
 
-import { startQuestionChain } from '@/lib/agent/question-chain-start'
 import { postChannelMessage } from './channel-chat'
 import { buildTriggerRunStamp } from './conversation-trigger-run'
 import { startTriggerOrConversationTurn } from './conversation-turn'
-import { systemSender } from './message-metadata'
+import { startQuestionChain } from './question-chain-start'
 import { agentTriggers, isRetiredTriggerShape, triggerConfigRevisionFilter } from './trigger-db'
 import { resolveExecutionAuthorization } from './trigger-executor-authorization'
-import { renderTriggerMessage } from './trigger-executor-context'
-import {
-  TRIGGER_SENDER_PREFIX,
-  recordDroppedFire,
-  recordTriggerRan,
-  runDeps,
-} from './trigger-missed-runs'
+import { renderTriggerMessage, triggerMetadata } from './trigger-executor-context'
+import { recordDroppedFire, recordTriggerRan, runDeps } from './trigger-missed-runs'
 
-import type { ConversationTriggerRunKind } from './conversation-trigger-run'
 import type { AgentConversation } from './db'
-import type { MessageMetadata } from './message-metadata'
 import type { AgentTrigger } from './trigger-db'
 import type { TriggerDelivery, TriggerFireOptions } from './trigger-executor-context'
 import type { OutsideSpan } from '@/mexerica/outside-content'
@@ -209,29 +200,6 @@ function withGateNote(text: string, outcome: { result?: { wakeNote?: string } })
   const note = outcome.result?.wakeNote
 
   return note ? `${text}\n\n${note}` : text
-}
-
-/**
- * A fire is the Trigger speaking, never the owner: shown and attributed as such. Mexerica: a delivery
- * from outside is not only its owner's request; the schedule and the owner's own run are.
- */
-export function triggerMetadata(
-  trigger: AgentTrigger,
-  runKind?: ConversationTriggerRunKind,
-): MessageMetadata {
-  const triggerId = trigger._id!.toHexString()
-  const metadata = withAskedBy(
-    systemSender(
-      `${TRIGGER_SENDER_PREFIX}${triggerId}`,
-      trigger.name,
-      `/teams/${trigger.teamId}/triggers/${triggerId}`,
-    ),
-    trigger.userId,
-  )
-
-  return runKind === 'webhook' || runKind === 'event'
-    ? { ...metadata, askedByOthers: true }
-    : metadata
 }
 
 /** A reads fire is never parked behind a busy turn. */
