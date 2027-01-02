@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 2008] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 2014] -- Keep generation changes, approval, and dispatch in one state machine. */
 import { aimKey } from './aim.ts'
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
@@ -1921,6 +1921,12 @@ export class SkybergaSessionController {
   gaveUp(grant: SkybergaGrant, error: SkybergaErrorCode): void {
     if (this.current(grant) && !this.active && this.state?.state === 'idle')
       this.publish('error', 'none', { error })
+  }
+
+  /** The same work is looking again: what it said was missing may still be found. */
+  triesAgain(grant: SkybergaGrant): void {
+    if (this.current(grant) && !this.active && !this.cleanupFailed && this.state?.state === 'error')
+      this.publish('idle', 'none')
   }
 
   /** The write left this process, so its executor must be gone before another step runs. */

@@ -32,6 +32,7 @@ export type ReplyQuestion = {
   desktop?: AgentInputRequest['desktop']
   mexericaConnect?: AgentInputRequest['mexericaConnect']
   mexericaSettings?: AgentInputRequest['mexericaSettings']
+  cloudKeys?: AgentInputRequest['cloudKeys']
   /** When its owner snoozed it out of their Inbox until. */
   snoozedUntil?: string
   explain?: AgentInputRequest['explain']
@@ -72,6 +73,7 @@ export function requestQuestion({
   desktop,
   mexericaConnect,
   mexericaSettings,
+  cloudKeys,
   snoozedUntil,
   explain,
   revision,
@@ -99,6 +101,7 @@ export function requestQuestion({
     ...(category === 'computer' && desktop && { desktop }),
     ...(category === 'preference' && mexericaConnect && { mexericaConnect }),
     ...(category === 'preference' && mexericaSettings && { mexericaSettings }),
+    ...(cloudKeys && { cloudKeys }),
     ...(snoozedUntil && { snoozedUntil }),
     ...(explain && { explain }),
     ...(revision !== undefined && { revision }),
