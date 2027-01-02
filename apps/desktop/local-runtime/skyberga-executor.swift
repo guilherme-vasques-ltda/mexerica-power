@@ -63,6 +63,7 @@ private struct Request: Decodable {
     let amount: Double?
     let hold: Bool?
     var chosen: Chosen?
+    var appHasKeyboard: Bool?
 }
 
 private struct Bounds: Decodable {
@@ -752,7 +753,14 @@ private enum LiveKeys {
 }
 
 /// The sheet that saves a file is drawn by a process of the system, and a shortcut sent to the app never
-/// gets there, as the one that picks the Desktop. In Act it goes to whoever has the keyboard.
+/// gets there, as the one that picks the Desktop. In Act it goes to whoever has the keyboard, once
+/// Mexerica says that no window of its own does: a Return would send what the person is writing there.
+private enum KeyWay { case app, keyboard, none }
+private func keyWay(sheet: Bool, mode: String, appHasKeyboard: Bool?) -> KeyWay {
+    guard sheet, mode == "act" else { return .app }
+    return appHasKeyboard == false ? .keyboard : .none
+}
+
 private func frontWindowEvents(_ request: Request, _ window: CGRect, sheet: Bool) -> Bool {
     let source = CGEventSource(stateID: .privateState)
     switch request.action {
@@ -766,9 +774,10 @@ private func frontWindowEvents(_ request: Request, _ window: CGRect, sheet: Bool
         else { return false }
         down.flags = shortcut.flags
         up.flags = shortcut.flags
-        let toFront = sheet && request.mode == "act"
-        post(down, request: request, toFront: toFront)
-        post(up, request: request, toFront: toFront)
+        let way = keyWay(sheet: sheet, mode: request.mode, appHasKeyboard: request.appHasKeyboard)
+        guard way != .none else { return false }
+        post(down, request: request, toFront: way == .keyboard)
+        post(up, request: request, toFront: way == .keyboard)
         return true
     case "window_scroll": return wheel(request, CGPoint(x: window.midX, y: window.midY))
     default: return false
@@ -1731,6 +1740,11 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     precondition(Sheet.closed(.invalidUIElement, back: false, over: []) == nil) // Another window came to the front.
     for back in [true, false] { precondition(Sheet.closed(.invalidUIElement, back: back, over: ["AXButton", kAXSheetRole]) == false) }
     for over in [["AXButton", nil], nil] as [[String?]?] { precondition(Sheet.closed(.invalidUIElement, back: true, over: over) == nil) }
+    precondition(keyWay(sheet: true, mode: "act", appHasKeyboard: false) == .keyboard)
+    precondition(keyWay(sheet: true, mode: "act", appHasKeyboard: true) == .none)
+    precondition(keyWay(sheet: true, mode: "act", appHasKeyboard: nil) == .none)
+    precondition(keyWay(sheet: false, mode: "act", appHasKeyboard: true) == .app)
+    precondition(keyWay(sheet: true, mode: "background", appHasKeyboard: true) == .app)
     _ = KeyboardLayout.key(for: "v")
     let state: [String: Any] = ["mode": "background", "action": "paste", "pid": 2,
         "startTime": "0:0", "windowId": 1, "role": "AXTextField", "deadlineNs": "0",
