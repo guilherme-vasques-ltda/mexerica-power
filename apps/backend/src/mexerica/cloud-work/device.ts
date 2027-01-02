@@ -8,6 +8,8 @@ import { agentDevices } from '@/lib/agent/devices/store'
 import { joinDriverMachine } from '../box-drivers/join'
 import { mongoCloudMachineStore } from '../box-drivers/machines'
 
+import { baseWork } from './base-work'
+
 import type { CloudWorkOwner } from './computer'
 
 const LABEL = 'Mexerica Cloud'
@@ -31,18 +33,30 @@ export function cloudWorkRuntime(owner: CloudWorkOwner): string {
   return localRuntimeId({ userId: owner.userId, deviceId: cloudDeviceId(owner), provider: 'pi' })
 }
 
-/** Registers it with the agent it will report, so it is offered while still offline. */
-export async function plantCloudDevice(owner: CloudWorkOwner, now: Date): Promise<string> {
+/** On the computer of this very Task, or on its person's base: its files are there, so it never moves
+ * by itself. */
+export const staysInCloud = (runtimeId: string, owner: CloudWorkOwner) =>
+  [owner.workId, baseWork(owner.userId)].some(
+    (workId) => runtimeId === cloudWorkRuntime({ ...owner, workId }),
+  )
+
+/** Registers it with the agent it will report, so it is offered while still offline. `made` when it
+ * was not there. */
+export async function plantNamed(
+  owner: CloudWorkOwner,
+  now: Date,
+  label: string,
+): Promise<{ deviceId: string; made: boolean }> {
   const { workId, teamId, userId } = owner
   const deviceId = cloudDeviceId(owner)
 
-  await agentDevices().updateOne(
+  const { upsertedCount } = await agentDevices().updateOne(
     { userId, deviceId },
     {
       $setOnInsert: {
         userId,
         deviceId,
-        label: LABEL,
+        label,
         platform: 'linux',
         allowLocalExec: true,
         agents: [{ provider: 'pi', signedIn: false, neverSignedIn: true }],
@@ -54,8 +68,11 @@ export async function plantCloudDevice(owner: CloudWorkOwner, now: Date): Promis
     { upsert: true },
   )
 
-  return deviceId
+  return { deviceId, made: upsertedCount > 0 }
 }
+
+export const plantCloudDevice = async (owner: CloudWorkOwner, now: Date): Promise<string> =>
+  (await plantNamed(owner, now, LABEL)).deviceId
 
 /** For a new machine: no other one holds this computer's credential any more. */
 export async function readyCloudDevice(owner: CloudWorkOwner, now: Date): Promise<void> {

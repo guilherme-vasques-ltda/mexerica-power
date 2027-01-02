@@ -224,10 +224,103 @@ mongo('a call the computer asks about again gets a new card and no notice', asyn
 
   await turn(wait)
   expect(await resumedApprovalWait(asked)).toBeNull()
+  await registerPreviewWait({ ...asked, kind: 'agent-permission', timeoutMs: 45_000 })
   await cleanup()
   expect(await told(sessionId)).toEqual([])
   // Its yes does not let a payment out any more.
   expect((await cardOf(sessionId))?.decision).toBeUndefined()
+})
+
+mongo('a yes asked again is told, in doubt, when no new card came of it', async () => {
+  for (const closed of [true, false]) {
+    const { asked, wait, sessionId } = await approved(invoice)
+
+    // Closed by its turn, or still waiting when the computer forgot it.
+    if (closed) await turn(wait)
+    else rt.records.delete(`${sessionId}:${wait.waitId}`)
+    expect(await resumedApprovalWait(asked)).toBeNull()
+    // The server dies here, and the next one is asked once more and dies too.
+    expect(await resumedApprovalWait(asked)).toBeNull()
+    await reconcileApprovalWaits(new Date(Date.now() + 120_000))
+    expect(await told(sessionId)).toEqual([])
+    await cleanup()
+    await expectDoubt(sessionId)
+    expect((await payAgain(sessionId)).told).toContain('this same payment already left')
+  }
+})
+
+mongo('a card no one answered closes, whatever another call was allowed', async () => {
+  const { asked, wait, sessionId } = await approved()
+
+  await turn(wait)
+  await resumedApprovalWait(asked)
+  const other = { ...asked, ref: randomUUID(), kind: 'agent-permission' as const }
+  const { waitId } = await registerPreviewWait({ ...other, timeoutMs: 45_000 })
+
+  rt.records.delete(`${sessionId}:${waitId}`)
+  await cleanup()
+  expect((await agentConversations().findOne({ sessionId }))?.approvalCards?.[1]?.status).toBe(
+    'finished',
+  )
+  // Nor does that card stand for the one that never came.
+  await expectDoubt(sessionId)
+})
+
+mongo('a late yes to an expired payment pays nothing: a new card shows it first', async () => {
+  const { asked, wait, sessionId } = await approved(invoice)
+
+  await turn(wait)
+  await resumedApprovalWait(asked)
+  const again = await registerPreviewWait({ ...asked, kind: 'agent-permission', timeoutMs: 45_000 })
+
+  rt.records.delete(`${sessionId}:${again.waitId}`)
+  await cleanup()
+  const row = (await agentConversations().findOne({ sessionId }))!
+  const late = { actorUserId: userId, toolCallId: again.ref!, waitId: again.waitId }
+
+  expect(await answerLateApproval(row, { ...late, choice: 'allow' })).toMatchObject({ late: true })
+  const notices = await told(sessionId)
+
+  expect(notices).toHaveLength(1)
+  expect(notices[0]).toContain('request fresh approval')
+  const shown: unknown[] = []
+  const sent: unknown[] = []
+  const input = { to: 'shop', amount: 10, currency: 'BRL' }
+  const asking = handleOpenAbPermissionRequest(
+    {
+      userId,
+      conversationId: sessionId,
+      request: {
+        sessionId: 'acp',
+        toolCall: { toolCallId: randomUUID(), title: 'mcp__shop__pay_invoice', rawInput: input },
+        options: [{ optionId: 'yes', name: 'Allow', kind: 'allow_once' }],
+      },
+      emit: (part) => shown.push(part),
+      handleTool: () => {},
+    },
+    {
+      getSessionBypass: async () => false,
+      registerWait: registerPreviewWait,
+      awaitDecision: (args) => awaitPreviewDecision({ ...args, pollMs: 1 }),
+      hasPendingMessages: async () => false,
+      skybergaChat: async () => null,
+    },
+  ).then((answer) => sent.push(answer))
+
+  await Bun.sleep(300)
+  // Nothing leaves before the person sees what it pays, and to whom.
+  expect(sent).toEqual([])
+  const card = JSON.stringify(shown)
+
+  expect(card).toContain('tool-approval-request')
+  expect(card).toContain('"payment"')
+  expect(card).toMatch(/10/u)
+  expect(card).toContain('shop')
+  const open = [...rt.records.values()].find(({ wait: one }) => one.sessionId === sessionId)!.wait
+
+  await resolvePreviewDecision({ ...open, payload: { decision: 'rejected' } })
+  await asking
+  expect(JSON.stringify(sent)).not.toContain('"yes"')
 })
 
 mongo.each([

@@ -149,6 +149,7 @@ export function threadToolModule(
           'after the turns ahead of it; neither means the task is done. ' +
           'An archived target is restored when the message runs. ' +
           'Use the Nuphos threadId from create_thread or session_id from list_recent_conversations. ' +
+          'The server limits questions between Agents. If refused, do not repeat the request and tell the person why. ' +
           'Do not send acknowledgement loops.',
         inputSchema: toolInputJsonSchema(send),
       },

@@ -7,6 +7,7 @@ import { hashDeviceSecret, issueDeviceJoinToken } from '@/lib/agent/devices/join
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { getAgentDevice, isActiveTeamMember } from '@/lib/agent/devices/store'
 import { computerWaitEnded } from '@/lib/agent/session-released'
+import { logError } from '@/lib/observability'
 import { computerPublicKey } from '@/lib/vault-computer'
 
 import { cloudMachineLifecycleDeps } from '../box-drivers/lifecycle'
@@ -14,12 +15,16 @@ import { heldWork } from '../box-idle/work'
 import { piOn } from '../engine/pi-switch'
 import { offersMexericaAi } from '../pi-mexerica-ai'
 
+import { sessionsOnBase } from './base'
+import { isBase } from './base-work'
+import { tellBaseAtRisk } from './base-notice'
 import { endSessions, workDelivered } from './delivered'
 import { tellEnding } from './ending-notice'
 import { askedByItsPerson } from './keys-offer'
 import { openStage } from './stage'
 
 import type { CloudWorkOwner } from './computer'
+import type { BaseAtRisk } from './base-notice'
 import type { EndingTask } from './ending-notice'
 import type { CloudMachineLifecycleDeps } from '../box-drivers/lifecycle'
 import type { HostStart } from '../box-drivers/types'
@@ -56,6 +61,8 @@ export type CloudWorkDeps = {
   arrived: (owner: CloudWorkOwner) => void
   /** Tells the person the computer of this Task goes in a day, with what is only there. */
   tellEnding: (task: EndingTask) => Promise<void>
+  /** Tells the person the files of their base may be lost, as it could not be turned on in time. */
+  tellBaseAtRisk: (risk: BaseAtRisk) => Promise<void>
   wait: (ms: number) => Promise<unknown>
   now: () => Date
 }
@@ -122,9 +129,25 @@ export const cloudWorkDeps = (): CloudWorkDeps => ({
   openStage,
   askedByItsPerson,
   makeKey: computerPublicKey,
-  arrived: ({ userId, workId }) => {
-    computerWaitEnded(userId, workId)
+  arrived: (owner) => {
+    const { userId, workId } = owner
+
+    if (!isBase(owner)) {
+      computerWaitEnded(userId, workId)
+
+      return
+    }
+    sessionsOnBase(owner).then(
+      (ids) => {
+        for (const id of ids) computerWaitEnded(userId, id)
+      },
+      // Each of them still looks again by itself.
+      (error: unknown) => {
+        logError('mexerica.cloud_work.base_arrived_failed', error, { user_id: userId })
+      },
+    )
   },
   tellEnding,
+  tellBaseAtRisk,
   wait: (ms) => sleep(ms),
 })

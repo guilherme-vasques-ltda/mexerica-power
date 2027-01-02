@@ -7,11 +7,13 @@ import { agentMessages } from './db/shared'
 import { noteMentions, resolveMentions } from './mentions'
 import { assertSingleNewUserMessage } from './message-input'
 import { restoreAppMessageMetadata, parseMessageMetadata } from './message-metadata'
+import { questionChainStart } from './question-chain-start'
 
 import type { MessageMetadata } from './message-metadata'
 import type { CliTokenPrincipal } from '@/lib/identity/cli-tokens'
 import type { UIMessage } from 'ai'
 
+import { hasComposerText } from '@/mexerica/decision-cards/chat-reply'
 import { getNuphosUserById } from '@/lib/identity/auth'
 import { AppError } from '@/lib/errors'
 import { parseModelHint } from '@/mexerica/model-hint'
@@ -84,6 +86,7 @@ export async function attributeAppMessages(
   deviceId?: string,
   cliToken?: CliTokenPrincipal,
   teamId?: string,
+  signedIn = false,
 ): Promise<void> {
   const stored = await agentMessages()
     .find(
@@ -105,6 +108,14 @@ export async function attributeAppMessages(
   // makes the repeat on every later turn a no-op.
   if (fresh && actorId !== ownerId) await addConversationParticipants(sessionId, [actorId])
   if (fresh && last) {
+    if (
+      signedIn &&
+      !cliToken &&
+      !fresh.agentWritten &&
+      hasComposerText(last) &&
+      (last.metadata as { turnKind?: unknown } | undefined)?.turnKind !== 'plan-approval'
+    )
+      fresh.startsQuestionChain = [questionChainStart(fresh, last.id)]
     const modelHint = parseModelHint(
       (last.metadata as { modelHint?: unknown } | undefined)?.modelHint,
     )

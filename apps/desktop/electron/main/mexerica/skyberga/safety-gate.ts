@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 429] -- The own-app page check sits with the other browser checks. */
+/* eslint max-lines: ["error", 434] -- The own-app page check sits with the other browser checks. */
 import { isProbed } from './surface-probe.ts'
 import {
   canCapture,
@@ -66,6 +66,8 @@ export type Surface = SurfaceIdentity & {
   /** When its app started, and the helper's number for the tab in it, for crops. */
   startTime?: string
   tab?: string
+  /** A password field had the keyboard when the window was looked at. */
+  secureInput?: boolean
   category: 'ordinary' | 'credentials' | 'finance' | 'privacy' | 'unknown'
   focused: boolean
 }
@@ -201,7 +203,7 @@ export class SafetyGate {
         userForbidden ||
         isTerminal(surface) ||
         isExecutionSurface(surface, page),
-      sensitiveInput: secureInput,
+      sensitiveInput: secureInput || surface.secureInput === true,
       allowed: this.deps.enabled() && tapActive && !human && surface.focused,
     }
   }
@@ -247,6 +249,7 @@ export class SafetyGate {
 
       if (!tapActive || secureInput || !isSurfaceIdentity(surface) || !surface.focused)
         return OFFLINE
+      if (surface.secureInput) return OFFLINE
       const names = [surface.appName, surface.windowTitle, site?.replaceAll('.', ' ') ?? '']
       const apps = [
         ...systemApps,
@@ -294,6 +297,8 @@ export class SafetyGate {
       const surface = seen === undefined ? this.deps.surface(backgroundTarget) : seen
 
       if (!isSurfaceIdentity(surface)) return OFFLINE
+      // The helper at rest may not have told it yet.
+      if (surface.secureInput) return OFFLINE
       if (surface.pageTimedOut === true && isBrowserApp(surface)) return OFFLINE
       if (!backgroundTarget && !surface.focused) return DENIED
       const { page, ...restrictions } = this.restricted(surface)

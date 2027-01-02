@@ -2,6 +2,7 @@ import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { SlackRuntime } from '@/routes/slack/types'
 
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
+import { questionChainStart } from '@/lib/agent/question-chain-start'
 import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
 import { turnRunner } from '@/lib/agent/turn-runner'
 import { supersedePendingAgentPermissions } from '@/lib/claude-code-preview/decision-waiter'
@@ -57,13 +58,17 @@ async function supersedeBlockedPermission(
  * conversation can reach its next safe prompt boundary without cancelling the
  * whole backend turn.
  */
-export async function claimSlackTurnOrQueue(
-  args: SlackTurnAdmissionArgs,
-): Promise<{ release: () => void; carried: PendingUserMessage[] } | null> {
+export async function claimSlackTurnOrQueue(args: SlackTurnAdmissionArgs): Promise<{
+  release: () => void
+  carried: PendingUserMessage[]
+  startsQuestionChain: string[]
+} | null> {
+  const attribution = await createMessageMetadata(args.actorUserId, 'slack')
+  const startsQuestionChain = [questionChainStart(attribution, args.eventId)]
   const message = buildPendingUserMessage({
     renderedText: args.renderedText,
     source: 'slack',
-    metadata: await createMessageMetadata(args.actorUserId, 'slack'),
+    metadata: { ...attribution, startsQuestionChain },
     actorUserId: args.actorUserId,
   })
   const turn = await turnRunner.admitChannelTurn({
@@ -82,7 +87,8 @@ export async function claimSlackTurnOrQueue(
     },
   })
 
-  if (turn.mode === 'run') return { release: turn.release, carried: turn.carried }
+  if (turn.mode === 'run')
+    return { release: turn.release, carried: turn.carried, startsQuestionChain }
   if (turn.mode !== 'taken') {
     await postThreadMessage(
       args.runtime,

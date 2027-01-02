@@ -74,6 +74,7 @@ import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
 import { passOpening } from '@/mexerica/chrome-extension/model-lock'
+import { stampBotPass } from '@/mexerica/bot-questions/stamp'
 import { stampChromeAsk } from '@/mexerica/chrome-extension/asker'
 import { withAnswerAttachments } from '@/mexerica/decision-answer-files/wake'
 import { ownRequestOf } from '@/mexerica/own-request/own-request'
@@ -92,6 +93,8 @@ import { responseLanguageLine } from './chat-system-messages'
 import { traceAgentChatError } from './trace'
 import { getUserMessageTexts } from './transcript'
 import { turnInputMessages } from './turn-start-frame'
+
+import { closeManagedBrowserTurn } from '@/mexerica/managed-browser/tool'
 
 import type { PreviewTurnMemory } from './chat-preview-memory'
 import type { PreviewChatTurnArgs } from './chat-preview-turn'
@@ -572,6 +575,11 @@ export async function preparePreviewTurn(
     traceAgentChatError('agent.chat.chrome_ask.error', err, args.run.trace, {})
   })
 
+  await stampBotPass({ sessionId, teamId, turnKey: requestId }, [
+    ...(args.resume ? [] : inputs),
+    ...carried,
+  ])
+
   await passOpening(sessionId, delivered, args.run.channelIds)
 
   // Mexerica: BERGA's intent, open requests and done actions survive a provider change.
@@ -770,6 +778,15 @@ export async function preparePreviewTurn(
           traceAgentChatError('agent.chat.preview_active_turn_clear.error', err, args.run.trace, {})
         },
       )
+      if (args.endpoint.runtimeId)
+        void closeManagedBrowserTurn(
+          args.endpoint.runtimeId,
+          teamId,
+          sessionId,
+          userId,
+          actorUserId,
+          requestId,
+        ).catch(() => {})
       if (!options?.preserveHandoff) await endVaultTurn(sessionId, requestId)
       // What it posted in channels this turn wakes their other agents now, once.
       await wakeAfterTurn(sessionId).catch((err: unknown) => {

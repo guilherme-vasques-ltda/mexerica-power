@@ -113,6 +113,7 @@ import { mexericaPluginPlatformConfig } from './config/mexerica-plugin-platform'
 import { mexericaTranscriptionConfig } from './config/mexerica-transcription'
 import { mexericaVaultEntriesConfig } from './config/mexerica-vault-entries'
 import { mexericaOutsideCheckConfig } from './config/mexerica-outside-check'
+import { mexericaBotQuestionsConfig } from './config/mexerica-bot-questions'
 import { falRequestsPerDay, mexericaImagesConfig } from './config/mexerica-images'
 import { mexericaPagesConfig } from './config/mexerica-pages'
 import { mexericaResearchConfig } from './config/mexerica-research'
@@ -194,6 +195,7 @@ export const config = {
   mexericaSandboxRouting: bool('MEXERICA_SANDBOX_ROUTING', true),
   mexericaSandboxStockDevices: new Set(optionalList('MEXERICA_SANDBOX_STOCK_DEVICES')),
   mexericaCloudWork: mexericaCloudWorkConfig(),
+  mexericaManagedBrowser: optional('MEXERICA_MANAGED_BROWSER') === 'on',
   mexericaModeration: mexericaModerationConfig(),
   ...mexericaMemoryConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),
@@ -281,6 +283,7 @@ export const config = {
   mexericaWebsearch: mexericaWebsearchConfig(),
   mexericaResearch: mexericaResearchConfig(),
   mexericaOutsideCheck: mexericaOutsideCheckConfig(),
+  mexericaBotQuestions: mexericaBotQuestionsConfig(),
   mexericaImages: mexericaImagesConfig(),
   mexericaFalRequestsPerDay: falRequestsPerDay(),
   mexericaDirectSearch: mexericaDirectSearchConfig(),

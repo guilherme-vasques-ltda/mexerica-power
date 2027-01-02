@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { config } from '@/config'
 import { startConversationTurn } from '@/lib/agent/conversation-turn'
 import { getConversationBySessionId } from '@/lib/agent/db'
+import { startQuestionChain } from '@/lib/agent/question-chain-start'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { resourceCredentialAllowed } from '@/lib/agent/session-resource-lookup'
 import { enqueueBotDispatchTurn, inspectQueuedJob } from '@/lib/agent/thread-queue'
@@ -274,6 +275,7 @@ export async function admitTurnDurably(
 
     return
   }
+  const attribution = systemSender(`mexerica-webhook:${input.provider}`, senderName)
   const { status, run } = await deps.startTurn(
     {
       userId: session.userId,
@@ -291,7 +293,7 @@ export async function admitTurnDurably(
     session,
     input.promptText,
     'agent.resource',
-    systemSender(`mexerica-webhook:${input.provider}`, senderName),
+    input.provider === 'github' ? startQuestionChain(attribution, messageId) : attribution,
   )
 
   if (status === 'started') await run

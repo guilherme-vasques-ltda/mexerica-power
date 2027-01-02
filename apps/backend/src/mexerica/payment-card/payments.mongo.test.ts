@@ -494,6 +494,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a payment and its card, with Mon
     await approved(who, one!)
     const row = await agentConversations().findOne({ sessionId: who.sessionId })
 
-    expect(JSON.stringify(row!.approvalCards)).not.toMatch(/150|papelaria|4512|BRL|loja/u)
+    // Ids, marks and dates are random digits: one of them may hold a 150.
+    const dates = /[\d-]{10}T[\d:.]+Z/gu
+    const ids = /[\da-f]{8}-[\da-f-]{27}|[\da-f]{24,64}/gu
+    const kept = JSON.stringify(row!.approvalCards).replaceAll(dates, '').replaceAll(ids, '')
+
+    expect(kept).toContain('pay')
+    expect(kept).not.toMatch(/150|papelaria|4512|BRL|loja/u)
   })
 })
