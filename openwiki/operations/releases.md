@@ -5,7 +5,7 @@ description: How each Mexerica component is versioned and released — per-compo
 tags: [operations, releases, ci, provenance, signing]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T04:07:27.343Z
+    at: 2027-01-02T04:14:05.072Z
 sources:
   - id: openwiki-source-f9a448eccd41549fde5c78ab
     resource: repo://apps/android/package.json
@@ -34,7 +34,11 @@ generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 
 # Releases and distribution
 
-> **Scope:** the following describes inherited release definitions, not a list of active deployments. In this fork the Android artifact job and provenance check are separate from store publication. Check workflow status and published artifacts before assuming a tag shipped. Desktop, backend, runtime, CLI and iOS release definitions can be disabled independently.
+> **Scope:** the following describes inherited release definitions, not a list
+> of active deployments. In this fork the Android artifact job and provenance
+> check are separate from store publication. Check workflow status and published
+> artifacts before assuming a tag shipped. Desktop, backend, runtime, CLI and
+> iOS release definitions can be disabled independently.
 
 Each component has its own version in its `package.json` and its own tag.
 Release workflows publish software for download, self-hosting, TestFlight or app
@@ -61,8 +65,8 @@ stores; they do **not** deploy the hosted service, which is managed separately
    `gh workflow run release-backend.yml --ref main -f tag=backend-vX.Y.Z`.
 
 Releases are dispatched from `main` rather than triggered by tag pushes because
-a tag push would run the workflow file of the tagged commit, which could omit the
-provenance check. Each release environment therefore allows deployments from
+a tag push would run the workflow file of the tagged commit, which could omit
+the provenance check. Each release environment therefore allows deployments from
 `main` only. To retry, re-run failed jobs or dispatch again with the same tag;
 never move an existing tag — publish a new version instead. Tag creation and
 deletion should be restricted with repository rulesets, and forks skip
@@ -100,36 +104,38 @@ release objects. External pull requests never run release workflows.
   through `electron-updater`.
 - **Backend**: the image is built from `apps/backend/Dockerfile`, whose runtime
   stage takes its base from the `MEMORY_RUNTIME` build argument (standard by
-  default). It is published with the built-in `GITHUB_TOKEN`; the image signature
-  names `release-backend.yml@refs/heads/main` and carries the release commit, and
-  should be verified before deploying. There is no floating `latest` tag; pin a
-  version or digest (see [Self-hosting](self-hosting-deployment.md)).
+  default). It is published with the built-in `GITHUB_TOKEN`; the image
+  signature names `release-backend.yml@refs/heads/main` and carries the release
+  commit, and should be verified before deploying. There is no floating `latest`
+  tag; pin a version or digest (see [Self-hosting](self-hosting-deployment.md)).
 - **iOS**: the build number is the run's UTC minute; after processing, the
-  version is submitted for App Store review and an `iOS vX.Y.Z` GitHub Release is
-  published, both using `apps/ios/whats-new.txt`. `ios-testflight-status.yml` is a
-  read-only status report.
-- **Android**: see `apps/android/RELEASE.md` and [Android](../clients/android.md#release).
+  version is submitted for App Store review and an `iOS vX.Y.Z` GitHub Release
+  is published, both using `apps/ios/whats-new.txt`. `ios-testflight-status.yml`
+  is a read-only status report.
+- **Android**: see `apps/android/RELEASE.md` and
+  [Android](../clients/android.md#release).
 - **Runtime** (`apps/runtime/README.md`): merging a version bump makes the
   workflow tag `runtime-vX.Y.Z` and publish every provider. Each provider gets a
-  semantic tag (`X.Y.Z-<provider>`) and a revision tag naming the monorepo commit
-  (`commit-<sha>-<provider>`); gateway-only base images are tagged by the git tree
-  of `openab/`, so they change only with the gateway source. Mexerica pins runtimes
-  by **immutable digest**, never by tag. See [Runtime image](../runtime/runtime-image.md).
+  semantic tag (`X.Y.Z-<provider>`) and a revision tag naming the monorepo
+  commit (`commit-<sha>-<provider>`); gateway-only base images are tagged by the
+  git tree of `openab/`, so they change only with the gateway source. Mexerica
+  pins runtimes by **immutable digest**, never by tag. See
+  [Runtime image](../runtime/runtime-image.md).
 
 ## Checking an import
 
-For [embedded engine upgrades](../../docs/mexerica/engine-upgrades.md),
-compare two distinct pinned builds with the same workload and verify the
-packaged module and notices for each target. The embedded module ships with
-the application; it does not use an external CLI updater.
+For [embedded engine upgrades](../../docs/mexerica/engine-upgrades.md), compare
+two distinct pinned builds with the same workload and verify the packaged module
+and notices for each target. The embedded module ships with the application; it
+does not use an external CLI updater.
 
-On macOS, `afterPack` verifies both the module and its notices before
-setting the packaged copies to `0644` so ShipIt can update them. The
-read-only cache is unchanged. This exception does not apply to other
-platforms or skip the integrity check.
+On macOS, `afterPack` verifies both the module and its notices before setting
+the packaged copies to `0644` so ShipIt can update them. The read-only cache is
+unchanged. This exception does not apply to other platforms or skip the
+integrity check.
 
-A source import is not a release. For example, the source can declare
-Desktop 0.188.0, backend 0.193.0, Android 1.61.0, CLI 0.42.0 and runtime 0.1.110 without publishing these releases. Read each component's own version
-file, including the CLI's `Cargo.toml`, rather than applying the Desktop version
-to the server or runtime. Check contract changes against older clients and
-self-hosted servers before publishing.
+A source import is not a release. The source can declare a version of Desktop,
+backend, Android, CLI or runtime that was never published. Read each component's
+own version file, including the CLI's `Cargo.toml`, rather than applying the
+Desktop version to the server or runtime. Check contract changes against older
+clients and self-hosted servers before publishing.

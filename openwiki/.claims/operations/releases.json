@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ae458e5c6a76547b265d6de221dc4a38c32975d847e1c5c9fe4c048a5ef039fa",
+  "pageVersion": "sha256:77000730077b57f325de141aa671049c4d63ef4f3c19f6d3b71043f117f67b38",
   "claims": [
     {
       "id": "claim_8767832068f045fca42c5ce5ab19c884",
@@ -68,7 +68,7 @@
     },
     {
       "id": "claim_9428c0a4529c2118a1249103c935877b",
-      "statement": "A source import is not a release: the source can declare Desktop 0.188.0, backend 0.193.0, Android 1.61.0, CLI 0.42.0 and runtime 0.1.110 without publishing these releases, and each component's version is in its own file.",
+      "statement": "Desktop, backend, Android, CLI and runtime each declare their own version in the source, so one version does not stand for the others.",
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json#L4-L4",
@@ -123,6 +123,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T04:07:27.343Z"
+    "at": "2027-01-02T04:14:05.072Z"
   }
 }
