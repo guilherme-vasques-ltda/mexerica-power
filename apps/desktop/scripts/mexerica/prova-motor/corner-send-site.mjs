@@ -27,7 +27,7 @@ function form(action, title, label = 'Enviar', lang = 'pt-BR', proof = '', text 
   <form method="post" action="${action}" aria-label="${title}">
   <label>Para<input type="email" name="to" value="${recipient}" required></label>
   <label>Destinatário<input type="email" name="other" value="${second}" required></label>
-  <label>Mensagem<textarea name="message" rows="6" required>${text}</textarea></label>
+  <label for="message">Mensagem</label><textarea id="message" name="message" rows="6" required>${text}</textarea>
   <input type="hidden" name="csrf" value="form-context">
   ${proof}<button type="submit">${label}</button></form>`
 }
