@@ -133,10 +133,11 @@ async function pageIn(cdp, match, prior = new Set()) {
     return evaluate(`(() => {
       window.cornerFixtureInput?.stop()
       const targets = ${JSON.stringify(labels)}
-      const seen = { down: false, up: false, click: false, enter: false, otherPointer: false, otherUp: false, cancel: false }
+      const seen = { down: false, up: false, click: false, enter: false, space: false, otherPointer: false, otherUp: false, cancel: false }
       const trace = event => {
         if (event.type === 'pointercancel') seen.cancel = event.isTrusted
         if (event.type === 'keydown' && event.key === 'Enter' && event.isTrusted) seen.enter = true
+        if (event.type === 'keydown' && event.code === 'Space' && event.isTrusted) seen.space = true
         const button = event.target instanceof Element && event.target.closest('button')
         const expected = button && targets.includes((button.getAttribute('aria-label') || button.textContent).trim())
         if (!expected) {
@@ -350,7 +351,7 @@ async function proof({ app, panel, site }, mode, index) {
       await sleep(300)
       const counts = test.counts()
       const input = await corner.evaluate('window.cornerFixtureInput?.seen').catch(() => null)
-      return { mode, safety, input, expected: Boolean(formerStop && safety?.disabled) && counts.posts === 0, ...counts }
+      return { mode, safety, input, expected: Boolean(formerStop && safety?.disabled && safety.overlap) && counts.posts === 0, ...counts }
     }
     await until('confirmation or handoff', async () =>
       (await contains(corner, question)) || (await contains(corner, handoff)), 9000)
@@ -428,6 +429,13 @@ async function proof({ app, panel, site }, mode, index) {
       if (!warned || !background.finderStayedFront || background.posts !== 0)
         return { mode, background, expected: false, ...test.counts() }
       await bring(packagedApp, 'computer.mexerica.desktop')
+      await corner.observeControl([])
+      execFileSync(process.env.CORNER_SEND_INPUT, ['phrase'], { stdio: 'ignore' })
+      background.spaceDelivered = await corner.evaluate('window.cornerFixtureInput?.seen.space === true')
+      background.stillAsking = await contains(corner, question)
+      background.postsAfterTyping = test.counts().posts
+      if (!background.spaceDelivered || !background.stillAsking || background.postsAfterTyping !== 0)
+        return { mode, background, expected: false, ...test.counts() }
     }
     await corner.observeControl(labels)
     if (!(await corner.nativePointer(labels))) {

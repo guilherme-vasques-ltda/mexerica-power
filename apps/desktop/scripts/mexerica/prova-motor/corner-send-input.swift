@@ -21,6 +21,13 @@ if arguments.count == 4, arguments[1] == "click",
         event?.post(tap: .cghidEventTap)
         usleep(50_000)
     }
+} else if arguments.count == 2, arguments[1] == "phrase" {
+    for code: UInt16 in [31, 34, 49, 11, 34, 0] {
+        for down in [true, false] {
+            CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)?.post(tap: .cghidEventTap)
+            usleep(50_000)
+        }
+    }
 } else if arguments.count == 2, arguments[1] == "reload-menu",
           let app = NSWorkspace.shared.frontmostApplication,
           app.bundleIdentifier == "computer.mexerica.desktop" {
