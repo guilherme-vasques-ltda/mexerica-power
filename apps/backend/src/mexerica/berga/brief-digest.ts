@@ -35,9 +35,32 @@ export async function digestDay(
   hasNews: boolean,
   now: Date,
   record = true,
+  content?: string,
 ): Promise<{ day?: string; pace: SummaryPace; ignored: number }> {
   const state = doc?.digestState ?? { ignored: 0 }
   const today = localDay(now, preferences.timeZone)
+
+  // A cleared queue can return later with the same work. A visible card can
+  // also change during the day. Neither event advances the daily cadence.
+  const visible = state.lastShown === today && state.lastActed !== today
+
+  if (
+    record &&
+    preferences.digest &&
+    content &&
+    state.lastContent &&
+    content !== state.lastContent &&
+    (!hasNews || visible)
+  ) {
+    await briefPreferences().updateOne(
+      {
+        ...scope,
+        'digestState.lastShown': state.lastShown,
+        'digestState.lastContent': state.lastContent,
+      },
+      { $set: { 'digestState.lastContent': content, updatedAt: now } },
+    )
+  }
 
   if (state.lastShown === today) {
     return {
@@ -55,12 +78,20 @@ export async function digestDay(
   // An empty summary is not shown, so it cannot be ignored either.
   if (!preferences.digest || !hasNews || !due || inQuietHours(preferences, now))
     return { pace, ignored }
+  // An unchanged day is not another ignored summary. Decisions and urgent cards
+  // are independent of the digest. Keep daily always wins.
+  if (!preferences.keepDaily && content && state.lastContent === content) return { pace, ignored }
   if (!record) return { day: today, pace, ignored }
   // Guarded by the day last shown, so two devices opening at once count one summary.
   const shown = await briefPreferences()
     .updateOne(
       { ...scope, 'digestState.lastShown': state.lastShown ?? { $exists: false } },
-      { $set: { digestState: { ...state, lastShown: today, ignored }, updatedAt: now } },
+      {
+        $set: {
+          digestState: { ...state, lastShown: today, ignored, lastContent: content },
+          updatedAt: now,
+        },
+      },
       { upsert: !doc },
     )
     .then(
@@ -73,7 +104,15 @@ export async function digestDay(
 
   return shown
     ? { day: today, pace, ignored }
-    : digestDay(scope, await briefPreferences().findOne(scope), preferences, hasNews, now)
+    : digestDay(
+        scope,
+        await briefPreferences().findOne(scope),
+        preferences,
+        hasNews,
+        now,
+        record,
+        content,
+      )
 }
 
 /**

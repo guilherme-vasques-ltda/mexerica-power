@@ -15,6 +15,7 @@ import { accountLanguage } from '@/mexerica/push-copy'
 import { clearFollowUps } from '../mail/clear-follow-ups'
 
 import { decisionsDraft, digestDraft, sourceDraft } from './brief-cards'
+import { summaryContent } from './brief-content'
 import { briefWords } from './brief-copy'
 import { dailySummary, digestDay, markDigest, notFound } from './brief-digest'
 import { finalItems } from './brief-final-items'
@@ -97,6 +98,7 @@ async function readBrief(scope: BriefScope, options: BriefOptions): Promise<Berg
     Boolean(summary('today')),
     now,
     !options.forAgent,
+    summaryContent(tasks, placed.later),
   )
   const dismissed = new Set(doc?.dismissedIds ?? [])
   const extra = [
