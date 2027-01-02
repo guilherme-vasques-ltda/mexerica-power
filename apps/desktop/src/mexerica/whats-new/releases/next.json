@@ -1949,6 +1949,58 @@
         "ur": "Windows پر ڈیسک ٹاپ ایپ اب آپ کے یوزر فولڈر میں fnm، mise، nvm-windows یا Scoop سے انسٹال کیے گئے AI پروگرام ڈھونڈ لیتی ہے، اور یہ نہیں کہتی کہ انہیں انسٹال کرنا باقی ہے۔",
         "gn": "Windows-pe, Desktop ko’ág̃a ojuhu umi programa IA oñemohendáva fnm, mise, nvm-windows térã Scoop rupive nde carpeta de usuario-pe, ha nde’ivéima oñemohenda va’erãha."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "**MiniMax Code** now answers in conversations once it is signed in. Before, each message failed asking you to sign in again.",
+        "pt-BR": "O **MiniMax Code** agora responde nas conversas depois que você entra na conta. Antes, cada mensagem falhava pedindo para entrar de novo.",
+        "pt-PT": "O **MiniMax Code** agora responde nas conversas depois de iniciar sessão. Antes, cada mensagem falhava a pedir para iniciar sessão outra vez.",
+        "es": "**MiniMax Code** ahora responde en las conversaciones una vez iniciada la sesión. Antes, cada mensaje fallaba y pedía iniciar sesión otra vez.",
+        "es-AR": "**MiniMax Code** ahora responde en las conversaciones una vez que iniciás sesión. Antes, cada mensaje fallaba y te pedía iniciar sesión otra vez.",
+        "fr": "**MiniMax Code** répond maintenant dans les conversations une fois connecté. Avant, chaque message échouait en vous demandant de vous reconnecter.",
+        "it": "**MiniMax Code** ora risponde nelle conversazioni dopo l’accesso. Prima ogni messaggio falliva chiedendo di accedere di nuovo.",
+        "de": "**MiniMax Code** antwortet jetzt in Unterhaltungen, sobald es angemeldet ist. Vorher schlug jede Nachricht fehl und verlangte eine neue Anmeldung.",
+        "pl": "**MiniMax Code** odpowiada teraz w rozmowach po zalogowaniu. Wcześniej każda wiadomość kończyła się błędem i prośbą o ponowne zalogowanie.",
+        "ru": "**MiniMax Code** теперь отвечает в разговорах после входа. Раньше каждое сообщение завершалось ошибкой с просьбой войти снова.",
+        "uk": "**MiniMax Code** тепер відповідає в розмовах після входу. Раніше кожне повідомлення завершувалося помилкою з проханням увійти знову.",
+        "id": "**MiniMax Code** kini menjawab di percakapan setelah Anda masuk. Sebelumnya, setiap pesan gagal dan meminta Anda masuk lagi.",
+        "ja": "**MiniMax Code** は、ログインすれば会話で応答するようになりました。以前は、メッセージを送るたびに失敗し、再ログインを求められていました。",
+        "ko": "**MiniMax Code**가 이제 로그인하면 대화에서 답합니다. 이전에는 메시지마다 실패하며 다시 로그인하라고 했습니다.",
+        "zh-CN": "**MiniMax Code** 登录后现在可以在对话中回复。以前每条消息都会失败，并要求重新登录。",
+        "zh-TW": "**MiniMax Code** 登入後現在可以在對話中回覆。以前每則訊息都會失敗，並要求重新登入。",
+        "th": "ตอนนี้ **MiniMax Code** ตอบในการสนทนาได้เมื่อเข้าสู่ระบบแล้ว ก่อนหน้านี้ทุกข้อความล้มเหลวและขอให้เข้าสู่ระบบอีกครั้ง",
+        "hi": "साइन इन करने के बाद **MiniMax Code** अब बातचीत में जवाब देता है। पहले हर संदेश विफल होता था और फिर से साइन इन करने को कहता था।",
+        "bn": "সাইন ইন করার পর **MiniMax Code** এখন কথোপকথনে উত্তর দেয়। আগে প্রতিটি বার্তা ব্যর্থ হয়ে আবার সাইন ইন করতে বলত।",
+        "ur": "سائن ان کرنے کے بعد **MiniMax Code** اب گفتگو میں جواب دیتا ہے۔ پہلے ہر پیغام ناکام ہو کر دوبارہ سائن ان کرنے کو کہتا تھا۔",
+        "gn": "**MiniMax Code** ombohovái ko’ág̃a umi ñemongetápe reike rire. Ymave, opaite marandu ojavy ha ojerure reike jey hag̃ua."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "With **Antigravity**, when the model sends only empty replies, the reply now stops and tells you so. Before, it kept trying and used up your plan.",
+        "pt-BR": "No **Antigravity**, quando o modelo só manda respostas vazias, a resposta agora para e avisa você. Antes, ele continuava tentando e gastava seu plano.",
+        "pt-PT": "No **Antigravity**, quando o modelo só envia respostas vazias, a resposta agora para e avisa-o. Antes, continuava a tentar e gastava o seu plano.",
+        "es": "Con **Antigravity**, cuando el modelo solo envía respuestas vacías, la respuesta ahora se detiene y te avisa. Antes seguía intentándolo y gastaba tu plan.",
+        "es-AR": "Con **Antigravity**, cuando el modelo solo manda respuestas vacías, la respuesta ahora se detiene y te avisa. Antes seguía intentando y gastaba tu plan.",
+        "fr": "Avec **Antigravity**, quand le modèle n’envoie que des réponses vides, la réponse s’arrête maintenant et vous le dit. Avant, il réessayait sans fin et consommait votre forfait.",
+        "it": "Con **Antigravity**, quando il modello invia solo risposte vuote, la risposta ora si ferma e te lo dice. Prima continuava a riprovare e consumava il tuo piano.",
+        "de": "Wenn das Modell bei **Antigravity** nur leere Antworten sendet, stoppt die Antwort jetzt und sagt es dir. Vorher versuchte es immer weiter und verbrauchte deinen Tarif.",
+        "pl": "Gdy w **Antigravity** model wysyła tylko puste odpowiedzi, odpowiedź teraz się zatrzymuje i informuje o tym. Wcześniej próbował dalej i zużywał Twój plan.",
+        "ru": "Если в **Antigravity** модель присылает только пустые ответы, ответ теперь останавливается и сообщает об этом. Раньше попытки продолжались и расходовали ваш тариф.",
+        "uk": "Якщо в **Antigravity** модель надсилає лише порожні відповіді, відповідь тепер зупиняється й повідомляє про це. Раніше спроби тривали й витрачали ваш тариф.",
+        "id": "Di **Antigravity**, saat model hanya mengirim jawaban kosong, balasan kini berhenti dan memberi tahu Anda. Sebelumnya, model terus mencoba dan menghabiskan paket Anda.",
+        "ja": "**Antigravity** でモデルから空の応答しか届かないとき、返信が止まり、そのことが表示されるようになりました。以前は試行が続き、プランの利用枠を消費していました。",
+        "ko": "**Antigravity**에서 모델이 빈 답변만 보내면 이제 답변이 멈추고 알려 줍니다. 이전에는 계속 시도하며 요금제 사용량을 소모했습니다.",
+        "zh-CN": "在 **Antigravity** 中，当模型只返回空回复时，回复现在会停止并告诉你。以前它会不断重试，消耗你的套餐额度。",
+        "zh-TW": "在 **Antigravity** 中，當模型只傳回空白回覆時，回覆現在會停止並告訴你。以前它會不斷重試，消耗你的方案額度。",
+        "th": "ใน **Antigravity** เมื่อโมเดลส่งแต่คำตอบว่างเปล่า การตอบจะหยุดและแจ้งให้คุณทราบ ก่อนหน้านี้โมเดลลองซ้ำไปเรื่อย ๆ และใช้โควตาแพ็กเกจของคุณ",
+        "hi": "**Antigravity** में जब मॉडल केवल खाली जवाब भेजता है, तो जवाब अब रुक जाता है और आपको बताता है। पहले वह कोशिश करता रहता था और आपका प्लान खर्च करता था।",
+        "bn": "**Antigravity**-তে মডেল শুধু খালি উত্তর পাঠালে উত্তরটি এখন থেমে যায় এবং আপনাকে জানায়। আগে এটি চেষ্টা চালিয়ে যেত এবং আপনার প্ল্যান খরচ করত।",
+        "ur": "**Antigravity** میں جب ماڈل صرف خالی جواب بھیجے تو جواب اب رک جاتا ہے اور آپ کو بتاتا ہے۔ پہلے وہ کوشش کرتا رہتا تھا اور آپ کا پلان خرچ کرتا تھا۔",
+        "gn": "**Antigravity**-pe, modelo omondóramo mbohovái nandi añónte, ko’ág̃a opyta ha oikuaauka ndéve. Ymave oñeha’ã meme ha oiporu ne plan."
+      }
     }
   ]
 }

@@ -13094,6 +13094,7 @@
   "The model requested the test tool with reasoning turned off.": "Model meminta alat uji dengan penalaran dimatikan.",
   "The model requested the test tool.": "Model meminta alat uji.",
   "The model requested the test tool. No tool was run.": "Model meminta untuk menggunakan alat uji. Tidak ada alat yang dijalankan.",
+  "The model sent only empty replies. Try again, or choose another model.": "Model hanya mengirim jawaban kosong. Coba lagi atau pilih model lain.",
   "The model this Agent uses is not available there. Choose another one and try again.": "Model yang dipakai Agen ini tidak tersedia di sana. Pilih yang lain dan coba lagi.",
   "The model was changed after this was delegated.": "Model diganti setelah tugas didelegasikan.",
   "The model was retired.": "Model telah dihentikan.",

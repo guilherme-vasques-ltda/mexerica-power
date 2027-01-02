@@ -13094,6 +13094,7 @@
   "The model requested the test tool with reasoning turned off.": "রিজনিং বন্ধ রেখে মডেলটি পরীক্ষার টুল চেয়েছে।",
   "The model requested the test tool.": "মডেলটি পরীক্ষার টুল চেয়েছে।",
   "The model requested the test tool. No tool was run.": "মডেল পরীক্ষা টুল অনুরোধ. কোনো টুল চালানো হয়নি।",
+  "The model sent only empty replies. Try again, or choose another model.": "মডেল শুধু খালি উত্তর পাঠিয়েছে। আবার চেষ্টা করুন বা অন্য মডেল বেছে নিন।",
   "The model this Agent uses is not available there. Choose another one and try again.": "এই এজেন্ট যে মডেল ব্যবহার করে তা সেখানে নেই। অন্য একটি বেছে নিয়ে আবার চেষ্টা করুন।",
   "The model was changed after this was delegated.": "দায়িত্ব দেওয়ার পরে মডেল বদলানো হয়েছে।",
   "The model was retired.": "মডেলটি বন্ধ করে দেওয়া হয়েছে।",

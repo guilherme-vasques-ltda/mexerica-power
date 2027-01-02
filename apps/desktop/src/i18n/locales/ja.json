@@ -13094,6 +13094,7 @@
   "The model requested the test tool with reasoning turned off.": "推論をオフにした状態で、モデルがテスト用ツールの使用を要求しました。",
   "The model requested the test tool.": "モデルがテスト用ツールの使用を要求しました。",
   "The model requested the test tool. No tool was run.": "モデルがテスト用ツールの使用を要求しました。ツールは実行していません。",
+  "The model sent only empty replies. Try again, or choose another model.": "モデルから空の応答しか届きませんでした。もう一度試すか、別のモデルを選んでください。",
   "The model this Agent uses is not available there. Choose another one and try again.": "このエージェントが使うモデルは、そこでは利用できません。別のモデルを選んで、もう一度お試しください。",
   "The model was changed after this was delegated.": "委任後にモデルが変更されました。",
   "The model was retired.": "このモデルは提供が終了しました。",

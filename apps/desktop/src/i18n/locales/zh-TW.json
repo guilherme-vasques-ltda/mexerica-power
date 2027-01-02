@@ -13094,6 +13094,7 @@
   "The model requested the test tool with reasoning turned off.": "在關閉推理的情況下，模型要求了測試工具。",
   "The model requested the test tool.": "模型要求了測試工具。",
   "The model requested the test tool. No tool was run.": "模型要求使用測試工具。未執行任何工具。",
+  "The model sent only empty replies. Try again, or choose another model.": "模型只傳回了空白回覆。請重試或選擇其他模型。",
   "The model this Agent uses is not available there. Choose another one and try again.": "此代理使用的模型在那裡無法使用。請選擇其他模型後再試一次。",
   "The model was changed after this was delegated.": "委派之後模型已被更換。",
   "The model was retired.": "此模型已停用。",

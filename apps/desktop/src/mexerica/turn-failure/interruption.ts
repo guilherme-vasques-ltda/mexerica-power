@@ -88,6 +88,10 @@ const NEXT_STEPS: [RegExp, () => string][] = [
     /^This model isn't available through the agent's current API endpoint or key\./u,
     () => t('This model isn’t available with the current key or address. Choose another model.'),
   ],
+  [
+    /^The model sent \d+ empty replies in a row\./u,
+    () => t('The model sent only empty replies. Try again, or choose another model.'),
+  ],
 ]
 
 /** What the person can do about it: worth saying even on a line the server gives no cause. */

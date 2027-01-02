@@ -13094,6 +13094,7 @@
   "The model requested the test tool with reasoning turned off.": "रीज़निंग बंद होने पर मॉडल ने परीक्षण टूल माँगा।",
   "The model requested the test tool.": "मॉडल ने परीक्षण टूल माँगा।",
   "The model requested the test tool. No tool was run.": "मॉडल ने परीक्षण उपकरण का अनुरोध किया. कोई उपकरण नहीं चलाया गया.",
+  "The model sent only empty replies. Try again, or choose another model.": "मॉडल ने केवल खाली जवाब भेजे। फिर से कोशिश करें या कोई दूसरा मॉडल चुनें।",
   "The model this Agent uses is not available there. Choose another one and try again.": "यह एजेंट जो मॉडल इस्तेमाल करता है वह वहाँ उपलब्ध नहीं है। दूसरा चुनें और फिर कोशिश करें।",
   "The model was changed after this was delegated.": "काम सौंपने के बाद मॉडल बदला गया।",
   "The model was retired.": "यह मॉडल बंद कर दिया गया है।",
