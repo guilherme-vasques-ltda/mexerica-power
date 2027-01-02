@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 392] -- Keep the transport handshake, heartbeat, and guard lifecycle in one owner. */
+/* eslint max-lines: ["error", 398] -- Keep the transport handshake, heartbeat, and guard lifecycle in one owner. */
 import { spawn } from 'node:child_process'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { isAbsolute } from 'node:path'
@@ -141,6 +141,12 @@ export class InputGuard {
   /** Whether a step of Skyberga just took the keyboard from the panel, and not the person. */
   tookKeyboard(): Promise<boolean> {
     return this.request({ op: 'tookKeyboard', ...this.scope })
+  }
+
+  /** The person came to the panel by its shortcut or its menu, which are pressed outside it. */
+  personCame(): void {
+    // The other helpers do not know the command, and nothing there takes the keyboard back.
+    if (process.platform === 'darwin') this.send({ op: 'personCame', ...this.scope })
   }
 
   hudAt(x: number, y: number): Promise<boolean> {

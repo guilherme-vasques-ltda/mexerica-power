@@ -313,3 +313,21 @@ test('the helpers that do not rest still hear from main all the time', async (t)
     }
   })
 })
+
+test('on the Mac the helper hears that the person came by the shortcut or the menu', async () => {
+  for (const [platform, heard] of [
+    ['darwin', [{ op: 'personCame', ...scope }]],
+    ['win32', []],
+  ] as const)
+    await onPlatform(platform, async () => {
+      const f = fixture()
+
+      f.guard.personCame()
+      assert.deepEqual(
+        f.commands.filter(({ op }) => op === 'personCame'),
+        heard,
+        platform,
+      )
+      f.guard.close()
+    })
+})

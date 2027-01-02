@@ -552,7 +552,8 @@ private final class SkybergaGuard {
 
         if physical && (pressed || type == .keyDown) {
             let onPanel = targetsHud(input, keyboard: keyboard)
-            let shortcut = keyboard && !input.flags.isDisjoint(with: [.maskCommand, .maskControl])
+            let shortcut = keyboard && !input.flags.isDisjoint(with: [.maskCommand, .maskControl]) &&
+                input.getIntegerValueField(.keyboardEventAutorepeat) == 0
 
             if shortcut || (pressed && !onPanel) { personLeft = true }
             else if onPanel { personLeft = false }
@@ -685,6 +686,10 @@ private final class SkybergaGuard {
             let now = monotonicNow()
             acknowledge(id, Scope(value) == scope && personStarted && (armed != nil || now - stepEnded < 500 * milliseconds) &&
                 !personLeft)
+        case "personCame":
+            // The shortcut and the menu that open the panel count as leaving it, like any other press
+            // outside. Only main knows that they bring the person to it.
+            if Scope(value) == scope { personLeft = false }
         case "revoke":
             stopExecutor()
             if stopping == nil && releasing == nil { acknowledge(id, !cleanupFailed) }
