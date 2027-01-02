@@ -6,6 +6,7 @@ import { shownName } from './approve-step.ts'
 import { targetIn } from './label-ending.ts'
 import { everyone } from './addressed.ts'
 import { books } from './booking-labels.ts'
+import { isHour } from './form-buttons.ts'
 import { confirmReason } from './confirm-policy.ts'
 import { paysNow } from './pay-labels.ts'
 import { returns } from './work-step.ts'
@@ -85,6 +86,12 @@ export function questionOf(step: WorkStep, around: Around = {}): HoldFor {
   // One surely written to makes it a message: then nobody is left out.
   const written = body && people?.(true).length ? people(false) : []
 
+  if (what === 'form' && host && isHour(label))
+    return {
+      kind: 'send',
+      what,
+      to: forBar([label, aim?.beside ?? host].join(' · ')) ?? forBar(label),
+    }
   if (what === 'form' && host)
     return { kind: 'send', what, to: everyone(null, written) ?? forBar(host) }
   const to = step.under === undefined ? said.to : null

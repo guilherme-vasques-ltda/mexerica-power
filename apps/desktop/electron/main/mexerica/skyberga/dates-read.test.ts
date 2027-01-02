@@ -1,0 +1,64 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// A date in digits is read by the Agent as it is on the screen, and what only looks like one is not.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { redactAxLabel } from './decision-redaction.ts'
+import { redactKeepingDates } from './readable-dates.ts'
+import { redactKeepingReceipt } from './receipt-number.ts'
+
+const DATES = ['2027-01-02', '02/01/2027', '12/31/2027', '02.01.2027', '02-01-2027', '2027/1/2']
+
+test('a date in digits stays in what the Agent reads', () => {
+  for (const date of DATES)
+    for (const text of [
+      date,
+      `Vence em ${date}.`,
+      `Visita: ${date} 14:30`,
+      `De ${date} a ${date}`,
+    ]) {
+      assert.equal(redactKeepingDates(text), text)
+      assert.equal(redactKeepingReceipt(text), text)
+    }
+})
+
+test('what is private stays covered, also next to a date', () => {
+  for (const [text, hidden] of [
+    ['Ligar 11 90000-0000 em 2027-01-02', /90000/u],
+    ['+55 11 02-01-2027', /2027/u],
+    ['(11) 02.01.2027', /2027/u],
+    ['123.456.789-00 em 02/01/2027', /123|789/u],
+    ['senha: 02/01/2027', /2027/u],
+    ['https://lab.test/2027-01-02/a', /lab|2027/u],
+    ['ana@lab.test 02/01/2027', /ana/u],
+    ['10.20.2027.15', /2027/u],
+    ['2027-13-45', /2027/u],
+    ['\uE000 90000-0000', /90000/u],
+  ] as const)
+    assert.doesNotMatch(redactKeepingDates(text), hidden, text)
+  assert.ok(redactKeepingDates('2027-01-02 '.repeat(60)).length <= 160)
+})
+
+test('a name that leaves this computer still has no date', () => {
+  for (const date of DATES) assert.doesNotMatch(redactAxLabel(`Em ${date}`), /2027/u)
+})
+
+test('the day a person was born stays covered', () => {
+  for (const said of [
+    'Nascimento:',
+    'Data de nascimento',
+    'Date of birth',
+    'DOB',
+    'Geburtsdatum',
+    'Né le',
+    '生年月日',
+    'Дата рождения',
+  ])
+    for (const text of [said + ' 02/01/1990', said + '\n02/01/1990', '02/01/1990 ' + said])
+      assert.doesNotMatch(redactKeepingDates(text), /1990/u, text)
+  assert.doesNotMatch(redactKeepingReceipt('02/01/1990', 'Data de nascimento'), /1990/u)
+  assert.equal(
+    redactKeepingDates('Nascimento: 02/01/1990\nCidade: Recife\nEntrega: 02/01/2027'),
+    'Nascimento: [redacted] Cidade: Recife Entrega: 02/01/2027',
+  )
+})

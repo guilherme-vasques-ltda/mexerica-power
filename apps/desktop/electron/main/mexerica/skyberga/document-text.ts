@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { confirmReason } from './confirm-policy.ts'
-import { redactAxLabel } from './decision-redaction.ts'
+import { redactKeepingDates } from './readable-dates.ts'
 import { showsPage } from './recipient.ts'
 import { matchesProtectedApp, systemApps } from './surface-policy.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
@@ -41,7 +41,7 @@ export function documentText(raw: Record<string, unknown>, { role, frame }: Fiel
 
   if (confirmReason({ role, label: excerpt })) return
 
-  return inLines(excerpt, redactAxLabel(excerpt))
+  return inLines(excerpt, redactKeepingDates(excerpt, names.join(' ')))
 }
 
 /**
@@ -55,7 +55,7 @@ function inLines(raw: string, covered: string) {
 
   for (const line of raw.split(/\r\n|[\r\n\u2028\u2029]/u)) {
     if (at === shown.length) break
-    const own = redactAxLabel(line).match(/\S/gu) ?? []
+    const own = redactKeepingDates(line).match(/\S/gu) ?? []
     const taken = shown.slice(at, at + own.length)
     const [first] = taken
     const last = taken.at(-1)

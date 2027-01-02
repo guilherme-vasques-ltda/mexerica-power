@@ -363,6 +363,32 @@
         "ur": "جب آپ کسی اور ایپ میں کام کرتے ہیں تو Mexerica کمپیوٹر کم استعمال کرتا ہے۔ ایجنٹ کے ساتھ والا مالٹا ہلنا بند کر دیتا ہے، اور متن چلتا رہتا ہے۔",
         "gn": "Rembaʼapo jave ambue app-pe, Mexerica oipuru saʼive nde computadora. Mandarína Agente ykepegua opytaʼu, ha umi ñeʼẽ osegui."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, **Skyberga** now reads dates written in numbers in documents and pages, and can choose a time on a booking page: it asks first, with the time and the day the screen shows.",
+        "pt-BR": "No Mac, a **Skyberga** agora lê datas escritas em números em documentos e páginas, e consegue escolher um horário numa página de agendamento: pergunta antes, com a hora e o dia que estão na tela.",
+        "pt-PT": "No Mac, a **Skyberga** lê agora datas escritas em números em documentos e páginas, e consegue escolher uma hora numa página de marcações: pergunta antes, com a hora e o dia que estão no ecrã.",
+        "es": "En el Mac, **Skyberga** ahora lee las fechas escritas en números en documentos y páginas, y puede elegir una hora en una página de reservas: pregunta antes, con la hora y el día que muestra la pantalla.",
+        "es-AR": "En la Mac, **Skyberga** ahora lee las fechas escritas en números en documentos y páginas, y puede elegir un horario en una página de turnos: pregunta antes, con la hora y el día que muestra la pantalla.",
+        "fr": "Sur Mac, **Skyberga** lit désormais les dates écrites en chiffres dans les documents et les pages, et peut choisir une heure sur une page de réservation : elle demande d’abord, avec l’heure et le jour affichés à l’écran.",
+        "it": "Sul Mac, **Skyberga** ora legge le date scritte in cifre nei documenti e nelle pagine, e può scegliere un orario in una pagina di prenotazione: prima chiede, con l’ora e il giorno mostrati sullo schermo.",
+        "de": "Auf dem Mac liest **Skyberga** jetzt in Ziffern geschriebene Daten in Dokumenten und auf Seiten und kann auf einer Buchungsseite eine Uhrzeit wählen: Sie fragt vorher, mit der Uhrzeit und dem Tag vom Bildschirm.",
+        "pl": "Na Macu **Skyberga** odczytuje teraz daty zapisane cyframi w dokumentach i na stronach oraz potrafi wybrać godzinę na stronie rezerwacji: najpierw pyta, podając godzinę i dzień widoczne na ekranie.",
+        "ru": "На Mac **Skyberga** теперь читает даты, записанные цифрами, в документах и на страницах и может выбрать время на странице записи: сначала она спрашивает, называя время и день с экрана.",
+        "uk": "На Mac **Skyberga** тепер читає дати, записані цифрами, у документах і на сторінках та може вибрати час на сторінці запису: спершу вона запитує, називаючи час і день з екрана.",
+        "id": "Di Mac, **Skyberga** kini membaca tanggal yang ditulis dengan angka di dokumen dan halaman, dan bisa memilih jam di halaman reservasi: ia bertanya dulu, dengan jam dan hari yang tampil di layar.",
+        "ja": "Mac の **Skyberga** が、書類やページに数字で書かれた日付を読めるようになり、予約ページで時間を選べるようになりました。画面に出ている時間と日を示して、先に確認します。",
+        "ko": "Mac에서 **Skyberga**가 이제 문서와 페이지에 숫자로 적힌 날짜를 읽고, 예약 페이지에서 시간을 고를 수 있습니다. 화면에 보이는 시간과 날짜를 알려 주며 먼저 물어봅니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在能读取文档和页面中用数字写的日期，也能在预约页面上选择时间：它会先询问，并说明屏幕上显示的时间和日期。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在能讀取文件和頁面中以數字書寫的日期，也能在預約頁面上選擇時間：它會先詢問，並說明螢幕上顯示的時間和日期。",
+        "th": "บน Mac ตอนนี้ **Skyberga** อ่านวันที่ที่เขียนเป็นตัวเลขในเอกสารและหน้าเว็บได้ และเลือกเวลาในหน้าจองได้ โดยจะถามก่อน พร้อมบอกเวลาและวันที่ที่แสดงบนหน้าจอ",
+        "hi": "Mac पर **Skyberga** अब दस्तावेज़ों और पेजों में अंकों में लिखी तारीखें पढ़ती है और बुकिंग पेज पर समय चुन सकती है: वह पहले पूछती है, स्क्रीन पर दिख रहे समय और दिन के साथ।",
+        "bn": "Mac-এ **Skyberga** এখন নথি ও পেজে সংখ্যায় লেখা তারিখ পড়তে পারে এবং বুকিং পেজে সময় বেছে নিতে পারে: স্ক্রিনে দেখানো সময় ও দিন জানিয়ে আগে জিজ্ঞেস করে।",
+        "ur": "Mac پر **Skyberga** اب دستاویزات اور صفحات میں ہندسوں میں لکھی تاریخیں پڑھتی ہے اور بکنگ کے صفحے پر وقت چن سکتی ہے: وہ پہلے پوچھتی ہے، اسکرین پر دکھائے گئے وقت اور دن کے ساتھ۔",
+        "gn": "Mac-pe, **Skyberga** ko’ág̃a omoñe’ẽ umi arange ojehaíva papapýpe kuatia ha kuatiaroguépe, ha ikatu oiporavo peteĩ aravo kuatiarogue reserva-pegua-pe: oporandu raẽ, pe aravo ha ára ojehecháva mba’erechahápe ndive."
+      }
     }
   ]
 }

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 378] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 379] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
 import { aimFor, checkoutIn } from './aim.ts'
@@ -7,6 +7,7 @@ import { eventIn } from './calendar-event.ts'
 import { endingOfButton } from './label-ending.ts'
 import { calledIn, redactedBeside, toldApart, withBeside } from './beside.ts'
 import { redactAxLabel } from './decision-client.ts'
+import { redactKeepingDates } from './readable-dates.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { openNames } from './window-names.ts'
 import { asksPassword, withoutBrowserChanges } from './browser-content.ts'
@@ -368,7 +369,7 @@ export function windowView(snapshot: AxSnapshot): WindowView {
 
   return {
     app: redactAxLabel(snapshot.appName),
-    title: redactAxLabel(snapshot.windowTitle),
+    title: redactKeepingDates(snapshot.windowTitle),
     controls: controls.slice(0, MAX_CONTROLS),
     ...(pageText?.length && { pageText }),
     ...((snapshot.pageText?.length ?? 0) > MAX_TEXTS && { pageTextMore: true as const }),
