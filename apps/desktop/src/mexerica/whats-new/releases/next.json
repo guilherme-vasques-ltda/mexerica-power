@@ -237,6 +237,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "On Agents that use Pi, a PDF, recording or video sent in the Agent's chat now asks before the file goes to the AI. On Desktop, you can also send videos there.",
+        "pt-BR": "Nos Agentes que usam o Pi, um PDF, áudio ou vídeo enviado no chat do Agente agora pergunta antes de o arquivo ir para a IA. No Desktop, você também já pode enviar vídeos ali.",
+        "pt-PT": "Nos Agentes que usam o Pi, um PDF, áudio ou vídeo enviado no chat do Agente pergunta agora antes de o ficheiro ir para a IA. No Desktop, também já pode enviar vídeos ali.",
+        "es": "En los Agentes que usan Pi, un PDF, audio o vídeo enviado en el chat del Agente ahora pregunta antes de que el archivo vaya a la IA. En Desktop, también puedes enviar vídeos ahí.",
+        "es-AR": "En los Agentes que usan Pi, un PDF, audio o video enviado en el chat del Agente ahora pregunta antes de que el archivo vaya a la IA. En Desktop, también podés enviar videos ahí.",
+        "fr": "Pour les Agents qui utilisent Pi, un PDF, un enregistrement ou une vidéo envoyé dans le chat de l’Agent demande désormais votre accord avant que le fichier parte vers l’IA. Sur Desktop, vous pouvez aussi y envoyer des vidéos.",
+        "it": "Negli Agenti che usano Pi, un PDF, un audio o un video inviato nella chat dell’Agente ora chiede conferma prima che il file vada all’IA. Su Desktop puoi inviare lì anche i video.",
+        "de": "Bei Agenten, die Pi verwenden, wirst du bei einem PDF, einer Aufnahme oder einem Video im Chat des Agenten jetzt gefragt, bevor die Datei an die KI geht. Auf dem Desktop kannst du dort auch Videos senden.",
+        "pl": "W przypadku Agentów korzystających z Pi plik PDF, nagranie lub film wysłany na czacie Agenta wymaga teraz Twojej zgody, zanim trafi do AI. Na Desktopie możesz tam też wysyłać filmy.",
+        "ru": "У Агентов, которые используют Pi, PDF, запись или видео, отправленные в чат Агента, теперь требуют вашего согласия, прежде чем файл попадёт к ИИ. В Desktop там можно отправлять и видео.",
+        "uk": "В Агентів, які використовують Pi, PDF, запис або відео, надіслані в чат Агента, тепер потребують вашої згоди, перш ніж файл потрапить до ШІ. У Desktop там можна надсилати й відео.",
+        "id": "Pada Agen yang memakai Pi, PDF, rekaman, atau video yang dikirim di chat Agen kini meminta izin sebelum file dikirim ke AI. Di Desktop, Anda juga bisa mengirim video di sana.",
+        "ja": "Pi を使うエージェントでは、チャットで送った PDF、録音、動画が AI に渡る前に確認が表示されるようになりました。デスクトップでは、そこで動画も送れます。",
+        "ko": "Pi를 사용하는 에이전트의 채팅에 PDF, 녹음 또는 동영상을 보내면 이제 파일이 AI로 가기 전에 먼저 물어봅니다. 데스크톱에서는 그곳에서 동영상도 보낼 수 있습니다.",
+        "zh-CN": "对于使用 Pi 的智能体，在其聊天中发送的 PDF、录音或视频现在会先询问你，再把文件发给 AI。在桌面版中，你也可以在那里发送视频。",
+        "zh-TW": "對於使用 Pi 的智慧體，在其聊天中傳送的 PDF、錄音或影片現在會先詢問你，再把檔案傳給 AI。在桌面版中，你也可以在那裡傳送影片。",
+        "th": "สำหรับเอเจนต์ที่ใช้ Pi เมื่อส่ง PDF ไฟล์เสียง หรือวิดีโอในแชทของเอเจนต์ ตอนนี้จะถามก่อนที่ไฟล์จะไปถึง AI บนเดสก์ท็อปคุณส่งวิดีโอที่นั่นได้ด้วย",
+        "hi": "Pi का उपयोग करने वाले एजेंट की चैट में भेजी गई PDF, रिकॉर्डिंग या वीडियो अब AI तक जाने से पहले आपसे पूछती है। डेस्कटॉप पर आप वहाँ वीडियो भी भेज सकते हैं।",
+        "bn": "Pi ব্যবহার করা এজেন্টের চ্যাটে পাঠানো PDF, রেকর্ডিং বা ভিডিও এখন AI-এর কাছে যাওয়ার আগে আপনাকে জিজ্ঞাসা করে। ডেস্কটপে আপনি সেখানে ভিডিওও পাঠাতে পারেন।",
+        "ur": "Pi استعمال کرنے والے ایجنٹ کی چیٹ میں بھیجی گئی PDF، ریکارڈنگ یا ویڈیو اب AI تک جانے سے پہلے آپ سے پوچھتی ہے۔ ڈیسک ٹاپ پر آپ وہاں ویڈیوز بھی بھیج سکتے ہیں۔",
+        "gn": "Umi Agente oipurúvape Pi, peteĩ PDF, ñe’ẽ ñongatupyre térã vidéo remondóva Agente ñomongetápe oporandu ko’ág̃a oho mboyve pe marandurenda IA-pe. Desktop-pe ikatu avei remondo vidéo upépe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "If the connection to the server drops right after you approve something, the Agent is told that it is not confirmed and checks what happened before repeating it.",
         "pt-BR": "Se a conexão com o servidor cair logo depois de você aprovar algo, o Agente fica sabendo que aquilo não foi confirmado e confere o que aconteceu antes de repetir.",
         "pt-PT": "Se a ligação ao servidor cair logo depois de aprovar algo, o Agente fica a saber que isso não foi confirmado e verifica o que aconteceu antes de repetir.",

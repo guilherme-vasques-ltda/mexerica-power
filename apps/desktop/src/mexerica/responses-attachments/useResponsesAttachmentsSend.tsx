@@ -2,7 +2,7 @@ import { X } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 
 import { engineInstanceId } from '../../../shared/mexerica/engine-instance.ts'
-import { videoPath } from '../../../shared/mexerica/video-attachments.ts'
+import { asksForVideo, videoPath } from '../../../shared/mexerica/video-attachments.ts'
 import { modelName } from '../../components/agent/panel/modelSelectorParts'
 import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
@@ -32,6 +32,7 @@ export type ResponsesAttachmentsTarget = {
   sessionId?: string
   teamId?: string
   runtimeId?: string
+  provider?: string
   options?: readonly SessionConfigOption[]
   videoDestination?: 'turn' | 'topic' | 'blocked' | { channelId: string }
 }
@@ -73,6 +74,7 @@ export function useResponsesAttachmentsSend(target: ResponsesAttachmentsTarget) 
     // Keeps the old synchronous result when nothing is asked, like the sends it wraps.
     // eslint-disable-next-line sonarjs/function-return-type
     (text, paths, people, options) => {
+      if (asksForVideo(target.provider)) return send(text, paths, people, options)
       const context = consentContext(target)
 
       const video = paths.some(videoPath)
