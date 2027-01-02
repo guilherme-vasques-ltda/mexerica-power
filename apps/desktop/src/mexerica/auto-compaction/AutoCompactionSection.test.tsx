@@ -41,7 +41,18 @@ Object.assign(dom, {
     },
     mexericaSaveAutoCompaction: async (_team: string, patch: AutoCompactionPatch) => {
       patches.push(patch)
-      settings = { ...settings!, ...patch }
+      const { compactAtTokens, enabled = settings!.enabled } = patch
+      // Like the server: a save answers without the price step, and `null` restores the default.
+      const { priceStep: _step, ...held } = settings!
+
+      settings = {
+        ...held,
+        enabled,
+        compactAtTokens:
+          compactAtTokens === null ? 300_000 : (compactAtTokens ?? held.compactAtTokens),
+        ...(held.automatic !== undefined &&
+          compactAtTokens !== undefined && { automatic: compactAtTokens === null }),
+      }
 
       return settings
     },
@@ -56,13 +67,16 @@ const settle = async () => {
   for (let index = 0; index < 6; index++) await act(() => Bun.sleep(5))
 }
 
-async function show(run: (node: HTMLElement) => Promise<void>) {
+async function show(
+  run: (node: HTMLElement) => Promise<void>,
+  props: { inConversation?: boolean; model?: string; modelLimit?: number } = {},
+) {
   const node = dom.document.createElement('div') as unknown as HTMLElement
   const root = createRoot(node)
 
   dom.document.body.append(node as never)
   try {
-    await act(() => root.render(<AutoCompactionSection teamId="team" userId="person" />))
+    await act(() => root.render(<AutoCompactionSection teamId="team" userId="person" {...props} />))
     await settle()
     await run(node)
   } finally {
@@ -88,26 +102,32 @@ test('shows nothing on an old server or for someone without administrator access
   })
 })
 
+const buttons = (node: HTMLElement) =>
+  node.querySelectorAll<HTMLButtonElement>('button:not([role="switch"])')
+
+const pressRight = (slider: HTMLInputElement) =>
+  act(() => {
+    slider.focus()
+    slider.dispatchEvent(
+      new dom.KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        bubbles: true,
+      }) as unknown as KeyboardEvent,
+    )
+  })
+
 test('shows 300K, saves a keyboard adjustment and restores the enabled default in one click', async () => {
-  settings = DEFAULT_AUTO_COMPACTION
+  settings = { ...DEFAULT_AUTO_COMPACTION, automatic: true }
   patches.length = 0
   await show(async (node) => {
     const slider = node.querySelector<HTMLInputElement>('input[type="range"]')!
     const toggle = node.querySelector<HTMLButtonElement>('[role="switch"]')!
-    const [save, reset] = node.querySelectorAll<HTMLButtonElement>('button:not([role="switch"])')
+    const [save, reset] = buttons(node)
 
     assert.match(node.textContent!, /300K/)
     assert.equal(slider.getAttribute('aria-valuetext'), '300,000')
     assert.equal(reset.disabled, true)
-    await act(() => {
-      slider.focus()
-      slider.dispatchEvent(
-        new dom.KeyboardEvent('keydown', {
-          key: 'ArrowRight',
-          bubbles: true,
-        }) as unknown as KeyboardEvent,
-      )
-    })
+    await pressRight(slider)
     assert.equal(slider.value, '320000')
     await act(() => save.click())
     await settle()
@@ -121,7 +141,60 @@ test('shows 300K, saves a keyboard adjustment and restores the enabled default i
     assert.deepEqual(patches, [
       { compactAtTokens: 320_000 },
       { enabled: false },
-      { compactAtTokens: 300_000, enabled: true },
+      { compactAtTokens: null, enabled: true },
     ])
+  })
+})
+
+test('says why a model is summarized earlier, and stops once a limit is saved', async () => {
+  const onDefault = { ...DEFAULT_AUTO_COMPACTION, automatic: true }
+  const why = /Above 272,000 tokens.*summarized at 240,000 tokens/
+  const conversation = { inConversation: true, model: 'gpt-6.2-sol', modelLimit: 500_000 }
+
+  settings = onDefault
+  await show(async (node) =>
+    assert.match(node.textContent!, /On the default, a model that charges/),
+  )
+
+  settings = { ...onDefault, priceStep: { above: 272_000, compactAt: 240_000 } }
+  patches.length = 0
+  await show(async (node) => {
+    const slider = node.querySelector<HTMLInputElement>('input[type="range"]')!
+    const [save, reset] = buttons(node)
+
+    assert.match(node.textContent!, why)
+    assert.equal(reset.disabled, true)
+    // Moving away and back: 300K chosen is not the same as 300K by default.
+    await pressRight(slider)
+    assert.doesNotMatch(node.textContent!, why)
+    await act(() => save.click())
+    await settle()
+    assert.doesNotMatch(node.textContent!, why)
+    assert.equal(reset.disabled, false)
+    await act(() => reset.click())
+    await settle()
+    assert.deepEqual(patches.at(-1), { enabled: true, compactAtTokens: null })
+  }, conversation)
+
+  // A window that ends before the step says nothing about price.
+  settings = { ...onDefault, priceStep: { above: 272_000, compactAt: 240_000 } }
+  await show(
+    async (node) => {
+      assert.doesNotMatch(node.textContent!, why)
+      assert.match(node.textContent!, /follows its own limit of 272,000/)
+    },
+    { ...conversation, modelLimit: 272_000 },
+  )
+})
+
+test('an older server keeps the previous default and is never sent null', async () => {
+  settings = { enabled: true, compactAtTokens: 500_000 }
+  patches.length = 0
+  await show(async (node) => {
+    assert.doesNotMatch(node.textContent!, /charges/)
+    await act(() => buttons(node)[1]!.click())
+    await settle()
+    assert.deepEqual(patches, [{ enabled: true, compactAtTokens: 300_000 }])
+    assert.equal(buttons(node)[1]!.disabled, true)
   })
 })

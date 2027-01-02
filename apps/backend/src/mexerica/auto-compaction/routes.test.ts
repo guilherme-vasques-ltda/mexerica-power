@@ -31,7 +31,14 @@ function routes(auth: Partial<TeamAuthVariables> = {}) {
       {
         read: async (team) => teams.get(team) ?? DEFAULT_AUTO_COMPACTION,
         save: async (team, patch) => {
-          const next = { ...(teams.get(team) ?? DEFAULT_AUTO_COMPACTION), ...patch }
+          const held = teams.get(team) ?? DEFAULT_AUTO_COMPACTION
+          const { compactAtTokens, enabled = held.enabled } = patch
+          const next =
+            compactAtTokens === null
+              ? { ...DEFAULT_AUTO_COMPACTION, enabled }
+              : compactAtTokens === undefined
+                ? { ...held, enabled }
+                : { enabled, compactAtTokens, automatic: false }
 
           teams.set(team, next)
 
@@ -42,7 +49,7 @@ function routes(auth: Partial<TeamAuthVariables> = {}) {
   )
 
   return {
-    read: (team = 'one') => app.request(`/${team}`),
+    read: (team = 'one', query = '') => app.request(`/${team}${query}`),
     patch: (data: unknown) =>
       app.request('/one', {
         method: 'PATCH',
@@ -55,14 +62,20 @@ function routes(auth: Partial<TeamAuthVariables> = {}) {
 test('returns defaults, saves only supplied fields and never updates another team', async () => {
   const { read, patch } = routes()
 
-  expect(await (await read()).json()).toEqual({ enabled: true, compactAtTokens: 300_000 })
+  expect(await (await read()).json()).toEqual({
+    enabled: true,
+    compactAtTokens: 300_000,
+    automatic: true,
+  })
   expect(await (await patch({ compactAtTokens: 80_000 })).json()).toEqual({
     enabled: true,
     compactAtTokens: 80_000,
+    automatic: false,
   })
   expect(await (await patch({ enabled: false })).json()).toEqual({
     enabled: false,
     compactAtTokens: 80_000,
+    automatic: false,
   })
   expect(await (await read('two')).json()).toEqual(DEFAULT_AUTO_COMPACTION)
 })
@@ -83,11 +96,25 @@ test('requires a team administrator signed in as a person on both routes', async
 test('rejects invalid types, steps, ranges and fields without mutating', async () => {
   const { read, patch } = routes()
 
-  for (const compactAtTokens of [NaN, -1, 60_000, 90_000, 1_020_000, '300000', null]) {
+  for (const compactAtTokens of [NaN, -1, 60_000, 90_000, 1_020_000, '300000']) {
     expect(autoCompactionPatch.safeParse({ compactAtTokens }).success).toBe(false)
-    expect((await patch({ compactAtTokens })).status).toBe(400)
+    // JSON turns NaN into `null`, which means "restore the default".
+    if (!Number.isNaN(compactAtTokens)) expect((await patch({ compactAtTokens })).status).toBe(400)
   }
   for (const value of [{}, { enabled: 1 }, { enabled: false, teamId: 'two' }])
     expect((await patch(value)).status).toBe(400)
   expect(await (await read()).json()).toEqual(DEFAULT_AUTO_COMPACTION)
+})
+
+test('names the price step of the model asked about', async () => {
+  const { read } = routes()
+  const asked = async (model: string) =>
+    (await read('one', `?model=${encodeURIComponent(model)}`)).json()
+
+  expect(await asked('openai/gpt-6.2-sol')).toEqual({
+    ...DEFAULT_AUTO_COMPACTION,
+    priceStep: { above: 272_000, compactAt: 240_000 },
+  })
+  expect(await asked('claude-opus-5-6')).toEqual(DEFAULT_AUTO_COMPACTION)
+  expect((await read('one', `?model=${'m'.repeat(501)}`)).status).toBe(400)
 })

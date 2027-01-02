@@ -39,7 +39,14 @@ Object.assign(window, {
     atlasListTeamMembers: async () => [
       { id: 'example', role: params.has('viewer') ? 'VIEWER' : 'ADMINISTRATOR' },
     ],
-    mexericaReadAutoCompaction: async () => (params.has('legacy') ? null : DEFAULT_AUTO_COMPACTION),
+    mexericaReadAutoCompaction: async () =>
+      params.has('legacy')
+        ? null
+        : {
+            ...DEFAULT_AUTO_COMPACTION,
+            automatic: true,
+            priceStep: { above: 272_000, compactAt: 240_000 },
+          },
     mexericaBackgroundSummary: async () => (params.has('unsupported') ? null : offer()),
     mexericaSaveBackgroundSummary: async (_target: SummaryTarget, limits: SummaryLimits | null) => {
       if (limits && !window.confirm('Simulação: autorizar o preparo de resumos?')) return offer()

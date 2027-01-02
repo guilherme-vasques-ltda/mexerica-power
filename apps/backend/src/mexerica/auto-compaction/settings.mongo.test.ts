@@ -37,7 +37,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('auto-compaction team settings in
     await saveAutoCompaction(first, { compactAtTokens: 500_000 })
     await saveAutoCompaction(first, { enabled: false })
     await saveAutoCompaction(second, { compactAtTokens: 1_000_000 })
-    expect(await readAutoCompaction(first)).toEqual({ enabled: false, compactAtTokens: 500_000 })
+    expect(await readAutoCompaction(first)).toEqual({
+      enabled: false,
+      compactAtTokens: 500_000,
+      automatic: false,
+    })
 
     const entry = MEXERICA_TEAM_DATA.find(
       ({ collection }) => collection === AUTO_COMPACTION_COLLECTION,
@@ -46,7 +50,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('auto-compaction team settings in
     expect(entry?.eraseTeam).toBeDefined()
     await entry?.eraseTeam?.(first)
     expect(await readAutoCompaction(first)).toEqual(DEFAULT_AUTO_COMPACTION)
-    expect(await readAutoCompaction(second)).toEqual({ enabled: true, compactAtTokens: 1_000_000 })
+    expect(await readAutoCompaction(second)).toEqual({
+      enabled: true,
+      compactAtTokens: 1_000_000,
+      automatic: false,
+    })
+  })
+
+  test('restoring the default forgets the saved limit', async () => {
+    await eraseAutoCompaction(second)
+    // A team that never saved anything restores too.
+    expect(await saveAutoCompaction(second, { compactAtTokens: null })).toEqual(
+      DEFAULT_AUTO_COMPACTION,
+    )
+    expect(await saveAutoCompaction(second, { compactAtTokens: 300_000 })).toMatchObject({
+      automatic: false,
+    })
+    await saveAutoCompaction(second, { enabled: false })
+    expect(await saveAutoCompaction(second, { enabled: true, compactAtTokens: null })).toEqual(
+      DEFAULT_AUTO_COMPACTION,
+    )
   })
 
   test('keeps the last suggestion and disallows steering into a maintenance turn', async () => {

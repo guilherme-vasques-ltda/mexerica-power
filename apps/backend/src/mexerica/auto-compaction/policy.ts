@@ -1,5 +1,7 @@
 import { isCompactCommandText } from '../idle-compaction/policy'
 
+import { priceStepOf } from './price-steps'
+
 import type { AutoCompaction } from './settings'
 import type { SessionExecutionState } from '@/lib/claude-code-preview/runtime-execution-snapshot'
 import type { ContextUsage } from '@/mexerica/context-usage'
@@ -39,17 +41,24 @@ export function matchesCompactionTarget(target: CompactionTarget, snapshot: Sess
   )
 }
 
+/** A saved limit always wins. On the default, stop short of a price step the window can reach. */
+export function compactAtFor(settings: AutoCompaction, usage: ContextUsage) {
+  const step = settings.automatic ? priceStepOf(usage.model) : undefined
+
+  return step && usage.limitTokens > step.above
+    ? Math.min(settings.compactAtTokens, step.compactAt)
+    : settings.compactAtTokens
+}
+
 export function compactionDecision(
   settings: AutoCompaction,
   usage: ContextUsage,
   lastTurnText?: string,
 ): 'compact' | 'rearm' | 'skip' {
-  if (usage.usedTokens < settings.compactAtTokens) return 'rearm'
-  if (
-    !settings.enabled ||
-    settings.compactAtTokens >= usage.limitTokens ||
-    isCompactCommandText(lastTurnText)
-  )
+  const compactAt = compactAtFor(settings, usage)
+
+  if (usage.usedTokens < compactAt) return 'rearm'
+  if (!settings.enabled || compactAt >= usage.limitTokens || isCompactCommandText(lastTurnText))
     return 'skip'
 
   return 'compact'
