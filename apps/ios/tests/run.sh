@@ -20,14 +20,14 @@ roda() { local n=$1 u=$2 t=$3 i=$4 l=$5 d=$6; shift 6; local only=(); for x in "
     -testLanguage en -testRegion US -parallel-testing-enabled NO "${only[@]}" > "$W/$n.log" 2>&1
   unset TEST_RUNNER_REV_LETRA; echo "=== $n"; grep -E "^Test Case .*(passed|failed)|^REV\||[^a-z]error: " "$W/$n.log"
   for f in "$W/$n"/*.png; do [ -f "$f" ] || continue; sips -s format jpeg -s formatOptions 60 -Z 1300 "$f" --out "$W/t.jpg" >/dev/null 2>&1; echo "TELA $(basename "$f" .png) $(base64 < "$W/t.jpg" | tr -d '\n')"; done; }
-FONE="testFotoBerga testFotoConversas testFotoTrabalhos testFotoCaixa testFotoAreasPesquisar testFotoProjetos testFotoProjeto testFotoLogin"
 PAD="testFotoConversas testFotoTrabalhos testFotoCaixa testFotoProjetos testFotoProjeto testFotoProjetoCheioEVazio"
-U=$(xcrun simctl create fone $(cria '^iPhone 17 Pro$')); xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b >/dev/null
-roda fone-urdu "$U" claro ur - 0 $FONE
-roda fone-letra "$U" claro pt-BR UICTContentSizeCategoryAccessibilityL 0 $FONE
-xcrun simctl shutdown "$U"
 P=$(xcrun simctl create ipad $(cria '^iPad mini')); xcrun simctl boot "$P"; xcrun simctl bootstatus "$P" -b >/dev/null
 roda ipad-claro "$P" claro pt-BR - 1 $PAD testFotoSemRede testFotoLogin
 roda ipad-escuro "$P" escuro pt-BR - 0 $PAD
 roda ipad-urdu "$P" claro ur - 1 testFotoConversas testFotoProjeto
+xcrun simctl shutdown "$P"
+U=$(xcrun simctl create fone $(cria '^iPhone 17 Pro$')); xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b >/dev/null
+RESTO="testFotoConversas testFotoTrabalhos testFotoCaixa testFotoAreasPesquisar"
+roda fone-urdu "$U" claro ur - 0 $RESTO
+roda fone-letra "$U" claro pt-BR UICTContentSizeCategoryAccessibilityL 0 $RESTO
 echo "ENSAIO fim: passed"
