@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "pages": {
     "/openwiki/architecture/repository-layout-and-tooling.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:650535bcde9a91f907242375db12896c83e18558ab0a23620dd08a81421796c4"
+      "pageVersion": "sha256:337679753ea26c77c8e9bd6027739f68aca0a850d0a126a161fe0c2695be2818",
+      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f"
     },
     "/openwiki/architecture/system-overview.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
@@ -74,8 +74,8 @@
       "pageVersion": "sha256:76db849273dffe7f487268955b108b1a042ff5e5dbe70a10ff5f4241fa87fd5d"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
-      "pageVersion": "sha256:9666e4e0512fa664fcfd8028c40b1b7dc14d27809676d04a6a0cab1eee1394de",
-      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f"
+      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
+      "pageVersion": "sha256:9666e4e0512fa664fcfd8028c40b1b7dc14d27809676d04a6a0cab1eee1394de"
     },
     "/openwiki/desktop/electron-architecture.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
