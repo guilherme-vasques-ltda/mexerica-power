@@ -6,6 +6,7 @@ import {
   recordAgentEvent,
 } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
+import { inTeamOf } from '@/mexerica/team-access/current-teams'
 
 import { agent } from './router'
 import { refuseAgentIntoReserved } from './reserved-guard'
@@ -26,7 +27,12 @@ agent.get('/auto-mode/policy/rules', (c) => c.json({ enabled: true, rules: [] })
 async function assertCanSetMode(sessionId: string, userId: string, bypass: boolean) {
   const conversation = await getConversationBySessionId(sessionId)
 
-  if (!conversation || conversation.external || conversation.userId !== userId) {
+  if (
+    !conversation ||
+    conversation.external ||
+    conversation.userId !== userId ||
+    !(await inTeamOf(userId, conversation))
+  ) {
     throw new AppError(404, 'not_found', 'Conversation not found')
   }
   if (bypass && conversation.botTopicOf)
@@ -42,7 +48,8 @@ async function modeOwner(c: Context<{ Variables: AuthVariables }>, sessionId: st
   const conversation = await getConversationBySessionId(sessionId)
   const notFound = new AppError(404, 'not_found', 'Conversation not found')
 
-  if (!conversation || conversation.external) throw notFound
+  if (!conversation || conversation.external || !(await inTeamOf(userId, conversation)))
+    throw notFound
   await refuseAgentIntoReserved(c, sessionId)
   if (conversation.userId === userId) return userId
   const teamId = conversation.teamId && (await resolveVerifiedTeamId(c, conversation.teamId))

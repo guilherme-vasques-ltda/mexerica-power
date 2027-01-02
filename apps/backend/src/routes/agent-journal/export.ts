@@ -25,6 +25,7 @@ import {
   normalizeJournalRange,
   unreadableSessionIds,
 } from '@/routes/agent-journal/shared'
+import { inCurrentTeams } from '@/mexerica/team-access/current-teams'
 
 import type { JournalDoc } from '@/lib/journal'
 import type { ComplianceExportBundle } from '@/lib/journal/compliance-export'
@@ -53,7 +54,7 @@ export function registerAgentJournalExportRoute(agentJournal: Hono<{ Variables: 
     const selected: Record<string, unknown> =
       scope === 'team'
         ? { 'actor.teamId': teamId }
-        : { 'actor.userId': userId, ...(teamId ? { 'actor.teamId': teamId } : {}) }
+        : { 'actor.userId': userId, 'actor.teamId': await inCurrentTeams(userId, teamId) }
 
     // Mexerica (MEP-1574): an agent exports nothing of what is reserved from it.
     Object.assign(selected, withoutHiddenSessions())
@@ -118,16 +119,13 @@ export function registerAgentJournalExportRoute(agentJournal: Hono<{ Variables: 
         `Export matches more than ${String(EXPORT_MAX_SESSIONS)} sessions; choose a shorter date range`,
       )
     }
-    // The team export carries whole chains, content included, so it holds only
+    // An export carries whole chains, content included, so it holds only
     // sessions this viewer may open; asking for one they may not is a 404.
-    if (scope === 'team') await assertJournalSessionsReadable(explicitSessionIds, userId)
-    const hidden =
-      scope === 'team'
-        ? await unreadableSessionIds(
-            selectedRows.map((row) => row._id),
-            userId,
-          )
-        : new Set<string>()
+    await assertJournalSessionsReadable(explicitSessionIds, userId)
+    const hidden = await unreadableSessionIds(
+      selectedRows.map((row) => row._id),
+      userId,
+    )
     const sessionIds = selectedRows.map((row) => row._id).filter((id) => !hidden.has(id))
     // Freeze each selected chain at its true tail before reading documents.
     // New events appended while the export runs belong to the next export;
@@ -157,7 +155,7 @@ export function registerAgentJournalExportRoute(agentJournal: Hono<{ Variables: 
       resourceFilter.teamId = teamId
     } else {
       resourceFilter.actorUserId = userId
-      if (teamId) resourceFilter.teamId = teamId
+      resourceFilter.teamId = await inCurrentTeams(userId, teamId)
     }
     if (filterUserId) resourceFilter.actorUserId = filterUserId
     if (explicitSessionIds.length > 0) {

@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
+import { useIdentity } from '@/lib/test/doubles/identity'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 
 import type { AgentConversation } from '@/lib/agent/db'
@@ -9,6 +10,7 @@ import type * as dbActual from '@/lib/db'
 let memory = portabilityDb()
 
 useDb({ db: (() => memory) as unknown as typeof dbActual.db })
+useIdentity({ getTeamMembership: (async () => ({ role: 'VIEWER' })) as never })
 
 const {
   assertJournalSessionsReadable,

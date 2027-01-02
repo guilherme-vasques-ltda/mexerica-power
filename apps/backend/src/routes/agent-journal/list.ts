@@ -17,6 +17,7 @@ import {
   journalRetention,
   normalizeJournalRange,
 } from '@/routes/agent-journal/shared'
+import { inCurrentTeams } from '@/mexerica/team-access/current-teams'
 
 import type { JournalDoc } from '@/lib/journal'
 import type { SealStateDoc } from '@/lib/journal/sealer'
@@ -52,7 +53,7 @@ export function registerAgentJournalListRoute(agentJournal: Hono<{ Variables: Au
     const base: Record<string, unknown> =
       scope === 'team'
         ? { 'actor.teamId': teamId }
-        : { 'actor.userId': userId, ...(teamId ? { 'actor.teamId': teamId } : {}) }
+        : { 'actor.userId': userId, 'actor.teamId': await inCurrentTeams(userId, teamId) }
 
     // Mexerica (MEP-1574): an agent sees nothing of what is reserved from it, its own person's included.
     Object.assign(base, withoutHiddenSessions())
