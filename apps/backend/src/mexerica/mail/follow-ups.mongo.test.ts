@@ -1392,3 +1392,62 @@ test('changing stock terms or reconnecting Gmail does not reuse the previous bal
   expect(await list()).toEqual([])
   await expect(run(read, scope, stockClock(5))).rejects.toMatchObject({ code: 'mail_not_found' })
 })
+
+test('restock actions recheck the notice and consent shared by two windows', async () => {
+  const key = await createStockWatch()
+  const write = (revision: number, available: number, minute: number) =>
+    run({ ...key, action: 'recordStock', revision, available }, scope, stockClock(minute))
+
+  await run({ ...key, action: 'stockNotice', choice: 'on' }, scope, stockClock(1))
+  await write(0, 0, 2)
+  await write(1, 2, 3)
+  const latest = async (minute: number) => (await list(scope, stockClock(minute)))[0]!.stockNotice!
+  const first = await latest(4)
+  const later = {
+    ...key,
+    action: 'stockNotice' as const,
+    choice: 'later' as const,
+    token: first.token,
+    episode: first.proof!.episode,
+    revision: first.proof!.revision,
+  }
+
+  for (const change of [
+    { sourceId: crypto.randomUUID() },
+    { token: crypto.randomUUID() },
+    { episode: crypto.randomUUID() },
+  ]) {
+    await expect(run({ ...later, ...change }, scope, stockClock(4))).rejects.toMatchObject({
+      code: 'mail_not_found',
+    })
+  }
+  revoked = true
+  await expect(run({ ...later, choice: 'off' }, scope, stockClock(4))).rejects.toMatchObject({
+    code: 'mail_not_found',
+  })
+  revoked = false
+  await write(2, 7, 5)
+  await expect(run(later, scope, stockClock(6))).rejects.toMatchObject({ code: 'mail_not_found' })
+  const current = await latest(6)
+  const seen = { ...later, revision: current.proof!.revision }
+  const reads = Promise.withResolvers<void>()
+  let number = 0
+
+  during = async () => {
+    if (++number === 2) reads.resolve()
+    await reads.promise
+  }
+  const attempts = await Promise.allSettled([
+    run(seen, scope, stockClock(7)),
+    run(seen, scope, stockClock(7)),
+  ])
+
+  during = undefined
+  expect(attempts.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)
+  expect((await latest(8)).proof).toBeUndefined()
+
+  await briefPreferences().updateOne(scope, { $inc: { 'consentRevision.email': 1 } })
+  expect(await list()).toEqual([])
+  await create(18, key.version)
+  expect((await latest(9)).enabled).toBe(false)
+})

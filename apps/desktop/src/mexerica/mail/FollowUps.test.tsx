@@ -1095,6 +1095,50 @@ test('a stock suggestion is private until saved once and never sends from the re
   }
 })
 
+test('a read-only Gmail account edits the suggestion locally without a save action', async () => {
+  managed = true
+  followUpStock = true
+  detailSource = { ...source, from: source.to, to: source.from }
+  items = [
+    {
+      ...restocked,
+      stockNotice: { ...restocked.stockNotice!, canPrepare: true, canSave: false },
+    },
+  ]
+  const view = await mount()
+
+  try {
+    const find = (text: string) =>
+      Array.from(document.querySelectorAll('button')).find((button) => button.textContent === text)
+    const open = find('Open request')
+
+    assert.ok(open)
+    await act(async () => open.click())
+    await settle()
+    const area = document.querySelector<HTMLTextAreaElement>('textarea[aria-label=Draft]')
+
+    assert.ok(area)
+    assert.equal(area.disabled || area.readOnly, false)
+    const set = Object.getOwnPropertyDescriptor(dom.HTMLTextAreaElement.prototype, 'value')?.set
+
+    assert.ok(set)
+    await act(async () => {
+      set.call(area, 'Changed here only.')
+      area.dispatchEvent(new dom.Event('input', { bubbles: true }))
+    })
+    assert.equal(area.value, 'Changed here only.')
+    assert.equal(find('Save draft'), undefined)
+    assert.equal(
+      asks.some(
+        (op) => op.kind === 'send' || (op.kind === 'followUps' && op.body.action === 'stockReply'),
+      ),
+      false,
+    )
+  } finally {
+    await view.close()
+  }
+})
+
 test('a failed request check clears the old restock when access was lost', async () => {
   managed = true
   items = [restocked]
