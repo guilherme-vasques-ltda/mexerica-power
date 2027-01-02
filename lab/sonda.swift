@@ -3,7 +3,7 @@ import AVFoundation
 import Foundation
 import Speech
 
-struct Case: Decodable { let id: String; let file: String; let locale: String; let hints: [String]; let speed: Double; let model: String? }
+struct Case: Decodable { let id: String; let file: String; let locale: String; let hints: [String]; let speed: Double; let close: Double; let model: String? }
 let out = FileHandle.standardOutput
 func say(_ o: [String: Any]) { var d = try! JSONSerialization.data(withJSONObject: o); d.append(10); out.write(d) }
 var lm: [String: SFSpeechLanguageModel.Configuration] = [:]
@@ -82,16 +82,29 @@ func run(_ c: Case, _ recognizer: SFSpeechRecognizer) {
             feed(b)
         }
     }
-    quiet(0.4)
+    var samples = [Float]()
     while true {
-        let b = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 1024)!
+        let b = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4096)!
         guard (try? file.read(into: b)) != nil, b.frameLength > 0 else { break }
+        samples += Array(UnsafeBufferPointer(start: b.floatChannelData![0], count: Int(b.frameLength)))
+    }
+    let peak = samples.map(abs).max() ?? 1, rate = format.sampleRate
+    let lastLoud = samples.lastIndex { abs($0) > peak * 0.05 } ?? 0
+    let closeAt = Double(lastLoud) / rate + 0.4 + c.close / 1000
+    quiet(0.4)
+    let hop = Int(rate / 100)
+    var at = 0
+    while fed < closeAt {
+        let b = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(hop))!; b.frameLength = AVAudioFrameCount(hop)
+        for i in 0..<hop { b.floatChannelData![0][i] = at + i <= lastLoud && at + i < samples.count ? samples[at + i] : 0 }
+        at += hop
         feed(b)
     }
-    quiet(1.5)
+    let speechEnd = Int((Double(lastLoud) / rate + 0.4) * 1000)
+    let closed = Int(Date().timeIntervalSince(start) * 1000)
     request.endAudio()
     if done.wait(timeout: .now() + 6) == .timedOut { lock.lock(); over = true; log.append([Int(Date().timeIntervalSince(start) * 1000), "sem final"]); lock.unlock(); task.cancel() }
-    say(["id": c.id, "ms": Int(Date().timeIntervalSince(start) * 1000), "log": log])
+    say(["id": c.id, "fimFala": speechEnd, "fechou": closed, "log": log])
 }
 
 let cases = try JSONDecoder().decode([Case].self, from: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1])))
