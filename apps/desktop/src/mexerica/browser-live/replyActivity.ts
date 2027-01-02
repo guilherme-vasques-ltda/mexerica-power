@@ -24,9 +24,10 @@ export type BrowserStep = {
   domain?: string
 }
 
+const isBrowserCall = (part: ToolPart) =>
+  part.toolName === 'local_browser' && part.toolCallId.startsWith('nuphos-')
+
 function stepOf(part: ToolPart): BrowserStep | undefined {
-  // This is the service's projection, not the provider echo of the same tool call.
-  if (part.toolName !== 'local_browser' || !part.toolCallId.startsWith('nuphos-')) return
   const input = part.input as { action?: unknown; mode?: unknown } | undefined
   const action = input?.action
   const output = part.output as
@@ -98,9 +99,13 @@ export function browserReplyActivity(messages: readonly Message[], runningReply?
   let latest: string | undefined
   let inCurrentRun = runningReply === undefined
   let previewBlocked = false
+  let legacyBrowser = false
 
   for (const message of messages) {
-    if (message.id === runningReply) inCurrentRun = true
+    if (message.id === runningReply) {
+      inCurrentRun = true
+      legacyBrowser = false
+    }
     if (message.role === 'user') {
       latest = undefined
       previewBlocked = false
@@ -114,7 +119,19 @@ export function browserReplyActivity(messages: readonly Message[], runningReply?
     const steps: BrowserStep[] = []
 
     for (const part of message.parts) {
-      const step = part.type === 'tool' ? stepOf(part) : undefined
+      if (part.type !== 'tool' || !isBrowserCall(part)) continue
+      if (inCurrentRun) {
+        const input = part.input as { mode?: unknown } | undefined
+        const output = part.output as { approved?: unknown; isError?: unknown } | undefined
+
+        legacyBrowser =
+          input?.mode === undefined &&
+          part.state === 'output-available' &&
+          part.approval?.approved !== false &&
+          output?.approved === undefined &&
+          output?.isError !== true
+      }
+      const step = stepOf(part)
 
       if (!step) continue
       if (seen.has(step.operation)) duplicates.add(step.operation)
@@ -128,5 +145,5 @@ export function browserReplyActivity(messages: readonly Message[], runningReply?
     }
   }
 
-  return { byMessage, latest, duplicates, previewBlocked }
+  return { byMessage, latest, duplicates, previewBlocked, legacyBrowser }
 }

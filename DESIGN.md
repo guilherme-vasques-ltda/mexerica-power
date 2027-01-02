@@ -37,7 +37,7 @@ Os números de seção valem nos dois lugares: 2 a 4 em `tokens.md`, 5 e 6 no ar
 
 ## Desktop
 
-Nos [Trabalhos e nas conversas diretas](design/chat.md#55-chat), o cartão do navegador acompanha a resposta do Agente que usou a página. Ao concluir, a resposta guarda um resumo de suas etapas.
+Nos [Trabalhos](design/chat.md#55-chat), o cartão do navegador acompanha a resposta do Agente que usou a página. Ao concluir, a resposta guarda um resumo de suas etapas.
 
 Em [Preferências de memória](design/configuracoes.md), a pessoa escolhe separadamente se os Agentes podem salvar informações de conversas privadas e se quer receber sugestões de revisão a cada noite.
 

@@ -19,6 +19,7 @@ type Props = BrowserScope & {
   onControl?: (human: boolean) => void
   name?: string
   onDrawn?: () => (() => void) | undefined
+  legacyOnly?: true
 }
 
 export function BrowserLive(props: Props) {
@@ -58,8 +59,8 @@ function TabTitle({ tab }: { tab: LiveTab }) {
   )
 }
 
-function DockBrowser({ session, team, name, dockTab, onControl, onDrawn }: Props) {
-  const { tabs, failed, busy, refresh, run } = useBrowserLive({ session, team })
+function DockBrowser({ session, team, name, dockTab, onControl, onDrawn, legacyOnly }: Props) {
+  const { tabs, failed, busy, refresh, run } = useBrowserLive({ session, team, legacyOnly })
   const [selection, select] = useState<number>()
   const enabled = preview.use()
   const tab = dockTab
@@ -169,6 +170,7 @@ function DockBrowser({ session, team, name, dockTab, onControl, onDrawn }: Props
               session={session}
               team={team}
               tab={tab}
+              legacyOnly={legacyOnly}
             />
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">

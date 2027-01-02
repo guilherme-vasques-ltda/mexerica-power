@@ -5,8 +5,15 @@ import { afterEach, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import { CurrentUserContext } from '../../../hooks/useCurrentUser'
+
 import { startAutonomousTurn } from './autonomousTurn'
 
+import type {
+  BrowserLiveRequest,
+  BrowserLiveTab,
+} from '../../../../shared/mexerica/browser-profiles'
+import type { UserInfo } from '../../../types'
 import type { Message, Tab } from './model'
 
 const dom = new Window({ url: 'https://mexerica.local' })
@@ -23,15 +30,30 @@ for (const [key, value] of Object.entries(browser)) {
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 }
 
+let browserLive: Window['api']['browserLive'] | undefined
+
 Object.defineProperty(window, 'api', {
   configurable: true,
-  value: new Proxy({}, { get: () => async () => ({ groups: [] }) }),
+  value: new Proxy(
+    {},
+    {
+      get: (_, key) =>
+        key === 'browserLive'
+          ? browserLive
+          : key === 'onBrowserLiveChanged'
+            ? () => () => {}
+            : async () => ({ groups: [] }),
+    },
+  ),
 })
 
 const { createRoot } = await import('react-dom/client')
 const { ConversationMessageList } = await import('./conversationMessageList')
+const roots: ReturnType<typeof createRoot>[] = []
 
-afterEach(() => {
+afterEach(async () => {
+  await act(async () => roots.splice(0).forEach((root) => root.unmount()))
+  browserLive = undefined
   document.body.innerHTML = ''
 })
 
@@ -56,7 +78,13 @@ const messages: Message[] = [
   { id: 'a3', role: 'assistant', parts: [{ type: 'text', text: 'De nada.' }] },
 ]
 
-async function render(running: boolean, list: Message[], sessionId = 's1', autonomous = false) {
+async function render(
+  running: boolean,
+  list: Message[],
+  sessionId = 's1',
+  autonomous = false,
+  flags: Partial<Pick<Tab, 'readOnly' | 'foreign' | 'unsaved'>> = {},
+) {
   let tab = {
     id: sessionId,
     sessionId,
@@ -73,6 +101,7 @@ async function render(running: boolean, list: Message[], sessionId = 's1', auton
     error: null,
     credentialAccess: {},
     readOnly: true,
+    ...flags,
     runtimeState: {
       schemaVersion: 2,
       state: running ? 'active' : 'idle',
@@ -90,25 +119,31 @@ async function render(running: boolean, list: Message[], sessionId = 's1', auton
     )
   }
   const container = document.createElement('div')
+  const root = createRoot(container)
 
   document.body.append(container)
+  roots.push(root)
   await act(async () =>
-    createRoot(container).render(
+    root.render(
       createElement(
         QueryClientProvider,
         { client: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
-        createElement(ConversationMessageList, {
-          tab,
-          visible: true,
-          teamId: 'team-1',
-          lastMsg: list.at(-1),
-          now: 0,
-          statusLabel: null,
-          hasEarlier: false,
-          captureEarlierAnchor: () => {},
-          isTeamAdmin: false,
-          onRequestFeedbackComment: () => {},
-        }),
+        createElement(
+          CurrentUserContext.Provider,
+          { value: flags.readOnly === false ? ({ id: 'owner' } as UserInfo) : null },
+          createElement(ConversationMessageList, {
+            tab,
+            visible: true,
+            teamId: 'team-1',
+            lastMsg: list.at(-1),
+            now: 0,
+            statusLabel: null,
+            hasEarlier: false,
+            captureEarlierAnchor: () => {},
+            isTeamAdmin: false,
+            onRequestFeedbackComment: () => {},
+          }),
+        ),
       ),
     ),
   )
@@ -200,5 +235,124 @@ test('two open conversations keep their browser cards on their own active reply'
     assert.ok(!view.querySelector('[data-message-id="old-reply"]')?.textContent?.includes(own))
     assert.ok(!view.textContent?.includes(other))
     assert.ok(!view.textContent?.includes('Take over'))
+  }
+})
+
+test('an older server keeps its unbound local controls outside the reply after the run', async () => {
+  const calls: BrowserLiveRequest[] = []
+  const page: BrowserLiveTab = {
+    id: 41,
+    dockTab: 'old-tab',
+    origin: 'https://example.org',
+    profile: 'Test browser',
+    paused: false,
+    step: 'open',
+  }
+  const legacy: Message = {
+    id: 'legacy',
+    role: 'assistant',
+    parts: [
+      {
+        type: 'tool',
+        toolName: 'local_browser',
+        toolCallId: 'nuphos-legacy',
+        state: 'output-available',
+        input: { action: 'open', url: 'https://example.org' },
+        output: [{ type: 'text', text: 'The page opened.' }],
+      },
+    ],
+  }
+  let tabs = [page]
+
+  browserLive = async (request) => {
+    calls.push(request)
+    if (request.action === 'pause') tabs = [{ ...page, paused: true }]
+    if (request.action === 'resume') tabs = [page]
+    if (request.action === 'stop') tabs = []
+
+    return { tabs }
+  }
+  const view = await render(false, [messages[0], legacy], 'old-work', false, { readOnly: false })
+  const scope = { team: 'team-1', session: 'old-work', legacyOnly: true }
+  const button = (label: string) =>
+    [...view.querySelectorAll('button')].find(
+      (item) => item.textContent?.trim() === label || item.getAttribute('aria-label') === label,
+    )
+
+  assert.deepEqual(calls, [{ ...scope, action: 'list' }])
+  assert.ok(!view.querySelector('[data-message-id="legacy"]')?.textContent?.includes('Take over'))
+  for (const [label, action] of [
+    ['Take over', 'pause'],
+    ['Hand back to the Agent', 'resume'],
+    ['Close tab', 'stop'],
+  ] as const) {
+    const current = button(label)
+
+    assert.ok(current, label)
+    await act(async () => current.click())
+    assert.deepEqual(calls.at(-1), { ...scope, id: page.id, action })
+  }
+  assert.equal(button('Take over'), undefined)
+
+  for (const flags of [{}, { foreign: true }, { unsaved: true }]) {
+    const count = calls.length
+
+    await render(false, [messages[0], legacy], 'not-own-work', false, {
+      readOnly: !Object.keys(flags).length,
+      ...flags,
+    })
+    assert.equal(calls.length, count)
+  }
+
+  const approval: Message = {
+    id: 'approval',
+    role: 'assistant',
+    parts: [
+      {
+        type: 'tool',
+        toolName: 'local_browser',
+        toolCallId: 'nuphos-approval',
+        state: 'approval-requested',
+        input: { action: 'open' },
+      },
+    ],
+  }
+  const refused: Message = {
+    id: 'refused',
+    role: 'assistant',
+    parts: [
+      {
+        type: 'tool',
+        toolName: 'local_browser',
+        toolCallId: 'nuphos-refused',
+        state: 'output-available',
+        input: { action: 'open' },
+        output: { approved: false },
+      },
+    ],
+  }
+  const managed: Message = {
+    id: 'managed',
+    role: 'assistant',
+    parts: [
+      {
+        type: 'tool',
+        toolName: 'local_browser',
+        toolCallId: 'nuphos-managed',
+        state: 'output-available',
+        input: { action: 'open', mode: 'managed' },
+        output: { mode: 'managed', finished: true },
+      },
+    ],
+  }
+
+  for (const reply of [approval, refused, managed]) {
+    const count = calls.length
+    const next = await render(reply === approval, [messages[0], legacy, reply], reply.id, false, {
+      readOnly: false,
+    })
+
+    assert.equal(calls.length, count)
+    assert.ok(!next.textContent?.includes('Take over'))
   }
 })

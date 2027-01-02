@@ -22,6 +22,7 @@ export type BrowserLiveRequest = {
   /** Reply activity joins the server tool call; a frame or control also requires its turn and tab. */
   operation?: string
   turn?: string
+  legacyOnly?: true
   action: 'list' | 'frame' | 'open' | 'pause' | 'resume' | 'stop'
 }
 export type BrowserLiveTab = {

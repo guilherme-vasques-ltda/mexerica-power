@@ -15,7 +15,8 @@ export function useBrowserLive({
   session,
   team,
   operation,
-}: BrowserScope & { operation?: string }) {
+  legacyOnly,
+}: BrowserScope & { operation?: string; legacyOnly?: true }) {
   const [tabs, setTabs] = useState<BrowserLiveTab[]>([])
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState<BrowserAction>()
@@ -30,6 +31,7 @@ export function useBrowserLive({
         session,
         team,
         ...(operation ? { operation } : {}),
+        ...(legacyOnly ? { legacyOnly } : {}),
       })
 
       if (revision !== serial.current) return
@@ -41,7 +43,7 @@ export function useBrowserLive({
       setFailed(true)
       toast.apiError(t('Could not load the browser preview'), err, { fallback: t('Try again.') })
     }
-  }, [session, team, operation])
+  }, [session, team, operation, legacyOnly])
 
   useEffect(() => {
     if (!window.api?.browserLive || !window.api.onBrowserLiveChanged) return
@@ -72,6 +74,7 @@ export function useBrowserLive({
         id,
         action,
         ...(operation && turn ? { operation, turn } : {}),
+        ...(legacyOnly ? { legacyOnly } : {}),
       })
 
       if (revision === serial.current) setTabs(result.tabs)

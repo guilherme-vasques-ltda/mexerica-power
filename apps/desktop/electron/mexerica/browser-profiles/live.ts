@@ -189,6 +189,7 @@ export function setupLive(
           tab.dockTab &&
           !tab.window.isDestroyed() &&
           tab.window.webContents === host &&
+          (!req.legacyOnly || (tab.conversation === req.session && !tab.control.execution)) &&
           (req.operation === undefined ||
             (tab.conversation === req.session &&
               tab.control.execution?.operation === req.operation &&
@@ -222,11 +223,12 @@ export function setupLive(
     if (req.action === 'frame' && !drawing.has(page) && canCapture(page, tab)) {
       drawing.add(page)
       try {
-        if (req.operation !== undefined && !(await safeToPreview(page))) return { tabs: list() }
+        const protectedPreview = req.operation !== undefined || req.legacyOnly === true
+
+        if (protectedPreview && !(await safeToPreview(page))) return { tabs: list() }
         if (!canCapture(page, tab) || control.epoch !== epoch) return { tabs: list() }
         const image = await page.capturePage()
-        const safe =
-          req.operation === undefined || (!page.isDestroyed() && (await safeToPreview(page)))
+        const safe = !protectedPreview || (!page.isDestroyed() && (await safeToPreview(page)))
 
         if (
           safe &&

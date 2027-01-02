@@ -15,6 +15,7 @@ import { QuietWakeLine } from '../../../mexerica/berga/quiet-wakes/QuietWakeLine
 import { quietWakes } from '../../../mexerica/berga/quiet-wakes/quietWakes'
 import { BergaScreenContext } from '../../../mexerica/berga/screen/context'
 import { useBergaCorrection } from '../../../mexerica/berga/useBergaCorrection'
+import { BrowserLive } from '../../../mexerica/browser-live/BrowserLive'
 import { BrowserReply } from '../../../mexerica/browser-live/BrowserReply'
 import { browserReplyActivity } from '../../../mexerica/browser-live/replyActivity'
 import { ChatSlot } from '../../../mexerica/chat/ChatSlots'
@@ -412,6 +413,18 @@ function MessageList({
           onOpenNuphosLink={onOpenNuphosLink}
         />
       ))}
+      {browserScope &&
+        browser.legacyBrowser &&
+        !browser.previewBlocked &&
+        !tab.error &&
+        tab.runtimeState?.state !== 'disconnected' && (
+          <BrowserLive
+            key={JSON.stringify([viewer, teamId, tab.sessionId])}
+            {...browserScope}
+            legacyOnly
+            onDrawn={onWaitingCardDrawn}
+          />
+        )}
       <OpenQuestionCards tab={tab} now={now} onWaitingCardDrawn={onWaitingCardDrawn} />
       <InlineBackgroundWork
         tab={tab}

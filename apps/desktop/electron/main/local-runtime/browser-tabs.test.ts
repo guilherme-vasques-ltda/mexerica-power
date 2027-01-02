@@ -2447,3 +2447,44 @@ test('reply preview checks its execution, tab and window before serving images o
   page.destroy()
   other.page.destroy()
 })
+
+test('legacy Work controls never read or operate a tab bound to a reply', async () => {
+  const { liveRequest } = await import('../../mexerica/browser-profiles/bridge.ts')
+  const { captureHeld } = await import('../../mexerica/vault-totp/capture-guard.ts')
+  const session = 'legacy-work-browser'
+  const { page } = await opened(session)
+  const bound = await opened(session, undefined, { turn: 'turn-new', operationId: 'nuphos-new' })
+  const other = await opened('other-legacy-work')
+  const host = page.hostWebContents
+
+  assert.ok(host)
+  appWindow?.show()
+  const req = { team: 't1', session, legacyOnly: true } as const
+  const live = (request: Parameters<typeof liveRequest>[1]) => liveRequest(host as never, request)
+
+  assert.deepEqual(
+    (await live({ ...req, action: 'list' })).tabs.map((tab) => tab.id),
+    [page.id],
+  )
+  for (const id of [bound.page.id, other.page.id]) {
+    assert.equal((await live({ ...req, id, action: 'frame' })).frame, undefined)
+    await live({ ...req, id, action: 'pause' })
+    assert.equal(captureHeld(), false)
+  }
+  assert.equal((await live({ ...req, team: 'other', action: 'list' })).tabs.length, 0)
+  assert.match(
+    (await live({ ...req, id: page.id, action: 'frame' })).frame ?? '',
+    /^data:image\/jpeg/u,
+  )
+  page.previewSafe = false
+  assert.equal((await live({ ...req, id: page.id, action: 'frame' })).frame, undefined)
+  const control = { ...req, id: page.id }
+
+  await live({ ...control, action: 'pause' })
+  assert.equal(captureHeld(), true)
+  await live({ ...control, action: 'resume' })
+  assert.equal(captureHeld(), false)
+  await live({ ...control, action: 'stop' })
+  assert.equal((await live({ ...req, action: 'list' })).tabs.length, 0)
+  for (const tab of [page, bound.page, other.page]) if (!tab.isDestroyed()) tab.destroy()
+})

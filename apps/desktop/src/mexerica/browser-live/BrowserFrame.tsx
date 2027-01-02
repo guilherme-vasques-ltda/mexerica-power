@@ -8,7 +8,12 @@ import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
 import type { BrowserLiveTab as LiveTab } from '../../../shared/mexerica/browser-profiles'
 import type { BrowserScope } from './useBrowserLive'
 
-type FrameProps = BrowserScope & { tab: LiveTab; reply?: boolean; enlarged?: boolean }
+type FrameProps = BrowserScope & {
+  tab: LiveTab
+  reply?: boolean
+  enlarged?: boolean
+  legacyOnly?: true
+}
 
 /** Unmount the image and discard late replies on pause, tab change or lost visibility. */
 export function BrowserFrame(props: FrameProps) {
@@ -43,7 +48,7 @@ export function BrowserFrame(props: FrameProps) {
   )
 }
 
-function Picture({ session, team, tab, reply }: FrameProps) {
+function Picture({ session, team, tab, reply, legacyOnly }: FrameProps) {
   const { id, origin, captureRevision } = tab
   const operation = reply ? tab.execution?.operation : undefined
   const turn = reply ? tab.execution?.turn : undefined
@@ -71,6 +76,7 @@ function Picture({ session, team, tab, reply }: FrameProps) {
           action: 'frame',
           id,
           ...(operation && turn ? { operation, turn } : {}),
+          ...(legacyOnly ? { legacyOnly } : {}),
         })
 
         if (!active || document.hidden) return
@@ -116,7 +122,7 @@ function Picture({ session, team, tab, reply }: FrameProps) {
       clearTimeout(timer)
       unsubscribe?.()
     }
-  }, [id, session, team, origin, captureRevision, reply, operation, turn, failed])
+  }, [id, session, team, origin, captureRevision, reply, operation, turn, failed, legacyOnly])
 
   if (failed)
     return (
