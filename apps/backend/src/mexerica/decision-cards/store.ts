@@ -39,7 +39,7 @@ export type ApprovalCard = YesMarks & {
   delivery?: 'pending' | 'delivered' | 'failed'
   /** How often it was asked for in plain words, and since when one is on its way; never the words. */
   explain?: { asked?: number; pendingAt?: Date }
-  /** What it asked, with keys masked: kept only while it is expired and not yet answered. */
+  /** What it asked, with keys masked: kept only while it is expired, or its computer away, and not yet answered. */
   action?: AskedAction
   /** The payment a yes lets out, and when it left. */
   payment?: PaymentMark
@@ -68,6 +68,9 @@ export async function registerApprovalCard(wait: PreviewWait) {
   const { approvalCard, waitId, sessionId } = wait
 
   if (!approvalCard) return
+  const action = wait.call
+    ? await askedAction(wait.toolCall).catch(() => undefined)
+    : undefined
   const card: ApprovalCard = {
     ...approvalCard,
     waitId,
@@ -75,6 +78,9 @@ export async function registerApprovalCard(wait: PreviewWait) {
     actorUserId: wait.userId,
     askedAt: new Date(wait.createdAt),
     ...(wait.deadlineAt !== undefined && { deadlineAt: new Date(wait.deadlineAt) }),
+    ...(wait.call && { call: wait.call }),
+    // Kept from the start: the computer that holds the request may go away with it.
+    ...(action && { action }),
     status: 'waiting',
   }
 
@@ -125,6 +131,7 @@ export const closeCard = (
           Object.entries(more).map(([key, value]) => [`approvalCards.$.${key}`, value]),
         ),
       },
+      ...(status === 'finished' && { $unset: { 'approvalCards.$.action': '' } }),
     },
   )
 
@@ -279,21 +286,4 @@ export async function finishApprovalInChat(
       $unset: { 'approvalCards.$.action': '' },
     },
   )
-}
-
-/** The person sets an expired card aside: nothing runs and the Bot is not told. */
-export async function dismissTimedOutApproval(
-  scope: CardScope,
-  card: Pick<ApprovalCard, 'waitId' | 'actorUserId'>,
-) {
-  const { waitId, actorUserId } = card
-  const result = await agentConversations().updateOne(
-    { ...scope, approvalCards: { $elemMatch: { waitId, actorUserId, status: 'timed_out' } } },
-    {
-      $set: { 'approvalCards.$.status': 'finished', 'approvalCards.$.resolvedAt': new Date() },
-      $unset: { 'approvalCards.$.action': '' },
-    },
-  )
-
-  return result.matchedCount > 0
 }

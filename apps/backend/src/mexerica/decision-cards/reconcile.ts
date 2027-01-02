@@ -8,6 +8,7 @@ import {
 import { logError } from '@/lib/observability'
 
 import { closeUnanswered, hasNewCard } from './claimed-yes'
+import { RUNTIME_CANCELLED, cutApproval } from './kept-yes'
 import { doubtYes } from './late-answer'
 import {
   chatsWithCard,
@@ -67,16 +68,20 @@ export async function reconcileApprovalWaits(now = new Date()) {
           if (since.getTime() > now.getTime() - YES_GRACE_MS) continue
           await doubtYes(sessionId, card, current?.decision?.payload.resolutionId)
         } else if (!current) {
+          await cutApproval(address, now)
           await closeUnanswered(address, now)
           continue
         } else if (current.decision) {
           if (current.decision.resolvedAt > cutoff.getTime()) continue
+          if (current.decision.payload.reason === RUNTIME_CANCELLED)
+            await cutApproval(address, now)
           await persistApprovalDecision(address, current.decision, current.wait?.toolCall)
         } else if (current.wait) {
           // On a lost race, leave the winning decision for the active waiter.
           if (!(await settlePreviewDecision({ ...address, payload: {} }, true))) continue
           await finishApprovalWait(address, 'timed_out', now, current.wait.toolCall)
         } else {
+          await cutApproval(address, now)
           await closeUnanswered(address, now)
         }
         if (current?.wait) await expirePreviewWait(address)

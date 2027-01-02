@@ -15,6 +15,7 @@ import { explainApproval } from '@/mexerica/approval-explain/request'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
 import { isAgentCaller } from '@/mexerica/berga/guard'
 import { localeOf } from '@/mexerica/chat-settings/outcome'
+import { cutIfGone } from '@/mexerica/decision-cards/gone-approvals'
 import { answerLateApproval } from '@/mexerica/decision-cards/late-answer'
 import { setApprovalAside } from '@/mexerica/decision-cards/set-aside'
 import { finishApprovalWait } from '@/mexerica/decision-cards/store'
@@ -199,6 +200,7 @@ agent.post('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => 
       )
         return c.json({ ok: true })
     }
+    if (card && !settled) await cutIfGone({ userId, sessionId, waitId: card.waitId })
     const reply = card && (!settled || settled.timedOut) ? await late() : null
 
     if (reply) return c.json(reply)
