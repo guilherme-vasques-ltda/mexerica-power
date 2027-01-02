@@ -2,6 +2,7 @@ import { videoPath } from '../../../shared/mexerica/video-attachments.ts'
 
 import { record } from './contract.ts'
 import { parseCoverage, parseVideoCoverage } from './coverage.ts'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { Coverage, SendMeta } from './contract.ts'
 
@@ -121,13 +122,7 @@ export function dismissResponsesCoverage(conversationId: string) {
   if (shown.delete(conversationId)) emit()
 }
 
-export function subscribeResponsesCoverage(listener: () => void) {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+export const subscribeResponsesCoverage = subscribeTo(listeners)
 
 export const responsesCoverageOf = (conversationId: string | undefined) =>
   (conversationId && shown.get(conversationId)) || null

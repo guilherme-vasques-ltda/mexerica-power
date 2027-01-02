@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { BotSection } from './sections.ts'
 
@@ -16,13 +17,7 @@ export function openSessionDialog(dialog: SessionDialog | null) {
   for (const listener of listeners) listener()
 }
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 export const useSessionDialog = () =>
   useSyncExternalStore(
