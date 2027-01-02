@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { riskAt } from './place-risk.ts'
+
+import type { AxSnapshot } from '../ax-resolver.ts'
+
+const page = { x: 0, y: 0, width: 1000, height: 700 }
+const at = { x: 500, y: 400 }
+const near = { x: 450, y: 390, width: 100, height: 20 }
+const node = (index: number, role: string, label: string | undefined, frame: typeof page) => ({
+  index,
+  parent_index: index ? 0 : null,
+  depth: index ? 1 : 0,
+  role,
+  label,
+  frame,
+  element_token: `t:${String(index)}`,
+})
+/** A drawing with controls around it that have a name. */
+const drawing = {
+  nodes: [
+    node(0, 'AXWebArea', 'Board', page),
+    ...['Home', 'Help', 'Account'].map((name, place) =>
+      node(place + 1, 'AXButton', name, { x: place * 80, y: 0, width: 70, height: 30 }),
+    ),
+    node(4, 'AXImage', undefined, { x: 0, y: 56, width: 1000, height: 640 }),
+  ],
+} as unknown as AxSnapshot
+const risk = (word: string, sees: string) =>
+  riskAt(drawing, page, at, sees, [{ text: word, rect: near, confidence: 1 } as never]).kind
+
+test('a word of a drawing that sends, pays, deletes, approves or undoes is asked about', () => {
+  for (const word of [
+    'Enviar',
+    'Pagar',
+    'Apagar',
+    'Aprovar',
+    'Comprar',
+    'Excluir',
+    'Transferir',
+    'Publicar',
+    'Assinar',
+    'Confirmar pedido',
+    'Autorizar',
+    'Aceitar',
+    'Recusar',
+    'Cancelar',
+    'Approve',
+    'Genehmigen',
+    '承認',
+  ]) {
+    assert.equal(risk(word, 'a button'), 'press', word)
+    assert.equal(risk('abc', `the button ${word}`), 'press', `as the AI says: ${word}`)
+  }
+})
+
+test('an ordinary word of a drawing is not', () => {
+  for (const word of ['Padaria', 'Farmácia', 'março', 'Rotas'])
+    assert.equal(risk(word, `the pin of ${word}`), 'clear', word)
+})

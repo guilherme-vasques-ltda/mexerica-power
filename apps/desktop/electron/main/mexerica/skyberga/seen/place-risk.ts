@@ -1,5 +1,7 @@
 // What is at a place of the picture, and whether the person is asked before it is pressed. What the AI
 // says of it is one more reason to ask, never one to go ahead.
+import { approves } from '../../../../../shared/mexerica/skyberga-saved/approves.ts'
+import { books } from '../booking-labels.ts'
 import { careOf } from '../careful-labels.ts'
 import { paysNow } from '../pay-labels.ts'
 
@@ -35,9 +37,13 @@ export const nearOf = ({ x, y }: SeenAt): Bounds => ({
   ...NEAR,
 })
 const careful = (text: string) => {
-  const { sends, signs, pays, deletes, trashes } = careOf(text.normalize('NFKC').toLowerCase())
+  const care = careOf(text.normalize('NFKC').toLowerCase())
+  const { sends, signs, pays, deletes, trashes, undoes } = care
 
-  return sends || signs || pays || deletes || trashes || paysNow(text, false)
+  return (
+    [sends, signs, pays, deletes, trashes, undoes].some(Boolean) ||
+    [paysNow(text, false), approves(text), books(text)].some(Boolean)
+  )
 }
 
 export type PlaceRisk =
