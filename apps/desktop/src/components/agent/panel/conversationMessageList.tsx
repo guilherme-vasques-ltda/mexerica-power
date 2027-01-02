@@ -7,7 +7,6 @@ import { Fragment, useContext, useMemo } from 'react'
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
 import { useActivityFindActive } from '../../../mexerica/activity-detail/find'
-import { useActivityDetailLevel } from '../../../mexerica/activity-detail/preference'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
 import { useDrawnAround } from '../../../mexerica/berga/quiet-wakes/drawnAround'
 import { useQuietWakes } from '../../../mexerica/berga/quiet-wakes/preference'
@@ -144,7 +143,6 @@ function MessageList({
   // Off, or while searching, every background wake shows where it happened.
   const wakesOn = useQuietWakes()
   const finding = useActivityFindActive()
-  const zen = useActivityDetailLevel() === 'zen'
   const timeline = placeTimelineEvents(messages, tab.timelineEvents, hasEarlier)
   // Events newer than the moment this session was opened animate in; the ones
   // it opened with do not.
@@ -164,7 +162,6 @@ function MessageList({
     running: tab.streaming || runtimeIsExecuting(tab.runtimeState),
     protectedIds: drawnAround,
     boundaryIds,
-    zen,
   })
   const activity = conversationActivity(
     messages,

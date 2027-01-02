@@ -1,7 +1,7 @@
 import { failedOutput } from '../../../components/agent/panel/activity.ts'
 import { withoutNoResponsePlaceholder } from '../../../components/agent/panel/stoppedTurn.ts'
 import { TURN_PART } from '../../chat/checkpoints/turnPart.ts'
-import { PROBLEMS, PROOF_PART, proofRows, readProofPart } from '../../run-proof/proof.ts'
+import { PROOF_PART, proofRows, readProofPart } from '../../run-proof/proof.ts'
 
 import type { Message } from '../../../components/agent/panel/model'
 import type { Part, ToolPart } from '../../../components/agent/panel/parts'
@@ -44,20 +44,18 @@ const isQuietRead = (part: ToolPart) =>
 
 const READ_ROWS = new Set(['files', 'pages', 'searches'])
 
-/** A receipt that shows nothing but what was read. Zen mode draws only its problems. */
-function isReadReceipt(part: ProofPart, zen: boolean): boolean {
+/** A receipt of reading and nothing else, whether or not the activity level draws it. */
+function isReadReceipt(part: ProofPart): boolean {
   const proof = readProofPart(part)?.data
 
-  return (proof ? proofRows(proof) : [])
-    .filter(({ key }) => !zen || PROBLEMS.has(key))
-    .every(({ key }) => READ_ROWS.has(key))
+  return proof !== undefined && proofRows(proof).every(({ key }) => READ_ROWS.has(key))
 }
 
 /**
  * The only parts a silent turn may fold. Everything else is for the person: any text, any card or
  * control, and any part this app does not know.
  */
-function isCalm(part: Part, zen: boolean): boolean {
+function isCalm(part: Part): boolean {
   if (part.type === 'reasoning' || part.type === 'step-start' || part.type === TURN_PART)
     return true
   // Only tells which memories were recalled. Saving or proposing one is another part.
@@ -66,7 +64,7 @@ function isCalm(part: Part, zen: boolean): boolean {
   if (part.type === 'tool') return isQuietRead(part)
 
   // The opened line draws this receipt. Anything else stays in sight.
-  return part.type === PROOF_PART && isReadReceipt(part, zen)
+  return part.type === PROOF_PART && isReadReceipt(part)
 }
 
 const FILE_OR_FAILURE = new Set(['local-file', 'image', 'transfer-upload', 'turn-interrupted'])
@@ -103,13 +101,7 @@ export function quietWakes(
     running,
     protectedIds,
     boundaryIds,
-    zen = false,
-  }: {
-    running: boolean
-    protectedIds: ReadonlySet<string>
-    boundaryIds: ReadonlySet<string>
-    zen?: boolean
-  },
+  }: { running: boolean; protectedIds: ReadonlySet<string>; boundaryIds: ReadonlySet<string> },
 ): QuietWakes {
   const hidden = new Set<string>()
   const groups = new Map<string, QuietGroup>()
@@ -128,7 +120,7 @@ export function quietWakes(
     const silent =
       candidate &&
       opens.every((message) => message.metadata?.bergaWake === 'quiet') &&
-      replies.every((reply) => reply.parts.every((part) => isCalm(part, zen)))
+      replies.every((reply) => reply.parts.every(isCalm))
     const answered = candidate && !silent && replies.some((reply) => reply.parts.some(isAnswer))
 
     if (!silent && !answered) {

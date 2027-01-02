@@ -192,9 +192,26 @@ const receipt = (saved = 0): Part => ({
   },
 })
 
-test('a receipt that tells of a write', async () => {
-  shows((await draw({ reply: { parts: [...silent, receipt(1)] } })).container, 'Files saved')
-})
+for (const level of ['everything', 'zen'] as const)
+  test(`a receipt of more than reading keeps the turn open: ${level}`, async () => {
+    setActivityDetailLevel(level)
+    const saved = await draw({ reply: { parts: [...silent, receipt(1)] } })
+
+    // Zen mode draws no line of saved files, and the turn stays open all the same.
+    shows(saved.container, level === 'zen' ? undefined : 'Files saved')
+    unmount()
+    document.body.innerHTML = ''
+    const sent = receipt()
+
+    Object.assign((sent as { data: { done: object } }).data.done, { messages: 1 })
+    shows((await draw({ reply: { parts: [...silent, sent] } })).container)
+    unmount()
+    document.body.innerHTML = ''
+    const failed = receipt()
+
+    Object.assign((failed as { data: object }).data, { failed: 1 })
+    shows((await draw({ reply: { parts: [...silent, failed] } })).container)
+  })
 
 for (const level of ['everything', 'zen'] as const)
   test(`three wakes that only read fold into one line: ${level}`, async () => {

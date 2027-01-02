@@ -262,18 +262,8 @@ const receipt = (done = 0, failed = 0): Part => ({
   },
 })
 
-test('a receipt folds when what it shows is only reading', () => {
-  const folds = (part: Part, zen: boolean) =>
-    quietWakes([wake('w', 'quiet'), reply('a', tool('Read'), part)], {
-      running: false,
-      protectedIds: new Set(),
-      boundaryIds: new Set(),
-      zen,
-    }).hidden.size > 0
-
-  assert.ok(folds(receipt(), false) && folds(receipt(), true))
-  assert.ok(!folds(receipt(1), false))
-  assert.ok(!folds(receipt(0, 1), false) && !folds(receipt(0, 1), true))
-  // Zen mode does not draw what was saved, so there it does not count.
-  assert.ok(folds(receipt(1), true))
+test('only a receipt of reading folds', () => {
+  assert.deepEqual(quietTurn(tool('Read'), receipt()).hidden, ['w', 'a'])
+  for (const other of [receipt(1), receipt(0, 1)])
+    assert.deepEqual(quietTurn(tool('Read'), other), nothing)
 })
