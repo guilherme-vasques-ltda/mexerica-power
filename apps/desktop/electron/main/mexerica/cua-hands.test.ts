@@ -13,12 +13,26 @@ const reply = (structuredContent: object, value = 'ok') =>
   ({ content: text(value), structuredContent }) as CuaToolResult
 const said = (result: CuaToolResult) => JSON.stringify(result.content)
 
-function setup(yes = true, window: { facts?: object; whole?: object; fails?: string } = {}) {
+function setup(
+  yes = true,
+  window: {
+    facts?: object
+    whole?: object
+    fails?: string
+    outside?: number
+    platform?: NodeJS.Platform
+  } = {},
+) {
   const asked: string[] = []
-  const started: { env: Record<string, string>; manifest: string; calls: CuaCall[] }[] = []
+  const started: {
+    env: Record<string, string>
+    manifest: string
+    calls: CuaCall[]
+    over?: true
+  }[] = []
   let closed = 0
   const hands = new CuaHands('s1', {
-    platform: 'darwin',
+    platform: window.platform ?? 'darwin',
     appOf: async (pid) => {
       const id = { 7: 'com.apple.TextEdit', 8: 'org.libreoffice.script' }[pid]
 
@@ -28,11 +42,13 @@ function setup(yes = true, window: { facts?: object; whole?: object; fails?: str
       const calls: CuaCall[] = []
       const { env } = config
 
-      started.push({
+      const driver: (typeof started)[number] = {
         env,
         manifest: readFileSync(env.CUA_DRIVER_CAPABILITY_MANIFEST_FILE ?? '', 'utf8'),
         calls,
-      })
+      }
+
+      started.push(driver)
 
       return {
         run: async (call: CuaCall) => {
@@ -40,6 +56,11 @@ function setup(yes = true, window: { facts?: object; whole?: object; fails?: str
           if (window.fails && call.tool !== 'get_window_state')
             return { content: text(window.fails), isError: true } as CuaToolResult
           if (call.tool !== 'get_window_state') return reply({}, 'did ' + String(call.tool))
+          if (started.length <= (window.outside ?? 0))
+            return {
+              content: text('protected resource is outside the capability manifest: pid 7'),
+              isError: true,
+            } as CuaToolResult
 
           return reply({
             elements: [{ element_token: `s${String(started.length)}:1`, role: 'AXTextArea' }],
@@ -50,6 +71,7 @@ function setup(yes = true, window: { facts?: object; whole?: object; fails?: str
         },
         close: async () => {
           closed++
+          driver.over = true
           onExit()
         },
       }
@@ -136,6 +158,20 @@ test('a new app restarts the driver with both apps, and old elements must be rea
   assert.equal(started.length, 2)
 })
 
+test('an allowed app the driver keeps out is read once more by another driver', async () => {
+  const once = setup(true, { outside: 1 })
+  const read = await once.run('get_window_state', EDITOR)
+
+  assert.equal(read.isError, undefined)
+  assert.deepEqual([once.started.length, once.closed()], [2, 1])
+  assert.equal(once.started[0]?.manifest, once.started[1]?.manifest)
+  assert.match(said(await once.run('click', { ...EDITOR, element_token: 's2:1' })), /did click/)
+  const always = setup(true, { outside: 9 })
+
+  assert.equal((await always.run('get_window_state', EDITOR)).isError, true)
+  assert.equal(always.started.length, 2)
+})
+
 test('one bad step stops the whole batch before anything is sent', async () => {
   const { run, started } = setup()
 
@@ -176,6 +212,28 @@ test('a launch names an installed app and reaches only the document it opens', a
     urls: ['/Users/a/nota.txt'],
     session: 's1',
   })
+})
+
+test('on Windows the driver that opened an app ends before a text brings it to the front', async () => {
+  const { run, started, hands } = setup(true, { platform: 'win32' })
+  const target = { ...EDITOR, element_token: 's2:1' }
+  const over = () => started.map((driver) => !!driver.over)
+  const tools = () => started.map(({ calls }) => calls.map(({ tool }) => tool))
+
+  await run('launch_app', { name: 'TextEdit' })
+  await run('get_window_state', EDITOR)
+  await run('type_text', { ...target, text: 'a' })
+  assert.deepEqual(over(), [false, false])
+  await run('type_text', { ...target, text: 'b', delivery_mode: 'foreground' })
+  assert.deepEqual(over(), [true, false])
+  assert.deepEqual(tools(), [['launch_app'], ['get_window_state', 'type_text', 'type_text']])
+  for (const last of [3, 4]) {
+    await run('launch_app', { name: 'TextEdit' })
+    assert.equal(started.length, last)
+  }
+  assert.deepEqual(over(), [true, false, true, false])
+  await hands.close()
+  assert.deepEqual(over(), [true, true, true, true])
 })
 
 test('each app is asked about once a turn, before anything is sent, and a no is kept out', async () => {

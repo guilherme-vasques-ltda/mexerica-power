@@ -33,6 +33,10 @@ const textOf = (content: unknown): string =>
       : ''
 
 const refused = new Map<string, number>()
+/** What the model does when a message holds these words, for one a person would really write. */
+const planned = Object.entries(
+  JSON.parse(process.env.MEXERICA_E2E_ANSWERS ?? '{}') as Record<string, Step[]>,
+)
 
 /** What the model does next: one step per tool result since the person's last message. */
 export function nextStep(
@@ -46,7 +50,9 @@ export function nextStep(
   const asked = messages.findLastIndex((m) => m.role === 'user' && !isResult(m) && !fromTool(m))
   // A new session gets earlier messages in the same one; the current one is after its own header.
   const said = textOf(messages[asked]?.content).split('</nuphos_message_metadata>').at(-1)!
-  const list = /E2E_STEPS(\[.*\])E2E_END/su.exec(said)?.[1]
+  const list =
+    /E2E_STEPS(\[.*\])E2E_END/su.exec(said)?.[1] ??
+    JSON.stringify(planned.find(([words]) => said.includes(words))?.[1])
 
   if (!list) return { text: 'ok' }
   // A channel hands the message over inside a JSON string, so its quotes arrive escaped.
