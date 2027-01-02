@@ -15,7 +15,7 @@ import type { Draft, DraftInput, DraftState, MailAttachment } from './contract'
 import type { NewFile } from './message-view'
 import type { MailScope } from './plugin'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
-import type { Filter } from 'mongodb'
+import type { ClientSession, Filter } from 'mongodb'
 
 export const DRAFTS = 'mexerica_mail_drafts'
 export const DRAFT_FILES = 'mexerica_mail_draft_files'
@@ -141,9 +141,10 @@ export async function createDraft(
   accountId: string,
   content: DraftContent,
   stockBinding?: DraftRow['stockBinding'],
+  session?: ClientSession,
 ): Promise<DraftRow> {
   await indexes()
-  if ((await mailDrafts().countDocuments(owned(scope))) >= LIMITS.drafts)
+  if ((await mailDrafts().countDocuments(owned(scope), { session })) >= LIMITS.drafts)
     throw mailErrors.draftLimit()
   const _id = randomUUID()
   const row: DraftRow = {
@@ -157,7 +158,7 @@ export async function createDraft(
     updatedAt: new Date(),
   }
 
-  await mailDrafts().insertOne(row)
+  await mailDrafts().insertOne(row, { session })
 
   return row
 }
@@ -190,8 +191,8 @@ export const saveDraft = (
 export const claimForSending = (row: DraftRow) =>
   change(row, { state: 'draft' }, { state: 'sending', sendingSince: new Date() }, { bump: false })
 
-export const settle = (row: DraftRow, state: 'draft' | 'uncertain') =>
-  change(row, { state: 'sending' }, { state }, { bump: false })
+export const settle = (row: DraftRow, state: 'draft' | 'uncertain', bump = false) =>
+  change(row, { state: 'sending' }, { state }, { bump })
 
 /** The person looked and decided to go on. It becomes another version, so it needs another yes. */
 export async function reopenDraft(scope: MailScope, id: string, revision: number) {

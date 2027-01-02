@@ -1,8 +1,10 @@
 // A suggestion only becomes a private mail draft on an explicit save.
 // The regular review and send path is still the only way to deliver it.
+import { withTransaction } from '@/lib/db'
+
 import { getAccount, mailAccounts } from './accounts'
 import { createDraftBody } from './contract'
-import { createDraft, dropUntouched } from './drafts'
+import { createDraft } from './drafts'
 import { mailErrors } from './errors'
 import { allowed, canCheck, watchAccount } from './follow-up-guard'
 import { inspectThread, sourcePeer } from './follow-up-policy'
@@ -32,7 +34,12 @@ export function proofKey(
   return JSON.stringify([version, token, proof.episode, proof.revision])
 }
 
-async function review(ctx: WatchContext, row: AccountRow, binding: StockBinding) {
+async function review(
+  ctx: WatchContext,
+  row: AccountRow,
+  binding: StockBinding,
+  checkSend?: () => Promise<void>,
+) {
   if (row.provider !== 'gmail' || !row.direct?.access.includes('send')) throw mailErrors.changed()
   const item = row.followUps?.find(
     (w) => w.messageId === binding.messageId && w.version === binding.version,
@@ -57,7 +64,11 @@ async function review(ctx: WatchContext, row: AccountRow, binding: StockBinding)
     !thread ||
     !unchangedRequest(thread, item.messageId) ||
     inspectThread(item, row.address, thread).state !== 'pending' ||
-    sourcePeer(source, row.address, 'mine') !== proof.peer ||
+    sourcePeer(source, row.address, 'mine') !== proof.peer
+  )
+    throw mailErrors.changed()
+  if (checkSend) await checkSend()
+  if (
     !(await allowed(ctx, row, item.consent)) ||
     !(await canCheck(ctx)) ||
     !(await mailAccounts().findOne(
@@ -119,31 +130,32 @@ export async function prepareStockReply(ctx: WatchContext, action: Prepare) {
   })
 
   await ctx.run.guard()
-  const draft = await createDraft(
-    ctx.scope,
-    row._id,
-    { to: parsed.to, cc: [], bcc: [], subject, text: parsed.text, files: [], reply },
-    binding,
-  )
-  const saved = await mailAccounts().updateOne(
-    {
-      ...watchAccount(ctx.scope, row),
-      followUpVersion: row.followUpVersion,
-      followUps: { $elemMatch: { version, messageId, preparedProof: { $ne: key } } },
-    },
-    {
-      $set: {
-        'followUps.$.preparedProof': key,
-        'followUps.$.preparedDraft': draft._id,
-        followUpVersion: crypto.randomUUID(),
+  await withTransaction(async (session) => {
+    const draft = await createDraft(
+      ctx.scope,
+      row._id,
+      { to: parsed.to, cc: [], bcc: [], subject, text: parsed.text, files: [], reply },
+      binding,
+      session,
+    )
+    const saved = await mailAccounts().updateOne(
+      {
+        ...watchAccount(ctx.scope, row),
+        followUpVersion: row.followUpVersion,
+        followUps: { $elemMatch: { version, messageId, preparedProof: { $ne: key } } },
       },
-    },
-  )
+      {
+        $set: {
+          'followUps.$.preparedProof': key,
+          'followUps.$.preparedDraft': draft._id,
+          followUpVersion: crypto.randomUUID(),
+        },
+      },
+      { session },
+    )
 
-  if (!saved.matchedCount) {
-    await dropUntouched(draft)
-    throw mailErrors.changed()
-  }
+    if (!saved.matchedCount) throw mailErrors.changed()
+  })
 
   return { ok: true as const }
 }
@@ -153,9 +165,10 @@ export async function guardStockReply(
   row: AccountRow,
   draft: DraftRow,
   content: DraftContent,
+  checkSend?: () => Promise<void>,
 ) {
   if (!draft.stockBinding) return
-  const { item, peer, subject, reply } = await review(ctx, row, draft.stockBinding)
+  const { item, peer, subject, reply } = await review(ctx, row, draft.stockBinding, checkSend)
 
   if (
     item.preparedDraft !== draft._id ||
