@@ -252,6 +252,11 @@ test('each button says what it does, and the message shows as it will go', async
     'Ticked: Enviar cópia',
     'Button: Enviar',
   ])
+  // A record with one field corrected: the others that go with it each have their line.
+  await r.render({
+    ending: { ...form, message: 'Telefone: 4390\nNome: Nair\nCidade: Recife\n\n\nSalvar' },
+  })
+  assert.deepEqual(lines(), ['Telefone: 4390', 'Nome: Nair', 'Cidade: Recife', 'Button: Salvar'])
   // A name that breaks the line itself: nothing tells the lines apart, so they show as they came.
   await r.render({ ending: { ...form, message: 'Nome: Ana\nterça\nde manhã\n\nEnviar' } })
   assert.deepEqual(lines(), ['Nome: Ana', 'terça', 'de manhã', 'Enviar'])

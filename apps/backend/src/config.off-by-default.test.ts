@@ -112,6 +112,18 @@ function backendSource(): string {
     .join('\n')
 }
 
+function desktopOffFlags(): string[] {
+  const code = readFileSync(
+    join(
+      import.meta.dir,
+      '../../desktop/electron/main/mexerica/skyberga/corner-browser/send/availability.ts',
+    ),
+    'utf8',
+  )
+
+  return [...code.matchAll(/^export const ([A-Z][A-Z0-9_]+) = false$/gmu)].map((match) => match[1]!)
+}
+
 test('every feature that ships switched off has a reason and a day to decide', () => {
   const today = new Date().toISOString().slice(0, 10)
   const waiting = due(list, today)
@@ -125,7 +137,7 @@ test('every feature that ships switched off has a reason and a day to decide', (
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${notice}\n`)
     }
   }
-  const found = problems(offFlags(backendSource()), list)
+  const found = problems([...offFlags(backendSource()), ...desktopOffFlags()], list)
 
   expect(found, found.join('\n')).toEqual([])
   // It reads every source file, which takes longer than the default 5 s on a busy machine.

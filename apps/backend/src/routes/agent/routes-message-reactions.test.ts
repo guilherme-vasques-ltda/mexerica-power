@@ -176,9 +176,9 @@ describe('a person reacts', () => {
   })
 
   test('only where they may reply', async () => {
-    // Outside the team, the team scope itself does not verify.
+    // Outside the team, the conversation is not even there.
     viewer = OUTSIDER
-    expect([403, 409]).toContain((await react('m-person', '👍')).status)
+    expect((await react('m-person', '👍')).status).toBe(404)
     // A teammate who may only view the chat may not react in it.
     Object.assign(chat(), { participantIds: [], generalAccess: 'view' })
     viewer = TEAMMATE

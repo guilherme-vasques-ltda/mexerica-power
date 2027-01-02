@@ -181,6 +181,39 @@ const WRITES = named(
   `,
 )
 
+/** Who gets a copy, who it is sent to or who comes: a field with one of these names someone. */
+const NAMES_SOMEONE = named(
+  `
+  cc | bcc | cco | cci | ccn | send to | sent to | who to | to whom | for whom | attendee | attendees
+  | guest | guests | enviar para | envia para | envie para | mandar para | para quem | a quem
+  | enviar a | envía a | mandar a | para quién | para quien | a quién | a quien | asistente
+  | asistentes | envoyer à | envoyé à | pour qui | à qui | invia a | inviare a | per chi | a chi
+  | senden an | an wen | für wen | gast | gäste | eingeladene | dw | udw | wyślij do | do kogo
+  | dla kogo | gość | goście | копия | скрытая копия | отправить | для кого | гость | гости | копія
+  | прихована копія | надіслати | гість | гості | kirim ke | untuk siapa | kepada siapa | tamu
+  | hadirin | mávape | emondo | किसे | किसको | को भेजें | अतिथि | मेहमान | কাকে | পাঠান | অতিথি
+  | کسے | کس کو | بھیجیں | مہمان
+  `,
+  `
+  送信先 | 送り先 | 共有先 | ゲスト | 出席者 | 보낼 사람 | 받는 이 | 참석자 | 게스트 | 참조 | 抄送 | 密送 | 副本
+  | 发送给 | 发给 | 傳送給 | 寄給 | 出席者 | 与会者 | 與會者 | 嘉宾 | 來賓 | สำเนา | ส่งถึง | ส่งให้ | ถึงใคร | แขก
+  `,
+)
+
+/** The whole name of a field where something to be read by others is written. */
+const POST = either(
+  `
+  text | body | content | conteúdo | contenido | contenu | contenuto | inhalt | post | caption | sms
+  | texto | legenda | corpo | publicação | leyenda | cuerpo
+  | publicación | texte | légende | corps | publication | testo | didascalia | post | beitrag
+  | bildunterschrift | treść | tekst | wpis | текст | публикация | пост | публікація | допис | teks
+  | keterangan | postingan | 本文 | テキスト | 投稿 | キャプション | 본문 | 텍스트 | 게시물 | 캡션 | 正文 | 文本
+  | 文字 | 帖子 | 貼文 | 内文 | 內文 | เนื้อหา | โพสต์ | คำบรรยาย | टेक्स्ट | पोस्ट | कैप्शन | লেখা | পোস্ট
+  | ক্যাপশন | متن | پوسٹ | کیپشن | moñe'ẽrã | moñe’ẽrã
+  `,
+)
+const POSTS = new RegExp(`^(?:${POST})$`, 'u')
+
 /** To invite, share, forward, allow or let someone in: how its name begins. */
 const HANDS_OVER = named(
   `
@@ -247,6 +280,10 @@ export function asksDatum(label: string) {
 
 /** Whether the name of a field says that a message is written in it. */
 export const writesTo = (label: string) => WRITES.test(bare(label))
+
+/** Whether the name of a field says that it has something for someone, or who that someone is. */
+export const concernsSomeone = (label: string) =>
+  writesTo(label) || NAMES_SOMEONE.test(bare(label)) || POSTS.test(words(label)) || handsOver(label)
 
 /** Whether the name of a button says that it hands something over to someone. */
 export function handsOver(label: string) {

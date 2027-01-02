@@ -7,6 +7,7 @@ import { mkdir, open, readdir, unlink } from 'node:fs/promises'
 import { basename, dirname, extname, join } from 'node:path'
 
 import { LINE_MAX } from './decision-redaction.ts'
+import { isMade, isOrders, keepsSecrets } from './file-secrets.ts'
 import { entry, isInside, isMovePath, MOVE_FOLDERS, placeIn } from './file-moves.ts'
 import { born, redactLineKeepingDates } from './readable-dates.ts'
 import { fold } from './saved/fold.ts'
@@ -33,6 +34,8 @@ type FileTextResult =
 type Told = { result: FileTextResult; facts?: FileFacts }
 
 const READS = new Set(['.txt', '.text', '.md', '.markdown', '.csv', '.tsv', '.log', '.json'])
+/** Where a name is in one line and what it is in another. */
+const TABLES = new Set(['.csv', '.tsv', '.json'])
 /** Nothing here runs, opens a page or has a formula when the person opens it. */
 const WRITES = new Set(['.txt', '.md'])
 const MAX_BYTES = 256 * 1024
@@ -70,6 +73,8 @@ const wordsOf = (name: string) =>
     .split(/[^\p{L}\p{M}\p{N}]+/u)
     .filter(Boolean)
 
+const linesOf = (text: string) => text.split(/\r\n|[\r\n\u2028\u2029]/u)
+
 /** The text as the Agent may see it, line by line. */
 function cover(text: string) {
   const birth = born(text)
@@ -77,12 +82,15 @@ function cover(text: string) {
   let above = ''
   let length = 0
 
-  for (const line of text.split(/\r\n|[\r\n\u2028\u2029]/u)) {
+  for (const line of linesOf(text)) {
     length += line.length + 1
     if (line.length > LINE_MAX || length > MAX_TEXT) return { text: shown.join('\n'), cut: true }
-    // "Password:" alone, and what it is in the next line.
+    // "Code:" alone, and what it is in the next line.
     const told = line.trim() && namesSecret(above) && /[:=：]\s*$/u.test(above)
-    const covered = told || saysSecret(line) ? COVERED : redactLineKeepingDates(line, above, birth)
+    const covered =
+      told || saysSecret(line) || isMade(line)
+        ? COVERED
+        : redactLineKeepingDates(line, above, birth)
 
     shown.push(covered === line.normalize('NFKC').trim() ? line : covered)
     if (line.trim()) above = line
@@ -166,7 +174,11 @@ export function createFileTexts(folder: Folders) {
         return { result: 'invalid_request' }
       }
       if (text.includes('\0')) return { result: 'invalid_request' }
-      if (PRIVATE_KEY.test(text)) return { result: 'locked' }
+      if (
+        PRIVATE_KEY.test(text) ||
+        keepsSecrets(linesOf(text), TABLES.has(extname(path).toLowerCase()))
+      )
+        return { result: 'locked' }
       const shown = cover(text)
 
       return { result: 'done', facts: { text: shown.text, ...(shown.cut && { cut: true }) } }
@@ -179,7 +191,7 @@ export function createFileTexts(folder: Folders) {
     const { base, path: asked } = placeIn(folder, to)
     const path = extname(asked) ? asked : `${asked}.txt`
 
-    if (!WRITES.has(extname(path).toLowerCase()) || !(await isInside(base, path)))
+    if (isOrders(path) || !WRITES.has(extname(path).toLowerCase()) || !(await isInside(base, path)))
       return { result: 'invalid_request' }
     await mkdir(dirname(path), { recursive: true })
     if (!(await isInside(base, path))) return { result: 'invalid_request' }

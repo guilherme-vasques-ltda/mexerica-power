@@ -4,6 +4,8 @@
 import { link, lstat, mkdir, realpath, rename, unlink } from 'node:fs/promises'
 import { basename, dirname, extname, join, relative, sep } from 'node:path'
 
+import { isOrders } from './file-secrets.ts'
+
 export const MOVE_FOLDERS = ['Desktop', 'Documents', 'Downloads'] as const
 export type MoveFolder = (typeof MOVE_FOLDERS)[number]
 export type MoveFileStep = { action: 'move_file'; from: string; to: string }
@@ -75,7 +77,9 @@ export function createFileMoves(folder: Folders) {
         target.path = join(target.path, basename(source.path))
       // "Rename it to budget" keeps the file a text file.
       else if (moved.isFile() && !extname(target.path)) target.path += extname(source.path)
-      if (target.path.startsWith(source.path + sep)) return 'invalid_request'
+      // Nor does it become, by another name, a file that gives orders to an Agent.
+      if (target.path.startsWith(source.path + sep) || isOrders(target.path))
+        return 'invalid_request'
       if (
         !(await isInside(source.base, source.path)) ||
         !(await isInside(target.base, target.path))

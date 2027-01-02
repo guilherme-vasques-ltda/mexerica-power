@@ -297,10 +297,17 @@ private func written(_ item: AXUIElement) -> String? {
 }
 /// Whether all that a field holds is text. Chrome gives an image in a message as two line breaks, with
 /// nothing in the value to tell it: only what is inside the field does. What was not read to the end
-/// counts as something else.
+/// counts as something else. In a field of one line the browser has parts of its own, that nobody wrote:
+/// the arrows of a number and, in Safari, the button that fills in a name or a phone. Safari only says it
+/// can fill in a real field, which holds no image, never a box of the page that is written in like one.
 private func onlyText(_ field: AXUIElement, until deadline: UInt64) -> Bool {
     let holders = ["AXGroup", "AXLink", "AXList", "AXHeading", "AXStaticText", "AXListMarker"]
-    var pending = attr(field, kAXChildrenAttribute) as? [AXUIElement] ?? []
+    let oneLine = attr(field, kAXRoleAttribute) as? String == "AXTextField"
+    let filledIn = attr(field, "AXValueAutofillAvailable") as? Bool == true
+    var pending = (attr(field, kAXChildrenAttribute) as? [AXUIElement] ?? []).filter {
+        let role = attr($0, kAXRoleAttribute) as? String
+        return !oneLine || !(role == "AXIncrementor" || (filledIn && role == "AXButton"))
+    }
     var left = 1_000
     while let item = pending.popLast() {
         left -= 1
