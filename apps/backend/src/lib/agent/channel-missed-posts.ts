@@ -7,7 +7,7 @@ import { groupBotPause } from '@/mexerica/group-bot-pause/state'
 import { notifyAgent } from './channel-chat'
 import { readChannelMessages } from './db/channels'
 import { agentConversations } from './db/shared'
-import { lastTurnTooLong } from './reply-failed'
+import { lastTurnFailsAgain } from './reply-failed'
 import { TRIGGER_SENDER_PREFIX } from './trigger-missed-runs'
 
 import type { AgentConversation } from './db'
@@ -39,7 +39,7 @@ function missedIn(
     channel.agentSessionIds?.includes(sessionId) === true &&
     channel.agentReadIndex?.[sessionId] !== undefined &&
     !groupBotPause(channel, sessionId)?.paused &&
-    !lastTurnTooLong(channel, sessionId)
+    !lastTurnFailsAgain(channel, sessionId, false)
   )
 }
 
