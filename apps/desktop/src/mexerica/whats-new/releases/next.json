@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "improved",
+      "text": {
+        "en": "In the Windows preview, Skyberga reads and checks choices in Edge lists. Choosing does not confirm a form submission.",
+        "pt-BR": "Na prévia do Windows, a Skyberga lê e confere as escolhas nas listas do Edge. Escolher não confirma o envio do formulário.",
+        "pt-PT": "Na pré-visualização do Windows, a Skyberga lê e verifica as escolhas nas listas do Edge. Escolher não confirma o envio do formulário.",
+        "es": "En la vista previa de Windows, Skyberga lee y comprueba las opciones de las listas de Edge. Elegir no confirma el envío del formulario.",
+        "es-AR": "En la vista previa de Windows, Skyberga lee y verifica las opciones de las listas de Edge. Elegir no confirma el envío del formulario.",
+        "fr": "Dans l’aperçu Windows, Skyberga lit et vérifie les choix dans les listes d’Edge. Choisir ne confirme pas l’envoi du formulaire.",
+        "it": "Nell’anteprima per Windows, Skyberga legge e verifica le scelte negli elenchi di Edge. Scegliere non conferma l’invio del modulo.",
+        "de": "In der Windows-Vorschau liest und prüft Skyberga die Auswahl in Edge-Listen. Die Auswahl bestätigt nicht, dass das Formular gesendet wurde.",
+        "pl": "W wersji zapoznawczej dla Windows Skyberga odczytuje i sprawdza wybór na listach w Edge. Wybranie opcji nie potwierdza wysłania formularza.",
+        "ru": "В предварительной версии для Windows Skyberga читает и проверяет выбранные пункты в списках Edge. Выбор не подтверждает отправку формы.",
+        "uk": "У попередній версії для Windows Skyberga читає й перевіряє вибрані пункти у списках Edge. Вибір не підтверджує надсилання форми.",
+        "id": "Di pratinjau Windows, Skyberga membaca dan memeriksa pilihan dalam daftar di Edge. Memilih tidak berarti formulir sudah dikirim.",
+        "ja": "Windows プレビューでは、Skyberga が Edge のリストの選択肢を読み取り、選択内容を確認します。選択はフォームの送信確認ではありません。",
+        "ko": "Windows 미리 보기에서 Skyberga는 Edge 목록의 선택 항목을 읽고 확인합니다. 항목 선택은 양식 제출을 확인하는 것이 아닙니다.",
+        "zh-CN": "在 Windows 预览版中，Skyberga 会读取并核对 Edge 列表中的选项。选择选项并不确认表单已提交。",
+        "zh-TW": "在 Windows 預覽版中，Skyberga 會讀取並核對 Edge 清單中的選項。選取選項並不確認表單已送出。",
+        "th": "ในรุ่นทดลองสำหรับ Windows Skyberga จะอ่านและตรวจสอบตัวเลือกในรายการของ Edge การเลือกไม่ใช่การยืนยันว่าได้ส่งแบบฟอร์มแล้ว",
+        "hi": "Windows प्रीव्यू में Skyberga, Edge की सूचियों में विकल्प पढ़ती और जाँचती है। विकल्प चुनने से फ़ॉर्म भेजे जाने की पुष्टि नहीं होती।",
+        "bn": "Windows প্রিভিউতে Skyberga, Edge-এর তালিকার বিকল্পগুলি পড়ে ও যাচাই করে। বিকল্প বেছে নিলে ফর্ম পাঠানো হয়েছে বলে নিশ্চিত হয় না।",
+        "ur": "Windows پیش منظر میں Skyberga، Edge کی فہرستوں میں اختیارات پڑھتی اور جانچتی ہے۔ کسی اختیار کو چننا فارم بھیجے جانے کی تصدیق نہیں ہے۔",
+        "gn": "Windows ñemoha’ãme, Skyberga omoñe’ẽ ha ohecha mba’épa ojeporavo Edge lista-pe. Jeporavo nde’iséi oñemondo hague pe formulario."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On Desktop, before a conversation moves to another computer, you see what works there when something would be lost or couldn’t be checked.",
