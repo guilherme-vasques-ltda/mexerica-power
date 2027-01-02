@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 
 import { TURN_UNDO_ENABLED } from '../../../../shared/mexerica/turn-undo'
+import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { runtimeIsExecuting } from '../../../lib/runtimeExecution'
 
 import type {
@@ -19,6 +20,8 @@ const REREAD_MS = [1_000, 4_000, 10_000]
 const turns = new Map<string, UndoTurn[]>()
 const asked = new Map<string, string>()
 const listeners = new Set<() => void>()
+const turnsKey = (userId: string | undefined, sessionId: string) =>
+  JSON.stringify([userId, sessionId])
 
 /** Asks this computer; null where the app keeps no copies of rounds or the call failed. */
 export async function askCheckpoints<R extends CheckpointsRequest>(
@@ -34,11 +37,11 @@ export async function askCheckpoints<R extends CheckpointsRequest>(
 }
 
 /** Reads the rounds again, for every card of the conversation at once. */
-export async function refreshTurns(sessionId: string) {
+export async function refreshTurns(userId: string | undefined, sessionId: string) {
   const list = await askCheckpoints({ kind: 'list', sessionId })
   const read = Array.isArray(list) ? list : EMPTY
 
-  turns.set(sessionId, read)
+  turns.set(turnsKey(userId, sessionId), read)
   for (const listener of listeners) listener()
 }
 
@@ -50,18 +53,21 @@ const subscribe = (listener: () => void) => {
 
 /** The conversation's rounds, oldest first; read again whenever `version` changes. */
 export function useTurns(sessionId: string | undefined, version: string): UndoTurn[] {
+  const userId = useCurrentUser()?.id
+  const key = sessionId ? turnsKey(userId, sessionId) : undefined
+
   useEffect(() => {
-    if (!sessionId || asked.get(sessionId) === version) return
-    asked.set(sessionId, version)
-    void refreshTurns(sessionId)
-    const timers = REREAD_MS.map((ms) => setTimeout(() => void refreshTurns(sessionId), ms))
+    if (!key || !sessionId || asked.get(key) === version) return
+    asked.set(key, version)
+    void refreshTurns(userId, sessionId)
+    const timers = REREAD_MS.map((ms) => setTimeout(() => void refreshTurns(userId, sessionId), ms))
 
     return () => timers.forEach(clearTimeout)
-  }, [sessionId, version])
+  }, [key, sessionId, userId, version])
 
   return useSyncExternalStore(
     subscribe,
-    () => (sessionId ? (turns.get(sessionId) ?? EMPTY) : EMPTY),
+    () => (key ? (turns.get(key) ?? EMPTY) : EMPTY),
     () => EMPTY,
   )
 }

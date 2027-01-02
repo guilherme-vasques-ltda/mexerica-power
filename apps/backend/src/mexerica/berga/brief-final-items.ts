@@ -30,6 +30,7 @@ export async function finalItems(
         answered: _a,
         ruleKey,
         subject: _s,
+        sourceTitle: _t,
         sessionId,
         ...draft
       } = item

@@ -48,6 +48,13 @@ export const systemApps = Object.freeze([
   'privacy & security',
   'privacidade e seguranca',
   'internet banking',
+  // What macOS itself asks: a password, a permission, whether to open what came from the internet.
+  'com.apple.securityagent',
+  'com.apple.usernotificationcenter',
+  'com.apple.coreservices.uiagent',
+  'com.apple.localauthentication',
+  'com.apple.localauthenticationuiservice',
+  'com.apple.accessibility.universalaccessauthwarn',
   // Windows: Settings, Windows Security and the prompts for a password or for permission.
   'systemsettings',
   'sechealthui',
