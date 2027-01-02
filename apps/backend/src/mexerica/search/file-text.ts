@@ -29,11 +29,11 @@ export const closedFiles = (channelIds: readonly string[], viewerUserId: string)
   },
 })
 
-const FILE_SEARCHES_AT_ONCE = 2
+const FILE_SEARCHES_AT_ONCE = 1
 const waiting: (() => void)[] = []
 let running = 0
 
-/** Searches inside files hold whole texts in memory, so only a few run at once and the rest wait. */
+/** Searches inside files hold whole texts in memory, so one runs at a time and the rest wait. */
 export async function fileSearchTurn<T>(search: () => Promise<T>): Promise<T> {
   if (running < FILE_SEARCHES_AT_ONCE) running += 1
   else await new Promise<void>((resolve) => waiting.push(resolve))

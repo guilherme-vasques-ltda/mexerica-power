@@ -111,7 +111,9 @@ export function classifySearchMatch(
   }
 }
 
-export function rankCandidatesByRrf<T extends { doc: ScoredSearchDoc }>(candidates: T[]): T[] {
+export function rankCandidatesByRrf<
+  T extends { doc: Pick<ScoredSearchDoc, '_id' | 'score' | 'messageCreatedAt'> },
+>(candidates: T[]): T[] {
   if (candidates.length <= 1) return candidates
 
   const byRelevance = [...candidates].sort(
