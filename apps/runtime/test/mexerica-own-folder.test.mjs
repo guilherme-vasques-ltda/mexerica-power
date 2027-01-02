@@ -18,6 +18,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { PROVIDERS, agentEnv } from '../image/acp-shim.mjs'
 import {
   noteStartedHere,
+  openCodeDatabase,
   ownFolder,
   ownFolderLaunch,
   startedHere,
@@ -64,7 +65,11 @@ const held = (made = {}) => ownFolderLaunch(['opencode', 'acp'], env, runtime, {
 const allowed = ({ command }, flag) => command.filter((_, at) => command[at - 1] === flag)
 
 test('an Agent held to its folder starts there, through the computer’s own CLI', () => {
-  const made = { data: folder('agent/data'), config: folder('config'), skills: folder('team') }
+  const made = {
+    files: openCodeDatabase(runtime.HOME),
+    config: folder('config'),
+    skills: folder('team'),
+  }
   const launch = held(made)
   const own = ownFolder(bia, runtime)
   const home = join(root, 'home')
@@ -75,7 +80,7 @@ test('an Agent held to its folder starts there, through the computer’s own CLI
     own,
     join(home, 'tmp'),
     join(home, '.cache/opencode'),
-    made.data,
+    ...made.files,
     made.config,
   ])
   assert.deepEqual(allowed(launch, '--read'), [home, made.skills])
@@ -171,4 +176,23 @@ test('OpenCode is denied other folders, for every agent it has, only in such a s
   const { boundTo } = PROVIDERS.opencode
   assert.notEqual(boundTo({}, []), boundTo(bia, []))
   assert.notEqual(boundTo({ MEXERICA_OWN_FOLDER: 'caio' }, []), boundTo(bia, []))
+})
+
+test('of what OpenCode keeps in the shared folder, a held one reaches only the database', () => {
+  const session = { NUPHOS_SESSION_ID: 'data' }
+  const shared = join(runtime.HOME, '.local', 'share', 'opencode')
+  const data = (env) => realpathSync(join(env.XDG_DATA_HOME, 'opencode'))
+  const held = agentEnv('opencode', { env: { ...session, ...bia } }, runtime)
+  const launch = ownFolderLaunch(['opencode'], held, runtime, {
+    keeps: PROVIDERS.opencode.keeps,
+    files: PROVIDERS.opencode.files(runtime.HOME),
+  })
+
+  assert.equal(data(agentEnv('opencode', { env: session }, runtime)), realpathSync(shared))
+  assert.notEqual(data(held), realpathSync(shared))
+  assert.equal(held.OPENCODE_DB, join(shared, 'opencode.db'))
+  assert.deepEqual(
+    allowed(launch, '--write').filter((path) => path.startsWith(shared)),
+    ['opencode.db', 'opencode.db-wal', 'opencode.db-shm'].map((name) => join(shared, name)),
+  )
 })

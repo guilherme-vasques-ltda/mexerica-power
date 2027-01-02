@@ -5,11 +5,13 @@
 // it. With no such CLI the agent does not start.
 import { createHash } from 'node:crypto'
 import {
+  closeSync,
   constants,
   copyFileSync,
   existsSync,
   lstatSync,
   mkdirSync,
+  openSync,
   readdirSync,
   realpathSync,
   rmSync,
@@ -78,17 +80,22 @@ function homeFolder(home, path) {
  * How to start `command` held to its folder, or the same when the session asks for no limit. The
  * home is only read, but for the folders the agent keeps its own things in (`keeps`): what this
  * program later writes there, and what it allows here, never goes through a link the agent made.
- * `data` is its sign-in and sessions, in the runtime's home; `config` and `skills` are folders this
- * program made for the session.
+ * `files` are the few it shares with the computer's other Agents; `config` and `skills` are folders
+ * this program made for the session.
  */
-export function ownFolderLaunch(command, env, runtimeEnv, { keeps, data, config, skills } = {}) {
+export function ownFolderLaunch(
+  command,
+  env,
+  runtimeEnv,
+  { keeps, files = [], config, skills } = {},
+) {
   if (!inOwnFolder(env)) return { command, env }
   const cli = runtimeEnv[CONFINE_CLI_ENV]
   const home = env.NUPHOS_SESSION_HOME
   if (!cli || !home || !keeps) throw new Error(CANNOT)
   const cwd = ownFolder(env, runtimeEnv)
   const temporary = homeFolder(home, 'tmp')
-  const write = [cwd, temporary, ...keeps.map((path) => homeFolder(home, path)), data, config]
+  const write = [cwd, temporary, ...keeps.map((path) => homeFolder(home, path)), ...files, config]
   const read = [home, skills]
   const allow = (flag, folders) =>
     folders.filter((folder) => folder && existsSync(folder)).flatMap((folder) => [flag, folder])
@@ -104,6 +111,22 @@ export function ownFolderLaunch(command, env, runtimeEnv, { keeps, data, config,
     env: { ...env, TMPDIR: temporary, NUPHOS_RUNTIME_WORKSPACE: cwd },
     cwd,
   }
+}
+
+/**
+ * OpenCode's sign-in and sessions: one database, which every Agent of the computer's OpenCode uses.
+ * Only its files are shared with an agent held to its folder. What else OpenCode keeps beside them,
+ * such as Git folders and programs, others would run, so that agent has its own.
+ */
+export function openCodeDatabase(runtimeHome) {
+  const folder = join(runtimeHome, '.local', 'share', 'opencode')
+  mkdirSync(folder, { recursive: true, mode: 0o700 })
+  // SQLite's own two are there before the agent starts: it may not add files to the folder.
+  return ['opencode.db', 'opencode.db-wal', 'opencode.db-shm'].map((name) => {
+    const file = join(folder, name)
+    closeSync(openSync(file, constants.O_CREAT | constants.O_WRONLY | constants.O_NOFOLLOW, 0o600))
+    return file
+  })
 }
 
 /** OpenCode's rule for other folders: refused at once, but for the skills it was given. */

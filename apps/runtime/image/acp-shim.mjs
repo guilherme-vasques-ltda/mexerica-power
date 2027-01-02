@@ -58,6 +58,7 @@ import { openCodeSessionPolicy } from './mexerica/opencode-shell.mjs'
 import {
   inOwnFolder,
   noteStartedHere,
+  openCodeDatabase,
   ownFolder,
   ownFolderLaunch,
   ownFolderRule,
@@ -237,6 +238,7 @@ export const PROVIDERS = {
       if (sessionHome) shareModelList(runtimeHome, sessionHome)
       return {
         OPENCODE_DISABLE_AUTOUPDATE: '1',
+        ...(inOwnFolder(session) ? { OPENCODE_DB: openCodeDatabase(runtimeHome)[0] } : {}),
         // Mexerica: OpenCode's own shell stays off unless the runtime turns it on (mexerica/opencode-shell.mjs).
         ...openCodeSessionPolicy(
           openCodeSessionConfig(
@@ -268,7 +270,8 @@ export const PROVIDERS = {
     // provider settings (mexerica/opencode-config-home.mjs).
     shared: [join('.local', 'share', 'opencode')],
     // Mexerica: what it writes in the conversation's home when held to a folder (own-folder.mjs).
-    keeps: [join('.cache', 'opencode'), join('.local', 'state', 'opencode')],
+    files: openCodeDatabase,
+    keeps: ['.cache/opencode', '.local/state/opencode', '.local/share/opencode'],
     // No system prompt parameter over ACP: the instructions lead the first prompt.
     instruct: null,
     // A prompt sent while a turn runs joins that turn instead of starting its own.
@@ -419,7 +422,7 @@ export function agentEnv(provider, context, runtimeEnv = process.env, servers = 
     ),
   )
   const sessionHome = nuphosSessionHomeEnv(env, runtimeEnv)
-  if (sessionHome.NUPHOS_SESSION_HOME)
+  if (sessionHome.NUPHOS_SESSION_HOME && !inOwnFolder(env))
     for (const path of PROVIDERS[provider].shared ?? [])
       shareFromRuntimeHome(path, sessionHome.NUPHOS_SESSION_HOME, runtimeHome)
   // The provider's home is pinned to the runtime's, after the session home moves HOME.
@@ -935,8 +938,7 @@ export function runShim({
         runtimeEnv,
         {
           keeps: spec.keeps,
-          // The runtime's own, never where the home's link leads.
-          data: spec.keeps && join(runtimeEnv.HOME || homedir(), ...spec.shared[0].split(sep)),
+          files: spec.files?.(runtimeEnv.HOME || homedir()),
           config: configHome?.env.XDG_CONFIG_HOME,
           skills: skillsFolder,
         },
