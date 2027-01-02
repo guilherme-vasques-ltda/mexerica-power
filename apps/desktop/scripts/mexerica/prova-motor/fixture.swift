@@ -28,11 +28,12 @@ let eventProbe = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .ri
     return event
 }
 for slot in 0...1 {
-    let screen = dual ? NSScreen.screens[slot].visibleFrame : .zero
-    let left = dual ? screen.minX + 150 : CGFloat(150 + slot * 250)
-    let bottom = dual ? screen.midY - 100 : 250
+    let display = dual ? NSScreen.screens[slot] : nil
+    let left = dual ? CGFloat(150) : CGFloat(150 + slot * 250)
+    let bottom = dual ? display!.frame.height / 2 - 100 : 250
     let window = NSWindow(contentRect: NSRect(x: left, y: bottom, width: 390, height: 175),
-                          styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
+                          styleMask: [.titled, .closable, .miniaturizable], backing: .buffered,
+                          defer: false, screen: display)
     window.title = "Status da bancada"
     window.isReleasedWhenClosed = false
     let photo = NSImageView(frame: NSRect(x: 0, y: 0, width: 390, height: 175))
@@ -116,6 +117,10 @@ Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
         if windows[slot].isMiniaturized { windows[slot].deminiaturize(nil) }
         windows[slot].makeKeyAndOrderFront(nil)
         app.activate(ignoringOtherApps: true)
+        if dual {
+            let frame = NSScreen.screens[slot].visibleFrame
+            windows[slot].setFrameOrigin(NSPoint(x: frame.minX + 150, y: frame.midY - 100))
+        }
     }
     if obj["secure"] as? Bool == true {
         let focused = windows[slot].makeFirstResponder(passwords[slot]) &&
