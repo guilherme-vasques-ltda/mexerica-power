@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util'
 const { values } = parseArgs({
   options: { saida: { type: 'string' }, rodadas: { type: 'string' } },
 })
-const head = '4fba081d08496e24602cb813c9131e384acd852a'
+const head = '55f06fd1da944a978a2fd6ae00b4025efd0699f4'
 if (process.platform !== 'win32' || values.rodadas !== '1') throw new Error('Use one Windows build')
 const published = path.resolve(values.saida)
 const raw = fs.mkdtempSync(path.join(path.dirname(published), 'choice-build-private-'))
