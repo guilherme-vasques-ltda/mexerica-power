@@ -6,6 +6,13 @@ import { endOf, missingReport, noSession, reportOf, stepResult } from './step-re
 import type { Closed } from './session-status'
 import { STEPS_DESCRIPTION } from './steps-tool-description'
 import { isWorkId } from './steps-request'
+import {
+  FILE_ACTIONS,
+  NEWER_ACTIONS,
+  SEEN_ACTIONS,
+  SEEN_FIELDS,
+  unsupported,
+} from './steps-support'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
@@ -16,10 +23,6 @@ const MAX_STEPS = 20
 const ANSWER_MS = 40_000
 const AGAIN_MS = 1500
 const TRIES = 8
-const NEWER_ACTIONS = new Set<unknown>(['double_click', 'drag', 'menu'])
-const FILE_ACTIONS = new Set<unknown>(['move_file'])
-const SEEN_ACTIONS = new Set<unknown>(['see_window', 'click_seen'])
-
 export const stepsToolDefinition = {
   name: 'skyberga_steps',
   description: STEPS_DESCRIPTION,
@@ -96,30 +99,7 @@ export const stepsToolDefinition = {
                 'extension, like Desktop/old name.txt.',
             },
             app: { type: 'string', description: 'For open_app and switch_app.' },
-            picture: {
-              type: 'string',
-              description: 'For click_seen: the id that came with the picture.',
-            },
-            x: {
-              type: 'integer',
-              minimum: 0,
-              maximum: 1000,
-              description:
-                'For click_seen: from the left edge of the picture (0) to the right (1000).',
-            },
-            y: {
-              type: 'integer',
-              minimum: 0,
-              maximum: 1000,
-              description:
-                'For click_seen: from the top edge of the picture (0) to the bottom (1000).',
-            },
-            sees: {
-              type: 'string',
-              maxLength: 200,
-              description:
-                'For click_seen: in a few words, what is at that place and what it does.',
-            },
+            ...SEEN_FIELDS,
             url: { type: 'string', description: 'For open_url: an http or https address.' },
             direction: { type: 'string', enum: ['up', 'down'] },
             amount: { type: 'integer', minimum: 1, maximum: 10 },
@@ -250,28 +230,9 @@ export async function handleSkybergaSteps(params: Params) {
     if (!link) return work ? missingReport() : noSession(shut)
     if (!link.steps)
       return toolError('This computer needs a newer Mexerica to do several steps at once.')
-    if (!link.pointer && steps.some((step) => NEWER_ACTIONS.has(step?.action)))
-      return toolError(
-        'Nothing ran. This computer does not support double_click, drag or menu. Use the other actions.',
-      )
-    if (
-      steps.some(
-        (step) =>
-          step &&
-          Object.hasOwn(step, 'replace') &&
-          (!link.replaceText || step.action !== 'type' || step.replace !== true),
-      )
-    )
-      return toolError('Nothing ran. Only a type on Windows takes replace. Leave it out here.')
-    if (!link.files && steps.some((step) => FILE_ACTIONS.has(step?.action)))
-      return toolError(
-        'Nothing ran. This computer does not support move_file. Use the other actions.',
-      )
-    if (!link.seesWindow && steps.some((step) => SEEN_ACTIONS.has(step?.action)))
-      return toolError(
-        'Nothing ran. This computer does not show its window. Use the names on screen, and tell the ' +
-          'person what has no name.',
-      )
+    const unfit = unsupported(link, steps)
+
+    if (unfit) return toolError(unfit)
     await mark(ctx, turnId)
     if (id === undefined) {
       const workId = randomUUID()
