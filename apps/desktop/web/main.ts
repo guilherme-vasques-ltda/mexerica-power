@@ -5,6 +5,7 @@ import { ipcMain } from 'electron'
 import { downloadChannels } from './downloads.ts'
 import { loadChannelsWhenNeeded, NotInBrowser } from './electron.ts'
 import { endLeftSession } from './left-session.ts'
+import './opened-link.ts'
 
 import { accountsChannels } from '../electron/main/channels-accounts'
 import { agentChannels } from '../electron/main/channels-agent'

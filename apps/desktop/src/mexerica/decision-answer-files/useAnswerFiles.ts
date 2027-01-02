@@ -19,6 +19,7 @@ import { clipboardFiles, saveClipboardFiles } from '../../components/agent/panel
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
+import { attachHere } from '../computer/attachHere'
 
 import type { AnswerFile, AnswerFilesPlace } from './answerFile'
 import type { AnswerFilesDraft } from './drafts.ts'
@@ -190,7 +191,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace, questions?: readonly De
     const opened = lifetime.current
     const file = state.current.files.find((item) => item.id === replaceId)
 
-    if (!opened || !window.api?.mexericaUploadAttachment) return
+    if (!opened || !window.api?.mexericaUploadAttachment || !attachHere()) return
     try {
       const paths = await api.selectLocalFile()
 
@@ -216,7 +217,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace, questions?: readonly De
     if (!key || !window.api?.mexericaUploadAttachment) return
     const images = clipboardFiles(clipboard).filter((file) => file.type.startsWith('image/'))
 
-    if (!images.length) return
+    if (!images.length || !attachHere()) return
     const preparation = { key, index }
 
     setPreparing((pending) => [...pending, preparation])

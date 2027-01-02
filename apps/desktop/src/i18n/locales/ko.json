@@ -14087,6 +14087,7 @@
   "To add: {names}": "추가할 키: {names}",
   "To also end the permission at Microsoft, remove Mexerica from the apps in your Microsoft account.": "Microsoft의 권한도 종료하려면 Microsoft 계정의 앱에서 Mexerica를 제거하세요.",
   "To answer": "답변 필요",
+  "To attach a file, use the Mexerica app.": "파일을 첨부하려면 Mexerica 앱을 사용하세요.",
   "To build the preview, the Mexerica server visits the linked site as soon as the Bot's message appears, before anyone clicks. People's devices do not contact the site.": "미리보기를 만들기 위해 에이전트의 메시지가 나타나는 즉시, 누군가 클릭하기 전에 Mexerica 서버가 링크된 사이트를 방문합니다. 사람들의 기기는 해당 사이트에 접속하지 않습니다.",
   "To change in {name}: {changes}": "{name} 변경: {changes}",
   "To change issues, connect your own Linear account.": "이슈를 변경하려면 본인의 Linear 계정을 연결하세요.",

@@ -14087,6 +14087,7 @@
   "To add: {names}": "追加するキー: {names}",
   "To also end the permission at Microsoft, remove Mexerica from the apps in your Microsoft account.": "Microsoft側の許可も終了するには、Microsoftアカウントのアプリ一覧からMexericaを削除してください。",
   "To answer": "未回答",
+  "To attach a file, use the Mexerica app.": "ファイルを添付するには、Mexerica アプリを使ってください。",
   "To build the preview, the Mexerica server visits the linked site as soon as the Bot's message appears, before anyone clicks. People's devices do not contact the site.": "プレビューを作るため、エージェントのメッセージが表示された時点で、クリックされる前に Mexerica のサーバーがリンク先のサイトにアクセスします。各自のデバイスはそのサイトに接続しません。",
   "To change in {name}: {changes}": "{name} を変更: {changes}",
   "To change issues, connect your own Linear account.": "イシューを変更するには、自分の Linear アカウントを接続してください。",

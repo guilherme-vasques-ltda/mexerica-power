@@ -641,3 +641,25 @@ test('Enter that cannot go in time says why, and the draft stays', async () => {
     await pane.unmount()
   }
 })
+
+test('with no computer behind the page, a pasted or dropped file says where to attach it', async () => {
+  const told = spyOn(toast, 'info').mockImplementation(() => '')
+  const dropRegisterRef: NonNullable<Options['dropRegisterRef']> = { current: null }
+  const pane = await pendingPaste({ dropRegisterRef })
+
+  Object.assign(globalThis, { mexericaNoComputer: true })
+  try {
+    await pane.paste()
+    await act(async () => dropRegisterRef.current?.({ files: [], items: [] } as never))
+    await act(async () => pane.actions().selectAttachment())
+    assert.deepEqual(
+      told.mock.calls.map(([text]) => text),
+      Array(3).fill('To attach a file, use the Mexerica app.'),
+    )
+    assert.equal(pane.save.mock.calls.length, 0)
+  } finally {
+    Reflect.deleteProperty(globalThis, 'mexericaNoComputer')
+    told.mockRestore()
+    await pane.cleanup()
+  }
+})

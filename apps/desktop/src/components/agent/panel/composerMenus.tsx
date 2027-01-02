@@ -101,7 +101,7 @@ export function ComposerAttachmentMenu({
         <Plus className="w-4 h-4" strokeWidth={2.2} />
       </MenuTrigger>
       <MenuContent side="top" align="start" className="w-56">
-        {hasComputer() && (
+        {hasComputer() ? (
           <MenuSubmenu>
             <MenuSubmenuTrigger
               icon={<UiIcon size={14} icon={PaperclipIcon} className="w-3.5 h-3.5" />}
@@ -127,6 +127,13 @@ export function ComposerAttachmentMenu({
               </MenuItem>
             </MenuContent>
           </MenuSubmenu>
+        ) : (
+          <MenuItem
+            icon={<UiIcon size={14} icon={PaperclipIcon} className="w-3.5 h-3.5" />}
+            onClick={() => onSelectAttachment()}
+          >
+            {t('Attach')}
+          </MenuItem>
         )}
         {extraItems}
         {hasComputer() && (
