@@ -149,6 +149,7 @@ export function deletesIn(window: Window) {
   return {
     says,
     buttons,
+    names: named.map(nameOf),
     /** Any other of its buttons only leaves it. */
     alone: named.every(
       (node) => leaves(nameOf(node)) || buttons.some(({ name }) => name === nameOf(node)),
