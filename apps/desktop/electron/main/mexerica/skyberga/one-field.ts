@@ -132,12 +132,14 @@ export async function oneField(
 
 /**
  * What the question of such a form shows: the field with the text read from it, the options and
- * the button, one to a line. `mark` is for all of it, and null when it cannot be shown whole.
+ * the button, one to a line. `mark` is for all of it, and null when it cannot be shown whole, as
+ * when the field also holds something that is not text.
  */
 export function formMessage({ field, picks, button }: FormShown, read: MessageShown): MessageShown {
   const text = read.message
 
-  if (typeof text !== 'string' || read.mark === null || text.includes('\n')) return { mark: null }
+  if (typeof text !== 'string' || read.mark === null || read.partial || text.includes('\n'))
+    return { mark: null }
   const message = [`${field}: ${text}`, picks.join(' · '), button].join('\n')
 
   if (Array.from(message).length > FORM_MAX || !isShownMessage(message)) return { mark: null }
