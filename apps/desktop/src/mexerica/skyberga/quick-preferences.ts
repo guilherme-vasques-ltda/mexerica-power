@@ -161,6 +161,23 @@ export function asksChildQuickEnable(patch: SkybergaQuickPatch): boolean {
 }
 
 /**
+ * Each of these has a switch of its own. Some people still have the one that used to be above them
+ * turned off, and with it all of them: turning one on brings back that one, and not the others.
+ */
+export function quickChange(
+  raw: SkybergaQuickSettings | undefined,
+  patch: SkybergaQuickPatch,
+): SkybergaQuickPatch {
+  if ((raw ?? DEFAULT_QUICK_SETTINGS).enabled) return patch
+
+  return {
+    ...Object.fromEntries(QUICK_CHILD_BOOLEAN_FIELDS.map((field) => [field, false])),
+    enabled: true,
+    ...patch,
+  }
+}
+
+/**
  * Effective Quick capabilities after applying the master Skyberga switch and parent flags.
  * When `enabled` (master) or `quick.enabled` is false, every capability resolves to false.
  */

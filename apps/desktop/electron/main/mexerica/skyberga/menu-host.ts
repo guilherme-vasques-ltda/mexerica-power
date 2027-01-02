@@ -1,6 +1,9 @@
 // Ties the menu bar of the Mac, and the shortcut that opens Skyberga, to the session, the settings
 // and the app's window. The window is what knows the team on screen, so it is the one that opens it.
-import { effectiveQuickSettings } from '../../../../src/mexerica/skyberga/quick-preferences.ts'
+import {
+  effectiveQuickSettings,
+  quickChange,
+} from '../../../../src/mexerica/skyberga/quick-preferences.ts'
 import { ASKED_IPC } from './host-wire.ts'
 import { createMenuBar } from './menu-bar.ts'
 import { planningSettings } from './session-owner.ts'
@@ -74,9 +77,10 @@ export function createMenuHost(
       stop,
       listen: (listens) =>
         void change({
-          quick: listens
-            ? { enabled: true, voiceLocal: true, voiceContinuous: true }
-            : { voiceContinuous: false },
+          quick: quickChange(
+            values().quick,
+            listens ? { voiceLocal: true, voiceContinuous: true } : { voiceContinuous: false },
+          ),
         }),
       ai: (planningPreference) => void change({ planningPreference }),
       settings: () => ask('settings'),
