@@ -149,11 +149,18 @@ try {
     if (!alone) await page.keyboard.press('Enter')
     await sleep(1500)
     const second = alone || (await left())
-    await agent.answered('DONE-' + marker)
+    if (where === 'Jobs') await agent.answered('DONE-' + marker)
     await agent.idle()
-    const kept = (await agent.messages()).filter(
-      (m) => m.role === 'user' && JSON.stringify(m.parts).includes(marker),
-    ).length
+    // A chat's post reaches its Agent quoted, and again when it does not answer there.
+    const kept =
+      where === 'Jobs'
+        ? (await agent.messages()).filter(
+            (m) => m.role === 'user' && JSON.stringify(m.parts).includes(marker),
+          ).length
+        : await page.evaluate(
+            (text) => document.body.innerText.split(text).length - 1,
+            'DONE-' + marker,
+          )
 
     if (kept !== 1) throw new Error(marker + ' was kept ' + String(kept) + ' times')
     const version = await page.evaluate(
@@ -203,6 +210,13 @@ try {
     execSync(values.upgrade, { stdio: 'inherit' })
     app = await launch(executable, stack.email, root)
     await app.page.getByRole('tab', { name: /^Conversations/ }).waitFor({ timeout: 120_000 })
+    // What's new, once after an update.
+    await app.page
+      .getByRole('button', { name: 'Close', exact: true })
+      .last()
+      .click({ timeout: 30_000 })
+      .catch(() => note('nothing new to close'))
+    await sleep(3000)
     await round()
   }
 } catch (error) {
