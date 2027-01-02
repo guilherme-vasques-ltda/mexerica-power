@@ -164,6 +164,23 @@ test('it scrolls on by itself, and "pare" ends it without leaving the session pa
   assert.equal(f.state.pauses, 1)
 })
 
+test('starting an annotation stops the old continuous scroll before drawing', async () => {
+  const f = rig()
+
+  assert.deepEqual(await f.hooks.onQuickText('continua rolando até eu falar pare'), {
+    handled: true,
+    ok: true,
+    intent: 'scroll',
+  })
+  assert.equal(f.state.hold, true)
+  f.hooks.forget({ blockRepeat: true })
+  assert.equal(f.state.step, null)
+  const count = f.amounts.length
+
+  await settle(500)
+  assert.equal(f.amounts.length, count)
+})
+
 test('what is asked while it still looks at the window keeps the scroll from starting', async () => {
   for (const next of ['cancela', 'explique esta página', 'próxima aba']) {
     const f = rig()

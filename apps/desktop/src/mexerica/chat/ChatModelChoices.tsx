@@ -32,6 +32,7 @@ import { chatModelProvider } from './chatModelOrigin'
 import { ChatProviderRail } from './ChatProviderRail'
 import { FavoriteStar } from './FavoriteStar'
 import { groupModelChoices, TOKEN_PASS_PREF_KEY } from './modelChoiceGroups'
+import { ModelGroupName } from './ModelGroupName'
 import { isFavorite, toggleFavorite, useModelFavorites } from './modelFavorites'
 import { OtherEngineFavorites } from './OtherEngineFavorites'
 import { useNumberShortcuts } from './useNumberShortcuts'
@@ -218,7 +219,7 @@ export function ChatModelChoices({
             {items.map(({ id, label, items: values }) => (
               <Combobox.Group key={id} items={values}>
                 <Combobox.GroupLabel className="flex items-center justify-between gap-2 px-2 py-1 text-xs text-tertiary">
-                  <span className="truncate">{label}</span>
+                  <ModelGroupName label={label} first={host ? undefined : byValue.get(values[0])} />
                   {host && <span>{t('Custom provider')}</span>}
                 </Combobox.GroupLabel>
                 <Combobox.Collection>

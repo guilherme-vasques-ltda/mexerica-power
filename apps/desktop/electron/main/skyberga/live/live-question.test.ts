@@ -63,11 +63,13 @@ function rig(front = 'com.example.chat', focus: AxFacts | null = null) {
     },
     done,
     question,
+    /** The person clicks the button. */
+    confirm: () => hold.accept(hold.current()!.id),
     run: (step: LiveDirectStep) => direct(step, grant, new AbortController().signal),
   }
 }
 
-test('a spoken yes counts only after a silence, and what came before the question does not', async () => {
+test('a spoken no counts only after a silence, and what came before the question does not', async () => {
   const r = rig()
 
   r.question.hear('user', 'apaga isso')
@@ -77,18 +79,17 @@ test('a spoken yes counts only after a silence, and what came before the questio
   assert.ok(r.question.asking())
   r.question.hear('user', 'apaga isso')
   await sleep(60)
-  assert.deepEqual(r.done, [])
-  r.question.hear('user', 'apaga isso sim')
-  assert.equal((await first).ok, true)
-  assert.equal(r.done.length, 1)
+  assert.ok(r.question.asking())
+  r.question.hear('user', 'apaga isso não')
+  assert.deepEqual(await first, { ok: false, reason: 'cancelled' })
   const second = r.run({ action: 'keys', keys: 'cmd+delete' })
 
   await sleep(5)
-  r.question.hear('model', 'sim')
+  r.question.hear('model', 'não')
   r.question.hear('user', 'sim')
   r.question.hear('user', 'sim, mas o outro')
   assert.deepEqual(await second, { ok: false, reason: 'cancelled' })
-  assert.equal(r.done.length, 1)
+  assert.deepEqual(r.done, [])
   r.question.dispose()
 })
 
@@ -238,9 +239,8 @@ test('a Return names everyone, and the next message does not bring them along', 
     const sent = r.run({ action: 'keys', keys: 'return' })
 
     await sleep(5)
-    r.question.hear('user', 'sim')
+    r.confirm()
     assert.equal((await sent).ok, true)
-    r.question.hear('user', '')
   }
 
   r.write('AXTextField', 'Para', 'ana@exemplo.test')

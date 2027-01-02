@@ -7,16 +7,11 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { install, notInstalled } from './before-push/install.mjs'
-import {
-  commitToCheck,
-  HEAVY_FREE_BYTES,
-  MAX_FILES,
-  notAboutTheCode,
-  pushSteps,
-} from './before-push/plan.mjs'
+import { commitToCheck, MAX_FILES, notAboutTheCode, pushSteps } from './before-push/plan.mjs'
 import { takeTurn } from './before-push/turn.mjs'
 import { execute, report } from './check-changed/execute.mjs'
 import { remembering, stepKey } from './check-changed/memo.mjs'
+import { noRoom } from './check-changed/room.mjs'
 import { fileHashes, ROOT, stateFile } from './check-changed/tree.mjs'
 
 const WAIT_MS = 3 * 60_000
@@ -58,8 +53,10 @@ async function runSteps(steps, base) {
   )
 
   for (const step of steps) {
-    if (step.heavy && os.platform() === 'linux' && os.freemem() < HEAVY_FREE_BYTES) {
-      unchecked.push(`${step.name} (little free memory)`)
+    const missing = step.heavy ? noRoom() : null
+
+    if (missing) {
+      unchecked.push(`${step.name} (${missing})`)
       continue
     }
     const result = await run(step)

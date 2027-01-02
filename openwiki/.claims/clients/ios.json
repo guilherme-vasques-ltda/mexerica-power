@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:eb9aa3ddc3f2a564ebca1f2ca8d9a1fbf46488704e9f84964706af4f8b20495d",
+  "pageVersion": "sha256:60fab7e720a81d43d9cccd874bc08cb56ee2efb10267f363c31c9453db76ffff",
   "claims": [
     {
       "id": "claim_a22bf627204442f987ffb4ffd9561adc",
       "statement": "The iOS base URL is a shared-session override, else a self-hosted origin saved under the apiBaseURL user default, else https://api.mexerica.app, and each session token is pinned to one origin so requests with it go to the issuing server.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/nuphos-ios/Services/NuphosAPIBase.swift",
-          "version": "repo-file-v1:sha256:84c990d94c6dfc49f5e6f6448e9f9979a6495e09f6ea2707d7601d1941d87dd4"
+          "resource": "repo://apps/ios/nuphos-ios/Services/NuphosAPIBase.swift#L85-L107",
+          "version": "repo-lines-v1:sha256:73715cf81c0d908b864b88e35ab919050739af824badf10267570c1a300f5c91:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MzQ2YjE1ZGZhNjYyY2U2YWViZWUyN2VjYmQzYmM3NzY3ODhmYzM1NTE3NTRlNjFmM2M0NWQ5Zjc2NjA4OGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhMDIzYzNmZDEyNzJiNDQyNGE1ODc5MzRiNGMxY2EyMThlMjViOGM1MWMwMzY0YmU4MzdjMjY1ODQzYjEzMzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlNDkxNjhkNDYxN2RkZTIxYWZlMDZhODU3ODRmODU2ZTIyZDNmMzE5NzY5NzM3ZTk5MGFmMmZmOGUwNDI2OTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5ZTc2MzU1Y2YxMTk5NDgwYzNmOTk4MzZiMTQ4NmM4NDFkODkxZmFhZDkwNGM2MDhlMDkzMDIyZDM3NTdhZWUifQ"
         }
       ]
     },
@@ -47,7 +47,7 @@
       "statement": "tests/ui-evidence.sh compares before and after checkouts and fails unless the new UI test fails before the change and passes after, with another passing test as a control.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/README.md#L25-L40",
+          "resource": "repo://apps/ios/README.md#L33-L48",
           "version": "repo-lines-v1:sha256:4515f3e5a187a299464d332fcc7317385842806234df57b4bb65afb6434643d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwZTVmMzc4YjhjNzJmYzkzMGQ0YmE4MzJjODM1NzBkYmQ4Mjg5ZDMyYjdhNmY2ZDU2YWU3NjEyMDMwMzI2MGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkZDAxNDE1NmE3NDI2MGYwNzdiMGZkOTZmYTA3YWU1NjFmZTU0NzdlODZiZmRkM2MyNDFlZTY0NGQ4MThkYzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM5OWE3ZDc2ODgyZWUyNjczYjJiZGY0MDEyYjMzMjQyNjQ5MzM5YjgxNzkyYTE0MWFlODc5NGRjM2ZlMzdmNWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3OTA0ZjM0M2E5NTQyODNiOWI3MWY5MDE0M2E2MzRjNmRiY2M0NTdhNWE5ZDVhNzEwNTUwY2UyZDEzNmE5NDkifQ"
         }
       ]
@@ -57,7 +57,7 @@
       "statement": "The transcript uses ChatLayout with self-sizing UIKit cells hosting SwiftUI rows, preserving the visible row on server updates and returning to the end on local sends, checked by tests/scroll-simulator.sh.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/README.md#L42-L67",
+          "resource": "repo://apps/ios/README.md#L50-L75",
           "version": "repo-lines-v1:sha256:a4537a7d1ef40bb65b91c8accca828069e7dca438ed222ba0d56af2d83893c0f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxNTMyMTA2ZDQ0NGY2ZmY0NTFjMTQ4ODU1ZGUyM2I3MDY1YjVjZjdiNzY0YjA2NzQ0MTRiZjQ5MTc5MTc1MTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkZmMxNjI3ZjBkZjEyYTA1ODc5YzQ3MzE0MzlkNTY4ZmZjOGViMDU5Y2IzZWM2MzRiNWFlYmZhNmM0Mzc4YTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxOGI1OGVlZjUxZTkzZTdiNmZkMDdiMmI2OWUyN2U4MTEwZmI3NDVlMDE4YWMyNzNjMjcxZjRiODg3NWYzM2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyYzQ0NGRjZWFmMDYwYmExNjU4NjBjNjY5ZGNmY2ZjNDE1ZmRiMDg1NDU2YzczYjY4YmFlN2JiNTQyYWExMjkifQ"
         }
       ]
@@ -67,7 +67,7 @@
       "statement": "release-ios.yml archives, signs with an App Store Connect API key and uploads to TestFlight from main with an ios-vX.Y.Z tag matching apps/ios/package.json, using the workflow run number as build number.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/README.md#L96-L103",
+          "resource": "repo://apps/ios/README.md#L104-L111",
           "version": "repo-lines-v1:sha256:a8216b4eb4d6a6c6ce3ce616b08029402818c1196eb6f2b1893960a45a457e29:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDU2MDRhNTc1Y2U3OWY3YjUyNjI4MjNhZGRlYWExODYyZTdjZThiYjNkOWEzM2Q2ZmJmODE0ODljMWQ2NjI0MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTFlZTk3YzZlZjFiYzY5ZDUwYzdlMzQ0NmZhZTQ4Y2Y2ZDY2ODhiNjg1OWZmOTRjZTE4YjM2NjE3Y2EwNGVkYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmI1ZDZhOWY5ZTU0YzllNzc5YmMzOGZlYWM0NGJhMzRhY2YxZjRlMWJjZGQ4ZTgxMGU5NzRmMTc5ZjAxMDNiMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNThiNzlmNzk3OTdiM2E1YzIyMjYyYzJlYTI0NzUyZTU1ODc2N2ZlODFkMzljNzMyZjE4MDQ1OTllMTgxNTQxMyJ9"
         }
       ]
@@ -98,19 +98,23 @@
     },
     {
       "id": "claim_bb3e39c153b9bfce098941009b523d2e",
-      "statement": "iOS uses an ephemeral session with consent headers for typed Vault requests and confirms unencrypted document exports.",
+      "statement": "iOS uses an ephemeral session with consent headers for typed Vault requests, and asks before saving a readable copy of a document outside the Vault.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryAPI.swift",
-          "version": "repo-file-v1:sha256:f737b0b7e82699179ddbeaddb2303615cdb6fa157c002632cad54ab9e0cf2e63"
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryAPI.swift#L43-L43",
+          "version": "repo-lines-v1:sha256:e569a800299fbe1666ae0bebe028665cec11644c69b30e663d173abdc84e1990:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTU2OWE4MDAyOTlmYmUxNjY2YWUwYmViZTAyODY2NWNlYzExNjQ0YzY5YjMwZTY2M2QxNzNhYmRjODRlMTk5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTU2OWE4MDAyOTlmYmUxNjY2YWUwYmViZTAyODY2NWNlYzExNjQ0YzY5YjMwZTY2M2QxNzNhYmRjODRlMTk5MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODM2YzNkMWYwMmQ2ZjBkYTIwNjIxZjEyNWFhYWM1OTBlZTBlNTYyOGRiNWIxNWU0N2VhZTk2MjJmZmM3OGRmNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjc2ODRlMWE4ZmNhNTE5OGIwZTZhOGE4MGY2ZDA4ODMwMTYxMjZlZjc4MDI2MTA5NGVjMTdiZDc5ZWJhYjY3YyJ9"
         },
         {
-          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/VaultEntriesSection.swift",
-          "version": "repo-file-v1:sha256:13bfd812e6e75578ef036c4b914b413658ab7802560d66ebf6fa187860b11d4f"
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryAPI.swift#L123-L125",
+          "version": "repo-lines-v1:sha256:79d87b26b186e2ee0c55adae72d46cbc3b3e4bf2e14e9441b28b4edf00fe7d5c:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmM1YTJkYTI5MzQ0NjY1ZjNjOGViZTQ4NmU4MzJiMTI0MGNlMDBiMGY4OTZlOTI3ODdjM2EyNzhhMWRkYzgwMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQ1Y2EyMTI2MzI4Y2Q1YTYxMzdmNTAxNmM0NTZiOGMwYmM4MWRiNGYzMDYzZDEzOTE4NDk4ZjJjYTk4M2YzZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjgxZWU4NjEyNDE5MzczOWE0YmI3MmYyY2I2MzgxNmQ4MTM1Yzg2YjZkMmJmMGMxOWRiNmQ1MmNiMjkyNmY5MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmVlOTBkNmUxYzIxMWY4ZTMzNDIxNTBjZTE1NjAxNzZjODNmYjk1NjJiNGMzM2ZjYTg2NjY5YTU0ZGRjNmRhYSJ9"
         },
         {
-          "resource": "repo://apps/ios/nuphos-iosTests/VaultEntriesTests.swift",
-          "version": "repo-file-v1:sha256:57455a4162b3ccb901b42a9de43e2d1d02776c3d8541bb8d2c85efc7d899e85a"
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/VaultEntriesSection.swift#L98-L98",
+          "version": "repo-lines-v1:sha256:046ded2d27496996a4c2ed60b483b9981caaf8cfcd6394dce2a9b5adc7511fc9:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ2ZGVkMmQyNzQ5Njk5NmE0YzJlZDYwYjQ4M2I5OTgxY2FhZjhjZmNkNjM5NGRjZTJhOWI1YWRjNzUxMWZjOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ2ZGVkMmQyNzQ5Njk5NmE0YzJlZDYwYjQ4M2I5OTgxY2FhZjhjZmNkNjM5NGRjZTJhOWI1YWRjNzUxMWZjOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzllZWUwMjFjZmRkMjM2YzBmZmM2NTk2ODY1NTg5NDgwYzdmMzY3MDU3YmIzZDcyZWE5ZDJiMzViNTlhODMzNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWI2ODZmNTNlZjU3MTE1ZDY5ZTNlYjA2OGZjOWJlZWJjYWI2ZmM3ZjIwNjg0Y2M0MzRiNjhkNjMzMTcwYTA2MCJ9"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/VaultEntriesSection.swift#L153-L156",
+          "version": "repo-lines-v1:sha256:ed9c3b0e009b52ee65facae8f5dd8146b5da247795e46e2af2010fce1cb70dec:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzcwMWU2OTQxNWU4NGIxOWNlMGIwNWIzZTE0OGYyZWU0NjhkMDVmYzI1MTlmYmU2NzI2ZDMxYmRiM2Y3MWJkNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmM4OGJmNTUzMGEzMzBiMWQ0OWFhNDlkN2Q5MmM4OGFkZWViZTBiOWQ4NjAzYWZlMzY3OWZlYTU5MzhiZWQ0MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjUxYTIwMjJlMTFjMzkyY2MwZTA4NmI4NzMyMGM3ZTUyZjE1Y2YzNTQwOWU4NTNmOTJkZjhmOGQwNGVkNDVhYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmE2NGRlNmE5Y2FkMzc4MmRiMGRkZjYyYzM1ZjcwYTYyZTU1ZGIzOGUwZmI0YTIyOTRhMWQzOTU3MjhlZTYwZCJ9"
         }
       ]
     },
@@ -134,19 +138,19 @@
     },
     {
       "id": "claim_305b51a3735238da4dc6dc0fca44a52a",
-      "statement": "iOS artifacts preserve the supplied viewport, restrict links to tapped web and mail destinations, and apply frame guards to child frames.",
+      "statement": "iOS artifacts keep the supplied viewport, let only a tapped link leave the preview, and apply frame guards to child frames.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/nuphos-ios/Services/Chat/ArtifactPage.swift",
-          "version": "repo-file-v1:sha256:764b22a2ea9483aae6531a6dfdf2ebf35a16cca474f84993b5e8f04687787e4c"
+          "resource": "repo://apps/ios/nuphos-ios/Services/Chat/ArtifactPage.swift#L12-L14",
+          "version": "repo-lines-v1:sha256:368d0e45fd9a6af0d04c53f061b01e8db2c323f40c9df083eb57c39d98150b97:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2IwZWVkY2IzZGNiOWFiNzBiYWIxOTBjNjIwOWQ1OTM4NDg4MTM2NDUzMTU2ZWJiNWE1NDcwZmE0ZGY5MTVmOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODQ0ZWIwMjRiZGEzZTQ1MmRhM2EzNDU5Mjk1NjZkYmRkZDQyMjMyNjM3YzkzMzMwMDEwZTFjMmYxMWU4NjNjMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWFhNDhmMzgzODU0MjgwNDA2MjM3NzQ3MWMxZTQ1MWRhYzkyMWYzNTQzM2JkMjlkNzM0ZGQ5NWNkMWU3YzY4YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzU4MDBhMTEyZGNlNTkxNzc1MzdlNzkzMTk3ZmYxNGM1YWY2ZWRjZmEwY2M4MjVlYTJhZjQyZTQ3MTYzOWZjMSJ9"
         },
         {
-          "resource": "repo://apps/ios/nuphos-ios/Views/Chat/ToolCard.swift",
-          "version": "repo-file-v1:sha256:311e03c3d57aa1a08a607e82df4ef8d0be8f9098e1e1f79f3376bf913cf29ca1"
+          "resource": "repo://apps/ios/nuphos-ios/Services/Chat/ArtifactPage.swift#L22-L23",
+          "version": "repo-lines-v1:sha256:fe166e4e718f442034ebd3d8290a8d37b78f7e403acae62304e76cc86ad3a82a:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQzNDNiODBkOTUxOGFhMTZhMGM4YjZiNDNmYThhYzJmMTU1MzAyNjY2Y2JhZGI2ZWY1YWYwMWM4NWQ4YTVlMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjEwOTQ2YTU4Y2NkMGQ0ZGE4ZWFhYzQzMTVkZjU0NTJkNjFjOWFmNWJlYWVmNzhlY2M0N2ZhNDIyODNjYTc0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDU4ODE2NGUyNjY2YWM0NGFjZGNiNDAyZjE0Mjc1YTJmNTBlNGJlZTA0YWZhZTFjYWJhM2NkYmNiMmViNjIyNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWE5NDFjOTU2ODEyNzJlNjIwN2QyMTgzNjY0MmRhNzRlNjRmNWEzMDU3NjJjYzllMjRiYTEyNWYyYzkxMTI3YiJ9"
         },
         {
-          "resource": "repo://apps/ios/tests/ArtifactPageTests.swift",
-          "version": "repo-file-v1:sha256:7611e868f48dc88704580f53984c9681dfa3231e828a5de1769c1d2ba82cdd2e"
+          "resource": "repo://apps/ios/nuphos-ios/Services/Chat/Visualize.swift#L95-L103",
+          "version": "repo-lines-v1:sha256:7431e8aa569c52f02c1a614e133bea37c2d9476b42be61c343b29058b5c15391:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGMxODZmNjU0NzA2YTZhNWRmMTE4YjczODU2Nzg1M2Q1M2U0YjI5ODllOWQ4OTE5YjA5NWY0MzdmNzUzNjQxOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmJhNWI3YTY1MTM0MTYxYjJlOTZjM2ZkNTg0OGNiMTkzNWVjYjczMWE3NzkzNGQwNGUzM2NjZTE3ZTFhNjAyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDVmNDZjNjI3NjlhNjMzMTBkYTE4ZTEzYWIzMzhiZDRlNjYyMmUxOGIzZDJiNjg5MjEwOGY3MGU1Y2VlYjI0MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODc4MThjNzg0ZDk5NTY0ODJiNzY3ZDVlMzRlM2YwYzFjNWM3NDNjOWFmZGU5ZDFiNDVhODZhNjY2NzZmNWM3MSJ9"
         }
       ]
     },
@@ -155,52 +159,56 @@
       "statement": "iOS renders artifact HTML in a sandboxed frame without popups or same-origin access and restricts navigation in visualizations.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/tests/ArtifactPageTests.swift",
-          "version": "repo-file-v1:sha256:7611e868f48dc88704580f53984c9681dfa3231e828a5de1769c1d2ba82cdd2e"
+          "resource": "repo://apps/ios/nuphos-ios/Services/Chat/ArtifactPage.swift#L18-L18",
+          "version": "repo-lines-v1:sha256:5175985ee53b93b35a6c14ab7b35361688ce0a4c3bf00df6e21cb8781270ce05:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTE3NTk4NWVlNTNiOTNiMzVhNmMxNGFiN2IzNTM2MTY4OGNlMGE0YzNiZjAwZGY2ZTIxY2I4NzgxMjcwY2UwNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTE3NTk4NWVlNTNiOTNiMzVhNmMxNGFiN2IzNTM2MTY4OGNlMGE0YzNiZjAwZGY2ZTIxY2I4NzgxMjcwY2UwNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzU4MDBhMTEyZGNlNTkxNzc1MzdlNzkzMTk3ZmYxNGM1YWY2ZWRjZmEwY2M4MjVlYTJhZjQyZTQ3MTYzOWZjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDU4ODE2NGUyNjY2YWM0NGFjZGNiNDAyZjE0Mjc1YTJmNTBlNGJlZTA0YWZhZTFjYWJhM2NkYmNiMmViNjIyNSJ9"
         },
         {
-          "resource": "repo://apps/ios/nuphos-ios/Services/Chat/Visualize.swift",
-          "version": "repo-file-v1:sha256:7b2b9ca96681dc8d2818bde56eff7cb6f88a4bea8164d348b42f14c708ca7d0a"
+          "resource": "repo://apps/ios/nuphos-ios/Views/Chat/VisualizeBlock.swift#L108-L108",
+          "version": "repo-lines-v1:sha256:23cb501919e2fe792ab93ca7d2661765bfa39e7c606960d4825b037e797b6683:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjNjYjUwMTkxOWUyZmU3OTJhYjkzY2E3ZDI2NjE3NjViZmEzOWU3YzYwNjk2MGQ0ODI1YjAzN2U3OTdiNjY4MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjNjYjUwMTkxOWUyZmU3OTJhYjkzY2E3ZDI2NjE3NjViZmEzOWU3YzYwNjk2MGQ0ODI1YjAzN2U3OTdiNjY4MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjE1YTNhNmFlOTQzNzAyOTVmMGE3NzZhY2E2ZGFjNjcxMjkzZWZiZGU2OTU3ZmE0ODIxNTg1ZmNkMGM2ZjZmYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmFjMmUxMWYyNjQ2NTgzMzE0YTZjMTZmZTQyZWI3YTMyMmU4MzgwNGQ3YmQ2YmZhZjk2ZWEzYzc3YTUyMDJiZiJ9"
         },
         {
-          "resource": "repo://apps/ios/nuphos-ios/Views/Chat/VisualizeBlock.swift",
-          "version": "repo-file-v1:sha256:b210aab5e1e7fddf87e90ae05fe69d7d56365c2d07b31cfb752c25e3b5a48b80"
+          "resource": "repo://apps/ios/nuphos-ios/Services/Chat/Visualize.swift#L229-L245",
+          "version": "repo-lines-v1:sha256:2441f360d33470abb2dbccff055642c6c04caee0086697a10dcf9d0438b57aab:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxOGEzNjljYjY4NWJiZDhhZWFhNjVjODczMWNiMmE4YWNjYTQ2OTQwYTBmZjkzODhmMWVlODU5ZjZjYzY4ZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0Y2I5NTE1NzhiMjM3YmUyYWQyY2NmM2YzZDNiZTRlNTc1Y2FkN2RjZDg2NzhjNTg3N2I3NzA0ODI0ZWE0NzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhMzRjZjZjZjAyMWU5NDcwNjI5YjVkZDgxYzU3YTViZTc2ZTcxY2I3YTI4ODFkZWYzNjlmMjQ2MGY5NDQ4YTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzMWY0ZmMxMDI3YjRlMWE4ZTc1MGJkNzg4OGE2MWY5Mjk5MWUxMTIwNmViZTJkMWM2MTI3NDM0NTFkZmNlNGUifQ"
         }
       ]
     },
     {
       "id": "claim_57fcf932063212833ed227a1bcc4dad6",
-      "statement": "The iPhone Bots list shows Berga for capability version 1 with the Desktop waiting count and conversation actions.",
+      "statement": "On iPhone with the Mexerica bar, Berga is its own tab when the server announces berga version 1; otherwise it is a row in the Conversations list. Either shows how many requests wait for the person and opens that work.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBergaViews.swift",
-          "version": "repo-file-v1:sha256:b46c949ea82e4657ed42b301089b05a81c157ac95a97f0ea8dad0a78cdb9a220"
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBerga.swift#L10-L20",
+          "version": "repo-lines-v1:sha256:a2dbb5c792a33d477a8ab87dc98c035c94376262fa0b0031f2aae3081f9b0f70:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmYTNjOGNiZGMzYzY2ZjdhNTRkYjg1MWIyZTQyNzk1MmE3MGU5YjBjZmY2Y2ExZTYzYmFhMmI2NzJjMmM2OTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiYWY2YmRkYmQxYzc3MGZhOGNiMzBiYzk4YTVhY2ExNzE0OGFmN2JiNzg0YzIzNmExNzkwMjY5MDMzYmIyMGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1YTYwNzdkY2U0MDcxYTNlZmIyOWRmZDI5MGRjOGE3OWMzZmZjMDA2MGFjMTcyNDFmNmVjMjRjOWNlYWFiMTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxZTAxY2U4MmJlY2NlOTE1YTdkYTkzNTYwYWQ0ZjE1MTFmZWIwZTk0NDY1M2Q4Y2VlOTEyN2EwM2IwMmI5NWQifQ"
         },
         {
-          "resource": "repo://apps/ios/tests/MexericaBergaTests.swift",
-          "version": "repo-file-v1:sha256:1bdff9e1a49c80eb1246519e5566fe537a63c1d5df8250d18335d23c47e92a9f"
+          "resource": "repo://apps/ios/nuphos-ios/Views/Home/HomeView.swift#L759-L762",
+          "version": "repo-lines-v1:sha256:06a80cd9421e452952f38eb10b7bac8226ada9b203f9321978214dc15abbf24d:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzMwYTYzYjc5OWZiMWVlMThiYjI1MjBiMWUwOWU2YjY4NWQ5OWVkNmNkN2FiZmI0NGY5YzQyOWIyMjVjNjY4MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQ3MjFjYmFlMDc0YjlkZjc5N2ViNzc4NDYzZWNlY2M2ZWQ0YzQ0NTMxNGRhY2E1NjhhMGYzYzkxYmY3ZjdiYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjUzOTM2M2IxMWMyN2YyOTdkMDM1Y2MyOWRkMDUzM2E0ZmMyODRkZTI0YTlkM2MyM2YwNWViMzljZTcyZWIwZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2Q0YjRlNWYzYmQ3NmQ3NWUzYzFiNjBmMmRmYWM3ZWQwZTQ1Y2M0NmNkYTRhMDdiMDQyYmNkZmFmYWVlNzA5ZiJ9"
         },
         {
-          "resource": "repo://apps/ios/UITests/BergaRowUITests.swift",
-          "version": "repo-file-v1:sha256:e588ead24676165efa6861469da4eb39f7beb62982966b818e485a3e133413c2"
+          "resource": "repo://apps/ios/nuphos-ios/Views/Home/AgentPage.swift#L68-L71",
+          "version": "repo-lines-v1:sha256:4a3adc1d376873e069438b5864ebce0a131569edd12ab3c3d44ae906cba69dd3:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWZkNjQ3ZWE2M2Q5YmVlYWI0MzAzOTYyZWJmYTYxZDRkMTZkYzg2NDUxOTI0ZmY5MWNiNTY0MDc2ZGEwNTBkMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQ4MDdjZTBiMTJmYjNkNTZmNzgyMDI0ZjM4OWEwYTg4OGZiMjUyZTcyZWU4YzU4OTE5OTM3NjU0Y2NhYWE2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTIzNzg4Zjg2MTE5ZjI1MTQ5OTFlOWI0Y2IzMzdiYTlhODBjYzI0YWUwMjg2ZmVmZmU1MDQ3YzEwYmNhMzdiMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjE1NmEyNWMzNDAwNjQ2ZmMyYjQ2NGQwNTQ1NmQxMWFlOWU3Y2ViY2QxZjRlMDIyN2UzNWUyMGE5NzFjNTQ2MSJ9"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Views/Home/HomeView.swift#L1051-L1051",
+          "version": "repo-lines-v1:sha256:93548fd8123098813db999e125bf9adf222abe4f74dc84b03664cc8ffeedb2c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTM1NDhmZDgxMjMwOTg4MTNkYjk5OWUxMjViZjlhZGYyMjJhYmU0Zjc0ZGM4NGIwMzY2NGNjOGZmZWVkYjJjMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTM1NDhmZDgxMjMwOTg4MTNkYjk5OWUxMjViZjlhZGYyMjJhYmU0Zjc0ZGM4NGIwMzY2NGNjOGZmZWVkYjJjMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWU5YmU2OGFkZjNmNTA4NGQ1Zjk1MTRmY2U1NDI1ZDIwYjY2YzUxZjc3ZjRjOGVjMmIwMjNjMzEzNWU1NTYwMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODQ0MmU4OWRkNTE1ZTg5MWY2ZGQ4MDg0ZTZiMzMyZWM4NjQwYWIwNzc4ZDAzM2YzYzBlODJjZTViOTRjZDIxZSJ9"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Berga/BergaHomePage.swift#L139-L141",
+          "version": "repo-lines-v1:sha256:b86e94864ccb846327f6dc890acfe015510dbfa6f598a8ac5807818fcea738eb:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGI1NTFhNTZjZGFjYWVlNzUzMzA3ZTk1M2QyM2VjYzhlZjEzNTU1NzZlOGFmZWY2ZjU4NzI0MDg1ODIzY2ExYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzNmNzQ0NjI5NTc3Yjc5NzVjNzE3NDJjMmIxMTYzNDM2MWE1ZGRkZmNmMWRiZjE1ZTE5YTcwMDMxMDVmMWJlZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDhhOGZmNGMwM2I1NzYyMzVhZDczZDk5ZmRmMjA2ODI2MTE0Y2Y4Y2RkYWEzYmNkNDVlNjg0MjAzMzk0Nzg3MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2IyNWEyNGI4YTc5ODNmODRiZWVlNzEzYmQ1MmUyMjc3OWU4NmQzZmUxZGRjNjgzOWQ0YzI3Njk1OTY0MmEwNiJ9"
         }
       ]
     },
     {
       "id": "claim_6131fd05063dc6670967a1e865cc51c8",
-      "statement": "The iOS MCP connection card validates the name, URL and optional header rows and shows a localized explanation.",
+      "statement": "The iOS own-MCP-server form checks the server name, reserved names, the HTTPS endpoint and header rows before saving, and shows a localized explanation.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/nuphos-ios/Mexerica/MexericaChatConnect.swift",
-          "version": "repo-file-v1:sha256:adac8c50f1c2a097e72a81a8c4bc87081e270505216e7dee7126126ba7e779b7"
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/MexericaChatConnect.swift#L574-L595",
+          "version": "repo-lines-v1:sha256:b899cded7207a323b9bccbfd540afbdad764269b538bb88c33fcdc9f04ef0d0f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkMTExOWU5ZjcwMjRjYWU0ODUxN2QyY2FmYzkyOGM0ZWI3NTdiMmYzNGY0YzBjMzY4MTUwZDU5OGNlM2IyYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkYjZjMGJlMGUyMWRiZjExNjFhNWIyODYyNzhjZjlmYzA0OTFkZGMzNTMwMmRhZWZhODlmOGZlNTlhZDNhOTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzNDU5MmZhMzA5Mzg1YjRkZjM4Y2ZhNzA4MjQ4ZmQwYTk3YzY4NDQ1MWZhZDZiZDYwZGJiNTE4NjZlZjBmZmQifQ"
         },
         {
-          "resource": "repo://apps/ios/nuphos-ios/Mexerica/MexericaChatConnectCard.swift",
-          "version": "repo-file-v1:sha256:85bb072fd71982b0db2eecec42d7f256ddfd5d210753c9d5db77646e98bba314"
-        },
-        {
-          "resource": "repo://apps/ios/tests/MexericaChatConnectTests.swift",
-          "version": "repo-file-v1:sha256:c8bfb0444fce75af7802a9bec5cf88e4532c560118dc34ca7943131e55e719f7"
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/MexericaChatConnectCard.swift#L435-L435",
+          "version": "repo-lines-v1:sha256:6f73d5237bedb0ba3909d191cc8b78916eb32b5f77ee6b9ba471ec385bae5e1d:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmY3M2Q1MjM3YmVkYjBiYTM5MDlkMTkxY2M4Yjc4OTE2ZWIzMmI1Zjc3ZWU2YjliYTQ3MWVjMzg1YmFlNWUxZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmY3M2Q1MjM3YmVkYjBiYTM5MDlkMTkxY2M4Yjc4OTE2ZWIzMmI1Zjc3ZWU2YjliYTQ3MWVjMzg1YmFlNWUxZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2MzZWMxNGE0ZGY5NDdlMjAyYjJlMDgyNmEzNzZhM2I4ZTkwYWY5OWM3OGI5ZTk3NWI1ZDUzYzM3MGU4MjU1MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDcxNWU0YzNkOTVmZGM4NjE3ZTlhMzQ4YjVmYWQzODBlYzA2MjFhMTI0OWI0Y2FhYzJlYTZjMjE5YTA0ZDNkZiJ9"
         }
       ]
     },
@@ -209,16 +217,20 @@
       "statement": "iPhone account settings open the Vault. Local device confirmation also governs new keys shared through a chat card.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/nuphos-ios/Views/Home/ProfileSheet.swift",
-          "version": "repo-file-v1:sha256:8581f76dfcaab0b9604dbe11785779b9212900131239f8cd9616d506c91679d4"
+          "resource": "repo://apps/ios/nuphos-ios/Views/Home/ProfileSheet.swift#L106-L106",
+          "version": "repo-lines-v1:sha256:193ee32e7add37774c3d61640c2ae6210cee6d3d09072fe3b6e0fd2b3e621af7:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTkzZWUzMmU3YWRkMzc3NzRjM2Q2MTY0MGMyYWU2MjEwY2VlNmQzZDA5MDcyZmUzYjZlMGZkMmIzZTYyMWFmNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTkzZWUzMmU3YWRkMzc3NzRjM2Q2MTY0MGMyYWU2MjEwY2VlNmQzZDA5MDcyZmUzYjZlMGZkMmIzZTYyMWFmNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjY3OTE5NmVjODg3OTg0NDVkZTQzZjlhZTY1MTNjZmIwY2VmMDRlYzY4MWZlNTFkOGU1MThiZDJmMjQyNzE5YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGY2OGM4MzQ4MmE2MjdlYmFmOThlMmI1ZDY5NDE0NTk2ODMxNmRhNjYwYzFmOTI4OWRjZGRiN2ZhMjQ3MGI0OSJ9"
         },
         {
-          "resource": "repo://apps/ios/nuphos-iosTests/VaultCardTrustTests.swift",
-          "version": "repo-file-v1:sha256:31d4959700d401ddb883d9818fabb0148ba436984b2d2c4d141ac96149b3ac53"
+          "resource": "repo://apps/ios/nuphos-ios/Views/Home/ProfileSheet.swift#L193-L194",
+          "version": "repo-lines-v1:sha256:e1e239e1e42de659ff0b4bc74e39f01af356bb663535e6686963c862c150a159:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzllZGZmMmE0NDE4Y2UzYTNkYTgyYzRlNWYxYWRiM2I2Yjc4MTFhNTdkZTA5YTNkMmI5ZGUzYjY2YjJjN2E1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzYyYzlhMzYzYTE1ZTlhZDRkMzE0ZDE1YjQwODJjZjMyYzI1OGRhZDkyOTY1M2MzY2M0NTEzNjA3ODkxMjFjYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODNlODc3OWViNDQ3MTI1Y2YxZjlmMWNhNGFhYWIxYmE4Y2M0MDI1YTEyNWNlMDkzMmI2MmI5M2MxZjNlYzIyMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2NlZDY0NGU2NDNmZWQ5YjlkNWFjZDIzNDRmNGE0Y2I0MGI5NjE4MjExOWJlMjE5YzQ5YmYyM2NjOTJlMWQ2YSJ9"
         },
         {
-          "resource": "repo://apps/ios/nuphos-iosTests/VaultTrustTests.swift",
-          "version": "repo-file-v1:sha256:06646b94bea2efd2f9ccd1609a5657e46568beea91ffb523e3c376c86f566bbc"
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryClient.swift#L39-L40",
+          "version": "repo-lines-v1:sha256:44b9443ef436be3773206f7e92346e2682092dbe64a5931e8af6e9f64eaac976:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzllYWZmZTY4NTM0MTkzODdmYThlYjQyMDFmMmMyNDAwNmEyZWQzZGNhOTcyNmVjNjA2NDA3Y2UzZjA2ZjdkNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmIwZTkxZWNlN2VkZmY2NTgwY2QyM2M1M2YwNjc3Njg2OTQ1MWNiZmZjNWQzMDkxY2QyZGNlZTY0MDEwM2RiMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjdjZTBjZGYxMWIyODcyZWM0Y2Q3MGVkOTA4ZWIzOGIxZjk3YmY5MjU2ZjM0YmNmZGY1OGEwYTk3YzIzMTM0YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTBjYmJjN2Y0Mjg4NzFjOWIxNGJjNjAzNjU0OGUwYTZlZDYxNDQ5NmFkYTFjNWVkNTBiNmQ5N2NkM2FhYWIwMSJ9"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-iosTests/VaultCardTrustTests.swift#L3-L3",
+          "version": "repo-lines-v1:sha256:dbaf9baeb1ee95a92b3d3b11c0781f70044af56090de929723fc1be47a1dbe7a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGJhZjliYWViMWVlOTVhOTJiM2QzYjExYzA3ODFmNzAwNDRhZjU2MDkwZGU5Mjk3MjNmYzFiZTQ3YTFkYmU3YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGJhZjliYWViMWVlOTVhOTJiM2QzYjExYzA3ODFmNzAwNDRhZjU2MDkwZGU5Mjk3MjNmYzFiZTQ3YTFkYmU3YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODk0OGRhODFiNTA5ODkwOWE0MTNiNWJmODIxOGUwMGNkM2IwMDE3YzQ1N2I1MjVkNWFlODU3NmRhNWM0ZDM0MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2RjNDYzYWVmMDc0Y2IzY2M4ZWFjMzg1ODJmYmQwMGJkYzdkMzRkNzBkYjk3ZmI2MThhNDM1OWQ2OWIzMWQyZiJ9"
         }
       ]
     },
@@ -227,44 +239,44 @@
       "statement": "Before a Gemini live call the iOS app reads a separately versioned choice to let the call reach the Bot, asks only while the version it shows is unanswered, and treats a failed read or another version as calling without asking, never as a yes.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/LiveCallModel.swift",
-          "version": "repo-file-v1:sha256:e4eca9b44f47c08cab3d107b70ad3757ee0b49f6aed6946fe2006dd5aaa387b9"
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/LiveCallModel.swift#L114-L121",
+          "version": "repo-lines-v1:sha256:b93d9067d458945c5adf6fadd0d6a4a4941d035325ecaa77c4cd6330a25c8146:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjk1ZDZkMDlkZjk3NzZmNzk2M2ZlZDU2YTNiYjc0OTc0MjZlMTE3M2I5ZmJjZGQzMTZjNDNjMThmYTQzMjQ2NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDFiYzk4NGNjYjBhYWRhNWY1MmU3NTJkNGE3N2I2MWIyZjgzNDhkZjI4ZGI5MTE1NWVhOTFiZWEyNmU0MDc2OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWNmNTkyMmE0N2I3YTRlODI3NDJkYmFiYzZiODBhZDI4NGZiNTBmYzY4NmI2NGU1MDZmYzk2Yjg1YjhkMjQ1ZiJ9"
         },
         {
-          "resource": "repo://apps/ios/tests/LiveCallModelTests.swift",
-          "version": "repo-file-v1:sha256:d6500b265eb845d61fcd024822692e19597cafcb670f011638c43061b8d46543"
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/LiveCallModel.swift#L138-L141",
+          "version": "repo-lines-v1:sha256:eda30ba47304e1f11722c65f4cc8abda8b9a9357a36e7febd1b9e003cff2651e:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTgyNmVhZDIwYzlmYzBiMTFhODM5ZTBhMTAxNzZiN2ViNGY5ZmJhYWZhNjY1MTZhMjZlMGMyODM3YzAwOThjNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmI1M2I2OGE0NGY3YmJlYmI2MTBiZmMzNTU3ZTlhODk5MTc5YzQzMzkyMWQzOGQyZmNlYzY0NTM4M2M2ZTFjYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmY5Yjc5ODE1NTY3NmVhNzMzNmE4ZTY2MjYyNzg2MmFhNTQ4ZjliZGM0ZTgyYWRjNDZhYjcxYTFjNWM1YTZmYiJ9"
         }
       ]
     },
     {
       "id": "claim_9fc8ccc3d2f964f86d7b525e0f12aeb3",
-      "statement": "The Box software sheet displays separate runtime and agent update rows with per-target progress and errors.",
+      "statement": "The Box software sheet displays separate runtime and agent update rows with per-target progress and errors, and a failed row keeps the installed version beside its error.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/nuphos-iosTests/BoxUpdateTests.swift",
-          "version": "repo-file-v1:sha256:fe96774582945581e6046b1143401c172ba2475bcd7a14429aabf67036d469a2"
+          "resource": "repo://apps/ios/nuphos-ios/Views/Home/BoxSoftwareSheet.swift#L137-L143",
+          "version": "repo-lines-v1:sha256:4894569d36f03cf91466350def41745903a8ac492646eed8b51fab15a1970ac4:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTE4Mzg0YzQ1OWYzMjg1NTlkZDFmY2M4MjEyNzU3NTIyMzY2MDU5ZDk5YTM1Mzk5ZDIxYjNjNTk3MTAyMWJmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUyMmM0MmNkMTljNmQwM2Q4MDhjNDUyNzIwNTUyODI1YjdlYTFjNWI0OTFiMjE4NTExY2FjNzQxNWNmOWQ5YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2Y2MjRlZTdiZDY0M2FmODliMjYyMmU2NWIyNzhhZTI0MGFiOWM4MDBiMjZhODBjMTUzYTZkMWE1YTJkYmUxMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzk0YTg2YmQ3Yzg2M2M5NWFiNjUyY2ZlMjFjNGUyYzE4ZTQ0M2I0ZjljNDQ3OWFkNjY0NjgyZDcxYjEyNDUzZSJ9"
         },
         {
-          "resource": "repo://apps/ios/nuphos-ios/Views/Home/BoxSoftwareSheet.swift",
-          "version": "repo-file-v1:sha256:561ffd52b8db333badffd8a6fd77293ba0ed5c6f54229cff77f32e8b6e214e82"
+          "resource": "repo://apps/ios/nuphos-ios/Views/Home/BoxSoftwareSheet.swift#L164-L173",
+          "version": "repo-lines-v1:sha256:0c3cc0f97fba9ccfe1053403922cba6004468aafb4feec8745570dc7f6f5437d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmMTY3OGZhYWY1NWUxMTYyNDcyMmVkZWI0ODg5ZWY1Mjc1NDY5NjYyYjVkMDI2ZjFmZDE5NmZlMjg2NWNhZDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhN2QzNGY3NjZhNjhkYTdmZDRiNGZlYWY5Y2ExMDg1M2FjOWUwNzcxZjY2NTVhYTEyYmQzZjk1OWU3OGQxZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE2MjQwZmIxMGI5ODZmMmVkMWMzNjJhOGZjNmZhNjJmN2VmNWRlYmI3YmNjZGE0OGE1MGViM2NjOWQyMzc1NmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwNTNmMDRlNTNlMWNjNjk2YzdkMzMxMDcxNzQ1N2ZjNDYxNzVlMzlmZWU4ODA2YjliMDdhODAyYmJkYjVkZjEifQ"
         }
       ]
     },
     {
       "id": "claim_15d41d0eec142ff693befd49382060dd",
-      "statement": "On iPhone, paused work remains accessible separately from the decision count, and resuming needs a confirmed request.",
+      "statement": "On iPhone, the pause controls need requestPause version 1, paused work stays visible separately from the decision count, and resuming asks for confirmation.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/tests/MexericaBergaTests.swift",
-          "version": "repo-file-v1:sha256:1bdff9e1a49c80eb1246519e5566fe537a63c1d5df8250d18335d23c47e92a9f"
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBerga.swift#L41-L43",
+          "version": "repo-lines-v1:sha256:f0b7c5e69d23045e2d4eb8dcd03793f0315f9849666560cf52062ae6c692473c:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmUxZDBjMGYwNDcxYWJiNmZhMjdmYjQ3OWJjMGY4MGQyZjcyYjViODI2NGUzMzZiNmY1ODFmOWJkNWMwMmRiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzkyNzEyZjYxMjBiN2QwYWFhMWM4ZmVlNjkxNTYzZTk0MTYzN2NiN2MyMTQyOWMwMzdiMWY5OGRhNzRkMTU1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzFiZDdjYmQ2YjYxNmI4ZDEwZGY1Y2U4MjczZTgyMzhiYzhmMjg1NDY0N2U2N2IzYmMzODUzMWE0NDM0OTdiMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmJkMWM1MzQzYTY2Y2JkMGM3ZjYxYTE2NzViMzI3Mjk0MjZmMWY3MzRlYjBjMzM0ZmY2OTVkZDAxMTNhM2UyYyJ9"
         },
         {
-          "resource": "repo://apps/ios/UITests/BergaRowUITests.swift",
-          "version": "repo-file-v1:sha256:e588ead24676165efa6861469da4eb39f7beb62982966b818e485a3e133413c2"
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBergaViews.swift#L150-L173",
+          "version": "repo-lines-v1:sha256:2e942fc21f5990539757380b0c3b75ea06945ad05120f6d00083122a8b71623f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiOGJhNjRiYTYyMmExNDg3OGJlZDYzMzZhM2JhYWU1MjIwZTAxMDhmZmQ2YjU0YjMzNTVhMjZiMGNmYjkxMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhMTE0NzBlNDEwNjdiNmNiMjcxYzBiODM2M2ZiZGQxMzIzYTVkYmY2Y2RmYWM0MTZiNWRmM2FmOTYxMmFhNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2ODdiMDU0ZTY2NWRkODViNjdhYWM4MjJiYTk2MTVmMWZiNTE4ZjNiODE2ZTg5MWNmNDkyMWUwNjg1ZDRjYjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhMWY2MTNkODdlNjcyYzZlMDljN2M4OTkxMjZiMTNhNTlhMzYxNTYxNzMzZjc1MmNlMjA0OGZiMjFhYjkxNDYifQ"
         },
         {
-          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBergaViews.swift",
-          "version": "repo-file-v1:sha256:b46c949ea82e4657ed42b301089b05a81c157ac95a97f0ea8dad0a78cdb9a220"
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Berga/BergaHomePage.swift#L139-L141",
+          "version": "repo-lines-v1:sha256:b86e94864ccb846327f6dc890acfe015510dbfa6f598a8ac5807818fcea738eb:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGI1NTFhNTZjZGFjYWVlNzUzMzA3ZTk1M2QyM2VjYzhlZjEzNTU1NzZlOGFmZWY2ZjU4NzI0MDg1ODIzY2ExYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzNmNzQ0NjI5NTc3Yjc5NzVjNzE3NDJjMmIxMTYzNDM2MWE1ZGRkZmNmMWRiZjE1ZTE5YTcwMDMxMDVmMWJlZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDhhOGZmNGMwM2I1NzYyMzVhZDczZDk5ZmRmMjA2ODI2MTE0Y2Y4Y2RkYWEzYmNkNDVlNjg0MjAzMzk0Nzg3MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2IyNWEyNGI4YTc5ODNmODRiZWVlNzEzYmQ1MmUyMjc3OWU4NmQzZmUxZGRjNjgzOWQ0YzI3Njk1OTY0MmEwNiJ9"
         }
       ]
     },
@@ -273,26 +285,30 @@
       "statement": "iOS supports device approval v2 and distinguishes an older empty removal response from a session termination.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultApproval/VaultApproval.swift",
-          "version": "repo-file-v1:sha256:3e29a23d6b336a5c6a8c0417514f31d45339a66127623103ad84652d478fb47a"
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultApproval/VaultApproval.swift#L65-L67",
+          "version": "repo-lines-v1:sha256:1f4c39d291509e9fd96b67cb6645988bebcaa7a3c501e51687c746917cbf128e:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzFkNGY1ODBjOGQ2YTI4YzkwYjM4MzU4ZGVlZDVmMzdmNmIxY2E5Yjk5ZWM5MjU3YzhhNTg3MjJkMWU5YmEwZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTdkNjM4MWI3MzdjNzQ0MjNlYjVhZjkwMGZlOTFlZmMxMGQ1OWE3NDJmYmQwZjJkOGY2ZWM3MGZmMzg5ZWVjYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTk2MTkwNDAzOGI2MTI3NDQ3YmUzYTA4ZjdmYzMxNGE4MTNlYjdiZTdkOTdkZjIyOTFkNDdhOTRkOTcyYTkxZiJ9"
         },
         {
-          "resource": "repo://apps/ios/nuphos-iosTests/VaultApprovalTests.swift",
-          "version": "repo-file-v1:sha256:5345744361371f01d90085a18a4cff493194ca9093df01295277b0ac67752517"
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultApproval/VaultApproval.swift#L69-L72",
+          "version": "repo-lines-v1:sha256:8d6968d581b5b32ef102fa3046e0df5e68ff4af8703e5b6e473bdd61b2cc0b81:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzRlNjk5NzdhNDcxNTVkYTZkMTJjZTk2YTMxYjk5YmNmNGM1ZDA5ZmVlYmE1OTExNzU2ZjhiZGJhOWViNTdmOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmZkZWEyYWUzYWJjN2ZkYzUwMmE4MmM5YWZkMzNjYzdkNDM0YTEzZTJmYzM5OTZkZDcwMWRmMDhmOWVmMGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzRiMDVlNjA4NWZmNGJmYjY0NTdjZDU3ZWFmMGZkYWFmZTc1Zjk2NTI3NjkyNDkzYTc0NTk2NjUwY2YyY2JiNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTdlZTBiYWY4N2I2ODUyYWVkZjBlMTkwOTcwNDBjYWJmNGI2YjkzZGY2YTVlOGRhY2Q3ODdlYzFkNTU0MTYzZiJ9"
         }
       ]
     },
     {
       "id": "claim_f773c281e329027cfc8cacef7beba73c",
-      "statement": "iOS confirms Vault restart and reconciles the exact enrolled key after an uncertain response.",
+      "statement": "iOS asks for confirmation before a Vault restart creates an empty Vault, and reconciles the exact enrolled key after an uncertain response.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/nuphos-iosTests/VaultRestartTests.swift",
-          "version": "repo-file-v1:sha256:eb095c835b3c97a299dee60fbee0ef6e39a134a3c07bae4602a7ac99c121da39"
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultRestart/VaultRestartView.swift#L81-L81",
+          "version": "repo-lines-v1:sha256:81ac605dd98154671ee745b9d992acc65d2e5f3f4e37ef6903776401058318bb:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODFhYzYwNWRkOTgxNTQ2NzFlZTc0NWI5ZDk5MmFjYzY1ZDJlNWYzZjRlMzdlZjY5MDM3NzY0MDEwNTgzMThiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODFhYzYwNWRkOTgxNTQ2NzFlZTc0NWI5ZDk5MmFjYzY1ZDJlNWYzZjRlMzdlZjY5MDM3NzY0MDEwNTgzMThiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTZhN2JmYWU5YzNjMWRkNWIyZWRmZDEzNmQxNTRmNDUzOTExYjYyNTQ1NGY2YWMxZDViZDFiOTA2YTdiZjNmZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmVhZGI1YjFlZmZkNGMxMmEyYTczZjA0NTA3ZjNmYzc2ZDliYTgyYTQ3ZWRhZTU5ZmQ1YjM4OTNjMzBhOWE5ZiJ9"
         },
         {
-          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultRestart/VaultRestartFlow.swift",
-          "version": "repo-file-v1:sha256:6d36e97788cf88ac7b272cc5863887f62aa1b22fa06ddb18b4fefa2389a35687"
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultRestart/VaultRestartFlow.swift#L135-L135",
+          "version": "repo-lines-v1:sha256:514f2030d3bbe30b3cae2a13325c153b0ab90762471cbdc4ba5dbdbc80d716be:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTE0ZjIwMzBkM2JiZTMwYjNjYWUyYTEzMzI1YzE1M2IwYWI5MDc2MjQ3MWNiZGM0YmE1ZGJkYmM4MGQ3MTZiZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTE0ZjIwMzBkM2JiZTMwYjNjYWUyYTEzMzI1YzE1M2IwYWI5MDc2MjQ3MWNiZGM0YmE1ZGJkYmM4MGQ3MTZiZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTNlYjVkOGZjMGQ3NGYwNmZkZjhkZjY0Njg0MGQ2OWU5ZmY2OGQ3NmEyNWNiMDYwMTJiYzU3YjU1NGZiYjgzYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGFjYmVmOTAwODFhOGNkZmJiZjdmNzZhZjI0NDU1ODZlOThiZjc4ZWViNTQ2ODJiZWFlZTcyMjk2ZjY2NDAwYyJ9"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultRestart/VaultRestartFlow.swift#L156-L156",
+          "version": "repo-lines-v1:sha256:beb376a8c1e6044a58618a2f1c793c830b48db90f990af0ae2217014c098c75d:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmViMzc2YThjMWU2MDQ0YTU4NjE4YTJmMWM3OTNjODMwYjQ4ZGI5MGY5OTBhZjBhZTIyMTcwMTRjMDk4Yzc1ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmViMzc2YThjMWU2MDQ0YTU4NjE4YTJmMWM3OTNjODMwYjQ4ZGI5MGY5OTBhZjBhZTIyMTcwMTRjMDk4Yzc1ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGNkMzljZTA5M2YwOWQ4MzhmYjc4ZTM0NTcwMDAxNTBkZjMwMDg0YjU1ZjVjNDA4Yjg1ZDkxYWQ0MjA3ZjY4MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTY1NjE5OTIxNmNiNzU1MjJmMmZmODYxNTc2ZTJlM2Q3NzhhMTg3MTE4NDkxZDc3ZjkwZTZkMzI1ZjVmMGQxMSJ9"
         }
       ]
     },
@@ -301,16 +317,16 @@
       "statement": "iOS distinguishes spoken and delegated messages, recognizes requests that did not run and separates the saved Full Access switch from the effective mode.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/tests/VoiceMarkRowsTests.swift",
-          "version": "repo-file-v1:sha256:87ceaecb7e8513f1b608a725b2006d1a86c4d764b53dc63c3667805d436134c1"
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceMark.swift#L33-L36",
+          "version": "repo-lines-v1:sha256:2ca131d169d9951779c079a158f39abf1fdbc7c1b54f3d728e817ec3354d7b5f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTBkNTFmZjkzNGUzZGEwOGZjMzUyY2QxNDkzMDE2YTM5NzU4OWY5MzRmYmEwNDUxNDM4Zjk0NWI4MWQ1NTRhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDYzNTc5OTMzYjA5Njk3N2EyYzBhNTkyMDI5OTI2OWVkMDBhZmNlMzgyMjg1YTllNTFjZWRlNzJmNjJkZGZkYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTllNzYzNTVjZjExOTk0ODBjM2Y5OTgzNmIxNDg2Yzg0MWQ4OTFmYWFkOTA0YzYwOGUwOTMwMjJkMzc1N2FlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDFiNDBhZmZkMzFhODIxOThhNmEyNzU0YzNmYjVmZmE1ZjZiY2E5MzdjYTZhNWIwNDU0ZWJkOTQwOWRhMTExYiJ9"
         },
         {
-          "resource": "repo://apps/ios/tests/VoiceMarkTests.swift",
-          "version": "repo-file-v1:sha256:7e41610c1e6cefb0b40560d7dfd1ce3b8954aba781a3df59752330cfe5728840"
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceMark.swift#L97-L97",
+          "version": "repo-lines-v1:sha256:0584afa758885a43c07e5e63dfba34145f84b1b0c3b325f42a4905da3b2e22b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDU4NGFmYTc1ODg4NWE0M2MwN2U1ZTYzZGZiYTM0MTQ1Zjg0YjFiMGMzYjMyNWY0MmE0OTA1ZGEzYjJlMjJiMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDU4NGFmYTc1ODg4NWE0M2MwN2U1ZTYzZGZiYTM0MTQ1Zjg0YjFiMGMzYjMyNWY0MmE0OTA1ZGEzYjJlMjJiMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTllNzYzNTVjZjExOTk0ODBjM2Y5OTgzNmIxNDg2Yzg0MWQ4OTFmYWFkOTA0YzYwOGUwOTMwMjJkMzc1N2FlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTIxZTU5N2FhYzE5NGUzNmE3ZWE3NzhlNWRkOTFjYWFmNzQzOGU5ZTJjYzg0ODFiMjVkYzc1YzdlMWU5YWJhMCJ9"
         },
         {
-          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceMark.swift",
-          "version": "repo-file-v1:sha256:ce9c18ecbd5d77b0fda038b3639c26bf5c859889f41ed2c8146376221ff6e7a9"
+          "resource": "repo://apps/ios/nuphos-ios/Services/Chat/ChatSession.swift#L250-L252",
+          "version": "repo-lines-v1:sha256:1add5a9f92eda36744b7fbaca7de3b39f1ac3d50fb735a3c30cd93608a3c2766:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjkyMWYwZGMwNzRlNzk3YThjMWYzYzM4MWZiN2Q4ZGI4NTNkZDExYTVhOTFjYzEzYTY4Nzg3ZmJiZjZhNmVhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQ2NzQ2NTMyY2QwOTU3NzQ1NzVhMzhlMzUwYTA5YWI4ZmU5YzhiYmMwMzIxYmM2Nzk2YjBhZjFlNGEzMTAzOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2VlMjQ2MmM0MDEzYmRkNTUzZThiYmEyYWEwMWMxZGI3NTc1NjMwNGIxMjY3ZWFiOGMyYTBhYWJkN2QzOGJjNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmIxNTBiOGNiZWUyYTliNzM2YTM2YzkyM2U1N2ZmNGFkNjk5YzRjNmEwNTUyYzBiMTgxNjg5ZGIxMGJmMjdjNSJ9"
         }
       ]
     },
@@ -319,26 +335,30 @@
       "statement": "iOS negotiates continuous RFB updates and answers fences; otherwise it keeps requesting incremental updates.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/nuphos-ios/Services/Desktop/RFBClient.swift",
-          "version": "repo-file-v1:sha256:7ee14b07376c6869b127fb9783d51ac7286ef01846f599d2a91860aed3c1dc60"
+          "resource": "repo://apps/ios/nuphos-ios/Services/Desktop/RFBClient.swift#L100-L102",
+          "version": "repo-lines-v1:sha256:d4caa05735d983257ab94591e7d9ee49b15d3bd0d85f0ec5d3fd3e217f02413c:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUxMWJmMTljYjBjNjYzZWZkZWZlMTQzZDM2Nzc2OTQ5MDU5NGY4NGY2ZjlmZGQzM2NjMGMxMmZhMmM0MWU5MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDlmNjEyZjRiMThhODEwODMyN2ExODA4YWJlNDQ3MTIxNjBjNjc1NWVhYjg4ODBkNTk3NzUzNzE2ZTZiYmExYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjZjMWZkMWEwNWVhMzk0NWM2YzZkMTMyNDkwYWVmMzk3NWM4ZTY4YjEwNzYxMTAwMmY1NWI0ZjNlNjkxMzhhNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWY4Y2YzOTkzZjU2NmQwNThjNjQ5OWRjNjEwZjQ2MjJlMmQ1M2MyYTFmMjAyOGM1NjY0MjM1YjVhMTFhMzJhMyJ9"
         },
         {
-          "resource": "repo://apps/ios/nuphos-iosTests/DesktopTests.swift",
-          "version": "repo-file-v1:sha256:cf750c7d1838de27126f66b53690115a506287e54150daf460daec768668e13c"
+          "resource": "repo://apps/ios/nuphos-ios/Services/Desktop/RFBClient.swift#L120-L120",
+          "version": "repo-lines-v1:sha256:03f95d92b0c114fc290955204dd80278fb910b06a377bc86e24ce41c9a553772:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDNmOTVkOTJiMGMxMTRmYzI5MDk1NTIwNGRkODAyNzhmYjkxMGIwNmEzNzdiYzg2ZTI0Y2U0MWM5YTU1Mzc3MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDNmOTVkOTJiMGMxMTRmYzI5MDk1NTIwNGRkODAyNzhmYjkxMGIwNmEzNzdiYzg2ZTI0Y2U0MWM5YTU1Mzc3MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODEyNjI2MmI2M2Q3MjQwZmY3YjYxNGJiMTFiNTIwMGM3OTI2OTNiYmEzNjA3ZjQwZWMzM2NlMDcxZmU0YjQyOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjc0ZTdiMjIxYjM4M2NiZjIwMzNmZDhlZGU1NTcwZTEwYzM4NzU1MmZiNWQzY2ZiZDM1NDczN2M2ODQ4MzdlZSJ9"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Services/Desktop/RFBClient.swift#L131-L141",
+          "version": "repo-lines-v1:sha256:50b6b67ad0936221ee01a2eba01f47f7401dbc2cee40c580a7b4602e3a93a295:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwMzg1YjUyNTJlZGYzMmJkYTEwYmM3M2M3YzQzZTY5YjQxNzU3NWIwMDNlMTk1Y2VhYWIxNTJkMmY2ZDVjZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5ZWU2NGU4NWJlNGJmNmIzODU3MGFiZTQ2ODc4NmQ3YmQwNTUxYzIwYmU4MzE0NWY2ZWY0ZWY4MTU1ODcyMmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwNDY0YjAzMDViNmQ4NDBmNmVmYTFlNjVhNTJmZmE2MzI5Y2QwMzllZmU2MDRmNjBmNWU3NzVhZjk0NWVkYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZlYTU3OGFhMGQ3OTc0M2M3MzI4NGIwNDk4ZDhjMTFlMjI3ZGZjMzcwNGJmYzVhZjg2OWM4MzI1NDE4ODRmNTIifQ"
         }
       ]
     },
     {
       "id": "claim_a25f0a930dee93519031945377f0600f",
-      "statement": "iOS opens on Bots before or after onboarding without automatically switching tabs when chats load.",
+      "statement": "On iPhone, Home opens on Conversations; with the Mexerica bar and Berga offered, a cold start moves to Berga after its check, unless a link, draft, selection or open panel already chose a tab.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/nuphos-ios/Views/Home/HomeView.swift",
-          "version": "repo-file-v1:sha256:2809d571e85aae8e85a92aa95b1f652e08325a1d47637bf06e96f1a967264635"
+          "resource": "repo://apps/ios/nuphos-ios/Views/Home/HomeView.swift#L498-L506",
+          "version": "repo-lines-v1:sha256:5c57c7e5cfa0c70e890f726a3ce934fc81350dff439a1f35c50ebf0dab059ca6:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzdmODUwYmQ3ZWJjYjJhYmMxYjNmZTFmYTM2NDliNDBhMGI1NWMzN2I1OTM3Nzc4NzBlY2E4OTE2NTY5OGU5YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUyMmM0MmNkMTljNmQwM2Q4MDhjNDUyNzIwNTUyODI1YjdlYTFjNWI0OTFiMjE4NTExY2FjNzQxNWNmOWQ5YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzY2YjY1ZDI5MDYwNzAxNzk0OTliMjc2MjdkZTZmN2QwODBlMTllMTBjN2I5MDc4MjljOWQ4ZTQwNTAxODM1YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2NmNDRhYjQ0MjVkMWFmNzhkMjFiYzNlNDNiZjU4ZjdmNDkzY2M3MzE4ODE1ODZmNDAzYzBmZjI5NjkxZjgxMCJ9"
         },
         {
-          "resource": "repo://apps/ios/UITests/MobileOnboardingReleaseUITests.swift",
-          "version": "repo-file-v1:sha256:c3c654c5c76c4239b588229c1557cf2455c6b20088cbf9df4b31176eedb53864"
+          "resource": "repo://apps/ios/nuphos-ios/Views/Home/HomeView.swift#L639-L647",
+          "version": "repo-lines-v1:sha256:21cdc0902a6319466f5758384a1f3011644889bd5b165749cb9c9d8143055730:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjMzMWM2N2VjYjg1YjBjOTBhZTdmNjkxYWI5OGQ1ZDUzZGZlMTdjMzZmMjdhODkyZDBhMTkxN2QyODZmYjQ1ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDkzNDhlOTc4MDVjZjBkYTM1NmY4NmEwYzgxMjY0M2IzNTBmMzczMzM4YTFmNDAxZDA0NTEyNzk0ZmUzZTVmZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTYzODkyYzQxYzRmNDIyNWJiZWQwMmJhNjZmZGRlMWNkNzMxMmIwZjY0NTM1ODQyYzhlZGUwMDZlZWIwZTQyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmI4OWQ1OWMyMTcwYTBlYWY5ZjQ0NzZiZWMyNGM5OGViN2VhNGIxY2VhNjhkNDkyZDY4Y2Q3MDM4ZmQ0MTRiZCJ9"
         }
       ]
     },
@@ -347,20 +367,16 @@
       "statement": "iOS visualization and artifact documents remove static resource hints without replacing the preview sandbox.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/nuphos-ios/Services/Chat/Visualize.swift",
-          "version": "repo-file-v1:sha256:7b2b9ca96681dc8d2818bde56eff7cb6f88a4bea8164d348b42f14c708ca7d0a"
+          "resource": "repo://apps/ios/nuphos-ios/Services/Chat/Visualize.swift#L174-L187",
+          "version": "repo-lines-v1:sha256:d2a57db10945c471fc41b440f0ff580130989d2a94d9a4ce7ec9d8c0c4d8a2fc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0YTBjYzE1MzllMjg5ZTczMDgyYjk4MmNhYWVkNTBhMGZiNDExMDkyZTQyMzViN2Y2MzRkYjI4MGEyZjZlN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5Nzg4NDQzMDNjYmMyNzhlY2QzZGI2OTM1YWQwNDFjZTliOTIyNjM5ZTJhNTQ5MjBlYWIzYjI3ODAxNDA3YzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2OWM1NGY0Yzg2NjNlZTEzN2VkMGViNGIxMDU0MjVjZDM5NjU1MGU1YWM3NzhmNDkxNzUzZDIwMTg5OWZkYzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiYWY1MzE0NDQ0ODg0M2QwN2IxOTMzM2NjMTcxZTU4MTk1NmI5MjFjMmIwMDRhNTAyYmIwOTQ0OTFlMDM2MmMifQ"
         },
         {
-          "resource": "repo://apps/ios/nuphos-ios/Services/Chat/ArtifactPage.swift",
-          "version": "repo-file-v1:sha256:764b22a2ea9483aae6531a6dfdf2ebf35a16cca474f84993b5e8f04687787e4c"
+          "resource": "repo://apps/ios/nuphos-ios/Services/Chat/ArtifactPage.swift#L18-L18",
+          "version": "repo-lines-v1:sha256:5175985ee53b93b35a6c14ab7b35361688ce0a4c3bf00df6e21cb8781270ce05:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTE3NTk4NWVlNTNiOTNiMzVhNmMxNGFiN2IzNTM2MTY4OGNlMGE0YzNiZjAwZGY2ZTIxY2I4NzgxMjcwY2UwNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTE3NTk4NWVlNTNiOTNiMzVhNmMxNGFiN2IzNTM2MTY4OGNlMGE0YzNiZjAwZGY2ZTIxY2I4NzgxMjcwY2UwNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzU4MDBhMTEyZGNlNTkxNzc1MzdlNzkzMTk3ZmYxNGM1YWY2ZWRjZmEwY2M4MjVlYTJhZjQyZTQ3MTYzOWZjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDU4ODE2NGUyNjY2YWM0NGFjZGNiNDAyZjE0Mjc1YTJmNTBlNGJlZTA0YWZhZTFjYWJhM2NkYmNiMmViNjIyNSJ9"
         },
         {
-          "resource": "repo://apps/ios/nuphos-ios/Views/Chat/ToolCard.swift",
-          "version": "repo-file-v1:sha256:311e03c3d57aa1a08a607e82df4ef8d0be8f9098e1e1f79f3376bf913cf29ca1"
-        },
-        {
-          "resource": "repo://apps/ios/tests/ArtifactPageTests.swift",
-          "version": "repo-file-v1:sha256:7611e868f48dc88704580f53984c9681dfa3231e828a5de1769c1d2ba82cdd2e"
+          "resource": "repo://apps/ios/nuphos-ios/Services/Chat/ArtifactPage.swift#L29-L29",
+          "version": "repo-lines-v1:sha256:86a9121fc6aace669eed11ebdc5be5a857a328bac59feaccd49f778a91664173:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODZhOTEyMWZjNmFhY2U2NjllZWQxMWViZGM1YmU1YTg1N2EzMjhiYWM1OWZlYWNjZDQ5Zjc3OGE5MTY2NDE3MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODZhOTEyMWZjNmFhY2U2NjllZWQxMWViZGM1YmU1YTg1N2EzMjhiYWM1OWZlYWNjZDQ5Zjc3OGE5MTY2NDE3MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjEzZTg4YWZlNGNkMDM2ZGE2MzUxZDQ1YWYyNzBiNDZjZjA2ZWRiYTIyMzc5MzgyY2Q2Njc3YTc0MzU0ZDRjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk3NTQwNmY2ZjE4YTExZjY1NjFmZjcwNjI0ZDdiNDliODQxYjc0NjE3NjY1ZWQwOWJjYjhmMjcyOTNkZjBmOSJ9"
         }
       ]
     },
@@ -369,8 +385,12 @@
       "statement": "iOS retains a base64 text fallback for the desktop viewer, which reads binary frames from newer servers.",
       "evidence": [
         {
-          "resource": "repo://apps/ios/nuphos-ios/Services/Desktop/DesktopSession.swift",
-          "version": "repo-file-v1:sha256:6064d36a0c70f94c3b06e8f2108167e31fb85f15a83adf1a2ed315169242d803"
+          "resource": "repo://apps/ios/nuphos-ios/Services/Desktop/DesktopSession.swift#L176-L176",
+          "version": "repo-lines-v1:sha256:00c2eb24eece5c232c57beb3040f6bb2233b3961e0959d7a897acb588d17c9ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDBjMmViMjRlZWNlNWMyMzJjNTdiZWIzMDQwZjZiYjIyMzNiMzk2MWUwOTU5ZDdhODk3YWNiNTg4ZDE3YzllYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDBjMmViMjRlZWNlNWMyMzJjNTdiZWIzMDQwZjZiYjIyMzNiMzk2MWUwOTU5ZDdhODk3YWNiNTg4ZDE3YzllYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODIxM2RjMGZhOTA5N2Q0NGJkNmNiYjg1YTcwNjkyNWFhMDQ4N2MyZWIzMWNlOWNjMmU1NjA5NTZmMWUwZGUzNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWMzYmQ5NzRkN2NiYWRlYTFjYzA1ZDYyYjE4MTc3Y2RhYjc4MmM5MjE3N2EwZDc2ODU2MzA2NWMzZmJkODk2ZiJ9"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Services/Desktop/DesktopSession.swift#L218-L219",
+          "version": "repo-lines-v1:sha256:e13a2e59a7a435640cb78eabca9e97548303f822c534cee542cd00875ea78bc2:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZlNTNlOTY2MThlYmRjNGE4NWI2MzI4ZDllMzk3NzNjN2FkMDc1NGY2YTJiMzU2ZTgwZWQyODMyOGZmZWFjMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTU3MGIzMmRmOWYxMWU3Mzk4YWZmMTdlYmIxZTExMzQ0ZDliMzZlYjhlMGNhZTM3OWM3NWVjMjA4MzQzNWI4ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjU3ZmJjMjFhOTVjMmI1Y2NkYmYzYWIzNjBjNmUxZTM0MjAwZmM4YmIwZGEyYTFjOTY2M2VjNWNkYTliYmI5NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2NkOTExYTQ2M2FhYWMxZTY0MTQ4ZTgzODY3Mzk4MjZiMTViZTVhMmNkYWQ3NDdiMzE0NjQ2YTVhNjFjY2U0MyJ9"
         }
       ]
     },
@@ -383,10 +403,56 @@
           "version": "repo-file-v1:sha256:5037ebde39e8127c2155d69830b6e0c56637dfb95d18b1670a9fcaf2b93c272b"
         }
       ]
+    },
+    {
+      "id": "claim_2fcc46c0259241839853f9019b724d61",
+      "statement": "A new conversation starts in the mode the person saved. With no saved pick, it starts in Full Access only when the server announces catastropheGuard: 1 and the one-time notice is on record; otherwise it starts in Auto Mode.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefault.swift#L11-L14",
+          "version": "repo-lines-v1:sha256:d7009c692f5bf18296d3106dd2f722d0aea4b592e30587bc87849e552159d9d3:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGZkOWIzM2YyMzVhZTk3MzdhMmQ4YmZjOTU3NmE1YTVjZGNmOTBkZWU1NzFmZTg4MjFiMWY3NGZjODE0MGI1MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmRkYzEyZDM4NzhmOGNhNGMzODBiZjcwOWM0OWUwNGUzZjM0YzlhNWYwZmZiZjk5YTM1YTFmMWI5MDc1NTk3NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDAwM2VmYjdlZDNhYzI2MmQ4YzcwZTE0YTBjNjFlYmY1Yjc2ZGRkNzY1Y2Q5NTIwMTQxNDI0ZDZmODgwODlkNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTQxYzFiNjlmYzRjNDUwM2Q5ZTQ4MzcyZDQyMzE2YzAzZGJkMTNiY2RlN2Q0NjA4Y2IxNWU5N2YxN2UzNTQ1ZSJ9"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefault.swift#L31-L35",
+          "version": "repo-lines-v1:sha256:90af9b398b95f6becb20a10eccc102d98a3eba1a48440804a5b7c80ac4f9fe47:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTIwMWExZDI2ZWU1MzVlODg5YmU4ZjIyMDAxMDVlY2FhOGQ2YTA5MzExNjNjNWYyNzQ4ZjVlYTEzNGNmMDQ4YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWM0MTIyZDUyZDA3MDNlMTlkOWI2MGJhMDg3NDk3NTM3Mzg3OWM1YTdmODZhNzVmMDU1NjdkYWU4NGM3MjkzYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2I1MzE4NDA0NDNlY2I1ODU2MmUzMTVjNTFkOTMzMDE2OTViZTlmM2E0NGJlMDkyMjJmOWNmMjE3YTQ1YWYxOCJ9"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefault.swift#L47-L49",
+          "version": "repo-lines-v1:sha256:7cba6c5a67ad8ea5569e0f89c3b27477a9c20e19453bc4453ffc44a5fc5c11b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjBmYzlhOGJjY2UzZmMyNjBiYmI1YzAwOTYwZTQyNTJjYmQ4OWI3ODUwMTU5MGZmYzhhY2U2YTY2NTRmMGRjMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzNlNjlmZjRlNDM4YmI1NjFjNTBlZDU0OGFiNDcwMzU5NjE4NmIwNzcxYjFlOTBjODE1OTVjNWNiM2NmYzZlNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWU2ZTkzYTg1ZDVlMjhjMzljMTQwZTU3Mjk2OTgzNDQ0N2YxNTEyZjQzN2ZmZGI2MTBkNTBmYzJiNmMyYTc5NCJ9"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Models/CredentialCatalog.swift#L371-L371",
+          "version": "repo-lines-v1:sha256:4da426f0d6fd27800af69ee7ea072a8517b002ad36239454f129c9affa9daee2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGRhNDI2ZjBkNmZkMjc4MDBhZjY5ZWU3ZWEwNzJhODUxN2IwMDJhZDM2MjM5NDU0ZjEyOWM5YWZmYTlkYWVlMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGRhNDI2ZjBkNmZkMjc4MDBhZjY5ZWU3ZWEwNzJhODUxN2IwMDJhZDM2MjM5NDU0ZjEyOWM5YWZmYTlkYWVlMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWViNWJmNTVlYjBiZmEwYTU5ZWQzNTc0N2QyMmE1YmQ1NzJiNWIwNDI1YTI2MjYyMGY2Y2YyNjdlOTQwOTY4MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTk5YmRlZmVlYWNhNjM0MGUwMjkwZGM4NmU4ODljODlkNWUxODlhYTViYTQ0YjU4NWIzYjcwNzM0ZjRhNjJkOCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_11c68dbf8c97484f93b8e6644f1b23c2",
+      "statement": "A first turn in Full Access waits while the server is asked again, and a pick saved in the meantime wins.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefault.swift#L58-L64",
+          "version": "repo-lines-v1:sha256:dbd905f73659549a12bb8e2e9f1b31cc95559abea9b6fe903f909f0b53e0c2af:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2RkOTlkMjg0MjdmZGYyZDlhMzJhMzg4OWZkZmZjYTMxNjE1ZTRiMDI3ZGRhYzJmNjQyMzZkMjViOWE4ZWNiYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWFhOGU5ZjA4YTY2ZTg0YzY2NDJmOGNiZDc5Yjg4NDAyYjA5ZGM2NTFjNzljMmQxZmUyMmZmNmU4MTdjNDcxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2JjYTdmZDJhMjBmYjM0ZmFmNDQyOTlkMTcxZWVhMmZiNTdmNTBhMmU2ZGIyNTBlNjM5MDVmZDdmYmQwZjM1MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTllNzYzNTVjZjExOTk0ODBjM2Y5OTgzNmIxNDg2Yzg0MWQ4OTFmYWFkOTA0YzYwOGUwOTMwMjJkMzc1N2FlZSJ9"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefaultModel.swift#L45-L45",
+          "version": "repo-lines-v1:sha256:b90b7ffe40a33396a30b5458b03dafe0116f6ca44f83b5b94d801941f7b081c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjkwYjdmZmU0MGEzMzM5NmEzMGI1NDU4YjAzZGFmZTAxMTZmNmNhNDRmODNiNWI5NGQ4MDE5NDFmN2IwODFjMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjkwYjdmZmU0MGEzMzM5NmEzMGI1NDU4YjAzZGFmZTAxMTZmNmNhNDRmODNiNWI5NGQ4MDE5NDFmN2IwODFjMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2UyOTc5MTRjMzE3YzhjMjUyMDhiZGZjMWQwMWM1NmJlZWViNzcyZDYwOGE2Y2E0YTIxMWNmMDM4YTc0ZDUxMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzdmMGVhM2ZiNThhMDI2NDE3NDk0ZjI4Y2ZjNjRhZWJjZGI2MGI4ZjQ4YzljNjc2NTkzYTIxNTJlZmIyODkxZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b82407256bc04d66b9ee3e99538cd2db",
+      "statement": "Changing accounts or teams discards the previous Berga requests.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBerga.swift#L160-L167",
+          "version": "repo-lines-v1:sha256:dd9a00c8fd9afe08397d411d732cae4fd8581aeb0b7510a8d6293e24082b3d4f:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTRiY2Y3ZTE4ZmE2OGE0NmQzZDFmMzg1OWRiNDc5MjJiNjA5YTg3NGIxYjQ5NWNkN2FkMzhmODcyOWQ0MjNjZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODcwMDNmNDNmNjY2YmEyY2UzNmE4YjQ1M2RjZGQ4ZDUyMWY5NDI1MDc5ZTc2M2I2ZjliZmNjZGViOGU4MWRlZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODk0ZjIyZjQ2YzczNGVkYTdiNTA1NjkxM2RkNjNhZmM3MWYyMWE1NjQ0Y2E4ZjAxODVmNWFjN2UxZDVjMDBjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGIxZmJiMmY5NTA4NmI1M2E4OGEwZjFhNDA2ODIxNjc5YTMxMmZhZTNjOTdiODM5ODBiNDBhMmE0MzViMmExNSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2027-01-02T04:11:16.961Z"
   }
 }

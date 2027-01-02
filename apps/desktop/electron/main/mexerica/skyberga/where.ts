@@ -12,6 +12,12 @@ export type WhereRequest = {
 
 const CIRCLE = ['circula ', 'circule ', 'circular ', 'circle ']
 const POINT = [
+  'mostra onde clico para ',
+  'mostre onde clico para ',
+  'mostra onde clico pra ',
+  'mostre onde clico pra ',
+  'mostra onde clico em ',
+  'mostre onde clico em ',
   'mostra onde esta ',
   'mostra onde fica ',
   'mostre onde esta ',
@@ -35,6 +41,7 @@ const POINT = [
   'where is ',
   "where's ",
   'where do i click to ',
+  'show me where to click to ',
   'point at ',
   'point to ',
   'highlight ',
@@ -55,6 +62,11 @@ const fold = (value: string) =>
     .replace(/’/gu, "'")
     .toLowerCase()
     .replace(/\s+/g, ' ')
+    .trim()
+
+export const whereLabel = (value: string) =>
+  fold(value)
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
 
 const after = (text: string, starts: readonly string[]) => {
@@ -88,11 +100,9 @@ export function parseWhere(text: string): WhereRequest | null {
 export function findWhere(labels: readonly OcrLabel[], asked: WhereRequest): OcrLabel[] | null {
   const plain = labels.map((label) => ({
     label,
-    text: fold(label.text)
-      .replace(/[^\p{L}\p{N}]+/gu, ' ')
-      .trim(),
+    text: whereLabel(label.text),
   }))
-  const query = asked.query.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  const query = whereLabel(asked.query)
 
   if (!query) return null
   const same = plain.filter(({ text }) => text === query)
