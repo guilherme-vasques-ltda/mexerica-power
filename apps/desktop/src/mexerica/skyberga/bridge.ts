@@ -156,6 +156,7 @@ export type KeyPromptResult = Awaited<ReturnType<OpenKeyPrompt<SkybergaSettingsS
  * returns a key: each is typed in a window main draws, outside this page.
  */
 export type SkybergaSettingsBridge = {
+  chromePages?: import('../../../shared/mexerica/skyberga-chrome-permission.ts').ChromePageSettingsBridge
   load: () => Promise<SkybergaSettingsState>
   update: (patch: SkybergaSettingsPatch) => Promise<SkybergaSettingsState>
   /** Opens the macOS app picker. Null when the person cancels. */
