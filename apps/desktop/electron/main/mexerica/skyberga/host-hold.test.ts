@@ -63,6 +63,7 @@ function rig() {
     measured: true,
   }
   const guard = {
+    giveBackX11() {},
     blockingReason: () => null,
     async hudAt(x: number, y: number) {
       assert.deepEqual([x, y], [520, 60])
@@ -281,6 +282,45 @@ test('a yes dictated to the chat counts only for the question in view when the b
     await next()
     await r.dictated('não')
     assert.equal(await refused, 'cancelled')
+  } finally {
+    r.dispose()
+  }
+})
+
+test('a written yes counts only for the question in view when the person began to write', async () => {
+  const r = rig()
+  const write = (text: string, about?: string) =>
+    r.request({ type: 'send', text, ...(about && { about }) })
+
+  r.hold.subscribe(() => {})
+  try {
+    const earlier = r.begin()
+
+    await next()
+    const first = r.hold.current()!
+
+    await r.request(r.paint(first))
+    await r.request({ type: 'holdCancel', id: first.id })
+    assert.equal(await earlier, 'cancelled')
+    const started = r.begin()
+
+    await next()
+    const now = r.hold.current()!
+
+    await r.request(r.paint(now))
+    for (const about of [first.id, undefined]) {
+      r.sent.length = 0
+      await write('sim', about)
+      assert.equal(r.hold.current(), now)
+      assert.deepEqual(r.sent, [[HOST_IPC, { type: 'notice', code: 'yes_unconfirmed' }]])
+    }
+    await write('sim', now.id)
+    assert.deepEqual(await started, { grant: r.grant, lookAgain: false })
+    const refused = r.begin()
+
+    await next()
+    await write('não', first.id)
+    assert.equal(await refused, 'cancelled', 'a no counts always')
   } finally {
     r.dispose()
   }
