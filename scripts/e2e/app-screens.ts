@@ -191,8 +191,14 @@ export async function screensArea({ app, step }: AreaContext) {
 
   // The start screen changes with the list beside it, so Back needs a conversation to return to.
   await step("Open Berga's conversation", async () => {
-    await page.getByRole('button', { name: 'Chat with Berga' }).first().click()
-    await page.getByRole('textbox', { name: /^Message/u }).waitFor()
+    // Right after the app opens, this computer is still connecting and Berga asks for one.
+    await until('Berga to have a computer', async () => {
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Chat with Berga' }).first().click()
+      await page.getByRole('textbox', { name: /^Message/u }).waitFor({ timeout: 5_000 })
+
+      return true
+    })
   })
   for (const { name, mark, open } of visits) {
     await settled(page)

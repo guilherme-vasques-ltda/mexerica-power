@@ -137,7 +137,7 @@ export async function failedAnswerArea({ app, step }: AreaContext) {
   const { page } = app
   const main = page.getByRole('main')
   const retry = main.getByRole('button', { name: 'Retry', exact: true }).last()
-  const asked = () => sentToTheAi().split('Some as vendas').length
+  const asked = main.getByText('Some as vendas', { exact: true })
 
   await step('The AI fails to answer: the conversation says why, in plain words', async () => {
     await openAgent(page)
@@ -146,10 +146,10 @@ export async function failedAnswerArea({ app, step }: AreaContext) {
     must(!(await main.innerText()).includes('Request failed'), 'plain words, not "Request failed"')
   })
   await step('Press Retry: the Agent is asked again', async () => {
-    const before = asked()
+    const before = await asked.count()
 
     await retry.click()
-    await until('the Agent to be asked again', async () => asked() > before)
+    await until('the Agent to be asked again', async () => (await asked.count()) > before)
   })
 }
 
