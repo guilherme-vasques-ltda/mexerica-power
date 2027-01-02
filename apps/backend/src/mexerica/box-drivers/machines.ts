@@ -7,6 +7,15 @@ import { db } from '@/lib/db'
 
 import type { Collection, Filter } from 'mongodb'
 
+export type EndingNotice = {
+  span: string
+  until: Date
+  /** Every Task there, the one it was said in first. */
+  tasks: string[]
+  /** Told because its person archived them all, which one brought back undoes. */
+  done: boolean
+}
+
 export type Unkept = { at: Date; told?: string[]; last?: true }
 
 export type CloudMachine = {
@@ -49,6 +58,8 @@ export type CloudMachine = {
   /** Since when files of its work are only there, and the Tasks named when the person was told so, the
    * one it was said in first; `last` once told that the provider's days run out. */
   unkept?: Unkept
+  /** Told that it goes at `until`; holds for the sleep that came after `span`. */
+  notice?: EndingNotice
   /** The server taking its files, which says so again and again until it is through. */
   delivering?: { by: string; until: Date; ending?: true }
   /** The size it was ordered or resized to; unknown keeps an account's dollar cap asking. */
@@ -104,6 +115,7 @@ export type CloudMachineStore = {
   /** Only whoever holds the claim. It is ending from then on, so the sweep finishes what stops here. */
   markDelivered: (id: string, by: string) => Promise<boolean>
   setUnkept: (id: string, unkept: Unkept) => Promise<boolean>
+  setNotice: (id: string, notice: EndingNotice) => Promise<boolean>
   setSaved: (id: string, saved: { span: string; sha256: string }) => Promise<boolean>
   clearSaved: (id: string) => Promise<void>
   setCopied: (id: string, copiedAt: Date) => Promise<boolean>
@@ -217,13 +229,14 @@ export function mongoCloudMachineStore(): CloudMachineStore {
       await cloudMachines().updateOne({ _id: id }, { $addToSet: { tasks: { $each: sessionIds } } })
     },
     setUnkept: (id, unkept) => setWhileKept(id, { unkept }),
+    setNotice: (id, notice) => setWhileKept(id, { notice }),
     setSaved: (id, saved) => setWhileKept(id, { saved }),
     clearSaved: async (id) => {
       await cloudMachines().updateOne({ _id: id }, { $unset: { saved: '' } })
     },
     setCopied: (id, copiedAt) => setWhileKept(id, { copiedAt }),
     clearTold: async (id) => {
-      await cloudMachines().updateOne({ _id: id }, { $unset: { unkept: '' } })
+      await cloudMachines().updateOne({ _id: id }, { $unset: { notice: '', unkept: '' } })
     },
     setSize: async (id, size) => {
       await cloudMachines().updateOne({ _id: id }, { $set: { size } })

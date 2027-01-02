@@ -12,6 +12,7 @@ export type DestinationDoc = {
   _id: string
   userId: string
   from: ReadFrom
+  evidence?: { from: ReadFrom; expiresAt: Date }
   /** Names it was shown with, when it came alone in a field. */
   names: string[]
   /** It came alone in a field, as a sender or a guest does, not only inside a text. */
@@ -54,8 +55,10 @@ export async function rememberRead(
   now = new Date(),
 ): Promise<void> {
   if (found.length === 0) return
+  const expiresAt = new Date(now.getTime() + KEPT_MS)
+
   await destinations().bulkWrite(
-    found.slice(0, MAX_PER_READ).map(({ address, names, field }) => ({
+    found.slice(0, MAX_PER_READ).map(({ address, names, field, guardOnly }) => ({
       updateOne: {
         filter: { _id: idOf(userId, address) },
         update: [
@@ -63,6 +66,7 @@ export async function rememberRead(
             $set: {
               userId: { $literal: userId },
               from: { $ifNull: ['$from', from] },
+              ...(guardOnly ? {} : { evidence: { $literal: { from, expiresAt } } }),
               names: {
                 $slice: [
                   { $setUnion: [{ $ifNull: ['$names', []] }, { $literal: names }] },
@@ -72,11 +76,7 @@ export async function rememberRead(
               ...(field ? { field: true } : {}),
               ...(field && contact ? { contact: true } : {}),
               expiresAt: {
-                $cond: [
-                  { $gt: ['$allowedFor', null] },
-                  '$$REMOVE',
-                  new Date(now.getTime() + KEPT_MS),
-                ],
+                $cond: [{ $gt: ['$allowedFor', null] }, '$$REMOVE', expiresAt],
               },
             },
           },
@@ -103,6 +103,10 @@ export async function readOutside(userId: string, addresses: string[]) {
 }
 
 export type OutsideAddress = Awaited<ReturnType<typeof readOutside>>[number]
+
+export async function readOutsideEvidence(userId: string, addresses: string[]) {
+  return (await readOutside(userId, addresses)).flatMap(({ evidence }) => evidence ?? [])
+}
 
 export async function allowDestinations(userId: string, agentId: string, addresses: string[]) {
   await destinations().updateMany(
