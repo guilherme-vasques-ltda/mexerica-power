@@ -9,6 +9,7 @@ import { isConnectorsPage } from '../../lib/connectorScopeCrumb'
 import { historyShortcut } from '../../lib/historyShortcut'
 import { isMac } from '../../lib/platform'
 import { reportShellRender } from '../../lib/tabSwitchLog'
+import { listFollowsHistory } from '../../mexerica/list-follows-history/listFollowsHistory'
 import { openProjectCommands } from '../../mexerica/project-workspaces/commands-dock.ts'
 import {
   MY_PREFERENCES_DEFAULT_SECTION,
@@ -60,6 +61,7 @@ export function WorkspaceSidebarPanel({ ws, user }: { ws: WorkspaceController; u
     selectedSessionId,
     mainPageTab,
     workspaceActions,
+    workspaceStore,
   } = ws
 
   // ⌘[ / ⌘] (Alt+← / Alt+→ off macOS) step the same history as Back and Forward.
@@ -96,9 +98,12 @@ export function WorkspaceSidebarPanel({ ws, user }: { ws: WorkspaceController; u
     () => ({
       entries: surfaceHistory,
       index: surfaceHistoryIndex,
-      onJump: workspaceActions.goToSurface,
+      onJump: (index: number) => {
+        workspaceActions.goToSurface(index)
+        listFollowsHistory(workspaceStore.getState())
+      },
     }),
-    [surfaceHistory, surfaceHistoryIndex, workspaceActions.goToSurface],
+    [surfaceHistory, surfaceHistoryIndex, workspaceActions, workspaceStore],
   )
   const sidebarBackToParent = useStableCallback(() => {
     // In a datasource explorer, back closes the explorer instead of leaving Grafana.
