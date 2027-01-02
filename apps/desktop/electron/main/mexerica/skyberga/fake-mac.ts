@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 623] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 644] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -36,6 +36,10 @@ export type FakeControl = AxFacts & {
   notice?: true
   /** What was typed into it. */
   value?: string
+  /** Whether an option is chosen, the kind the driver gives its role, and whether it says it is selected. */
+  on?: boolean
+  subrole?: string
+  selected?: boolean
   /** The control that holds it, by position in the window. */
   inside?: number
   frame?: AxSnapshot['windowFrame']
@@ -85,6 +89,8 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow' 
   browserClosed?: boolean
   /** Called when an address was handed to the browser. */
   opened?: () => void
+  /** Called when another window of the app was brought to the front. */
+  raised?: () => void
   focusRole?: () => string
   /** All it says about the control with the cursor, or null while it says nothing. */
   focusOf?: () => AxFacts | null
@@ -419,8 +425,21 @@ export async function fakeSession(
         ? { role: written.role, ...(written.label && { label: written.label }) }
         : { role: mac.focusRole?.() ?? 'AXTextArea' }
   }
+  const windows: NonNullable<DirectDeps['windows']> = {
+    list: async ({ appPid, windowId }) =>
+      Object.values(mac.windows)
+        .filter(({ pid, id }) => pid === appPid && id !== windowId)
+        .map(({ id, title }) => ({ appPid, windowId: id, title })),
+    raise: async ({ windowId }) => {
+      mac.front = Object.keys(mac.windows).find((name) => mac.windows[name]?.id === windowId)!
+      mac.raised?.()
+
+      return true
+    },
+  }
   const liveDeps: DirectDeps = {
     locked,
+    windows,
     platform: 'darwin',
     current: (grant) => controller.signalFor(grant) !== null,
     checkCapture,
@@ -564,7 +583,8 @@ export async function fakeSession(
       return { at: page.address === url, isNew: opened && !page.stale && page.controls !== shown }
     },
     readsBack: !mac.readsNoFields,
-    readMessage: async () => mac.message?.() ?? null,
+    readMessage: async (_target, from) =>
+      process.platform === 'win32' && (!from.draft || !from.tab) ? null : (mac.message?.() ?? null),
     checkDraft: async (_, draft) => !mac.readsNoFields && mac.checkDraft?.(draft) !== false,
     allowAct: () => true,
     appsAllowed: () => true,
@@ -596,6 +616,7 @@ export async function fakeSession(
     mayPay: purchase.mayPay,
     declined: purchase.declined,
     downloadAsk: async () => mac.downloadAsk?.() ?? null,
+    windows,
     mayAnswer: (grant) => checkCapture(grant).kind === 'allowed',
     paid: purchase.settled,
     ...hands,

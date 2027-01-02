@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 320] -- The tool, what it takes and how a call runs are read in one place. */
+/* eslint max-lines: ["error", 333] -- The tool, what it takes and how a call runs are read in one place. */
 import { randomUUID } from 'node:crypto'
 
 import { toolError } from '@/lib/mcp/protocol'
@@ -20,6 +20,7 @@ const TRIES = 8
 const NEWER_ACTIONS = new Set<unknown>(['double_click', 'drag', 'menu'])
 const FILE_ACTIONS = new Set<unknown>(['move_file'])
 const SETTING_ACTIONS = new Set<unknown>(['mac_setting'])
+const WINDOW_ACTIONS = new Set<unknown>(['switch_window'])
 
 export const stepsToolDefinition = {
   name: 'skyberga_steps',
@@ -41,6 +42,7 @@ export const stepsToolDefinition = {
               enum: [
                 'open_app',
                 'switch_app',
+                'switch_window',
                 'open_url',
                 'click',
                 'double_click',
@@ -106,6 +108,11 @@ export const stepsToolDefinition = {
                 'For mac_setting: on or off. For volume: up, down or a number from 0 to 100.',
             },
             app: { type: 'string', description: 'For open_app and switch_app.' },
+            window: {
+              type: 'string',
+              description:
+                'For switch_window: another open window of the app in front, by its title as screen.windows gives it.',
+            },
             url: { type: 'string', description: 'For open_url: an http or https address.' },
             direction: { type: 'string', enum: ['up', 'down'] },
             amount: { type: 'integer', minimum: 1, maximum: 10 },
@@ -147,14 +154,15 @@ export const stepsToolDefinition = {
   },
 }
 
-export function stepActions(pointer: boolean, files = false, settings = false) {
+export function stepActions(pointer: boolean, files = false, settings = false, windows = false) {
   const actions = stepsToolDefinition.inputSchema.properties.steps.items.properties.action.enum
 
   return actions.filter(
     (action) =>
       (pointer || !NEWER_ACTIONS.has(action)) &&
       (files || !FILE_ACTIONS.has(action)) &&
-      (settings || !SETTING_ACTIONS.has(action)),
+      (settings || !SETTING_ACTIONS.has(action)) &&
+      (windows || !WINDOW_ACTIONS.has(action)),
   )
 }
 
@@ -165,6 +173,7 @@ type Device = {
   pointer?: boolean
   files?: boolean
   settings?: boolean
+  windows?: boolean
   replaceText?: boolean
   request: (op: string, fields?: Record<string, unknown>) => Promise<unknown>
 }
@@ -250,6 +259,10 @@ export async function handleSkybergaSteps(params: Params) {
     if (!link.settings && steps.some((step) => SETTING_ACTIONS.has(step?.action)))
       return toolError(
         'Nothing ran. Skyberga cannot change settings on this computer. Tell the person this one is theirs to change.',
+      )
+    if (!link.windows && steps.some((step) => WINDOW_ACTIONS.has(step?.action)))
+      return toolError(
+        'Nothing ran. This computer does not support switch_window. Use the other actions.',
       )
     await mark(ctx, turnId)
     if (id === undefined) {

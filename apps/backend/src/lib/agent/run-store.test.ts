@@ -173,6 +173,12 @@ class FakeRedis {
     return Promise.resolve(e.expireAt - this.now)
   }
 
+  copy(from: string, to: string): Promise<number> {
+    this.store.set(to, { type: 'hash', value: new Map(this.hash(from)), expireAt: null })
+
+    return Promise.resolve(1)
+  }
+
   expire(key: string, ttlSec: number): Promise<number> {
     const e = this.live(key)
 
@@ -301,6 +307,7 @@ class FakeRedis {
       'hset',
       'hsetnx',
       'expire',
+      'copy',
       'del',
       'xadd',
       'exists',

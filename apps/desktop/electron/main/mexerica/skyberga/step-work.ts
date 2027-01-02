@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 868] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 891] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -35,6 +35,7 @@ import { savesEvent } from './calendar-event.ts'
 import { createNameSteps } from './step-name.ts'
 import { returnThatInvites, returnThatSends, searchReturn } from './return-question.ts'
 import { openedLate, settledScreen } from './step-open.ts'
+import { withWindows } from './other-windows.ts'
 import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
 import { gaveUpWith, misses, refusalCheck, safariForm } from './step-retry.ts'
@@ -72,6 +73,7 @@ import {
   typedIn,
 } from './work-step.ts'
 
+import type { otherWindows } from './other-windows.ts'
 import type { createAddressed } from './addressed.ts'
 import type { DownloadAsk } from './download-ask.ts'
 import type { SkybergaHold } from './hold.ts'
@@ -90,6 +92,8 @@ export type { StepReport, WorkReport } from './step-left.ts'
 
 type Deps = ReturnType<typeof createStepHands> & {
   work: Pick<SkybergaWork, 'checkpoint' | 'signal' | 'paused' | 'pausedByPerson'>
+  /** The other windows of the app in front. Only where the helper knows how. */
+  windows?: Pick<ReturnType<typeof otherWindows>, 'list'>
   activity?: (line: ReturnType<typeof activityOf> | null, continuous: boolean) => void
   /** Tells when the session pauses or goes on. */
   sessions: Pick<SkybergaSessionController, 'subscribe' | 'gaveUp' | 'triesAgain'>
@@ -340,7 +344,7 @@ export function createStepWork(deps: Deps) {
           continue
         }
         const message = () =>
-          deps.message(step, current.grant, signal, target, current.steps[index - 1])
+          deps.message(step, current.grant, signal, target, current.steps[index - 1], place.form())
         const run = (action: WorkStep) =>
           runThroughPause(deps, action, current.grant, current.turnId, signal, target)
 
@@ -440,7 +444,10 @@ export function createStepWork(deps: Deps) {
           current.steps[index] = step
         }
         if (step.ends === 'send' && agreed === index) {
-          const { mark } = await message()
+          const { mark, message: currentMessage } = await message()
+
+          if (said !== null && process.platform === 'win32' && typeof currentMessage !== 'string')
+            return fail('target_changed')
 
           if (mark !== said) {
             const after = await deps.work.checkpoint(current.grant, signal)
@@ -486,6 +493,20 @@ export function createStepWork(deps: Deps) {
 
           if (question.kind === 'pay' && deps.mayPay?.() === false) return fail('locked')
           const shown = await message()
+
+          // The form of one field goes only with all of it in the question: else the person presses it.
+          if (place.form() && shown.mark === null) return fail('locked')
+          if (
+            process.platform === 'win32' &&
+            question.kind === 'send' &&
+            (question.what === 'message' ||
+              (hasBody(drafts) && !!question.to && question.what !== 'form')) &&
+            typeof shown.message !== 'string'
+          )
+            return fail('target_changed')
+
+          // A yes is for what the question shows: what it cannot show is left to the person.
+          if (question.kind === 'send' && shown.partial) return fail('locked')
           const held = await deps.hold.wait(current.grant, withMessage(question, shown), signal)
 
           if (!held) return 'stopped'
@@ -705,9 +726,10 @@ export function createStepWork(deps: Deps) {
     if (told) {
       // A cut tells why a step was refused. After a send that may have gone out, or one the person
       // cancelled, being told the page is too long would have them send it again.
-      const { cut, ...screen } = told.screen
+      const shownNow = await withWindows(told, deps.windows?.list)
+      const { cut, ...screen } = shownNow
 
-      current.report.screen = ending === 'failed' && cut ? told.screen : screen
+      current.report.screen = ending === 'failed' && cut ? shownNow : screen
       if (!current.report.personNote) tellNote(current, told.window)
     }
     if (sight?.event === 'plain' || sight?.event === 'editor') current.report.unsaved = true
