@@ -25,6 +25,7 @@ const { api } = await import('../../../api')
 const { registerNextPendingConversation } =
   await import('../../../mexerica/quick-send/nextPendingConversation')
 const { mentionedChipOffsets } = await import('./draftMentionSpans')
+const { readEditorText } = await import('./composerSerialize')
 const { toast } = await import('../../ui/toast')
 
 type Options = Parameters<typeof useComposerActions>[1]
@@ -409,7 +410,7 @@ test('offline with a server that takes only text, a draft with a pending paste s
     await act(async () => image.resolve(['/first.png']))
     await act(async () => pane.actions().submit())
     assert.deepEqual(pane.sent, [])
-    assert.match(pane.editor.textContent ?? '', /^later Image #1/)
+    assert.equal(readEditorText(pane.editor), 'later [Image #1]')
   } finally {
     await pane.cleanup()
   }

@@ -150,7 +150,7 @@ export function useComposerPaste(
         marker.dataset.pendingImage = ''
         marker.className = 'atlas-mention'
         marker.textContent = '…'
-        insertChipIntoEditor(editor, marker, { spaceAfter: false })
+        insertChipIntoEditor(editor, marker, { exact: true })
         item.marker = marker
         state.syncEmpty()
       }

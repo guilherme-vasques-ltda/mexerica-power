@@ -94,6 +94,8 @@ function rangeText(range: Range) {
   const holder = document.createElement('span')
 
   holder.append(range.cloneContents())
+  // A real break can become the only node when the caret splits the editor.
+  if (holder.childNodes.length === 1 && holder.firstChild?.nodeName === 'BR') return '\n'
 
   return readEditorText(holder)
 }

@@ -42,7 +42,7 @@ export function insertImageRefs(
     const chip = imageRefChip(images.length + i + 1)
 
     if (marker && i === 0) marker.replaceWith(chip)
-    else insertChipIntoEditor(el, chip, { spaceAfter: false })
+    else insertChipIntoEditor(el, chip, { exact: true })
   })
   if (!fresh.length) marker?.remove()
 
@@ -102,7 +102,8 @@ export function restoreEditorText(
     (plain) => restoreLines(nodes, plain, images),
     { mentions, mentionSpans },
   )
-  if (nodes.at(-1)?.nodeName === 'BR') nodes.push(document.createElement('br'))
+  if (el.hasAttribute('contenteditable') && nodes.at(-1)?.nodeName === 'BR')
+    nodes.push(document.createElement('br'))
   el.replaceChildren(...nodes)
 }
 
@@ -184,11 +185,11 @@ function insertAtCaret(
 export function insertChipIntoEditor(
   el: HTMLDivElement,
   chip: HTMLElement,
-  opts?: { appendToEnd?: boolean; spaceAfter?: boolean },
+  opts?: { appendToEnd?: boolean; exact?: boolean },
 ) {
-  insertAtCaret(el, opts?.appendToEnd, ' ', (range) => {
+  insertAtCaret(el, opts?.appendToEnd, opts?.exact ? undefined : ' ', (range) => {
     range.insertNode(chip)
-    if (opts?.spaceAfter === false) return chip
+    if (opts?.exact) return chip
     const trailing = document.createTextNode(' ')
 
     chip.after(trailing)
@@ -211,22 +212,14 @@ export function insertTextIntoEditor(
   })
 }
 
-function pasteChip(el: HTMLDivElement, chip: HTMLElement) {
-  insertAtCaret(el, false, undefined, (range) => {
-    range.insertNode(chip)
-
-    return chip
-  })
-}
-
 export function handleComposerPasteText(el: HTMLDivElement, raw: string) {
   if (pastesAsChip(raw)) {
-    pasteChip(el, pastedTextChip(raw))
+    insertChipIntoEditor(el, pastedTextChip(raw), { exact: true })
 
     return
   }
   for (const piece of pastePieces(raw, isAtlasUrl)) {
-    if ('url' in piece) pasteChip(el, renderMentionChip(piece.url))
+    if ('url' in piece) insertChipIntoEditor(el, renderMentionChip(piece.url), { exact: true })
     else document.execCommand('insertText', false, piece.text)
   }
 }
