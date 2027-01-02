@@ -27,7 +27,15 @@ const pasta = path.resolve(opcoes.saida)
 if (process.platform === 'darwin') {
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([key]) =>
-      ['PATH', 'HOME', 'USER', 'TMPDIR', 'RUNNER_TEMP', 'GITHUB_ACTIONS'].includes(key),
+      [
+        'PATH',
+        'HOME',
+        'USER',
+        'TMPDIR',
+        'RUNNER_TEMP',
+        'GITHUB_ACTIONS',
+        'RUNNER_ENVIRONMENT',
+      ].includes(key),
     ),
   )
   const checkout = spawnSync('git', ['sparse-checkout', 'disable'], { env, stdio: 'inherit' })
