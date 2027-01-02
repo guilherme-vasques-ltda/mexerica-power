@@ -23,6 +23,10 @@ export type AskedAgain = Pick<
 
 const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value ?? null))
 
+/** Whether the call reached the card cut (`previewToolCall`): nobody may allow what they cannot read whole. */
+export const isCutInput = (input: unknown) =>
+  typeof input === 'string' && input.length > SHOWN_INPUT_CHARS
+
 /**
  * An answer to the card is an answer to this call only when the card shows all of it: some
  * providers reuse a call's id. What was cut to fit the card cannot be compared.
@@ -34,7 +38,7 @@ export function showsSameCall(wait: PreviewWait, asked: AskedAgain): boolean {
 
   // Without what it was given, two calls look the same; `{}` also stands for a call nobody could tell.
   if (!shown || isDeepStrictEqual(plain(input ?? {}), {})) return false
-  if (typeof input === 'string' && input.length > SHOWN_INPUT_CHARS) return false
+  if (isCutInput(input)) return false
 
   return (
     isDeepStrictEqual(plain(wait.approvalCard), plain(asked.approvalCard)) &&
