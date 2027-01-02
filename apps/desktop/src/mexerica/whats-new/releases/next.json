@@ -2551,6 +2551,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "On Mac, **Skyberga** now also answers to “Hey Berga”. Turn on **Answer when I say “Skyberga”** in its settings.",
+        "pt-BR": "No Mac, a **Skyberga** agora também atende por “Ei Berga”. Ligue **Responder quando eu disser “Skyberga”** nas configurações dela.",
+        "pt-PT": "No Mac, a **Skyberga** agora também responde a “Ei Berga”. Ative **Responder quando eu disser “Skyberga”** nas definições dela.",
+        "es": "En el Mac, **Skyberga** ahora también responde a “Hey Berga”. Activa **Responder cuando diga “Skyberga”** en sus ajustes.",
+        "es-AR": "En la Mac, **Skyberga** ahora también responde a “Hey Berga”. Activá **Responder cuando diga “Skyberga”** en su configuración.",
+        "fr": "Sur Mac, **Skyberga** répond désormais aussi à « Hey Berga ». Activez **Répondre quand je dis « Skyberga »** dans ses réglages.",
+        "it": "Sul Mac, **Skyberga** ora risponde anche a “Hey Berga”. Attiva **Rispondi quando dico “Skyberga”** nelle sue impostazioni.",
+        "de": "Auf dem Mac reagiert **Skyberga** jetzt auch auf „Hey Berga“. Schalte **Antworten, wenn ich „Skyberga“ sage** in den Skyberga-Einstellungen ein.",
+        "pl": "Na Macu **Skyberga** reaguje teraz także na „Hey Berga”. Włącz **Odpowiadaj, gdy powiem „Skyberga”** w ustawieniach Skyberga.",
+        "ru": "На Mac **Skyberga** теперь отзывается и на «Hey Berga». Включите **Отвечать, когда я говорю «Skyberga»** в настройках Skyberga.",
+        "uk": "На Mac **Skyberga** тепер відгукується і на «Hey Berga». Увімкніть **Відповідати, коли я кажу «Skyberga»** у налаштуваннях Skyberga.",
+        "id": "Di Mac, **Skyberga** kini juga menjawab “Hey Berga”. Aktifkan **Jawab saat saya mengucapkan “Skyberga”** di pengaturannya.",
+        "ja": "Mac で、**Skyberga** が「Hey Berga」にも応えるようになりました。Skyberga の設定で **「Skyberga」と言ったら応答する** をオンにしてください。",
+        "ko": "Mac에서 **Skyberga**가 이제 “Hey Berga”에도 대답합니다. Skyberga 설정에서 **“Skyberga”라고 말하면 응답** 옵션을 켜세요.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在也会回应“Hey Berga”。请在 Skyberga 设置中打开 **我说“Skyberga”时回应**。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在也會回應「Hey Berga」。請在 Skyberga 設定中開啟 **我說「Skyberga」時回應**。",
+        "th": "บน Mac ตอนนี้ **Skyberga** ตอบเมื่อเรียกว่า “Hey Berga” ได้ด้วย เปิด **ตอบเมื่อฉันพูดว่า “Skyberga”** ในการตั้งค่าของ Skyberga",
+        "hi": "Mac पर, **Skyberga** अब “Hey Berga” कहने पर भी जवाब देता है। Skyberga की सेटिंग में **“Skyberga” कहने पर जवाब दें** चालू करें।",
+        "bn": "Mac-এ **Skyberga** এখন “Hey Berga” বললেও সাড়া দেয়। Skyberga-র সেটিংসে **আমি “Skyberga” বললে সাড়া দাও** চালু করুন।",
+        "ur": "Mac پر، **Skyberga** اب “Hey Berga” کہنے پر بھی جواب دیتا ہے۔ Skyberga کی ترتیبات میں **جب میں “Skyberga” کہوں تو جواب دیں** آن کریں۔",
+        "gn": "Mac-pe, **Skyberga** ombohovái avei ko’ág̃a “Hey Berga”-pe. Emyandy **Embohovái ha’e jave “Skyberga”** iñemboheko-pe."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "On Linux, when a computer has no free memory for one more conversation, your message now waits in the queue with a notice and starts by itself when there is room. Conversations at rest close first and come back with your next message.",
         "pt-BR": "No Linux, quando o computador não tem memória livre para mais uma conversa, sua mensagem agora espera na fila com um aviso e começa sozinha quando houver espaço. As conversas paradas fecham primeiro e voltam na sua próxima mensagem.",
         "pt-PT": "No Linux, quando o computador não tem memória livre para mais uma conversa, a sua mensagem agora espera na fila com um aviso e começa sozinha quando houver espaço. As conversas paradas fecham primeiro e voltam na sua próxima mensagem.",

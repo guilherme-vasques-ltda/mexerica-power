@@ -1,5 +1,29 @@
 {
   "codes": {
+    "guest_folder_limit": {
+      "match": "any",
+      "en": "This folder already has 10 active guests.",
+      "pt-BR": "Esta pasta já tem 10 convidados ativos.",
+      "pt-PT": "Esta pasta já tem 10 convidados ativos.",
+      "es": "Esta carpeta ya tiene 10 invitados activos.",
+      "es-AR": "Esta carpeta ya tiene 10 invitados activos.",
+      "de": "Dieser Ordner hat bereits 10 aktive Gäste.",
+      "fr": "Ce dossier compte déjà 10 invités actifs.",
+      "it": "Questa cartella ha già 10 ospiti attivi.",
+      "pl": "Ten folder ma już 10 aktywnych gości.",
+      "ru": "У этой папки уже 10 активных гостей.",
+      "uk": "Ця папка вже має 10 активних гостей.",
+      "ja": "このフォルダにはすでに有効なゲストが10人います。",
+      "ko": "이 폴더에 이미 활성 게스트가 10명 있습니다.",
+      "id": "Folder ini sudah memiliki 10 tamu aktif.",
+      "th": "โฟลเดอร์นี้มีผู้เยี่ยมชมที่ยังมีสิทธิ์เข้าถึงครบ 10 คนแล้ว",
+      "hi": "इस फ़ोल्डर में पहले से 10 सक्रिय अतिथि हैं।",
+      "bn": "এই ফোল্ডারে ইতিমধ্যে ১০ জন সক্রিয় অতিথি আছেন।",
+      "ur": "اس فولڈر میں پہلے ہی ۱۰ فعال مہمان ہیں۔",
+      "gn": "Ko carpeta-pe oĩma 10 tapicha oñeinvita va’ekue ikatúva oike.",
+      "zh-Hans": "此文件夹已有 10 位有效访客。",
+      "zh-Hant": "此資料夾已有 10 位有效訪客。"
+    },
     "profile_name_offensive": {
       "match": "any",
       "en": "Choose a name and username without offensive language.",

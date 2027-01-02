@@ -120,6 +120,9 @@ private let brazilianName = [
     "i s k a j b \"E h g 6", "s k a j b \"E h g 6", "e s k a j b \"E h g 6",
     "i s k i b \"E h g 6", "s k i b \"E h g 6", "i s k a j b \"E 4 g 6", "s k i b \"E 4 g 6",
 ]
+private let brazilianShortName = ["b \"E h g 6", "b \"E 4 g 6"]
+/// What the person may call, besides the name itself.
+private let brazilianCalls = ["Berga", "Ei Berga", "Hey Berga"]
 /// How requests start, so the name is expected right before them.
 private let brazilianRequests = [
     "abre", "abra", "rola", "pausar", "para", "explica", "me ajuda", "que", "qual", "procura",
@@ -139,13 +142,16 @@ private func nameModel(_ name: String) async -> SFSpeechLanguageModel.Configurat
         languageModel: dir.appendingPathComponent("name.lm"),
         vocabulary: dir.appendingPathComponent("name.vocab"))
     let data = SFCustomLanguageModelData(
-        locale: locale, identifier: "computer.mexerica.skyberga", version: "1"
+        locale: locale, identifier: "computer.mexerica.skyberga", version: "2"
     ) {
         SFCustomLanguageModelData.CustomPronunciation(grapheme: name, phonemes: brazilianName)
-        SFCustomLanguageModelData.PhraseCount(phrase: name, count: 100)
+        SFCustomLanguageModelData.CustomPronunciation(grapheme: "Berga", phonemes: brazilianShortName)
     }
-    for request in brazilianRequests {
-        data.insert(phraseCount: .init(phrase: name + " " + request, count: 100))
+    for call in [name] + brazilianCalls {
+        data.insert(phraseCount: .init(phrase: call, count: 100))
+        for request in brazilianRequests {
+            data.insert(phraseCount: .init(phrase: call + " " + request, count: 100))
+        }
     }
     do {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -430,7 +436,7 @@ private func selfTest() {
     let phonemes = Set(SFCustomLanguageModelData.supportedPhonemes(locale: Locale(identifier: "pt-BR")))
     precondition(
         phonemes.isEmpty
-            || phonemes.isSuperset(of: brazilianName.flatMap { $0.split(separator: " ").map(String.init) }))
+            || phonemes.isSuperset(of: (brazilianName + brazilianShortName).flatMap { $0.split(separator: " ").map(String.init) }))
     print("Skyberga ASR self-test ok (onDeviceRequired=true, audioOnDisk=false)")
 }
 
