@@ -17,6 +17,7 @@ await import('../../src/mexerica/skyberga/hud-window.css')
 document.body.style.overflow = 'auto'
 // The window of the bar is as tall as the bar. This page is not.
 document.getElementById('root')!.style.cssText = 'display: block; height: auto'
+const { OpeningPill } = await import('../../src/mexerica/skyberga/OpeningPill')
 const { SkybergaBar } = await import('../../src/mexerica/skyberga/SkybergaBar')
 const { SkybergaHudApp } = await import('../../src/mexerica/skyberga/SkybergaHudApp')
 const { NO_ACTIVITY } = await import('../../src/mexerica/skyberga/bar-view')
@@ -144,6 +145,9 @@ const root = document.getElementById('root')
 if (!root) throw new Error('Missing preview mount point')
 createRoot(root).render(
   <div className="grid w-[1040px] grid-cols-2 gap-6 bg-appBg p-8">
+    <Screen name="Opening">
+      <OpeningPill onContentSize={none} />
+    </Screen>
     <Screen name="Ready">
       <Bar of={f.idle} />
     </Screen>

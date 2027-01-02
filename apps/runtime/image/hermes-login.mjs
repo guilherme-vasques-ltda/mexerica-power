@@ -56,6 +56,7 @@ class LoginError extends Error {
 
 // What Hermes says when it cannot prepare its dependencies for this home.
 const UNPREPARED = 'no dependency environment is committed'
+const BUSY = 'an update is still running'
 
 // Not the gateway's environment: no transport keys or session tokens.
 const hermesEnv = (extra = {}) => ({
@@ -107,13 +108,15 @@ export function runHermes(command, args, { env = hermesEnv(), onOutput } = {}) {
     child.once('close', (code) => {
       process.off('exit', kill)
       if (code === 0) resolve(output)
-      else
-        reject(
-          new LoginError(
-            `${command} ${args[0]} failed`,
-            `${output}${errors}`.includes(UNPREPARED) ? 'environment' : 'failed',
-          ),
+      else {
+        const said = `${output}${errors}`
+        const error = new LoginError(
+          `${command} ${args[0]} failed`,
+          said.includes(UNPREPARED) ? 'environment' : 'failed',
         )
+        error.busy = said.includes(BUSY)
+        reject(error)
+      }
     })
   })
   return { write: (text) => child.stdin.write(text), end: () => child.stdin.end(), done }
@@ -152,6 +155,7 @@ export async function runHermesLogin({
   emit = (frame) => process.stdout.write(`${JSON.stringify(frame)}\n`),
   run = runHermes,
   settleMs = 500,
+  busyWaitMs = 5_000,
   providers = JSON.parse(readFileSync(CATALOG, 'utf8')),
   windows = WINDOWS,
   // A computer's Hermes prepares each new home's dependencies the first time it runs
@@ -159,13 +163,20 @@ export async function runHermesLogin({
   prepare = !process.env.HERMES_DISABLE_LAZY_INSTALLS,
 }) {
   // Started before the first question, so it runs while the user answers. Any failure is
-  // left to `auth add`, which prepares the home itself and reports what went wrong.
-  let prepared
-  if (prepare) {
+  // left to `auth add`, which prepares the home itself and reports what went wrong. While
+  // another process prepares it (the app, as the agent starts), Hermes refuses: wait for it.
+  const list = async () => {
     const listing = run(HERMES, ['auth', 'list'])
     listing.end()
-    prepared = listing.done.catch(() => {})
+    try {
+      await listing.done
+    } catch (error) {
+      if (!error.busy) return
+      await new Promise((resolve) => setTimeout(resolve, busyWaitMs))
+      await list()
+    }
   }
+  const prepared = prepare ? list() : undefined
   const { answer, choose, input } = loginPrompts({ lines, emit })
 
   // Hermes asks for an API key, and for OpenRouter's code, with a hidden prompt, which on

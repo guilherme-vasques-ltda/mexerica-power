@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 365] -- One driver, with every way it reads and acts. */
+/* eslint max-lines: ["error", 379] -- One driver, with every way it reads and acts. */
 import { appHasKeyboard } from './app-keyboard.ts'
 import { downloadAsk } from './download-ask.ts'
 import { fileMark } from './save-sheet.ts'
@@ -31,6 +31,7 @@ import {
 import { createBrowserHost } from './browser-host.ts'
 import {
   checkNativeDraft,
+  readNativeFields,
   readNativeMessage,
   readsFields,
   prepareNativeExecution,
@@ -304,6 +305,18 @@ export function desktopDriver(
     return (await inPlace(target, signal, true))?.tab === from.tab ? text : null
   }
 
+  const readFields = async (
+    target: SurfaceIdentity,
+    drafts: readonly DraftCheck[],
+    signal: AbortSignal,
+  ) => {
+    const there = process.platform === 'darwin' ? await inPlace(target, signal, false) : null
+
+    return (
+      there && readNativeFields(executorPath, { ...there.at, behind: there.behind }, drafts, signal)
+    )
+  }
+
   /** What the helper of the Mac says of the page in front, or null when it cannot tell it apart. */
   const pageOpened = async (opening: Opening, signal: AbortSignal) => {
     const seen = await probe.read(signal, undefined, opening)
@@ -328,6 +341,7 @@ export function desktopDriver(
     reading: {
       checkDraft,
       readMessage,
+      readFields,
       readsBack: readsFields(executorPath),
       ...(process.platform === 'darwin' && { pageOpened }),
     },

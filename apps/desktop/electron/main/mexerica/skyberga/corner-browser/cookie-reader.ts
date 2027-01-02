@@ -64,10 +64,7 @@ function restorable(item: unknown, now: number) {
   return cookieToRestore(cookie, false, now)
 }
 
-export async function readCornerCookies(
-  own: Session,
-  signal: AbortSignal,
-): Promise<CookiesSetDetails[] | null> {
+async function cornerCookieInventory(own: Session, signal: AbortSignal): Promise<unknown[] | null> {
   if (signal.aborted || own === session.defaultSession || own.storagePath !== null) return null
   const helper = new WebContentsView({
     webPreferences: {
@@ -98,9 +95,8 @@ export async function readCornerCookies(
     if (signal.aborted || !result || typeof result !== 'object' || !('cookies' in result))
       return null
     if (!Array.isArray(result.cookies) || result.cookies.length > 1000) return null
-    const now = Date.now() / 1000
 
-    return result.cookies.flatMap((item: unknown) => restorable(item, now) ?? [])
+    return result.cookies as unknown[]
   } catch {
     return null
   } finally {
@@ -108,4 +104,41 @@ export async function readCornerCookies(
     if (attached && !helper.isDestroyed() && helper.debugger.isAttached()) helper.debugger.detach()
     close()
   }
+}
+
+export async function readCornerCookies(
+  own: Session,
+  signal: AbortSignal,
+): Promise<CookiesSetDetails[] | null> {
+  const items = await cornerCookieInventory(own, signal)
+  const now = Date.now() / 1000
+
+  return items?.flatMap((item) => restorable(item, now) ?? []) ?? null
+}
+
+export async function allowsCornerSendCookies(
+  own: Session,
+  url: URL,
+  header: string | undefined,
+  signal: AbortSignal,
+) {
+  if (!header) return true
+  const items = await cornerCookieInventory(own, signal)
+
+  return (
+    items?.every((item) => {
+      if (
+        !item ||
+        typeof item !== 'object' ||
+        !('domain' in item) ||
+        typeof item.domain !== 'string'
+      )
+        return false
+      const domain = item.domain.replace(/^\./u, '')
+
+      if (url.hostname !== domain && !url.hostname.endsWith(`.${domain}`)) return true
+
+      return !('partitionKey' in item) && !('partitionKeyOpaque' in item)
+    }) === true
+  )
 }

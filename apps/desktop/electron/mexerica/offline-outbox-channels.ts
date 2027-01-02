@@ -100,13 +100,14 @@ async function keepFiles(id: string, paths: string[]): Promise<KeptFile[]> {
     if (await sendsAsOneArchive(paths, entries)) {
       const folder = paths.length === 1 && (await stat(paths[0]!)).isDirectory()
 
-      await zipEntriesToFile(entries, join(scratch, '0'))
+      const archiveEntryCount = await zipEntriesToFile(entries, join(scratch, '0'))
+
       files.push({
         path: join(kept, '0'),
         name: deriveArchiveName(paths, folder),
         size: (await stat(join(scratch, '0'))).size,
         contentType: 'application/zip',
-        archiveEntryCount: entries.length,
+        archiveEntryCount,
       })
     } else
       for (const [index, entry] of entries.entries()) {

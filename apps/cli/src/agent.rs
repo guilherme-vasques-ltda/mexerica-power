@@ -86,7 +86,7 @@ pub async fn run(join: Option<String>) -> Result<i32> {
     let (node, node_bin) = node().await?;
     let (runtime, verified_engine) = match override_dir {
         Some(dir) => (dir, false),
-        None => fetch().await?,
+        None => fetch(&self::data_dir()?.join("runtime")).await?,
     };
     let host_file = runtime_host(&runtime)?;
     let mut host = Command::new(node);
@@ -203,9 +203,9 @@ fn data_dir() -> Result<PathBuf> {
 /// Linux keeps each authenticated runtime by version. macOS keeps the same path
 /// across versions to preserve its Screen Recording and
 /// Accessibility grants of the bundled helpers by path, so a new path asks again.
-async fn fetch() -> Result<(PathBuf, bool)> {
+pub(crate) async fn fetch(root: &Path) -> Result<(PathBuf, bool)> {
     let platform = platform()?;
-    let root = mexerica_path(&data_dir()?.join("runtime"), "Mexerica runtime directory")?;
+    let root = mexerica_path(root, "Mexerica runtime directory")?;
     let enabled = crate::mexerica::engine::ENABLED;
     let dir = if enabled { root.join(agent_archive::cache_dir(platform, VERSION)) } else { root.join(platform) };
     let asset = format!("nuphos-agent-{platform}.tar.gz");

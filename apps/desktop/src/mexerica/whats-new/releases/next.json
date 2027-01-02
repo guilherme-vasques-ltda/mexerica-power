@@ -677,6 +677,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, **Skyberga** now corrects one field of a form that is already filled in, such as the phone in a record, and saves it. The question shows every filled field before anything goes.",
+        "pt-BR": "No Mac, a **Skyberga** agora corrige um campo de um formulário que já está preenchido, como o telefone de um cadastro, e salva. A pergunta mostra todos os campos preenchidos antes de enviar.",
+        "pt-PT": "No Mac, a **Skyberga** corrige agora um campo de um formulário que já está preenchido, como o telefone de um registo, e guarda. A pergunta mostra todos os campos preenchidos antes de enviar.",
+        "es": "En Mac, **Skyberga** ahora corrige un campo de un formulario que ya está rellenado, como el teléfono de una ficha, y lo guarda. La pregunta muestra todos los campos rellenados antes de enviar.",
+        "es-AR": "En Mac, **Skyberga** ahora corrige un campo de un formulario que ya está completo, como el teléfono de una ficha, y lo guarda. La pregunta muestra todos los campos completados antes de enviar.",
+        "fr": "Sur Mac, **Skyberga** corrige désormais un seul champ d’un formulaire déjà rempli, comme le téléphone d’une fiche, et l’enregistre. La question montre tous les champs remplis avant tout envoi.",
+        "it": "Su Mac, **Skyberga** ora corregge un campo di un modulo già compilato, come il telefono di una scheda, e lo salva. La domanda mostra tutti i campi compilati prima di inviare.",
+        "de": "Auf dem Mac korrigiert **Skyberga** jetzt ein einzelnes Feld in einem bereits ausgefüllten Formular, etwa die Telefonnummer in einem Datensatz, und speichert es. Die Frage zeigt alle ausgefüllten Felder, bevor etwas gesendet wird.",
+        "pl": "Na Macu **Skyberga** poprawia teraz jedno pole w wypełnionym już formularzu, na przykład telefon w kartotece, i zapisuje je. Pytanie pokazuje wszystkie wypełnione pola, zanim cokolwiek zostanie wysłane.",
+        "ru": "На Mac **Skyberga** теперь исправляет одно поле в уже заполненной форме, например телефон в карточке, и сохраняет её. Вопрос показывает все заполненные поля до отправки.",
+        "uk": "На Mac **Skyberga** тепер виправляє одне поле у вже заповненій формі, наприклад телефон у картці, і зберігає її. Запитання показує всі заповнені поля перед надсиланням.",
+        "id": "Di Mac, **Skyberga** kini memperbaiki satu kolom pada formulir yang sudah terisi, misalnya telepon di sebuah data, lalu menyimpannya. Pertanyaannya menampilkan semua kolom yang terisi sebelum ada yang dikirim.",
+        "ja": "Macで、**Skyberga**は入力済みのフォームの1項目だけを直して保存できるようになりました。たとえば登録情報の電話番号です。送信前の確認には、入力済みの項目がすべて表示されます。",
+        "ko": "Mac에서 **Skyberga**가 이미 채워진 양식에서 한 칸만 고쳐 저장할 수 있습니다. 예를 들어 등록 정보의 전화번호입니다. 보내기 전 질문에 채워진 칸이 모두 표시됩니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在可以只改已填好表单中的一个字段并保存，例如资料里的电话。发送前的提问会显示所有已填写的字段。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在可以只修改已填好表單中的一個欄位並儲存，例如資料裡的電話。送出前的詢問會顯示所有已填寫的欄位。",
+        "th": "บน Mac ตอนนี้ **Skyberga** แก้เพียงช่องเดียวในแบบฟอร์มที่กรอกไว้แล้วได้ เช่น เบอร์โทรในข้อมูลลูกค้า แล้วบันทึก คำถามจะแสดงทุกช่องที่กรอกไว้ก่อนส่ง",
+        "hi": "Mac पर **Skyberga** अब पहले से भरे फ़ॉर्म का एक ही फ़ील्ड ठीक करके सेव करता है, जैसे किसी रिकॉर्ड का फ़ोन नंबर। भेजने से पहले सवाल में सभी भरे हुए फ़ील्ड दिखते हैं।",
+        "bn": "Mac-এ **Skyberga** এখন আগে থেকে পূরণ করা ফর্মের একটি ঘর ঠিক করে সেভ করে, যেমন কোনো রেকর্ডের ফোন নম্বর। পাঠানোর আগে প্রশ্নে পূরণ করা সব ঘর দেখা যায়।",
+        "ur": "Mac پر **Skyberga** اب پہلے سے بھرے ہوئے فارم کا ایک خانہ درست کر کے محفوظ کرتا ہے، جیسے کسی ریکارڈ کا فون نمبر۔ بھیجنے سے پہلے سوال میں بھرے ہوئے تمام خانے دکھائی دیتے ہیں۔",
+        "gn": "Mac-pe, **Skyberga** omyatyrõ peteĩ campo formulario henyhẽmavape, teléfono peteĩ ficha-pe ramo, ha oñongatu. Porandu ohechauka opa campo henyhẽva omondo mboyve."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On Desktop, a private automation that runs on Mexerica AI can now read your notes, tasks or People with your permission, and keeps the report just for you.",
@@ -1197,6 +1223,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, find out whether a skill really helps: your own AI answers three requests of yours with it and without it, you say which answers are right, and then you see which ones used the skill.",
+        "pt-BR": "No Desktop, descubra se uma skill ajuda mesmo: a sua IA responde a três pedidos seus com ela e sem ela, você diz quais respostas estão certas e só então vê quais usaram a skill.",
+        "pt-PT": "No Desktop, descobre se uma skill ajuda mesmo: a tua IA responde a três pedidos teus com ela e sem ela, dizes quais respostas estão certas e só então vês quais usaram a skill.",
+        "es": "En Desktop, descubre si una skill ayuda de verdad: tu propia IA responde a tres peticiones tuyas con ella y sin ella, dices qué respuestas son correctas y después ves cuáles usaron la skill.",
+        "es-AR": "En Desktop, descubrí si una skill ayuda de verdad: tu propia IA responde a tres pedidos tuyos con ella y sin ella, decís qué respuestas están bien y después ves cuáles usaron la skill.",
+        "fr": "Sur Desktop, découvrez si une skill aide vraiment : votre propre IA répond à trois de vos demandes avec et sans elle, vous dites quelles réponses sont justes, puis vous voyez lesquelles ont utilisé la skill.",
+        "it": "Su Desktop, scopri se una skill aiuta davvero: la tua IA risponde a tre tue richieste con e senza di essa, tu dici quali risposte sono giuste e poi vedi quali hanno usato la skill.",
+        "de": "Finde am Desktop heraus, ob ein Skill wirklich hilft: Deine eigene KI beantwortet drei deiner Anfragen mit und ohne ihn, du sagst, welche Antworten richtig sind, und siehst dann, welche den Skill genutzt haben.",
+        "pl": "W aplikacji na komputer sprawdź, czy umiejętność naprawdę pomaga: twoja AI odpowiada na trzy twoje prośby z nią i bez niej, ty oceniasz, które odpowiedzi są dobre, a potem widzisz, w których jej użyto.",
+        "ru": "На компьютере узнайте, правда ли навык помогает: ваш ИИ отвечает на три ваших запроса с ним и без него, вы отмечаете верные ответы и затем видите, где использовался навык.",
+        "uk": "На комп’ютері дізнайтеся, чи справді навичка допомагає: ваш ШІ відповідає на три ваші запити з нею і без неї, ви позначаєте правильні відповіді, а потім бачите, де її використано.",
+        "id": "Di Desktop, cari tahu apakah sebuah skill benar-benar membantu: AI Anda menjawab tiga permintaan Anda dengan dan tanpa skill itu, Anda menandai jawaban yang benar, lalu melihat mana yang memakai skill.",
+        "ja": "Desktop で、スキルが本当に役立つか確かめられます。あなたのAIが3つの依頼にスキルありとなしで答え、正しい答えを選ぶと、どれがスキルを使ったかがわかります。",
+        "ko": "Desktop에서 스킬이 정말 도움이 되는지 확인하세요. 내 AI가 세 가지 요청에 스킬을 쓰고, 또 쓰지 않고 답하면, 맞는 답을 고른 뒤 어느 답이 스킬을 썼는지 볼 수 있습니다.",
+        "zh-CN": "在桌面端，看看某个技能是否真的有用：你自己的 AI 分别在使用和不使用该技能的情况下回答你的三个请求，你标出哪些回答正确，然后就能看到哪些用了技能。",
+        "zh-TW": "在桌面版中，看看某個技能是否真的有用：你自己的 AI 分別在使用和不使用該技能的情況下回答你的三個請求，你標出哪些回答正確，然後就能看到哪些用了技能。",
+        "th": "บน Desktop  ดูได้ว่าสกิลช่วยได้จริงไหม: AI ของคุณตอบคำขอสามข้อของคุณทั้งแบบใช้และไม่ใช้สกิล คุณบอกว่าคำตอบไหนถูก แล้วจึงเห็นว่าคำตอบไหนใช้สกิล",
+        "hi": "Desktop पर जानें कि कोई स्किल सच में मदद करती है या नहीं: आपका अपना AI आपके तीन अनुरोधों का जवाब उसके साथ और उसके बिना देता है, आप सही जवाब बताते हैं, फिर देखते हैं कि किनमें स्किल इस्तेमाल हुई।",
+        "bn": "Desktop-এ জেনে নিন কোনো স্কিল সত্যিই সাহায্য করে কি না: আপনার নিজের AI আপনার তিনটি অনুরোধের উত্তর দেয় স্কিলসহ ও স্কিল ছাড়া, আপনি সঠিক উত্তর চিহ্নিত করেন, তারপর দেখেন কোনগুলোতে স্কিল ব্যবহার হয়েছে।",
+        "ur": "Desktop پر جانیں کہ کوئی اسکل واقعی مدد کرتی ہے یا نہیں: آپ کا اپنا AI آپ کی تین درخواستوں کا جواب اس کے ساتھ اور اس کے بغیر دیتا ہے، آپ بتاتے ہیں کون سے جواب درست ہیں، پھر دیکھتے ہیں کہ کن میں اسکل استعمال ہوئی۔",
+        "gn": "Desktop-pe, eikuaa peteĩ katupyry oipytyvõpa añetehápe: ne IA ombohovái mbohapy mbaʼejerure nembaʼéva hendive ha hese'ỹre, ere mbaʼe ñembohovái oĩporã ha upéi ehecha mávapa oipuru katupyry."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "When a skill you already use no longer passes the check, it keeps working and Mexerica asks you what to do. Only a skill that steals keys or hides orders stops by itself, and you are told.",
@@ -1298,6 +1350,32 @@
         "bn": "**Skyberga** এখন স্ক্রিনের উপরে একটি ছোট পিল, যেখানে আছে তার মুখ, সে কী করছে তা জানানো একটি শব্দ, আর সব সময় হাতের কাছে **থামান**। আপনাকে যা পড়তে বা উত্তর দিতে হবে, তা ঠিক নিচের একটি কার্ডে পুরোটা খোলে।",
         "ur": "**Skyberga** اب اسکرین کے اوپر ایک چھوٹی سی گولی کی شکل میں ہے، جس میں اس کا چہرہ، وہ کیا کر رہا ہے یہ بتانے والا ایک لفظ اور ہمیشہ پہنچ میں رہنے والا **روکیں** ہے۔ جو آپ کو پڑھنا ہو یا جس کا جواب دینا ہو، وہ نیچے ایک کارڈ میں پورا کھلتا ہے۔",
         "gn": "**Skyberga** ko’ág̃a peteĩ píldora michĩva pantalla yvatépe, hova reheve, peteĩ ñe’ẽ he’íva mba’épa ojapo hína ha **Mombyta** akóinte nde po ypýpe. Pe remoñe’ẽ térã rembohovái va’erã ojepe’a tuichakue peteĩ tarjeta iguýpe."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, the **Skyberga** pill comes up right at the click. It says **Opening** while it gets ready, and closes by itself when it cannot open.",
+        "pt-BR": "No Mac, a pílula da **Skyberga** aparece na hora do clique. Ela diz **Abrindo** enquanto se prepara e sai sozinha quando não dá para abrir.",
+        "pt-PT": "No Mac, a pílula da **Skyberga** aparece logo no clique. Diz **A abrir** enquanto se prepara e sai sozinha quando não é possível abrir.",
+        "es": "En Mac, la píldora de **Skyberga** aparece en el momento del clic. Dice **Abriendo** mientras se prepara y se va sola cuando no se puede abrir.",
+        "es-AR": "En Mac, la píldora de **Skyberga** aparece en el momento del clic. Dice **Abriendo** mientras se prepara y se va sola cuando no se puede abrir.",
+        "fr": "Sur Mac, la pastille de **Skyberga** apparaît dès le clic. Elle indique **Ouverture** pendant qu’elle se prépare et s’efface d’elle-même si l’ouverture est impossible.",
+        "it": "Su Mac, la pillola di **Skyberga** compare subito al clic. Dice **Apertura** mentre si prepara e se ne va da sola quando non è possibile aprirla.",
+        "de": "Auf dem Mac erscheint die Pille von **Skyberga** direkt beim Klick. Sie zeigt **Öffnet**, während sie sich vorbereitet, und verschwindet von selbst, wenn es nicht klappt.",
+        "pl": "Na Macu pigułka **Skyberga** pojawia się od razu po kliknięciu. Pokazuje **Otwieram**, gdy się przygotowuje, i znika sama, gdy nie da się jej otworzyć.",
+        "ru": "На Mac плашка **Skyberga** появляется сразу по щелчку. Пока она готовится, на ней написано **Открываю**, а если открыть не удалось, она исчезает сама.",
+        "uk": "На Mac плашка **Skyberga** з’являється одразу після клацання. Поки вона готується, на ній написано **Відкриваю**, а якщо відкрити не вдалося, вона зникає сама.",
+        "id": "Di Mac, pil **Skyberga** langsung muncul saat diklik. Tertulis **Membuka** selama bersiap, lalu hilang sendiri jika tidak bisa dibuka.",
+        "ja": "Mac では、クリックするとすぐに **Skyberga** のピルが表示されます。準備中は **開いています** と表示され、開けないときは自動的に消えます。",
+        "ko": "Mac에서 클릭하는 즉시 **Skyberga** 알약이 나타납니다. 준비하는 동안 **여는 중**이라고 표시되고, 열 수 없으면 저절로 사라집니다.",
+        "zh-CN": "在 Mac 上，点按后 **Skyberga** 胶囊会立即出现。准备时显示 **正在打开**，无法打开时会自动消失。",
+        "zh-TW": "在 Mac 上，按一下後 **Skyberga** 膠囊會立即出現。準備時顯示 **正在開啟**，無法開啟時會自動消失。",
+        "th": "บน Mac แคปซูลของ **Skyberga** จะปรากฏทันทีที่คลิก โดยแสดงคำว่า **กำลังเปิด** ระหว่างเตรียมพร้อม และหายไปเองเมื่อเปิดไม่ได้",
+        "hi": "Mac पर **Skyberga** की पिल क्लिक करते ही दिखाई देती है। तैयार होते समय उस पर **खोल रहा है** लिखा रहता है, और न खुल पाने पर वह अपने आप हट जाती है।",
+        "bn": "Mac-এ ক্লিক করার সঙ্গে সঙ্গেই **Skyberga**-র পিল দেখা যায়। প্রস্তুত হওয়ার সময় তাতে **খুলছে** লেখা থাকে, আর খোলা না গেলে সেটি নিজেই চলে যায়।",
+        "ur": "Mac پر **Skyberga** کی گولی کلک کرتے ہی ظاہر ہو جاتی ہے۔ تیار ہوتے وقت اس پر **کھول رہا ہے** لکھا ہوتا ہے، اور نہ کھل سکے تو وہ خود ہی ہٹ جاتی ہے۔",
+        "gn": "Mac-pe, **Skyberga** píldora ojehechauka reikutu vove. He’i **Oipe’a hína** oñembosako’i aja, ha oho ijehegui ndaikatúirõ ojepe’a."
       }
     },
     {
@@ -1454,6 +1532,32 @@
         "bn": "Mac-এ বার্তার লেখার ভেতরে এমন ছবি বা ফাইল থাকলে যা পাঠানোর আগের প্রশ্নে দেখানো যায় না, **Skyberga** এখন পাঠানোর কাজটি আপনার ওপর ছেড়ে দেয়।",
         "ur": "Mac پر جب پیغام کے متن میں ایسی تصویر یا فائل ہو جسے بھیجنے سے پہلے کا سوال دکھا نہیں سکتا تو **Skyberga** اب بھیجنا آپ پر چھوڑتا ہے۔",
         "gn": "Mac-pe, peteĩ marandu moñe’ẽrã oguerekóramo ta’ãnga térã marandurenda ndaikatúiva ohechauka pe porandu oñemondo mboyve, **Skyberga** ko’ág̃a oheja ndéve remondo hag̃ua."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, when **Skyberga** writes a message on a page and sends it later, the question before sending now shows its text.",
+        "pt-BR": "No Mac, quando a **Skyberga** escreve uma mensagem numa página e só envia depois, a pergunta antes de enviar agora mostra o texto.",
+        "pt-PT": "No Mac, quando a **Skyberga** escreve uma mensagem numa página e só a envia depois, a pergunta antes de enviar mostra agora o texto.",
+        "es": "En el Mac, cuando **Skyberga** escribe un mensaje en una página y lo envía más tarde, la pregunta antes de enviar ahora muestra el texto.",
+        "es-AR": "En la Mac, cuando **Skyberga** escribe un mensaje en una página y lo envía más tarde, la pregunta antes de enviar ahora muestra el texto.",
+        "fr": "Sur Mac, quand **Skyberga** écrit un message sur une page et l’envoie plus tard, la question avant l’envoi affiche désormais son texte.",
+        "it": "Sul Mac, quando **Skyberga** scrive un messaggio in una pagina e lo invia più tardi, la domanda prima dell’invio ora ne mostra il testo.",
+        "de": "Wenn **Skyberga** auf dem Mac eine Nachricht auf einer Seite schreibt und später sendet, zeigt die Frage vor dem Senden jetzt den Text.",
+        "pl": "Na Macu, gdy **Skyberga** pisze wiadomość na stronie i wysyła ją później, pytanie przed wysłaniem pokazuje teraz jej treść.",
+        "ru": "На Mac, когда **Skyberga** пишет сообщение на странице и отправляет его позже, вопрос перед отправкой теперь показывает его текст.",
+        "uk": "На Mac, коли **Skyberga** пише повідомлення на сторінці й надсилає його пізніше, запитання перед надсиланням тепер показує його текст.",
+        "id": "Di Mac, saat **Skyberga** menulis pesan di sebuah halaman dan mengirimnya nanti, pertanyaan sebelum mengirim kini menampilkan teksnya.",
+        "ja": "Mac で、**Skyberga** がページに書いたメッセージを後から送信するとき、送信前の確認に本文が表示されるようになりました。",
+        "ko": "Mac에서 **Skyberga**가 페이지에 메시지를 쓰고 나중에 보낼 때, 보내기 전 질문에 이제 메시지 내용이 표시돼요.",
+        "zh-CN": "在 Mac 上，**Skyberga** 在网页中写好消息、稍后再发送时，发送前的询问现在会显示消息内容。",
+        "zh-TW": "在 Mac 上，**Skyberga** 在網頁中寫好訊息、稍後再傳送時，傳送前的詢問現在會顯示訊息內容。",
+        "th": "บน Mac เมื่อ **Skyberga** เขียนข้อความบนหน้าเว็บแล้วส่งภายหลัง คำถามก่อนส่งจะแสดงข้อความนั้นแล้ว",
+        "hi": "Mac पर, जब **Skyberga** किसी पेज पर संदेश लिखकर उसे बाद में भेजती है, तो भेजने से पहले का सवाल अब उसका टेक्स्ट दिखाता है।",
+        "bn": "Mac-এ, **Skyberga** কোনো পাতায় বার্তা লিখে পরে পাঠালে, পাঠানোর আগের প্রশ্নে এখন বার্তার লেখা দেখা যায়।",
+        "ur": "Mac پر، جب **Skyberga** کسی صفحے پر پیغام لکھ کر بعد میں بھیجتی ہے تو بھیجنے سے پہلے کا سوال اب اس کا متن دکھاتا ہے۔",
+        "gn": "Mac-pe, **Skyberga** ohai jave marandu peteĩ kuatiaroguépe ha omondo upe rire, pe porandu omondo mboyve ohechauka ko’ág̃a pe jehaipyre."
       }
     },
     {
@@ -1688,6 +1792,136 @@
         "th": "เมื่อบริการที่เชื่อมต่อหลุดกลางคำตอบ คุณและเอเจนต์อาจได้รับเพียงบางส่วน ตอนนี้จะแสดง **คำตอบไม่ครบ** และคำขอจะไม่ถูกทำซ้ำเอง",
         "zh-CN": "以前，已连接的服务在回复中途断开时，您和您的智能体可能只收到一部分。现在会显示**回复不完整**，请求也不会自动重复。",
         "zh-TW": "以前，已連接的服務在回覆中途斷線時，您和您的代理可能只收到一部分。現在會顯示**回覆不完整**，請求也不會自動重複。"
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On Desktop, CSV files open as a table in the preview, including those saved by Excel with semicolons, accents and decimal commas.",
+        "pt-BR": "No Desktop, arquivos CSV abrem como tabela na prévia, inclusive os salvos pelo Excel com ponto e vírgula, acentos e vírgula decimal.",
+        "pt-PT": "No Desktop, os ficheiros CSV abrem como tabela na pré-visualização, incluindo os guardados pelo Excel com ponto e vírgula, acentos e vírgula decimal.",
+        "es": "En Desktop, los archivos CSV se abren como tabla en la vista previa, también los guardados por Excel con punto y coma, acentos y coma decimal.",
+        "es-AR": "En Desktop, los archivos CSV se abren como tabla en la vista previa, incluso los guardados por Excel con punto y coma, acentos y coma decimal.",
+        "fr": "Sur Desktop, les fichiers CSV s’ouvrent en tableau dans l’aperçu, y compris ceux enregistrés par Excel avec points-virgules, accents et virgules décimales.",
+        "it": "Su Desktop, i file CSV si aprono come tabella nell’anteprima, compresi quelli salvati da Excel con punto e virgola, accenti e virgola decimale.",
+        "de": "Am Desktop öffnen sich CSV-Dateien in der Vorschau als Tabelle, auch von Excel gespeicherte mit Semikolons, Umlauten und Dezimalkommas.",
+        "pl": "W aplikacji na komputer pliki CSV otwierają się w podglądzie jako tabela, także zapisane w Excelu ze średnikami, znakami diakrytycznymi i przecinkiem dziesiętnym.",
+        "ru": "В приложении для компьютера файлы CSV открываются в предпросмотре таблицей, в том числе сохранённые в Excel с точкой с запятой, диакритикой и десятичной запятой.",
+        "uk": "У програмі для комп’ютера файли CSV відкриваються в попередньому перегляді таблицею, зокрема збережені в Excel із крапкою з комою, діакритикою та десятковою комою.",
+        "id": "Di Desktop, file CSV terbuka sebagai tabel di pratinjau, termasuk yang disimpan Excel dengan titik koma, huruf beraksen, dan koma desimal.",
+        "ja": "デスクトップ版では、CSV ファイルがプレビューで表として開きます。Excel がセミコロン区切り、アクセント付き文字、小数点のコンマで保存したものにも対応します。",
+        "ko": "데스크톱에서 CSV 파일이 미리보기에 표로 열립니다. Excel에서 세미콜론, 악센트 문자, 소수점 쉼표로 저장한 파일도 됩니다.",
+        "zh-CN": "在桌面端，CSV 文件在预览中以表格打开，包括 Excel 用分号、重音字母和小数逗号保存的文件。",
+        "zh-TW": "在桌面版，CSV 檔案會在預覽中以表格開啟，包括 Excel 以分號、重音字母和小數逗號儲存的檔案。",
+        "th": "บน Desktop ไฟล์ CSV จะเปิดเป็นตารางในหน้าตัวอย่าง รวมถึงไฟล์ที่ Excel บันทึกด้วยอัฒภาค อักษรมีเครื่องหมายเสียง และจุลภาคทศนิยม",
+        "hi": "डेस्कटॉप पर CSV फ़ाइलें पूर्वावलोकन में तालिका के रूप में खुलती हैं, Excel से सेमीकोलन, उच्चारण चिह्न वाले अक्षर और दशमलव कॉमा के साथ सहेजी गई फ़ाइलें भी।",
+        "bn": "ডেস্কটপে CSV ফাইল প্রিভিউতে টেবিল হিসেবে খোলে, Excel-এ সেমিকোলন, উচ্চারণচিহ্নযুক্ত অক্ষর ও দশমিক কমা দিয়ে সংরক্ষিত ফাইলও।",
+        "ur": "ڈیسک ٹاپ پر CSV فائلیں پیش منظر میں جدول کی صورت کھلتی ہیں، بشمول وہ جو Excel نے سیمی کولن، اعرابی حروف اور اعشاری کوما کے ساتھ محفوظ کی ہوں۔",
+        "gn": "Desktop-pe, marandurenda CSV ojepe’a tabla ramo jehecha tenonderãme, avei umi Excel oñongatúva punto y coma, muanduhe ha coma decimal reheve."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "After saving a note, an Agent now says it was saved, instead of saying it is still waiting for your OK.",
+        "pt-BR": "Depois de guardar uma nota, o Agente agora diz que ela foi salva, em vez de dizer que ainda espera o seu OK.",
+        "pt-PT": "Depois de guardar uma nota, o Agente diz agora que ficou guardada, em vez de dizer que ainda espera o seu OK.",
+        "es": "Después de guardar una nota, el Agente ahora dice que quedó guardada, en vez de decir que aún espera tu visto bueno.",
+        "es-AR": "Después de guardar una nota, el Agente ahora dice que quedó guardada, en vez de decir que todavía espera tu OK.",
+        "fr": "Après avoir enregistré une note, l’Agent dit maintenant qu’elle est enregistrée, au lieu de dire qu’il attend encore votre accord.",
+        "it": "Dopo aver salvato una nota, ora l’Agente dice che è salvata, invece di dire che aspetta ancora il tuo OK.",
+        "de": "Nach dem Speichern einer Notiz sagt der Agent jetzt, dass sie gespeichert ist, statt noch auf dein OK zu warten.",
+        "pl": "Po zapisaniu notatki Agent mówi teraz, że została zapisana, zamiast twierdzić, że nadal czeka na Twoją zgodę.",
+        "ru": "Сохранив заметку, Агент теперь говорит, что она сохранена, а не что всё ещё ждёт вашего согласия.",
+        "uk": "Зберігши нотатку, Агент тепер каже, що її збережено, а не що досі чекає на вашу згоду.",
+        "id": "Setelah menyimpan catatan, Agen kini mengatakan catatan sudah tersimpan, bukan masih menunggu persetujuan Anda.",
+        "ja": "ノートを保存した後、エージェントは承認待ちとは言わず、保存済みと伝えるようになりました。",
+        "ko": "노트를 저장한 뒤 에이전트가 아직 승인을 기다린다고 하지 않고 저장되었다고 알려 줍니다.",
+        "zh-CN": "保存笔记后，智能体现在会说明已保存，而不是说仍在等待你确认。",
+        "zh-TW": "儲存筆記後，代理人現在會說明已儲存，而不是說仍在等你確認。",
+        "th": "เมื่อบันทึกโน้ตแล้ว เอเจนต์จะบอกว่าบันทึกแล้ว ไม่บอกว่ายังรอการยืนยันจากคุณ",
+        "hi": "नोट सेव करने के बाद Agent अब बताता है कि वह सेव हो गया है, यह नहीं कहता कि अभी आपकी मंज़ूरी का इंतज़ार है।",
+        "bn": "নোট সেভ করার পর Agent এখন জানায় যে সেটি সেভ হয়েছে, আপনার সম্মতির অপেক্ষায় আছে বলে না।",
+        "ur": "نوٹ محفوظ کرنے کے بعد Agent اب بتاتا ہے کہ وہ محفوظ ہو گیا ہے، یہ نہیں کہتا کہ ابھی آپ کی اجازت کا انتظار ہے۔",
+        "gn": "Oñongatu rire peteĩ nota, Agent ko’ág̃a he’i oñongatuha, nde’ivéi oha’arõha gueteri ne OK."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "The first message to a Hermes Agent now waits while your computer downloads what Hermes needs, and is answered when that is done. If it can’t be installed, you’re told what to do.",
+        "pt-BR": "A primeira mensagem para um Agente no Hermes agora espera enquanto o computador baixa o que o Hermes precisa, e é respondida quando termina. Se a instalação falhar, você vê o que fazer.",
+        "pt-PT": "A primeira mensagem para um Agente no Hermes espera agora enquanto o computador transfere o que o Hermes precisa, e é respondida no fim. Se a instalação falhar, vê o que fazer.",
+        "es": "El primer mensaje a un Agente en Hermes ahora espera mientras el ordenador descarga lo que Hermes necesita, y se responde al terminar. Si la instalación falla, ves qué hacer.",
+        "es-AR": "El primer mensaje a un Agente en Hermes ahora espera mientras la computadora descarga lo que Hermes necesita, y se responde al terminar. Si la instalación falla, ves qué hacer.",
+        "fr": "Le premier message à un Agent sur Hermes attend désormais que l’ordinateur télécharge ce qu’il faut à Hermes, puis reçoit sa réponse. Si l’installation échoue, vous voyez quoi faire.",
+        "it": "Il primo messaggio a un Agente su Hermes ora aspetta mentre il computer scarica ciò che serve a Hermes, e riceve risposta alla fine. Se l’installazione fallisce, vedi cosa fare.",
+        "de": "Die erste Nachricht an einen Agenten mit Hermes wartet jetzt, während der Computer lädt, was Hermes braucht, und wird danach beantwortet. Schlägt das fehl, siehst du, was zu tun ist.",
+        "pl": "Pierwsza wiadomość do Agenta w Hermes czeka teraz, aż komputer pobierze to, czego Hermes potrzebuje, i dostaje odpowiedź po zakończeniu. Jeśli instalacja się nie uda, zobaczysz, co zrobić.",
+        "ru": "Первое сообщение Агенту на Hermes теперь ждёт, пока компьютер загружает нужное для Hermes, и получает ответ после этого. Если установка не удалась, вы увидите, что делать.",
+        "uk": "Перше повідомлення Агенту на Hermes тепер чекає, доки комп’ютер завантажує потрібне для Hermes, і отримує відповідь після цього. Якщо встановлення не вдалося, ви побачите, що робити.",
+        "id": "Pesan pertama ke Agen di Hermes kini menunggu selagi komputer mengunduh yang dibutuhkan Hermes, lalu dijawab setelah selesai. Jika pemasangan gagal, Anda diberi tahu harus berbuat apa.",
+        "ja": "Hermes の Agent への最初のメッセージは、コンピュータが Hermes に必要なものをダウンロードする間待ち、完了後に返信されるようになりました。インストールに失敗した場合は対処方法が表示されます。",
+        "ko": "Hermes의 Agent에게 보낸 첫 메시지는 이제 컴퓨터가 Hermes에 필요한 항목을 내려받는 동안 기다렸다가 완료되면 답을 받습니다. 설치에 실패하면 해야 할 일을 알려 줍니다.",
+        "zh-CN": "发给 Hermes Agent 的第一条消息现在会等电脑下载完 Hermes 所需内容后再得到回复。如果安装失败，会告诉你该怎么做。",
+        "zh-TW": "傳給 Hermes Agent 的第一則訊息現在會等電腦下載完 Hermes 所需內容後再獲得回覆。如果安裝失敗，會告訴你該怎麼做。",
+        "th": "ข้อความแรกถึง Agent บน Hermes จะรอระหว่างที่คอมพิวเตอร์ดาวน์โหลดสิ่งที่ Hermes ต้องใช้ และได้รับคำตอบเมื่อเสร็จ หากติดตั้งไม่สำเร็จ ระบบจะบอกว่าต้องทำอย่างไร",
+        "hi": "Hermes वाले Agent को भेजा पहला संदेश अब तब तक रुकता है जब तक कंप्यूटर Hermes की ज़रूरी चीज़ें डाउनलोड करता है, और फिर उसका जवाब मिलता है। इंस्टॉल न हो पाए तो बताया जाता है कि क्या करें।",
+        "bn": "Hermes-এর Agent-কে পাঠানো প্রথম বার্তা এখন কম্পিউটার প্রয়োজনীয় জিনিস ডাউনলোড করা পর্যন্ত অপেক্ষা করে, তারপর উত্তর পায়। ইনস্টল ব্যর্থ হলে কী করতে হবে তা দেখানো হয়।",
+        "ur": "Hermes والے Agent کو بھیجا گیا پہلا پیغام اب اس وقت تک انتظار کرتا ہے جب تک کمپیوٹر Hermes کی ضرورت کی چیزیں ڈاؤن لوڈ کرتا ہے، پھر اس کا جواب ملتا ہے۔ انسٹال ناکام ہو تو بتایا جاتا ہے کہ کیا کریں۔",
+        "gn": "Peteĩha ñe'ẽmondo Agente Hermes-pegua ko'ág̃a oha'ãrõ mba'epuru'i omboguejy aja Hermes oikotevẽva, ha upe rire oñembohovái. Ndaikatúiramo oñemohenda, ehecha mba'épa ejapova'erã."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "After reopening the app, **Go back to the built-in AI** is offered again.",
+        "pt-BR": "Depois de reabrir o app, **Voltar para a IA do Mexerica** volta a aparecer.",
+        "pt-PT": "Depois de reabrir a aplicação, **Voltar à IA do Mexerica** volta a aparecer.",
+        "es": "Al volver a abrir la app, se ofrece de nuevo **Volver a la IA integrada**.",
+        "es-AR": "Al volver a abrir la app, se ofrece de nuevo **Volver a la IA integrada**.",
+        "fr": "Après la réouverture de l’application, **Revenir à l’IA intégrée** est de nouveau proposé.",
+        "it": "Dopo aver riaperto l’app, viene di nuovo proposto **Torna all’IA integrata**.",
+        "de": "Nach dem erneuten Öffnen der App wird **Zur integrierten KI zurückkehren** wieder angeboten.",
+        "pl": "Po ponownym otwarciu aplikacji znów pojawia się opcja **powrotu do wbudowanej AI**.",
+        "ru": "После повторного открытия приложения снова предлагается **вернуться к встроенному ИИ**.",
+        "uk": "Після повторного відкриття застосунку знову пропонується **повернутися до вбудованого ШІ**.",
+        "hi": "ऐप दोबारा खोलने पर **बिल्ट-इन AI पर वापस जाने** का विकल्प फिर दिखता है।",
+        "bn": "অ্যাপ আবার খোলার পর **বিল্ট-ইন AI-তে ফিরে যাওয়ার** বিকল্পটি আবার দেখা যায়।",
+        "ur": "ایپ دوبارہ کھولنے پر **بلٹ اِن AI پر واپس جانے** کا اختیار پھر نظر آتا ہے۔",
+        "gn": "App ojepe’a jey rire, ojekuaa jey **ejevy hag̃ua IA oĩmava’ekue ryepýpe**.",
+        "id": "Setelah aplikasi dibuka lagi, opsi **Kembali ke AI bawaan** muncul lagi.",
+        "ja": "アプリを開き直すと、**内蔵 AI に戻す**選択肢が再び表示されます。",
+        "ko": "앱을 다시 열면 **내장 AI로 돌아가기**가 다시 표시됩니다.",
+        "th": "เมื่อเปิดแอปอีกครั้ง ตัวเลือก**กลับไปใช้ AI ในตัว**จะแสดงอีกครั้ง",
+        "zh-CN": "重新打开应用后，会再次提供**返回内置 AI**。",
+        "zh-TW": "重新開啟應用程式後，會再次提供**返回內建 AI**。"
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Desktop, when two people edit the same map or the same **Screens** page, the changes of both are kept. In **Screens**, Undo takes back only what you did, and a move made with the arrow keys is saved.",
+        "pt-BR": "No Desktop, quando duas pessoas editam o mesmo mapa ou a mesma página de **Telas**, as mudanças das duas ficam. Em **Telas**, desfazer volta só o que você fez, e mover com as setas do teclado fica salvo.",
+        "pt-PT": "No Desktop, quando duas pessoas editam o mesmo mapa ou a mesma página de **Ecrãs**, ficam as alterações das duas. Em **Ecrãs**, desfazer anula só o que fez, e mover com as setas do teclado fica guardado.",
+        "es": "En Desktop, cuando dos personas editan el mismo mapa o la misma página de **Pantallas**, se conservan los cambios de ambas. En **Pantallas**, deshacer solo revierte lo que hiciste tú, y mover con las flechas del teclado se guarda.",
+        "es-AR": "En Desktop, cuando dos personas editan el mismo mapa o la misma página de **Pantallas**, se conservan los cambios de las dos. En **Pantallas**, deshacer solo revierte lo que hiciste vos, y mover con las flechas del teclado se guarda.",
+        "fr": "Sur Desktop, quand deux personnes modifient la même carte ou la même page d’**Écrans**, les changements des deux sont conservés. Dans **Écrans**, annuler ne retire que ce que vous avez fait, et un déplacement avec les flèches du clavier est enregistré.",
+        "it": "Su Desktop, quando due persone modificano la stessa mappa o la stessa pagina di **Schermi**, restano le modifiche di entrambe. In **Schermi**, annulla toglie solo ciò che hai fatto tu, e uno spostamento con le frecce della tastiera viene salvato.",
+        "de": "Wenn zwei Personen am Desktop dieselbe Karte oder dieselbe Seite in **Bildschirme** bearbeiten, bleiben die Änderungen von beiden erhalten. In **Bildschirme** nimmt Rückgängig nur zurück, was du getan hast, und Verschieben mit den Pfeiltasten wird gespeichert.",
+        "pl": "W aplikacji na komputer, gdy dwie osoby edytują tę samą mapę lub tę samą stronę w **Ekrany**, zostają zmiany obu. W **Ekrany** cofanie usuwa tylko to, co zrobisz Ty, a przesunięcie strzałkami klawiatury się zapisuje.",
+        "ru": "В приложении для компьютера, когда двое правят одну карту или одну страницу в разделе **Экраны**, сохраняются изменения обоих. В разделе **Экраны** отмена убирает только то, что сделали вы, а сдвиг стрелками клавиатуры сохраняется.",
+        "uk": "У програмі для комп’ютера, коли двоє редагують ту саму мапу або ту саму сторінку в розділі **Екрани**, зберігаються зміни обох. У розділі **Екрани** скасування прибирає лише те, що зробили ви, а зсув стрілками клавіатури зберігається.",
+        "id": "Di Desktop, saat dua orang mengedit peta yang sama atau halaman **Layar** yang sama, perubahan keduanya tetap ada. Di **Layar**, urungkan hanya membatalkan yang Anda lakukan, dan pemindahan dengan tombol panah tersimpan.",
+        "ja": "デスクトップで、2人が同じマップや**画面**の同じページを編集しても、両方の変更が残ります。**画面**では、元に戻す操作は自分の変更だけを取り消し、矢印キーでの移動も保存されます。",
+        "ko": "데스크톱에서 두 사람이 같은 지도나 **화면**의 같은 페이지를 편집해도 두 사람의 변경 내용이 모두 남습니다. **화면**에서 실행 취소는 내가 한 것만 되돌리고, 화살표 키로 옮긴 위치도 저장됩니다.",
+        "zh-CN": "在桌面端，两个人编辑同一张地图或**屏幕**中的同一页时，双方的更改都会保留。在**屏幕**中，撤销只会收回你自己的操作，用方向键移动的位置也会保存。",
+        "zh-TW": "在桌面版，兩個人編輯同一張地圖或**畫面**中的同一頁時，雙方的變更都會保留。在**畫面**中，復原只會收回你自己的操作，用方向鍵移動的位置也會儲存。",
+        "th": "บนเดสก์ท็อป เมื่อสองคนแก้ไขแผนที่เดียวกันหรือหน้าเดียวกันใน**หน้าจอ** การเปลี่ยนแปลงของทั้งสองคนจะยังอยู่ ใน**หน้าจอ** การเลิกทำจะย้อนเฉพาะสิ่งที่คุณทำ และการย้ายด้วยปุ่มลูกศรจะถูกบันทึก",
+        "hi": "Desktop पर जब दो लोग एक ही नक्शा या **स्क्रीन** का एक ही पेज बदलते हैं, तो दोनों के बदलाव बने रहते हैं। **स्क्रीन** में पूर्ववत करने पर सिर्फ़ आपका किया हुआ हटता है, और तीर वाली कुंजियों से खिसकाना सेव होता है।",
+        "bn": "Desktop-এ দুজন একই মানচিত্র বা **পর্দা**-র একই পাতা সম্পাদনা করলে দুজনের পরিবর্তনই থাকে। **পর্দা**-য় পূর্বাবস্থায় ফেরালে শুধু আপনার করা কাজ ফেরে, আর তীর-কী দিয়ে সরানো সংরক্ষিত হয়।",
+        "ur": "ڈیسک ٹاپ پر جب دو لوگ ایک ہی نقشہ یا **سکرینیں** کا ایک ہی صفحہ بدلتے ہیں تو دونوں کی تبدیلیاں باقی رہتی ہیں۔ **سکرینیں** میں کالعدم کرنے سے صرف آپ کا کیا ہوا واپس ہوتا ہے، اور تیر والے بٹنوں سے کی گئی حرکت محفوظ ہوتی ہے۔",
+        "gn": "Desktop-pe, mokõi tapicha ombosako’ívo peteĩchagua yvyra’ãnga térã peteĩchagua kuatiarogue **Pantallakuéra rehegua**-pe, opyta mokõivéva omoambuéva. **Pantallakuéra rehegua**-pe, deshacer ombojevy nde rejapova’ekue añoite, ha remongu’éramo umi flecha teclado-gua rupive oñeñongatu."
       }
     }
   ]

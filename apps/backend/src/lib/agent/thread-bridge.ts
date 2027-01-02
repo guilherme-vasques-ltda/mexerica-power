@@ -45,7 +45,9 @@ export type ThreadTurn = ThreadActor & {
   botPass?: BotPass
 }
 
-export async function authorizeThreadActor(actor: ThreadActor): Promise<AgentConversation> {
+export async function authorizeThreadActor(
+  actor: Omit<ThreadActor, 'locale'>,
+): Promise<AgentConversation> {
   const source = await getConversationBySessionId(actor.sessionId)
 
   if (

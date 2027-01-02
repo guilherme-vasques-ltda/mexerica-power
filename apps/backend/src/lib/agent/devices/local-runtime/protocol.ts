@@ -94,6 +94,8 @@ const localAgentStatusSchema = z.object({
     installing: z.boolean().optional().catch(undefined),
     installError: z.string().max(500).optional().catch(undefined),
     probeError: z.string().max(500).optional().catch(undefined),
+    /** Mexerica (MEP-2914): Hermes getting its dependencies, or having failed to. */
+    preparation: z.enum(['running', 'failed']).optional().catch(undefined),
   }),
   version: z.string().max(200).optional(),
   // Never fatal, like usage: a catalog over its bounds costs the model picker,

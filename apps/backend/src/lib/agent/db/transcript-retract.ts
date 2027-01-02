@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { agentConversations, agentMessages, withTeamScope } from './shared'
 import { withTranscriptWriteLock } from './transcript-write-lock'
 
@@ -14,6 +15,9 @@ export type RetractOutcome = 'retracted' | 'not_found' | 'not_sender' | 'answere
 
 type Stored = Pick<AgentMessage, 'messageId' | 'role' | 'parts' | 'metadata'>
 
+/** A tool call, as the stream names it (`tool-<name>`) or as it is stored (`tool`). */
+const TOOL = /^(?:dynamic-tool|tool(?:-.+)?)$/u
+
 /** Parts that are only a turn's bookkeeping, not anything the agent said or did. */
 function isOutput(part: unknown): boolean {
   const type = (part as { type?: unknown }).type
@@ -22,10 +26,7 @@ function isOutput(part: unknown): boolean {
     return Boolean((part as { text?: string }).text?.trim())
 
   return (
-    type === 'file' ||
-    type === 'dynamic-tool' ||
-    type === 'data-steering' ||
-    (typeof type === 'string' && type.startsWith('tool-'))
+    type === 'file' || type === 'data-steering' || (typeof type === 'string' && TOOL.test(type))
   )
 }
 
@@ -149,6 +150,36 @@ export async function unstoreRequeuedMessages(args: {
     await agentConversations().updateOne(
       withTeamScope({ sessionId, userId: ownerUserId }, args.teamId),
       { $inc: { messageCount: -deletedCount }, $set: { transcriptUpdatedAt: new Date() } },
+    )
+  })
+}
+
+/**
+ * A client retries a turn that never ran on the same stream, and a reply is stored under its
+ * stream's id: the failed attempt's leaves the transcript, or the retry's is dropped as
+ * already stored.
+ */
+export async function unstoreFailedReply(args: {
+  sessionId: string
+  ownerUserId: string
+  teamId: string | undefined
+  streamId: string
+}): Promise<void> {
+  const { sessionId, ownerUserId, streamId } = args
+  const filter = { sessionId, userId: ownerUserId, messageId: streamId }
+
+  await withTranscriptWriteLock(sessionId, ownerUserId, async () => {
+    const reply = await agentMessages().findOne(
+      { ...filter, role: 'assistant', 'parts.type': 'turn-interrupted' },
+      { projection: { parts: 1 } },
+    )
+
+    // Anything the agent said or did stays: only a turn that never ran is retried.
+    if (!reply || reply.parts.some((part) => isOutput(part))) return
+    await agentMessages().deleteOne(filter)
+    await agentConversations().updateOne(
+      withTeamScope({ sessionId, userId: ownerUserId }, args.teamId),
+      { $inc: { messageCount: -1 }, $set: { transcriptUpdatedAt: new Date() } },
     )
   })
 }

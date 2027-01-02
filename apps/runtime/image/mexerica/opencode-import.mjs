@@ -29,6 +29,6 @@ async function importing(file) {
 export async function openCodeImported(env, { limitMs = LIMIT_MS, pollMs = POLL_MS } = {}) {
   const data = env.XDG_DATA_HOME || join(env.HOME || env.USERPROFILE || '', '.local', 'share')
   const deadline = Date.now() + limitMs
-  while (Date.now() < deadline && (await importing(join(data, 'opencode', 'opencode.db'))))
-    await sleep(pollMs)
+  const database = env.OPENCODE_DB || join(data, 'opencode', 'opencode.db')
+  while (Date.now() < deadline && (await importing(database))) await sleep(pollMs)
 }

@@ -12,6 +12,7 @@ import { planStatusChannels } from './plan-status'
 import { researchChannels } from './research'
 import { skillAlertChannels } from './skill-alerts'
 import { skillCheckupChannels } from './skill-checkup'
+import { skillTrialChannels } from './skill-trial'
 import { skillApprovalChannels } from './skill-approval'
 import { skillLinkChannels } from './skill-links'
 import { skillPackChannels } from './skill-packs'
@@ -27,6 +28,7 @@ export const mexericaChannels = {
   ...skillPackChannels,
   ...skillAlertChannels,
   ...skillCheckupChannels,
+  ...skillTrialChannels,
   ...skillLinkChannels,
   ...skillsDiscoverChannels,
   ...skillApprovalChannels,

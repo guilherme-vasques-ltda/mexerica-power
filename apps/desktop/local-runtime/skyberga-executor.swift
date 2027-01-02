@@ -245,6 +245,36 @@ private struct MessageProbe: Decodable {
     }
 }
 
+/// The texts of the fields of a form, for its question: all of them from one look at the page, or none.
+private struct FieldsProbe: Decodable {
+    let pid: Int32
+    let startTime: String
+    let windowId: CGWindowID
+    let behind: Bool
+    let drafts: [DraftCheck]
+
+    func read() -> [String]? {
+        let deadline = DispatchTime.now().uptimeNanoseconds + 500_000_000
+        let asked = drafts.map { draft in
+            (draft, Request(pid: pid, startTime: startTime, windowId: windowId,
+                            mode: behind ? "background" : "act", action: "click", role: draft.role,
+                            deadlineNs: String(deadline), bounds: draft.bounds, controlIdentity: nil,
+                            draft: draft, eventTag: 0, button: nil, text: nil, direction: nil, keys: nil,
+                            menu: nil, drop: nil, amount: nil, hold: nil))
+        }
+        guard let first = asked.first else { return nil }
+        return inPlace(first.1, deadline: deadline) { app, window in
+            guard !IsSecureEventInputEnabled() else { return nil }
+            var texts: [String] = []
+            for (draft, request) in asked {
+                guard let field = draft.place(app, window, request), let text = written(field) else { return nil }
+                texts.append(onlyText(field, until: deadline) ? text : text + "\u{FFFC}")
+            }
+            return texts
+        }
+    }
+}
+
 private struct Evidence: Encodable {
     let verified: Bool
     let via: String?
@@ -297,10 +327,17 @@ private func written(_ item: AXUIElement) -> String? {
 }
 /// Whether all that a field holds is text. Chrome gives an image in a message as two line breaks, with
 /// nothing in the value to tell it: only what is inside the field does. What was not read to the end
-/// counts as something else.
+/// counts as something else. In a field of one line the browser has parts of its own, that nobody wrote:
+/// the arrows of a number and, in Safari, the button that fills in a name or a phone. Safari only says it
+/// can fill in a real field, which holds no image, never a box of the page that is written in like one.
 private func onlyText(_ field: AXUIElement, until deadline: UInt64) -> Bool {
     let holders = ["AXGroup", "AXLink", "AXList", "AXHeading", "AXStaticText", "AXListMarker"]
-    var pending = attr(field, kAXChildrenAttribute) as? [AXUIElement] ?? []
+    let oneLine = attr(field, kAXRoleAttribute) as? String == "AXTextField"
+    let filledIn = attr(field, "AXValueAutofillAvailable") as? Bool == true
+    var pending = (attr(field, kAXChildrenAttribute) as? [AXUIElement] ?? []).filter {
+        let role = attr($0, kAXRoleAttribute) as? String
+        return !oneLine || !(role == "AXIncrementor" || (filledIn && role == "AXButton"))
+    }
     var left = 1_000
     while let item = pending.popLast() {
         left -= 1
@@ -854,7 +891,7 @@ private struct DateField {
     private let parts: [(letter: Character, item: AXUIElement)]
     /// What an app shows in it, as `NSDatePicker.ElementFlags`.
     private let shows: Set<Character>
-    /// A page follows the language of the browser, which may not be that of the region of the Mac.
+    /// A page follows the language of the browser or, in Chrome, at times the region of the Mac.
     private let locale: Locale
 
     init?(_ item: AXUIElement) {
@@ -881,10 +918,18 @@ private struct DateField {
         walk(item, 0)
         let templates = role == "AXTimeField" ? ["jm"] : role == "AXDateField" ? ["yMd", "yMdjm"] : ["yMd", "jm", "yMdjm"]
         let page = Locale(identifier: Locale.preferredLanguages.first ?? Locale.current.identifier)
-        let orders = templates.compactMap { template in
-            DateFormatter.dateFormat(fromTemplate: template, options: 0, locale: page)
-                .flatMap { partOrder($0, parts: steppers.count) }
-        }.filter { order in
+        // Safari follows the language alone. Chrome says how far each part goes, which settles the order.
+        let locales = attr(item, kAXValueAttribute) is Date ? [page] : [page, .current]
+        var orders: [(order: [Character], locale: Locale)] = []
+        for locale in locales {
+            for template in templates {
+                guard let order = DateFormatter.dateFormat(fromTemplate: template, options: 0, locale: locale)
+                        .flatMap({ partOrder($0, parts: steppers.count) }),
+                      !orders.contains(where: { $0.order == order }) else { continue }
+                orders.append((order: order, locale: locale))
+            }
+        }
+        orders = orders.filter { order, _ in
             // Chrome says how far each goes, which a week or another order would not match.
             zip(order, steppers).allSatisfy { letter, stepper in
                 guard let most = (attr(stepper, kAXMaxValueAttribute) as? NSNumber)?.doubleValue, most > 0, most < 1e9 else { return true }
@@ -893,13 +938,13 @@ private struct DateField {
         }
         // Three parts may be a date or a time with morning and afternoon: Safari says which.
         let flags = (attr(item, "AXDateTimeComponents") as? NSNumber)?.intValue
-        let fitting = orders.filter { order in
+        let fitting = orders.filter { order, _ in
             flags.map { ($0 & 0xc0 != 0) == order.contains("y") && ($0 & 0x0c != 0) == order.contains("m") } ?? true
         }
-        guard fitting.count == 1, let order = fitting.first else { return nil }
+        guard fitting.count == 1, let (order, chosen) = fitting.first else { return nil }
         parts = Array(zip(order, steppers)).map { (letter: $0, item: $1) }
         shows = Set(order.map { $0 == "h" ? "H" : $0 })
-        locale = page
+        locale = chosen
     }
 
     private func number(_ stepper: AXUIElement) -> Int? { (attr(stepper, kAXValueAttribute) as? NSNumber)?.intValue }
@@ -2144,6 +2189,14 @@ if CommandLine.arguments.dropFirst() == ["--read-message"] {
           let probe = try? JSONDecoder().decode(MessageProbe.self, from: Data(input.utf8)),
           let text = probe.read(), text.utf16.count <= 20_000,
           let answer = try? JSONEncoder().encode(["text": text]) else { exit(1) }
+    FileHandle.standardOutput.write(answer)
+    exit(0)
+}
+if CommandLine.arguments.dropFirst() == ["--read-fields"] {
+    guard let input = readLine(), input.utf8.count <= 65_536,
+          let probe = try? JSONDecoder().decode(FieldsProbe.self, from: Data(input.utf8)),
+          let texts = probe.read(), texts.allSatisfy({ $0.utf16.count <= 20_000 }),
+          let answer = try? JSONEncoder().encode(["texts": texts]) else { exit(1) }
     FileHandle.standardOutput.write(answer)
     exit(0)
 }

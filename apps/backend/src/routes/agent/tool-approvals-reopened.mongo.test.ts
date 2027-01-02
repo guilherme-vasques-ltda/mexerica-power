@@ -9,7 +9,10 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
+import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
+import { agentDevices } from '@/lib/agent/devices/store'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { useChatPreviewFinish } from '@/lib/test/doubles/chat-preview-finish'
@@ -63,6 +66,7 @@ useClaudeCodePreviewRuntime({
 })
 
 const { approvedFirst } = await import('@/lib/claude-code-preview/preview-tools/local-cua-approval')
+const { previewToolModules } = await import('@/lib/claude-code-preview/preview-tools')
 const { askChatCard } = await import('@/mexerica/computer-access/access-card')
 const { runClaudeCodePreviewChatTurn } = await import('./chat-preview-turn')
 const { agentRunKey, agentRuns, createAgentRun, registerAgentRun } = await import('./run-registry')
@@ -78,6 +82,7 @@ beforeEach(() => {
 })
 afterAll(async () => {
   await agentConversations().deleteMany({ teamId })
+  await agentDevices().deleteMany({ userId: owner })
   await closeDb()
 })
 
@@ -103,7 +108,7 @@ async function request(path: string, body?: unknown) {
   return { status: response.status, body: (await response.json()) as Record<string, any> }
 }
 
-async function chat() {
+async function chat(fields: Record<string, unknown> = {}) {
   const sessionId = randomUUID()
 
   await agentConversations().insertOne({
@@ -116,6 +121,7 @@ async function chat() {
     createdAt: new Date(),
     lastActiveAt: new Date(),
     agentRuntime: 'codex',
+    ...fields,
   } as never)
   const run = createAgentRun(owner, sessionId, `first-${randomUUID()}`)
 
@@ -280,4 +286,73 @@ test('a card asked while another waits is replayed and can be answered on its ow
   await turn
   expect(await access).toBe(both[0].status === 200)
   expect(c.ran).toEqual([])
+}, 20_000)
+
+test('the person’s tasks wait for one yes on a computer a teammate uses, and then are read', async () => {
+  const before = { tasks: config.mexericaPersonalTasks, secret: config.auth.jwtSecret }
+  const deviceId = randomUUID()
+  const turnKey = randomUUID()
+  const runtimeId = localRuntimeId({ userId: owner, deviceId, provider: 'hermes' })
+  const now = new Date()
+
+  await agentDevices().insertOne({
+    userId: owner,
+    deviceId,
+    label: 'Test computer',
+    platform: 'darwin',
+    allowLocalExec: false,
+    listsAgents: true,
+    access: [{ teamId, everyone: false, userIds: ['teammate'], managerIds: [] }],
+    createdAt: now,
+    updatedAt: now,
+  })
+  config.mexericaPersonalTasks = { ...before.tasks, enabled: true, pilot: new Set() }
+  config.auth.jwtSecret ||= 'fixture-secret'
+  try {
+    const c = await chat({
+      agentRuntime: 'hermes',
+      runtimeId,
+      generalAccess: 'none',
+      claudeCodePreviewContext: { activeTurnKey: turnKey, activeTurnOrigin: 'user' },
+    })
+    let result: unknown
+
+    Object.assign(c.run, { actorUserId: owner })
+    prompt = async () => {
+      const ctx = {
+        userId: owner,
+        conversationOwnerUserId: owner,
+        teamId,
+        sessionId: c.sessionId,
+        turnKey,
+        turnOrigin: 'user',
+        turnHuman: true,
+        locale: 'pt-BR',
+        agentRuntime: 'hermes',
+        runtimeId,
+      } as const
+      const modules = await previewToolModules(ctx)
+      const list = modules
+        .map((module) => module.handlers(ctx).personal_tasks_list)
+        .find((tool) => tool !== undefined)
+
+      result = await list!({})
+    }
+    const turn = c.turn()
+    const [card] = await until(async () => {
+      const cards = waitingIn(await c.reopen())
+
+      return cards.length > 0 ? cards : null
+    })
+
+    expect(result).toBeUndefined()
+    await c.details(card!.waitId)
+    expect((await c.answer(card!.waitId, 'allow')).status).toBe(200)
+    await turn
+    expect(result).toMatchObject({ structuredContent: { tasks: [] } })
+    expect((await c.reopen()).approvalCards).toHaveLength(1)
+  } finally {
+    config.mexericaPersonalTasks = before.tasks
+    config.auth.jwtSecret = before.secret
+  }
 }, 20_000)
