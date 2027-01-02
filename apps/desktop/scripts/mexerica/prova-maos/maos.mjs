@@ -120,6 +120,10 @@ const steps = createStepWork({
   hold,
   sessions: controller,
   mayPay: core.purchase.mayPay,
+  declined: core.purchase.declined,
+  addressed: core.addressed,
+  downloadAsk: driver.downloadAsk,
+  mayAnswer: (grant, site) => runtime.checkPrompt(grant, site).kind === 'allowed',
   paid: core.purchase.settled,
   ...createStepHands({
     allowAct: () => core.values().allowAct,
