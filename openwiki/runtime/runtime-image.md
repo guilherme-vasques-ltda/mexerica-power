@@ -5,7 +5,7 @@ description: What the Mexerica runtime image contains and how it works — the O
 tags: [runtime, docker, acp, adapters, claude-code, codex]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T03:44:48.551Z
+    at: 2027-01-02T03:50:14.415Z
 sources:
   - id: openwiki-source-c72247bbaea673b3dd5dc93a
     resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/connect.sh
