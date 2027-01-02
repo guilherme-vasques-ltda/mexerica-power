@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:196bfba363b81d93e180f8789d247c3992cd12a2a9ae6473691ce0b886bfcbbf",
+  "pageVersion": "sha256:0b9147f249d2ff10a4126ac2ace35c0f7150750381b0ddb72cc44ba8a3099d56",
   "claims": [
     {
       "id": "claim_9fab3849569446589d00c31317f4c904",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/middleware/auth/core.ts",
-          "version": "repo-file-v1:sha256:2ecd32fb88f01a0a4f4369ee8d6d9f1b40f211c5eaf9c741593c7cf87167ce28"
+          "version": "repo-file-v1:sha256:c5f85bfa603b209b1fea312f646c842b01fe6cb8415ff6438d1165b786e1327d"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/identity/sessions.ts",
-          "version": "repo-file-v1:sha256:7ccf2868981239f340911b95992da8a37aad5c9e4d149a89ed595a881eada1e8"
+          "version": "repo-file-v1:sha256:52e329819d1c927e9b91ecfd741212467f7c2f85b8590a4492aaaf02c95210df"
         }
       ]
     },
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/identity/cli-tokens.ts",
-          "version": "repo-file-v1:sha256:0473f0352da29e8357d09bf268ed7473d7ce8e92908ada55ee55de27f8792a5c"
+          "version": "repo-file-v1:sha256:9ad1f5952be73d907119e3814e79c9c46ee90e09a6a6b9b9b941a6abc65b78e1"
         }
       ]
     },
@@ -48,7 +48,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/identity/auth.ts",
-          "version": "repo-file-v1:sha256:e9ad476c7a6aece80064e880d9764e08f49054a1255d068c1c8911da6147e4d7"
+          "version": "repo-file-v1:sha256:a25daac688bce38b22cf5862b4b740a7e078a0efbe7524002c1f29577a5410a2"
         }
       ]
     },
@@ -58,11 +58,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/identity/step-up.ts",
-          "version": "repo-file-v1:sha256:fa225ccf161b4e9f517d5027a1115fadfff1aff3df02c688db900d29161b0ee0"
+          "version": "repo-file-v1:sha256:39c02953fa96f4dd2d37447d5770018bd43fd63e5f29aaaa5bdde5c7bd6be124"
         },
         {
           "resource": "repo://apps/backend/src/routes/team-mcp-step-up.test.ts",
-          "version": "repo-file-v1:sha256:e1f4b58e838fe12214d98645939a31621de446692345e385646b045de4e404c8"
+          "version": "repo-file-v1:sha256:ae45100ff8a47ff4a18647c99005e9b3df74856f21feda20b3075517c73dfd68"
         }
       ]
     },
@@ -71,12 +71,12 @@
       "statement": "Terminal sign-in follows RFC 8628 device flow: the terminal polls with a secret device code while a signed-in person types the short user code to approve it as themselves or as a named agent, after which a CLI token is minted; the routes are /auth/device, /auth/device/token and /auth/device/approve.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/identity/device-login.ts#L12-L24",
+          "resource": "repo://apps/backend/src/lib/identity/device-login.ts#L13-L25",
           "version": "repo-lines-v1:sha256:73388d091ad6c05937707ae0bcd5efd0a88b3d898a06a4c596da53ff6e2f58d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3M2MyODE2ODdkMzE3Zjc5OTYwOThmNDAwYWY0ZTk3Njc5OTUxYmMxZTQ5YjAxYTU0ZDA0Y2Y3NDcwODZhNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkOTI1MzllZWMyZGMwZjA0MTMxZDQ0ODkwYzMwYTk1MGI4YzkwMWM5NDBhMDk2Y2I0NDQ4YjIwZGFjNzQyMjYifQ"
         },
         {
           "resource": "repo://apps/backend/src/routes/cli-auth.ts",
-          "version": "repo-file-v1:sha256:a183cc5f13303cafdc76a7ea6b1598b7d3ebb85a0c84f296a8c168867cb552c5"
+          "version": "repo-file-v1:sha256:a3683461ec2e6415b24958b154398e50b7f9bb421c1b1a65b8cba341a0fc74c9"
         }
       ]
     },
@@ -85,12 +85,12 @@
       "statement": "Team roles are ADMINISTRATOR, EDITOR and VIEWER; requireTeamMember loads membership for the :teamId param and requireTeamRole admits only listed roles, exposing them for a route-table test.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/identity/types.ts#L15-L15",
+          "resource": "repo://apps/backend/src/lib/identity/types.ts#L17-L17",
           "version": "repo-lines-v1:sha256:66d38cca4a3b4bc3f35e4417242f70bb2fa27a32c59fdb72c5f280d311130646:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjZkMzhjY2E0YTNiNGJjM2YzNWU0NDE3MjQyZjcwYmIyZmEyN2EzMmM1OWZkYjcyYzVmMjgwZDMxMTEzMDY0NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjZkMzhjY2E0YTNiNGJjM2YzNWU0NDE3MjQyZjcwYmIyZmEyN2EzMmM1OWZkYjcyYzVmMjgwZDMxMTEzMDY0NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTNkODNkMWJkY2E1MjNkYmU0NWViMTE4NjA2NDM0Nzg0OGFhMDgyYTFhYjVhYTdhMDM3NTc0MDY0NmVjOWZmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDZkMTBjMjliZWUzMTVkZWQ0NjhkOWUxYjVhYzRlOWJmNDY0ZDE0MTYyZmYxNDE2ODc0ZWQ0ZjFkNTI1YjU5ZiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/middleware/auth/core.ts#L152-L193",
-          "version": "repo-lines-v1:sha256:3af9d7333eb1117b4066564df368f3cda5ef8e7368ebc73a2c61636ecaae9af5:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4MDllYzlmNTIyNDlmOWUxOGVjYmJjYzQ1NzkxNWI3NDU5MTY4OWRlYjg1MzVmNGE2NzUyYTY5OWRiZjA3ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzNGU4ZmQxZjIwN2E3ZDQ4MDg4YjBlOGExZWNkMTM0ODU1NTA1NzYyOTU2OGUzYjM1MWIwZjRjYThjNWI1MzAifQ"
+          "resource": "repo://apps/backend/src/middleware/auth/core.ts#L173-L221",
+          "version": "repo-lines-v1:sha256:ec52b8d476ed9f01a95d9c8ef17c66576724b8b1a54d868c39569d1a2f538029:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4MDllYzlmNTIyNDlmOWUxOGVjYmJjYzQ1NzkxNWI3NDU5MTY4OWRlYjg1MzVmNGE2NzUyYTY5OWRiZjA3ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzNGU4ZmQxZjIwN2E3ZDQ4MDg4YjBlOGExZWNkMTM0ODU1NTA1NzYyOTU2OGUzYjM1MWIwZjRjYThjNWI1MzAifQ"
         }
       ]
     },
@@ -99,8 +99,8 @@
       "statement": "MFA routes support TOTP setup and confirmation, recovery codes, passkeys, re-authentication and second-factor verification at sign-in, with factor changes requiring a recent verification.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/auth-mfa.ts#L49-L120",
-          "version": "repo-lines-v1:sha256:5c64bd0b6ccd707152a634d115cccc30a47155ec8db6e48ba14a899c62506154:eyJzZWxlY3RlZExpbmVDb3VudCI6NzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3NmFjOGIxNGFkMDUzZDdhZmJiN2U0ZTU5YWU1OTY4NWRjMTEyOWZkZjBlZjRhOTA1NTM2YmIwYmExN2Y3YmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2MzRiZjg3Y2E1N2ExYjg0YTk2OTcwOGI5ODJmZTkyM2E4MDg2MDNlZDQ4ODBiYTZiNTM4ZTYzZTY1NmZiM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmZTQ3NGIxN2IyN2MzNTExNTE2YzIyZjliZWIyOTBhYWRkZTcxMmM4NGQ3ZmVhOWRmNTJjOGVmMWI1Mjg3OGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2OTExMjc1N2E5NDNmZjY5ZmNkNGVjOGY2NDRlOWZkZTRkYzhjZjE1NDY0MmRhNjQxNzM0YzljYWIwMzBkMzUifQ"
+          "resource": "repo://apps/backend/src/routes/auth-mfa.ts#L50-L121",
+          "version": "repo-lines-v1:sha256:b2fc2c0db0a05602f1925fced9c4b5c5580dbe61edaf320465e81c06d2163df7:eyJzZWxlY3RlZExpbmVDb3VudCI6NzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3NmFjOGIxNGFkMDUzZDdhZmJiN2U0ZTU5YWU1OTY4NWRjMTEyOWZkZjBlZjRhOTA1NTM2YmIwYmExN2Y3YmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2MzRiZjg3Y2E1N2ExYjg0YTk2OTcwOGI5ODJmZTkyM2E4MDg2MDNlZDQ4ODBiYTZiNTM4ZTYzZTY1NmZiM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmZTQ3NGIxN2IyN2MzNTExNTE2YzIyZjliZWIyOTBhYWRkZTcxMmM4NGQ3ZmVhOWRmNTJjOGVmMWI1Mjg3OGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2OTExMjc1N2E5NDNmZjY5ZmNkNGVjOGY2NDRlOWZkZTRkYzhjZjE1NDY0MmRhNjQxNzM0YzljYWIwMzBkMzUifQ"
         }
       ]
     },
@@ -109,12 +109,12 @@
       "statement": "The availability of MFA enrollment depends on server storage support. The authenticator issuer uses the product brand.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/identity/mfa.ts",
-          "version": "repo-file-v1:sha256:bb3c4b6bf7d38cf9c68a8b8fa4047cb0fc92cba28b10f07db08c27609e194142"
+          "resource": "repo://apps/backend/src/lib/identity/mfa-codes.ts#L97-L114",
+          "version": "repo-lines-v1:sha256:c14e70ab8eda1abd1df8f5478c589586eac7f6571d4ad2db612806c739a0988e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjMjA0OTBkZDUzNzcwNDNlYzRjYjJmNmNhNGExOTc1ZjVlYTNkY2NmZDdkMDEzZjlkMWZlMTc1YTVmN2ExZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZTdlMDlhNTBlZjc0MGYxN2E1OGY4ZTBiYzJjMGM4Mjk2ZGY1M2MwMjRmYTcwMjBkZjk4MGEwMzBmNmY3NDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3OTI5ZTkxZTBmOTljM2U4MjVkZTY5YjQzNWZiNjQ4NGQxYjBhMWRmMmY0NjU2MWFiZjFhMjlmMDQxODhiODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/identity/mfa-codes.ts",
-          "version": "repo-file-v1:sha256:3f7cadef8833272ab5966e08f52b6f312bafcee1c0489d9a64964778fa0451f7"
+          "resource": "repo://apps/backend/src/lib/identity/mfa.ts",
+          "version": "repo-file-v1:sha256:26e9972a503607853bd010ee296e3e18274ad115ee6632236cfb5fc6824ee3d7"
         }
       ]
     },
@@ -128,7 +128,7 @@
         },
         {
           "resource": "repo://apps/ios/tests/MexericaTwoFactorAvailabilityTests.swift",
-          "version": "repo-file-v1:sha256:06c0331ec7bf5abf15a0b9eeb4aa989e780b656115702f6aa0d79818be048fb9"
+          "version": "repo-file-v1:sha256:549cb281ac8576a6237c74d258ccd26bcb7197147ce518456f7319c5bc4f71ee"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/data/TwoFactorApiTest.kt",
@@ -146,29 +146,29 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/identity/mfa.test.ts",
-          "version": "repo-file-v1:sha256:17c33ad9914a266ecb222cc94955973695afeb1cdd752d697af826028f303cec"
+          "version": "repo-file-v1:sha256:6592d979ef4aa501d1deaadb38de920d68fa150758a540af7d117ad1254a50a1"
         },
         {
           "resource": "repo://apps/backend/src/config/core.ts",
-          "version": "repo-file-v1:sha256:7476411cd9f1860ab044072614ad9193cee9b7616ff3a4ed16d06e8061fa1502"
+          "version": "repo-file-v1:sha256:94ff614a120a4f0054085c7fb8c62edcb4d8663c420b7926983c46611adee88c"
         }
       ]
     },
     {
       "id": "claim_ced2e8dccec721a79df386f2fe815b62",
-      "statement": "Team invitations and joining are checked against team-wide rooms with private plugin Bots. Team owner notifications are limited to one a day.",
+      "statement": "Team invitations and joining are checked against team-wide rooms with private plugin Bots.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/teams/invitations.ts",
-          "version": "repo-file-v1:sha256:730d6347d44eb25b3fd6d87cc4f58cacc3177a43380b93a18423ebe8952687ad"
+          "version": "repo-file-v1:sha256:09dee38f49505ee27c17ceff28ba242a805f5333c84965d9d7567f21d7ea8b6a"
         },
         {
           "resource": "repo://apps/backend/src/lib/identity/teams.ts",
-          "version": "repo-file-v1:sha256:1bfa7386e1e7d9953dfe2ddfb499c46e491baaa1d61a2674e642137fc2c58bc1"
+          "version": "repo-file-v1:sha256:6f8658b8668a4e425588646a5199994a81ecbf01dee57da1c8d7dff123f1c257"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/private-bots.mongo.test.ts",
-          "version": "repo-file-v1:sha256:f9193ce624ed121ce6f9f4f8d40ec8e855a4454537dbaec3dfefb81cfaa0bb5a"
+          "version": "repo-file-v1:sha256:06be5989bb58fe01b9d7ef1c1e5daa3523781f36b5fd7db82c65cdb16ee65dd8"
         }
       ]
     },
@@ -182,7 +182,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/views/members/memberRows.test.ts",
-          "version": "repo-file-v1:sha256:c0334980377906f178c966cc0236c33db63436ed5e9e1a8de621233ce0144b36"
+          "version": "repo-file-v1:sha256:0a65cfc0ee86b7dd47fcecaabff32aa22b0b018262e7b1492e81438a7d0e3449"
         },
         {
           "resource": "repo://apps/backend/src/routes/team-role-capabilities.test.ts",
@@ -196,7 +196,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/identity/password.ts",
-          "version": "repo-file-v1:sha256:dc151495bbc264af820377fddad984e758f250e209a56f19a7e1237131c918d6"
+          "version": "repo-file-v1:sha256:8e65034c479cbefc1e240106d4c0797b30f6dee489bfffa736935f3c0cc317b5"
         },
         {
           "resource": "repo://apps/backend/src/lib/identity/password.test.ts",
@@ -204,7 +204,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/download-handoff-rate-limit.ts",
-          "version": "repo-file-v1:sha256:5e1ae11bb54ec989d01c5e444aadec7286a48854d4b19ce1eea1121f33128763"
+          "version": "repo-file-v1:sha256:5c714850064517ee1b7e1f7b234cc0cf344862a602f3d4c52295fc0670659b6c"
         }
       ]
     },
@@ -214,7 +214,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/middleware/auth/core.ts",
-          "version": "repo-file-v1:sha256:2ecd32fb88f01a0a4f4369ee8d6d9f1b40f211c5eaf9c741593c7cf87167ce28"
+          "version": "repo-file-v1:sha256:c5f85bfa603b209b1fea312f646c842b01fe6cb8415ff6438d1165b786e1327d"
         }
       ]
     },
@@ -224,11 +224,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/identity/step-up.ts",
-          "version": "repo-file-v1:sha256:fa225ccf161b4e9f517d5027a1115fadfff1aff3df02c688db900d29161b0ee0"
+          "version": "repo-file-v1:sha256:39c02953fa96f4dd2d37447d5770018bd43fd63e5f29aaaa5bdde5c7bd6be124"
         },
         {
           "resource": "repo://apps/backend/src/routes/team-mcp-step-up.test.ts",
-          "version": "repo-file-v1:sha256:e1f4b58e838fe12214d98645939a31621de446692345e385646b045de4e404c8"
+          "version": "repo-file-v1:sha256:ae45100ff8a47ff4a18647c99005e9b3df74856f21feda20b3075517c73dfd68"
         }
       ]
     },
@@ -237,18 +237,18 @@
       "statement": "Team roles are ADMINISTRATOR, EDITOR and VIEWER; requireTeamMember loads membership for the :teamId param and requireTeamRole admits only listed roles, exposing them for a route-table test.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/identity/types.ts#L15-L15",
+          "resource": "repo://apps/backend/src/lib/identity/types.ts#L17-L17",
           "version": "repo-lines-v1:sha256:66d38cca4a3b4bc3f35e4417242f70bb2fa27a32c59fdb72c5f280d311130646:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjZkMzhjY2E0YTNiNGJjM2YzNWU0NDE3MjQyZjcwYmIyZmEyN2EzMmM1OWZkYjcyYzVmMjgwZDMxMTEzMDY0NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjZkMzhjY2E0YTNiNGJjM2YzNWU0NDE3MjQyZjcwYmIyZmEyN2EzMmM1OWZkYjcyYzVmMjgwZDMxMTEzMDY0NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTNkODNkMWJkY2E1MjNkYmU0NWViMTE4NjA2NDM0Nzg0OGFhMDgyYTFhYjVhYTdhMDM3NTc0MDY0NmVjOWZmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDZkMTBjMjliZWUzMTVkZWQ0NjhkOWUxYjVhYzRlOWJmNDY0ZDE0MTYyZmYxNDE2ODc0ZWQ0ZjFkNTI1YjU5ZiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/middleware/auth/core.ts#L152-L193",
-          "version": "repo-lines-v1:sha256:3af9d7333eb1117b4066564df368f3cda5ef8e7368ebc73a2c61636ecaae9af5:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4MDllYzlmNTIyNDlmOWUxOGVjYmJjYzQ1NzkxNWI3NDU5MTY4OWRlYjg1MzVmNGE2NzUyYTY5OWRiZjA3ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzNGU4ZmQxZjIwN2E3ZDQ4MDg4YjBlOGExZWNkMTM0ODU1NTA1NzYyOTU2OGUzYjM1MWIwZjRjYThjNWI1MzAifQ"
+          "resource": "repo://apps/backend/src/middleware/auth/core.ts#L173-L221",
+          "version": "repo-lines-v1:sha256:ec52b8d476ed9f01a95d9c8ef17c66576724b8b1a54d868c39569d1a2f538029:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4MDllYzlmNTIyNDlmOWUxOGVjYmJjYzQ1NzkxNWI3NDU5MTY4OWRlYjg1MzVmNGE2NzUyYTY5OWRiZjA3ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzNGU4ZmQxZjIwN2E3ZDQ4MDg4YjBlOGExZWNkMTM0ODU1NTA1NzYyOTU2OGUzYjM1MWIwZjRjYThjNWI1MzAifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-16T14:23:19.709Z"
+    "at": "2027-01-02T03:53:34.208Z"
   }
 }

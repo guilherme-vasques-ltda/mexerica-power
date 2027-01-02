@@ -5,7 +5,7 @@ description: How Mexerica starts agent turns with nobody in the chat — cron an
 tags: [backend, triggers, cron, webhooks, reminders, scheduler]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2027-01-02T03:51:55.046Z
 sources:
   - id: openwiki-source-a940142c289d119c21a3e57a
     resource: repo://apps/backend/src/lib/agent/trigger-db-types.ts
@@ -15,6 +15,8 @@ sources:
     resource: repo://apps/backend/src/lib/agent/trigger-held-claim.ts
   - id: openwiki-source-eb081751bd60686fe15ee137
     resource: repo://apps/backend/src/lib/agent/trigger-lost-turn.mongo.test.ts
+  - id: openwiki-source-4d0136e2406a29ff4103e8a1
+    resource: repo://apps/backend/src/lib/agent/trigger-missed-runs.ts
   - id: openwiki-source-8ddc55fbb474f11ba5576d62
     resource: repo://apps/backend/src/lib/agent/trigger-payload-filter.ts
   - id: openwiki-source-755abfc7591117d494a25ec7
@@ -29,10 +31,6 @@ sources:
     resource: repo://apps/backend/src/lib/cron-v4.test.ts
   - id: openwiki-source-3a5a2c0b7b9bc7faa77bbfd9
     resource: repo://apps/backend/src/lib/cron.ts
-  - id: openwiki-source-5d5afb3868d4a73fe23f7878
-    resource: repo://apps/backend/src/mexerica/agenda/audience-guard.test.ts
-  - id: openwiki-source-bcc8ec62251fbd00d79ba8cc
-    resource: repo://apps/backend/src/mexerica/agenda/follow-task-state.test.ts
   - id: openwiki-source-b293c0c429bbf93ddc2a4dac
     resource: repo://apps/backend/src/mexerica/agenda/follow-task-state.ts
   - id: openwiki-source-de04f15e80f4be0f07366b9d
@@ -47,10 +45,6 @@ sources:
     resource: repo://apps/backend/src/mexerica/trigger-guard.ts
   - id: openwiki-source-0d96eda75c288bb187ae7de4
     resource: repo://apps/backend/src/routes/webhooks.ts
-  - id: openwiki-source-1587d71f4a0019d0e773dd3e
-    resource: repo://apps/desktop/src/mexerica/calendar/OccurrenceDetails.tsx
-  - id: openwiki-source-f4d01eb617a93a40ebe7a69d
-    resource: repo://apps/desktop/src/mexerica/calendar/calendarData.test.ts
   - id: openwiki-source-fb87bce9ece0be0366a7a6ed
     resource: repo://apps/desktop/src/views/triggers/calendar/cron-v4.test.ts
   - id: openwiki-source-17ee0e9ba6111e8bd5fc705a
