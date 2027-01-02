@@ -116,6 +116,11 @@ export function createTestGmail(address: string) {
       return ''
     }
     if (attachment) return attachment === 'apart-1' ? { data: base64('file bytes') } : undefined
+    if (id && method === 'GET' && path.startsWith('/threads/')) {
+      const messages = state.messages.filter((message) => message.threadId === id)
+
+      return messages.length ? { id, messages } : undefined
+    }
     if (id) {
       const found = state.messages.find((message) => message.id === id)
 

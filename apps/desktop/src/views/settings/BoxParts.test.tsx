@@ -21,10 +21,10 @@ const { NewAgentMenu } = await import('./BoxParts')
 const agent = (provider: RuntimeInstance['provider'], signedIn: boolean) =>
   ({ id: provider, provider, local: { signedIn } }) as RuntimeInstance
 
-function items(agents: RuntimeInstance[], here = false) {
+function items(agents: RuntimeInstance[], here = false, platform = 'linux') {
   const html = renderToStaticMarkup(
     createElement(NewAgentMenu, {
-      device: { label: 'Studio' } as AgentDevice,
+      device: { label: 'Studio', platform } as AgentDevice,
       agents,
       busy: false,
       here,
@@ -77,4 +77,25 @@ test('a signed-out Antigravity is offered to sign in', () => {
 test('the custom ACP item is offered on this computer only', () => {
   assert.ok(items([], true).some((row) => row.text === 'Custom ACP'))
   assert.ok(!items([], false).some((row) => row.text === 'Custom ACP'))
+})
+
+const MACOS_AND_LINUX_ONLY = ['Cursor', 'CodeBuddy', 'MiniMax Code', 'Custom ACP']
+const offered = (platform: string) => items([], true, platform).map((row) => row.text)
+
+test('a Windows computer offers only the AIs that run there', () => {
+  const rows = offered('win32')
+
+  assert.ok(rows.includes('Codex'))
+  for (const name of MACOS_AND_LINUX_ONLY)
+    assert.ok(!rows.some((row) => row.startsWith(name)), name)
+})
+
+test('a Mac still offers them all', () => {
+  const rows = offered('darwin')
+
+  for (const name of MACOS_AND_LINUX_ONLY)
+    assert.ok(
+      rows.some((row) => row.startsWith(name)),
+      name,
+    )
 })

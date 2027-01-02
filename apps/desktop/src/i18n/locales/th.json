@@ -5726,6 +5726,7 @@
   "Hi Grok. I use Mexerica to talk to you from my team’s app, through the “{name}” connector.": "สวัสดี Grok ฉันใช้ Mexerica เพื่อคุยกับคุณจากแอปของทีม ผ่านตัวเชื่อมต่อ “{name}”",
   "Hi Muse. I use Mexerica to talk to you from my team’s app, through the “{name}” connector.": "สวัสดี Muse ฉันใช้ Mexerica เพื่อคุยกับคุณจากแอปของทีม ผ่านตัวเชื่อมต่อ “{name}”",
   "Hi {name}! You have {teams} waiting for you — join the ones you want, or create your own team.": "สวัสดี {name}! มี {teams} รอคุณอยู่ เข้าร่วมทีมที่ต้องการ หรือสร้างทีมของคุณเอง",
+  "Hi! The item you asked about is available again. Would you like more details?": "สวัสดี สินค้าที่คุณสอบถามมีอีกครั้งแล้ว ต้องการรายละเอียดเพิ่มเติมไหม",
   "Hi! This is the voice that will read the replies to you.": "สวัสดี! นี่คือเสียงที่จะอ่านคำตอบให้คุณฟัง",
   "Hi, I'm Mexerica! I'm here to help you organize your day and bring your ideas to life.": "สวัสดี ฉันคือ Mexerica! ฉันจะช่วยคุณวางแผนแต่ละวันและทำให้ไอเดียของคุณเป็นจริง",
   "Hi, I’m Berga — your team’s CEO": "สวัสดี ผมคือ Berga — CEO ของทีมคุณ",

@@ -138,7 +138,7 @@ async function folderForTask(teamId: string, op: { folder: unknown; projectId?: 
   return root
 }
 
-async function serverProjects(teamId: string, account: SignedIn, timeout = 15_000) {
+export async function serverProjects(teamId: string, account: SignedIn, timeout = 15_000) {
   const { path: route } = projectRequest(teamId, { kind: 'list' })
   const answer = await callJson<{ projects?: unknown[] }>('GET', route, undefined, timeout, account)
 
