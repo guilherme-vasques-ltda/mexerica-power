@@ -121,7 +121,7 @@ async function mount(initial: Initial = {}, options: Options = {}, strict = fals
     ])
   /** Anything a key could be typed or pasted into. Base UI's hidden radio inputs are not. */
   const fields = () =>
-    all('input, textarea, [contenteditable]').filter(
+    all('input:not([role="searchbox"]), textarea, [contenteditable]').filter(
       (field) => !['radio', 'checkbox', 'hidden'].includes(field.getAttribute('type') ?? 'text'),
     )
   const text = () => container.textContent

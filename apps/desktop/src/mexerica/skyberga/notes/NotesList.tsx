@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Button } from '../../../components/ui/button'
 import { IconButton } from '../../../components/ui/icon-button'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../../components/ui/menu'
+import { useFound } from '../../voice/settings-find.ts'
 import { sky } from '../copy.ts'
 import { Empty, LIST_BOX } from '../saved/Empty'
 
@@ -60,6 +61,10 @@ export function NotesList({ bridge }: { bridge: SkybergaNotesBridge }) {
   const [state, setState] = useState<NotesState | null>(null)
   const [editing, setEditing] = useState<AppNote | 'new' | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
+  const { find, here, mark } = useFound(
+    sky('App notes'),
+    ...(state?.list ?? []).map((one) => one.app.name),
+  )
 
   const send = useCallback<SkybergaNotesBridge>(
     async (command) => {
@@ -94,7 +99,7 @@ export function NotesList({ bridge }: { bridge: SkybergaNotesBridge }) {
   )
 
   return (
-    <section id="skyberga-notes" className="mt-8">
+    <section id="skyberga-notes" data-found={mark} hidden={find !== null && !here} className="mt-8">
       <div className="mb-2 flex min-h-6 items-center justify-between gap-2">
         <h2 className="text-[13px] font-semibold text-main">{sky('App notes')}</h2>
         {list.length > 0 && create}

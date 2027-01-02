@@ -52,7 +52,7 @@ export function SettingsNav({
           <IconButton
             label={sky('Clear search')}
             icon={<X />}
-            size="icon-xs"
+            size="sm"
             className="absolute end-1 top-1/2 -translate-y-1/2"
             onClick={() => onType('')}
           />

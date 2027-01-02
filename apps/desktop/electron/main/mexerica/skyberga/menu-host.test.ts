@@ -16,7 +16,7 @@ mock.module('./menu-bar.ts', {
 })
 const { createMenuHost } = await import('./menu-host.ts')
 
-function setup({ window = true } = {}) {
+function setup({ window = true, quick = true } = {}) {
   const did: string[] = []
   const facts = { on: true, grant: false, shown: true }
   const win = (name: string) =>
@@ -31,7 +31,7 @@ function setup({ window = true } = {}) {
     values: () => ({
       enabled: true,
       shortcuts: { focusHud: 'mod+ctrl+k' },
-      quick: { enabled: true, voiceLocal: true, voiceContinuous: true },
+      quick: { enabled: quick, voiceLocal: true, voiceContinuous: true },
     }),
   }
   const ready = { show: () => did.push('pill shown') }
@@ -102,7 +102,7 @@ test('the menu says what is saved, changes it, and is not there while off or hid
   acts.hide()
   acts.quit()
   assert.deepEqual(said(), [
-    '{"quick":{"enabled":true,"voiceLocal":true,"voiceContinuous":true}}',
+    '{"quick":{"voiceLocal":true,"voiceContinuous":true}}',
     '{"menuBar":false}',
     '{"enabled":false}',
   ])
@@ -110,4 +110,15 @@ test('the menu says what is saved, changes it, and is not there while off or hid
   assert.equal(now(), null)
   Object.assign(facts, { shown: true, on: false })
   assert.equal(now(), null)
+})
+
+test('with everything quick turned off before, listening comes back alone', () => {
+  const { acts, said } = setup({ quick: false })
+
+  acts.listen(true)
+  const { quick } = JSON.parse(said()[0]!) as { quick: Record<string, unknown> }
+  const on = Object.keys(quick).filter((key) => quick[key] === true)
+
+  assert.deepEqual(on.sort(), ['enabled', 'voiceContinuous', 'voiceLocal'])
+  assert.equal(quick.ink, false)
 })

@@ -62,36 +62,27 @@ async function mount(initial: Initial = {}) {
 
 test('Skyberga Quick preferences obey the Skyberga master switch', async () => {
   const { toggle } = await mount({ enabled: false })
-  const quickMaster = toggle('Enable Skyberga Quick')
   const draw = toggle('Draw on screen')
   const instant = toggle('Instant commands')
   const localVoice = toggle('Block Live mode')
 
-  assert.ok(quickMaster && draw && instant && localVoice)
+  assert.ok(draw && instant && localVoice)
   assert.equal(toggle('Navigation in Show me'), null)
   assert.equal(toggle('Verify results'), null)
   assert.equal(toggle('Retry once when unconfirmed'), null)
-  for (const sw of [quickMaster, draw, instant, localVoice]) {
+  for (const sw of [draw, instant, localVoice]) {
     assert.equal(sw.getAttribute('aria-checked'), 'false')
     assert.equal(sw.disabled, true)
   }
 })
 
-test('turning on Skyberga Quick unlocks child flags, and turning off the master switch disables all of them', async () => {
+test('each one has a switch of its own, and turning off the master switch disables all of them', async () => {
   const { bridge, toggle, click } = await mount({
     enabled: true,
     quick: { ...DEFAULT_QUICK_SETTINGS },
   })
-  const quickMaster = toggle('Enable Skyberga Quick')
 
-  assert.equal(quickMaster.disabled, false)
-  assert.equal(quickMaster.getAttribute('aria-checked'), 'true')
-  await click(quickMaster)
-  assert.equal(bridge.current().quick?.enabled, false)
-  assert.equal(toggle('Draw on screen').disabled, true)
-
-  await click(quickMaster)
-  assert.equal(bridge.current().quick?.enabled, true)
+  assert.equal(toggle('Enable Skyberga Quick'), null, 'no switch above them')
   assert.equal(toggle('Draw on screen').disabled, false)
   assert.equal(toggle('Instant commands').getAttribute('aria-checked'), 'true')
   await click(toggle('Instant commands'))
@@ -111,17 +102,27 @@ test('turning on Skyberga Quick unlocks child flags, and turning off the master 
   // Turning off the master Skyberga switch immediately shows every Quick toggle off and disabled.
   await click(toggle('Use Skyberga on this Mac'))
   assert.equal(bridge.current().enabled, false)
-  for (const label of [
-    'Enable Skyberga Quick',
-    'Draw on screen',
-    'Instant commands',
-    'Block Live mode',
-  ]) {
+  for (const label of ['Draw on screen', 'Instant commands', 'Block Live mode']) {
     const sw = toggle(label)
 
     assert.equal(sw.getAttribute('aria-checked'), 'false', label)
     assert.equal(sw.disabled, true, label)
   }
+})
+
+test('who had turned all of them off keeps them off, and turns on only what they choose', async () => {
+  const quick = { ...DEFAULT_QUICK_SETTINGS, enabled: false }
+  const { bridge, toggle, click } = await mount({ enabled: true, quick })
+
+  for (const label of ['Draw on screen', 'Instant commands', 'Saved requests'])
+    assert.equal(toggle(label).getAttribute('aria-checked'), 'false', label)
+  assert.equal(toggle('Numbers to choose by').disabled, true, 'it needs the instant commands')
+  assert.deepEqual(bridge.current().quick, quick, 'opening the page changes nothing')
+
+  await click(toggle('Draw on screen'))
+  assert.equal(toggle('Draw on screen').getAttribute('aria-checked'), 'true')
+  for (const label of ['Instant commands', 'Saved requests', 'Voice on this Mac'])
+    assert.equal(toggle(label).getAttribute('aria-checked'), 'false', label)
 })
 
 test('SkybergaHudView shows Clear drawings only when annotations exist on an active session', async () => {

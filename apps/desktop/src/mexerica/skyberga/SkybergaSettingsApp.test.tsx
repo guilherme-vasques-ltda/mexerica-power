@@ -298,7 +298,7 @@ test('no piece of a key is ever on the page, and the key is typed in a window ma
       assert.ok(!page.includes(piece), `"${piece}" is on the page ${when}`)
     assert.doesNotMatch(container.textContent, /•{2,}|\*{3,}/, 'not even a masked shape of it')
     assert.deepEqual(
-      all('input, textarea, [contenteditable]').filter(
+      all('input:not([role="searchbox"]), textarea, [contenteditable]').filter(
         (field) => !['radio', 'checkbox', 'hidden'].includes(field.getAttribute('type') ?? 'text'),
       ),
       [],

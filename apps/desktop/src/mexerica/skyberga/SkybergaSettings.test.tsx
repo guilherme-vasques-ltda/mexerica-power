@@ -426,7 +426,7 @@ test('the key is typed in a window of main: this page has no field for it and ne
   const pieces = [SECRET, SECRET.slice(0, 4), SECRET.slice(-4), SECRET.slice(8, 14)]
   /** Anything a key could be typed or pasted into. Base UI's hidden radio inputs are not. */
   const fields = () =>
-    all('input, textarea, [contenteditable]').filter(
+    all('input:not([role="searchbox"]), textarea, [contenteditable]').filter(
       (field) => !['radio', 'checkbox', 'hidden'].includes(field.getAttribute('type') ?? 'text'),
     )
   const clean = (when: string) => {
@@ -747,7 +747,7 @@ test('the OpenRouter key is typed in main’s window, asked for by name; this pa
   const args: unknown[][] = []
   const pieces = [SECRET, SECRET.slice(0, 4), SECRET.slice(-4), SECRET.slice(8, 14)]
   const fields = () =>
-    all('input, textarea, [contenteditable]').filter(
+    all('input:not([role="searchbox"]), textarea, [contenteditable]').filter(
       (field) => !['radio', 'checkbox', 'hidden'].includes(field.getAttribute('type') ?? 'text'),
     )
   const clean = (when: string) => {

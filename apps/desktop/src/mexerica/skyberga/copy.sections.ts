@@ -21,6 +21,8 @@ export const SECTIONS_PT_BR = {
   'Ask before sending, paying or deleting': 'Perguntar antes de enviar, pagar ou apagar',
   'Stop at password fields': 'Parar em campos de senha',
   'Always on': 'Sempre ligado',
+  'On a website it may not recognize every button that pays. Keep an eye on your purchases.':
+    'Em sites, ela pode não reconhecer todo botão que paga. Acompanhe suas compras.',
 } as const
 
 export type SectionsKey = keyof typeof SECTIONS_PT_BR
@@ -47,6 +49,8 @@ export const SECTIONS_LOCALES: Record<Exclude<Locale, 'en'>, Strings> = {
     'Ask before sending, paying or deleting': 'Perguntar antes de enviar, pagar ou apagar',
     'Stop at password fields': 'Parar em campos de palavra-passe',
     'Always on': 'Sempre ligado',
+    'On a website it may not recognize every button that pays. Keep an eye on your purchases.':
+      'Em sites, pode não reconhecer todos os botões que pagam. Acompanhe as suas compras.',
   },
   es: {
     AI: 'IA',
@@ -67,6 +71,8 @@ export const SECTIONS_LOCALES: Record<Exclude<Locale, 'en'>, Strings> = {
     'Ask before sending, paying or deleting': 'Preguntar antes de enviar, pagar o eliminar',
     'Stop at password fields': 'Detenerse en los campos de contraseña',
     'Always on': 'Siempre activado',
+    'On a website it may not recognize every button that pays. Keep an eye on your purchases.':
+      'En los sitios web puede no reconocer todos los botones que pagan. Sigue de cerca tus compras.',
   },
   'es-AR': {
     AI: 'IA',
@@ -87,6 +93,8 @@ export const SECTIONS_LOCALES: Record<Exclude<Locale, 'en'>, Strings> = {
     'Ask before sending, paying or deleting': 'Preguntar antes de enviar, pagar o borrar',
     'Stop at password fields': 'Detenerse en los campos de contraseña',
     'Always on': 'Siempre activado',
+    'On a website it may not recognize every button that pays. Keep an eye on your purchases.':
+      'En los sitios web puede no reconocer todos los botones que pagan. Seguí de cerca tus compras.',
   },
   fr: {
     AI: 'IA',
@@ -109,6 +117,8 @@ export const SECTIONS_LOCALES: Record<Exclude<Locale, 'en'>, Strings> = {
     'Ask before sending, paying or deleting': 'Demander avant d’envoyer, de payer ou de supprimer',
     'Stop at password fields': 'S’arrêter aux champs de mot de passe',
     'Always on': 'Toujours activé',
+    'On a website it may not recognize every button that pays. Keep an eye on your purchases.':
+      'Sur les sites web, certains boutons de paiement peuvent lui échapper. Suivez vos achats.',
   },
   it: {
     AI: 'IA',
@@ -130,6 +140,8 @@ export const SECTIONS_LOCALES: Record<Exclude<Locale, 'en'>, Strings> = {
     'Ask before sending, paying or deleting': 'Chiedere prima di inviare, pagare o eliminare',
     'Stop at password fields': 'Fermarsi nei campi password',
     'Always on': 'Sempre attivo',
+    'On a website it may not recognize every button that pays. Keep an eye on your purchases.':
+      'Sui siti web potrebbe non riconoscere tutti i pulsanti che pagano. Segui i tuoi acquisti.',
   },
   de: {
     AI: 'KI',
@@ -151,6 +163,8 @@ export const SECTIONS_LOCALES: Record<Exclude<Locale, 'en'>, Strings> = {
     'Ask before sending, paying or deleting': 'Vor dem Senden, Bezahlen oder Löschen fragen',
     'Stop at password fields': 'Bei Passwortfeldern anhalten',
     'Always on': 'Immer an',
+    'On a website it may not recognize every button that pays. Keep an eye on your purchases.':
+      'Auf Websites erkennt Skyberga womöglich nicht jede Schaltfläche, die bezahlt. Behalte deine Einkäufe im Blick.',
   },
   pl: {
     AI: 'AI',
@@ -171,6 +185,8 @@ export const SECTIONS_LOCALES: Record<Exclude<Locale, 'en'>, Strings> = {
     'Ask before sending, paying or deleting': 'Pytaj przed wysłaniem, płatnością lub usunięciem',
     'Stop at password fields': 'Zatrzymuj się przy polach hasła',
     'Always on': 'Zawsze włączone',
+    'On a website it may not recognize every button that pays. Keep an eye on your purchases.':
+      'Na stronach internetowych może nie rozpoznać każdego przycisku płatności. Pilnuj swoich zakupów.',
   },
   ru: {
     AI: 'ИИ',
@@ -193,6 +209,8 @@ export const SECTIONS_LOCALES: Record<Exclude<Locale, 'en'>, Strings> = {
     'Ask before sending, paying or deleting': 'Спрашивать перед отправкой, оплатой или удалением',
     'Stop at password fields': 'Останавливаться на полях пароля',
     'Always on': 'Всегда включено',
+    'On a website it may not recognize every button that pays. Keep an eye on your purchases.':
+      'На сайтах Skyberga может распознать не каждую кнопку оплаты. Следите за своими покупками.',
   },
   uk: {
     AI: 'ШІ',
@@ -214,6 +232,8 @@ export const SECTIONS_LOCALES: Record<Exclude<Locale, 'en'>, Strings> = {
     'Ask before sending, paying or deleting': 'Питати перед надсиланням, оплатою або видаленням',
     'Stop at password fields': 'Зупинятися на полях пароля',
     'Always on': 'Завжди ввімкнено',
+    'On a website it may not recognize every button that pays. Keep an eye on your purchases.':
+      'На сайтах Skyberga може розпізнати не кожну кнопку оплати. Стежте за своїми покупками.',
   },
   'zh-CN': {
     AI: 'AI',
@@ -233,6 +253,8 @@ export const SECTIONS_LOCALES: Record<Exclude<Locale, 'en'>, Strings> = {
     'Ask before sending, paying or deleting': '发送、付款或删除前先询问',
     'Stop at password fields': '遇到密码框就停下',
     'Always on': '始终开启',
+    'On a website it may not recognize every button that pays. Keep an eye on your purchases.':
+      '在网站上，它可能无法识别每个付款按钮。购物时请自己留意。',
   },
   'zh-TW': {
     AI: 'AI',
@@ -252,6 +274,8 @@ export const SECTIONS_LOCALES: Record<Exclude<Locale, 'en'>, Strings> = {
     'Ask before sending, paying or deleting': '傳送、付款或刪除前先詢問',
     'Stop at password fields': '遇到密碼欄位就停下',
     'Always on': '一律開啟',
+    'On a website it may not recognize every button that pays. Keep an eye on your purchases.':
+      '在網站上，它可能無法辨識每個付款按鈕。購物時請自己留意。',
   },
   ja: {
     AI: 'AI',
@@ -272,6 +296,8 @@ export const SECTIONS_LOCALES: Record<Exclude<Locale, 'en'>, Strings> = {
     'Ask before sending, paying or deleting': '送信、支払い、削除の前に確認する',
     'Stop at password fields': 'パスワード欄で止まる',
     'Always on': '常にオン',
+    'On a website it may not recognize every button that pays. Keep an eye on your purchases.':
+      'ウェブサイトでは、支払いのボタンをすべて見分けられるとは限りません。購入はご自身でも確認してください。',
   },
   ko: {
     AI: 'AI',
@@ -291,6 +317,8 @@ export const SECTIONS_LOCALES: Record<Exclude<Locale, 'en'>, Strings> = {
     'Ask before sending, paying or deleting': '보내기, 결제, 삭제 전에 묻기',
     'Stop at password fields': '비밀번호 입력란에서 멈추기',
     'Always on': '항상 켜짐',
+    'On a website it may not recognize every button that pays. Keep an eye on your purchases.':
+      '웹사이트에서는 결제 버튼을 모두 알아보지 못할 수 있습니다. 구매 과정을 직접 확인하세요.',
   },
   th: {
     AI: 'AI',
@@ -310,6 +338,8 @@ export const SECTIONS_LOCALES: Record<Exclude<Locale, 'en'>, Strings> = {
     'Ask before sending, paying or deleting': 'ถามก่อนส่ง จ่ายเงิน หรือลบ',
     'Stop at password fields': 'หยุดที่ช่องรหัสผ่าน',
     'Always on': 'เปิดตลอดเวลา',
+    'On a website it may not recognize every button that pays. Keep an eye on your purchases.':
+      'บนเว็บไซต์อาจไม่รู้จักปุ่มชำระเงินทุกปุ่ม โปรดติดตามการซื้อของคุณเอง',
   },
   id: {
     AI: 'AI',
@@ -331,6 +361,8 @@ export const SECTIONS_LOCALES: Record<Exclude<Locale, 'en'>, Strings> = {
     'Ask before sending, paying or deleting': 'Tanya sebelum mengirim, membayar, atau menghapus',
     'Stop at password fields': 'Berhenti di kolom kata sandi',
     'Always on': 'Selalu aktif',
+    'On a website it may not recognize every button that pays. Keep an eye on your purchases.':
+      'Di situs web, mungkin tidak semua tombol pembayaran dikenali. Perhatikan pembelian Anda.',
   },
   hi: {
     AI: 'AI',
@@ -352,6 +384,8 @@ export const SECTIONS_LOCALES: Record<Exclude<Locale, 'en'>, Strings> = {
     'Ask before sending, paying or deleting': 'भेजने, भुगतान करने या मिटाने से पहले पूछें',
     'Stop at password fields': 'पासवर्ड वाली जगह पर रुकें',
     'Always on': 'हमेशा चालू',
+    'On a website it may not recognize every button that pays. Keep an eye on your purchases.':
+      'वेबसाइटों पर यह भुगतान वाले हर बटन को शायद न पहचान पाए। अपनी खरीदारी पर खुद नज़र रखें।',
   },
   bn: {
     AI: 'AI',
@@ -372,6 +406,8 @@ export const SECTIONS_LOCALES: Record<Exclude<Locale, 'en'>, Strings> = {
     'Ask before sending, paying or deleting': 'পাঠানো, পেমেন্ট বা মুছে ফেলার আগে জিজ্ঞাসা করুন',
     'Stop at password fields': 'পাসওয়ার্ডের ঘরে থামুন',
     'Always on': 'সবসময় চালু',
+    'On a website it may not recognize every button that pays. Keep an eye on your purchases.':
+      'ওয়েবসাইটে এটি পেমেন্টের সব বোতাম নাও চিনতে পারে। নিজের কেনাকাটায় নিজে নজর রাখুন।',
   },
   ur: {
     AI: 'AI',
@@ -393,6 +429,8 @@ export const SECTIONS_LOCALES: Record<Exclude<Locale, 'en'>, Strings> = {
     'Ask before sending, paying or deleting': 'بھیجنے، ادائیگی یا حذف کرنے سے پہلے پوچھے',
     'Stop at password fields': 'پاس ورڈ والے خانوں پر رک جائے',
     'Always on': 'ہمیشہ چالو',
+    'On a website it may not recognize every button that pays. Keep an eye on your purchases.':
+      'ویب سائٹس پر ہو سکتا ہے وہ ادائیگی کا ہر بٹن نہ پہچانے۔ اپنی خریداری پر خود نظر رکھیں۔',
   },
   gn: {
     AI: 'IA',
@@ -413,5 +451,7 @@ export const SECTIONS_LOCALES: Record<Exclude<Locale, 'en'>, Strings> = {
     'Ask before sending, paying or deleting': 'Oporandu omondo, ohepyme’ẽ térã ombogue mboyve',
     'Stop at password fields': 'Opyta ñe’ẽñemi rendápe',
     'Always on': 'Akóinte hendy',
+    'On a website it may not recognize every button that pays. Keep an eye on your purchases.':
+      'Umi ñanduti rendápe ikatu ndohechakuaái opa votõ ohepyme’ẽva. Ema’ẽke ne rembijogua rehe.',
   },
 }

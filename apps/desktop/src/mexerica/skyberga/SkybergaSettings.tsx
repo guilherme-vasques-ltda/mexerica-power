@@ -1,31 +1,37 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 312] -- Every switch of Skyberga, in one page. */
+import clsx from 'clsx'
 import { useContext, useEffect, useRef, useState } from 'react'
 
-import { Switch } from '../../components/ui/Switch'
-import { pcPanel } from './pc.ts'
+import { desktopFeatures } from '../../../../../packages/skyberga/src/release.ts'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
-import { SettingsCard, SettingsRow } from '../voice/SettingsCard'
+import { findOf, SettingsFind } from '../voice/settings-find.ts'
+import { SettingsCard } from '../voice/SettingsCard'
 
-import { testWithConsent } from './bridge.ts'
-import { sky, skyLanguage } from './copy.ts'
 import { aiChoiceWords } from './ai-choice-copy.ts'
 import { AiChoice } from './AiChoice'
-import { watchSettingLabel } from '../../../../../packages/skyberga/src/watch-settings-copy.ts'
+import { testWithConsent } from './bridge.ts'
+import { sky, skyLanguage } from './copy.ts'
 import { settingsDestination } from './desktop-bridge.ts'
+import { EngineCard } from './EngineCard'
+import { GeneralSettings } from './GeneralSettings'
+import { InstalledSettings } from './installed-settings.ts'
 import { reuseField } from './jev-view.ts'
 import { JevSource } from './JevSource'
-import { InstalledSettings } from './installed-settings.ts'
-import { desktopFeatures } from '../../../../../packages/skyberga/src/release.ts'
-import { EngineCard } from './EngineCard'
 import { LiveSettings } from './LiveSettings'
 import { NotesList } from './notes/NotesList'
-import { ProtectedApps } from './ProtectedApps'
-import { QuickSettings } from './QuickSettings'
+import { pcPanel } from './pc.ts'
+import { PrivacySettings } from './PrivacySettings'
+import { QuickRows } from './QuickRows'
 import { SavedList } from './saved/SavedList'
-import { Shortcuts } from './Shortcuts'
+import { SECTION_OF, SECTIONS } from './settings-sections.ts'
+import { SettingsNav } from './SettingsNav'
+import { SettingsPanel } from './SettingsPanel'
+import { SwitchRow } from './SwitchRow'
 import { useVoiceRefresh } from './useVoiceRefresh.ts'
 
+import type { ReactNode } from 'react'
+import type { SkybergaNotesBridge } from '../../../shared/mexerica/skyberga-notes.ts'
+import type { SkybergaSavedBridge } from '../../../shared/mexerica/skyberga-saved/messages.ts'
 import type {
   JevKeySource,
   SkybergaSettingsBridge,
@@ -33,30 +39,7 @@ import type {
   SkybergaSettingsState,
 } from './bridge.ts'
 import type { SkyKey } from './copy.ts'
-import type { SkybergaNotesBridge } from '../../../shared/mexerica/skyberga-notes.ts'
-import type { SkybergaSavedBridge } from '../../../shared/mexerica/skyberga-saved/messages.ts'
-
-type Toggle = 'enabled' | 'allowAct' | 'listenWhilePointing'
-
-const TOGGLES: { key: Toggle; label: SkyKey; description: SkyKey }[] = [
-  {
-    key: 'enabled',
-    label: 'Use Skyberga on this Mac',
-    description: 'Turns on the floating panel and the pointing shortcut.',
-  },
-  {
-    key: 'allowAct',
-    label: 'Allow the modes that act',
-    description:
-      'Off, Skyberga only shows. On, sessions start in Act, and you can switch to Show me or Background.',
-  },
-  {
-    key: 'listenWhilePointing',
-    label: 'Listen while you point',
-    description:
-      'With the shortcut held, what you say becomes the text of the question. Nothing is sent before you check it.',
-  },
-]
+import type { SectionId } from './settings-sections.ts'
 
 function Header() {
   return (
@@ -85,6 +68,8 @@ function Header() {
 
 /** The installed Desktop calls each provider with the person's own key: no Mexerica Cloud yet. */
 const DESKTOP_SOURCES = ['byok', 'gemini', 'openai', 'openrouter'] as const
+/** The names a person may look for to get to their own key. */
+const PROVIDERS = ['TypeSafe', 'Gemini', 'Google', 'OpenAI', 'OpenRouter']
 
 type SettingsProps = {
   bridge: SkybergaSettingsBridge
@@ -99,9 +84,12 @@ export function SkybergaSettings({ bridge, saved: requests, notes, initial }: Se
   const given = initial !== undefined
   const revision = useRef(0)
   const [part] = useState(settingsDestination)
+  const [picked, setPicked] = useState<SectionId | null>(part ? SECTION_OF[part] : null)
+  const [typed, setTyped] = useState('')
+  const top = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (settings && (part === 'jev' || part === 'protectedApps' || part === 'live'))
+    if (settings && part)
       document.getElementById(`skyberga-${part}`)?.scrollIntoView({ block: 'start' })
   }, [settings, part])
 
@@ -147,7 +135,7 @@ export function SkybergaSettings({ bridge, saved: requests, notes, initial }: Se
       </p>
     )
   const off = !settings.enabled
-  const watchLabel = watchSettingLabel(skyLanguage())
+  const find = findOf(typed)
   const askKey = (source: JevKeySource) => {
     const request = ++revision.current
 
@@ -159,154 +147,153 @@ export function SkybergaSettings({ bridge, saved: requests, notes, initial }: Se
       },
     )
   }
+  const jev = !pcPanel && (!installed || desktopFeatures.jev)
+  const live = (!pcPanel || settings.windowsLive) && (!installed || desktopFeatures.live)
+
+  const content: Record<SectionId, ReactNode> = {
+    ai: (settings.planningAi || jev) && (
+      <>
+        {settings.planningAi && (
+          <SettingsCard title={aiChoiceWords(skyLanguage()).label}>
+            <div className="px-4 py-3">
+              <AiChoice
+                state={settings.planningAi}
+                disabled={off}
+                onChoose={(planningPreference) => save({ planningPreference })}
+              />
+            </div>
+          </SettingsCard>
+        )}
+        {jev && (
+          <div id="skyberga-jev">
+            <SettingsCard
+              title={sky('Quick decisions (Jev)')}
+              footer={sky('Helps Skyberga choose between similar buttons on the screen.')}
+              also={PROVIDERS}
+            >
+              <JevSource
+                settings={settings}
+                sources={installed ? DESKTOP_SOURCES : undefined}
+                disabled={off}
+                onSource={(source) => save({ source })}
+                onOpenRouterModel={(openrouterModel) => save({ openrouterModel })}
+                onConsent={(consent) => save({ consent })}
+                onAskKey={askKey}
+                onReuse={(source, on) => save({ [reuseField(source)]: on })}
+                onTest={(source) => testWithConsent(bridge, settings, source)}
+              />
+            </SettingsCard>
+          </div>
+        )}
+      </>
+    ),
+    voice: (!pcPanel || live) && (
+      <>
+        {!pcPanel && (
+          <SettingsCard>
+            <QuickRows
+              only={['voiceLocal', 'voiceContinuous', 'spokenReply', 'quietMusic', 'words']}
+              settings={settings}
+              disabled={off}
+              onSave={save}
+            />
+            {!installed && (
+              <SwitchRow
+                label={sky('Listen while you point')}
+                description={sky(
+                  'With the shortcut held, what you say becomes the text of the question. Nothing is sent before you check it.',
+                )}
+                checked={settings.listenWhilePointing}
+                off={off}
+                onChange={(listenWhilePointing) => save({ listenWhilePointing })}
+              />
+            )}
+          </SettingsCard>
+        )}
+        {live && (
+          <div id="skyberga-live">
+            <LiveSettings
+              settings={settings}
+              disabled={off}
+              onSave={save}
+              onAskKey={async (provider) => {
+                if (off || !bridge.openLiveKeyPrompt) return false
+                const request = ++revision.current
+                const result = await bridge.openLiveKeyPrompt(provider)
+
+                if (request === revision.current) setSettings(result.settings)
+
+                return result.saved
+              }}
+            />
+          </div>
+        )}
+      </>
+    ),
+    general: <GeneralSettings settings={settings} off={off} save={save} />,
+    skills: !pcPanel && (
+      <>
+        <SettingsCard>
+          <QuickRows only={['saved']} settings={settings} disabled={off} onSave={save} />
+        </SettingsCard>
+        {requests && <SavedList bridge={requests} arrived={part === 'saved'} />}
+        {notes && <NotesList bridge={notes} />}
+      </>
+    ),
+    privacy: !pcPanel && (
+      <PrivacySettings settings={settings} off={off} save={save} onPick={bridge.pickApp} />
+    ),
+    about: bridge.engine && <EngineCard engine={bridge.engine} />,
+  }
+  const sections = (Object.keys(SECTIONS) as SectionId[]).filter((id) => Boolean(content[id]))
+  // With Skyberga off, the page opens where it is turned on.
+  const start = picked ?? (off ? 'general' : 'ai')
+  const at = sections.includes(start) ? start : 'general'
+  const look = (next: string) => {
+    setTyped(next)
+    top.current?.scrollIntoView({ block: 'nearest' })
+  }
 
   return (
-    <div className="max-w-[760px] font-sans">
-      <Header />
-      {problem && (
-        <p role="alert" className="mt-4 text-[12.5px] font-semibold text-status-danger">
-          {sky(problem)}
-        </p>
-      )}
-      {requests && <SavedList bridge={requests} arrived={part === 'saved'} />}
-      {notes && <NotesList bridge={notes} />}
-      {settings.windowWatch !== undefined && (
-        <SettingsCard title={watchLabel}>
-          <SettingsRow
-            label={watchLabel}
-            control={
-              <Switch
-                checked={settings.windowWatch}
-                disabled={off}
-                label={watchLabel}
-                onChange={(windowWatch) => save({ windowWatch })}
-              />
-            }
-          />
-        </SettingsCard>
-      )}
-      {settings.planningAi && (
-        <SettingsCard title={aiChoiceWords(skyLanguage()).label}>
-          <AiChoice
-            state={settings.planningAi}
-            disabled={off}
-            onChoose={(planningPreference) => save({ planningPreference })}
-          />
-        </SettingsCard>
-      )}
-      <SettingsCard title={sky('General')}>
-        {TOGGLES.filter(
-          ({ key }) =>
-            key === 'enabled' ||
-            (!pcPanel && (!installed || (key === 'allowAct' && desktopFeatures.act))),
-        ).map(({ key, label, description }) => (
-          <SettingsRow
-            key={key}
-            label={sky(label)}
-            description={pcPanel ? undefined : sky(description)}
-            muted={off && key !== 'enabled'}
-            control={
-              <Switch
-                checked={settings[key]}
-                disabled={off && key !== 'enabled'}
-                label={sky(label)}
-                onChange={(next) => save({ [key]: next })}
-              />
-            }
-          />
-        ))}
-        {settings.menuBar !== undefined && (
-          <SettingsRow
-            label={sky('Show in the menu bar')}
-            description={sky('What it is doing and its main choices, beside the clock.')}
-            muted={off}
-            control={
-              <Switch
-                checked={settings.menuBar}
-                disabled={off}
-                label={sky('Show in the menu bar')}
-                onChange={(menuBar) => save({ menuBar })}
-              />
-            }
-          />
+    <div className="@container max-w-[960px] font-sans">
+      <div ref={top}>
+        <Header />
+        {problem && (
+          <p role="alert" className="mt-4 text-[12.5px] font-semibold text-status-danger">
+            {sky(problem)}
+          </p>
         )}
-        {settings.cornerBrowser !== undefined && (
-          <SettingsRow
-            label={sky('Corner browser')}
-            muted={off}
-            control={
-              <Switch
-                checked={settings.cornerBrowser}
-                disabled={off}
-                label={sky('Corner browser')}
-                onChange={(cornerBrowser) => save({ cornerBrowser })}
-              />
-            }
-          />
-        )}
-      </SettingsCard>
-      {bridge.engine && <EngineCard engine={bridge.engine} />}
-      <Shortcuts settings={settings} off={off} save={save} />
-      {!pcPanel && (
-        <>
-          <div id="skyberga-protectedApps" />
-          <SettingsCard
-            title={sky('Protected apps')}
-            footer={sky(
-              'In these apps Skyberga does not read the screen, point or act, in any mode.',
+      </div>
+      <div className="mt-6 flex flex-col gap-6 @[600px]:flex-row">
+        <SettingsNav
+          sections={sections}
+          at={find === null ? at : null}
+          typed={typed}
+          onType={look}
+          onPick={(section) => {
+            setPicked(section)
+            look('')
+          }}
+        />
+        <div className="group/found min-w-0 flex-1">
+          <SettingsFind.Provider value={find}>
+            {sections.map((id) => (
+              <SettingsPanel key={id} id={id} open={id === at}>
+                {content[id]}
+              </SettingsPanel>
+            ))}
+          </SettingsFind.Provider>
+          <p
+            role="status"
+            className={clsx(
+              'hidden text-[13px] text-secondary',
+              find !== null && 'group-[:not(:has([data-found]))]/found:block',
             )}
           >
-            <ProtectedApps
-              mandatory={settings.mandatoryApps}
-              userApps={settings.userApps}
-              disabled={off}
-              onPick={bridge.pickApp}
-              onChange={(userApps) => save({ userApps })}
-            />
-          </SettingsCard>
-          {(!installed || desktopFeatures.jev) && (
-            <>
-              <div id="skyberga-jev" />
-              <SettingsCard
-                title={sky('Quick decisions (Jev)')}
-                footer={sky('Helps Skyberga choose between similar buttons on the screen.')}
-              >
-                <JevSource
-                  settings={settings}
-                  sources={installed ? DESKTOP_SOURCES : undefined}
-                  disabled={off}
-                  onSource={(source) => save({ source })}
-                  onOpenRouterModel={(openrouterModel) => save({ openrouterModel })}
-                  onConsent={(consent) => save({ consent })}
-                  onAskKey={askKey}
-                  onReuse={(source, on) => save({ [reuseField(source)]: on })}
-                  onTest={(source) => testWithConsent(bridge, settings, source)}
-                />
-              </SettingsCard>
-            </>
-          )}
-        </>
-      )}
-      {(!pcPanel || settings.windowsLive) && (!installed || desktopFeatures.live) && (
-        <>
-          <div id="skyberga-live" />
-          <LiveSettings
-            settings={settings}
-            disabled={off}
-            onSave={save}
-            onAskKey={async (provider) => {
-              if (off || !bridge.openLiveKeyPrompt) return false
-              const request = ++revision.current
-              const result = await bridge.openLiveKeyPrompt(provider)
-
-              if (request === revision.current) setSettings(result.settings)
-
-              return result.saved
-            }}
-          />
-        </>
-      )}
-      {!pcPanel && <QuickSettings settings={settings} disabled={off} onSave={save} />}
+            {find !== null && sky('No setting matches “{q}”.', { q: typed.trim() })}
+          </p>
+        </div>
+      </div>
     </div>
   )
 }

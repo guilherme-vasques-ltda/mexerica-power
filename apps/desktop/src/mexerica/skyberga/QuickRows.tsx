@@ -3,14 +3,15 @@ import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
-import { Switch } from '../../components/ui/Switch'
-import { SettingsCard, SettingsRow } from '../voice/SettingsCard'
+import { SettingsRow } from '../voice/SettingsCard'
 
 import { sky } from './copy.ts'
-import { effectiveQuickSettings, wordsOf } from './quick-preferences.ts'
+import { effectiveQuickSettings, quickChange, wordsOf } from './quick-preferences.ts'
+import { SwitchRow } from './SwitchRow'
 
 import type { SkybergaSettingsPatch, SkybergaSettingsState } from './bridge.ts'
 import type { SkyKey } from './copy.ts'
+import type { SkybergaQuickPatch } from './quick-preferences.ts'
 
 type QuickToggle =
   | 'ink'
@@ -23,68 +24,61 @@ type QuickToggle =
   | 'spokenReply'
   | 'voiceLocalOnly'
 
-const NEEDS_VOICE = new Set<QuickToggle>(['voiceContinuous', 'quietMusic', 'spokenReply'])
+/** A switch that does nothing while another one is off. */
+const NEEDS: Partial<Record<QuickToggle, QuickToggle>> = {
+  numbers: 'instant',
+  voiceContinuous: 'voiceLocal',
+  quietMusic: 'voiceLocal',
+  spokenReply: 'voiceLocal',
+}
 
-const CHILD_TOGGLES: readonly {
-  key: QuickToggle
-  label: SkyKey
-  description: SkyKey
-}[] = [
-  {
-    key: 'ink',
+const TEXTS: Record<QuickToggle, { label: SkyKey; description: SkyKey }> = {
+  ink: {
     label: 'Draw on screen',
     description:
       'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.',
   },
-  {
-    key: 'instant',
+  instant: {
     label: 'Instant commands',
     description:
       'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.',
   },
-  {
-    key: 'numbers',
+  numbers: {
     label: 'Numbers to choose by',
     description:
       'Say “show numbers”, or use the button, to put a number on each button, field and link of the window in front, then say or type the number. Mac only.',
   },
-  {
-    key: 'saved',
+  saved: {
     label: 'Saved requests',
     description:
       'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.',
   },
-  {
-    key: 'voiceLocal',
+  voiceLocal: {
     label: 'Voice on this Mac',
     description:
       'The microphone in the panel understands you on this Mac, and the sound never leaves it. In English and Portuguese, short commands such as opening a site or an app, scrolling and changing tabs happen right away. Off, it uses the voice from Settings › Voice.',
   },
-  {
-    key: 'voiceContinuous',
+  voiceContinuous: {
     label: 'Answer when I say “Skyberga”',
     description:
       'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” or “Hey Berga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.',
   },
-  {
-    key: 'spokenReply',
+  spokenReply: {
     label: 'Answer out loud',
     description:
       'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.',
   },
-  {
-    key: 'quietMusic',
+  quietMusic: {
     label: 'Lower the sound while I talk',
     description:
       'Music and videos get quieter while Skyberga listens to your request, and go back right after.',
   },
-  {
-    key: 'voiceLocalOnly',
+  voiceLocalOnly: {
     label: 'Block Live mode',
     description:
       'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.',
   },
-]
+}
 
 function WordsRow({
   words,
@@ -148,66 +142,43 @@ function WordsRow({
   )
 }
 
-/**
- * Skyberga Quick feature flags in Settings. Explains what changes and
- * what stays protected, and yields to the master Skyberga switch.
- */
-export function QuickSettings({
+/** What the voice and the quick work of Skyberga do, each with its own switch. */
+export function QuickRows({
+  only,
   settings,
   disabled,
   onSave,
 }: {
+  only: readonly (QuickToggle | 'words')[]
   settings: SkybergaSettingsState
   disabled: boolean
   onSave: (patch: SkybergaSettingsPatch) => void
 }) {
   const active = effectiveQuickSettings(settings)
-  const childDisabled = disabled || !active.enabled
-  const off = (key: QuickToggle) => childDisabled || (NEEDS_VOICE.has(key) && !active.voiceLocal)
+  const save = (patch: SkybergaQuickPatch) => onSave({ quick: quickChange(settings.quick, patch) })
 
-  return (
-    <div id="skyberga-quick">
-      <SettingsCard
-        title={sky('Skyberga Quick')}
-        footer={sky('Turning off Skyberga above disables all of them right away.')}
-      >
-        <SettingsRow
-          label={sky('Enable Skyberga Quick')}
-          description={sky(
-            'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.',
-          )}
-          muted={disabled}
-          control={
-            <Switch
-              checked={active.enabled}
-              disabled={disabled}
-              label={sky('Enable Skyberga Quick')}
-              onChange={(next) => onSave({ quick: { enabled: next } })}
-            />
-          }
-        />
-        {CHILD_TOGGLES.map(({ key, label, description }) => (
-          <SettingsRow
-            key={key}
-            label={sky(label)}
-            description={sky(description)}
-            muted={off(key)}
-            control={
-              <Switch
-                checked={active[key]}
-                disabled={off(key)}
-                label={sky(label)}
-                onChange={(next) => onSave({ quick: { [key]: next } })}
-              />
-            }
-          />
-        ))}
+  return only.map((key) => {
+    if (key === 'words')
+      return (
         <WordsRow
+          key={key}
           words={active.words}
-          disabled={childDisabled || !active.voiceLocal}
-          onSave={(words) => onSave({ quick: { words } })}
+          disabled={disabled || !active.voiceLocal}
+          onSave={(words) => save({ words })}
         />
-      </SettingsCard>
-    </div>
-  )
+      )
+    const { label, description } = TEXTS[key]
+    const needs = NEEDS[key]
+
+    return (
+      <SwitchRow
+        key={key}
+        label={sky(label)}
+        description={sky(description)}
+        checked={active[key]}
+        off={disabled || (needs !== undefined && !active[needs])}
+        onChange={(next) => save({ [key]: next })}
+      />
+    )
+  })
 }

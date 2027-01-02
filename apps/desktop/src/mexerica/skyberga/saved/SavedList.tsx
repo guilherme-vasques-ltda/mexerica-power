@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '../../../components/ui/button'
 import { IconButton } from '../../../components/ui/icon-button'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../../components/ui/menu'
+import { useFound } from '../../voice/settings-find.ts'
 import { sky } from '../copy.ts'
 
 import { Empty, LIST_BOX } from './Empty'
@@ -87,6 +88,10 @@ export function SavedList({
   const [editing, setEditing] = useState<SavedRequest | 'new' | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const [waiting, setWaiting] = useState(arrived)
+  const { find, here, mark } = useFound(
+    sky('Saved requests'),
+    ...(state?.list ?? []).map((one) => one.name),
+  )
 
   if (waiting && state) {
     setWaiting(false)
@@ -116,7 +121,7 @@ export function SavedList({
   )
 
   return (
-    <section id="skyberga-saved" className="mt-8">
+    <section id="skyberga-saved" data-found={mark} hidden={find !== null && !here} className="mt-8">
       <div className="mb-2 flex min-h-6 items-center justify-between gap-2">
         <h2 className="text-[13px] font-semibold text-main">{sky('Saved requests')}</h2>
         {list.length > 0 && create}

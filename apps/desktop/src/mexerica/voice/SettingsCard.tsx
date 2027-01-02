@@ -4,7 +4,7 @@ import { Children, useContext } from 'react'
 import { FoldedSection } from '../bot-settings/FoldedSection'
 import { SectionFold } from '../bot-settings/section-fold'
 
-import { isFound, ONLY_FOUND, SettingsFind } from './settings-find.ts'
+import { ONLY_FOUND, SettingsFind, useFound } from './settings-find.ts'
 
 import type { ReactNode } from 'react'
 
@@ -14,16 +14,19 @@ export function SettingsCard({
   tag,
   description,
   footer,
+  also = [],
   children,
 }: {
   title?: string
   tag?: ReactNode
   description?: ReactNode
   footer?: ReactNode
+  /** Other words that lead a search to this card. */
+  also?: readonly string[]
   children: ReactNode
 }) {
   const fold = useContext(SectionFold)
-  const find = useContext(SettingsFind)
+  const { find, here, mark } = useFound(title, description, footer, ...also)
 
   if (fold && title)
     return (
@@ -36,18 +39,8 @@ export function SettingsCard({
       </FoldedSection>
     )
 
-  // Found by its name, the card comes whole.
-  if (find !== null && isFound(find, title, description, footer))
-    return (
-      <div data-found>
-        <SettingsFind.Provider value={null}>
-          <SettingsCard {...{ title, tag, description, footer }}>{children}</SettingsCard>
-        </SettingsFind.Provider>
-      </div>
-    )
-
   return (
-    <section className={clsx('mt-8', find !== null && ONLY_FOUND)}>
+    <section data-found={mark} className={clsx('mt-8', find !== null && !here && ONLY_FOUND)}>
       {title && (
         <h2 className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-semibold text-main">
           {title}
@@ -56,7 +49,8 @@ export function SettingsCard({
       )}
       {description && <p className="-mt-1 mb-2 text-[12px] text-tertiary">{description}</p>}
       <div className="divide-y divide-line-control/60 rounded-xl border border-line-control/60 bg-surface/40">
-        {children}
+        {/* Found by its name, the card comes whole. */}
+        <SettingsFind.Provider value={here ? null : find}>{children}</SettingsFind.Provider>
       </div>
       {footer && <p className="mt-2 text-[12px] text-tertiary">{footer}</p>}
     </section>
@@ -77,12 +71,12 @@ export function SettingsRow({
   muted?: boolean
   children?: ReactNode
 }) {
-  const find = useContext(SettingsFind)
+  const { find, here, mark } = useFound(label, description)
 
-  if (!isFound(find, label, description)) return null
+  if (find !== null && !here) return null
 
   return (
-    <div className="px-4 py-3" data-found={find === null ? undefined : true}>
+    <div className="px-4 py-3" data-found={mark}>
       <div
         className={clsx(
           'flex flex-wrap items-center justify-between gap-x-4 gap-y-2',
