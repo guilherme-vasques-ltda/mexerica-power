@@ -49,6 +49,11 @@ def score(directory, name, foreground):
     def is_body(px):
         return px[3] >= 248 and all(abs(c - target) <= 14 for c, target in zip(px, foreground))
 
+    halo = (255, 255, 255) if luma(foreground) < 0.3 else (27, 21, 17)
+
+    def is_halo(px):
+        return px[3] >= 135 and all(abs(c - target) <= 16 for c, target in zip(px, halo))
+
     core = [
         (x, y)
         for y in range(low_y, high_y)
@@ -67,19 +72,19 @@ def score(directory, name, foreground):
                 neighbor = source_pixels[a, b]
                 if is_body(neighbor):
                     break
-                if neighbor[3] >= 240 or neighbor[3] <= 12:
+                if is_halo(neighbor):
                     samples.append(contrast(displayed[x, y][:3], displayed[a, b][:3]))
                     break
         if samples:
-            edges.append(max(samples))
+            edges.extend(samples)
     combined.save(directory / f"{name}-composicao.png")
     return {
         "case": name,
         "solidGlyphPixels": len(core),
         "edgeSamples": len(edges),
         "minUnderlying": round(min(unassisted), 2) if unassisted else None,
-        "minEdgeSeparation": round(min(edges), 2) if edges else None,
-        "warning": "Edge separation uses the strongest adjacent side; raw minimum is over the unmodified image.",
+        "minCoreToHalo": round(min(edges), 2) if edges else None,
+        "method": "WCAG sRGB; opaque glyph and visible halo within four pixels. Raw minimum is over the underlying image.",
     }
 
 
