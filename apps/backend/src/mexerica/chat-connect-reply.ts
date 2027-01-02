@@ -2,7 +2,7 @@ import { getConversationBySessionId, resolveInputRequest } from '@/lib/agent/db'
 import { closeInputRequest } from '@/lib/agent/db/closed-input-requests'
 import { markCarried } from '@/lib/agent/retract-marks'
 import { logEvent } from '@/lib/observability'
-import { isEndingCard } from '@/mexerica/cloud-work/ending-card'
+import { isCloudCard } from '@/mexerica/cloud-work/ending-card'
 import { releaseSettingsCard } from '@/mexerica/chat-settings/release'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
@@ -70,7 +70,7 @@ export async function resolveByReply(
 ): Promise<boolean> {
   const card = (await openCards(sessionId, userId)).find((each) => each.id === id)
 
-  if (!card || isEndingCard(card) || !repliesTo(card, text)) return false
+  if (!card || isCloudCard(card) || !repliesTo(card, text)) return false
   if (only && only !== (guarded(card) ? 'connect' : 'plain')) return false
   if (!guarded(card)) return resolveInputRequest(sessionId, userId, id)
   if (!(await releaseSettingsCard(card))) return false

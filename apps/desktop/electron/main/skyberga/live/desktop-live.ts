@@ -160,6 +160,7 @@ export function registerDesktopLive(
     written: driver.written,
     knownWindow: driver.surface,
     focus: driver.focus,
+    copied: driver.copied,
     snapshot: driver.snapshot,
     seen: core.seen,
     ...behind,
