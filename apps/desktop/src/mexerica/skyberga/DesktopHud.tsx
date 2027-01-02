@@ -189,9 +189,9 @@ export function DesktopHud() {
       if (target instanceof HTMLInputElement) bridge?.host.request({ type: 'takeFocus' })
     }
 
-    document.addEventListener('pointerup', ask)
+    document.addEventListener('click', ask)
 
-    return () => document.removeEventListener('pointerup', ask)
+    return () => document.removeEventListener('click', ask)
   }, [bridge])
   useEffect(() => bridge?.host.onInk?.(({ visible }) => setInkVisible(visible)), [bridge])
 
