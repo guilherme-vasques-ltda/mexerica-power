@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { channelUploadPart } from '@/lib/agent/channel-attachments'
+import { startQuestionChain } from '@/lib/agent/question-chain-start'
 import { hasChannelPost, postChannelMessage } from '@/lib/agent/channel-chat'
 import { replyQuote } from '@/lib/agent/channel-reply'
 import { getConversationBySessionId } from '@/lib/agent/db'
@@ -100,7 +101,7 @@ async function postFromSlack(
     text: [text, files.note].filter(Boolean).join('\n\n'),
     files: files.parts,
     metadata: {
-      ...metadata,
+      ...startQuestionChain(metadata, id),
       ...(replyTo ? { replyTo } : {}),
       ...(rootId ? { slackThreadTs: rootId } : {}),
     },

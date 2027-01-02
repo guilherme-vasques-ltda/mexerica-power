@@ -1,3 +1,4 @@
+import { AppError } from '@/lib/errors'
 import { agentConversations } from '@/lib/agent/db/shared'
 
 import { reservedRootOf } from './boundary'
@@ -11,7 +12,7 @@ import type { ShareCardContext, ShareDeps } from './share'
  * from outside is left for the thread bridge to refuse, and a message inside one boundary is free.
  */
 export async function threadShareGate(
-  ctx: ShareCardContext,
+  ctx: ShareCardContext & { teamId?: string; locale?: string },
   targetSessionId: string,
   text: string,
   deps?: ShareDeps,
@@ -29,6 +30,19 @@ export async function threadShareGate(
 
   if (!target) return {}
   if (!bot) return { refusal: 'The reserved Bot could not be found, so its owner cannot be asked.' }
+  const { planQuestion } = await import('@/mexerica/bot-questions/ask')
+
+  try {
+    if (ctx.teamId)
+      await planQuestion(
+        { ...ctx, teamId: ctx.teamId, locale: ctx.locale ?? 'en' },
+        targetSessionId,
+      )
+  } catch (error) {
+    if (error instanceof AppError && error.code.startsWith('bot_question_'))
+      return { refusal: error.message }
+    throw error
+  }
   const refusal = await askOwnerToShare(
     ctx,
     { kind: 'message', bot: bot.title, owner: bot.userId, destination: target.title, text },

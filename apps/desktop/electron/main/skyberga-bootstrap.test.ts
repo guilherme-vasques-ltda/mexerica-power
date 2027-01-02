@@ -254,6 +254,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
         guard: {
           setChord: () => true,
           giveBackX11: () => ++returnedFocus,
+          live: async () => true,
           health: () => ({ secureInput: false, tapActive: true, human: false }),
           isAvailable: () => true,
           blockingReason: () => null,

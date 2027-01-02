@@ -7,7 +7,7 @@ import {
 } from '@/lib/claude-code-preview/decision-waiter'
 import { logError } from '@/lib/observability'
 
-import { closeUnanswered } from './claimed-yes'
+import { closeUnanswered, hasNewCard } from './claimed-yes'
 import { doubtYes } from './late-answer'
 import {
   chatsWithCard,
@@ -56,7 +56,7 @@ export async function reconcileApprovalWaits(now = new Date()) {
 
         const yes =
           card.status === 'finished'
-            ? card.decision === 'allow'
+            ? card.decision === 'allow' || (card.askedAgain && !hasNewCard(card, approvalCards!))
             : card.status === 'waiting' &&
               !current?.decision?.timedOut &&
               (card.yesAt !== undefined || current?.decision?.payload.decision === 'approved')

@@ -190,9 +190,11 @@ agent.post('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => 
             entry.waitId === waitId &&
             entry.toolCallId === toolCallId &&
             entry.actorUserId === userId &&
-            entry.status === 'finished' &&
             entry.resolutionId === resolutionId &&
-            entry.decision === decision,
+            // A yes stays on a waiting card once its computer has forgotten the request.
+            (entry.status === 'waiting'
+              ? decision === 'allow' && entry.yesAt !== undefined
+              : entry.status === 'finished' && entry.decision === decision),
         )
       )
         return c.json({ ok: true })

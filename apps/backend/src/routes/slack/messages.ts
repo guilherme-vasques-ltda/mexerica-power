@@ -18,6 +18,7 @@ export async function buildMessagesForRenderedTurn(args: {
   renderedText: string
   actorUserId?: string
   carried?: PendingUserMessage[]
+  startsQuestionChain?: string[]
   // Vision parts for images the user attached. They lead the message so the
   // model has looked at the screenshot before it reads the question about it.
   attachmentParts?: unknown[]
@@ -51,6 +52,9 @@ export async function buildMessagesForRenderedTurn(args: {
         ? {
             metadata: {
               ...attribution,
+              ...(args.startsQuestionChain
+                ? { startsQuestionChain: args.startsQuestionChain }
+                : {}),
               ...(args.origin ? { origin: args.origin } : {}),
             },
           }
