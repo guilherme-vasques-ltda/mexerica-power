@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 382] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 385] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
@@ -50,6 +50,8 @@ type StepResult = Awaited<ReturnType<typeof finishSave>> & {
   tab?: string
   another?: true
   askedName?: true
+  /** What came to the front is a page that nobody has seen. */
+  unseen?: true
 }
 type Deps = ReadBackDeps & {
   /** Whether this computer's helper can read a field back. */
@@ -267,6 +269,7 @@ export function createStepHands(deps: Deps) {
     return {
       outcome,
       sent: outcome.ok || outcome.reason === 'unconfirmed' || outcome.reason === 'failed',
+      ...(there.unseen && { unseen: true }),
     }
   }
 

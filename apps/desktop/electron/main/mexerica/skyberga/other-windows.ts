@@ -23,9 +23,12 @@ const MOST = 12
 
 export function otherWindows(executable: string) {
   return {
-    async list({ appPid, windowId }: WindowAddress): Promise<OtherWindow[]> {
+    /** Of a browser, only those that are surely not private ones. */
+    async list({ appPid, windowId }: WindowAddress, browser: boolean): Promise<OtherWindow[]> {
+      const ask = browser ? ['--browser-windows', String(appPid)] : ['--watch-windows']
+
       try {
-        const { stdout } = await run(executable, ['--watch-windows'], {
+        const { stdout } = await run(executable, ask, {
           timeout: 1000,
           maxBuffer: 64_000,
         })
@@ -52,8 +55,6 @@ export function otherWindows(executable: string) {
  */
 const placed = (at: number) => `window ${String(at + 2)}`
 
-export const isPlace = (window: string) => /^window \d+$/u.test(norm(window))
-
 /** The other window at this place of a browser. One left to the person has no place. */
 export const windowAt = (
   { appName, bundleId }: { appName: string; bundleId?: string },
@@ -73,12 +74,13 @@ export async function withWindows(
   list?: ReturnType<typeof otherWindows>['list'],
 ): Promise<Sight['screen']> {
   const { bundleId } = window
+  const browser = showsPage({ appName: screen.app, bundleId })
 
   if (!list) return screen
-  const others = (await list(window)).filter(
+  const others = (await list(window, browser)).filter(
     ({ title }) => !leftToPerson({ appName: screen.app, bundleId, windowTitle: title }),
   )
-  const windows = showsPage({ appName: screen.app, bundleId })
+  const windows = browser
     ? others.map((_, at) => placed(at))
     : others
         // A notice over a window goes by the title of that window, which is no other one.

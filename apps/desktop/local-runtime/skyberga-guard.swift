@@ -803,6 +803,34 @@ private func rowFrame(_ row: [String: Any]) -> CGRect? {
     (row[kCGWindowBounds as String] as? NSDictionary).flatMap { CGRect(dictionaryRepresentation: $0) }
 }
 
+/// The number of the window of an app, by which the list of what is drawn on the screen knows it.
+private let windowNumber = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "_AXUIElementGetWindow").map {
+    unsafeBitCast($0, to: (@convention(c) (AXUIElement, UnsafeMutablePointer<CGWindowID>) -> AXError).self)
+}
+
+/// The windows of an app by their numbers, and none when it does not answer.
+private func numberedWindows(_ pid: pid_t) -> [Int: AXUIElement] {
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.3)
+    var value: AnyObject?
+    guard let windowNumber,
+          AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value) == .success else { return [:] }
+    return (value as? [AXUIElement] ?? []).reduce(into: [:]) { found, window in
+        var id = CGWindowID(0)
+        if windowNumber(window, &id) == .success { found[Int(id)] = window }
+    }
+}
+
+/// Whether a window of a browser is surely not a private one. Only the title it gives to assistive
+/// apps says it, in any language: Safari adds to the title drawn on the screen, and Chrome and Edge
+/// close what they add in parentheses. Of any other browser nobody knows.
+func surelyNotPrivate(_ bundle: String, drawn: String, told: String) -> Bool {
+    if bundle == "com.apple.Safari" { return told == drawn }
+    guard ["com.google.Chrome", "com.microsoft.edgemac"].contains(bundle), told.hasPrefix(drawn) else { return false }
+    let added = told.dropFirst(drawn.count)
+    return !added.isEmpty && !added.contains { "(（".contains($0) }
+}
+
 /// The frame of the window an app says has the focus.
 private func focusedFrame(_ pid: pid_t) -> CGRect? {
     let app = AXUIElementCreateApplication(pid)
@@ -1452,20 +1480,28 @@ if arguments.first == "--raise" {
           let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
                                                 kCGNullWindowID) as? [[String: Any]],
           let row = list.first(where: { $0[kCGWindowNumber as String] as? Int == id }),
-          row[kCGWindowOwnerPID as String] as? Int32 == pid, let drawn = rowFrame(row) else { exit(1) }
-    let app = AXUIElementCreateApplication(pid)
-    AXUIElementSetMessagingTimeout(app, 0.3)
-    var value: AnyObject?
-    guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value) == .success else { exit(1) }
-    func title(_ window: AXUIElement) -> String? {
-        var value: AnyObject?
-        return AXUIElementCopyAttributeValue(window, kAXTitleAttribute as CFString, &value) == .success ? value as? String : nil
-    }
-    let there = (value as? [AXUIElement] ?? []).filter { axFrame($0).map { sameFrame($0, drawn) } == true }
-    let named = there.filter { title($0) == row[kCGWindowName as String] as? String }
-    guard let window = there.count == 1 ? there[0] : named.count == 1 ? named[0] : nil else { exit(1) }
+          row[kCGWindowOwnerPID as String] as? Int32 == pid, let window = numberedWindows(pid)[id] else { exit(1) }
     AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
     exit(AXUIElementPerformAction(window, kAXRaiseAction as CFString) == .success ? 0 : 1)
+}
+// The windows of a browser from front to back, without those that may be private.
+if arguments.first == "--browser-windows" {
+    guard arguments.count == 2, let pid = Int32(arguments[1]), pid > 1, AXIsProcessTrusted(),
+          let bundle = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier,
+          let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                                kCGNullWindowID) as? [[String: Any]] else { exit(1) }
+    let windows = numberedWindows(pid)
+    let rows = list.compactMap { row -> [String: Any]? in
+        guard row[kCGWindowOwnerPID as String] as? Int32 == pid, row[kCGWindowLayer as String] as? Int == 0,
+              let id = row[kCGWindowNumber as String] as? Int, let window = windows[id],
+              let drawn = row[kCGWindowName as String] as? String, !drawn.isEmpty else { return nil }
+        var value: AnyObject?
+        AXUIElementCopyAttributeValue(window, kAXTitleAttribute as CFString, &value)
+        guard let told = value as? String, surelyNotPrivate(bundle, drawn: drawn, told: told) else { return nil }
+        return ["appPid": pid, "windowId": id, "windowTitle": String(drawn.prefix(160))]
+    }
+    FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: rows))
+    exit(0)
 }
 if arguments == ["--watch-windows"] {
     let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
@@ -1822,6 +1858,17 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
             precondition(title(alert, list) == nil)
         }
     }
+    for (told, plain) in [("Recibo", true), ("Recibo, Private Browsing", false), ("", false)] {
+        precondition(surelyNotPrivate("com.apple.Safari", drawn: "Recibo", told: told) == plain)
+    }
+    for bundle in ["com.google.Chrome", "com.microsoft.edgemac"] {
+        for (added, plain) in [(" - Google Chrome", true), (" – Microsoft Edge – Ana", true),
+                               (" - Google Chrome (Incognito)", false), (" - Google Chrome（无痕）", false), ("", false)] {
+            precondition(surelyNotPrivate(bundle, drawn: "Recibo (2)", told: "Recibo (2)" + added) == plain)
+        }
+        precondition(!surelyNotPrivate(bundle, drawn: "Recibo", told: "„Recibo“ (Inkognito)"))
+    }
+    precondition(!surelyNotPrivate("org.mozilla.firefox", drawn: "Recibo", told: "Recibo"))
     for (bundle, counts) in [("com.apple.finder", true), ("com.apple.dock", false)] {
         let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first
         precondition((personApp(app) != nil) == (counts && app != nil))
