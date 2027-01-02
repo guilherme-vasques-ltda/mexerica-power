@@ -40,8 +40,15 @@ const CONTROLS =
   /^AX(?:Button|MenuButton|PopUpButton|CheckBox|RadioButton|Slider|ScrollBar|Switch|DisclosureTriangle|MenuItem|Link)$/u
 const HOLDERS =
   /^AX(?:Group|List|ScrollArea|Table|Outline|Row|Cell|Toolbar|LayoutArea|SplitGroup|Unknown)$/u
-const FILE =
-  /^\S(?:.*[^\s.])?\.(?:pdf|docx?|xlsx?|pptx?|txt|csv|rtf|od[tspg]|pages|numbers|key|md|json|xml|html?|zip|rar|7z|t?gz|tar|dmg|pkg|exe|apk|jpe?g|png|gif|webp|hei[cf]|svg|tiff?|bmp|psd|ai|mp4|mov|avi|mkv|webm|m4v|mp3|wav|m4a|ogg|opus|aac|flac|eml|ics|vcf)$/iu
+const FILES = new Set(
+  `
+  pdf doc docx xls xlsx ppt pptx txt csv rtf odt ods odp odg pages numbers key md json xml
+  htm html zip rar 7z gz tgz tar dmg pkg exe apk jpg jpeg jpe png gif webp heic heif svg tif
+  tiff bmp psd ai mp4 mov avi mkv webm m4v mp3 wav m4a ogg opus aac flac eml ics vcf
+  `
+    .trim()
+    .split(/\s+/u),
+)
 const CROSS = /^[×✕✖✗✘⨯xX]$/u
 const SIZE = /^[\d.,]+\s?(?:bytes|[kmgt]?i?b|[кмгт]?б|[kmgt]?o)$/iu
 
@@ -62,7 +69,10 @@ const join = (a: Box, b: Box): Box => {
   }
 }
 const wordsOf = ({ name, text }: AroundItem) => (text ?? name ?? '').replace(/\s+/gu, ' ').trim()
-const fileIn = (text: string) => (FILE.test(text) ? text : null)
+const fileIn = (text: string) =>
+  FILES.has(/^\S.*[^\s.]\.(\w+)$|^\S\.(\w+)$/u.exec(text)?.slice(1).find(Boolean)?.toLowerCase() ?? '')
+    ? text
+    : null
 /** "Remove beach.jpg" names the file too. */
 const fileAfter = (text: string) => fileIn(text) && (fileIn(text.replace(/^\S+\s+/u, '')) ?? text)
 
@@ -159,7 +169,7 @@ export function besideOf({ field, items, whole, drawn }: Around & Drawn): Beside
       field,
     ),
   )
-  const box = sides.map((side) => side.box).reduce(join)
+  const box = sides.map((side) => side.box).reduce(join, field)
   const parts = sides
     .flatMap(({ kept }) => kept.flatMap(flat))
     .filter((part) => part.role !== 'AXStaticText' || isText(part))

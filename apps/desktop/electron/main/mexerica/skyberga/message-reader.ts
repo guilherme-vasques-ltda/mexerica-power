@@ -3,7 +3,6 @@
 import { execFile } from 'node:child_process'
 
 import { isBounds } from '../../../../../../packages/skyberga/src/v1.2.ts'
-import { readNativeMessage } from './execution-adapter.ts'
 import { besideOf, placesOf } from './message-beside.ts'
 
 import type { Bounds } from '../../../../../../packages/skyberga/src/v1.2.ts'
@@ -23,6 +22,37 @@ export type Pictures = {
   executable: string
   excludedWindows: () => readonly number[]
   protectedApps: () => readonly string[]
+}
+
+/** The message about to go, or null when it was not read. Only this process gets it. */
+async function readNativeMessage(
+  executable: string,
+  target: InPlace['at'] & { behind: boolean },
+  from: MessageFrom,
+  signal: AbortSignal,
+) {
+  if (signal.aborted) return null
+
+  return new Promise<{ text: string; around?: Around } | null>((resolve) => {
+    const child = execFile(
+      executable,
+      ['--read-message'],
+      { encoding: 'utf8', timeout: 750, maxBuffer: 1024 * 1024, signal },
+      (error, out) => {
+        if (error || signal.aborted) return resolve(null)
+        try {
+          const { text, around } = JSON.parse(out) as { text?: unknown; around?: Around }
+
+          resolve(typeof text === 'string' ? { text, around } : null)
+        } catch {
+          resolve(null)
+        }
+      },
+    )
+
+    child.stdin?.on('error', () => resolve(null))
+    child.stdin?.end(JSON.stringify({ ...target, ...from }) + '\n')
+  })
 }
 
 /** What the window draws near the field and no part of it tells of. Null when there is no picture. */
