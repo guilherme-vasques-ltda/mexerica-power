@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { removedItem, shownTitle } from './cards'
 import { READY_DEVICE_APPS } from './policy'
 import { CONTACTS_PER_TURN, NOTES_PER_TURN, searchBudget } from './search-budget'
+import { skybergaBar } from './skyberga-bar'
 import { memoryGrantStore } from './test-doubles'
 import { deviceAppsToolModule, runDeviceApp } from './tools'
 
@@ -76,6 +77,7 @@ function setup(over: Partial<DeviceAppToolDeps> = {}, approve = true) {
       },
     },
     searches: searchBudget(),
+    bar: skybergaBar(),
     ...over,
   }
 

@@ -37,6 +37,8 @@ const keys = {
     ['team', teamId, DEVICE_APPS_KEY, 'devices', userId, withPhones] as const,
   status: (teamId: string, userId: string, deviceId: string | undefined, listedAt: number) =>
     ['team', teamId, DEVICE_APPS_KEY, 'status', userId, deviceId, listedAt] as const,
+  skyberga: (teamId: string, userId: string | undefined, deviceId: string | undefined) =>
+    ['team', teamId, DEVICE_APPS_KEY, 'skyberga', userId, deviceId] as const,
   destinations: (userId: string | undefined, app: DeviceDestinationApp) =>
     ['user', userId, DEVICE_APPS_KEY, 'destinations', app] as const,
 }
@@ -69,6 +71,22 @@ export function useThisMac() {
       staleTime: 0,
       refetchOnWindowFocus: 'always',
       retry: false,
+    },
+    queryClient,
+  )
+}
+
+/** Skyberga's own chat on this computer, or null where there is none. */
+export function useSkybergaChat(teamId: string, deviceId: string | undefined) {
+  const user = useCurrentUser()
+
+  return useQuery(
+    {
+      queryKey: keys.skyberga(teamId, user?.id, deviceId),
+      queryFn: () => window.api.mexericaDeviceAppsSkyberga(teamId, user?.id ?? '', deviceId ?? ''),
+      staleTime: Infinity,
+      retry: false,
+      enabled: Boolean(user?.id && deviceId),
     },
     queryClient,
   )

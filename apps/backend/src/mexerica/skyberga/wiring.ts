@@ -48,6 +48,8 @@ const TIMEOUTS_MS: Record<string, number> = {
   'steps-wait': 25_000,
   countdown: 50_000,
   'open-download': 15_000,
+  // The person has a minute to answer, after the bar shows it.
+  'app-question': 75_000,
 }
 
 async function sendableConversation(conversationId: string, userId: string, teamId: string) {

@@ -15,6 +15,8 @@ export type EndingKind = 'send' | 'delete' | 'approve'
 /** `to` is the name of the thing or of who gets it. Null when none is known. */
 export type HoldFor = Pick<BarEnding, 'kind' | 'what' | 'to' | 'message'>
 export type Hold = BarEnding
+/** How a yes in words that did not count is told: what else the person may do. */
+type Unconfirmed = 'yes_unconfirmed' | 'yes_needs_click'
 type Outcome = 'yes' | 'cancelled' | 'interrupted' | 'notice_unavailable'
 type Sessions = Pick<SkybergaSessionController, 'subscribe'>
 
@@ -25,7 +27,7 @@ export function createHold(
   showMs = 5000,
 ) {
   const listeners = new Set<(hold: Hold | null) => void>()
-  const unconfirmed = new Set<() => void>()
+  const unconfirmed = new Set<(code: Unconfirmed) => void>()
   let shown: Hold | null = null
   let seen = false
   let settle: ((how: Outcome) => void) | null = null
@@ -107,6 +109,12 @@ export function createHold(
 
     // A yes to what was not in view yet is a yes to nothing.
     if (said === 'yes' && !seen) return 'answered'
+    // Words may come from anywhere: access to an app takes the person's own click.
+    if (said === 'yes' && kind === 'app_access') {
+      for (const listener of unconfirmed) listener('yes_needs_click')
+
+      return 'answered'
+    }
     if (!said) change = kind
     settle?.(said === 'yes' ? 'yes' : 'cancelled')
 
@@ -157,14 +165,16 @@ export function createHold(
      */
     hear(text: string, pressed: string | null): 'answered' | 'change' | null {
       if (shown && answerOf(text, shown.kind) === 'yes' && (!seen || shown.id !== pressed)) {
-        for (const listener of unconfirmed) listener()
+        const code = shown.kind === 'app_access' ? 'yes_needs_click' : 'yes_unconfirmed'
+
+        for (const listener of unconfirmed) listener(code)
 
         return 'answered'
       }
 
       return answer(text)
     },
-    onUnconfirmed(listener: () => void) {
+    onUnconfirmed(listener: (code: Unconfirmed) => void) {
       unconfirmed.add(listener)
 
       return () => {

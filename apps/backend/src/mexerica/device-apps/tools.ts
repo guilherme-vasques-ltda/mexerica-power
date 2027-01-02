@@ -9,10 +9,9 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logEvent } from '@/lib/observability'
 
 import { askedText } from '../calendar/asked-text'
-import { dateWarnings } from '../calendar/date-checks'
 
 import { approveDeviceAppCall, DEVICE_APP_TOOL } from './approval'
-import { removedItem } from './cards'
+import { cardRefusal } from './card-refusal'
 import { deviceAppDefinitions } from './definition'
 import { deviceAppHosts } from './devices'
 import { mongoDeviceAppGrantStore } from './grants'
@@ -21,6 +20,16 @@ import { authorizedTurn } from './live-turn'
 import { macTransport } from './mac-transport'
 import { decideAccess, operationKind, READY_DEVICE_APPS } from './policy'
 import { searchBudget } from './search-budget'
+import {
+  barAccess,
+  barApproves,
+  changedTitle,
+  NEEDS_TITLE,
+  NOT_ACTING,
+  NOT_IN_SKYBERGA,
+  onBar,
+  skybergaBar,
+} from './skyberga-bar'
 import { platformTransport } from './transport'
 import { withWriteKey } from './writes'
 
@@ -30,6 +39,7 @@ import type { DeviceAppGrantStore } from './grants'
 import type { LiveTurn } from './live-turn'
 import type { OperationKind } from './policy'
 import type { SearchBudget } from './search-budget'
+import type { SkybergaBar } from './skyberga-bar'
 import type { DeviceAppsTransport } from './transport'
 import type { DeviceAppOffer } from './types'
 import type {
@@ -57,9 +67,12 @@ export type DeviceAppToolDeps = {
   transport: DeviceAppsTransport
   /** How many contacts or notes each turn may still find. */
   searches: SearchBudget
+  /** Skyberga's own chat, which asks on the bar of its computer. */
+  bar: SkybergaBar
 }
 
 const processSearches = searchBudget()
+const processBar = skybergaBar()
 
 const defaults = (): DeviceAppToolDeps => ({
   enabled: () => config.mexericaDeviceApps.enabled,
@@ -72,6 +85,7 @@ const defaults = (): DeviceAppToolDeps => ({
   approve: (ctx, target, card) => approveDeviceAppCall(ctx, target, card),
   transport: platformTransport({ macos: macTransport(), ios: iphoneTransport() }),
   searches: processSearches,
+  bar: processBar,
 })
 
 const ALLOW_HINT =
@@ -131,59 +145,6 @@ function askedOperation(
   return { offer, operation, kind }
 }
 
-/**
- * Asks the person in a card. Why nothing was changed, or null once they approved and the turn, the
- * device, the team and the grant all still hold.
- */
-async function cardRefusal(
-  ctx: PreviewToolContext,
-  deps: DeviceAppToolDeps,
-  call: {
-    offer: DeviceAppOffer
-    operation: string
-    kind: OperationKind
-    host: DeviceAppHost
-    key: Parameters<DeviceAppGrantStore['access']>[0]
-    args: Record<string, unknown>
-    turn: LiveTurn
-  },
-): Promise<string | null> {
-  const { offer, operation, kind, host, key, args, turn } = call
-  const item = removedItem(operation, args)
-
-  if (item === null)
-    return 'To delete, pass expected.title as you read it, at most 120 characters, so the person sees what goes. Nothing was changed.'
-  const warnings =
-    kind === 'change'
-      ? dateWarnings({
-          start: args.start ?? args.due,
-          end: args.end,
-          allDay: args.allDay,
-          now: new Date(),
-          asked: await deps.asked(turn).catch(() => ''),
-        })
-      : []
-  const card = {
-    app: offer.app,
-    operation,
-    device: host.label,
-    ...(item ? { item } : {}),
-    ...(warnings.length > 0 ? { dateWarnings: warnings } : {}),
-  }
-
-  if (!(await deps.approve(ctx, { deviceId: host.deviceId }, card)))
-    return 'The person did not approve this. Nothing was changed.'
-  // The card took a while: the turn, the device, the team or the grant may be gone by now.
-  const still = (await deps.hosts(ctx.userId)).some((h) => h.deviceId === host.deviceId)
-
-  if (!still || !(await deps.liveTurn(ctx)) || !(await deps.member(ctx)))
-    return 'This turn or this device is no longer valid. Nothing was changed.'
-  if (decideAccess(kind, await deps.grants.access(key)).decision === 'deny')
-    return 'The grant was taken away meanwhile. Nothing was changed.'
-
-  return null
-}
-
 export async function runDeviceApp(
   ctx: PreviewToolContext,
   raw: Record<string, unknown>,
@@ -193,7 +154,13 @@ export async function runDeviceApp(
 
   if ('problem' in asked) return toolError(asked.problem)
   const { offer, operation, kind } = asked
-  const hosts = (await deps.hosts(ctx.userId)).filter((h) => offer.platforms.includes(h.platform))
+  const own = ctx.skybergaChat ? await deps.bar.chat(ctx.sessionId) : null
+
+  if (ctx.skybergaChat && (!own || !onBar(offer.app))) return toolError(NOT_IN_SKYBERGA)
+  if (own && !(await deps.bar.acts(ctx.sessionId))) return toolError(NOT_ACTING)
+  const hosts = (await deps.hosts(ctx.userId)).filter(
+    (h) => offer.platforms.includes(h.platform) && (!own || h.deviceId === own.deviceId),
+  )
   const picked = pickHost(hosts, raw.device)
 
   if ('problem' in picked) return toolError(picked.problem)
@@ -217,6 +184,14 @@ export async function runDeviceApp(
     deviceId: host.deviceId,
     app: offer.app,
   }
+  const title = changedTitle(record(raw.arguments))
+
+  if (own && kind === 'change' && !title) return toolError(NEEDS_TITLE)
+  if (own && !(await deps.grants.access(key))) {
+    const refused = await barAccess(ctx, deps.bar, deps.grants, key)
+
+    if (refused) return toolError(refused)
+  }
   const decision = decideAccess(kind, await deps.grants.access(key))
 
   if (decision.decision === 'deny')
@@ -231,7 +206,12 @@ export async function runDeviceApp(
   )
 
   if (decision.decision === 'card') {
-    const refused = await cardRefusal(ctx, deps, { ...asked, host, key, args, turn })
+    const approve = own && title ? barApproves(deps.bar, offer.app, title) : deps.approve
+    const refused = await cardRefusal(
+      ctx,
+      { ...deps, approve },
+      { ...asked, host, key, args, turn },
+    )
 
     if (refused) return toolError(refused)
   }

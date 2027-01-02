@@ -215,6 +215,10 @@ enum Command {
         #[command(subcommand)]
         command: mexerica::stock_machine::MachineCommand,
     },
+    /// Run a program that can open only the folders given. Needs no sign-in.
+    #[cfg(target_os = "linux")]
+    #[command(hide = true)]
+    Confine(mexerica::confine::Confine),
     /// Install the official wacli on this computer, to run by hand. Needs no sign-in.
     Wacli {
         #[command(subcommand)]
@@ -444,6 +448,8 @@ async fn run(args: Args) -> Result<i32> {
         Some(Command::Update) => return update::update().await,
         #[cfg(target_os = "linux")]
         Some(Command::Machine { command }) => return mexerica::stock_machine::command(command).await,
+        #[cfg(target_os = "linux")]
+        Some(Command::Confine(args)) => return mexerica::confine::run(args),
         Some(Command::Wacli { command }) => return mexerica::wacli::command(*command, args.json).await,
         Some(Command::Voice { command: None }) => {
             println!("{}", voice::answer(args.json));
@@ -591,6 +597,8 @@ async fn run(args: Args) -> Result<i32> {
         Some(Command::EngineVault) => unreachable!("handled before sign-in"),
         #[cfg(target_os = "linux")]
         Some(Command::Machine { .. }) => unreachable!("handled before sign-in"),
+        #[cfg(target_os = "linux")]
+        Some(Command::Confine(_)) => unreachable!("handled before sign-in"),
         Some(Command::Private(private)) => mexerica::private::command(&ctx, private).await,
         Some(Command::Projects { name }) => mexerica::projects::command(&ctx, name).await,
         Some(Command::Storage) => mexerica::storage::command(&ctx.api, ctx.json).await,

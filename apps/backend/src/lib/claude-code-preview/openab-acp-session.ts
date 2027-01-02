@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Wire-level types for the OpenAB ACP client and the session-creation
 // options it forwards to the runtime's inner claude-agent-acp session.
+import { inOwnFolder } from '@/mexerica/computer-access/own-folder-env'
 import { takeResponsesAttachmentMeta } from '@/mexerica/engine/responses-attachments'
 
 import { runtimeCapability } from './openab-acp-runtime-meta'
@@ -137,7 +138,7 @@ function openabMeta({ env, workingDirectory: dir, requiredModel }: OpenAbSession
     ...(requiredModel ? { 'dev.openab/requiredModel': requiredModel } : {}),
   }
 
-  return dir ? { ...meta, 'dev.openab/workingDir': dir } : meta
+  return dir && !inOwnFolder(env) ? { ...meta, 'dev.openab/workingDir': dir } : meta
 }
 
 // claude-agent-acp reads `_meta.systemPrompt` on session/new and session/load:

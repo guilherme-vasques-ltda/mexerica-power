@@ -19,6 +19,7 @@ export const DEVICE_APPS_VERSION = 1
 export const PERSONAL_COMPUTERS_VERSION = 1
 export const ACCOUNT_DEVICES_VERSION = 1
 export const DEVICE_STATUS_VERSION = 1
+export const SKYBERGA_CHAT_VERSION = 1
 
 /** What the server announces. An old server, one with them off or another version: none. */
 export type DeviceAppsCapabilities = {
@@ -26,6 +27,7 @@ export type DeviceAppsCapabilities = {
   personalComputers?: typeof PERSONAL_COMPUTERS_VERSION
   accountDevices?: typeof ACCOUNT_DEVICES_VERSION
   deviceStatus?: typeof DEVICE_STATUS_VERSION
+  skybergaChat?: typeof SKYBERGA_CHAT_VERSION
 }
 
 export const NO_DEVICE_APPS: DeviceAppsCapabilities = { apps: [] }
@@ -78,6 +80,7 @@ export function parseDeviceAppsCapabilities(value: unknown): DeviceAppsCapabilit
       accountDevices: ACCOUNT_DEVICES_VERSION,
     }),
     ...(body.deviceStatus === DEVICE_STATUS_VERSION && { deviceStatus: DEVICE_STATUS_VERSION }),
+    ...(body.skybergaChat === SKYBERGA_CHAT_VERSION && { skybergaChat: SKYBERGA_CHAT_VERSION }),
   }
 }
 

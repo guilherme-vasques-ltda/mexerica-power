@@ -148,6 +148,7 @@ function Devices({
           offers={macApps(capabilities)}
           botList={botList}
           bots={bots}
+          skyberga={capabilities.skybergaChat !== undefined}
           grants={grants}
         />
       )}

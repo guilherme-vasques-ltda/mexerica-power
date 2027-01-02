@@ -31,6 +31,7 @@ describe('the server announces device apps only when on', () => {
           personalComputers: 1,
           accountDevices: 1,
           deviceStatus: 1,
+          skybergaChat: 1,
           apps: [...READY_DEVICE_APPS],
         },
       },
@@ -45,6 +46,7 @@ describe('the server announces device apps only when on', () => {
         personalComputers: 1,
         accountDevices: 1,
         deviceStatus: 1,
+        skybergaChat: 1,
         apps: [calendar],
       },
     })

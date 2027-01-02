@@ -72,6 +72,7 @@ import { sharedTasksPreloadApi } from './shared-tasks-preload'
 import { skillApprovalPreloadApi } from './skill-approval-preload'
 import { skillAlertsPreloadApi } from './skill-alerts-preload'
 import { skillCheckupPreloadApi } from './skill-checkup-preload'
+import { skillTrialPreloadApi } from './skill-trial-preload'
 import { skillLinksPreloadApi } from './skill-links-preload'
 import { skillsDiscoverPreloadApi } from './skills-discover-preload'
 import { storagePreloadApi } from './storage-preload'
@@ -408,6 +409,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...mcpIconsPreloadApi,
     ...skillAlertsPreloadApi,
     ...skillCheckupPreloadApi,
+    ...skillTrialPreloadApi,
     ...skillLinksPreloadApi,
     ...skillsDiscoverPreloadApi,
     ...skillApprovalPreloadApi,
@@ -493,6 +495,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('agent:mexericaDeviceAppsPersonalComputers', teamId, userId),
     mexericaDeviceAppsAccountDevices: (teamId: string, userId: string) =>
       ipcRenderer.invoke('agent:mexericaDeviceAppsAccountDevices', teamId, userId),
+    mexericaDeviceAppsSkyberga: (teamId: string, userId: string, deviceId: string) =>
+      ipcRenderer.invoke('agent:mexericaDeviceAppsSkyberga', teamId, userId, deviceId),
     mexericaDeviceAppsGrants: (botId?: string) =>
       ipcRenderer.invoke('agent:mexericaDeviceAppsGrants', botId),
     mexericaDeviceAppsSetGrant: (input: unknown) =>

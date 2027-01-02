@@ -108,6 +108,7 @@ const fixture = () => ({
     apps: { calendar: 'authorized', contacts: 'authorized' },
   }),
   grants: async () => saved,
+  skyberga: (): string | null => 'sky-chat',
   refuse: new Set<string>(),
 })
 let stubs = fixture()
@@ -131,6 +132,11 @@ Object.assign(dom, {
     },
     mexericaDeviceAppsCapabilities: async () => ({ ...stubs.capabilities, apps: stubs.apps }),
     mexericaDeviceAppsThisMac: () => stubs.thisMac(),
+    mexericaDeviceAppsSkyberga: async (...asked: string[]) => {
+      reads.push(`skyberga:${asked.join(':')}`)
+
+      return stubs.skyberga()
+    },
     mexericaDeviceAppsGrants: () => stubs.grants(),
     mexericaDeviceAppsSetGrant: async (input: (typeof writes)[number]) => {
       if (stubs.refuse.has(input.botId)) throw new Error('fictitious refusal')
@@ -517,4 +523,57 @@ test('the list of connectors only leads to this screen, and not on a server with
   } finally {
     dom.removeEventListener('mexerica:open-settings', listener)
   }
+})
+
+test('Skyberga has a line of its own on this Mac, for Reminders, Calendar and Notes only', async () => {
+  stubs.capabilities = { ...stubs.capabilities, skybergaChat: 1 }
+  stubs.apps = ['reminders', 'contacts'].map((app) => ({
+    app,
+    platforms: ['macos'],
+    write: app === 'reminders',
+  }))
+  stubs.thisMac = async () => ({
+    deviceId: 'here',
+    apps: { reminders: 'authorized', contacts: 'authorized' },
+  })
+  stubs.devices = async () => [office]
+  saved = [grant('sky-chat', 'here', { app: 'reminders', access: 'readWrite' })]
+  await show()
+  await until(() => apps().includes('View and create: Skyberga'))
+  assert.ok(reads.includes('skyberga:team-a:account-a:here'))
+
+  await press('[data-testid="device-app-contacts"] button', 'Choose Agents')
+  await until(() => html().includes('All my Agents (3)'))
+  assert.equal(all('label').filter((line) => line.textContent?.startsWith('Skyberga')).length, 0)
+  await press('button', 'Cancel')
+
+  await press('[data-testid="device-app-reminders"] button', 'Choose Agents')
+  await until(() => html().includes('Only in its own chat, on this Mac'))
+  await press('[role="radio"]', 'No access')
+  await check('Skyberga')
+  await press('button', 'Review changes')
+  await press('[role="alertdialog"] button', 'Remove access')
+  await until(() => writes.length === 1)
+  assert.deepEqual(writes, [
+    { botId: 'sky-chat', deviceId: 'here', app: 'reminders', access: 'none' },
+  ])
+
+  await press('[role="radio"]', 'Office Mac')
+  await until(() => apps().includes('Apps on Office Mac'))
+  assert.equal(reads.filter((read) => read.startsWith('skyberga')).length, 1)
+})
+
+test('no line for Skyberga from a server that does not know it, or without its chat', async () => {
+  await show()
+  await until(() => apps().includes('Calendar'))
+  assert.ok(!reads.some((read) => read.startsWith('skyberga')))
+  await act(() => root?.unmount())
+  root = undefined
+  queryClient.clear()
+  stubs.capabilities = { ...stubs.capabilities, skybergaChat: 1 }
+  stubs.skyberga = () => null
+  await show()
+  await press('button', 'Choose Agents')
+  await until(() => html().includes('All my Agents (3)'))
+  assert.doesNotMatch(html(), /Skyberga/)
 })

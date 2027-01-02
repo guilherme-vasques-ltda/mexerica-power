@@ -57,6 +57,7 @@ const SCREEN_TOOLS = new Set([
   'skyberga_steps',
   'skyberga_ink',
   'chrome_extension',
+  'device_app',
 ])
 
 function only(module: PreviewToolModule, keep: (name: unknown) => boolean): PreviewToolModule {

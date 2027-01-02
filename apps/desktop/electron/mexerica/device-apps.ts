@@ -103,6 +103,29 @@ export async function readDeviceStatus(
   )
 }
 
+/** Skyberga's own chat on this computer, which takes an access of its own. Null without one. */
+export async function readSkybergaChat(teamId: unknown, userId: unknown, deviceId: unknown) {
+  const device = text(deviceId, 128)
+
+  if (!device) throw new Error('Invalid device')
+  const { team, account } = await accountOnScreen(teamId, userId)
+
+  try {
+    const chat = await callJson<{ conversationId?: unknown }>(
+      'POST',
+      `/teams/${team}/skyberga/chat`,
+      { deviceId: device },
+      10_000,
+      account,
+    )
+
+    return text(chat?.conversationId, 200)
+  } catch (err) {
+    if (err instanceof AtlasHttpError && err.status === 404) return null
+    throw err
+  }
+}
+
 /** The person's grants for one bot, or for all when none is named; the server answers only theirs. */
 export async function readDeviceAppGrants(botId?: unknown): Promise<DeviceAppGrant[]> {
   const bot = text(botId, 200)
@@ -164,6 +187,12 @@ export const deviceAppsChannels = {
     userId: unknown,
     deviceId: unknown,
   ) => readDeviceStatus(teamId, userId, deviceId),
+  'agent:mexericaDeviceAppsSkyberga': (
+    _e: unknown,
+    teamId: unknown,
+    userId: unknown,
+    deviceId: unknown,
+  ) => readSkybergaChat(teamId, userId, deviceId),
   'agent:mexericaDeviceAppsGrants': (_e: unknown, botId?: unknown) => readDeviceAppGrants(botId),
   'agent:mexericaDeviceAppsSetGrant': (_e: unknown, input: unknown) => setDeviceAppGrant(input),
   'agent:mexericaDeviceAppsDecide': (_e: unknown, cardId: unknown, decision: unknown) =>

@@ -38,11 +38,15 @@ export const ACCOUNT_DEVICES_VERSION = 1
 /** The live state of one own Mac's permissions, for the person's screen (device-status.ts). */
 export const DEVICE_STATUS_VERSION = 1
 
+/** Skyberga's own chat takes an access of its own, which the person may set in the same screen. */
+export const SKYBERGA_CHAT_VERSION = 1
+
 export type DeviceAppsAnnouncement = {
   version: typeof DEVICE_APPS_VERSION
   installations: typeof DEVICE_APP_INSTALLATIONS_VERSION
   personalComputers: typeof PERSONAL_COMPUTERS_VERSION
   accountDevices: typeof ACCOUNT_DEVICES_VERSION
   deviceStatus: typeof DEVICE_STATUS_VERSION
+  skybergaChat: typeof SKYBERGA_CHAT_VERSION
   apps: DeviceAppOffer[]
 }

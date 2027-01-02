@@ -31,6 +31,7 @@ import {
   DEVICE_APPS_VERSION,
   DEVICE_STATUS_VERSION,
   PERSONAL_COMPUTERS_VERSION,
+  SKYBERGA_CHAT_VERSION,
 } from './types'
 
 import type { DeviceAppCardStore } from './cards'
@@ -56,6 +57,7 @@ export function deviceAppsCapabilities(
       personalComputers: PERSONAL_COMPUTERS_VERSION,
       accountDevices: ACCOUNT_DEVICES_VERSION,
       deviceStatus: DEVICE_STATUS_VERSION,
+      skybergaChat: SKYBERGA_CHAT_VERSION,
       apps: ready.map((offer) => ({ ...offer, platforms: [...offer.platforms] })),
     },
   }

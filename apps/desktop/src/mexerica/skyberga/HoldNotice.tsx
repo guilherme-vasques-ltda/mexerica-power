@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '../../components/ui/button'
 
 import { sky } from './copy.ts'
+import { isBarApp } from '../../../../../packages/skyberga/src/bar.ts'
 import type { BarEnding, BarProof } from '../../../../../packages/skyberga/src/bar.ts'
 
 type Props = { ending: BarEnding; answer: (proof: BarProof) => void }
@@ -33,6 +34,7 @@ const QUESTION = {
   delete: ['Delete?', 'Delete {to}?'],
   pay: ['Pay?', 'Pay {to}?'],
   approve: ['Press it?', 'Press “{to}”?'],
+  change: ['Change “{to}”?', 'Change “{to}”?'],
 } as const
 
 /** Each button says what it does: nobody has to read the question again to know what "yes" is. */
@@ -41,7 +43,22 @@ const ANSWERS = {
   delete: ["Don't delete", 'Delete'],
   pay: ["Don't pay", 'Pay'],
   approve: ['No', 'Yes'],
+  change: ["Don't change", 'Change'],
+  app_access: ['Not now', 'Allow'],
 } as const
+
+const ACCESS = {
+  reminders: 'May I read your Reminders and create new ones on this Mac?',
+  calendar: 'May I read your Calendar and create new events on this Mac?',
+  notes: 'May I read your Notes and create new ones on this Mac?',
+} as const
+
+function questionText({ kind, to }: BarEnding) {
+  if (kind === 'app_access') return isBarApp(to) ? sky(ACCESS[to]) : ''
+  const [plain, named] = QUESTION[kind]
+
+  return to ? sky(named, { to }) : sky(plain)
+}
 
 function MessageText({ text }: { text: string }) {
   const body = useRef<HTMLParagraphElement>(null)
@@ -134,7 +151,6 @@ function answerAt(button: HTMLButtonElement | null) {
 export function HoldNotice({ ending, answer }: Props) {
   const button = useRef<HTMLButtonElement>(null)
   const { id, check, kind, what, to, message } = ending
-  const [plain, named] = QUESTION[kind]
   const [no, yes] = ANSWERS[kind]
 
   useEffect(() => {
@@ -183,7 +199,7 @@ export function HoldNotice({ ending, answer }: Props) {
         role="alert"
         className="break-words text-[13px] font-semibold leading-[18px] text-main"
       >
-        {to ? sky(named, { to }) : sky(plain)}
+        {questionText(ending)}
         {kind === 'delete' && !to && !message && (
           <span className="block text-[12px] font-normal leading-4 text-secondary">
             {sky('I could not tell what will be deleted.')}

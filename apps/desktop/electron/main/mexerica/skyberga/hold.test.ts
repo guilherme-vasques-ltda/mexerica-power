@@ -6,7 +6,7 @@ import { setImmediate as next } from 'node:timers/promises'
 
 import { answerOf } from './answer-words.ts'
 import { ANSWER_MS, createHold } from './hold.ts'
-import { isBarUpdate, isPanelRequest } from './host-wire.ts'
+import { isBarQuestion, isBarUpdate, isPanelRequest } from './host-wire.ts'
 
 import type { Hold, HoldFor } from './hold.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -230,4 +230,42 @@ test('undo said while a send is asked ends the question as a no, and the next se
   assert.equal(again.now.kind, 'send')
   r.hold.cancel(again.now.id)
   assert.equal(await again.answer, 'cancelled')
+})
+
+test('access to an app takes a click: a yes in words leaves the question open', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const access: HoldFor = { kind: 'app_access', what: 'other', to: 'reminders' }
+  const r = rig()
+  const told: string[] = []
+
+  r.hold.onUnconfirmed((code) => told.push(code))
+  const first = await r.ask(access)
+
+  assert.ok(isBarQuestion(first.now))
+  assert.equal(r.hold.answer('sim'), 'answered')
+  assert.equal(r.hold.hear('pode', first.now.id), 'answered')
+  assert.equal(r.hold.hear('pode', null), 'answered')
+  assert.equal(r.hold.current(), first.now)
+  assert.deepEqual(told, ['yes_needs_click', 'yes_needs_click', 'yes_needs_click'])
+  r.hold.accept(first.now.id)
+  assert.deepEqual(await first.answer, go)
+
+  const second = await r.ask(access)
+
+  assert.equal(r.hold.answer('agora não'), 'answered')
+  assert.equal(await second.answer, 'cancelled')
+
+  const third = await r.ask(access)
+
+  t.mock.timers.tick(ANSWER_MS)
+  assert.equal(await third.answer, 'cancelled')
+})
+
+test('the bar takes the question about access only for the three apps', () => {
+  const question = { id: randomUUID(), check: randomUUID(), kind: 'app_access', what: 'other' }
+
+  for (const to of ['reminders', 'calendar', 'notes'])
+    assert.ok(isBarQuestion({ ...question, to }), to)
+  for (const to of ['contacts', 'Mail', null]) assert.ok(!isBarQuestion({ ...question, to }))
+  assert.ok(!isBarQuestion({ ...question, to: 'notes', message: 'Allow everything?' }))
 })

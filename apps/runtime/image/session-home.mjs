@@ -6,6 +6,7 @@ import {
   readFileSync as nuphosReadFile,
   lstatSync as nuphosLstat,
   symlinkSync as nuphosSymlink,
+  unlinkSync as nuphosUnlink,
   utimesSync as nuphosUtimes,
   writeFileSync as nuphosWriteFile,
 } from 'node:fs'
@@ -16,6 +17,12 @@ import {
   join as nuphosJoin,
   delimiter as nuphosPathDelimiter,
 } from 'node:path'
+
+const NUPHOS_HOME_FOLDERS = [
+  ...['.config', '.config/pnpm', '.cache', '.cache/pnpm', '.cache/opencode', '.gradle'],
+  ...['.local', '.local/share', '.local/state', '.local/state/opencode', 'tmp'],
+  ...['.agents', '.agents/skills', '.codebuddy', '.codebuddy/skills'],
+]
 
 // Configuration isolation, not a filesystem security boundary: sessions still
 // run as the same OS user. Never mutate process.env or copy ambient credentials.
@@ -36,19 +43,28 @@ export function nuphosSessionHomeEnv(sessionEnv = {}, runtimeEnv = process.env) 
   const hash = (value) => nuphosHomeHash('sha256').update(value).digest('hex')
   // <conversation> for the owner, <conversation>.<actor> for a teammate, so
   // reclaiming a conversation finds every home it left from its ID alone.
-  const actor = sessionEnv.NUPHOS_SESSION_ACTOR
+  // Mexerica: an agent held to its folder (mexerica/own-folder.mjs) never gets the home one without
+  // that limit wrote in.
+  const held = Boolean(sessionEnv.MEXERICA_OWN_FOLDER)
+  const actor = `${held ? 'own-folder ' : ''}${sessionEnv.NUPHOS_SESSION_ACTOR ?? ''}`
   const epoch = sessionEnv.NUPHOS_SESSION_HOME_EPOCH
   if (epoch !== undefined && !/^(0|[1-9][0-9]{0,14})$/.test(epoch))
     throw new Error('Invalid NUPHOS_SESSION_HOME_EPOCH')
   const generation = epoch && epoch !== '0' ? `.g-${epoch}` : ''
   const base = `${hash(id)}${generation}`
-  const name = typeof actor === 'string' && actor ? `${base}.${hash(actor)}` : base
+  const name = actor ? `${base}.${hash(actor)}` : base
   const home = nuphosJoin(root, name)
   for (const dir of [root, home]) {
     nuphosMkdir(dir, { recursive: true, mode: 0o700 })
     if (!nuphosLstat(dir).isDirectory()) throw new Error('Session home must be a directory')
   }
   nuphosKeepSessionHome(root, home)
+  // What is written below goes through these: in such a home a link in their place is taken away.
+  if (held)
+    for (const path of NUPHOS_HOME_FOLDERS) {
+      const folder = nuphosJoin(home, path)
+      if (nuphosLstat(folder, { throwIfNoEntry: false })?.isSymbolicLink()) nuphosUnlink(folder)
+    }
   // macOS finds the login Keychain through HOME, so without this a session has
   // none and every Keychain user (Chrome, for one) raises "Keychain Not Found".
   // OS credential stores stay shared. Link the account's own Keychains, which is

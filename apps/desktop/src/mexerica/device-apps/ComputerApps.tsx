@@ -13,7 +13,8 @@ import { destinationApps } from './destinations'
 import { together } from './lookup'
 import { LookupStatus } from './LookupStatus'
 import { macBlock, otherMacBlock } from './model'
-import { useAskSystem, useOtherMacStatus, useRefreshGrants } from './state'
+import { offeredFor, skybergaRow } from './picker'
+import { useAskSystem, useOtherMacStatus, useRefreshGrants, useSkybergaChat } from './state'
 
 import type { Computer } from './computers'
 import type {
@@ -88,7 +89,8 @@ export function ComputerApps({
   listedAt,
   offers,
   botList,
-  bots,
+  bots: own,
+  skyberga,
   grants,
 }: {
   teamId: string
@@ -101,6 +103,8 @@ export function ComputerApps({
   offers: readonly DeviceAppOffer[]
   botList: Lookup
   bots: readonly PickerBot[]
+  /** The server knows the access of Skyberga's own chat. */
+  skyberga: boolean
   grants: Result<DeviceAppGrant[]>
 }) {
   const [choosing, setChoosing] = useState<DeviceAppId | null>(null)
@@ -112,6 +116,8 @@ export function ComputerApps({
   const ready = !botList.isPending && !botList.isError && saved !== undefined
   const waiting = together(botList, grants, ...('lookup' in answer ? [answer.lookup] : []))
   const { deviceId } = computer
+  const chat = useSkybergaChat(teamId, here && skyberga ? deviceId : undefined)
+  const bots = chat.data ? [skybergaRow(chat.data), ...own] : own
   const rows =
     'status' in answer && ready
       ? appRows(
@@ -175,7 +181,7 @@ export function ComputerApps({
           key={row.app}
           row={row}
           computer={computer.name}
-          bots={bots}
+          bots={bots.filter(offeredFor(row.app))}
           save={(botId, access) =>
             window.api.mexericaDeviceAppsSetGrant({ botId, deviceId, app: row.app, access })
           }

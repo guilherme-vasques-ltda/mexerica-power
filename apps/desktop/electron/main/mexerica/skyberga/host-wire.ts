@@ -12,6 +12,7 @@ import {
   NUMBER_STATES,
   POINT_PROBLEMS,
   WORK_KINDS,
+  isBarApp,
   isBarDestination,
   isReceiptId,
   isShownMessage,
@@ -106,7 +107,8 @@ export const isBarQuestion = (v: unknown) =>
         (v.kind !== 'pay' && isShownMessage(v.message))))) &&
     uuid(v.id) &&
     uuid(v.check) &&
-    (v.kind === 'send' || v.kind === 'delete' || v.kind === 'pay' || v.kind === 'approve') &&
+    (['send', 'delete', 'pay', 'approve', 'change'].includes(String(v.kind)) ||
+      (v.kind === 'app_access' && isBarApp(v.to) && !Object.hasOwn(v, 'message'))) &&
     WORK_KINDS.some((kind) => v.what === kind) &&
     (v.to === null || isBarDestination(v.to)))
 
@@ -192,11 +194,14 @@ type RequestNotice =
   | 'request_unsure'
   /** A yes said out loud that does not count: the question is still open. */
   | 'yes_unconfirmed'
+  /** The same, where only a click is a yes. */
+  | 'yes_needs_click'
 const isRequestNotice = (v: unknown): v is RequestNotice =>
   v === 'request_missed' ||
   v === 'request_too_long' ||
   v === 'request_unsure' ||
-  v === 'yes_unconfirmed'
+  v === 'yes_unconfirmed' ||
+  v === 'yes_needs_click'
 
 /** What main says of the voice on this Mac. Only main sends these, and only to the panel. */
 export type PanelVoiceUpdate =
