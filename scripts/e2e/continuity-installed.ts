@@ -263,7 +263,7 @@ try {
       const say = async (round: number, asked: string, from: number) => {
         let last = ''
         let quiet = Date.now()
-        const end = Date.now() + 5 * 60_000
+        const end = Date.now() + 3 * 60_000
         while (Date.now() < end && Date.now() - quiet < 60_000) {
           await sleep(4000)
           await approve()
@@ -275,22 +275,27 @@ try {
             quiet = Date.now()
           }
         }
-        const inner = (await as('GET', `/agent/conversations/${session}?${team}`)).text
-        const results = [
-          ...inner.matchAll(/Nothing was saved yet|\\"created\\":\{[^}]{0,80}/gu),
-        ].map((m) => m[0])
+        const own = (await as('GET', `/agent/conversations/${session}?${team}`)).body as Json
+        const calls = ((own.messages ?? []) as Json[])
+          .flatMap((m) => m.parts as Json[])
+          .filter(
+            (p) =>
+              String(p.type).startsWith('tool') &&
+              /personal_note_(create|update)/u.test(JSON.stringify(p.input ?? {})),
+          )
+          .map((p) =>
+            JSON.stringify({ input: p.input, output: p.output, error: p.errorText }).slice(0, 900),
+          )
         note(
-          `ROUND ${String(round)} asked {${asked.slice(0, 80)}}; notes stored: ${String(await stored())}; tool said: ${results.join(' || ')}; answer: ${(await read()).slice(from).slice(1).map(text).join(' / ').replaceAll(/\s+/gu, ' ').slice(0, 500)}`,
+          `ROUND ${String(round)} asked {${asked.slice(0, 80)}}; notes stored: ${String(await stored())}; answer: ${(await read()).slice(from).slice(1).map(text).join(' / ').replaceAll(/\s+/gu, ' ').slice(0, 500)}`,
         )
+        for (const call of calls) note(`ROUND ${String(round)} note call: ${call}`)
       }
 
       await say(1, ask, before)
       const more = [
-        '/anotar-ideia Anote: conferir o estoque de cola na sexta.',
-        '/anotar-ideia Guarde a ideia de etiquetar as caixas por cor.',
-        'Anota aí: ligar para o fornecedor de madeira na terça.',
-        'Salve uma nota: a reunião da oficina passa para as 15h.',
-        '/anotar-ideia Rascunhe: testar lixa 220 antes do verniz.',
+        'Salve essa nota agora em Notas.',
+        'Use a ferramenta personal_note_create agora para salvar a nota "Conferir o estoque de cola na sexta" e me diga se ficou salva.',
       ]
 
       for (const [i, line] of more.entries()) {
