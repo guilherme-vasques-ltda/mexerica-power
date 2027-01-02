@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -42,6 +43,7 @@ async function card(usedPercent: number) {
   const window: RuntimeQuotaWindow = {
     id: 'seven_day',
     label: 'Weekly',
+    hours: 168,
     usedPercent,
     resetsAt: null,
   }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../i18n/index.ts'
 
 import type { RuntimeQuota, RuntimeQuotaWindow } from '../types/runtime'
@@ -16,16 +17,26 @@ export function mostConstrainedWindow(quota: RuntimeQuota | undefined): RuntimeQ
 
 const labelParts = (window: RuntimeQuotaWindow) => window.label.split(' · ')
 const isHourPart = (part: string) => /^\d+-hour$/u.test(part)
-const windowHours = (window: RuntimeQuotaWindow) =>
-  labelParts(window).find(isHourPart)?.split('-')[0]
-const isWeekly = (window: RuntimeQuotaWindow) => labelParts(window).includes('Weekly')
+const WEEK_HOURS = 168
+
+/** How long a window runs. A server from before `hours` says it only in the label. */
+function windowHours(window: RuntimeQuotaWindow): number | undefined {
+  if (window.hours !== undefined) return window.hours
+  const parts = labelParts(window)
+  const hourPart = parts.find(isHourPart)
+
+  if (hourPart) return Number(hourPart.split('-')[0])
+
+  return parts.includes('Weekly') ? WEEK_HOURS : undefined
+}
 
 /** What a window is metered for, when it is not the whole account: "Gemini" in "Gemini · 5-hour",
- *  "Opus" in "Weekly · Opus". */
-const windowScope = (window: RuntimeQuotaWindow) =>
-  window.label === 'Rolling window'
-    ? undefined
-    : labelParts(window).find((part) => part !== 'Weekly' && !isHourPart(part))
+ *  "Opus" in "Weekly · Opus". The label is read only when the server sends no `hours`. */
+function windowScope(window: RuntimeQuotaWindow): string | undefined {
+  if (window.hours !== undefined || window.id === 'rolling') return window.scope
+
+  return labelParts(window).find((part) => part !== 'Weekly' && !isHourPart(part))
+}
 
 export type QuotaRow = { name: string; scope?: string; window: RuntimeQuotaWindow }
 
@@ -42,6 +53,10 @@ const tightest = (windows: RuntimeQuotaWindow[]) =>
     undefined,
   )
 
+/** The week a runtime's usage is read from: the account's own, else the tightest of its models'. */
+export const weekWindow = (windows: RuntimeQuotaWindow[]) =>
+  tightest(unscopedFirst(windows.filter((window) => windowHours(window) === WEEK_HOURS)))
+
 /** The lines a runtime's usage is read from: the session window (the shortest hour-window, or
  *  OpenCode Go's rolling one) and the weekly one. A window metered per model (Antigravity's
  *  "Gemini · 5-hour") only fills a line the account has no general window for, as the tightest
@@ -50,11 +65,11 @@ const tightest = (windows: RuntimeQuotaWindow[]) =>
  *  under its own name. */
 export function quotaRows(quota: RuntimeQuota | undefined): QuotaRow[] {
   if (!quota?.available) return []
-  const rolling = quota.windows.find((window) => window.label === 'Rolling window')
-  const hourly = unscopedFirst(quota.windows.filter((window) => windowHours(window)))
-  const shortest = Math.min(...hourly.map((window) => Number(windowHours(window))))
-  const session = tightest(hourly.filter((window) => Number(windowHours(window)) === shortest))
-  const week = tightest(unscopedFirst(quota.windows.filter(isWeekly)))
+  const rolling = quota.windows.find((window) => window.id === 'rolling')
+  const hourly = unscopedFirst(quota.windows.filter((window) => (windowHours(window) ?? 24) < 24))
+  const shortest = Math.min(...hourly.map((window) => windowHours(window) ?? 24))
+  const session = tightest(hourly.filter((window) => windowHours(window) === shortest))
+  const week = weekWindow(quota.windows)
   const rows: QuotaRow[] = []
   const add = (name: string, window: RuntimeQuotaWindow) => {
     const scope = windowScope(window)

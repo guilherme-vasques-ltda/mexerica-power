@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -20,8 +21,17 @@ const start = Date.parse(resetsAt) - WEEK_MS
 const weekly = (usedPercent: number) => ({
   id: 'seven_day',
   label: 'Weekly',
+  hours: 168,
   usedPercent,
   resetsAt,
+})
+const metered = (id: string, label: string, usedPercent: number, until = resetsAt) => ({
+  id,
+  label,
+  usedPercent,
+  resetsAt: until,
+  hours: 168,
+  scope: label.split(' · ')[0],
 })
 const hourly = (values: (number | null)[], from = start) =>
   values.map((value, i) => ({ at: from + i * HOUR, value }))
@@ -29,13 +39,59 @@ const hourly = (values: (number | null)[], from = start) =>
 test('the weekly window is the one the chart draws', () => {
   const quota = {
     available: true,
-    windows: [{ id: 'five_hour', label: '5-hour', usedPercent: 90, resetsAt }, weekly(40)],
+    windows: [
+      { id: 'five_hour', label: '5-hour', hours: 5, usedPercent: 90, resetsAt },
+      weekly(40),
+    ],
   } as RuntimeQuota
 
   assert.equal(weeklyWindow(quota, now)?.id, 'seven_day')
   assert.equal(weeklyWindow({ ...quota, available: false }, now), null)
   // Read before a reset that has since passed: that week is over.
   assert.equal(weeklyWindow(quota, Date.parse(resetsAt) + 1), null)
+})
+
+test('the week is told by its width, not by what the label says', () => {
+  const quota = {
+    available: true,
+    windows: [{ id: 'w', label: '每週', hours: 168, usedPercent: 40, resetsAt }],
+  } as RuntimeQuota
+
+  assert.equal(weeklyWindow(quota, now)?.id, 'w')
+})
+
+test('a week metered per model is charted, the tightest of those still running', () => {
+  const quota = {
+    available: true,
+    windows: [
+      metered('gemini-weekly', 'Gemini · Weekly', 35),
+      metered('3p-weekly', 'Claude & GPT · Weekly', 61),
+      metered('gemini-argon-wtu-weekly', 'Gemini Argon · Weekly', 90, new Date(now).toISOString()),
+    ],
+  } as RuntimeQuota
+
+  assert.equal(weeklyWindow(quota, now)?.id, '3p-weekly')
+  // The account's own week still wins over a tighter one of a single model.
+  const claude = {
+    available: true,
+    windows: [{ ...metered('opus', 'Weekly · Opus', 80), scope: 'Opus' }, weekly(40)],
+  } as RuntimeQuota
+
+  assert.equal(weeklyWindow(claude, now)?.id, 'seven_day')
+})
+
+test('a server from before `hours` still gets its week charted, by the label', () => {
+  const old = ({ hours: _hours, scope: _scope, ...window }: ReturnType<typeof metered>) => window
+  const quota = (...windows: ReturnType<typeof metered>[]) =>
+    ({ available: true, windows: windows.map(old) }) as RuntimeQuota
+  const gemini = metered('gemini-weekly', 'Gemini · Weekly', 35)
+  const others = metered('3p-weekly', 'Claude & GPT · Weekly', 61)
+  const opus = metered('seven_day_opus', 'Weekly · Opus', 80)
+  const account = { ...metered('seven_day', 'Weekly', 40), scope: '' }
+
+  assert.equal(weeklyWindow(quota(gemini, others), now)?.id, '3p-weekly')
+  assert.equal(weeklyWindow(quota(opus, account), now)?.id, 'seven_day')
+  assert.equal(weeklyWindow(quota(metered('m', 'Monthly', 9)), now), null)
 })
 
 test('a pace that spends the rest before the reset says when it runs out', () => {
@@ -83,12 +139,14 @@ test('every hour of the week is on the axis, read from that window only', () => 
         runtimeId: 'a',
         windowId: 'seven_day',
         label: 'Weekly',
+        hours: 168,
         points: [{ at: '2026-11-27T10:00:00.000Z', usedPercent: 40 }],
       },
       {
         runtimeId: 'a',
         windowId: 'five_hour',
         label: '5-hour',
+        hours: 5,
         points: [{ at: '2026-11-27T09:00:00.000Z', usedPercent: 90 }],
       },
     ],

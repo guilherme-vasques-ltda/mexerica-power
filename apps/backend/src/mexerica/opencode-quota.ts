@@ -27,9 +27,9 @@ const openCodeUsageSchema = z
   .passthrough()
 
 const GO_WINDOWS = [
-  ['rolling', '5-hour'],
-  ['weekly', 'Weekly'],
-  ['monthly', 'Monthly'],
+  ['rolling', '5-hour', 5],
+  ['weekly', 'Weekly', 168],
+  ['monthly', 'Monthly', 720],
 ] as const
 
 function resetAt(value: number | string | null | undefined): string | null {
@@ -51,13 +51,14 @@ export function normalizeOpenCodeUsage(
   if (!parsed.success) return unavailable(instance, fetchedAt, 'Unrecognized usage response')
   const windows: RuntimeQuotaWindow[] = []
 
-  for (const [id, label] of GO_WINDOWS) {
+  for (const [id, label, hours] of GO_WINDOWS) {
     const meter = parsed.data.go[id]
 
     if (!meter) continue
     windows.push({
       id,
       label,
+      hours,
       usedPercent: meter.limited ? 100 : clampPercent(meter.percent),
       resetsAt: resetAt(meter.resetsAt),
     })
