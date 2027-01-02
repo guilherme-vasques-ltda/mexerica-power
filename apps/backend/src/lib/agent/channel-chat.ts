@@ -45,7 +45,7 @@ import { agentConversations } from './db/shared'
 import { notePost } from './mentions'
 import { takeCreatedTriggers } from './pending-created-triggers'
 import { listPendingUserMessages } from './pending-queue'
-import { lastTurnTooLong, noteReplyFailed } from './reply-failed'
+import { lastTurnFailsAgain, noteReplyFailed } from './reply-failed'
 import { sessionReleased } from './session-released'
 
 import type { UsedAnswer } from '@/mexerica/saved-answers/mark'
@@ -345,7 +345,7 @@ export async function notifyAgent(
     return false
   // An agent runs as its owner, so it goes quiet once its owner leaves the team.
   if (!(await getTeamMembership(agent.userId, channel.teamId))) return false
-  if (lastTurnTooLong(channel, sessionId)) return false
+  if (lastTurnFailsAgain(channel, sessionId, fromAgent)) return false
   // Brought in by a teammate, whoever is there, it answers only while public (#5683), and
   // only in a guest turn of its own, never in its owner's conversation (MEP-207).
   if (guestOf(channel, agent.sessionId)) {

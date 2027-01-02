@@ -120,9 +120,10 @@ export function savedPick(
   doc: Partial<
     Pick<AgentConversation, 'claudeCodePreview' | 'initialSessionConfig' | 'settingsHistory'>
   >,
+  provider?: OpenAbProvider,
 ): RuntimeDefaults {
   const attachment = liveAttachment(doc)
-  const pick = attachment ? storedPick(attachment) : (doc.initialSessionConfig ?? {})
+  const pick = attachment ? storedPick(attachment, provider) : (doc.initialSessionConfig ?? {})
   let { model, effort } = pick
   let effortPickedSince = false
 

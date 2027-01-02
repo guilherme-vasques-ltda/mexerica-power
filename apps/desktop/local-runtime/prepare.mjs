@@ -94,7 +94,7 @@ export const ADAPTERS = {
     dir: 'pi-acp',
     entry: 'index.mjs',
     version:
-      'pi-acp@0.0.34+mexerica-toolless-turn.1+mexerica-plan-first.1+mexerica-project-files.1+mexerica-project-files.2',
+      'pi-acp@0.0.34+mexerica-toolless-turn.1+mexerica-plan-first.1+mexerica-project-files.1+mexerica-project-files.2+mexerica-own-folder.1',
   },
 }
 /** The shim and the modules it imports, as the image ships them. */
