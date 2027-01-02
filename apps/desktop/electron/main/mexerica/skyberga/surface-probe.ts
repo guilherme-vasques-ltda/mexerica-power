@@ -38,6 +38,8 @@ export function createSurfaceProbe<T>({
   function close() {
     const old = child
 
+    if (old) console.log('FECHA', Math.round(performance.now()), held, pending.size, new Error().stack?.split('\n').slice(2, 4).join(' ').replace(/file:\S+\//gu, ''))
+
     child = undefined
     for (const finish of pending.values()) finish(null)
     clearTimeout(idle)
@@ -83,11 +85,13 @@ export function createSurfaceProbe<T>({
     clearTimeout(idle)
     const id = ++serial
     const until = now() + LIMIT_MS
+    const asked = performance.now()
 
     return new Promise((resolve) => {
       const abort = () => finish(null)
       const timer = setTimeout(close, LIMIT_MS)
       const finish = (sample: T | null) => {
+        if (performance.now() - asked > 200) console.log('LENTA', Math.round(performance.now() - asked), !!sample)
         clearTimeout(timer)
         pending.delete(id)
         signal?.removeEventListener('abort', abort)
