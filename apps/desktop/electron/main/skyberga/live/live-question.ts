@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The question on the bar while Live is on: what Live does itself is asked too, and what the person
 // says aloud answers it.
+import { createAddressed } from '../../mexerica/skyberga/addressed.ts'
 import { previewLocked } from '../../mexerica/skyberga/preview-lock.ts'
 import { keyThatEnds, leftButton } from '../../mexerica/skyberga/approve-step.ts'
 import { questionOf } from '../../mexerica/skyberga/step-activity.ts'
@@ -47,6 +48,8 @@ export function createLiveQuestion(
     grant: SkybergaGrant,
     signal: AbortSignal,
   ) => Promise<MessageShown> = async () => NOT_READ,
+  /** Who the message in that window was written to. */
+  addressed: Pick<ReturnType<typeof createAddressed>, 'at' | 'sent'> = createAddressed(),
 ) {
   let line = ''
   /** What was already said when the question came up is no answer to it. */
@@ -78,6 +81,8 @@ export function createLiveQuestion(
     /** Live wrote in a field: a Return right after it may send it. */
     typed(role: string, label: string, text: string) {
       typed = readWorkSteps([{ action: 'type', role, label, text }])?.[0] ?? null
+
+      return typed
     },
     guard:
       (direct: Direct): Direct =>
@@ -114,8 +119,13 @@ export function createLiveQuestion(
         if (locked()) return refused('locked')
         const at = window
         const byKey = step.under === undefined
+        const question = questionOf(step, {
+          window: at ?? undefined,
+          body: true,
+          people: (sure) => (at ? addressed.at(at, sure) : []),
+        })
         const held = await askShowing(
-          questionOf(step, { window: at ?? undefined }),
+          question,
           async () => (at ? message(at, byKey, grant, signal) : NOT_READ),
           (shown) => hold.wait(grant, shown, signal),
         )
@@ -125,6 +135,8 @@ export function createLiveQuestion(
           return refused(held === 'interrupted' || held === null ? 'live_paused' : 'cancelled')
 
         const asked = step
+
+        if (at && question.kind === 'send') addressed.sent(at, false)
 
         // The yes was for that window and button, and for none that came in their place meanwhile.
         return direct(
