@@ -166,7 +166,7 @@
         "es-AR": "Si el servidor deja de estar disponible unos minutos, la respuesta que el Agente terminó mientras tanto llega a la conversación cuando vuelve. Si no es posible, la conversación te avisa.",
         "fr": "Si le serveur est indisponible quelques minutes, la réponse que l’Agent a terminée entre-temps arrive dans la conversation à son retour. Si ce n’est pas possible, la conversation vous le signale.",
         "it": "Se il server non è disponibile per qualche minuto, la risposta che l’Agente ha completato nel frattempo arriva nella conversazione al suo ritorno. Se non è possibile, la conversazione ti avvisa.",
-        "de": "Ist der Server einige Minuten nicht erreichbar, kommt die Antwort, die der Agent in dieser Zeit fertiggestellt hat, nach seiner Rückkehr in der Konversation an. Geht das nicht, sagt dir die Konversation Bescheid.",
+        "de": "Ist der Server einige Minuten nicht erreichbar, kommt die Antwort, die der Agent in dieser Zeit fertiggestellt hat, nach seiner Rückkehr in der Unterhaltung an. Geht das nicht, sagt dir die Unterhaltung Bescheid.",
         "pl": "Jeśli serwer będzie niedostępny przez kilka minut, odpowiedź ukończona w tym czasie przez Agenta trafi do rozmowy po jego powrocie. Jeśli to niemożliwe, rozmowa Cię o tym poinformuje.",
         "ru": "Если сервер недоступен несколько минут, ответ, который Агент закончил за это время, появится в беседе, когда сервер вернётся. Если это невозможно, беседа сообщит вам об этом.",
         "uk": "Якщо сервер недоступний кілька хвилин, відповідь, яку Агент завершив за цей час, з’явиться в розмові, коли сервер повернеться. Якщо це неможливо, розмова повідомить вас.",
