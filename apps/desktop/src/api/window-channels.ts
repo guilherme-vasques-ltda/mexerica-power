@@ -50,7 +50,7 @@ export type WindowChannelsApi = {
   agentChooseBotImport(
     target: BotImportStart,
     newCopy?: boolean | string,
-    template?: { id: string; version: string },
+    template?: { id: string; version: string; name?: string },
   ): Promise<BotImportPreview | null>
   agentListBotTemplates(): Promise<BotTemplate[]>
   agentApplyBotImport(

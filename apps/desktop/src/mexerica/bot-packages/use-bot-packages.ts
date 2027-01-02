@@ -20,7 +20,7 @@ import {
   parsePackagesOffer,
   parseRoutineReviewOffer,
 } from './contract'
-import { localizePackageCard, packageText } from './texts'
+import { catalogMessages, localizePackageCard, packageText } from './texts'
 
 import type { PackageAnswer, PackageItem, PackageNote } from './contract'
 
@@ -50,13 +50,13 @@ function usePackageCatalog() {
       queryKey: ['user', user?.id, 'mexerica-bot-packages'] as const,
       queryFn: async () => {
         const offered = await request('GET', '/capabilities').catch(() => undefined)
+        const cards = parsePackagesOffer(offered)
+          ? cardsCompatibleWithOffer(await window.api.mexericaBotPackages(), offered)
+          : []
+        const messages = cards.length > 0 ? await catalogMessages() : {}
 
         return {
-          cards: parsePackagesOffer(offered)
-            ? cardsCompatibleWithOffer(await window.api.mexericaBotPackages(), offered).map(
-                localizePackageCard,
-              )
-            : [],
+          cards: cards.map((card) => localizePackageCard(card, messages)),
           routineReview: parseRoutineReviewOffer(offered),
         }
       },

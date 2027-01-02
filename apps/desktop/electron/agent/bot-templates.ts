@@ -79,11 +79,11 @@ export async function listBotTemplates(): Promise<BotTemplate[]> {
 }
 
 /** The template as a Bot bundle ZIP, the format the import route reads. */
-export async function botTemplateBundle(id: string): Promise<Buffer> {
+export async function botTemplateBundle(id: string, name?: string): Promise<Buffer> {
   if (!KEY.test(id) || id.length > 64) throw new Error('This template is unavailable.')
   // Mexerica (MEP-1935): a complete package brings its skills too.
   const { botPackageBundle } = await import('../mexerica/bot-packages/bundle.ts')
-  const complete = botPackageBundle(id)
+  const complete = botPackageBundle(id, name)
 
   if (complete) return complete
   const manifest = bundledBotTemplateManifest(id)

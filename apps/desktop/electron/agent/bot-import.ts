@@ -57,10 +57,10 @@ export async function chosenBytes(migration = false) {
 export async function chooseBotImport(
   target: BotImportStart,
   newCopy: boolean | string = false,
-  template?: { id: string; version: string },
+  template?: { id: string; version: string; name?: string },
 ): Promise<BotImportPreview | null> {
   // A template is always imported as it is now in the catalog, whichever version linked to it.
-  const bytes = template ? await botTemplateBundle(template.id) : await chosenBytes()
+  const bytes = template ? await botTemplateBundle(template.id, template.name) : await chosenBytes()
 
   if (!bytes) return null
 

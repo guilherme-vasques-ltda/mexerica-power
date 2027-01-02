@@ -34,7 +34,7 @@ export const channelsApi = {
   agentChooseBotImport: (
     target: BotImportStart,
     newCopy?: boolean | string,
-    template?: { id: string; version: string },
+    template?: { id: string; version: string; name?: string },
   ) => ipcRenderer.invoke('agent:chooseBotImport', target, newCopy, template),
   agentListBotTemplates: () => ipcRenderer.invoke('agent:listBotTemplates'),
   agentApplyBotImport: (target: BotImportTarget, id: string, selection: BotImportSelection) =>

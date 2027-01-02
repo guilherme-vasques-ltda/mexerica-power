@@ -48,7 +48,7 @@ export const agentChannelChannels = {
     _e: unknown,
     target: BotImportStart,
     newCopy?: boolean | string,
-    template?: { id: string; version: string },
+    template?: { id: string; version: string; name?: string },
   ) => agent.chooseBotImport(target, newCopy, template),
   'agent:listBotTemplates': () => agent.listBotTemplates(),
   'agent:applyBotImport': (
