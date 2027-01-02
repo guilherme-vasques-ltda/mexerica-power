@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 312] -- What is told of a list of steps is kept in one place. */
+/* eslint max-lines: ["error", 315] -- What is told of a list of steps is kept in one place. */
 // What a work that stopped still has to do, from its own record and not from what the Bot remembers.
 import { namesUnder, pressedNames } from './approve-step.ts'
 import { textFingerprint } from './step-draft.ts'
@@ -8,6 +8,7 @@ import { DRAFT_SHORTCUTS, saves } from './work-step.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
 import type { Place } from './step-place.ts'
+import type { StepCause } from './step-cause.ts'
 import type { DownloadAnswer } from './download-ask.ts'
 import type { WindowView } from './window-view.ts'
 import type { WorkMark, WorkStep } from './work-step.ts'
@@ -19,6 +20,8 @@ export type StepReport = {
   status: 'done' | 'unconfirmed' | 'failed' | 'uncertain' | 'cancelled'
   /** `read_note`: the person has a note for that app, and the Agent did not have it yet. */
   reason?: ToolRefusal | 'recipient_unknown' | 'notice_unavailable' | 'effect_unknown' | 'read_note'
+  /** Why the control was not found, as the window says after the step. */
+  cause?: StepCause
   saved?: true
   savedOnDesktop?: true
   sentItem?: true

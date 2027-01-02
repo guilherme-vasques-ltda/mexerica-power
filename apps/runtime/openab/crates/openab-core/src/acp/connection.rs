@@ -325,6 +325,12 @@ pub fn with_recent_stderr(mut msg: JsonRpcMessage, activity: &SessionActivity) -
 /// write once, right before exiting, with the reason their CLI died.
 const PROCESS_DEATH_PREFIX: &str = "nuphos-process-death: ";
 
+/// Mexerica (MEP-2978): why a conversation ended by `SessionPool::end_session_for_memory` stopped.
+pub const ENDED_FOR_MEMORY: &str =
+    "This computer ran out of memory, so this conversation was stopped. Its history is kept.";
+/// The `error.data.kind` of a turn that ended that way.
+pub const ENDED_FOR_MEMORY_KIND: &str = "machine_memory_full";
+
 impl Default for SessionActivity {
     fn default() -> Self {
         Self::new()
@@ -361,6 +367,12 @@ impl SessionActivity {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .clone()
+    }
+
+    /// Mexerica (MEP-2978): the host is about to end this agent to free memory.
+    pub(crate) fn end_for_memory(&self) {
+        *self.process_death.lock().unwrap_or_else(|e| e.into_inner()) =
+            Some(ENDED_FOR_MEMORY.to_string());
     }
 
     fn note_stderr(&self, line: &str) {
@@ -1508,6 +1520,15 @@ impl ProcessTeardownHandle {
             TeardownBackend::Os { pgid, job } => job.is_some() || pgid.is_some_and(|p| p > 0),
             #[cfg(test)]
             TeardownBackend::Mock { .. } => true,
+        }
+    }
+
+    /// Whether `pid` is the agent process this handle ends.
+    pub(crate) fn leads(&self, pid: i32) -> bool {
+        match &self.inner.backend {
+            TeardownBackend::Os { pgid, .. } => *pgid == Some(pid),
+            #[cfg(test)]
+            TeardownBackend::Mock { .. } => false,
         }
     }
 

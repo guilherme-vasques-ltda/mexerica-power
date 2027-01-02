@@ -13,7 +13,7 @@ import {
   answerHasAttachments,
   validateAnswerAttachments,
 } from '@/mexerica/decision-answer-files/validate'
-import { isEndingCard } from '@/mexerica/cloud-work/ending-card'
+import { isCloudCard } from '@/mexerica/cloud-work/ending-card'
 import { answerEnding } from '@/mexerica/cloud-work/ending-answer'
 import { askMark } from '@/mexerica/chrome-extension/asker'
 import { withAskedBy } from '@/mexerica/own-request/mark'
@@ -157,7 +157,7 @@ export async function answerDecision(args: {
 
   if (request?.status !== 'open')
     throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
-  if (isEndingCard(request)) return answerEnding(conversation, request, args.answer, actor.id)
+  if (isCloudCard(request)) return answerEnding(conversation, request, args.answer, actor.id)
   // A secret is typed in its masked card and a connection is made by selecting it: never as text here.
   // An integration question naming nothing to select, e.g. a service Nuphos cannot connect, takes words.
   if (
@@ -268,7 +268,7 @@ export async function dismissDecision(args: {
 
   if (request?.status !== 'open' || !(await chatConnect.releaseSettingsCard(request)))
     throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
-  if (isEndingCard(request)) return answerEnding(conversation, request, 'dismissed', actor.id)
+  if (isCloudCard(request)) return answerEnding(conversation, request, 'dismissed', actor.id)
   const asked = await placed(conversation, request)
 
   const closed = await resolveInputRequestRecord(

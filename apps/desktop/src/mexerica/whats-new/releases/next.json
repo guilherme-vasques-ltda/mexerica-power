@@ -2263,6 +2263,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, when the page you ask for is already open in another tab with the same title, **Skyberga** goes on at once. It used to wait about ten seconds and not know whether the page had opened.",
+        "pt-BR": "No Mac, quando a página pedida já está aberta em outra aba com o mesmo título, a **Skyberga** segue na hora. Antes, ela esperava cerca de dez segundos e não sabia se a página tinha aberto.",
+        "pt-PT": "No Mac, quando a página pedida já está aberta noutro separador com o mesmo título, a **Skyberga** continua de imediato. Antes, esperava cerca de dez segundos e não sabia se a página tinha aberto.",
+        "es": "En el Mac, cuando la página que pides ya está abierta en otra pestaña con el mismo título, **Skyberga** sigue al momento. Antes esperaba unos diez segundos y no sabía si la página se había abierto.",
+        "es-AR": "En la Mac, cuando la página que pedís ya está abierta en otra pestaña con el mismo título, **Skyberga** sigue al instante. Antes esperaba unos diez segundos y no sabía si la página se había abierto.",
+        "fr": "Sur Mac, quand la page demandée est déjà ouverte dans un autre onglet avec le même titre, **Skyberga** continue aussitôt. Avant, il attendait environ dix secondes sans savoir si la page s’était ouverte.",
+        "it": "Sul Mac, quando la pagina richiesta è già aperta in un’altra scheda con lo stesso titolo, **Skyberga** prosegue subito. Prima aspettava circa dieci secondi e non sapeva se la pagina si fosse aperta.",
+        "de": "Auf dem Mac macht **Skyberga** sofort weiter, wenn die gewünschte Seite schon in einem anderen Tab mit demselben Titel offen ist. Bisher wartete es etwa zehn Sekunden und wusste nicht, ob die Seite geöffnet war.",
+        "pl": "Na Macu, gdy strona, o którą prosisz, jest już otwarta w innej karcie o tym samym tytule, **Skyberga** od razu działa dalej. Wcześniej czekała około dziesięciu sekund i nie wiedziała, czy strona się otworzyła.",
+        "ru": "На Mac, если нужная страница уже открыта в другой вкладке с таким же заголовком, **Skyberga** продолжает сразу. Раньше она ждала около десяти секунд и не знала, открылась ли страница.",
+        "uk": "На Mac, якщо потрібна сторінка вже відкрита в іншій вкладці з такою самою назвою, **Skyberga** продовжує одразу. Раніше вона чекала близько десяти секунд і не знала, чи відкрилася сторінка.",
+        "id": "Di Mac, jika halaman yang Anda minta sudah terbuka di tab lain dengan judul yang sama, **Skyberga** langsung melanjutkan. Sebelumnya, ia menunggu sekitar sepuluh detik dan tidak tahu apakah halaman itu sudah terbuka.",
+        "ja": "Mac で、頼んだページが同じタイトルの別のタブですでに開いているとき、**Skyberga** はすぐに続けるようになりました。以前は約 10 秒待ち、ページが開いたかどうかも分かりませんでした。",
+        "ko": "Mac에서 요청한 페이지가 제목이 같은 다른 탭에 이미 열려 있으면 **Skyberga**가 바로 이어서 진행합니다. 전에는 10초 정도 기다렸고 페이지가 열렸는지도 알지 못했습니다.",
+        "zh-CN": "在 Mac 上，如果你要的页面已在另一个标题相同的标签页中打开，**Skyberga** 会立即继续。以前它要等大约十秒，还不知道页面是否已打开。",
+        "zh-TW": "在 Mac 上，如果你要的頁面已在另一個標題相同的分頁中開啟，**Skyberga** 會立即繼續。以前它要等大約十秒，還不知道頁面是否已開啟。",
+        "th": "บน Mac เมื่อหน้าที่คุณขอเปิดอยู่แล้วในอีกแท็บที่มีชื่อเดียวกัน **Skyberga** จะทำต่อทันที ก่อนหน้านี้ต้องรอราวสิบวินาทีและไม่รู้ว่าหน้านั้นเปิดแล้วหรือยัง",
+        "hi": "Mac पर, जब आपका माँगा हुआ पेज उसी शीर्षक वाले दूसरे टैब में पहले से खुला हो, तो **Skyberga** तुरंत आगे बढ़ता है। पहले वह करीब दस सेकंड रुकता था और उसे पता नहीं चलता था कि पेज खुला या नहीं।",
+        "bn": "Mac-এ আপনার চাওয়া পেজ একই শিরোনামের অন্য ট্যাবে আগে থেকেই খোলা থাকলে **Skyberga** সঙ্গে সঙ্গে এগিয়ে যায়। আগে এটি প্রায় দশ সেকেন্ড অপেক্ষা করত এবং পেজটি খুলেছে কি না জানত না।",
+        "ur": "Mac پر، جب آپ کا مانگا ہوا صفحہ اسی عنوان والے دوسرے ٹیب میں پہلے سے کھلا ہو تو **Skyberga** فوراً آگے بڑھتا ہے۔ پہلے یہ تقریباً دس سیکنڈ رکتا تھا اور اسے معلوم نہیں ہوتا تھا کہ صفحہ کھلا یا نہیں۔",
+        "gn": "Mac-pe, pe página rejeruréva oĩma ramo ijurujáva ambue pestáña-pe peteĩ téra ndive, **Skyberga** oho tenonde pya’e. Yma oha’arõ amo 10 segundo ha ndoikuaái ojepe’ápa pe página."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On Mac, when Safari asks whether a site may download a file, Skyberga asks you on the bar, with the name of the site, and only then allows it.",
@@ -2364,6 +2390,32 @@
         "bn": "ইমেইলে, আগের পাঠানোর নিশ্চিতকরণ দেরিতে এলেও আপনার আবার খোলা খসড়া আর সংযুক্তিসহ মুছে যায় না।",
         "ur": "ای میل میں، دوبارہ کھولا گیا مسودہ اب پچھلی ترسیل کی تصدیق دیر سے آنے پر منسلکات سمیت نہیں مٹتا۔",
         "gn": "Ñe’ẽveve-pe, pe jehaipyrãngue rembojeruáva jey noñemboguevéima, umi oñemoirũva ndive, oñemoneĩ ramo tapykue pe ñemondo ymaguare."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "When a computer runs out of memory, Mexerica now closes what is idle first and then stops one conversation at a time, instead of all of them. The Agent goes on from where it stopped by itself. On Mac and Linux.",
+        "pt-BR": "Quando o computador fica sem memória, o Mexerica agora fecha primeiro o que está parado e depois para uma conversa por vez, em vez de todas. O Agente continua sozinho de onde parou. No Mac e no Linux.",
+        "pt-PT": "Quando o computador fica sem memória, o Mexerica agora fecha primeiro o que está parado e depois para uma conversa de cada vez, em vez de todas. O Agente continua sozinho de onde parou. No Mac e no Linux.",
+        "es": "Cuando un ordenador se queda sin memoria, Mexerica ahora cierra primero lo que está inactivo y luego detiene una conversación cada vez, en lugar de todas. El Agente sigue por su cuenta desde donde se detuvo. En Mac y Linux.",
+        "es-AR": "Cuando una computadora se queda sin memoria, Mexerica ahora cierra primero lo que está inactivo y después detiene una conversación por vez, en lugar de todas. El Agente sigue solo desde donde se detuvo. En Mac y Linux.",
+        "fr": "Quand un ordinateur n’a plus de mémoire, Mexerica ferme maintenant d’abord ce qui est inactif, puis arrête une conversation à la fois au lieu de toutes. L’Agent reprend tout seul là où il s’est arrêté. Sur Mac et Linux.",
+        "it": "Quando un computer esaurisce la memoria, Mexerica ora chiude prima ciò che è inattivo e poi ferma una conversazione alla volta, invece di tutte. L’Agente riprende da solo da dove si era fermato. Su Mac e Linux.",
+        "de": "Wenn einem Computer der Arbeitsspeicher ausgeht, schließt Mexerica jetzt zuerst, was ruht, und stoppt dann eine Unterhaltung nach der anderen statt alle. Der Agent macht von selbst dort weiter, wo er aufgehört hat. Auf Mac und Linux.",
+        "pl": "Gdy na komputerze brakuje pamięci, Mexerica najpierw zamyka to, co bezczynne, a potem zatrzymuje rozmowy po jednej, zamiast wszystkich. Agent sam kontynuuje od miejsca, w którym przerwał. Na Macu i w Linuksie.",
+        "ru": "Когда на компьютере заканчивается память, Mexerica теперь сначала закрывает то, что простаивает, а затем останавливает беседы по одной, а не все сразу. Агент сам продолжает с того места, где остановился. На Mac и Linux.",
+        "uk": "Коли на комп’ютері закінчується пам’ять, Mexerica тепер спершу закриває те, що простоює, а потім зупиняє розмови по одній, а не всі одразу. Агент сам продовжує з того місця, де зупинився. На Mac і Linux.",
+        "id": "Saat komputer kehabisan memori, Mexerica kini menutup yang menganggur lebih dulu, lalu menghentikan percakapan satu per satu, bukan semuanya. Agen melanjutkan sendiri dari tempat ia berhenti. Di Mac dan Linux.",
+        "ja": "コンピューターのメモリが不足したとき、Mexericaはまず待機中のものを閉じ、その後は全部ではなく一つずつ会話を停止するようになりました。エージェントは止まったところから自動で続けます。MacとLinuxで使えます。",
+        "ko": "컴퓨터의 메모리가 부족해지면 이제 Mexerica가 먼저 쉬고 있는 것을 닫고, 그다음 대화를 전부가 아니라 하나씩 중지합니다. 에이전트는 멈춘 곳부터 스스로 이어 갑니다. Mac과 Linux에서 작동합니다.",
+        "zh-CN": "电脑内存不足时，Mexerica 现在会先关闭闲置的内容，再一次停止一个对话，而不是全部停止。智能体会自动从停下的地方继续。适用于 Mac 和 Linux。",
+        "zh-TW": "電腦記憶體不足時，Mexerica 現在會先關閉閒置的內容，再一次停止一個對話，而不是全部停止。智慧體會自動從停下的地方繼續。適用於 Mac 和 Linux。",
+        "th": "เมื่อคอมพิวเตอร์หน่วยความจำไม่พอ ตอนนี้ Mexerica จะปิดสิ่งที่ไม่ได้ใช้งานก่อน แล้วจึงหยุดการสนทนาทีละรายการแทนที่จะหยุดทั้งหมด เอเจนต์จะทำต่อเองจากจุดที่หยุดไว้ บน Mac และ Linux",
+        "hi": "जब कंप्यूटर की मेमोरी खत्म हो जाती है, तो Mexerica अब पहले निष्क्रिय चीज़ें बंद करता है और फिर सभी के बजाय एक बार में एक बातचीत रोकता है। एजेंट जहाँ रुका था वहीं से अपने आप आगे बढ़ता है। Mac और Linux पर।",
+        "bn": "কম্পিউটারের মেমোরি ফুরিয়ে গেলে Mexerica এখন আগে নিষ্ক্রিয় জিনিস বন্ধ করে, তারপর সবগুলোর বদলে একবারে একটি করে কথোপকথন থামায়। এজেন্ট যেখানে থেমেছিল সেখান থেকে নিজে থেকেই চালিয়ে যায়। Mac ও Linux-এ।",
+        "ur": "جب کمپیوٹر کی میموری ختم ہو جائے تو Mexerica اب پہلے بیکار چیزیں بند کرتا ہے، پھر سب کے بجائے ایک وقت میں ایک گفتگو روکتا ہے۔ ایجنٹ جہاں رکا تھا وہیں سے خود جاری رکھتا ہے۔ Mac اور Linux پر۔",
+        "gn": "Peteĩ kompitadórape opa jave memoria, Mexerica koꞌág̃a omboty raẽ umi ndojapóiva mbaꞌeve, ha upéi ojoko peteĩteĩ umi ñomongeta, ndahaꞌéi opavave. Agente okuꞌe jey ijehegui opytahaguégui. Mac ha Linux-pe."
       }
     },
     {

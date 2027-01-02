@@ -3,6 +3,7 @@
 import { noticeChannelId } from '@/lib/agent/db/channel-notes'
 import { systemSender } from '@/lib/agent/message-system-sender'
 import { speaksInOf } from '@/lib/agent/pending-message-types'
+import { memoryCutTurn } from '@/lib/claude-code-preview/runtime-refusal'
 import { safeToolName } from '@/mexerica/turn-pause/observer'
 
 import { LIMIT_NOTE_ID, LIMIT_SENDER } from './sender'
@@ -11,11 +12,14 @@ import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
 export const isLimitNote = (messageId: string | undefined) => LIMIT_NOTE_ID.test(messageId ?? '')
 
+/** How many times the message behind this one was cut already. */
+export const timesCut = (messageId: string) => Number(LIMIT_NOTE_ID.exec(messageId)?.[2] ?? 0)
+
 /** One per cut: a message cut again asks under its next number. */
 function noteId(messageId: string) {
-  const [, first = messageId, count = '0'] = LIMIT_NOTE_ID.exec(messageId) ?? []
+  const [, first = messageId] = LIMIT_NOTE_ID.exec(messageId) ?? []
 
-  return `${first}-after-limit-${String(Number(count) + 1)}`
+  return `${first}-after-limit-${String(timesCut(messageId) + 1)}`
 }
 
 /**
@@ -40,6 +44,9 @@ export function stepsDone(steps: readonly { toolName: string }[]): string {
 const STEPS = 'Steps already run: '
 const CUT =
   'The usage limit of your AI stopped you in the middle of the last request. Go on from where you stopped.'
+const MEMORY_CUT =
+  'Your computer ran out of memory in the middle of the last request, so you were stopped. Go on from where you stopped, with fewer heavy programs at once.'
+const REQUEST = 'That request, in case you no longer have it:\n'
 const MOVED =
   'The usage limit of the AI this conversation ran on stopped the last request in the middle, so it moved to you. Check what was already done, then go on from where it stopped.'
 
@@ -51,9 +58,9 @@ export const stepsOfNote = (text: string) =>
     ?.slice(STEPS.length)
 
 /** What the agent reads, after the line people see. */
-const instruction = (steps: string, channelId?: string) =>
+const instruction = (cut: string, steps: string, channelId?: string) =>
   [
-    CUT,
+    cut,
     'Nothing is run again for you. Do not repeat a step that already ran, above all one with an outside effect (a message sent, something published, paid, signed or deleted). If you cannot tell whether a step took effect, check first or ask the person.',
     ...(steps ? [`${STEPS}${steps}`] : []),
     ...(channelId
@@ -85,6 +92,8 @@ export function continuationOf(
   cut: PendingUserMessage,
   seen: string,
   steps: string,
+  /** The computer ran out of memory; `unseen`, before the agent made anything of the request. */
+  { memory = false, unseen = false } = {},
 ): PendingUserMessage {
   const channelId =
     (cut.source === 'agent.resource' ? noticeChannelId(cut.metadata?.sender.id) : undefined) ??
@@ -101,6 +110,7 @@ export function continuationOf(
     queueSequence: _sequence,
     ...kept
   } = cut
+  const request = unseen ? `\n\n${REQUEST}${cut.renderedText.split(REQUEST).at(-1)!}` : ''
   const ours = cut.source === 'app' || chat || channelId || cut.answers || cut.computerWait
 
   return {
@@ -108,7 +118,7 @@ export function continuationOf(
     ...(ours ? { source: 'agent.resource', metadata: systemSender(LIMIT_SENDER, 'Mexerica') } : {}),
     ...(channelId ? { speaksIn: channelId } : {}),
     id: noteId(cut.id),
-    renderedText: `${seen}\n\n${instruction(steps, channelId)}`,
+    renderedText: `${seen}\n\n${instruction(memory ? MEMORY_CUT : CUT, steps, channelId)}${request}`,
     receivedAt: new Date().toISOString(),
     ownTurn: true,
     // Past the quick tries: the limit it waits for was just reached.
@@ -140,6 +150,8 @@ export const sayingNext = <T extends { message: string }>(
     ? {
         ...interruption,
         message:
-          error instanceof CannotContinueError ? next : [interruption.message, next].join(' '),
+          error instanceof CannotContinueError || memoryCutTurn(error)
+            ? next
+            : [interruption.message, next].join(' '),
       }
     : interruption
