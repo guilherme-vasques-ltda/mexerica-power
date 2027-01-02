@@ -435,6 +435,16 @@ test('the guard focus answer decides the lock: an AX error or a strange answer s
   })
 })
 
+test('with the cursor on an item of a menu, no key chooses it: the way to it is not known', async () => {
+  for (const title of ['Trash', 'Lixo', 'Open', 'compras.txt']) {
+    const r = rig({ focus: { role: 'AXMenuItem', title } })
+
+    for (const keys of ['return', 'enter', 'space', 'down'])
+      assert.equal(await r.run({ action: 'keys', keys }), 'locked', title + ' ' + keys)
+    assert.equal(r.sent.length, 0)
+  }
+})
+
 test('with a menu open, no key chooses the marked item: it is pressed by the names on the way to it', async () => {
   for (const menu of ['File > Move to > Trash', 'Ficha > Exportar Como > PDF', ' > Duplicar', '']) {
     const r = rig({ focus: { role: 'AXTextArea', title: 'Note', menu } })

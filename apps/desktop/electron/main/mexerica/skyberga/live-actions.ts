@@ -132,7 +132,7 @@ export function createLiveDirect(deps: Deps) {
     if (page && (!page.url || confirmReason({ url: page.url }))) return null
     const focus = deps.focus(surface)
 
-    if (!focus || axLock(focus, place)) return null
+    if (!focus || focus.role === 'AXMenuItem' || axLock(focus, place)) return null
     if (focus.menu !== undefined && !fitsMenu(input)) return null
 
     // A name field takes only what edits or commits a name; the rest stays locked there.
