@@ -206,6 +206,7 @@ export function createUndoText(
       ])
       const presses =
         input.action === 'menu' ||
+        input.action === 'click_seen' ||
         input.action === 'name_text' ||
         (keys !== null && !movesCursor(keys) && !STAYS.test(keys))
 
