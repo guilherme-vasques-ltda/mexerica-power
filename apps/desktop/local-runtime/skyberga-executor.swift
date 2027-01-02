@@ -879,7 +879,9 @@ private struct DateField {
             if part.letter != "a" { found[part.letter] = number(part.item) }
         }
         if let hour = found.removeValue(forKey: "h") {
-            let half = parts.first { $0.letter == "a" }.flatMap { attr($0.item, kAXValueDescriptionAttribute) as? String }
+            // Safari says "PM" for an empty part too, with -1 as its value.
+            let half = parts.first { $0.letter == "a" && (number($0.item) ?? -1) >= 0 }
+                .flatMap { attr($0.item, kAXValueDescriptionAttribute) as? String }
             let after = [DateField.half(false), DateField.half(true)].firstIndex { $0.caseInsensitiveCompare(half ?? "") == .orderedSame }
             if let after, hour > 0 { found["H"] = hour % 12 + after * 12 }
         }
