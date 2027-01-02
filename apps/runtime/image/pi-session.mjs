@@ -82,6 +82,17 @@ function putFile(file, text) {
 
 export const writeJson = (file, value) => putFile(file, `${JSON.stringify(value, null, 2)}\n`)
 
+/**
+ * Leaves only the sessions in a conversation's agent directory. Pi also loads programs from there,
+ * so an agent held to its folder starts each time with what this program gives it and no more.
+ */
+export function clearPiAgentDir(sessionHome) {
+  const dir = join(sessionHome, '.pi', 'agent')
+  if (!existsSync(dir)) return
+  for (const name of readdirSync(dir))
+    if (name !== 'sessions') rmSync(join(dir, name), { recursive: true, force: true })
+}
+
 /** Prepares the agent directory for `sessionHome` and returns it (PI_CODING_AGENT_DIR). */
 export function piAgentDir(runtimeHome, sessionHome, workspace = process.cwd()) {
   const root = join(runtimeHome, '.pi', 'agent')
@@ -246,6 +257,7 @@ export function piTurnError(agentDir, sessionId, read = readFileSync) {
           withoutSavedKeys(
             agentDir,
             String(message.errorMessage || 'The model provider returned an error.'),
+            read,
           ),
         )
       : undefined

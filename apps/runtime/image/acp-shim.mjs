@@ -98,6 +98,7 @@ import { vaultMasker } from './mexerica/vault-mask.mjs'
 import { openCodeAcceptsPure, openCodeMajor } from './mexerica/opencode-v2-config.mjs'
 import { windowsShortHome } from './mexerica/windows-short-home.mjs'
 import {
+  clearPiAgentDir,
   piAgentDir,
   piModelOption,
   piReportedConfiguration,
@@ -382,6 +383,7 @@ export const PROVIDERS = {
     home: (runtimeHome, sessionHome, runtimeEnv, session) => {
       // Mexerica: a session with no tools has a home of its own, gone when it ends.
       const toolless = piToolless(session) ? piToollessHome(runtimeHome) : undefined
+      if (sessionHome && inOwnFolder(session)) clearPiAgentDir(sessionHome)
       return {
         ...piProfileEnv(session),
         ...(toolless ? { MEXERICA_TOOLLESS_HOME: toolless } : {}),

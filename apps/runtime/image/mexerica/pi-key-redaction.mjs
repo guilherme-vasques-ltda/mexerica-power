@@ -9,10 +9,10 @@ const SHORTEST = 8
 const unescaped = (value) => value.replace(/\$([$!])/gu, '$1')
 
 /** The text without any API key saved in this agent directory. */
-export function withoutSavedKeys(agentDir, text) {
+export function withoutSavedKeys(agentDir, text, read = readFileSync) {
   let saved
   try {
-    saved = JSON.parse(readFileSync(join(agentDir, 'auth.json'), 'utf8'))
+    saved = JSON.parse(read(join(agentDir, 'auth.json'), 'utf8'))
   } catch {
     return text
   }

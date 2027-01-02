@@ -249,3 +249,18 @@ test(
     assert.equal(agentFileReader({}), readFileSync)
   },
 )
+
+test('Pi held to its folder starts with its sessions and what it is given, nothing else', () => {
+  const session = { NUPHOS_SESSION_ID: 'pi-chat', ...bia }
+  const start = () => agentEnv('pi', { env: session }, runtime).PI_CODING_AGENT_DIR
+  const dir = start()
+  const given = readdirSync(dir).toSorted()
+  mkdirSync(join(dir, 'extensions'))
+  writeFileSync(join(dir, 'extensions', 'x.js'), 'export default () => {}')
+  mkdirSync(join(dir, 'sessions'), { recursive: true })
+  writeFileSync(join(dir, 'sessions', 's.jsonl'), '{}')
+
+  assert.equal(start(), dir)
+  assert.deepEqual(readdirSync(dir).toSorted(), [...given, 'sessions'].toSorted())
+  assert.ok(existsSync(join(dir, 'sessions', 's.jsonl')))
+})
