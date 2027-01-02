@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 871] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 880] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -33,6 +33,7 @@ import { norm } from './named-alike.ts'
 import { ASKS_MS, createDownloadQuestion, mayDownload } from './download-ask.ts'
 import { savesEvent } from './calendar-event.ts'
 import { isSeenStep } from './seen/seen-step.ts'
+import { createUnsent } from './seen/unsent.ts'
 import { createNameSteps } from './step-name.ts'
 import { returnThatInvites, returnThatSends, searchReturn } from './return-question.ts'
 import { openedLate, settledScreen } from './step-open.ts'
@@ -46,6 +47,7 @@ import {
   afterStep,
   hasBody,
   hasDraft,
+  isDraft,
   isBrowser,
   newRequest,
   NO_DRAFTS,
@@ -134,6 +136,7 @@ export function createStepWork(deps: Deps) {
   const brake = createBrake()
   const askDownload = createDownloadQuestion(deps.downloadAsk, deps.hold, deps.mayAnswer)
   let drafts = NO_DRAFTS
+  const unsent = createUnsent()
   /** The buttons the Bot said send what a page has filled in: it cannot take that back. */
   const senders = new Set<string>()
   let picked: WorkStep['selector'] = null
@@ -280,7 +283,8 @@ export function createStepWork(deps: Deps) {
         }
         if (still === 'changed') return fail('target_changed')
         // A press by its picture may send what is waiting there.
-        if (isSeenStep(step.direct) && hasDraft(drafts)) return fail('locked')
+        if (isSeenStep(step.direct) && unsent.any() && unsent.in(await look()))
+          return fail('locked')
         if (step.step && step.ends !== 'approve' && namesOf(step).length > 1) {
           const { role, redactedLabel } = step.selector
           const called = (await look())?.called?.(role, redactedLabel)
@@ -533,6 +537,7 @@ export function createStepWork(deps: Deps) {
         if (sent && !step.ends && !step.name && !offScreen(step)) {
           place.written(step, outcome.ok, tab)
           drafts = afterStep({ ...drafts, site: target?.window.site }, step)
+          if (isDraft(step) && !drafts.finding) unsent.typed(target?.window, tab)
           if (target) deps.addressed.typed(step, target.window)
         }
 
@@ -583,7 +588,10 @@ export function createStepWork(deps: Deps) {
           answered ||
           (step.keepsGoing && outcome.reason === 'unconfirmed')
         ) {
-          if (step.ends === 'send') drafts = afterSend(drafts, step, sentItem)
+          if (step.ends === 'send') {
+            drafts = afterSend(drafts, step, sentItem)
+            if (!drafts.waiting.size) unsent.clear()
+          }
           if (sentItem && target) deps.addressed.sent(target.window, true)
           report('done', undefined, { sentItem, savedOnDesktop, askedName, answered })
           // Told as done already: only what the page says is still to come.
@@ -803,6 +811,7 @@ export function createStepWork(deps: Deps) {
         typed.clear()
         senders.clear()
         drafts = NO_DRAFTS
+        unsent.clear()
         pending.clear()
         effects = effectRecord(typed, planned)
         aside = null
