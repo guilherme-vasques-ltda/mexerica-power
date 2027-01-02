@@ -318,6 +318,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Bot that starts a conversation
     expect(await outreachOn(OWNER, DAY)).toBe(0)
   })
 
+  test('a withheld reminder does not explain silence with the reason to send it', async () => {
+    await allow()
+    await waiting(['q1'])
+    answer = async () => {
+      await waiting([])
+
+      return SPEAK
+    }
+    await sweepInitiatives(deps())
+
+    expect((await stored()).decisions).toEqual([{ at: T0, result: 'quiet', kind: 'waiting' }])
+    expect(await posts()).toEqual([])
+  })
+
   test('the job itself posts the result while the Bot thinks', async () => {
     await allow()
     await finish()

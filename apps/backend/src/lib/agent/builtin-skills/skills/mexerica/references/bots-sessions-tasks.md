@@ -383,7 +383,7 @@ A person can let one of their Agents write to them first. It is **off** for ever
 - **Account being deleted:** no Agent writes first. The setting says so and can only be turned off.
 - **Time zone:** all the person's Agents follow the zone of the device where they last changed this, so the quiet hours and the day's limit are the same for all.
 - **No answer:** it waits 1 day, then 2, then 4. After 3 messages in a row without an answer it turns itself off, and the settings say so. Any message from the person in that chat starts the count again.
-- **See what it would say now → Test** shows the message without sending it and uses one of the day's AI checks. **Latest decisions** shows when it wrote or stayed quiet, and why.
+- **See what it would say now → Test** shows the message without sending it and uses one of the day's AI checks. **Latest decisions** shows when it wrote or stayed quiet, and why. If you answer while it is still deciding, it stays quiet and shows no reason.
 - **iPhone and Android:** open the chat with the Agent → its details → **Start conversations** to turn it on or off and see its quiet hours. Quiet hours, the test and the latest decisions are changed or shown on Desktop only.
 - **In the chat (Desktop):** under a message it started, **Why did I get this?** shows the reason and **Stop starting conversations** turns it off.
 - **Phones:** the message and its notification arrive on iPhone and Android. With a server that has not been updated, the setting does not appear.

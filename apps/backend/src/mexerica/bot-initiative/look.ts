@@ -194,8 +194,9 @@ async function consider(row: Initiative, room: Room, fact: Candidate, deps: Look
     return
   }
 
-  if (!words.speak || !(await publish(row, fact, words, deps.now())))
-    await decide('quiet', words.reason)
+  if (!words.speak) return await decide('quiet', words.reason)
+  // Its reason was to speak, and no longer holds.
+  if (!(await publish(row, fact, words, deps.now()))) await decide('quiet')
 }
 
 export type Rehearsal =
