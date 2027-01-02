@@ -9,6 +9,8 @@ import { probeEnv } from '../../mexerica/engine-probe.ts'
 import { forgetWindowsStorePackages } from '../local-runtime/agent-cli-apps.ts'
 import { findAgentCli, locateAgentCli, storeCli } from '../local-runtime/agent-cli-find.ts'
 
+import { reserveEngine } from './engine/external.ts'
+
 /** A Windows profile on this machine's disk, with the platform faked to match. */
 function windows(t: TestContext) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'mexerica-win-managers-'))
@@ -205,6 +207,16 @@ describe('Windows version managers', () => {
       assert.equal(await locateAgentCli('codex', env), codex)
     },
   )
+
+  test('a shim that cannot be verified leaves the search empty, without an error', (t) => {
+    const { root, local, env } = windows(t)
+    const tool = path.join(local, 'mise', 'installs', 'npm-opencode-ai', '1.0.0')
+
+    // With the app's own engine reserved, as the app has it.
+    reserveEngine(path.join(root, 'app'))
+    put(path.join(tool, 'node_modules', '.bin', 'opencode.cmd'), '"%dp0%\\..\\opencode.js" %*\r\n')
+    assert.equal(findAgentCli('opencode', env), null)
+  })
 
   test('the look without asking keeps where each manager was moved to', () => {
     const moved = { FNM_DIR: 'a', NVM_HOME: 'b', Scoop: 'c', MISE_DATA_DIR: 'd' }

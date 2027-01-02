@@ -186,7 +186,12 @@ function firstCli(
 function managedCli(provider: LocalAgentProvider, env: NodeJS.ProcessEnv): string | null {
   if (process.platform !== 'win32') return null
 
-  return firstCli(provider, cliFiles(provider, windowsManagedDirs(env)), runsOnItsOwn)
+  try {
+    return firstCli(provider, cliFiles(provider, windowsManagedDirs(env)), runsOnItsOwn)
+  } catch {
+    // A copy that cannot be verified counts as not found, as before these folders were searched.
+    return null
+  }
 }
 
 /** The CLI a terminal would run, falling back to the installers' default locations, then to
