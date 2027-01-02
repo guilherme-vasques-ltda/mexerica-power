@@ -1485,6 +1485,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "On Mac, **Skyberga** now scrolls the page to a link that is out of view before clicking it. It used to stop there.",
+        "pt-BR": "No Mac, a **Skyberga** agora rola a página até um link que está fora da vista antes de clicar nele. Antes, ela parava ali.",
+        "pt-PT": "No Mac, a **Skyberga** desloca agora a página até uma ligação fora de vista antes de clicar nela. Antes, parava ali.",
+        "es": "En el Mac, **Skyberga** ahora desplaza la página hasta un enlace que no está a la vista antes de hacer clic. Antes se detenía ahí.",
+        "es-AR": "En la Mac, **Skyberga** ahora desplaza la página hasta un enlace que no está a la vista antes de hacer clic. Antes se detenía ahí.",
+        "fr": "Sur Mac, **Skyberga** fait désormais défiler la page jusqu’à un lien hors de vue avant de cliquer dessus. Avant, tout s’arrêtait là.",
+        "it": "Sul Mac, **Skyberga** ora scorre la pagina fino a un link fuori vista prima di fare clic. Prima si fermava lì.",
+        "de": "Auf dem Mac scrollt **Skyberga** die Seite jetzt zu einem Link außerhalb des sichtbaren Bereichs, bevor sie darauf klickt. Bisher hielt sie dort an.",
+        "pl": "Na Macu **Skyberga** przewija teraz stronę do niewidocznego linku, zanim go kliknie. Wcześniej się tam zatrzymywała.",
+        "ru": "На Mac **Skyberga** теперь прокручивает страницу до ссылки, которой не видно, и только потом нажимает её. Раньше она на этом останавливалась.",
+        "uk": "На Mac **Skyberga** тепер прокручує сторінку до посилання, якого не видно, і лише потім натискає його. Раніше вона на цьому зупинялася.",
+        "id": "Di Mac, **Skyberga** kini menggulir halaman ke tautan yang belum terlihat sebelum mengekliknya. Sebelumnya, Skyberga berhenti di situ.",
+        "ja": "Mac で、**Skyberga** は画面の外にあるリンクまでページをスクロールしてからクリックするようになりました。以前はそこで止まっていました。",
+        "ko": "Mac에서 **Skyberga**가 이제 화면 밖에 있는 링크까지 페이지를 스크롤한 뒤 클릭해요. 전에는 거기서 멈췄어요.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在会先把网页滚动到视野之外的链接，再点击它。以前会停在那里。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在會先把網頁捲動到畫面外的連結，再點按它。以前會停在那裡。",
+        "th": "บน Mac ตอนนี้ **Skyberga** จะเลื่อนหน้าเว็บไปยังลิงก์ที่อยู่นอกจอก่อนคลิก แต่ก่อนจะหยุดอยู่ตรงนั้น",
+        "hi": "Mac पर **Skyberga** अब नज़र से बाहर के लिंक तक पेज को स्क्रॉल करके ही उस पर क्लिक करती है। पहले वह वहीं रुक जाती थी।",
+        "bn": "Mac-এ **Skyberga** এখন দৃষ্টির বাইরে থাকা লিংক পর্যন্ত পাতা স্ক্রল করে তারপর ক্লিক করে। আগে সেখানেই থেমে যেত।",
+        "ur": "Mac پر **Skyberga** اب نظر سے باہر لنک تک صفحہ اسکرول کر کے ہی اس پر کلک کرتی ہے۔ پہلے وہ وہیں رک جاتی تھی۔",
+        "gn": "Mac-pe, **Skyberga** ko’ág̃a omongu’e kuatiarogue peteĩ joaju ojehecha’ỹva peve oikutu mboyve. Yma opyta upépe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "On Mac, when the text of a message has an image or a file in it that the question before sending can’t show, **Skyberga** now leaves the sending to you.",
         "pt-BR": "No Mac, quando há, dentro do texto da mensagem, uma imagem ou um arquivo que a pergunta antes de enviar não consegue mostrar, a **Skyberga** agora deixa o envio com você.",
         "pt-PT": "No Mac, quando há, dentro do texto da mensagem, uma imagem ou um ficheiro que a pergunta antes de enviar não consegue mostrar, a **Skyberga** agora deixa o envio consigo.",
