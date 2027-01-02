@@ -1,13 +1,18 @@
 import assert from 'node:assert/strict'
 import { appendFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { test } from 'node:test'
+import { mock, test } from 'node:test'
 
 import { fixture, git, lines, write } from './__fixtures__/repo.ts'
-import { MAX_FILE_BYTES, takenFrom } from './origins.ts'
-import { guestView } from './view.ts'
 
 import type { Git } from './changes.ts'
+
+const originsModule = await import('./origins.ts')
+const { MAX_FILE_BYTES, takenFrom } = originsModule
+const classify = mock.fn(takenFrom)
+
+mock.module('./origins.ts', { namedExports: { ...originsModule, takenFrom: classify } })
+const { guestView } = await import('./view.ts')
 
 async function published(record: Parameters<typeof guestView>[0], limit?: number) {
   const view = await guestView(record, limit)
@@ -222,4 +227,36 @@ test('ordinary edits keep their patches, including a file emptied in place', asy
   await write(site, { 'emptied.txt': '', 'edited.txt': 'revised draft line\n' })
 
   assert.deepEqual((await published(record)).withContent.sort(), ['edited.txt', 'emptied.txt'])
+})
+
+test('files whose patches remove classified lines are listed without content', async (t) => {
+  const line = 'example line from a draft'
+
+  // Supply the classifier's answer so this also tests the publication rule on its own.
+  classify.mock.mockImplementationOnce(async (...args) => ({
+    ...(await takenFrom(...args)),
+    lines: new Set([line]),
+  }))
+  const names = ['removed.txt', 'replaced.txt']
+  const { record, site } = await fixture(
+    t,
+    Object.fromEntries(
+      names.map((name) => [`apps/site/${name}`, `first line\n${line}\nlast line\n`]),
+    ),
+  )
+
+  await write(site, {
+    'removed.txt': 'first line\nlast line\n',
+    'replaced.txt': 'first line\nthe revised example\nlast line\n',
+  })
+  const { view, paths, withContent } = await published(record)
+
+  assert.deepEqual(paths, names)
+  assert.deepEqual(withContent, [])
+  assert.equal(view.hidden, names.length)
+  for (const file of view.files) {
+    assert.equal(file.status, 'modified')
+    assert.equal(file.patch, undefined)
+    assert.equal(file.omitted, undefined)
+  }
 })
