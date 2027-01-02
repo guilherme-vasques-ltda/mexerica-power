@@ -2,13 +2,18 @@
 // An app with more than one window open: the Agent is told of the others and goes to one by its title.
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
+import { createLiveQuestion } from '../../skyberga/live/live-question.ts'
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'
+import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { liveOtherWindow } from './live-other-window.ts'
-import { withWindows } from './other-windows.ts'
+import { otherWindows, withWindows } from './other-windows.ts'
 import { stepsLeft } from './step-left.ts'
 import { readWorkSteps } from './work-step.ts'
 
@@ -90,19 +95,104 @@ for (const title of ['Nubank', 'Chase', 'Internet Banking', 'Online banking', 'B
     assert.ok(screen && !('windows' in screen))
   })
 
-test('the other windows of a browser are not named, nor brought to the front', async () => {
-  const mac = editor(['Loja', 'Exame de sangue'], { app: 'Safari', bundle: 'com.apple.Safari' })
+const SAFARI = { app: 'Safari', bundle: 'com.apple.Safari' }
+
+test('the other windows of a browser are told by their place, never by their titles', async () => {
+  const mac = editor(['Loja', 'Exame de sangue', 'Nubank', 'Receitas'], SAFARI)
   const { screen, steps } = await run(mac, [go('Exame de sangue')])
 
   assert.deepEqual([steps.at(-1)?.reason, mac.front], ['not_found', 'w0'])
-  assert.ok(screen && !('windows' in screen))
+  assert.deepEqual(screen?.windows, ['window 2', 'window 3'])
   const nameOnly = {
     screen: { ...screen, app: 'Google Chrome', title: 'Loja' },
     window: { appPid: 70, windowId: 700 },
   } as Parameters<typeof withWindows>[0]
-  const list = async () => [{ appPid: 70, windowId: 701, title: 'Exame de sangue' }]
+  const list = async (_: object, browser: boolean) =>
+    browser ? [{ appPid: 70, windowId: 701, title: 'Exame de sangue' }] : []
 
-  assert.ok(!('windows' in (await withWindows(nameOnly, list))))
+  assert.deepEqual((await withWindows(nameOnly, list)).windows, ['window 2'])
+})
+
+test('a private window of a browser has no place, and the helper is asked to leave it out', async () => {
+  const mac = editor(['Loja', 'Exame de sangue', 'Receitas'], SAFARI)
+
+  mac.windows.w1!.private = true
+  const { screen, steps } = await run(mac, [go('window 2')])
+
+  assert.deepEqual([steps.at(-1)?.status, mac.front], ['done', 'w2'])
+  assert.deepEqual(screen?.windows, ['window 2'])
+  const folder = mkdtempSync(join(tmpdir(), 'windows-'))
+  const helper = join(folder, 'helper')
+  const row = '{"appPid":70,"windowId":701,"windowTitle":"\'"$*"\'"}'
+
+  writeFileSync(helper, `#!/bin/sh\necho '[${row}]'\n`, { mode: 0o755 })
+  const { list } = otherWindows(helper)
+  const asked = async (browser: boolean) =>
+    (await list({ appPid: 70, windowId: 700 }, browser)).map(({ title }) => title)
+
+  assert.deepEqual(await asked(true), ['--browser-windows 70'])
+  assert.deepEqual(await asked(false), ['--watch-windows'])
+  rmSync(folder, { recursive: true })
+})
+
+test('nothing else is done in a list once a page that nobody has seen came to the front', async () => {
+  const shuffled = (mac: FakeMac) => {
+    const { w0, w1, w2 } = mac.windows
+
+    mac.windows = { w0: w0!, w2: w2!, w1: w1! }
+  }
+
+  for (const change of [undefined, shuffled])
+    for (const after of [
+      [write],
+      [{ action: 'keys', keys: 'cmd+s' }, write],
+      [{ action: 'move_file', from: 'Desktop/a.txt', to: 'Desktop/b.txt' }, write],
+      [{ action: 'switch_app', app: 'Safari' }, write],
+    ]) {
+      const mac = editor(['Loja', 'Exame de sangue', 'Receitas'], SAFARI)
+
+      change?.(mac)
+      mac.files = new Set(['Desktop/a.txt'])
+      const report = await run(mac, [go('window 2'), ...after])
+      const [came, next, ...rest] = report.steps
+
+      assert.deepEqual([came?.status, next?.status, rest.length], ['done', 'failed', 0])
+      assert.deepEqual([report.status, next?.reason, report.left], ['failed', 'target_changed', []])
+      assert.deepEqual([...written(mac), ...mac.files], ['', '', '', 'Desktop/a.txt'])
+      assert.equal(mac.front, change ? 'w2' : 'w1')
+      assert.equal(report.screen?.title, mac.windows[mac.front!]!.title)
+    }
+})
+
+test('a document that is called as a place is gone to by its title, and written in', async () => {
+  const mac = editor(['cardápio.txt', 'convidados.txt', 'Window 2'])
+
+  assert.equal((await run(mac, [go('window 2'), write])).status, 'done')
+  assert.deepEqual(written(mac), ['', '', 'Paula'])
+})
+
+test('a browser window is gone to by its place, though its page changes its title', async () => {
+  for (const [place, front] of [
+    ['window 2', 'w1'],
+    ['Window 3', 'w3'],
+    ['window 4', 'w0'],
+    ['window 1', 'w0'],
+  ] as const) {
+    const mac = editor(['Loja', 'Exame de sangue', 'Nubank', 'Receitas'], SAFARI)
+
+    mac.raised = () => {
+      mac.windows[mac.front!]!.title = '(1) Chegou'
+    }
+    const { steps } = await run(mac, [go(place)])
+
+    assert.equal(mac.front, front, place)
+    assert.equal(steps.at(-1)?.status, front === 'w0' ? 'failed' : 'done')
+  }
+  const mac = editor(['Loja', 'Receitas'], SAFARI)
+
+  mac.guarded = true
+  assert.equal((await run(mac, [go('window 2')])).steps.at(-1)?.reason, 'protected_app')
+  assert.equal(mac.front, 'w0')
 })
 
 test('the window in front is the one asked for, unless another goes by its title', async () => {
@@ -164,6 +254,24 @@ test('in an app left to the person, no other window comes to the front', async (
 
   assert.equal(await other({} as never, 'Mine', new AbortController().signal), 'protected_app')
   assert.deepEqual(raised, [])
+})
+
+test('a place is for a list, that ends there: a step on its own goes to no page', async () => {
+  const mac = editor(['Loja', 'Receitas'], SAFARI)
+  const { direct, controller, hold, surface } = await fakeSession(mac, { bar: false })
+  const live = createLiveQuestion(hold, surface as never, () => null, 10)
+  const voice = live.guard(async (step, grant, signal, there) => {
+    const result = await direct(step as never, grant, signal, there)
+
+    return result === 'done' ? toolDone : refused(result)
+  })
+  const { signal } = new AbortController()
+  const at = (window: string) => voice(go(window) as never, controller.grant()!, signal)
+
+  assert.deepEqual([await at('window 2'), mac.front], [refused('not_found'), 'w0'])
+  for (const one of Object.values(mac.windows)) Object.assign(one, { app: 'Editor', bundle: 'e' })
+  assert.deepEqual([await at('Receitas'), mac.front], [toolDone, 'w1'])
+  live.dispose()
 })
 
 test('a window that is another one by the time it comes is not the one asked for', async () => {

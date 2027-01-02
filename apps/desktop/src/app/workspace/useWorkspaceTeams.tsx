@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useState } from 'react'
 
 import { api, isNetworkError, isSessionRejected, onForbidden } from '../../api'
@@ -7,6 +8,7 @@ import { LAST_TEAM_STORAGE_KEY } from '../../app/workspaceTabState'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { stepNavigation } from '../../lib/navHistory'
+import { listFollowsHistory } from '../../mexerica/list-follows-history/listFollowsHistory'
 import { keepTeams, keptTeamIds, keptTeams } from '../../mexerica/opening/kept'
 import { takeBackStep } from '../../mexerica/connectors/back-step'
 
@@ -81,7 +83,10 @@ export function useWorkspaceTeams(a: Args) {
       const target = selectHistoryStep(workspaceStore.getState(), direction)
 
       if (target !== 'tab' && direction === -1 && takeBackStep(workspaceStore)) return
-      if (target === 'surface') workspaceActions.stepSurface(direction)
+      if (target === 'surface') {
+        workspaceActions.stepSurface(direction)
+        listFollowsHistory(workspaceStore.getState())
+      }
       if (target !== 'tab') return
       updateActiveTab(
         (tab) => {
