@@ -99,6 +99,7 @@ export function decodeDriverAx(
     const { value: held } = node
     const filled =
       FIELDS.has(node.role) && (typeof held === 'string' ? !!held.trim() : typeof held === 'number')
+    const chosen = node.role === 'AXPopUpButton' && typeof held === 'string' ? held.trim() : ''
     const notice = node.role === 'AXSheet' || /^AX(?:System)?Dialog$/u.test(str(node.subrole) ?? '')
 
     nodes.push(
@@ -111,6 +112,7 @@ export function decodeDriverAx(
             ...(on !== undefined &&
               typeof node.selected === 'boolean' && { selected: node.selected }),
             ...(filled && { filled }),
+            ...(chosen && { chosen }),
             subrole: str(node.subrole),
             ...(notice && { notice }),
             // Keep the full private semantic fields for B4. Display and export apply their own limits.

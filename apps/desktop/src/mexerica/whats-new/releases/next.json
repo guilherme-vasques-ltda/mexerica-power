@@ -833,6 +833,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Mac, **Skyberga** now sends a form with one field and a list to choose from, such as your name and the kind of room. The question shows what each list has chosen before anything goes.",
+        "pt-BR": "No Mac, a **Skyberga** agora envia um formulário com um campo e uma lista de escolha, como o nome e o tipo de quarto. A pergunta mostra o que está escolhido em cada lista antes de enviar.",
+        "pt-PT": "No Mac, a **Skyberga** envia agora um formulário com um campo e uma lista de escolha, como o nome e o tipo de quarto. A pergunta mostra o que está escolhido em cada lista antes de enviar.",
+        "es": "En Mac, **Skyberga** ahora envía un formulario con un campo y una lista para elegir, como el nombre y el tipo de habitación. La pregunta muestra lo elegido en cada lista antes de enviar.",
+        "es-AR": "En Mac, **Skyberga** ahora envía un formulario con un campo y una lista para elegir, como el nombre y el tipo de habitación. La pregunta muestra lo elegido en cada lista antes de enviar.",
+        "fr": "Sur Mac, **Skyberga** envoie désormais un formulaire avec un champ et une liste de choix, comme le nom et le type de chambre. La question montre ce qui est choisi dans chaque liste avant tout envoi.",
+        "it": "Su Mac, **Skyberga** ora invia un modulo con un campo e un elenco da cui scegliere, come il nome e il tipo di camera. La domanda mostra cosa è scelto in ogni elenco prima dell’invio.",
+        "de": "Auf dem Mac sendet **Skyberga** jetzt ein Formular mit einem Feld und einer Auswahlliste, etwa Name und Zimmerart. Die Frage zeigt vor dem Senden, was in jeder Liste gewählt ist.",
+        "pl": "Na Macu **Skyberga** wysyła teraz formularz z jednym polem i listą wyboru, na przykład imię i rodzaj pokoju. Przed wysłaniem pytanie pokazuje, co wybrano na każdej liście.",
+        "ru": "На Mac **Skyberga** теперь отправляет форму с одним полем и списком для выбора, например имя и тип номера. Вопрос показывает, что выбрано в каждом списке, до отправки.",
+        "uk": "На Mac **Skyberga** тепер надсилає форму з одним полем і списком для вибору, наприклад ім’я та тип номера. Запитання показує, що вибрано в кожному списку, перед надсиланням.",
+        "id": "Di Mac, **Skyberga** kini mengirim formulir dengan satu kolom dan satu daftar pilihan, misalnya nama dan tipe kamar. Pertanyaannya menampilkan pilihan di setiap daftar sebelum ada yang dikirim.",
+        "ja": "Macで、**Skyberga**は入力欄1つと選択リストのあるフォームを送信できるようになりました。たとえば名前と部屋の種類です。送信前の確認には、各リストで選ばれているものが表示されます。",
+        "ko": "Mac에서 **Skyberga**가 입력 칸 하나와 선택 목록이 있는 양식을 보낼 수 있습니다. 예를 들어 이름과 객실 종류입니다. 보내기 전 질문에 각 목록에서 고른 항목이 표시됩니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在可以提交带有一个字段和一个选择列表的表单，例如姓名和房型。发送前的提问会显示每个列表所选的内容。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在可以送出含有一個欄位和一個選擇清單的表單，例如姓名和房型。送出前的詢問會顯示每個清單所選的內容。",
+        "th": "บน Mac ตอนนี้ **Skyberga** ส่งแบบฟอร์มที่มีช่องเดียวและรายการให้เลือกได้ เช่น ชื่อและประเภทห้อง คำถามจะแสดงสิ่งที่เลือกไว้ในแต่ละรายการก่อนส่ง",
+        "hi": "Mac पर **Skyberga** अब एक फ़ील्ड और एक चयन सूची वाला फ़ॉर्म भेजता है, जैसे नाम और कमरे का प्रकार। भेजने से पहले सवाल में हर सूची में चुनी गई चीज़ दिखती है।",
+        "bn": "Mac-এ **Skyberga** এখন একটি ঘর ও একটি বাছাইয়ের তালিকা থাকা ফর্ম পাঠায়, যেমন নাম ও ঘরের ধরন। পাঠানোর আগে প্রশ্নে প্রতিটি তালিকায় কী বাছা আছে তা দেখা যায়।",
+        "ur": "Mac پر **Skyberga** اب ایک خانے اور انتخاب کی ایک فہرست والا فارم بھیجتا ہے، جیسے نام اور کمرے کی قسم۔ بھیجنے سے پہلے سوال میں ہر فہرست میں چنی ہوئی چیز دکھائی دیتی ہے۔",
+        "gn": "Mac-pe, **Skyberga** omondo formulario orekóva peteĩ campo ha peteĩ lista ojeporavo hag̃ua, téra ha koty ramo. Porandu ohechauka mba’épa ojeporavo káda lista-pe omondo mboyve."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "On Mac, **Skyberga** can now fill in a date or a time, as in an event of Calendar or a form in Safari or Chrome. It reads the field back before saying it is done.",
