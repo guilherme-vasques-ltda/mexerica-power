@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react'
 
 import { caretAtEdge, historyStep, IDLE_CURSOR, recallKey } from './composerRecall'
-import { focusAtEnd, restoreEditorText, serializeNode } from './composerSerialize'
+import { focusAtEnd, readEditorText, restoreEditorText } from './composerSerialize'
 
 import type { AgentMessageMention } from '../../../api/agent-types'
 import type { ComposerRecall } from './composerRecall'
@@ -87,20 +87,15 @@ function textAroundCaret(el: HTMLDivElement | null, checkWrap: boolean): [string
     if (first && last && first.height > 0 && last.top >= first.bottom) return null
   }
 
-  return [rangeText(before, true), rangeText(after, false)]
+  return [rangeText(before), rangeText(after)]
 }
 
-function rangeText(range: Range, before: boolean) {
+function rangeText(range: Range) {
   const holder = document.createElement('span')
 
   holder.append(range.cloneContents())
-  // Only the first block wrapper adds a synthetic break. Real leading
-  // breaks place the caret below the first row even with no text above it.
-  const text = serializeNode(holder)
 
-  return before && (holder.firstChild?.nodeName === 'DIV' || holder.firstChild?.nodeName === 'P')
-    ? text.slice(1)
-    : text
+  return readEditorText(holder)
 }
 
 /** Esc takes back a just-sent message; Up/Down walk your sent messages. */

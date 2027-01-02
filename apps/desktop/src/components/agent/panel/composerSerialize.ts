@@ -2,14 +2,16 @@
 import { svg } from '../../../lib/atlas-link-mention/icons'
 import { isAtlasUrl, renderMentionChip } from '../../../lib/atlasLinkMention'
 import { pastesAsChip, splitPastedTextWithOffsets } from '../../../lib/pastedText'
+import { composerDomText } from '../../../mexerica/chat/composerDomText'
 
 import { isImageAttachmentPath } from './attachments'
+import { pasteSegments } from './draftMentionSpans'
 import { appendRestoredMentions, draftTextFragment } from './composerMentionChips'
 import { pastePieces } from './composerPaste'
 import { pastedTextChip } from './composerPastedText'
 
 import type { AgentMessageMention } from '../../../api/agent-types'
-import type { DraftMentionSpan } from './draftMentionSpans'
+import type { DraftMentionSpan, DraftPasteSpan } from './draftMentionSpans'
 
 // Image references: an "Image #N" chip marks where the Nth attached image
 // belongs in the message, and sends as the plain token `[Image #N]`.
@@ -40,7 +42,7 @@ export function insertImageRefs(
     const chip = imageRefChip(images.length + i + 1)
 
     if (marker && i === 0) marker.replaceWith(chip)
-    else insertChipIntoEditor(el, chip)
+    else insertChipIntoEditor(el, chip, { spaceAfter: false })
   })
   if (!fresh.length) marker?.remove()
 
@@ -52,47 +54,12 @@ export function renumberImageRefs(el: HTMLElement, removed: number) {
   for (const chip of el.querySelectorAll<HTMLElement>('[data-image-ref]')) {
     const n = Number(chip.dataset.imageRef)
 
-    if (n === removed) {
-      // Take the space the chip was inserted with, so no gap is left behind.
-      const next = chip.nextSibling
-
-      if (next?.nodeType === Node.TEXT_NODE)
-        next.textContent = next.textContent?.replace(/^ /, '') ?? ''
-      chip.remove()
-    } else if (n > removed) chip.replaceWith(imageRefChip(n - 1))
+    if (n === removed) chip.remove()
+    else if (n > removed) chip.replaceWith(imageRefChip(n - 1))
   }
 }
 
-// Serialization: walk the editor's DOM and produce plain text. Mention
-// chips serialize back to their underlying URL so the agent always receives
-// the canonical link, not the human-friendly label.
-export function serializeNode(node: Node): string {
-  if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ''
-  if (node.nodeName === 'BR') return '\n'
-  if (node instanceof HTMLElement) {
-    if (node.dataset.pendingImage !== undefined) return ''
-    if (node.dataset.atlasUrl) return node.dataset.atlasUrl
-    if (node.dataset.imageRef) return `[Image #${node.dataset.imageRef}]`
-    if (node.dataset.pastedText !== undefined) return node.dataset.pastedText
-    if (node.nodeName === 'DIV' || node.nodeName === 'P') {
-      // Browsers wrap soft-broken lines in <div>/<p> on contenteditable.
-      // Treat them as line breaks.
-      const inner = Array.from(node.childNodes).map(serializeNode).join('')
-
-      return `\n${inner}`
-    }
-
-    return Array.from(node.childNodes).map(serializeNode).join('')
-  }
-
-  return ''
-}
-
-export function readEditorText(el: HTMLDivElement | null): string {
-  if (!el) return ''
-
-  return serializeNode(el).replace(/^\n+/, '')
-}
+export const readEditorText = composerDomText
 
 export function focusAtEnd(el: HTMLElement) {
   el.focus({ preventScroll: true })
@@ -124,22 +91,29 @@ export function restoreEditorText(
   images = 0,
   mentions?: AgentMessageMention[],
   mentionSpans?: DraftMentionSpan[],
+  pasteSpans?: DraftPasteSpan[],
 ) {
   const nodes: Node[] = []
 
   appendRestoredMentions(
     nodes,
-    splitPastedTextWithOffsets(text),
+    pasteSpans ? pasteSegments(text, pasteSpans) : splitPastedTextWithOffsets(text),
     pastedTextChip,
     (plain) => restoreLines(nodes, plain, images),
     { mentions, mentionSpans },
   )
+  if (nodes.at(-1)?.nodeName === 'BR') nodes.push(document.createElement('br'))
   el.replaceChildren(...nodes)
 }
 
 function restoreLines(nodes: Node[], text: string, images: number) {
   text.split('\n').forEach((line, index) => {
-    if (index > 0) nodes.push(document.createElement('br'))
+    if (index > 0) {
+      const br = document.createElement('br')
+
+      br.dataset.composerBreak = ''
+      nodes.push(br)
+    }
     // split() with a capture group puts each reference's N at an odd index.
     line.split(IMAGE_REF).forEach((segment, i) => {
       if (i % 2) {
@@ -177,7 +151,7 @@ export function insertMentionIntoEditor(
 function insertAtCaret(
   el: HTMLDivElement,
   appendToEnd: boolean | undefined,
-  block: boolean,
+  separator: ' ' | '\n' | undefined,
   insert: (range: Range) => ChildNode | null,
 ) {
   el.focus()
@@ -190,11 +164,14 @@ function insertAtCaret(
     range.selectNodeContents(el)
     range.collapse(false)
   }
-  const before = readEditorText(el)
+  if (separator) {
+    const before = readEditorText(el)
+    const hasSeparator = (separator === '\n' ? /\n$/ : /\s$/).test(before)
 
-  if (before && !(block ? /\n$/ : /\s$/).test(before)) {
-    range.insertNode(document.createTextNode(block ? '\n' : ' '))
-    range.collapse(false)
+    if (before && !hasSeparator) {
+      range.insertNode(document.createTextNode(separator))
+      range.collapse(false)
+    }
   }
   const last = insert(range)
 
@@ -207,10 +184,11 @@ function insertAtCaret(
 export function insertChipIntoEditor(
   el: HTMLDivElement,
   chip: HTMLElement,
-  opts?: { appendToEnd?: boolean },
+  opts?: { appendToEnd?: boolean; spaceAfter?: boolean },
 ) {
-  insertAtCaret(el, opts?.appendToEnd, false, (range) => {
+  insertAtCaret(el, opts?.appendToEnd, ' ', (range) => {
     range.insertNode(chip)
+    if (opts?.spaceAfter === false) return chip
     const trailing = document.createTextNode(' ')
 
     chip.after(trailing)
@@ -224,7 +202,7 @@ export function insertTextIntoEditor(
   text: string,
   opts?: { appendToEnd?: boolean; mentions?: AgentMessageMention[] },
 ) {
-  insertAtCaret(el, opts?.appendToEnd, text.includes('\n'), (range) => {
+  insertAtCaret(el, opts?.appendToEnd, text.includes('\n') ? '\n' : ' ', (range) => {
     const { fragment, last } = draftTextFragment(text, opts?.mentions)
 
     range.insertNode(fragment)
@@ -233,18 +211,22 @@ export function insertTextIntoEditor(
   })
 }
 
-export function handleComposerPasteText(
-  el: HTMLDivElement,
-  raw: string,
-  insertMention: (url: string) => void,
-) {
+function pasteChip(el: HTMLDivElement, chip: HTMLElement) {
+  insertAtCaret(el, false, undefined, (range) => {
+    range.insertNode(chip)
+
+    return chip
+  })
+}
+
+export function handleComposerPasteText(el: HTMLDivElement, raw: string) {
   if (pastesAsChip(raw)) {
-    insertChipIntoEditor(el, pastedTextChip(raw))
+    pasteChip(el, pastedTextChip(raw))
 
     return
   }
   for (const piece of pastePieces(raw, isAtlasUrl)) {
-    if ('url' in piece) insertMention(piece.url)
+    if ('url' in piece) pasteChip(el, renderMentionChip(piece.url))
     else document.execCommand('insertText', false, piece.text)
   }
 }
