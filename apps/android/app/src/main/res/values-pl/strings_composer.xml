@@ -123,4 +123,5 @@
     <string name="composer_connect_computer">Połącz komputer z zespołem w Nuphos, aby używać go tutaj.</string>
     <string name="composer_connect_credentials">Połącz konta chmurowe i integracje w Nuphos, aby używać ich tutaj.</string>
     <string name="composer_loading_credentials">Wczytywanie danych dostępowych…</string>
+    <string name="composer_only_text_restored">Wrócił tylko tekst. Dodaj załączniki jeszcze raz.</string>
 </resources>

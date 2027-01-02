@@ -123,4 +123,5 @@
     <string name="composer_connect_computer">এখানে ব্যবহার করতে Nuphos-এ আপনার টিমে কম্পিউটার যুক্ত করুন।</string>
     <string name="composer_connect_credentials">এখানে ব্যবহার করতে Nuphos-এ ক্লাউড অ্যাকাউন্ট ও ইন্টিগ্রেশন যুক্ত করুন।</string>
     <string name="composer_loading_credentials">ক্রেডেনশিয়াল লোড হচ্ছে…</string>
+    <string name="composer_only_text_restored">শুধু আপনার লেখা ফিরে এসেছে। অ্যাটাচমেন্টগুলো আবার যোগ করুন।</string>
 </resources>

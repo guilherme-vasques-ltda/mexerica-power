@@ -390,6 +390,8 @@ fun ChatComposer(
             incomingShares.releaseLater(abandoned)
         }
     }
+    // Only the text is kept through a process death; note whether files were beside it.
+    LaunchedEffect(draft, attachments.isNotEmpty(), text.isNotEmpty()) { draft?.attached(attachments.isNotEmpty()) }
     var menu by remember { mutableStateOf(false) }
     var showAgentUsage by remember { mutableStateOf(false) }
     var showIam by remember { mutableStateOf(false) }
@@ -1092,6 +1094,15 @@ fun ChatComposer(
                     TrailingButton(taskComposer = taskComposer, isStreaming = isStreaming || (stopsRuntimeTurn && onStop != null), hasPayload = hasPayload && canSubmit && !picking && !voice.active,
                         onStop = onStop, onSend = ::send, action = sendAction)
                 }
+            }
+
+            if (draft?.lostAttachments == true && attachments.isEmpty()) {
+                Text(
+                    stringResource(R.string.composer_only_text_restored),
+                    Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    style = IosText.caption,
+                    color = muted,
+                )
             }
 
             AnimatedVisibility(

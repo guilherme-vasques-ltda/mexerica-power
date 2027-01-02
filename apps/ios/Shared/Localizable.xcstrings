@@ -8557,6 +8557,130 @@
         }
       }
     },
+    "Only your text came back. Add your attachments again." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "শুধু আপনার লেখা ফিরে এসেছে। অ্যাটাচমেন্টগুলো আবার যোগ করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur dein Text ist zurück. Füge die Anhänge erneut hinzu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo volvió el texto. Añade los archivos adjuntos otra vez."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo volvió el texto. Agregá los archivos adjuntos de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seul le texte est revenu. Ajoutez à nouveau vos pièces jointes."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne moñe’ẽrã año ou jey. Embojoapy jey umi marandurenda."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिर्फ़ आपका टेक्स्ट वापस आया है। अटैचमेंट दोबारा जोड़ें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hanya teks yang kembali. Tambahkan lampiran lagi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È tornato solo il testo. Aggiungi di nuovo gli allegati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "戻ったのは本文だけです。添付ファイルをもう一度追加してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "텍스트만 복원되었습니다. 첨부 파일을 다시 추가하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wrócił tylko tekst. Dodaj załączniki jeszcze raz."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só o texto voltou. Adicione os anexos de novo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só o texto voltou. Adicione os anexos outra vez."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Восстановился только текст. Добавьте вложения снова."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กู้คืนได้เฉพาะข้อความ โปรดเพิ่มไฟล์แนบอีกครั้ง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відновився лише текст. Додайте вкладення ще раз."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "صرف آپ کا متن واپس آیا ہے۔ منسلکات دوبارہ شامل کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只恢复了文字。请重新添加附件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只還原了文字。請重新加入附件。"
+          }
+        }
+      }
+    },
     "Open a link to one of your servers" : {
       "localizations" : {
         "bn" : {

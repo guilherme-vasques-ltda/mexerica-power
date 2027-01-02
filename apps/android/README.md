@@ -110,12 +110,13 @@ service-dependent and are not added to the self-hosted backend by this client.
 
 ### Composer drafts and Agent usage
 
-Text drafts are kept in memory while the app runs, like iOS, separately for each account, workspace,
-existing conversation, and the new-conversation composer. They are never written to disk and do not
-survive the process ending. Sending clears only the
-submitted draft; sign-out, identity replacement and consent withdrawal remove
-that account's drafts. Picker and clipboard attachments remain temporary and are not restored after
-leaving the composer or restarting the process. Shared attachment drafts follow
+Text drafts are kept separately for each account, workspace, existing conversation, and the
+new-conversation composer, and come back after the system closes the app (`KeptDrafts`). The file is
+sealed with an AES-GCM key from the Android Keystore and lives in `noBackupFilesDir`. Sending or erasing
+the text removes that draft; sign-out, identity replacement, consent withdrawal and an account deletion
+request remove all of them. Picker and clipboard attachments remain temporary and are not restored after
+leaving the composer or restarting the process; the composer says that only
+the text came back. Shared attachment drafts follow
 the Sharesheet lifecycle described below. Earlier versions saved text drafts in preferences; startup deletes
 that file, which stays excluded from cloud backup, device-to-device transfer, and legacy full backup by the XML backup rules.
 

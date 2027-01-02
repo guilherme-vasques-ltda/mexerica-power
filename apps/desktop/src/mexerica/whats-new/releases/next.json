@@ -1533,6 +1533,32 @@
         "ur": "Mac پر، **Skyberga** اب دائیں بٹن سے کھلے مینو کے اس آئٹم پر بھی کلک کر سکتا ہے جس کی Option کلید والی دوسری شکل ہو، جیسے Finder میں “کمپریس کریں” یا “نقل بنائیں”۔",
         "gn": "Mac-pe, **Skyberga** ko’ág̃a ikatu ojopy peteĩ mba’e menú ojepe’áva votõ akatuáva rupive pegua, upe mba’e oguerekóramo ambue háicha tecla Option-pe g̃uarã, “Comprimir” térã “Duplicar” ramigua Finder-pe."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On iPhone and Android, the message you are writing now comes back when the system closes the app. Attachments are not kept, so add them again.",
+        "pt-BR": "No iPhone e no Android, a mensagem que você está escrevendo agora volta quando o sistema fecha o app. Os anexos não são guardados: adicione-os de novo.",
+        "pt-PT": "No iPhone e no Android, a mensagem que está a escrever agora volta quando o sistema fecha a app. Os anexos não são guardados: adicione-os outra vez.",
+        "es": "En iPhone y Android, el mensaje que estás escribiendo ahora vuelve cuando el sistema cierra la app. Los adjuntos no se guardan: añádelos otra vez.",
+        "es-AR": "En iPhone y Android, el mensaje que estás escribiendo ahora vuelve cuando el sistema cierra la app. Los adjuntos no se guardan: agregalos de nuevo.",
+        "fr": "Sur iPhone et Android, le message que vous écrivez revient désormais lorsque le système ferme l’application. Les pièces jointes ne sont pas conservées : ajoutez-les à nouveau.",
+        "it": "Su iPhone e Android, il messaggio che stai scrivendo ora torna quando il sistema chiude l’app. Gli allegati non vengono conservati: aggiungili di nuovo.",
+        "de": "Auf iPhone und Android ist die Nachricht, die du gerade schreibst, jetzt wieder da, wenn das System die App schließt. Anhänge werden nicht gespeichert: Füge sie erneut hinzu.",
+        "pl": "Na iPhonie i Androidzie pisana wiadomość wraca teraz po zamknięciu aplikacji przez system. Załączniki nie są zachowywane: dodaj je jeszcze raz.",
+        "ru": "На iPhone и Android сообщение, которое вы пишете, теперь возвращается, если система закрывает приложение. Вложения не сохраняются: добавьте их снова.",
+        "uk": "На iPhone та Android повідомлення, яке ви пишете, тепер повертається, якщо система закриває застосунок. Вкладення не зберігаються: додайте їх ще раз.",
+        "id": "Di iPhone dan Android, pesan yang sedang Anda tulis sekarang kembali saat sistem menutup aplikasi. Lampiran tidak disimpan: tambahkan lagi.",
+        "ja": "iPhoneとAndroidで、入力中のメッセージが、システムによってアプリが終了されても戻るようになりました。添付ファイルは保存されないため、もう一度追加してください。",
+        "ko": "iPhone과 Android에서 시스템이 앱을 종료해도 작성 중이던 메시지가 이제 다시 나타납니다. 첨부 파일은 보관되지 않으니 다시 추가하세요.",
+        "zh-CN": "在 iPhone 和 Android 上，即使系统关闭了应用，你正在写的消息现在也会恢复。附件不会保留，请重新添加。",
+        "zh-TW": "在 iPhone 和 Android 上，即使系統關閉了 App，你正在撰寫的訊息現在也會還原。附件不會保留，請重新加入。",
+        "th": "บน iPhone และ Android ข้อความที่คุณกำลังเขียนจะกลับมาเมื่อระบบปิดแอป ไฟล์แนบจะไม่ถูกเก็บไว้ โปรดเพิ่มอีกครั้ง",
+        "hi": "iPhone और Android पर, सिस्टम के ऐप बंद करने पर अब आपका लिखा जा रहा संदेश वापस आ जाता है। अटैचमेंट सेव नहीं होते, उन्हें दोबारा जोड़ें।",
+        "bn": "iPhone ও Android-এ, সিস্টেম অ্যাপ বন্ধ করলেও আপনি যে বার্তা লিখছিলেন তা এখন ফিরে আসে। অ্যাটাচমেন্ট রাখা হয় না, তাই আবার যোগ করুন।",
+        "ur": "iPhone اور Android پر، سسٹم کے ایپ بند کرنے پر اب آپ کا لکھا جا رہا پیغام واپس آ جاتا ہے۔ منسلکات محفوظ نہیں رہتے، انہیں دوبارہ شامل کریں۔",
+        "gn": "iPhone ha Android-pe, marandu ehaíva ko’ág̃a ou jey sistema omboty ramo pe tembipuru’i. Umi marandurenda noñeñongatúi: embojoapy jey."
+      }
     }
   ]
 }

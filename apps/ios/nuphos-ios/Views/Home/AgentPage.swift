@@ -826,9 +826,19 @@ struct NewChatComposer: View {
 
     private var draftTeam: String { store.selectedTeam?.id ?? "" }
 
+    /// Written as it is typed, before the composer notes the files beside it.
+    private var keptText: Binding<String> {
+        Binding(get: { draft }, set: {
+            draft = $0
+            ComposerDrafts.set($0, team: draftTeam, session: "new", identity: store.token)
+        })
+    }
+
     var body: some View {
         @Bindable var store = store
-        ChatComposerBar(text: $draft, canSend: !store.selectedRuntimeUnavailable && !store.newModelSaving && store.credentialsReady, editRequest: $failedSubmission, mentions: draftTeam.isEmpty ? nil : MentionSource(
+        ChatComposerBar(text: keptText, canSend: !store.selectedRuntimeUnavailable && !store.newModelSaving && store.credentialsReady,
+                        keptDraft: DraftPhotos.shared.scope(identity: store.token, team: draftTeam, conversation: "new"),
+                        editRequest: $failedSubmission, mentions: draftTeam.isEmpty ? nil : MentionSource(
             teamId: draftTeam,
             devices: store.credentialCatalog?.scoped(to: .devices).allItems ?? [],
             pickDevice: { device in

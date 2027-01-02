@@ -212,7 +212,8 @@ class AuthSession(
     var mfaChallenge: String? by mutableStateOf(null)
         private set
     val aiAllowed: Boolean get() = token?.let { AiAccess.allows(it) } == true
-    val composerDrafts = ComposerDrafts()
+    val composerDrafts = ComposerDrafts(ai.nuphos.android.mexerica.compose.KeptDrafts(
+        java.io.File(app.noBackupFilesDir, "composer-drafts-v1"), ai.nuphos.android.mexerica.compose.KeystoreDraftCipher()))
     val runtimeSelections = RuntimeSelections()
     var workspaceWriteReview = WorkspaceWriteReview()
         private set

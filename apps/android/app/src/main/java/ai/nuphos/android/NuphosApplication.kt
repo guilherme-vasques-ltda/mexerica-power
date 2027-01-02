@@ -65,7 +65,7 @@ class NuphosApplication : Application() {
             runCatching { ai.nuphos.android.data.BackendOrigin.select(it) }
         }
         ai.nuphos.android.data.dropAttachmentCopies(cacheDir, filesDir)
-        // Text drafts live in memory only, like iOS; delete the file earlier versions saved them in.
+        // Delete the unsealed file earlier versions saved drafts in.
         deleteSharedPreferences(ai.nuphos.android.session.ComposerDrafts.LEGACY_PREFERENCES)
         shareDraftStore = ai.nuphos.android.data.ShareDraftStore(java.io.File(noBackupFilesDir, "share-drafts-v1"))
         incomingShares = ai.nuphos.android.session.IncomingShares(shareDraftStore,

@@ -581,6 +581,7 @@ struct ConversationView: View {
                 canSteer: session.steersOnSend,
                 allowsAttachments: !session.steersOnSend,
                 photoDraftScope: scope,
+                keptDraft: scope,
                 maySendPreparedDraft: { session.canSubmit && (!session.steersOnSend || $0.attachments.isEmpty) },
                 editRequest: $session.editingSubmission,
                 nextPromptScope: "\(session.teamId):\(session.sessionId)",

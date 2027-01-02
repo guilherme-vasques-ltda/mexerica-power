@@ -17,6 +17,8 @@ struct ChatComposerBar<Controls: View>: View {
     var allowsAttachments = true
     /// Existing conversations can keep photos when the composer leaves the screen.
     var photoDraftScope: DraftPhotos.Scope? = nil
+    /// Where this text is kept, so a restart can say that the files beside it did not come back.
+    var keptDraft: DraftPhotos.Scope? = nil
     /// Reads current submission rules after asynchronous image fitting.
     var maySendPreparedDraft: ((ComposerSubmission) -> Bool)? = nil
     /// An unsent message to take back into the draft, for editing.
@@ -289,6 +291,15 @@ struct ChatComposerBar<Controls: View>: View {
             .padding(.trailing, expanded ? 16 : 6)
             .padding(.vertical, expanded ? 0 : 4)
 
+            if lostAttachments {
+                Text("Only your text came back. Add your attachments again.")
+                    .font(Theme.Text.caption).foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 4)
+            }
+
             if expanded, !photos.isEmpty || !attachments.isEmpty {
                 attachmentStrip
                     .transition(.opacity)
@@ -335,6 +346,7 @@ struct ChatComposerBar<Controls: View>: View {
                     .padding(.bottom, 4)
             }
         }
+        .onChange(of: [hasText, !photos.isEmpty || !attachments.isEmpty], noteAttachments)
         .animation(composerAnimation, value: expanded)
         .animation(composerAnimation, value: photos.map(\.id) + attachments.map(\.id))
         .animation(composerAnimation, value: isStreaming)
@@ -806,6 +818,17 @@ struct ChatComposerBar<Controls: View>: View {
         dictation?.cancel()
         dictation = nil
         dropFailedTake()
+    }
+
+    private var lostAttachments: Bool {
+        guard let place = keptDraft, photos.isEmpty, attachments.isEmpty else { return false }
+        return ComposerDrafts.lostAttachments(team: place.team, session: place.conversation, identity: place.identity)
+    }
+
+    /// Runs when the files or the text appear or go; the text is written first by its own binding.
+    private func noteAttachments(_: [Bool], now: [Bool]) {
+        guard let place = keptDraft, DraftPhotos.shared.isCurrent(place) else { return }
+        ComposerDrafts.note(attached: now[1], team: place.team, session: place.conversation, identity: place.identity)
     }
 
     private var attachmentStrip: some View {

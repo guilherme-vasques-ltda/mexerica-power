@@ -122,4 +122,5 @@
     <string name="composer_connect_computer">Connectez un ordinateur à votre équipe dans Nuphos pour l’utiliser ici.</string>
     <string name="composer_connect_credentials">Connectez des comptes cloud et des intégrations dans Nuphos pour les utiliser ici.</string>
     <string name="composer_loading_credentials">Chargement des identifiants…</string>
+    <string name="composer_only_text_restored">Seul le texte est revenu. Ajoutez à nouveau vos pièces jointes.</string>
 </resources>

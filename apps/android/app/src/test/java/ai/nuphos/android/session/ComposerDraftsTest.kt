@@ -4,7 +4,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ComposerDraftsTest {
-    @Test fun draftsLiveInMemoryOnlyLikeIos() {
+    @Test fun withoutADeviceFileDraftsLiveInMemoryOnly() {
         val first = ComposerDrafts()
         first.onIdentity("a")
         val fresh = first.bind("a", "t", ComposerDrafts.Destination.NewChat)!!

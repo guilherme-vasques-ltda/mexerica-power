@@ -123,4 +123,5 @@
     <string name="composer_connect_computer">یہاں استعمال کے لیے Nuphos میں اپنی ٹیم سے کمپیوٹر جوڑیں۔</string>
     <string name="composer_connect_credentials">یہاں استعمال کے لیے Nuphos میں کلاؤڈ اکاؤنٹس اور انٹیگریشنز جوڑیں۔</string>
     <string name="composer_loading_credentials">اسناد لوڈ ہو رہی ہیں…</string>
+    <string name="composer_only_text_restored">صرف آپ کا متن واپس آیا ہے۔ منسلکات دوبارہ شامل کریں۔</string>
 </resources>
