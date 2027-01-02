@@ -80,3 +80,12 @@ test('a reply with two keys, or a key not in the stored shape, binds no round', 
   assert.equal(readTurnPart({ data: { turnKey: 'a b' } }), null)
   assert.deepEqual(readTurnPart({ data: { turnKey: 'k1', extra: true } }), key('k1'))
 })
+
+test('overlapping snapshots remain on the conversation page even after reloading', () => {
+  const messages = [reply('a1', key('k1')), reply('a2', key('k2'))]
+  const turns = [{ ...turn('r1', 'k1'), overlapped: true }, turn('r2', 'k2')]
+
+  assert.deepEqual(turnsOfReply(messages, 'a1', structuredClone(turns)), [])
+  assert.deepEqual(ids(turnsOfReply(messages, 'a2', turns)), ['r2'])
+  assert.equal(hasUnplaced(messages, turns), true)
+})

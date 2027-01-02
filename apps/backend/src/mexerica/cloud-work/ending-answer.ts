@@ -1,13 +1,12 @@
 // What the person's answer to a cloud computer's card does. The server carries it out; no Agent hears.
-import { setConversationArchived } from '@/lib/agent/db/archive'
 import { resolveInputRequestRecord } from '@/lib/agent/db/pending-decision'
 import { AppError } from '@/lib/errors'
 
 import { cloudReason } from './availability'
 import { startCloudComputer } from './computer'
-import { endUnkept } from './deliver'
+import { endAsleep } from './deliver'
 import { cloudWorkDeps } from './deps'
-import { endingCardId, endingKind, isKeysCard } from './ending-card'
+import { endingCardId, isKeysCard } from './ending-card'
 import { goWithoutKeys } from './keys'
 import { lastSpans, openSpanOf } from './spans'
 import { named, toTell, usedSince } from './undelivered'
@@ -17,7 +16,6 @@ import type { InputRequest } from '@/lib/agent/db/pending-decision'
 import type { DecisionAnswer } from '@/lib/agent/decision-answer'
 import type { CloudMachine } from '../box-drivers/machines'
 import type { CloudWorkDeps } from './deps'
-import type { EndingKind } from './ending-card'
 
 const UUID = 36
 
@@ -30,10 +28,9 @@ const noLongerOpen = () =>
 async function askedAbout(
   { sessionId, userId }: Task,
   requestId: string,
-  kind: EndingKind,
   deps: CloudWorkDeps,
 ): Promise<CloudMachine> {
-  const id = requestId.slice(endingCardId(kind, '').length).slice(0, UUID)
+  const id = requestId.slice(endingCardId('').length).slice(0, UUID)
   const row = await deps.lifecycle.machines.find(id)
 
   if (
@@ -41,7 +38,7 @@ async function askedAbout(
     row.endingAt ||
     row.userId !== userId ||
     // Its own Task, or the one told of it after its Agent was deleted.
-    ![row.workId, row.notice?.tasks[0], row.unkept?.told?.[0]].includes(sessionId) ||
+    ![row.workId, row.unkept?.told?.[0]].includes(sessionId) ||
     (await openSpanOf(row._id))
   )
     throw noLongerOpen()
@@ -65,10 +62,7 @@ async function turnOn({ teamId, userId, workId }: CloudMachine, deps: CloudWorkD
   })
 }
 
-/**
- * Only the second option lets a computer go, or, for a deleted Agent, setting the card aside. Any
- * other answer keeps it: the Task is brought back, or the computer is turned on.
- */
+/** Only the second option, alone, lets the computer go; setting the card aside decides nothing. */
 export async function answerEnding(
   task: Task,
   request: InputRequest,
@@ -85,35 +79,31 @@ export async function answerEnding(
 
     return
   }
-  const kind = endingKind(request.id)
-  const letGo =
-    answer === 'dismissed' ||
-    (!answer.text?.trim() &&
-      answer.choices?.length === 1 &&
-      answer.choices[0] === request.options?.[1])
-
   const close = () => resolveInputRequestRecord(sessionId, userId, request.id)
 
   // Carried out before the card closes: cut short in between, it is asked again, never lost.
-  if (kind !== 'left' && !letGo) {
-    await turnOn(await askedAbout(task, request.id, kind, deps), deps)
-    // The sweep may have closed it already, seeing the computer on.
-    await close()
+  if (answer !== 'dismissed') {
+    const row = await askedAbout(task, request.id, deps)
+    const letGo =
+      !answer.text?.trim() &&
+      answer.choices?.length === 1 &&
+      answer.choices[0] === request.options?.[1]
 
-    return
-  }
-  if (!letGo) await setConversationArchived(sessionId, false, { source: 'user', userId: actorId })
-  if (kind === 'unkept' && answer !== 'dismissed') {
-    const row = await askedAbout(task, request.id, kind, deps)
+    if (!letGo) {
+      await turnOn(row, deps)
+      // The sweep may have closed it already, seeing the computer on.
+      await close()
+
+      return
+    }
     const { on } = await lastSpans(row._id)
 
-    // Used since, it holds more than what the card spoke of.
-    // Nor a Task there that it did not name.
+    // Used since, it holds more than what the card spoke of. Nor a Task there that it did not name.
     if (
       !row.unkept ||
       usedSince(row.unkept.at, on) ||
       !named(row.unkept.told, await toTell(row)) ||
-      !(await endUnkept(row, deps))
+      !(await endAsleep(row, deps))
     )
       throw noLongerOpen()
   }

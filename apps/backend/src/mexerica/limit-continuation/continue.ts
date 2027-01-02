@@ -1,12 +1,17 @@
-// Puts the continuation of a turn that a usage limit cut in the queue, where it waits for the limit.
+// Puts the continuation of a turn that a usage limit or a full memory cut in the queue, where it waits.
 import { usageTriesSpent } from '@/lib/agent/pending-message-types'
 import { usageResetsAtOf } from '@/lib/agent/reply-failed'
 import { requeueTurnQueue } from '@/lib/agent/session-released'
-import { limitCutTurn, turnActed } from '@/lib/claude-code-preview/runtime-refusal'
+import {
+  limitCutTurn,
+  memoryCutTurn,
+  turnActed,
+  turnProduced,
+} from '@/lib/claude-code-preview/runtime-refusal'
 import { logError, logEvent } from '@/lib/observability'
 import { fillTemplate, pushTemplate, savedLanguage } from '@/mexerica/push-copy'
 
-import { CannotContinueError, continuationOf, stepsDone } from './note'
+import { CannotContinueError, continuationOf, stepsDone, timesCut } from './note'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
@@ -16,6 +21,9 @@ const continued = new WeakSet<Error>()
 export const continuesAfterLimit = (error: unknown) =>
   error instanceof Error && continued.has(error)
 
+/** One that fills the memory by itself would be cut for ever. */
+const MEMORY_CUTS = 3
+
 /** A delivery with its own rules on when it may run is only recorded as cut. */
 const mayContinue = (cut: PendingUserMessage) =>
   !cut.gateConsent &&
@@ -23,6 +31,12 @@ const mayContinue = (cut: PendingUserMessage) =>
   !cut.routineRecovery &&
   !cut.metadata?.botTopicRelay &&
   !usageTriesSpent(cut)
+
+const asking = (memory: boolean, limited: boolean) => {
+  if (memory) return 'memoryAskNotice'
+
+  return limited ? 'limitAskNotice' : 'actedAskNotice'
+}
 
 /**
  * What the conversation says under the cut reply, in the person's language. A limit that renews goes
@@ -45,16 +59,16 @@ export async function continueAfterLimit(
   if (!(error instanceof Error)) return undefined
   const lost = error instanceof CannotContinueError
 
-  const limited = lost || limitCutTurn(error)
+  const memory = memoryCutTurn(error)
+  const limited = lost || memory || limitCutTurn(error)
 
   if (!limited && !turnActed(error)) return undefined
   const language = (await savedLanguage(turn.actorUserId).catch(() => null)) ?? turn.locale
   const done = lost ? error.steps : stepsDone(steps)
-  const ask = fillTemplate(pushTemplate(language, limited ? 'limitAskNotice' : 'actedAskNotice'), {
-    steps: done || '–',
-  })
+  const ask = fillTemplate(pushTemplate(language, asking(memory, limited)), { steps: done || '–' })
 
   if (!limited || lost || !cut || !mayContinue(cut)) return ask
+  if (memory && timesCut(cut.id) >= MEMORY_CUTS) return ask
   try {
     await requeueTurnQueue(
       turn.userId,
@@ -62,10 +76,13 @@ export async function continueAfterLimit(
       [],
       continuationOf(
         { ...cut, actorUserId: cut.actorUserId ?? turn.actorUserId },
-        pushTemplate(language, 'limitContinueAsk'),
+        pushTemplate(language, memory ? 'memoryContinueAsk' : 'limitContinueAsk'),
         done,
+        { memory, unseen: memory && !turnProduced(error) },
       ),
-      { usage: { until: await usageResetsAtOf(turn).catch((): undefined => undefined) } },
+      memory
+        ? {}
+        : { usage: { until: await usageResetsAtOf(turn).catch((): undefined => undefined) } },
     )
   } catch (failure) {
     logError('mexerica.limit_continuation.queue_failed', failure, { session_id: turn.sessionId })
@@ -73,7 +90,7 @@ export async function continueAfterLimit(
     return ask
   }
   continued.add(error)
-  logEvent('info', 'mexerica.limit_continuation.queued', { session_id: turn.sessionId })
+  logEvent('info', 'mexerica.limit_continuation.queued', { session_id: turn.sessionId, memory })
 
-  return pushTemplate(language, 'limitContinueNotice')
+  return pushTemplate(language, memory ? 'memoryContinueNotice' : 'limitContinueNotice')
 }

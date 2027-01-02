@@ -50,6 +50,11 @@ export function pressLocks<T extends Pressed, L>(
 
       return null
     },
+    /** Whether one of these is a button or a link, locked or not. */
+    reached: (parts: readonly T[]) =>
+      parts.some(
+        ({ role }) => purchaseLabelKind(role ?? '') === 'button' || LINKS.has(controlRole(role)),
+      ),
     /** From a button drawn where a click on this part lands. */
     under: ({ frame }: T): L | null => {
       if (frame)

@@ -19,6 +19,10 @@ MEP-2306 e MEP-2324. A opção MEXERICA_MAIL_FOLLOW_UPS vem desligada e deve per
 
 A suíte `follow-ups.mongo.test.ts` reúne essas verificações com mensagens e rascunhos fictícios. A conferência das entregas e a do e-mail usam a mesma revisão publicada. O projeto guarda apenas a comparação dos rascunhos. A pessoa gerencia o vínculo no computador e pode removê-lo em **Editar**. O cliente com servidor anterior continua oferecendo o lembrete de resposta própria.
 
+## Prévia privada de estoque
+
+`MEXERICA_MAIL_FOLLOW_UP_STOCK` também vem desligada e só funciona quando `MEXERICA_MAIL_FOLLOW_UPS` está ligada. Configure as duas no ambiente do servidor de teste e reinicie o backend. No Desktop, abra uma mensagem recebida pelo Gmail conectado diretamente e escolha **Lembrete**. Ative o acompanhamento de estoque, informe item, variante, mínimo e prazo e confirme. Em **Editar**, registre o saldo livre depois das reservas. A primeira contagem é a referência, mesmo quando positiva. Saldo não informado não é zero. Uma nova mensagem recebida pode impedir o uso da contagem anterior. Reconectar a conta, inclusive para mudar permissões, remove os acompanhamentos: escolha a mensagem e configure-os novamente.
+
 ## Contrato de privacidade e operação
 
 - Uma entrada por mensagem na conta, equipe e pessoa. No máximo cinco por conta, com prazo de até 180 dias. Guardar só referências, número, modo, datas, fuso e revisões. Recarregar o trecho ao conferir, sem salvar texto ou rascunho.

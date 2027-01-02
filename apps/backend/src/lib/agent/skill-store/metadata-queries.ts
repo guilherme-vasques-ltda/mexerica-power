@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 
 import {
@@ -18,7 +19,10 @@ export async function listSkillRecords(scope: string, names: string[]): Promise<
   if (names.length === 0) return []
 
   return skillRecords()
-    .find({ scope: normalizeSkillScope(scope), name: { $in: [...new Set(names)] } })
+    .find(
+      { scope: normalizeSkillScope(scope), name: { $in: [...new Set(names)] } },
+      { projection: { instructions: 0 } },
+    )
     .toArray()
 }
 

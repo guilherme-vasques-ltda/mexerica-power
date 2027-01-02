@@ -19,6 +19,7 @@ export type WatchContext = {
   now: () => Date
 }
 export const followUpsEnabled = () => config.mexericaMail.followUps
+export const followUpStockEnabled = () => followUpsEnabled() && config.mexericaMail.followUpStock
 
 export function watchAccount(scope: MailScope, row: GmailRow) {
   return {

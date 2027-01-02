@@ -12,6 +12,7 @@ export type SkillPolicy = (typeof SKILL_POLICIES)[number]
 export type SkillFileChange = { key: string; change: 'added' | 'changed' | 'removed' }
 
 export type PendingSkill = {
+  restoredFrom?: number
   name: string
   /** `edit`: a new version of an approved skill, which keeps running until this is decided. */
   kind: 'new' | 'edit'
@@ -78,6 +79,7 @@ export function parseSkillApprovalQueue(value: unknown): SkillApprovalQueue {
       return [
         {
           name: skill.name,
+          ...(typeof skill.restoredFrom === 'number' ? { restoredFrom: skill.restoredFrom } : {}),
           // A server from before edits were held sends no kind: everything there is new.
           kind: skill.kind === 'edit' ? ('edit' as const) : ('new' as const),
           requestedBy: typeof skill.requestedBy === 'string' ? skill.requestedBy : null,
