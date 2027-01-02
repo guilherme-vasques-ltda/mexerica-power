@@ -2237,6 +2237,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, **Skyberga** now sees the window an app opens and waits on, such as the one to choose a file in LibreOffice. What macOS itself asks, such as a password or a permission, is still yours to answer.",
+        "pt-BR": "No Mac, a **Skyberga** agora enxerga a janela que um app abre e fica esperando, como a de escolher um arquivo no LibreOffice. O que o próprio macOS pergunta, como senha ou permissão, continua com você.",
+        "pt-PT": "No Mac, a **Skyberga** vê agora a janela que uma app abre e fica à espera, como a de escolher um ficheiro no LibreOffice. O que o próprio macOS pergunta, como uma palavra-passe ou uma permissão, continua consigo.",
+        "es": "En el Mac, **Skyberga** ahora ve la ventana que una app abre y deja esperando, como la de elegir un archivo en LibreOffice. Lo que pregunta el propio macOS, como una contraseña o un permiso, lo sigues respondiendo tú.",
+        "es-AR": "En la Mac, **Skyberga** ahora ve la ventana que una app abre y deja esperando, como la de elegir un archivo en LibreOffice. Lo que pregunta el propio macOS, como una contraseña o un permiso, lo seguís respondiendo vos.",
+        "fr": "Sur Mac, **Skyberga** voit maintenant la fenêtre qu’une app ouvre et laisse en attente, comme celle pour choisir un fichier dans LibreOffice. Ce que macOS demande lui-même, comme un mot de passe ou une autorisation, reste à vous.",
+        "it": "Sul Mac, **Skyberga** ora vede la finestra che un’app apre e lascia in attesa, come quella per scegliere un file in LibreOffice. A ciò che chiede macOS stesso, come una password o un permesso, rispondi sempre tu.",
+        "de": "Auf dem Mac sieht **Skyberga** jetzt auch das Fenster, das eine App öffnet und auf Antwort warten lässt, etwa zum Auswählen einer Datei in LibreOffice. Was macOS selbst fragt, zum Beispiel nach Passwort oder Erlaubnis, beantwortest weiterhin du.",
+        "pl": "Na Macu **Skyberga** widzi teraz okno, które aplikacja otwiera i zostawia w oczekiwaniu, na przykład wybór pliku w LibreOffice. Na pytania samego macOS, takie jak hasło lub zgoda, nadal odpowiadasz Ty.",
+        "ru": "На Mac **Skyberga** теперь видит окно, которое приложение открывает и держит до ответа, например выбор файла в LibreOffice. На вопросы самой macOS, такие как пароль или разрешение, по-прежнему отвечаете вы.",
+        "uk": "На Mac **Skyberga** тепер бачить вікно, яке програма відкриває й тримає до відповіді, наприклад вибір файлу в LibreOffice. На запитання самої macOS, як-от пароль чи дозвіл, і далі відповідаєте ви.",
+        "id": "Di Mac, **Skyberga** kini melihat jendela yang dibuka aplikasi dan menunggu jawaban, seperti jendela memilih file di LibreOffice. Pertanyaan dari macOS sendiri, seperti kata sandi atau izin, tetap Anda yang menjawab.",
+        "ja": "Mac で **Skyberga** が、LibreOffice のファイル選択のように、アプリが開いて答えを待つウインドウも見えるようになりました。パスワードや許可など macOS 自体の質問には、これまでどおりあなたが答えます。",
+        "ko": "Mac에서 이제 **Skyberga**가 LibreOffice의 파일 선택 창처럼 앱이 열어 두고 답을 기다리는 창도 봅니다. 비밀번호나 권한처럼 macOS가 직접 묻는 것은 계속 사용자가 답합니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在能看到应用打开并等待回应的窗口，例如 LibreOffice 里选择文件的窗口。macOS 自己提出的问题，例如密码或权限，仍由你回答。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在能看到應用程式打開並等待回應的視窗，例如 LibreOffice 裡選擇檔案的視窗。macOS 自己提出的問題，例如密碼或權限，仍由你回答。",
+        "th": "บน Mac ตอนนี้ **Skyberga** มองเห็นหน้าต่างที่แอปเปิดไว้รอคำตอบแล้ว เช่น หน้าต่างเลือกไฟล์ใน LibreOffice ส่วนสิ่งที่ macOS ถามเอง เช่น รหัสผ่านหรือการอนุญาต คุณยังเป็นคนตอบเอง",
+        "hi": "Mac पर **Skyberga** अब वह विंडो भी देखता है जिसे कोई ऐप खोलकर जवाब का इंतज़ार करता है, जैसे LibreOffice में फ़ाइल चुनने की विंडो। जो macOS खुद पूछता है, जैसे पासवर्ड या अनुमति, उसका जवाब अब भी आप ही देते हैं।",
+        "bn": "Mac-এ **Skyberga** এখন সেই উইন্ডোও দেখতে পায়, যা কোনো অ্যাপ খুলে উত্তরের অপেক্ষায় থাকে, যেমন LibreOffice-এ ফাইল বাছার উইন্ডো। macOS নিজে যা জিজ্ঞেস করে, যেমন পাসওয়ার্ড বা অনুমতি, তার উত্তর আগের মতো আপনিই দেবেন।",
+        "ur": "Mac پر **Skyberga** اب وہ ونڈو بھی دیکھتا ہے جو کوئی ایپ کھول کر جواب کا انتظار کرتی ہے، جیسے LibreOffice میں فائل چننے کی ونڈو۔ جو macOS خود پوچھتا ہے، جیسے پاس ورڈ یا اجازت، اس کا جواب اب بھی آپ ہی دیتے ہیں۔",
+        "gn": "Mac-pe, **Skyberga** ohecha ko’ág̃a ventána peteĩ app oipe’áva ha oha’arõva ñembohovái, LibreOffice-pe ojeporavo hag̃ua marandurenda-icha. macOS voi oporandúva, ñe’ẽñemi térã ñemoneĩ-icha, nde rembohovái gueteri."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On Mac, when Safari asks whether a site may download a file, Skyberga asks you on the bar, with the name of the site, and only then allows it.",

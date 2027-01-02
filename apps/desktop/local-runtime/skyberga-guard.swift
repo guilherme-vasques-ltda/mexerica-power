@@ -752,12 +752,17 @@ private func focusedFrame(_ pid: pid_t) -> CGRect? {
     return axFrame(window)
 }
 
+/// The process of an app a person opens, one with a place in the Dock. What macOS asks by itself, such as a
+/// permission, is of a process with none, which is the one in front while it asks.
+private func personApp(_ app: NSRunningApplication?) -> pid_t? {
+    app?.activationPolicy == .regular ? app?.processIdentifier : nil
+}
+
 /// The windows a person works in, from front to back: the ordinary ones and, above them, the one that
 /// holds its app until it is answered, as "Open" in some apps. That one is drawn on a layer where the
-/// system may also ask for a password or a permission, so it counts only when it is of the app in front and
-/// has its focus.
+/// system also asks for a permission, so it counts only when it is of the app in front and has its focus.
 func workWindows(_ list: [[String: Any]],
-                 front: pid_t? = NSWorkspace.shared.frontmostApplication?.processIdentifier,
+                 front: pid_t? = personApp(NSWorkspace.shared.frontmostApplication),
                  focused: (pid_t) -> CGRect? = focusedFrame) -> [[String: Any]] {
     let holds = { (row: [String: Any]) in
         row[kCGWindowLayer as String] as? Int == Int(CGWindowLevelForKey(.modalPanelWindow)) &&
@@ -1521,6 +1526,10 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(work(held, front: 5) == [2] && work(held, front: nil) == [2]) // It is not the app in front.
     reads = 0
     precondition(work([drawn(3, 9, 8), drawn(2, 7, 0)]) == [2] && reads == 0) // Another process never counts.
+    for (bundle, counts) in [("com.apple.finder", true), ("com.apple.dock", false)] {
+        let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first
+        precondition((personApp(app) != nil) == (counts && app != nil))
+    }
     precondition(choose(stacked, 700) == nil && choose([row(0, 7, 0, 100)], 50) == nil)
     let chord: CGEventFlags = [.maskControl, .maskShift]
     var pointing = PointingChord()
