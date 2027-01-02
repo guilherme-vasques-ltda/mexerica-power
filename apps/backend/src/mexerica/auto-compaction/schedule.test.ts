@@ -162,7 +162,7 @@ test('a saved limit wins over the price step, 300K included', async () => {
 })
 
 test('a model without a price step keeps the 300K default', async () => {
-  for (const model of ['claude-opus-5-6', 'github-copilot/gpt-6.2-sol', 'haiku']) {
+  for (const model of ['claude-opus-5-6', 'github-copilot/gpt-6.2-sol', 'sonnet']) {
     expect(await scheduled(299_999, model, 1_000_000)).toEqual(below)
     expect(await scheduled(300_000, model, 1_000_000)).toEqual(queued)
   }
@@ -176,4 +176,10 @@ test('a window that ends before the price step changes nothing', async () => {
 test('a price that starts at the step protects a window of exactly that size', async () => {
   expect(await scheduled(180_000, 'grok-4.7', 200_000)).toEqual(queued)
   expect(await scheduled(180_000, 'grok-4.7', 199_999)).toEqual(below)
+  expect(await scheduled(180_000, 'grok-build-latest', 500_000)).toEqual(queued)
+})
+
+test("the haiku alias is protected only with Haiku 5.5's window", async () => {
+  expect(await scheduled(80_000, 'haiku', 1_000_000)).toEqual(queued)
+  expect(await scheduled(80_000, 'haiku', 200_000)).toEqual(below)
 })

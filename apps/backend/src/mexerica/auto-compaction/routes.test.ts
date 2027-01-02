@@ -113,7 +113,7 @@ test('names the price step of the model asked about', async () => {
 
   expect(await asked('openai/gpt-6.2-sol')).toEqual({
     ...DEFAULT_AUTO_COMPACTION,
-    priceStep: { above: 272_000, compactAt: 240_000 },
+    priceStep: { above: 272_000, compactAt: 240_000, minWindow: 272_001 },
   })
   expect(await asked('claude-opus-5-6')).toEqual(DEFAULT_AUTO_COMPACTION)
   expect((await read('one', `?model=${'m'.repeat(501)}`)).status).toBe(400)

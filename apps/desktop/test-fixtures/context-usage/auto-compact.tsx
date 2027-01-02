@@ -45,7 +45,7 @@ Object.assign(window, {
         : {
             ...DEFAULT_AUTO_COMPACTION,
             automatic: true,
-            priceStep: { above: 272_000, compactAt: 240_000 },
+            priceStep: { above: 272_000, compactAt: 240_000, minWindow: 272_001 },
           },
     mexericaBackgroundSummary: async () => (params.has('unsupported') ? null : offer()),
     mexericaSaveBackgroundSummary: async (_target: SummaryTarget, limits: SummaryLimits | null) => {

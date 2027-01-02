@@ -42,7 +42,7 @@ test('the advertised contract reads team settings and accepts the default and bo
 
 test('reads the price step and ignores a malformed one', async () => {
   const requests: string[] = []
-  const priceStep = { above: 272_000, compactAt: 240_000 }
+  const priceStep = { above: 272_000, compactAt: 240_000, minWindow: 272_001 }
   const served = { ...DEFAULT_AUTO_COMPACTION, automatic: true, priceStep }
 
   assert.deepEqual(
@@ -58,10 +58,7 @@ test('reads the price step and ignores a malformed one', async () => {
     served,
   )
   assert.equal(requests[1], '/teams/team/auto-compaction?model=openai%2Fgpt-6.2-sol')
-  const inclusive = { ...served, priceStep: { ...priceStep, inclusive: true } }
-
-  assert.deepEqual(parseAutoCompaction(inclusive), inclusive)
-  for (const bad of [null, 'x', { above: 272_000 }, { above: -1, compactAt: 1.5 }])
+  for (const bad of [null, 'x', { above: 272_000 }, { ...priceStep, compactAt: 1.5 }])
     assert.deepEqual(
       parseAutoCompaction({ ...served, automatic: 'yes', priceStep: bad }),
       DEFAULT_AUTO_COMPACTION,

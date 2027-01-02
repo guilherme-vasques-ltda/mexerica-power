@@ -148,7 +148,7 @@ test('shows 300K, saves a keyboard adjustment and restores the enabled default i
 
 test('says why a model is summarized earlier, and stops once a limit is saved', async () => {
   const onDefault = { ...DEFAULT_AUTO_COMPACTION, automatic: true }
-  const why = /Above 272,000 tokens.*summarized at 240,000 tokens/
+  const why = /From about 272,000 tokens.*summarized at 240,000 tokens/
   const conversation = { inConversation: true, model: 'gpt-6.2-sol', modelLimit: 500_000 }
   const pressLeft = (slider: HTMLInputElement) =>
     act(() => {
@@ -165,7 +165,7 @@ test('says why a model is summarized earlier, and stops once a limit is saved', 
     assert.match(node.textContent!, /On the default, a model that charges/),
   )
 
-  settings = { ...onDefault, priceStep: { above: 272_000, compactAt: 240_000 } }
+  settings = { ...onDefault, priceStep: { above: 272_000, compactAt: 240_000, minWindow: 272_001 } }
   patches.length = 0
   await show(async (node) => {
     const slider = node.querySelector<HTMLInputElement>('input[type="range"]')!
@@ -195,14 +195,14 @@ test('says why a model is summarized earlier, and stops once a limit is saved', 
   }
 
   // A price that starts at the step reaches a window of exactly that size.
-  settings = { ...onDefault, priceStep: { above: 200_000, compactAt: 180_000, inclusive: true } }
+  settings = { ...onDefault, priceStep: { above: 200_000, compactAt: 180_000, minWindow: 200_000 } }
   await show(async (node) => assert.match(node.textContent!, /summarized at 180,000 tokens/), {
     ...conversation,
     modelLimit: 200_000,
   })
 
   // A window that ends before the step says nothing about price.
-  settings = { ...onDefault, priceStep: { above: 272_000, compactAt: 240_000 } }
+  settings = { ...onDefault, priceStep: { above: 272_000, compactAt: 240_000, minWindow: 272_001 } }
   await show(
     async (node) => {
       assert.doesNotMatch(node.textContent!, why)

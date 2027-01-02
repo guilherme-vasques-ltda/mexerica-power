@@ -180,11 +180,7 @@ export function AutoCompactionSection({
   // Switched off, nothing is summarized: say nothing about when.
   const automatic = settings.enabled && settings.automatic === true && draft === undefined
   const { priceStep } = settings
-  const reaches =
-    priceStep &&
-    (modelLimit === undefined ||
-      modelLimit > priceStep.above ||
-      (priceStep.inclusive && modelLimit === priceStep.above))
+  const reaches = priceStep && (modelLimit === undefined || modelLimit >= priceStep.minWindow)
   const step = inConversation && automatic && reaches ? priceStep : undefined
 
   return (
@@ -225,7 +221,7 @@ export function AutoCompactionSection({
         {step && (
           <p className="text-xs text-secondary" role="status">
             {t(
-              'Above {above} tokens, this model charges more for each token. On the default, its conversations are summarized at {at} tokens.',
+              'From about {above} tokens, this model charges more for each token. On the default, its conversations are summarized at {at} tokens.',
               {
                 above: step.above.toLocaleString(locale),
                 at: step.compactAt.toLocaleString(locale),

@@ -5,8 +5,8 @@ export const COMPACT_AT_MAX = 1_000_000
 export const COMPACT_AT_STEP = 20_000
 export const DEFAULT_AUTO_COMPACTION = { enabled: true, compactAtTokens: 300_000 }
 
-/** `inclusive`: the higher price starts at `above` itself. */
-export type PriceStep = { above: number; compactAt: number; inclusive?: true }
+/** `minWindow`: the smallest window the step applies to. */
+export type PriceStep = { above: number; compactAt: number; minWindow: number }
 export type AutoCompaction = {
   enabled: boolean
   compactAtTokens: number
@@ -38,11 +38,12 @@ export function isCompactAtTokens(value: unknown): value is number {
 }
 
 function isPriceStep(value: unknown): value is PriceStep {
-  if (!value || typeof value !== 'object' || !('above' in value) || !('compactAt' in value))
-    return false
-  const { above, compactAt } = value
+  if (!value || typeof value !== 'object') return false
+  const { above, compactAt, minWindow } = value as Partial<PriceStep>
 
-  return [above, compactAt].every((tokens) => Number.isSafeInteger(tokens) && Number(tokens) > 0)
+  return [above, compactAt, minWindow].every(
+    (tokens) => Number.isSafeInteger(tokens) && Number(tokens) > 0,
+  )
 }
 
 export function parseAutoCompaction(value: unknown): AutoCompaction | null {
@@ -64,11 +65,9 @@ export function parseAutoCompaction(value: unknown): AutoCompaction | null {
   if ('automatic' in value && typeof value.automatic === 'boolean')
     settings.automatic = value.automatic
   if ('priceStep' in value && isPriceStep(value.priceStep)) {
-    const { above, compactAt } = value.priceStep
+    const { above, compactAt, minWindow } = value.priceStep
 
-    settings.priceStep = { above, compactAt }
-    if ('inclusive' in value.priceStep && value.priceStep.inclusive === true)
-      settings.priceStep.inclusive = true
+    settings.priceStep = { above, compactAt, minWindow }
   }
 
   return settings
