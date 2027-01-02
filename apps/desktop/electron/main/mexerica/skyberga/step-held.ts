@@ -166,7 +166,7 @@ export async function changedBeforeSend(
   const draft =
     paused || job.steps[index - 1]?.step?.action !== 'type_text' ? place.draft : undefined
 
-  if (draft && !(await hands.matchesDraft(step, job.grant, signal, place))) return true
+  if (draft && !(await hands.matchesDraft(step, job.grant, signal, place))) { console.log('RASCUNHO não bate'); return true }
   if (!hands.readsBack || isMessage(step) || !typedBefore(job, index).length) return false
   // The draft of the message was just asked about.
   const fields = (sight: Sight) =>

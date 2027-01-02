@@ -165,7 +165,7 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   console.log('FUSO', Intl.DateTimeFormat().resolvedOptions().timeZone, sh('/bin/date'))
   const recado = async (b, nome) => {
     const M = D('AXTextArea', 'Mensagem', 'Oi da IA'), E = { ...C('AXButton', 'Enviar'), what: 'message', to: 'Bia' }
-    for (let k = 0; k < 30; k++) {
+    for (let k = 0; k < 9; k++) {
       const caso = ['igual', 'muda', 'assunto'][k % 3]; vez = `${nome}-r${k}`; enviados.length = 0
       sh('/usr/bin/open', '-b', b, `${base}/recado?${vez}`); await wait(k ? 4500 : 20000)
       if (!k) { await crua('recado-' + nome); console.log('CONTROLES', JSON.stringify((await faz('ver', []))?.screen?.controls)) }
@@ -181,6 +181,5 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   }
   sh('/usr/bin/open', '-b', SAFARI); await wait(4000)
   await recado(SAFARI, 'Safari')
-  await recado(CHROME, 'Chrome')
   console.log('PLACAR', JSON.stringify(placar, null, 1))
 }

@@ -453,6 +453,8 @@ export function createStepWork(deps: Deps) {
         if (step.ends === 'send' && agreed === index) {
           const { mark, message: currentMessage } = await message()
 
+          console.log('RELIDO', mark === said, mark === null, currentMessage)
+
           if (said !== null && process.platform === 'win32' && typeof currentMessage !== 'string')
             return fail('target_changed')
 

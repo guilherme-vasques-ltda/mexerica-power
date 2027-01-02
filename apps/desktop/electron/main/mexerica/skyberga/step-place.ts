@@ -254,6 +254,7 @@ export function createStepPlace({
       if (!place.window.site) place.window = { ...place.window, site: sight.window.site }
       // While it was paused the person may have opened another record in the same tab.
       if (otherTab(place.tab, sight.tab, paused || place.exact)) return 'changed'
+      console.log('LUGAR', index, !!place.content, sight.content === place.content, paused, onlyLoaded(step, sight, place), place.tab === sight.tab, JSON.stringify([place.beside?.buttons, sight.beside?.buttons, place.beside?.rest === sight.beside?.rest]), JSON.stringify(sight.pageTexts))
       if (
         place.content &&
         sight.content !== place.content &&
