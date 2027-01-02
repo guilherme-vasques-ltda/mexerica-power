@@ -219,7 +219,10 @@ async function refusal(
     toolName: name,
     input:
       skybergaEnabled() && shown === visibleArgs && !SHOWN_IN_FULL.has(name)
-        ? { title: await cardTitleFor(ctx.userId, CARD_TITLES[name] ?? 'action') }
+        ? {
+            ...(name === 'local_browser' ? visibleArgs : {}),
+            title: await cardTitleFor(ctx.userId, CARD_TITLES[name] ?? 'action'),
+          }
         : shown,
   })
 

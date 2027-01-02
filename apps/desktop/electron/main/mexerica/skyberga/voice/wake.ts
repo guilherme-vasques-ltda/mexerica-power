@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Text-based wake-word gate over local ASR transcripts (not acoustic KWS).
 // Discards utterances heard before the configured wake word and debounces repeated triggers.
+import { isHush } from './hush.ts'
 import { VOICE_LIMITS } from '../../../../../../../packages/skyberga/src/quick.ts'
 
 /** Longer than any request the recognizer lets through, counting the time it takes to close one. */
@@ -137,10 +138,15 @@ export function createWakeWordGate(
   let armedUntil = -Infinity
   let lastTriggerAt = -Infinity
   let missed: ReturnType<typeof setTimeout> | undefined
+  /** After an answer, the person may go on without the name. */
+  let following = false
+  let begun = false
 
   function disarm() {
     clearTimeout(missed)
     missed = undefined
+    following = false
+    begun = false
     armedUntil = -Infinity
   }
   function arm(t: number) {
@@ -167,13 +173,26 @@ export function createWakeWordGate(
 
       return now() <= armedUntil || options.alone?.(text) ? text.trim() : null
     },
+    /** Until when words count without the name, or null. */
+    until: () => (now() <= armedUntil ? armedUntil : null),
     isArmed() {
       return now() <= armedUntil
     },
+    /** Takes what comes next without the name, for this long. Silence here is not a missed request. */
+    follow(ms: number) {
+      disarm()
+      following = true
+      armedUntil = now() + ms
+    },
     /** Words began to come: a request that starts in time may take as long as it needs. */
     begin() {
-      if (!missed) return
+      if (now() > armedUntil || (!missed && !following)) return
+      const goesOn = following
+
+      if (goesOn && begun) return
       disarm()
+      following = goesOn
+      begun = true
       armedUntil = now() + REQUEST_MS
     },
     reset() {
@@ -202,6 +221,12 @@ export function createWakeWordGate(
 
       if (t <= armedUntil) {
         const cleaned = text.trim()
+
+        if (following && isHush(cleaned)) {
+          disarm()
+
+          return { allowed: false, error: 'voice_wake_required', stripped: '' }
+        }
 
         if (!cleaned) return { allowed: true, armedOnly: true, stripped: '' }
         if (isFinal) disarm()

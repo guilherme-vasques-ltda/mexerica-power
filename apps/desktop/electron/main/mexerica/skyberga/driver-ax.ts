@@ -94,6 +94,7 @@ export function decodeDriverAx(
 
     const text = readFields && !secure && documentText(node, entry, metadata)
     const on = isOn(node.role, node)
+    const notice = node.role === 'AXSheet' || /^AX(?:System)?Dialog$/u.test(str(node.subrole) ?? '')
 
     nodes.push(
       secure
@@ -102,6 +103,7 @@ export function decodeDriverAx(
             ...entry,
             ...(text && { text }),
             ...(on !== undefined && { on }),
+            ...(notice && { notice }),
             // Keep the full private semantic fields for B4. Display and export apply their own limits.
             label: str(node.label),
             title: str(node.title),
