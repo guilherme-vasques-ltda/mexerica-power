@@ -1,4 +1,4 @@
-import { BrowserWindow, screen } from 'electron'
+import { app, BrowserWindow, screen } from 'electron'
 import { CORNER_PAGE_IPC, isCornerResult } from '../../../../../shared/mexerica/skyberga-corner.ts'
 import { staysBehind } from '../stays-behind.ts'
 import { appearanceArgs } from '../window-appearance.ts'
@@ -74,6 +74,24 @@ export function createCornerWindow(
   let state: CornerBrowserView | undefined
   let header = 48
   let askedAt = 0
+  let focusRequestedFor: string | undefined
+
+  const focusQuestion = () => {
+    if (
+      !focusRequestedFor ||
+      state?.state.mode !== 'asking' ||
+      state.state.question.id !== focusRequestedFor ||
+      win.isDestroyed() ||
+      !win.isVisible()
+    )
+      return
+    focusRequestedFor = undefined
+    win.focus()
+    win.webContents.focus()
+  }
+
+  app.on('browser-window-focus', focusQuestion)
+  win.once('closed', () => app.off('browser-window-focus', focusQuestion))
 
   staysBehind(win)
   win.setAlwaysOnTop(true, 'floating')
@@ -144,7 +162,12 @@ export function createCornerWindow(
       return
     const permission = cornerActionGate(action, win.isFocused(), performance.now() - askedAt)
 
-    if (permission === 'focus-required') return permission
+    if (permission === 'focus-required' && action.type === 'answer') {
+      focusRequestedFor = action.id
+      if (BrowserWindow.getFocusedWindow()) focusQuestion()
+
+      return permission
+    }
     if (permission === 'allow') await act(action)
   })
 
@@ -170,6 +193,7 @@ export function createCornerWindow(
         (state?.state.mode !== 'asking' || state.state.question.id !== next.state.question.id)
       const askingInActiveApp = asking && Boolean(BrowserWindow.getFocusedWindow())
 
+      if (asking || next.state.mode !== 'asking') focusRequestedFor = undefined
       if (asking) askedAt = performance.now()
       state = next
       layout()
