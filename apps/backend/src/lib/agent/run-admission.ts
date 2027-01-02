@@ -108,11 +108,12 @@ export type SessionRunClaim = (() => void) & {
   readonly verify?: () => Promise<boolean>
 }
 
-export async function claimAgentRunForSession(
+/** Read-only eligibility check. The actual claim still reserves the run atomically. */
+export async function canClaimAgentRun(
   userId: string,
   sessionId: string,
-  runtimeOperation = false,
-): Promise<SessionRunClaim | null> {
+  runtimeOperation: boolean,
+) {
   // Redis is what keeps two backend replicas from moving or deleting the same
   // conversation at once. Development runs a single replica — and the local dev
   // stack has no Redis at all — so the in-process reservation below is already
@@ -124,7 +125,19 @@ export async function claimAgentRunForSession(
       'Agent moves and deletion require shared run coordination. Please contact your administrator.',
     )
   }
-  if (await hasActiveAgentRunForSession(userId, sessionId)) return null
+
+  return (
+    !(await hasActiveAgentRunForSession(userId, sessionId)) &&
+    !agentRunSessionReservations.has(agentRunSessionReservationKey(userId, sessionId))
+  )
+}
+
+export async function claimAgentRunForSession(
+  userId: string,
+  sessionId: string,
+  runtimeOperation = false,
+): Promise<SessionRunClaim | null> {
+  if (!(await canClaimAgentRun(userId, sessionId, runtimeOperation))) return null
 
   const key = agentRunSessionReservationKey(userId, sessionId)
 

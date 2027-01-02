@@ -277,7 +277,10 @@ async function updateOwnModel(actor: ThreadActor, change: TaskChange) {
  */
 export async function assertTargetCanRun(target: AgentConversation, wake = true): Promise<void> {
   try {
-    await resolveConversationChatRuntime(target.teamId, target, { userId: target.userId })
+    await resolveConversationChatRuntime(target.teamId, target, {
+      userId: target.userId,
+      readOnly: !wake,
+    })
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
     const box =

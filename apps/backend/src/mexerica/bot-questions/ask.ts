@@ -7,6 +7,7 @@ import {
   authorizeThreadDelivery,
   assertTargetCanRun,
 } from '@/lib/agent/thread-bridge'
+import { fallBackBeforeTurn } from '@/lib/claude-code-preview/runtime-fallback'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { isBerga } from '@/mexerica/berga/marker'
@@ -87,7 +88,11 @@ export async function planQuestion(actor: ThreadActor, targetId: string) {
   if (plan.step.question && (await atQuestionLimit(plan.bot, plan.limit, plan.now)))
     throw await dailyRefusal(plan, targetId)
   try {
-    await assertTargetCanRun(plan.target, false)
+    const target = await fallBackBeforeTurn(plan.target, plan.target.userId, false, {
+      preview: true,
+    })
+
+    await assertTargetCanRun(target, false)
   } catch (error) {
     if (error instanceof AppError && error.code === 'thread_target_unavailable')
       throw await refuse(plan.source, targetId, 'unavailable', {
@@ -113,6 +118,7 @@ async function reserveReply({ source, targetBotId }: Plan) {
         $exists: false,
       },
       'mexericaBotPass.passes': pass.passes,
+      'mexericaBotPass.chainId': pass.chainId ?? { $exists: false },
       'mexericaBotPass.waiting': waiting,
     },
     { $pullAll: { 'mexericaBotPass.waiting': replies } },
@@ -126,23 +132,27 @@ async function reserveReply({ source, targetBotId }: Plan) {
       {
         $set: {
           mexericaBotPass: {
-            passes: { $ifNull: ['$mexericaBotPass.passes', pass.passes] },
-            waiting: {
-              $slice: [
-                {
-                  $concatArrays: [
-                    refunded,
+            $mergeObjects: [
+              { $ifNull: ['$mexericaBotPass', { $literal: pass }] },
+              {
+                waiting: {
+                  $slice: [
                     {
-                      $filter: {
-                        input: { $ifNull: ['$mexericaBotPass.waiting', []] },
-                        cond: { $not: [{ $in: ['$$this', refunded] }] },
-                      },
+                      $concatArrays: [
+                        refunded,
+                        {
+                          $filter: {
+                            input: { $ifNull: ['$mexericaBotPass.waiting', []] },
+                            cond: { $not: [{ $in: ['$$this', refunded] }] },
+                          },
+                        },
+                      ],
                     },
+                    MAX_WAITING,
                   ],
                 },
-                MAX_WAITING,
-              ],
-            },
+              },
+            ],
           },
         },
       },

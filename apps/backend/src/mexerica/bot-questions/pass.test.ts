@@ -54,12 +54,14 @@ const metadata = {
   sender: { type: 'agent', id: 'A', displayName: 'Agent A' },
   sourceSessionId: 'A',
   sentAt: new Date().toISOString(),
-  botPass: { passes: 2, waiting: [['A-private']] },
+  botPass: { passes: 2, waiting: [['A-private']], chainId: 'a'.repeat(64) },
 }
 
 test('only valid server thread metadata keeps a pass and the model never sees it', () => {
   expect(parseMessageMetadata(metadata)?.botPass).toEqual(metadata.botPass)
-  expect(renderAttributedMessage('id', 'Question', metadata)).not.toMatch(/botPass|A-private/)
+  expect(renderAttributedMessage('id', 'Question', metadata)).not.toMatch(
+    /botPass|chainId|A-private|a{64}/,
+  )
   expect(
     parseMessageMetadata({
       ...metadata,

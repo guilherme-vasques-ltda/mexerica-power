@@ -16,25 +16,21 @@ import { endUsageWait } from '@/mexerica/limit-continuation/moved'
 import { quotaSpentByTurn } from '@/mexerica/opencode-turn-quota'
 import { teamRuntimeFallbacks } from '@/models'
 
-import { resolveConversationChatRuntime } from './conversation-chat-route'
 import { moveConversationRuntime } from './conversation-runtime-move'
-import { availableAsFallback } from './fallback-availability'
+import {
+  availableAsFallback,
+  beforeTurnReason,
+  lowOnUsage,
+  runtimeFailed,
+} from './fallback-availability'
 import { turnFailureCause } from './openab-acp-errors'
-import { userSetupFailure } from './plain-failure'
 import { listRuntimeInstances, listRuntimeQuotas } from './runtime-catalog'
 import { turnActed } from './runtime-refusal'
 
 import type { RuntimeInstance } from './runtime-instances'
-import type { RuntimeQuota } from './runtime-quota'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { RuntimeFallbackReason } from '@/lib/agent/db/timeline-events'
 
-const LOW_PERCENT_LEFT = 10
-/** A tenth of a week is most of a day's work, so a long window is used closer to its end. */
-const LOW_PERCENT_LEFT_LONG = 5
-const LONG_WINDOW = /^(?:weekly|monthly|billing cycle)/iu
-/** A window this close to its reset is not worth leaving the agent for. */
-const RESET_GRACE_MS = 30 * 60_000
 /** An agent a turn failed on is not tried again for this long, so a fallback never loops. */
 const FAILED_FOR_MS = 60 * 60_000
 /** The move is refused for the conversation, not the destination: trying others is pointless. */
@@ -47,12 +43,9 @@ const CONVERSATION_REFUSALS = new Set([
   'runtime_environment_mismatch',
 ])
 
-type Conversation = AgentConversation & { teamId: string; runtimeId: string }
+export { lowOnUsage, runtimeFailed } from './fallback-availability'
 
-/** The turn failed because of the agent: out of usage, signed out, unreachable, or not serving its model. */
-export function runtimeFailed(error: unknown): boolean {
-  return turnFailureCause(error) !== 'other' || userSetupFailure(error) === 'model_unavailable'
-}
+type Conversation = AgentConversation & { teamId: string; runtimeId: string }
 
 /**
  * Where a turn sent by `actorId` may run, among the agents they may use. Only the owner
@@ -72,18 +65,6 @@ async function onBox(conversation: Conversation): Promise<boolean> {
   const instances = await listRuntimeInstances(conversation.teamId, conversation.userId)
 
   return Boolean(instances.find((entry) => entry.id === conversation.runtimeId)?.local?.box)
-}
-
-/** Some usage window is under its margin (10%, or 5% of a week or more) and does not reset within 30 minutes. */
-export function lowOnUsage(quota: RuntimeQuota | undefined, now = Date.now()): boolean {
-  if (!quota?.available) return false
-
-  return quota.windows.some(
-    (window) =>
-      100 - window.usedPercent <
-        (LONG_WINDOW.test(window.label) ? LOW_PERCENT_LEFT_LONG : LOW_PERCENT_LEFT) &&
-      !(window.resetsAt && Date.parse(window.resetsAt) - now < RESET_GRACE_MS),
-  )
 }
 
 /** The agents a turn failed on within the last hour. */
@@ -136,7 +117,7 @@ async function fallBack(
   conversation: Conversation,
   list: string[],
   reason: RuntimeFallbackReason,
-  options: { actorId: string; claimed: boolean },
+  options: { actorId: string; claimed: boolean; preview?: true },
 ): Promise<AgentConversation | null> {
   const { teamId, userId, runtimeId } = conversation
   const model = conversationSettings(conversation).model?.value
@@ -147,7 +128,7 @@ async function fallBack(
       (instance) => instance.id === id && usableBy(instance, conversation, options.actorId),
     ),
   )
-  const quotas = await listRuntimeQuotas(listed)
+  const quotas = await listRuntimeQuotas(listed, options.preview ? {} : undefined)
   const failed = recentlyFailed(conversation)
   const skipped: { label: string; reason: string }[] = []
 
@@ -161,13 +142,17 @@ async function fallBack(
       skipped.push({ label: instance.label, reason: 'low on usage' })
     else {
       try {
-        await moveConversationRuntime(conversation, id, userId, {
+        const destination = await moveConversationRuntime(conversation, id, userId, {
           reason,
           claimed: options.claimed,
+          ...(options.preview ? { preview: true } : {}),
           ...(requiredModel && model
             ? { equivalentModel: { from: model, to: requiredModel } }
             : {}),
         })
+
+        if (options.preview)
+          return { ...conversation, ...destination, claudeCodePreview: undefined }
 
         return await getConversationBySessionId(conversation.sessionId)
       } catch (error) {
@@ -178,7 +163,7 @@ async function fallBack(
       }
     }
   }
-  if (reason !== 'quota')
+  if (!options.preview && reason !== 'quota')
     await agentConversations().updateOne(
       { sessionId: conversation.sessionId },
       {
@@ -204,16 +189,18 @@ export async function fallBackBeforeTurn<T extends AgentConversation | null>(
   conversation: T,
   actorId: string,
   claimed = false,
+  options: { preview?: true } = {},
 ): Promise<T | AgentConversation> {
   if (!placed(conversation)) return conversation
   try {
     const list = await fallbackList(conversation)
 
     if (!list.length) return conversation
-    const reason = await beforeTurnReason(conversation)
+    const reason = await beforeTurnReason(conversation, options.preview)
 
     return (
-      (reason && (await fallBack(conversation, list, reason, { actorId, claimed }))) || conversation
+      (reason && (await fallBack(conversation, list, reason, { actorId, claimed, ...options }))) ||
+      conversation
     )
   } catch (error) {
     logError('agent.runtime_fallback.error', error, { session_id: conversation.sessionId })
@@ -225,24 +212,6 @@ export async function fallBackBeforeTurn<T extends AgentConversation | null>(
 /** fallBackBeforeTurn for a claimed session; true when the conversation moved. */
 export const movedToFallback = async (conversation: AgentConversation, actorId: string) =>
   (await fallBackBeforeTurn(conversation, actorId, true)).runtimeId !== conversation.runtimeId
-
-async function beforeTurnReason(conversation: Conversation): Promise<RuntimeFallbackReason | null> {
-  const current = (await listRuntimeInstances(conversation.teamId, conversation.userId)).filter(
-    (instance) => instance.id === conversation.runtimeId,
-  )
-
-  try {
-    await resolveConversationChatRuntime(conversation.teamId, conversation, {
-      userId: conversation.userId,
-    })
-  } catch (error) {
-    // Any other refusal is the turn's to report when it resolves its runtime.
-    return runtimeFailed(error) && !current[0]?.local?.box ? 'offline' : null
-  }
-  const [quota] = await listRuntimeQuotas(current)
-
-  return lowOnUsage(quotaSpentByTurn(quota, conversation)) ? 'quota' : null
-}
 
 /**
  * After a turn failed because of its agent: records the failure and moves the

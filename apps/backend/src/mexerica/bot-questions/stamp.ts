@@ -5,8 +5,6 @@ import { db, withTransaction } from '@/lib/db'
 
 import { mergePasses } from './pass'
 
-import type { ClientSession } from 'mongodb'
-
 type ChainStart = { _id: string; sessionId: string; teamId: string; userId: string }
 
 export const QUESTION_STARTS_COLLECTION = 'mexerica_bot_question_starts'
@@ -21,51 +19,73 @@ export async function stampBotPass(
 ) {
   if (!config.mexericaBotQuestions.enabled) return
   const marks = messages.flatMap(({ metadata }) => parseMessageMetadata(metadata) ?? [])
-  const ids = new Set(marks.flatMap(({ startsQuestionChain }) => startsQuestionChain ?? []))
+  const local = marks.flatMap(({ startsQuestionChain }) => startsQuestionChain ?? [])
   const incoming = marks.flatMap(({ botPass }) => botPass ?? [])
 
-  if (!ids.size && !incoming.length) return
+  const remote = incoming.flatMap(({ chainId }) => chainId ?? [])
+  const ids = [...new Set([...local, ...remote])]
+
+  if (!ids.length && !incoming.length) return
 
   const { sessionId, teamId, turnKey } = turn
   const scope = { sessionId, teamId, 'claudeCodePreviewContext.activeTurnKey': turnKey }
 
-  const update = async (session?: ClientSession) => {
+  await withTransaction(async (session) => {
     const row = await agentConversations().findOne(scope, {
       projection: { userId: 1, mexericaBotPass: 1 },
       session,
     })
 
     if (!row) return
-    // The receipt and reset succeed together. The same input can return through a
-    // queue, another replica or the saved transcript after this turn has spent passes.
-    const reset =
-      ids.size > 0 &&
-      (
-        await starts().bulkWrite(
-          [...ids].map((id) => ({
-            updateOne: {
-              filter: { _id: `${sessionId}:${id}` },
-              update: { $setOnInsert: { sessionId, teamId, userId: row.userId } },
-              upsert: true,
-            },
-          })),
-          { session },
-        )
-      ).upsertedCount > 0
+    // Mark every chain in the turn as seen. Neither a replay nor a return to a
+    // previously seen chain may replace the active count with a lower one.
+    const fresh = new Set<string>()
 
-    if (!reset && !incoming.length) return
-    const previous = row.mexericaBotPass ? [row.mexericaBotPass] : []
-    // A new request resets the count and gives pending replies priority within the cap.
-    const pass = mergePasses(reset ? [...previous, ...incoming] : [...incoming, ...previous])
+    if (ids.length) {
+      const { upsertedIds } = await starts().bulkWrite(
+        ids.map((id) => ({
+          updateOne: {
+            filter: { _id: `${sessionId}:${id}` },
+            update: { $setOnInsert: { sessionId, teamId, userId: row.userId } },
+            upsert: true,
+          },
+        })),
+        { session },
+      )
 
-    if (reset && pass) pass.passes = 0
+      for (const index of Object.keys(upsertedIds)) fresh.add(ids[Number(index)]!)
+    }
+
+    const start = local.find((id) => fresh.has(id))
+
+    if (!start && !incoming.length) return
+    const current = row.mexericaBotPass
+    const previous = current ? [current] : []
+    const pass = mergePasses(start ? [...previous, ...incoming] : [...incoming, ...previous])
+    const newChain = remote.find((id) => fresh.has(id) && id !== current?.chainId)
+    const chainId = start ?? newChain ?? current?.chainId
+    // A mixed delivery takes the highest incoming count, including the count
+    // already reached locally if the active chain is part of that delivery.
+    const carriesCurrent = incoming.some(
+      (entry) => !entry.chainId || entry.chainId === current?.chainId,
+    )
+    const currentCount = !newChain || carriesCurrent ? (current?.passes ?? 0) : 0
+    const counted = newChain
+      ? incoming
+      : incoming.filter((entry) => !entry.chainId || entry.chainId === chainId)
+
     await agentConversations().updateOne(
       scope,
-      pass ? { $set: { mexericaBotPass: pass } } : { $unset: { mexericaBotPass: '' } },
+      {
+        $set: {
+          mexericaBotPass: {
+            passes: start ? 0 : Math.max(currentCount, ...counted.map((entry) => entry.passes)),
+            waiting: pass?.waiting ?? [],
+            ...(chainId ? { chainId } : {}),
+          },
+        },
+      },
       { session },
     )
-  }
-
-  if (ids.size) await withTransaction(update)
-  else await update()
+  })
 }
