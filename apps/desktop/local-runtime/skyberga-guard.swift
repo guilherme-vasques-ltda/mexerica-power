@@ -1125,25 +1125,27 @@ func windowOf(app bundle: String) -> (Int32, Int)? {
     return (row?[kCGWindowNumber as String] as? Int).map { (pid, $0) }
 }
 
-/// The frames of the windows of an app that this sheet hangs from, also through another sheet.
+/// The frames of the windows of an app that this sheet hangs from, also through another sheet. None when
+/// a part of a window does not answer: that part may be the sheet.
 private func windowsUnder(_ pid: pid_t, _ sheet: CGRect) -> [CGRect] {
     guard AXIsProcessTrusted() else { return [] }
-    func items(_ item: AXUIElement, _ name: String) -> [AXUIElement] {
+    var silent = false
+    func read(_ item: AXUIElement, _ name: String) -> AnyObject? {
         AXUIElementSetMessagingTimeout(item, 0.05)
         var value: AnyObject?
-        guard AXUIElementCopyAttributeValue(item, name as CFString, &value) == .success else { return [] }
-        return value as? [AXUIElement] ?? []
+        let status = AXUIElementCopyAttributeValue(item, name as CFString, &value)
+        if status == .cannotComplete { silent = true }
+        return status == .success ? value : nil
     }
     func holds(_ item: AXUIElement, _ depth: Int) -> Bool {
-        items(item, kAXChildrenAttribute).contains { child in
-            AXUIElementSetMessagingTimeout(child, 0.05)
-            var role: AnyObject?
-            guard AXUIElementCopyAttributeValue(child, kAXRoleAttribute as CFString, &role) == .success,
-                  role as? String == kAXSheetRole else { return false }
+        (read(item, kAXChildrenAttribute) as? [AXUIElement] ?? []).contains { child in
+            guard !silent, read(child, kAXRoleAttribute) as? String == kAXSheetRole else { return false }
             return axFrame(child).map { sameFrame($0, sheet) } == true || (depth < 2 && holds(child, depth + 1))
         }
     }
-    return items(AXUIElementCreateApplication(pid), kAXWindowsAttribute).filter { holds($0, 0) }.compactMap(axFrame)
+    let windows = read(AXUIElementCreateApplication(pid), kAXWindowsAttribute) as? [AXUIElement] ?? []
+    let under = windows.filter { holds($0, 0) }.compactMap(axFrame)
+    return silent ? [] : under
 }
 
 /// The title of a window. A plain alert comes as a sheet with none, and stands for the window it hangs
@@ -1154,10 +1156,11 @@ func titleOf(_ row: [String: Any], in list: [[String: Any]],
     guard let pid = row[kCGWindowOwnerPID as String] as? pid_t, let frame = rowFrame(row) else { return nil }
     let windows = under(pid, frame)
     guard windows.count == 1 else { return nil }
-    let titles = list.filter { other in
+    let rows = list.filter { other in
         other[kCGWindowOwnerPID as String] as? pid_t == pid && rowFrame(other).map { sameFrame($0, windows[0]) } == true
-    }.compactMap { $0[kCGWindowName as String] as? String }
-    return titles.count == 1 && !titles[0].isEmpty ? titles[0] : nil
+    }
+    guard rows.count == 1, let title = rows[0][kCGWindowName as String] as? String, !title.isEmpty else { return nil }
+    return title
 }
 
 // Native metadata only. An explicit background window is sampled by both PID and CGWindowID.
@@ -1637,6 +1640,8 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(title(alert) == "Bank" && reads == 1)
     precondition(title(alert, over: []) == nil && title(alert, over: [300, 600]) == nil) // No sheet, or of two windows.
     precondition(title(alert, [alert, drawn(2, 7, 0, 300)]) == nil) // Its window has no title either.
+    // Two windows in the same place, and only the one that may be the wrong one has a title.
+    precondition(title(alert, [alert, drawn(2, 7, 0, 300), named(drawn(3, 7, 0, 300), "Notes")]) == nil)
     precondition(title(alert, [alert, named(drawn(2, 7, 0, 300), "")]) == nil && title(alert, [alert, sheets[3]]) == nil)
     for (bundle, counts) in [("com.apple.finder", true), ("com.apple.dock", false)] {
         let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first
