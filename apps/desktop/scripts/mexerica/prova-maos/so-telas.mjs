@@ -31,6 +31,9 @@ paginas['/f-longa'] = LONGA + espia
 paginas['/f-enorme'] = LONGA.replace(regra, regra.repeat(900)) + espia
 paginas['/f-curta'] = LONGA.replaceAll(regra, '') + espia
 paginas['/f-muda'] = LONGA + muda + espia
+// After the city is typed, a notice with a button of its own opens over the fields.
+const aviso = `<script>document.getElementById('cidade').addEventListener('input',(e)=>{if(e.target.value!=='Olinda'||window.a)return;window.a=1;setTimeout(()=>{const d=document.createElement('div');d.style='position:fixed;inset:0;background:#fff;padding:60px';d.innerHTML='<form method=post><input type=hidden name=aviso value=CONVITE><h2>Receba novidades</h2><button>Enviar</button></form>';document.body.append(d)},2500)})</script>`
+paginas['/f-aviso'] = LONGA.replaceAll(regra, '').replace('<p>Total: R$ 80,00</p>', '').replace(/<label for="cartao">.*?<br>/, '') + aviso + espia
 paginas['/f-media'] = LONGA.replace(regra, regra.repeat(200)) + espia
 const servidor = createServer((q, r) => {
   const u = new URL(q.url, 'http://x')
@@ -74,7 +77,7 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   const conta = (r, re) => console.log('NOS', JSON.stringify((r?.nodes ?? []).filter((x) => re.test(x.role) || re.test(x.label ?? x.title ?? '')).slice(0, 90).map((x) => [x.index, x.parent_index, x.depth, x.role, x.label ?? x.title ?? x.description ?? '', x.enabled, x.frame && [x.frame.x, x.frame.y, x.frame.width, x.frame.height].map(Math.round).join(',')])))
   const T = (label, text) => ({ action: 'type', role: 'AXTextField', label, text })
   const concluir = { ...C('AXButton', 'Concluir'), what: 'form' }
-  const casos = [['longa', 3], ['enorme', 3], ['media', 3], ['curta', 2], ['muda', 3]]
+  const casos = process.env.SO_AVISO ? [['aviso', 5]] : [['longa', 4], ['media', 3], ['curta', 2], ['muda', 3], ['aviso', 5]]
   sh('/usr/bin/open', '-b', SAFARI, base + '/f-curta'); await wait(15000)
   for (const [nome, vezes] of casos)
     for (let k = 0; k < vezes; k++) {
@@ -83,7 +86,9 @@ try { sh('/usr/bin/killall', 'Safari') } catch {}
       await wait(1500); valores = null; vez = `${nome}-${k}`
       sh('/usr/bin/open', '-b', SAFARI, `${base}/f-${nome}?${vez}`); await wait(7000)
       await faz(`${nome} ${k} escrever`, [T('Nome', 'Rita Melo'), T('Cidade', 'Olinda')], `t-${nome}-${k}`)
-      const r = await faz(`${nome} ${k} concluir`, [concluir], `t-${nome}-${k}`)
+      const ultimo = nome === 'aviso' ? { ...C('AXButton', 'Enviar'), what: 'form' } : concluir
+      if (nome === 'aviso') { await wait(3500); await faz(`${nome} ${k} primeira`, [ultimo], `t-${nome}-${k}`) }
+      const r = await faz(`${nome} ${k} concluir`, [ultimo], `t-${nome}-${k}`)
       await wait(800)
       const campos = (r?.screen?.controls ?? []).filter?.((c) => c.role === 'AXTextField') ?? String(r?.screen?.controls).split('\n').filter((l) => /AXTextField/.test(l))
       console.log('CASO', nome, k, r?.status, JSON.stringify((r?.steps ?? []).map((x) => x.reason)), 'enviado', JSON.stringify(enviados.splice(0)), 'valores', JSON.stringify(valores), 'campos', JSON.stringify(campos).slice(0, 400))
