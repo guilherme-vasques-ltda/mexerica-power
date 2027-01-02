@@ -70,7 +70,9 @@ export const stepsToolDefinition = {
             },
             replace: {
               type: 'boolean',
-              description: 'For type, only when the session offers text replacement.',
+              description:
+                'For type, on Windows only. On Mac leave it out: in the window that saves a file, ' +
+                'the name typed already takes the place of the suggested one.',
             },
             keys: { type: 'string', description: 'For keys: one press: return, cmd+n, opt+right.' },
             menu: {
@@ -229,7 +231,7 @@ export async function handleSkybergaSteps(params: Params) {
           (!link.replaceText || step.action !== 'type' || step.replace !== true),
       )
     )
-      return toolError('Nothing ran. Text replacement is not available for that step.')
+      return toolError('Nothing ran. Only a type on Windows takes replace. Leave it out here.')
     if (!link.files && steps.some((step) => FILE_ACTIONS.has(step?.action)))
       return toolError(
         'Nothing ran. This computer does not support move_file. Use the other actions.',

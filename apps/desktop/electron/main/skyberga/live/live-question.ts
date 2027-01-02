@@ -1,11 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The question on the bar while Live is on: what Live does itself is asked too, and what the person
 // says aloud answers it.
+import { createAddressed } from '../../mexerica/skyberga/addressed.ts'
 import { previewLocked } from '../../mexerica/skyberga/preview-lock.ts'
-import { keyThatEnds, leftButton } from '../../mexerica/skyberga/approve-step.ts'
+import {
+  keyThatEnds,
+  keyThatPays,
+  leftButton,
+  nameAt,
+} from '../../mexerica/skyberga/approve-step.ts'
 import { questionOf } from '../../mexerica/skyberga/step-activity.ts'
+import { mayPay } from '../../mexerica/skyberga/form-buttons.ts'
 import { askShowing, NOT_READ } from '../../mexerica/skyberga/message-text.ts'
-import { NO_DRAFTS } from '../../mexerica/skyberga/recipient.ts'
+import { isBrowser, NO_DRAFTS } from '../../mexerica/skyberga/recipient.ts'
 import { fieldInFocus } from '../../mexerica/skyberga/return-question.ts'
 import {
   isCalendar,
@@ -21,7 +28,7 @@ import type { AxFacts } from '../../mexerica/skyberga/confirm-policy.ts'
 import type { SkybergaHold } from '../../mexerica/skyberga/hold.ts'
 import type { LiveDirectStep, StillThere } from '../../mexerica/skyberga/live-actions.ts'
 import type { MessageShown } from '../../mexerica/skyberga/message-text.ts'
-import type { StepWindow } from '../../mexerica/skyberga/window-view.ts'
+import type { Sight, StepWindow } from '../../mexerica/skyberga/window-view.ts'
 import type { WorkStep } from '../../mexerica/skyberga/work-step.ts'
 import type { Speaker, ToolOutcome } from './live-transport.ts'
 
@@ -35,6 +42,9 @@ type Direct = (
   there?: StillThere,
 ) => Promise<ToolOutcome>
 
+const sameButton = (a: AxFacts | null, b: AxFacts | null) =>
+  a !== null && b !== null && a.role === b.role && nameAt(a) === nameAt(b)
+
 export function createLiveQuestion(
   hold: Pick<SkybergaHold, 'wait' | 'answer' | 'current' | 'subscribe'>,
   front: () => StepWindow | null,
@@ -47,6 +57,14 @@ export function createLiveQuestion(
     grant: SkybergaGrant,
     signal: AbortSignal,
   ) => Promise<MessageShown> = async () => NOT_READ,
+  /** Who the message in that window was written to. */
+  addressed: Pick<ReturnType<typeof createAddressed>, 'at' | 'sent'> = createAddressed(),
+  /** What the window shows, read only for a key on a button of a page. */
+  page: {
+    look: (grant: SkybergaGrant, signal: AbortSignal) => Promise<Sight | null>
+    /** Whether the person asked to buy or pay. */
+    mayPay: () => boolean
+  } | null = null,
 ) {
   let line = ''
   /** What was already said when the question came up is no answer to it. */
@@ -78,6 +96,8 @@ export function createLiveQuestion(
     /** Live wrote in a field: a Return right after it may send it. */
     typed(role: string, label: string, text: string) {
       typed = readWorkSteps([{ action: 'type', role, label, text }])?.[0] ?? null
+
+      return typed
     },
     guard:
       (direct: Direct): Direct =>
@@ -93,29 +113,69 @@ export function createLiveQuestion(
         }
         const field = window && returns(action) ? fieldInFocus(focus(window)) : null
         const on = window && action.action === 'keys' ? focus(window) : null
-        let step = (read && keyThatEnds(read, on)) ?? ending(field ?? typed)
+        const pays = (at: AxFacts | null) =>
+          page && read && isBrowser(window?.bundleId ?? '')
+            ? keyThatPays(read, at, () => page.look(grant, signal))
+            : null
+        const paying = await pays(on)
+
+        if (paying === 'unclear') return refused('target_changed')
+        let step = paying ?? (read && keyThatEnds(read, on)) ?? ending(field ?? typed)
 
         if (action.action !== 'window_scroll') typed = null
         if (!step) {
           const there: StillThere = async () => true
+          let late: AxFacts | null = null
 
           there.asks = (surface, facts) => {
             window = surface
             step =
               (read && keyThatEnds(read, facts)) ??
               (returns(action) ? ending(fieldInFocus(facts)) : null)
+            // The cursor is known only now, or has moved, and the page was not read for it.
+            if (
+              !step &&
+              page &&
+              facts &&
+              !sameButton(on, facts) &&
+              mayPay(facts.role, nameAt(facts))
+            )
+              late = facts
 
-            return step !== null
+            return step !== null || late !== null
           }
           const outcome = await direct(action, grant, signal, there)
 
+          if (late) {
+            const button = late as AxFacts
+            const paying = await pays(button)
+
+            if (paying === 'unclear') return refused('target_changed')
+            if (!paying) {
+              const still: StillThere = async () => true
+
+              // Reading the page took time, and only this button was found to need no question.
+              still.asks = (now, facts) =>
+                !window || !sameSurface(now, window) || !sameButton(button, facts)
+
+              return direct(action, grant, signal, still)
+            }
+            step = paying
+          }
           if (!step) return outcome
         }
         if (locked()) return refused('locked')
         const at = window
         const byKey = step.under === undefined
+        const question = questionOf(step, {
+          window: at ?? undefined,
+          body: true,
+          people: (sure) => (at ? addressed.at(at, sure) : []),
+        })
+
+        if (question.kind === 'pay' && page?.mayPay() === false) return refused('locked')
         const held = await askShowing(
-          questionOf(step, { window: at ?? undefined }),
+          question,
           async () => (at ? message(at, byKey, grant, signal) : NOT_READ),
           (shown) => hold.wait(grant, shown, signal),
         )
@@ -125,6 +185,8 @@ export function createLiveQuestion(
           return refused(held === 'interrupted' || held === null ? 'live_paused' : 'cancelled')
 
         const asked = step
+
+        if (at && question.kind === 'send') addressed.sent(at, false)
 
         // The yes was for that window and button, and for none that came in their place meanwhile.
         return direct(

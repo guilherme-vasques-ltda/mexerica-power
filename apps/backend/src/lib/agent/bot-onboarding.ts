@@ -2,6 +2,7 @@
 import { AppError } from '@/lib/errors'
 import { BRAND_NAME } from '@/mexerica/brand'
 import { logError } from '@/lib/observability'
+import { introductionId } from '@/mexerica/model-config/answer-first'
 import { waitsForModel } from '@/mexerica/model-config/waits-for-model'
 
 import { noteReplyFailed } from './reply-failed'
@@ -67,7 +68,7 @@ export async function startBotOnboarding(
         userId,
         teamId,
         targetSessionId: botId,
-        messageId: `bot-onboarding:${botId}`,
+        messageId: introductionId(botId),
         locale: bot.metadata?.locale ?? 'en',
         // No post woke it: naming the chat it speaks in is what shows it typing there.
         speaksIn: channelId,

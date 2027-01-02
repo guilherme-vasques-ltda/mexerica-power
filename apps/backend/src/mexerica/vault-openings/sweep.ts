@@ -54,7 +54,7 @@ async function stillShared(computer: VaultOpening['computer'], owner: string, na
 }
 
 /** The rule it was opened under, asked again. */
-async function stillMay(opening: VaultOpening): Promise<boolean> {
+export async function stillMay(opening: VaultOpening): Promise<boolean> {
   const { userId, teamId, sessionId, itemId, computer } = opening
   const [now, item] = await Promise.all([
     turnAsked({ userId, sessionId }),

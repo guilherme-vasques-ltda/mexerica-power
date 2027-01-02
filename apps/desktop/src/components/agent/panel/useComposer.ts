@@ -111,11 +111,11 @@ export function useComposer({
   const chooseModel =
     picker && runtimeControl?.onSelect && !readOnly ? () => picker.setOpen(true) : undefined
   const retirement = modelOff(runtimeControl, runtimeState) ? modelOffNotice(chooseModel) : retired
+  const blockedReason = runtimeSendBlock ?? agentSendBlock ?? memoryHold.reason ?? retirement.reason
   // Offline, what this window knows of the agent is old: the message waits here (MEP-725).
   const sendBlocked = outbox?.isOffline
     ? !(outbox.keeps === 'all' || (outbox.keeps === 'text' && !hasFiles))
-    : Boolean(runtimeSendBlock ?? agentSendBlock ?? memoryHold.reason ?? retirement.reason) ||
-      modelControl.saving
+    : Boolean(blockedReason) || modelControl.saving
 
   const clearStoredDraft = useComposerDraft(state, readOnly ? undefined : draftKey)
   const sources = useDraftSources(state, readOnly, draftKey, mentionScope?.teamId, imageScope)
@@ -156,6 +156,7 @@ export function useComposer({
     draftKey: activeDraftKey,
     conversationLabel,
     sendBlocked,
+    sendBlockedReason: blockedReason,
     canSendNow,
     hasNextPending,
     readOnly,

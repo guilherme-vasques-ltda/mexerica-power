@@ -80,6 +80,19 @@ export async function addComputerToVault(
   if (own) return deps.addVaultDevice(actorId, deviceName(computer), own, linkOf(computer))
   // An empty vault is refused after this, when the key is registered; the computer
   // keeps the unused key and offers it again next time.
+  const publicKey = await computerPublicKey(actorId, teamId, deviceId, deps)
+
+  return deps.addVaultDevice(actorId, deviceName(computer), publicKey, linkOf(computer))
+}
+
+/** The computer's own key for `actorId`'s vault, made there once; only the public one comes back. */
+export async function computerPublicKey(
+  actorId: string,
+  teamId: string,
+  deviceId: string,
+  deps: Pick<VaultComputerDeps, 'run'> = defaultDeps,
+): Promise<string> {
+  if (!/^\w[\w-]*$/.test(actorId)) throw new AppError(400, 'bad_request', 'Invalid user')
   const outcome = await deps.run(
     actorId,
     teamId,
@@ -98,7 +111,7 @@ export async function addComputerToVault(
       'The computer could not make a vault key. Link its Mexerica Desktop to the vault or provision the private Mexerica CLI there.',
     )
 
-  return deps.addVaultDevice(actorId, deviceName(computer), publicKey, linkOf(computer))
+  return publicKey
 }
 
 // A device name is 1 to 64 characters, as `POST /vault/devices` takes it.

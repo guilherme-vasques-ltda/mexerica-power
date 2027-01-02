@@ -98,6 +98,8 @@ export type TriggerCheck = {
 } | null
 export type GitResource = { title: string; state: string; health?: PullHealth | null }
 export type TaskCounts = Record<'waiting' | 'blocked' | 'failed' | 'ready' | 'done', number> & {
+  /** Private change key for the tasks counted here. Never returned to clients. */
+  changeKey?: string
   /** A blocked or failed Task to open first, else the latest one. */
   sessionId?: string
 }
@@ -128,6 +130,8 @@ export type Draft = Omit<BergaBriefItem, 'urgent' | 'held' | 'answers'> & { crit
 /** A card with what its owner said about it. */
 export type Listed = Draft & {
   dismissed: boolean
+  /** The original name used in a saved notice, independent of the app's language. */
+  sourceTitle?: string
   answered?: BriefAnswer
   /** The rule that would cover it, for cards that take answers. */
   ruleKey?: string
