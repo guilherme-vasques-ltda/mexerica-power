@@ -8,7 +8,8 @@
   "exports": {
     ".": "./src/redact.ts",
     "./cases": "./src/cases.ts",
-    "./invisible-chars": "./src/invisible-chars.ts"
+    "./invisible-chars": "./src/invisible-chars.ts",
+    "./secret-path": "./src/secret-path.ts"
   },
   "scripts": {
     "test": "node --test --experimental-strip-types src/*.test.ts"
