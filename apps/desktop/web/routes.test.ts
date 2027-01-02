@@ -61,6 +61,7 @@ void test('routes asked through a helper, or with a method given from outside, a
     'GET /mexerica-plugins/v1/:teamId/catalog',
     'GET /mexerica-mcp-calls/calls',
     'POST /mexerica-bot-bridge/owner/:teamId',
+    'GET /teams/:teamId/box-accounts',
   ])
     assert.ok(committed.passed.includes(route), route)
 })

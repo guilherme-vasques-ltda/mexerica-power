@@ -1,3 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { skillRevision } from '@/mexerica/skill-approval/policy'
+import { instructionHistory } from '@/mexerica/skill-approval/instruction-history'
+
 import {
   MAX_APPLIED_MUTATION_RECEIPTS,
   skillEvents,
@@ -162,6 +166,7 @@ export class SkillMetadataRepository {
       skillName: input.skillName,
       action: input.action,
       actorUserId: input.actor.userId,
+      ...(input.actor.restoredFrom ? { restoredFrom: input.actor.restoredFrom } : {}),
       source: input.actor.source,
       requestId: input.actor.requestId ?? null,
       conversationId: input.actor.conversationId ?? null,
@@ -202,6 +207,14 @@ export class SkillMetadataRepository {
 
       if (current && applied) return current
 
+      // The first replacement after upgrade can still use the recorded file list
+      // of the last applied change. Never infer an old text from a name alone.
+      if (current?.scan && !current.packageRevision && input.previousInstructions) {
+        const result = await this.getResult(current.lastMutationId)
+
+        if (result?.status === 'applied' && result.revision === current.revision)
+          current.packageRevision = skillRevision(result.afterEtags)
+      }
       const revision = (current?.revision ?? 0) + 1
       const resetsLifecycle = input.createdNew && (!current || current.status === 'deleted')
       const next: SkillRecord = {
@@ -217,6 +230,7 @@ export class SkillMetadataRepository {
         updatedSource: input.actor.source,
         revision,
         lastMutationId: input.mutationId,
+        ...instructionHistory(current, input),
         deletedAt: input.recordStatus === 'deleted' ? at : null,
         deletedByUserId: input.recordStatus === 'deleted' ? input.actor.userId : null,
         appliedMutations: [
