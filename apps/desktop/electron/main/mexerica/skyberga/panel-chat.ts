@@ -150,8 +150,9 @@ export function createPanelChat(options: Options) {
         return
       }
       if (failed && !reached && text) giveBack(text)
-      show({ id: streamId, status: failed ? 'failed' : 'done', text: answer })
+      // Its voice is asked for first, so no screen shows it idle in between.
       if (request.spoken && !failed && answer) options.aloud?.(answer)
+      show({ id: streamId, status: failed ? 'failed' : 'done', text: answer })
       next()
     })
 

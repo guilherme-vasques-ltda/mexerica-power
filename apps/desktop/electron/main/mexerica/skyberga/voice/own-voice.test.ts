@@ -80,6 +80,7 @@ test('what it says itself is never heard as a request, nor the sound left after 
   await tail()
   assert.equal(r.state.forgot, 1)
   assert.equal(r.state.answered, 1)
+  assert.deepEqual(r.heard, ['antes', 'ready'])
   r.say('Ei Berga')
   assert.deepEqual(r.heard.at(-1), 'Ei Berga')
 })
