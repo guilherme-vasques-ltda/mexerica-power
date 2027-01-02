@@ -22,14 +22,18 @@ export async function startKeyAi(models: string[]) {
   const [port] = await freePorts(1)
   const requests: KeyRequest[] = []
   /** What a rehearsal has it say to a whole conversation, instead of the rules above. */
-  const script: { say?: (conversation: string) => string | undefined } = {}
+  const script: {
+    say?: (conversation: string) => string | undefined
+    /** While it is pending, no answer comes. */
+    hold?: Promise<unknown>
+  } = {}
   const server = createServer((request, response) => {
     let body = ''
 
     request.on('data', (part) => {
       body += String(part)
     })
-    request.on('end', () => {
+    const respond = () => {
       if (request.url === '/v1/models')
         return response
           .writeHead(200, { 'content-type': 'application/json' })
@@ -98,7 +102,9 @@ export async function startKeyAi(models: string[]) {
             chunk({ choices: [], usage }) +
             'data: [DONE]\n\n',
         )
-    })
+    }
+
+    request.on('end', () => void (script.hold ?? Promise.resolve()).then(respond))
   })
 
   await new Promise<void>((done) => server.listen(port, '127.0.0.1', done))

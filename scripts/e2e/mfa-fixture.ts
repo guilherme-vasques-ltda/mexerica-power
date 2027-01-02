@@ -8,7 +8,11 @@ import type { Client } from './binding-access-scenarios.ts'
 export class Authenticator {
   private last = 0
 
-  constructor(private readonly secret: string) {}
+  private readonly secret: string
+
+  constructor(secret: string) {
+    this.secret = secret
+  }
 
   async code(): Promise<string> {
     const now = () => Math.floor(Date.now() / 30_000)

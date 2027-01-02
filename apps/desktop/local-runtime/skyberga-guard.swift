@@ -822,9 +822,22 @@ private func rowFrame(_ row: [String: Any]) -> CGRect? {
     (row[kCGWindowBounds as String] as? NSDictionary).flatMap { CGRect(dictionaryRepresentation: $0) }
 }
 
-/// The number of the window of an app, by which the list of what is drawn on the screen knows it.
-private let windowNumber = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "_AXUIElementGetWindow").map {
+private let askNumber = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "_AXUIElementGetWindow").map {
     unsafeBitCast($0, to: (@convention(c) (AXUIElement, UnsafeMutablePointer<CGWindowID>) -> AXError).self)
+}
+
+/// The number of the window of an app, by which the list of what is drawn on the screen knows it.
+private func windowNumber(_ window: AXUIElement) -> Int? {
+    var id = CGWindowID(0)
+    return askNumber?(window, &id) == .success ? Int(id) : nil
+}
+
+/// Of the windows in the same place, such as two that fill the screen, the one with this number, when it
+/// is also the one that takes the keys. Where nobody tells it, all of them, as it may be any.
+func onlyOne<Window>(_ there: [Window], _ id: Int, keys: () -> Window?, number: (Window) -> Int?) -> [Window] {
+    guard there.count > 1, keys().flatMap(number) == id,
+          let own = there.first(where: { number($0) == id }) else { return there }
+    return [own]
 }
 
 /// The windows of an app by their numbers, and none when it does not answer.
@@ -832,11 +845,9 @@ private func numberedWindows(_ pid: pid_t) -> [Int: AXUIElement] {
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 0.3)
     var value: AnyObject?
-    guard let windowNumber,
-          AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value) == .success else { return [:] }
+    guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value) == .success else { return [:] }
     return (value as? [AXUIElement] ?? []).reduce(into: [:]) { found, window in
-        var id = CGWindowID(0)
-        if windowNumber(window, &id) == .success { found[Int(id)] = window }
+        if let id = windowNumber(window) { found[id] = window }
     }
 }
 
@@ -1163,7 +1174,7 @@ func pageTakesExecution(_ url: URL) -> Bool {
 // The pages a browser window shows, as origins only: never a path, a query, a title or any page text.
 // The address comes from the browser itself (the window's document and each web area's URL). Nil when
 // it cannot be read, and the caller refuses the window.
-func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, String)],
+func browserPages(_ pid: pid_t, _ id: Int, _ bounds: CGRect, _ areas: inout [(AXUIElement, String)],
                   _ takesExecution: inout Bool, _ empty: inout Bool) -> [String]? {
     var met: [(AXUIElement, String)] = []
     var execution = false
@@ -1228,15 +1239,19 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, 
     // The first question to a browser may only wake its accessibility tree, so ask a second time.
     for attempt in 0..<2 {
         if attempt > 0 { usleep(60_000) }
-        // Two windows in the same place cannot be told apart, so both have to answer.
-        let windows = (read(app, kAXWindowsAttribute) as? [AXUIElement] ?? []).filter {
+        let there = (read(app, kAXWindowsAttribute) as? [AXUIElement] ?? []).filter {
             axFrame($0).map { sameFrame($0, bounds) } == true
         }
+        let windows = onlyOne(there, id, keys: {
+            read(app, kAXFocusedWindowAttribute).flatMap {
+                CFGetTypeID($0) == AXUIElementGetTypeID() ? unsafeBitCast($0, to: AXUIElement.self) : nil
+            }
+        }, number: windowNumber)
         met = []
         execution = false
         let answers = windows.map { pages($0, until: deadline) ?? [] }
         if !answers.isEmpty, answers.allSatisfy({ !$0.isEmpty }) {
-            // Windows are found by their place, so with two of them there it is not known which it is.
+            // With two of them there and no number, it is not known which it is.
             areas = windows.count == 1 ? met : []
             takesExecution = execution
             return Array(Set(answers.flatMap { $0 })).sorted()
@@ -1376,12 +1391,12 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?,
         let started = ProcessInfo.processInfo.systemUptime
         var areas: [(AXUIElement, String)] = []
         var (takesExecution, empty) = (false, false)
-        let pages = browserPages(pid, CGRect(x: x, y: y, width: w, height: h), &areas, &takesExecution, &empty)
+        let pages = browserPages(pid, id, CGRect(x: x, y: y, width: w, height: h), &areas, &takesExecution, &empty)
         let read = TabTrack.browsers.contains(bundle) ? areas : []
         let spot = "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id)"
         if let tab = tabTrack?.number(read, in: spot) { result["tab"] = tab }
         if let page = tabTrack?.page(read, in: spot) { result["stepTab"] = page }
-        // Two windows in the same place, or a window with more than one page, tell nothing of either.
+        // A window with more than one page, or one that is not told from another, tells nothing.
         if let wanted, pages == nil || areas.count == 1 {
             let there = showsOnly(wanted.address, areas)
             result["atAddress"] = there
@@ -1944,6 +1959,11 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
             precondition(title(alert, list) == nil)
         }
     }
+    for (there, keys, left) in [([7, 8], 8, [8]), ([7, 8], 7, [7, 8]), ([7, 8], nil, [7, 8]), ([7, 9], 8, [7, 9]),
+                                ([7], 8, [7]), ([], 8, [])] as [([Int], Int?, [Int])] {
+        precondition(onlyOne(there, 8, keys: { keys }) { $0 } == left)
+    }
+    precondition(onlyOne([7, 8], 8, keys: { 8 }) { _ in nil } == [7, 8])
     for (told, plain) in [("Recibo", true), ("Recibo, Private Browsing", false), ("", false)] {
         precondition(surelyNotPrivate("com.apple.Safari", drawn: "Recibo", told: told) == plain)
     }

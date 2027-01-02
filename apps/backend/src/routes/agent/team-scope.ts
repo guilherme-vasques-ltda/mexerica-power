@@ -68,12 +68,24 @@ export async function resolveVerifiedTeamId(
     throw new AppError(403, 'team_out_of_scope', 'This agent token is limited to another team')
   }
 
-  if (limit || !candidate) return limit
-  if (!isTeamIdShape(candidate)) return undefined
-  const userId = c.get('userId')
-  const membership = await getTeamMembership(userId, candidate)
+  const teamId = limit ?? candidate
 
-  return membership ? candidate.toLowerCase() : undefined
+  if (!teamId || !isTeamIdShape(teamId)) return undefined
+  const userId = c.get('userId')
+  const membership = await getTeamMembership(userId, teamId)
+
+  if (limit && !membership)
+    throw new AppError(403, 'forbidden', 'You are not a member of this team')
+
+  return membership ? teamId.toLowerCase() : undefined
+}
+
+async function assertCurrentConversationMembership(
+  conversation: AgentConversation,
+  userId: string,
+): Promise<void> {
+  if (conversation.teamId && !(await getTeamMembership(userId, conversation.teamId)))
+    throw new AppError(403, 'forbidden', 'You are not a member of this conversation’s team')
 }
 
 export async function assertConversationWritable(
@@ -93,6 +105,7 @@ export async function assertConversationWritable(
       'Conversation belongs to a different team scope',
     )
   }
+  if (existingConversation) await assertCurrentConversationMembership(existingConversation, userId)
 
   return existingConversation
 }
@@ -112,8 +125,9 @@ export async function assertConversationSendable(
       'conversation_scope_mismatch',
       'Conversation belongs to a different team scope',
     )
-  if (conversation.userId !== userId && (!teamId || !(await getTeamMembership(userId, teamId))))
+  if (!teamId && conversation.userId !== userId)
     throw new AppError(403, 'forbidden', 'You are not a member of this conversation’s team')
+  await assertCurrentConversationMembership(conversation, userId)
   if (!(await canReplyIn(conversation, userId)))
     throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
 
@@ -125,8 +139,7 @@ export async function assertCanAnswer(
   conversation: AgentConversation,
   userId: string,
 ): Promise<void> {
-  if (conversation.teamId && !(await getTeamMembership(userId, conversation.teamId)))
-    throw new AppError(403, 'forbidden', 'You are not a member of this conversation’s team')
+  await assertCurrentConversationMembership(conversation, userId)
   if (!(await canReplyIn(conversation, userId)))
     throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
 }

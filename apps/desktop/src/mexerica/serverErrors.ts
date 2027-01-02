@@ -36,6 +36,10 @@ export function localizedServerError(code: string | undefined, message: string):
     return t(
       'This computer cannot hold changes until you approve the plan. Update Mexerica on it, or send the request without seeing the plan first.',
     )
+  if (code === 'own_folder_unavailable')
+    return t(
+      'This computer cannot keep your Agent in its own folder with this AI. Use OpenCode, or ask whoever manages the computer to update Mexerica on it.',
+    )
   if (code === 'bridge_bell_invalid_url')
     return t('Copy the webhook address from the Grok routine.')
   if (code === 'bridge_bell_invalid_key') return t('Copy the webhook key from the Grok routine.')

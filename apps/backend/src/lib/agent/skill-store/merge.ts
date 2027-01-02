@@ -173,6 +173,10 @@ export async function materializeMergedSkillsDir(
 
   if (stored === fingerprint) {
     const layers = { builtinSkills: 0, globalSkills: 0, teamSkills: 0 }
+    const now = new Date()
+
+    // The grace period counts from the last time a tree was handed out, not from its build.
+    await fs.utimes(outDir, now, now)
 
     return { directory: outDir, skillNames: await treeSkillNames(outDir), rebuilt: false, layers }
   }
