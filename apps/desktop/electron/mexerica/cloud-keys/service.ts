@@ -5,19 +5,18 @@ import { call } from '../../atlas/client.ts'
 import { t } from '../../main/i18n.ts'
 import { wrap } from '../../vault/crypto.ts'
 import { checkName, enrolledKey, fail, item, itemKey } from '../../vault/vault.ts'
-import { vaultConfirmGate } from '../vault-confirm-live.ts'
 import { passwordApi } from '../vault-password/api.ts'
 
 import { cloudKeysAuto } from './auto.ts'
 
 import type { CloudKeysAuto, CloudKeysGiven } from '../../../shared/mexerica/cloud-keys.ts'
 import type { Item } from '../../vault/vault.ts'
+import type { Still } from '../vault-confirm.ts'
 
 const live = {
   auto: cloudKeysAuto(),
   api: passwordApi(),
   call,
-  confirm: vaultConfirmGate.require,
   enrolledKey,
   item: item as (name: string) => Promise<Item & { updatedAt?: string }>,
 }
@@ -25,7 +24,12 @@ const live = {
 const TEAM = /^[\w.:-]{1,128}$/u
 const changed = () => fail(t('This request changed. Look at it again.'))
 
-export function cloudKeys(deps: Partial<typeof live> = {}) {
+type Deps = typeof live & {
+  /** The yes this computer asks for, with Touch ID or its password where there is one. */
+  confirm: (sender: number, reason: string) => Promise<Still>
+}
+
+export function cloudKeys(deps: Partial<Deps> & Pick<Deps, 'confirm'>) {
   const d = { ...live, ...deps }
 
   /** `byItself`: only as far as the person allowed it here before, and with nothing asked now. */
@@ -43,7 +47,7 @@ export function cloudKeys(deps: Partial<typeof live> = {}) {
       ? undefined
       : await d.confirm(
           sender,
-          t('let a cloud computer use {names}', {
+          t('let Mexerica Cloud use {names}', {
             names: ask.items.map(({ name }) => name).join(', '),
           }),
         )

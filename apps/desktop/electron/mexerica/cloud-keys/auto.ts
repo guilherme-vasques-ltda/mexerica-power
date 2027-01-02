@@ -14,13 +14,14 @@ import type {
 } from '../../../shared/mexerica/cloud-keys.ts'
 
 const HOUR_MS = 60 * 60_000
+
 export const AUTO_LASTS_MS = 30 * 24 * HOUR_MS
 export const AUTO_PER_HOUR = 5
 const KEPT = 100
 
 type Kept = {
-  projects?: Record<string, { names: string[]; until: string }>
-  releases?: (CloudKeysRelease & { cloudMachineId: string; publicKey: string })[]
+  projects?: Partial<Record<string, { names: string[]; until: string }>>
+  releases?: (CloudKeysRelease & { cloudMachineId: string; askedAt: string; publicKey: string })[]
 }
 
 export type AutoStore = {
@@ -49,12 +50,12 @@ export function cloudKeysAuto(store = live, now = () => Date.now()) {
   }
 
   const view = ({ projects = {}, releases = [] }: Kept, projectId: string): CloudKeysAuto => {
-    const on = projects[projectId]
-    const holds = on !== undefined && Date.parse(on.until) > now()
+    const kept = projects[projectId]
+    const on = kept && Date.parse(kept.until) > now() ? kept : null
 
     return {
-      until: holds ? on.until : null,
-      names: holds ? on.names : [],
+      until: on?.until ?? null,
+      names: on?.names ?? [],
       releases: releases
         .filter((one) => one.projectId === projectId)
         .map(({ at, taskTitle, names }) => ({ at, projectId, taskTitle, names }))
@@ -66,7 +67,7 @@ export function cloudKeysAuto(store = live, now = () => Date.now()) {
     const on = projects[ask.projectId]
 
     if (!on) return 'off'
-    if (!(Date.parse(on.until) > now())) return 'expired'
+    if (Date.parse(on.until) <= now()) return 'expired'
     if (ask.items.some(({ name }) => !on.names.includes(name))) return 'new_key'
     if (
       releases.some(
@@ -74,6 +75,12 @@ export function cloudKeysAuto(store = live, now = () => Date.now()) {
       )
     )
       return 'other_computer'
+    if (
+      releases.some(
+        (one) => one.cloudMachineId === ask.cloudMachineId && one.askedAt === ask.askedAt,
+      )
+    )
+      return 'tried'
     const lately = releases.filter((one) => now() - Date.parse(one.at) < HOUR_MS)
 
     return lately.length >= AUTO_PER_HOUR ? 'limit' : null
@@ -110,6 +117,7 @@ export function cloudKeysAuto(store = live, now = () => Date.now()) {
           taskTitle: ask.taskTitle,
           names: ask.items.map(({ name }) => name),
           cloudMachineId: ask.cloudMachineId,
+          askedAt: ask.askedAt,
           publicKey: ask.publicKey,
         }
 

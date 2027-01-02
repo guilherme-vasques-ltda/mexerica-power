@@ -11,7 +11,7 @@ export type CloudKeysAsk = {
 }
 
 /** Why this computer did not give them by itself, which leaves the question to the person. */
-export type CloudKeysRefusal = 'off' | 'new_key' | 'expired' | 'limit' | 'other_computer'
+export type CloudKeysRefusal = 'off' | 'new_key' | 'expired' | 'limit' | 'other_computer' | 'tried'
 
 export type CloudKeysGiven = { given: true } | { given: false; reason: CloudKeysRefusal }
 
@@ -67,7 +67,10 @@ export function parseCloudKeys(value: unknown): CloudKeysAsk | null {
   })
 
   // One it cannot show is one the person would not know of.
-  if (items.length !== ask.items.length || new Set(items.map(({ name }) => name)).size !== items.length)
+  if (
+    items.length !== ask.items.length ||
+    new Set(items.map(({ name }) => name)).size !== items.length
+  )
     return null
 
   return {

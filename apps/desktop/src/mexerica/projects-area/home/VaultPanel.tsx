@@ -7,6 +7,8 @@ import { ConfirmDialog } from '../../../components/ConfirmDialog'
 import { Button } from '../../../components/ui/button'
 import { toast } from '../../../components/ui/toast'
 import { t } from '../../../i18n'
+import { CloudKeysAuto } from '../../cloud-keys/CloudKeysAuto'
+import { useCloudWorkStatus } from '../../computers/cloud-work'
 import { requestSettingsSection } from '../../settings-link/openSettings'
 
 import { AddKeys } from './vault/AddKeys'
@@ -26,6 +28,8 @@ export function VaultPanel({ teamId, projectId }: { teamId: string; projectId: s
   const { userId, vault, choose, place, saving } = useProjectVault(teamId, projectId)
   const [adding, setAdding] = useState<'one' | 'several' | null>(null)
   const [asking, setAsking] = useState<Asking | null>(null)
+  const cloud = useCloudWorkStatus(teamId).data?.availability
+  const offered = cloud && (cloud.available || cloud.reason !== 'off')
   const { data } = vault
   const sharing = data?.sharing
 
@@ -140,6 +144,16 @@ export function VaultPanel({ teamId, projectId }: { teamId: string; projectId: s
             onRemove={sharing ? (key) => setAsking({ kind: 'remove', key }) : undefined}
           />
         </section>
+      )}
+      {data && !data.before && offered && (
+        <CloudKeysAuto
+          userId={userId}
+          projectId={projectId}
+          names={[
+            ...data.items.filter(({ on }) => on),
+            ...(sharing?.items ?? []).filter(({ mine, on }) => mine && on),
+          ].map(({ name }) => name)}
+        />
       )}
       <p className="project-home-note">
         {t('A key only works on the computers it is shared with in the Vault.')}{' '}
