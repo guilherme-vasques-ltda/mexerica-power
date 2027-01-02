@@ -38,7 +38,7 @@ const PATTERNS: [FailureReason, RegExp][] = [
   ],
   [
     'usage',
-    /\b429\b|rate.?limit|usage limit|quota|too many requests|insufficient (?:credits?|balance)|prompt tokens limit exceeded/i,
+    /\b429\b|rate.?limit|usage limit|quota|too many requests|insufficient (?:credits?|balance)|credit balance is too low|prompt tokens limit exceeded/i,
   ],
   [
     'auth',

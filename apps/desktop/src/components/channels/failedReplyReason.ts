@@ -39,14 +39,17 @@ const CAUSES: [Exclude<FailedReplyCause, 'other'>, RegExp][] = [
     'agent_cli_unstartable',
     /\bStandalone server exited before reporting readiness\b|^OpenCode could not start\./u,
   ],
-  ['provider_unreachable', /\bUnable to connect to API \((?:EPROTO|ECONNRESET|ETIMEDOUT)\)/u],
+  [
+    'provider_unreachable',
+    /\bUnable to connect to API \((?:EPROTO|ECONNRESET|ETIMEDOUT)\)|\bDeepSeek Messages transport failed\b/u,
+  ],
   [
     'balance_exhausted',
     /(?:^|\n)(?:Internal error: |> )?(?:turn failed: )?Insufficient Balance(?: \(request_id: [^)\n]+\))?\.?(?=$|\n)/u,
   ],
   [
     'balance_exhausted',
-    /(?:^|\n)(?:Internal error: |> )?(?:Error running remote compact task: )?(?:Your workspace is out of credits|Quota exceeded\. Check your plan and billing details|(?:The model provider refused the request: )?(?:Free usage exceeded|This request requires more credits))\b/u,
+    /(?:^|\n)(?:Internal error: |> )?(?:Error running remote compact task: )?(?:Your workspace is out of credits|Quota exceeded\. Check your plan and billing details|Credit balance is too low|(?:The model provider refused the request: )?(?:Free usage exceeded|This request requires more credits))\b/u,
   ],
   [
     'usage_limit',

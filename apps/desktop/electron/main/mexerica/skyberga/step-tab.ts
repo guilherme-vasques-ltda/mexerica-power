@@ -191,7 +191,7 @@ const placed = (wrote: Wrote | undefined, window: StepWindow, tab: string | unde
 const scrolls = ({ step, direct }: WorkStep) =>
   step?.action === 'scroll' || direct?.action === 'window_scroll'
 
-const pressesOnly = ({ ends, step }: WorkStep) =>
+export const pressesOnly = ({ ends, step }: WorkStep) =>
   !ends && step?.action === 'click' && step.args.button !== 'right' && !step.args.to
 
 /** A click on a radio button or a box to tick, or so its role says: a tab is drawn as one. */
