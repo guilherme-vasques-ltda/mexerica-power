@@ -19,11 +19,13 @@ import { useDb } from '@/lib/test/doubles/db'
 
 let attachment: ConversationPreviewAttachment | null = null
 let defaults: RuntimeDefaults = {}
+let topic: string | undefined
 let readsFail = false
 let workLost: string | null = null
 const calls: { method: string; runtime?: OpenAbSessionRuntime }[] = []
 
 useAgentDb({
+  restartOnSavedPick: async () => ({ model: 'picked', effort: 'high' }),
   markConversationWorkLost: async (_id, _team, reason) => {
     workLost = reason
   },
@@ -39,7 +41,14 @@ useDb({
   db: () => ({
     collection: (name: string) => ({
       findOne: () =>
-        Promise.resolve(name === 'agent_conversations' ? { initialSessionConfig: defaults } : null),
+        Promise.resolve(
+          name === 'agent_conversations'
+            ? {
+                initialSessionConfig: defaults,
+                ...(topic ? { botTopicModel: { modelId: topic } } : {}),
+              }
+            : null,
+        ),
     }),
   }),
 })
@@ -91,6 +100,7 @@ const attach = (connection = client()) =>
 beforeEach(() => {
   attachment = null
   defaults = {}
+  topic = undefined
   readsFail = false
   workLost = null
   calls.length = 0
@@ -137,6 +147,24 @@ test('legacy sessions never pick up a later pick', async () => {
   attachment = { openabSessionId: 'existing', runtimeUrl: endpoint.url }
   await attach()
   expect(calls[0]?.runtime?.defaults).toEqual({})
+})
+
+test('a lost session restarts on the saved pick, and a topic’s own model still wins', async () => {
+  attachment = {
+    openabSessionId: 'gone',
+    runtimeUrl: endpoint.url,
+    runtimeDefaults: { model: 'fell-back' },
+  }
+  const lost = () => client({ loadSession: () => Promise.resolve({ alive: false }) })
+
+  expect(await attach(lost())).toMatchObject({
+    fresh: true,
+    defaults: { model: 'picked', effort: 'high' },
+  })
+  topic = 'topic-model'
+  expect(await attach(lost())).toMatchObject({
+    defaults: { model: 'topic-model', effort: 'high' },
+  })
 })
 
 test('failed placement reads cannot start a fresh session', async () => {

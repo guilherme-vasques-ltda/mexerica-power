@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -112,7 +113,7 @@ test.each([
   promptError = error
 
   await expect(run()).rejects.toBe(error)
-  expect(forgotten).toEqual(['conversation', 'team', 'session', { model: 'opus' }])
+  expect(forgotten).toEqual(['conversation', 'team', 'session', { model: 'opus' }, error.message])
 })
 
 test.each([
