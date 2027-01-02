@@ -1258,9 +1258,6 @@ private func clickSeen(_ request: Request) -> Evidence {
     }
     guard clear(point), let now = SeenLook.now(request, window, seen.area.rect) else { return refused }
     let difference = SeenLook.difference(expected, now)
-    #if PROVA
-    FileHandle.standardError.write(Data("difference \(difference)\n".utf8))
-    #endif
     guard difference <= SeenLook.limit else { return refused }
     let source = CGEventSource(stateID: .privateState)
     func send(_ type: CGEventType, _ place: CGPoint) -> Bool {
@@ -1280,11 +1277,7 @@ private func clickSeen(_ request: Request) -> Evidence {
                            guard send(.mouseMoved, place) else { return false }
                            Thread.sleep(forTimeInterval: 0.06)
                            lit = SeenLook.now(request, window, seen.area.rect)
-                           guard let lit else { return false }
-                           #if PROVA
-                           FileHandle.standardError.write(Data("arrived \(SeenLook.difference(expected, lit))\n".utf8))
-                           #endif
-                           return true
+                           return lit != nil
                        },
                        down: { _ in send(.leftMouseDown, point) }, drag: { _ in },
                        up: { place, _ in _ = send(.leftMouseUp, place) })
