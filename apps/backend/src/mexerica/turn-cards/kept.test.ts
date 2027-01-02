@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { createPreviewAssistantPartAccumulator } from '@/lib/claude-code-preview/preview-transcript'
 import { createPreviewToolLog } from '@/routes/agent/chat-preview-tool-log'
 
-import { FAL_CARD, IMAGE_CARD, keepShownCard } from './kept'
+import { FAL_CARD, IMAGE_CARD, keepShownCard, REPORT_CARD } from './kept'
 
 function turn() {
   const log = createPreviewToolLog()
@@ -16,6 +16,7 @@ describe('keepShownCard', () => {
   test.each([
     [FAL_CARD, { mexericaFalBatch: { batchId: 'b' } }],
     [IMAGE_CARD, { mexericaImageOrder: { orderId: 'o' } }],
+    [REPORT_CARD, { mexericaSupportReport: { reportId: 'r' } }],
   ])('stores %s where the turn drew it', (toolName, input) => {
     const { order, keep, parts } = turn()
 

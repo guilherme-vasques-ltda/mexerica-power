@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 386] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 387] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
@@ -11,6 +11,7 @@ import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { windowSelector } from './driver-window.ts'
 import { pauseFor, savesWith, watchFor } from './step-evidence.ts'
 import { sameSurface } from './safety-gate.ts'
+import { fitsDate } from './named-alike.ts'
 import { inTab } from './step-tab.ts'
 import type { InTab } from './step-tab.ts'
 import { placeOf, sightOf } from './window-view.ts'
@@ -163,7 +164,7 @@ export function createStepHands(deps: Deps) {
       target: { ...target, semantic: { ...target.semantic, ...selector } },
     }
 
-    if (!isActionIntent(intent)) return nothing('invalid_request')
+    if (!isActionIntent(intent) || !fitsDate(selector.role, step)) return nothing('invalid_request')
     // A formula that may take the sheet elsewhere is for the person to type.
     if (leavesSheet(intent, metadata.bundleId)) return nothing('locked')
     if (await pastesOut({ names: [selector.redactedLabel] }, metadata.bundleId, deps.copied))

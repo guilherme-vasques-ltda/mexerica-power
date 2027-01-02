@@ -23,7 +23,7 @@ function permissionProvider({
   endpoint: { provider, local, runtimeId },
   userId,
 }: PreviewChatTurnArgs) {
-  if (provider !== undefined || !local || !runtimeId) return provider
+  if (provider !== undefined || !local?.alone || !runtimeId) return provider
   // The local catalog leaves provider unset for Claude Code, including on shared computers.
   const runtime = parseLocalRuntimeId(runtimeId)
 
