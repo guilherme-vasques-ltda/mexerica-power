@@ -18,7 +18,7 @@ const sample = {
       value: 'Olá!\nSegue uma mensagem de teste.',
       kind: 'textarea',
     },
-    { name: 'example', label: '', value: 'form context', kind: 'hidden' },
+    { name: 'csrf', label: '', value: 'form context', kind: 'hidden' },
   ],
 }
 
@@ -83,6 +83,23 @@ test('a send-shaped control is not evidence that a form sends a message', () => 
     messageEvidence({ ...sample, title: 'Mensagem', action: 'https://example.org/cancelar' }, site),
     null,
   )
+})
+
+test('only a whole message title and a form without other hidden actions can be admitted', () => {
+  for (const title of [
+    'Mensagem: alterar perfil',
+    'Reply to the team request',
+    'Mensaje a todos los invitados',
+  ])
+    assert.equal(messageEvidence({ ...sample, title }, site), null)
+  for (const path of ['/workspace/edit-member', '/compte/step', '/submit/pagamento'])
+    assert.equal(messageEvidence({ ...sample, action: `${site.origin}${path}` }, site), null)
+  for (const name of ['consent', 'audience_id', 'team', 'total']) {
+    const entries = [...sample.entries, { name, label: '', value: 'fixture', kind: 'hidden' }]
+
+    assert.equal(messageEvidence({ ...sample, entries }, site), null)
+  }
+  assert.ok(messageEvidence({ ...sample, title: 'Nova mensagem' }, site))
 })
 
 test('only the admitted same-site request headers can be forwarded', () => {

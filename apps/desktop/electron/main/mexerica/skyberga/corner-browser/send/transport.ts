@@ -95,6 +95,7 @@ export async function sendCornerPost(options: Options): Promise<Outcome> {
       const req = request({
         hostname: url.hostname,
         port: 443,
+        defaultPort: 443,
         path: url.pathname,
         method: 'POST',
         headers: { ...headers, Connection: 'close', 'Content-Length': post.body.length },

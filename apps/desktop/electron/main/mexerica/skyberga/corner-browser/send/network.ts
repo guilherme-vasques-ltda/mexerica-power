@@ -11,6 +11,7 @@ import type {
 import type { CornerPost } from './transport.ts'
 
 type Pin = { origin: string; fingerprint: string }
+type Reopening = { url: string; frameId?: number }
 type Attempt = {
   url: URL
   frame: WebFrameMain
@@ -27,7 +28,7 @@ export function createSendNetwork(own: Session, page: () => WebContents | undefi
   let current: Attempt | undefined
   let frozen = false
   let spoiled = false
-  let reset: string | undefined
+  let reopening: Reopening | undefined
 
   function rememberCertificate(result: Request) {
     if (result.errorCode !== 0 || result.verificationResult !== 'OK') return
@@ -67,7 +68,7 @@ export function createSendNetwork(own: Session, page: () => WebContents | undefi
 
       run.post = { url: run.url, body: run.body, headers }
     } else if (run && request.method === 'POST') run.reject()
-    reply({ cancel: request.url !== reset || request.method !== 'GET' })
+    reply({ cancel: !(request.method === 'GET' && request.id === reopening?.frameId) })
   })
 
   return {
@@ -84,8 +85,17 @@ export function createSendNetwork(own: Session, page: () => WebContents | undefi
     allows(request: OnBeforeRequestListenerDetails): boolean | undefined {
       if (request.resourceType === 'webSocket') return false
       if (!frozen) return undefined
-      if (request.url === reset && request.method === 'GET' && request.resourceType === 'mainFrame')
-        return request.webContentsId === page()?.id
+      if (
+        reopening &&
+        request.method === 'GET' &&
+        request.resourceType === 'mainFrame' &&
+        request.webContentsId === page()?.id
+      ) {
+        if (reopening.frameId === undefined && request.url === reopening.url)
+          reopening.frameId = request.id
+
+        return request.id === reopening.frameId
+      }
       const run = current
 
       if (request.method !== 'POST') return false
@@ -145,20 +155,32 @@ export function createSendNetwork(own: Session, page: () => WebContents | undefi
     async fresh(url: URL) {
       const contents = page()
 
-      if (reset || !contents || contents.isDestroyed()) return false
-      frozen = true
-      reset = url.href
-      try {
-        await contents.loadURL(reset)
-        if (contents.isDestroyed() || contents.getURL() !== reset) return false
-        contents.navigationHistory.clear()
-        frozen = false
+      if (reopening || !contents || contents.isDestroyed()) return false
+      const target = new URL(url)
 
-        return true
+      target.hash = ''
+      const reset: Reopening = { url: target.href }
+      const opened = () => {
+        if (reset.frameId !== undefined && !contents.isDestroyed()) {
+          contents.navigationHistory.clear()
+          frozen = false
+        }
+      }
+
+      frozen = true
+      reopening = reset
+      contents.on('did-navigate', opened)
+      try {
+        await contents.loadURL(target.href)
+
+        return !frozen && !contents.isDestroyed()
       } catch {
+        frozen = true
+
         return false
       } finally {
-        reset = undefined
+        reopening = undefined
+        if (!contents.isDestroyed()) contents.off('did-navigate', opened)
       }
     },
   }
