@@ -91,7 +91,7 @@ export async function maosDoBot({ programa, abrir }) {
 
 export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera }) {
   const frenteLog = path.join(pasta, 'frente.log')
-  const marca = (texto) => appendFileSync(frenteLog, `${new Date().toISOString().slice(11, 23)} ${texto}\n`)
+  const marca = (texto) => appendFileSync(path.join(pasta, 'marcas.log'), `${new Date().toISOString().slice(11, 23)} ${texto}\n`)
   process.env.MOTOR_ERROS = path.join(pasta, 'motor-erros.log')
   ambiente.CUA_LOG = 'cua_driver_core::desktop_state=debug'
   marca('comeco')
