@@ -18,8 +18,8 @@ trap 'rm -f "$list"' EXIT
 git -C "$repo" diff -z --name-only --no-renames "$base" "$head" >"$list"
 
 shared='^(\.github/workflows/mexerica-pr-checks\.yml$|scripts/mexerica/lint-(shard|changed)\.mjs$|eslint\.config\.mjs$|eslint-rules/|\.bun-version$)'
-backend_re='^(apps/backend/|apps/desktop/electron/|apps/desktop/src/api/|apps/desktop/src/types/|apps/runtime/image/antigravity-status\.mjs$)'
-desktop_re='^(apps/desktop/|apps/backend/src/lib/claude-code-preview/runtime-file-program\.ts$|apps/backend/src/lib/claude-code-preview/runtime-quota-grok-billing\.ts$|apps/backend/src/mexerica/opencode-usage-program\.ts$|apps/runtime/image/|brand/assets/|\.github/workflows/mexerica-(envio-desktop|openab|prova-atualizacao-windows|voltar-feed-desktop)\.yml$)'
+backend_re='^(apps/backend/|packages/agent-capabilities/|apps/desktop/electron/|apps/desktop/src/api/|apps/desktop/src/types/|apps/runtime/image/antigravity-status\.mjs$)'
+desktop_re='^(apps/desktop/|packages/agent-capabilities/|apps/backend/src/lib/claude-code-preview/runtime-file-program\.ts$|apps/backend/src/lib/claude-code-preview/runtime-quota-grok-billing\.ts$|apps/backend/src/mexerica/opencode-usage-program\.ts$|apps/runtime/image/|brand/assets/|\.github/workflows/mexerica-(envio-desktop|openab|prova-atualizacao-windows|voltar-feed-desktop)\.yml$)'
 rtc_host_re='^(apps/desktop/local-runtime/rtc-host/|\.github/workflows/mexerica-pr-checks\.yml$)'
 local_runtime_re='^(apps/runtime/|apps/desktop/local-runtime/|apps/desktop/electron/main/local-runtime/|\.github/workflows/mexerica-pr-checks\.yml$)'
 

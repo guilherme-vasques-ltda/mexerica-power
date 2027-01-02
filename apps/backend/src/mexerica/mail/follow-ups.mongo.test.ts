@@ -25,6 +25,8 @@ import {
   removeAccount,
   saveAccount,
 } from './accounts'
+import { contentOf, listDrafts, DRAFTS } from './drafts'
+import { guardStockReply } from './stock-reply'
 import { letter, owner, peer } from './follow-up-fixtures'
 import { followUpBody } from './follow-up-policy'
 import { readStockProof } from './follow-up-stock'
@@ -146,6 +148,7 @@ afterAll(async () => {
     COLLECTION,
     ACTIVITY_COLLECTION,
     ACCOUNTS,
+    DRAFTS,
     'mexerica_berga_brief_preferences',
     'mexerica_projects',
     'mexerica_notebook_entries',
@@ -1204,7 +1207,7 @@ test('private restock notice needs opt-in, matches once, snoozes across clients 
     await stock(0, 0)
     await stock(1, 2)
     now = 17
-    expect((await current()).stockNotice).toEqual({ enabled: false })
+    expect((await current()).stockNotice).toMatchObject({ enabled: false })
     await run({ action: 'stockNotice', ...key, choice: 'on' })
     const notice = (await current()).stockNotice
 
@@ -1237,6 +1240,111 @@ test('private restock notice needs opt-in, matches once, snoozes across clients 
     expect((await current()).stockNotice).not.toHaveProperty('proof')
     revoked = true
     expect(await list()).toEqual([])
+  } finally {
+    if (old === undefined) delete process.env[name]
+    else process.env[name] = old
+  }
+})
+
+test('a restock draft binds the exact request, balance and recipient without sending', async () => {
+  const name = 'MEXERICA_MAIL_FOLLOW_UP_STOCK'
+  const old = process.env[name]
+
+  process.env[name] = 'true'
+  try {
+    await run({
+      action: 'save',
+      accountId,
+      messageId: 'a',
+      sentConsent: true,
+      dueAt: at(20),
+      timeZone: 'UTC',
+      mode: 'mine',
+      peer,
+      stockCondition: { item: 'Maré', variant: 'Blue 38', minimum: 1, expiresAt: at(21) },
+    })
+    const first = (await list())[0]!
+    const key = { ...target(first.version), sourceId: first.stockCondition!.sourceId }
+
+    await run({ action: 'stockNotice', ...key, choice: 'on' })
+    for (const revision of [0, 1]) {
+      await run(
+        { ...key, action: 'recordStock', revision, available: revision },
+        scope,
+        () => new Date(Date.parse(at(now)) + revision + 1),
+      )
+    }
+    now = 17
+    const notice = (await list())[0]?.stockNotice
+
+    if (!notice?.proof || !notice.token) throw new Error('No proof')
+    const request = {
+      action: 'stockReply' as const,
+      ...key,
+      token: notice.token,
+      episode: notice.proof.episode,
+      revision: 2,
+      peer,
+      from: owner,
+      subject: 'Proposta 42',
+      text: 'Available again.',
+    }
+
+    expect(notice.canSave).toBe(false)
+    await expect(run(request)).rejects.toThrow()
+    expect(await listDrafts(scope)).toHaveLength(0)
+    await mailAccounts().updateOne(
+      { _id: accountId },
+      { $set: { 'direct.access': ['read', 'send'] } },
+    )
+    expect((await list())[0]?.stockNotice?.canSave).toBe(true)
+    await expect(run({ ...request, peer: owner })).rejects.toThrow()
+    await expect(run({ ...request, revision: 1 })).rejects.toThrow()
+    await expect(run({ ...request, subject: 'Not reviewed' })).rejects.toThrow()
+    const attempts = await Promise.allSettled([run(request), run(request)])
+
+    expect(attempts.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    expect((await list())[0]?.stockNotice?.canPrepare).toBe(false)
+    const drafts = await listDrafts(scope)
+
+    expect(drafts).toHaveLength(1)
+    const draft = drafts[0]!
+    const content = contentOf(draft)
+
+    expect(content).toMatchObject({
+      to: [{ address: peer }],
+      cc: [],
+      bcc: [],
+      files: [],
+      reply: { id: 'a', threadId: 'ab' },
+      text: request.text,
+    })
+    const guard = async (body = content) =>
+      runMail(scope, async (mailRun) => {
+        const row = await getAccount(scope, accountId)
+
+        await guardStockReply(
+          { scope, run: mailRun, connection: fake, now: () => new Date(at(now)) },
+          row,
+          draft,
+          body,
+        )
+      })
+
+    await guard()
+    await expect(guard({ ...content, cc: content.to })).rejects.toThrow()
+    await expect(guard({ ...content, to: [{ address: owner, name: '' }] })).rejects.toThrow()
+    await run({ ...key, action: 'recordStock', revision: 2, available: 2 })
+    await expect(guard()).rejects.toThrow()
+    expect((await list())[0]?.stockNotice?.canPrepare).toBe(true)
+    await expect(run(request)).rejects.toThrow()
+    await run({ ...request, revision: 3, text: 'Reviewed again.' })
+    expect((await list())[0]?.stockNotice?.canPrepare).toBe(false)
+    expect(await listDrafts(scope)).toHaveLength(2)
+    now = 18
+    await run({ ...key, action: 'recordStock', revision: 3, available: 0 })
+    await expect(guard()).rejects.toThrow()
+    expect((await listDrafts(scope))[0]?.state).toBe('draft')
   } finally {
     if (old === undefined) delete process.env[name]
     else process.env[name] = old
@@ -1283,4 +1391,63 @@ test('changing stock terms or reconnecting Gmail does not reuse the previous bal
   expect(reconnected._id).toBe(accountId)
   expect(await list()).toEqual([])
   await expect(run(read, scope, stockClock(5))).rejects.toMatchObject({ code: 'mail_not_found' })
+})
+
+test('restock actions recheck the notice and consent shared by two windows', async () => {
+  const key = await createStockWatch()
+  const write = (revision: number, available: number, minute: number) =>
+    run({ ...key, action: 'recordStock', revision, available }, scope, stockClock(minute))
+
+  await run({ ...key, action: 'stockNotice', choice: 'on' }, scope, stockClock(1))
+  await write(0, 0, 2)
+  await write(1, 2, 3)
+  const latest = async (minute: number) => (await list(scope, stockClock(minute)))[0]!.stockNotice!
+  const first = await latest(4)
+  const later = {
+    ...key,
+    action: 'stockNotice' as const,
+    choice: 'later' as const,
+    token: first.token,
+    episode: first.proof!.episode,
+    revision: first.proof!.revision,
+  }
+
+  for (const change of [
+    { sourceId: crypto.randomUUID() },
+    { token: crypto.randomUUID() },
+    { episode: crypto.randomUUID() },
+  ]) {
+    await expect(run({ ...later, ...change }, scope, stockClock(4))).rejects.toMatchObject({
+      code: 'mail_not_found',
+    })
+  }
+  revoked = true
+  await expect(run({ ...later, choice: 'off' }, scope, stockClock(4))).rejects.toMatchObject({
+    code: 'mail_not_found',
+  })
+  revoked = false
+  await write(2, 7, 5)
+  await expect(run(later, scope, stockClock(6))).rejects.toMatchObject({ code: 'mail_not_found' })
+  const current = await latest(6)
+  const seen = { ...later, revision: current.proof!.revision }
+  const reads = Promise.withResolvers<void>()
+  let number = 0
+
+  during = async () => {
+    if (++number === 2) reads.resolve()
+    await reads.promise
+  }
+  const attempts = await Promise.allSettled([
+    run(seen, scope, stockClock(7)),
+    run(seen, scope, stockClock(7)),
+  ])
+
+  during = undefined
+  expect(attempts.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)
+  expect((await latest(8)).proof).toBeUndefined()
+
+  await briefPreferences().updateOne(scope, { $inc: { 'consentRevision.email': 1 } })
+  expect(await list()).toEqual([])
+  await create(18, key.version)
+  expect((await latest(9)).enabled).toBe(false)
 })

@@ -66,6 +66,11 @@ function addressed(snapshot: AxSnapshot, headings: ReadonlySet<string>): string[
 
 /** The names this window gives to what is open in it. Two answers that do not agree give none. */
 export function openNames(snapshot: AxSnapshot): string[] {
+  if (snapshot.bundleId === 'msedge' && snapshot.windowsEditing) {
+    const name = plain(snapshot.windowsHeadings?.recipient ?? '')
+
+    return name ? [name] : []
+  }
   const { appName, nodes } = snapshot
   const byIndex = new Map(nodes.map((node) => [node.index, node]))
   const isItem = (parent: number | null) => {
@@ -91,5 +96,8 @@ export function openNames(snapshot: AxSnapshot): string[] {
 
   if (!titled.length) return headings.size === 1 ? [...headings] : addressed(snapshot, headings)
 
-  return headings.size === 0 || titled.some((name) => headings.has(name)) ? titled : []
+  // One that repeats the whole title adds nothing to it, and does not outweigh another name.
+  const others = [...headings].filter((name) => name !== plain(snapshot.windowTitle))
+
+  return others.length === 0 || titled.some((name) => headings.has(name)) ? titled : []
 }

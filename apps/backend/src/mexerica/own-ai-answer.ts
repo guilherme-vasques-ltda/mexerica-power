@@ -7,6 +7,7 @@ import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 import { supportsRuntimeAuthority } from '@/lib/claude-code-preview/openab-acp-session'
 import {
   denyAllPermissions,
+  restrictedTurnRuntime,
   TOOLLESS_TURN_ENV,
   toollessTurnRuntime,
 } from '@/mexerica/berga/autopilot-toolless'
@@ -16,7 +17,10 @@ import { mayAnswerOn } from './chrome-extension/model-lock'
 import { ENGINE } from './engine/report'
 import { MEXERICA_AI_PROVIDER } from './pi-mexerica-ai'
 
-import type { OpenAbSessionRuntime } from '@/lib/claude-code-preview/openab-acp-session'
+import type {
+  OpenAbPermissionHandler,
+  OpenAbSessionRuntime,
+} from '@/lib/claude-code-preview/openab-acp-session'
 import type {
   TurnUsageReport,
   PreviewAgentUpdate,
@@ -35,6 +39,11 @@ export type ToollessQuestion<Text = string> = {
   text: Text
   model?: string
   nativeDecision?: boolean
+  /**
+   * The one thing a session may do besides answering: read through tools its own computer adds, each
+   * call asked about. Only a runtime with that `mark` is told of it; any other answers without.
+   */
+  files?: { mark: string; key: string; system: string; permit: OpenAbPermissionHandler }
   /** The conversation asked for; the AI built into Desktop needs it to open a session. */
   scope?: { teamId: string; sessionId: string }
   /** Whose Mexerica AI answers when the model is one of its routes, which Pi reaches only in a turn. */
@@ -159,10 +168,18 @@ export async function ownAiAnswerLater(
 
       if (provider !== ENGINE || !model || caps?._meta?.['ai.mexerica/replyDecision'] !== 1) return
     }
+    const files =
+      question.files &&
+      provider === 'claude-code' &&
+      restrictedTurnRuntime(initialized, question.files.mark)
+        ? question.files
+        : undefined
+    const instructions = files ? files.system : system
     const runtime: OpenAbSessionRuntime = {
       provider,
       env: {
         [TOOLLESS_TURN_ENV]: '1',
+        ...(files ? { MEXERICA_PROJECT_FILES: files.key } : {}),
         ...(question.nativeDecision && model ? { MEXERICA_REPLY_DECISION: model } : {}),
         ...(provider === ENGINE && scope
           ? { NUPHOS_TEAM_ID: scope.teamId, NUPHOS_SESSION_ID: scope.sessionId }
@@ -171,7 +188,7 @@ export async function ownAiAnswerLater(
       ...(model && !question.nativeDecision ? { defaults: { model } } : {}),
     }
 
-    sessionId = (await client.createSession('/workspace', [], system, runtime)).sessionId
+    sessionId = (await client.createSession('/workspace', [], instructions, runtime)).sessionId
     if (question.ready && !(await question.ready())) return
     if (signal.aborted) return
     const asked = typeof text === 'function' ? await text() : text
@@ -185,7 +202,7 @@ export async function ownAiAnswerLater(
         if (answer.length > maxChars) cancel()
       },
       onAgentUpdate,
-      denyAllPermissions,
+      files?.permit ?? denyAllPermissions,
       undefined,
       // Desktop reads the session's settings again on each request.
       provider === ENGINE ? { mcpServers: [], systemPrompt: system, runtime } : undefined,
