@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f5dddaab44f41324be0b79c64ce408f1b39da05310c253a4a97d7a0b5f14a64b",
+  "pageVersion": "sha256:f8dcb534b36fb208ba36d0fc09ddc618e01e04867996791da9fb7b88e0788e44",
   "claims": [
     {
       "id": "claim_f9430fb07eb842599ec4e2bf24117c54",
       "statement": "POST /slack/events requires a configured signing secret, verifies the Slack signature over the raw body, answers URL verification, de-duplicates by claiming the event id, and processes the event in the background while refreshing the claim every 60 seconds and marking failures.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/slack/events.ts#L62-L130",
-          "version": "repo-lines-v1:sha256:4293ac6c1b488d70e9a4e5416c73cb3eec25aa9d06b4d78eeba23bd7afbb6f61:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzZGYyYTg3ZDE0MDgzNDNmZDdlZTk0ZTA3M2NjY2I1NGIzZmIwNDgxMjI1ZjVmZWZmYWVmNGNjMDE1NGM0N2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmMThmYzdmMWQwYmEwNDBiNjU4YzI2Zjg5MDBhYjk2NzZmYWVjNzY1ZThkYzY2Y2VlM2U3MjIxNGIyNTZmY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2MzY1YTZlYjcxZWU1NGM1NzlkZmFmYmYyNGQ4NDg2ODY1MWFhODcwMDBmNDYzMGZlYzFjNGU4ZDZjYjljOWQifQ"
+          "resource": "repo://apps/backend/src/routes/slack/events.ts#L61-L118",
+          "version": "repo-lines-v1:sha256:dcd0ace7a881fadaff104105415351f33f362b418c4978f17d428c875305f975:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzZGYyYTg3ZDE0MDgzNDNmZDdlZTk0ZTA3M2NjY2I1NGIzZmIwNDgxMjI1ZjVmZWZmYWVmNGNjMDE1NGM0N2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmMThmYzdmMWQwYmEwNDBiNjU4YzI2Zjg5MDBhYjk2NzZmYWVjNzY1ZThkYzY2Y2VlM2U3MjIxNGIyNTZmY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2MzY1YTZlYjcxZWU1NGM1NzlkZmFmYmYyNGQ4NDg2ODY1MWFhODcwMDBmNDYzMGZlYzFjNGU4ZDZjYjljOWQifQ"
         }
       ]
     },
@@ -17,7 +17,7 @@
       "statement": "Slack events are dispatched by type: app home opens, external-chat routing for linked channels, app mentions, assistant thread lifecycle, DM messages as assistant messages and other messages as thread replies.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/slack/events.ts#L21-L60",
+          "resource": "repo://apps/backend/src/routes/slack/events.ts#L20-L59",
           "version": "repo-lines-v1:sha256:a3fe836170e7edcaa7ff82f4f29c7cba5ef7722a89df939fe8ea81a7e3aa4964:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1Nzc1ZjFkMGE5ZTYxMzJkYjNkZDcyOTc3ZDE1NWY5ZjRmNzQ3MDMzZTFlNzJkY2M3MTFlOGI0NGE5NjZmMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4ZTQ0YjUyMjg3NTg1NjBiNmIzY2NhYTA2YzIwZDA5NjQ3MTYxZTJmOWQzN2QxMzQ0NTQ3MzBjZmQxZjNlMzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBjYjE4NjUwZDI0YWI0MDNhZGFlZGZkNzU4ZjU2MGVkZjBjY2QwOTk5ZWRlZWUzYWFjMWU2NTc3MTQ3ZTY5ZDUifQ"
         }
       ]
@@ -27,7 +27,7 @@
       "statement": "The Slack stream sink turns an agent run's frames into plain thread replies paced at tool calls, with a transient status line for tool labels and reasoning, no streaming or later edits, best-effort delivery and a serial I/O queue.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/slack/stream-sink.ts#L20-L38",
+          "resource": "repo://apps/backend/src/lib/slack/stream-sink.ts#L17-L35",
           "version": "repo-lines-v1:sha256:ae755c101476fa45fd2afc874da29477aebfce0718b4cfca157c92de6fa3709f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhMDY1MDI4ZDVkMmIwMTgyMGIxYzAzNGZiZmNlZDM3MDQ5MmJhMzdjYWNlNTMwMjViYjdlZTA2MDU3OGEyZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlNWNhZTgzZjBkZTRmYmQ0MGEyYWM3MjE4MzRkZmZhMjFlMDFkMGNjYjM3MGZiYWFjZTZjNDkyNDkyMjFkZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxNzY4OWI5MDBjZDEwZTM2MGQ0OTNjODA3YTRlY2FhYmY4ZWIzZTYzMzI2NmZhYmU3ZGU1MDM3ZDA5YThmMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExNjFiY2RhNzBlYzBkYzk5YzU2NDVjMWVmNGE0NzhmMWFkNjg4Yjg3OWMxOTJmYzA4NjNiODZlNzY1ZDgzZGIifQ"
         }
       ]
@@ -47,7 +47,7 @@
       "statement": "Discord interactions over HTTP or the gateway are acknowledged with a deferred ephemeral response before any database or agent work, then completed by editing the response.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/discord/interactions.ts#L84-L130",
+          "resource": "repo://apps/backend/src/routes/discord/interactions.ts#L85-L131",
           "version": "repo-lines-v1:sha256:672516968b6b4c6b15ca933e4ae77440857a4759efd1bcf529a708240b8dc81c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkOWY0NmNmOWNlMjI2MDM4YzMyYzE0Mzc0MzVmM2JjNmY5YWEzM2ZjMDVlNmRjOWM5MTIxNjU0MzdmNTU4ZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3OGVlOTJlMmM1NzlmNWRkY2U1NWJjNWE4ZTNlYzI5YWQwOWEwZmNkMzgyOWI0YTQ3M2MyMzczMTU3MGFiNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM1YTE2MjJjZTIzNmQ4MjkwOTQ2YWM5OWJmOThjZDE5YWE1Y2I4YjI5Yzk2YTdiOTIzNGM0MmQ5NjkwMTA4OTQifQ"
         }
       ]
@@ -87,7 +87,7 @@
       "statement": "Disconnecting Lark wipes the team's bridge records so a reinstall never reuses stale threads or mappings.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/lark/agent-bot.ts#L252-L260",
+          "resource": "repo://apps/backend/src/lib/lark/agent-bot.ts#L220-L228",
           "version": "repo-lines-v1:sha256:a06b863ae81f5b7b3d359dc3617e7bd2dbed60329ef389c7a2e39c4f02f4e0a7:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTlhZjFhYzU4ZDEyYzMzMmIzY2M2Zjk3NDQ0OWM0MWU1ZDRmMjFkNmFkZDA2YWY2ZmFlY2FlZGIwMjQyZjc2MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzg3YmJkMGY5M2JjZjVmYTg4MDBiMWVhOTExMmNkMjE1ZDVlOThiZjJjZWVlMGQxYTMxOWY0YzVlMjkzNWIwYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTE4NTE1YmI3YzFhYmMxMzZkN2YzYjU3NDI0MmRhNTBmYTUwZDFmYjU3OTFiMDVhODJmOThlMWJhMTc2OGFjZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWJlYjFhMWQ4OTYyYTQyOGZjNWNmNGYwYjAyYjVjNDY3Y2UxOTA2NGRiODc1YjY2MjYyZGVkYTNlMzNiZWVjZiJ9"
         }
       ]
@@ -98,7 +98,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/whatsapp/wake-turn.ts",
-          "version": "repo-file-v1:sha256:221e279bfcf303b3ce98836d0db0adaaceab5fed72455608ab7830e773a23fba"
+          "version": "repo-file-v1:sha256:352659d0e7b1348c0a5adc7997886a3c39843119f4f3526e3d5880e1cb14c471"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/whatsapp/wake-worker.ts",
@@ -106,7 +106,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/whatsapp/host-inbox.ts",
-          "version": "repo-file-v1:sha256:08db4d405a02fe71380446be6ca87498547b659d2ff5384b9f2d18c2507de29f"
+          "version": "repo-file-v1:sha256:dd65a77e5258b35329bef453b830743b7e0193b6849a358ac06c4cb76dad79d0"
         }
       ]
     },
@@ -116,7 +116,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/slack/history-files.ts",
-          "version": "repo-file-v1:sha256:5b162cd39816bce34385ddc6d52e24f150138cfb351b7aee4a6e2e37683622ef"
+          "version": "repo-file-v1:sha256:733836e6204452ba16b58105083bf72d1857951ad7e2592f59e378c17f39bcba"
         },
         {
           "resource": "repo://apps/backend/src/lib/slack/agent-outbound/read.ts",
@@ -130,15 +130,15 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
-          "version": "repo-file-v1:sha256:4436e30d658a90e85bfecc73e3706f1a887832dee2716ba2f2cfd1d76daf8810"
+          "version": "repo-file-v1:sha256:8e8f57de5d5e3c8441972c734380ba34be4322042e41480f23a2bd23f5547dde"
         },
         {
           "resource": "repo://apps/backend/src/lib/slack/external-chat-post.ts",
-          "version": "repo-file-v1:sha256:05722d98727d5ef36224177f4c0d33bebefd5e0039c23a58e93bb483d737e70f"
+          "version": "repo-file-v1:sha256:84d1e655f0e5cca9e5a8f76d6c463c05e6031b73432780509373369cbd5622a6"
         },
         {
           "resource": "repo://apps/backend/src/lib/slack/external-chat-post.test.ts",
-          "version": "repo-file-v1:sha256:6251243ae7481af61ea930256be9cb6dbd29f3aa2aa35543d79483d703c18046"
+          "version": "repo-file-v1:sha256:3a77726ffdd1acd7c73e5419abd07efe375af9cd6dae8d6bd5555596618ab67c"
         }
       ]
     },
@@ -147,7 +147,7 @@
       "statement": "The Slack stream sink turns an agent run's frames into plain thread replies paced at tool calls, with a transient status line for tool labels and reasoning, no streaming or later edits, best-effort delivery and a serial I/O queue.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/slack/stream-sink.ts#L20-L38",
+          "resource": "repo://apps/backend/src/lib/slack/stream-sink.ts#L17-L35",
           "version": "repo-lines-v1:sha256:ae755c101476fa45fd2afc874da29477aebfce0718b4cfca157c92de6fa3709f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhMDY1MDI4ZDVkMmIwMTgyMGIxYzAzNGZiZmNlZDM3MDQ5MmJhMzdjYWNlNTMwMjViYjdlZTA2MDU3OGEyZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlNWNhZTgzZjBkZTRmYmQ0MGEyYWM3MjE4MzRkZmZhMjFlMDFkMGNjYjM3MGZiYWFjZTZjNDkyNDkyMjFkZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxNzY4OWI5MDBjZDEwZTM2MGQ0OTNjODA3YTRlY2FhYmY4ZWIzZTYzMzI2NmZhYmU3ZGU1MDM3ZDA5YThmMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExNjFiY2RhNzBlYzBkYzk5YzU2NDVjMWVmNGE0NzhmMWFkNjg4Yjg3OWMxOTJmYzA4NjNiODZlNzY1ZDgzZGIifQ"
         }
       ]
@@ -165,6 +165,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2027-01-02T03:47:29.656Z"
   }
 }
