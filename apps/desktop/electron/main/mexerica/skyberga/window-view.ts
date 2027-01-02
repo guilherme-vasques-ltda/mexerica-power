@@ -343,9 +343,10 @@ export function windowView(snapshot: AxSnapshot): WindowView {
     if (role === 'AXSecureTextField' || enabled === false || typed(parent_index, index)) return []
     if (twins.has(index)) return []
     if (snapshot.windowsEditing?.hideLabel.has(index)) return []
-    const fixedLabel = FIELDS.has(role)
-      ? (snapshot.windowsEditing?.fileNames.get(index) ?? captions.get(index))
-      : label
+    const fixedLabel =
+      FIELDS.has(role) && !node.windowsChoiceGroup
+        ? (snapshot.windowsEditing?.fileNames.get(index) ?? captions.get(index))
+        : label
     const text = fixedLabel || title || description || ''
     const own = redactKeepingReceipt(text, above, birth)
     const name = own && withBeside(own, redactedBeside(snapshot.nodes, node, birth))

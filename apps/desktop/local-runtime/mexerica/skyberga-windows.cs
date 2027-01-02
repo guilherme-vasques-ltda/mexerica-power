@@ -1327,11 +1327,47 @@ sealed class Executor {
     }
     if (action == "type_text" || action == "paste") return Type(item);
     if (action == "scroll") {
+      if (mode == "act" && role == "AXList" && IsEdgePageList(item)) return ScrollPageList(item);
       var before = new State(item, window);
       if (!May(item) || !Wheel(place)) return Refused;
       return Watch(item, before, mode == "act" ? "hid-events" : "pid-events");
     }
     return action == "click" ? Click(item) : Refused;
+  }
+
+  bool IsEdgePageList(AutomationElement item) {
+    if (item.Current.ControlType != ControlType.List) return false;
+    using (var app = Program.Find(pid))
+      if (app == null || Windows.FileOf(app.Path) != "msedge") return false;
+    var selection = Control.As<SelectionPattern>(item, SelectionPattern.Pattern);
+    if (selection == null || selection.Current.CanSelectMultiple) return false;
+    var walk = TreeWalker.RawViewWalker;
+    var parent = walk.GetParent(item);
+    for (var depth = 0; depth < 24 && parent != null; depth++, parent = walk.GetParent(parent)) {
+      var current = parent.Current;
+      if (current.ProcessId != pid || current.IsPassword || current.ControlType == ControlType.ComboBox)
+        return false;
+      if (current.ControlType == ControlType.Document) return true;
+    }
+    return false;
+  }
+
+  Fields ScrollPageList(AutomationElement item) {
+    var scroll = Control.As<ScrollPattern>(item, ScrollPattern.Pattern);
+    var direction = Tools.Text(request, "direction");
+    var amount = Tools.Get(request, "amount", 0);
+    if (scroll == null || !scroll.Current.VerticallyScrollable || amount < 1 || amount > 10 ||
+        (direction != "up" && direction != "down") || !InFront() || !May(item)) return Refused;
+    var before = scroll.Current.VerticalScrollPercent;
+    var move = direction == "down" ? ScrollAmount.SmallIncrement : ScrollAmount.SmallDecrement;
+    for (var i = 0; i < amount && InFront() && May(item); i++) {
+      var at = scroll.Current.VerticalScrollPercent;
+      if ((direction == "down" && at >= 100) || (direction == "up" && at <= 0)) break;
+      scroll.Scroll(ScrollAmount.NoAmount, move);
+    }
+    if (InFront() && Fits(item) && scroll.Current.VerticalScrollPercent != before)
+      return Told("ax-press", "state_changed", true);
+    return Told("ax-press", "unconfirmed");
   }
 
   Fields ChooseVisiblePageOption() {

@@ -17,6 +17,103 @@ const metadata = {
   windowFrame: { x: 0, y: 0, width: 800, height: 600 },
   surfaceIdentity: '17:18:123456',
 }
+
+test('Edge keeps page choices and their state visible without exporting other combo children', () => {
+  const basic = { in_web_content: true, depth: 1 }
+  const rows = [
+    { ...basic, element_index: 1, role: 'Document', automation_id: 'RootWebArea' },
+    {
+      ...basic,
+      element_index: 2,
+      parent_index: 1,
+      role: 'ComboBox',
+      label: 'Etiqueta',
+      value: 'Violeta',
+      actions: ['expand', 'set_value'],
+      frame: { x: 10, y: 10, w: 100, h: 20 },
+    },
+    {
+      ...basic,
+      element_index: 3,
+      parent_index: 2,
+      role: 'ListItem',
+      label: 'Violeta',
+      selected: true,
+      actions: ['invoke', 'select'],
+      frame: { x: 10, y: 40, w: 100, h: 20 },
+    },
+    { ...basic, element_index: 4, parent_index: 2, role: 'Text', label: 'Typed draft' },
+    {
+      ...basic,
+      element_index: 5,
+      parent_index: 1,
+      role: 'List',
+      label: 'Capa',
+      frame: { x: 200, y: 10, w: 100, h: 100 },
+    },
+    {
+      ...basic,
+      element_index: 6,
+      parent_index: 5,
+      role: 'ListItem',
+      label: 'Turquesa',
+      actions: ['select'],
+      selected: false,
+      frame: { x: 200, y: 30, w: 100, h: 20 },
+    },
+    {
+      ...basic,
+      element_index: 7,
+      parent_index: 5,
+      role: 'ListItem',
+      label: 'Bordô',
+      actions: ['select'],
+      selected: true,
+      frame: { x: 200, y: 100, w: 100, h: 20 },
+    },
+    {
+      ...basic,
+      element_index: 8,
+      parent_index: 1,
+      role: 'ComboBox',
+      label: 'Password',
+      value: 'not for the agent',
+      is_password: true,
+      actions: ['expand', 'set_value'],
+    },
+  ]
+  const sample = decodeDriverAx(
+    windowsAx({
+      pid: at.appPid,
+      window_id: at.windowId,
+      snapshot_id: 'choices',
+      total_element_count: rows.length,
+      elements: rows,
+    }),
+    at,
+    { ...metadata, bundleId: 'msedge' },
+    10,
+    undefined,
+    true,
+  )!
+
+  assert.equal(sample.nodes.find(({ index }) => index === 3)?.selected, undefined)
+  assert.equal(sample.nodes.find(({ index }) => index === 7)?.enabled, false)
+  const { controls } = sightOf(sample).screen
+
+  assert.ok(
+    controls.some(
+      (one) => one.role === 'AXComboBox' && one.label === 'Etiqueta' && one.text === 'Violeta',
+    ),
+  )
+  assert.ok(
+    controls.some((one) => one.role === 'AXRow' && one.label === 'Violeta' && one.on === true),
+  )
+  assert.ok(
+    controls.some((one) => one.role === 'AXRow' && one.label === 'Turquesa' && one.on === false),
+  )
+  assert.ok(!JSON.stringify(controls).match(/Typed draft|Bordô|not for the agent/u))
+})
 const elements = [
   { element_index: 14, role: 'Document', automation_id: 'RootWebArea' },
   {

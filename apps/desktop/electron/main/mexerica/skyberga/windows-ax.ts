@@ -2,6 +2,7 @@
 // The driver names Windows controls by their UI Automation type. The rules of Skyberga read the
 // names of the Mac, so the window is translated here once. `Control.Role` in skyberga-windows.cs matches it.
 import { FIELDS } from './single-field.ts'
+import { driverFrame } from './geometry.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
 
 type Row = Record<string, unknown>
@@ -59,6 +60,13 @@ const rows = (value: unknown, change: (row: Row) => Row) =>
 /** The same window, in the names of the Mac. */
 export function windowsAx(window: Row | null): Row | null {
   if (!window) return null
+  const byIndex = new Map<number, Row>()
+
+  if (Array.isArray(window.elements)) {
+    for (const row of window.elements) {
+      if (row && typeof row.element_index === 'number') byIndex.set(row.element_index, row)
+    }
+  }
   // Only in a file dialog: a page names its own controls as it likes.
   const page =
     Array.isArray(window.elements) &&
@@ -80,11 +88,40 @@ export function windowsAx(window: Row | null): Row | null {
       ...row,
       role: roleOf(row, typeof row.parent_index === 'number' && combos.has(row.parent_index)),
       ...nameOf(row),
+      ...pageChoice(row, byIndex),
       // The driver leaves out the silent containers on top, so their children start the tree.
       ...(row.parent_index === undefined ? { depth: 0 } : {}),
     })),
     observations: rows(window.observations, (row) => ({ ...row, role: roleOf(row) })),
   }
+}
+
+function pageChoice(row: Row, byIndex: ReadonlyMap<number, Row>) {
+  if (row.in_web_content !== true || !Array.isArray(row.actions)) return {}
+  if (row.role === 'ComboBox' && row.actions.includes('expand')) return { windowsChoiceGroup: true }
+  if (
+    row.role !== 'ListItem' ||
+    !row.actions.includes('select') ||
+    typeof row.selected !== 'boolean' ||
+    typeof row.parent_index !== 'number'
+  )
+    return {}
+  const parent = byIndex.get(row.parent_index)
+
+  if (parent?.in_web_content !== true || (parent.role !== 'ComboBox' && parent.role !== 'List'))
+    return {}
+  const option = driverFrame(row.frame)
+  const field = driverFrame(parent.frame)
+  const visible =
+    !!option &&
+    (parent.role === 'ComboBox' ||
+      (!!field &&
+        option.x >= field.x &&
+        option.y >= field.y &&
+        option.x + option.width <= field.x + field.width &&
+        option.y + option.height <= field.y + field.height))
+
+  return { windowsChoice: true, windowsChoiceVisible: visible }
 }
 
 const PAGE_TEXT = new Set([
