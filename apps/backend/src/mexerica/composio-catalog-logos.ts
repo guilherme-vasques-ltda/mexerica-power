@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { logoTone } from './composio-logo-tone'
 
@@ -81,7 +81,7 @@ export async function fetchProviderLogo(raw: string, read = fetch): Promise<Stor
     url,
     contentType,
     data,
-    version: createHash('sha256').update(data).digest('hex').slice(0, 16),
+    version: sha256Hex(data).slice(0, 16),
     tone: logoTone(contentType, data),
   }
 }

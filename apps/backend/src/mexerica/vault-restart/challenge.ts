@@ -1,10 +1,11 @@
 // The challenge records behind the fresh proof of identity (MEP-539, RC1/RC2): what they hold,
 // who may answer them, and what is still to prove.
-import { createHash, createHmac, hkdfSync, timingSafeEqual } from 'node:crypto'
+import { createHmac, hkdfSync, timingSafeEqual } from 'node:crypto'
 
 import { config } from '@/config'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { accountKey, restartEnabled } from './generation'
 
@@ -85,7 +86,7 @@ export async function account(userId: string): Promise<Account> {
   return found
 }
 
-export const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
+export const sha256 = (value: string) => sha256Hex(value)
 
 export function requireRestart(sessionId: string | undefined): asserts sessionId is string {
   if (!restartEnabled()) throw new AppError(404, 'not_found', 'Not found')

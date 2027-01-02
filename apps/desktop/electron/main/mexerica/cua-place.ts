@@ -94,6 +94,15 @@ export class CuaPlaces {
     return ids(await this.open()) === ids(this.before ?? [])
   }
 
+  /** Reads the window, which a busy app only answers once it is done, and looks at its windows again. */
+  async answers(action: Action): Promise<boolean> {
+    const { pid, window_id } = action
+    const read = await this.deps.look('get_window_state', { pid, window_id, ...WHOLE_READ })
+
+    // The driver reads a frozen window as an empty one, and not as an error.
+    return !read.isError && rows(read, 'elements').length > 0 && (await this.still(action))
+  }
+
   /** The field an action names, as it was read and as it is now, found by what it says it is. */
   async field(action: Action): Promise<{ before: SeenElement; now: SeenElement } | undefined> {
     const { pid, window_id, token } = action

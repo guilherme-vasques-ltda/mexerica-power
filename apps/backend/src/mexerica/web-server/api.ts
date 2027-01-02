@@ -91,7 +91,13 @@ export function createApi({ config, sessions, store, isPassed }: ApiDeps) {
     if (token) headers.set('authorization', `Bearer ${token}`)
     const answer = await forward(passed, target.href, headers)
 
-    if (answer.status === 401 && id && token && (await refused(token))) {
+    if (
+      answer.status === 401 &&
+      id &&
+      token &&
+      (await refused(token)) &&
+      !(await sessions.replaced(id))
+    ) {
       await sessions.forget(id)
       answer.headers.append('set-cookie', clearCookie(SESSION_COOKIE))
     }

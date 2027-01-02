@@ -1,6 +1,5 @@
-import { createHash } from 'node:crypto'
-
 import { db } from '@/lib/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import type { Collection } from 'mongodb'
 
@@ -31,9 +30,7 @@ export function buildSessionReservationKey(
   botId: string,
   resourceKey: string,
 ): string {
-  return createHash('sha256')
-    .update(JSON.stringify(['mexerica-bot-dispatch-session', teamId, botId, resourceKey]))
-    .digest('hex')
+  return sha256Hex(JSON.stringify(['mexerica-bot-dispatch-session', teamId, botId, resourceKey]))
 }
 
 export async function reserveBotResourceSession(input: {

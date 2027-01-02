@@ -1,7 +1,7 @@
-import { createHash } from 'node:crypto'
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 
 import { closeDb, connectDb } from '@/lib/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { cloudCheckouts } from '../cloud-checkout/store'
 import { STOCK_OFFER } from '../cloud-stock/store'
@@ -106,7 +106,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('simulated provider payments', ()
     const cursor = Buffer.from(
       JSON.stringify({
         date: at(3).toISOString(),
-        id: createHash('sha256').update('invoice-new').digest('hex'),
+        id: sha256Hex('invoice-new'),
       }),
     ).toString('base64url')
     const next = await simulatorPayments(purchaseId, cursor)

@@ -1,10 +1,8 @@
-import { createHash } from 'node:crypto'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import type { withRedis } from '@/lib/redis'
-
-const digest = (id: string) => createHash('sha256').update(id).digest('hex')
-const focusKey = (user: string) => `push:focus:${digest(user)}`
-const receiptKey = (reply: string) => `push:receipt:${digest(reply)}`
+const focusKey = (user: string) => `push:focus:${sha256Hex(user)}`
+const receiptKey = (reply: string) => `push:receipt:${sha256Hex(reply)}`
 const clock = `
 local t = redis.call('TIME')
 local now = t[1] * 1000 + math.floor(t[2] / 1000)
@@ -31,10 +29,10 @@ return redis.call('SET', KEYS[1], cjson.encode(devices), 'PX', ttl)
 export function sharedSignals(run: typeof withRedis) {
   return {
     async focus(user: string, team: string, login: string, ttl: number) {
-      await run((c) => c.eval(focus, 1, focusKey(user), ttl, digest(team), digest(login)))
+      await run((c) => c.eval(focus, 1, focusKey(user), ttl, sha256Hex(team), sha256Hex(login)))
     },
     async start(user: string, team: string, ttl: number) {
-      const at = await run((c) => c.eval(focus, 1, focusKey(user), ttl, digest(team)))
+      const at = await run((c) => c.eval(focus, 1, focusKey(user), ttl, sha256Hex(team)))
 
       return typeof at === 'number' ? { active: at > 0, at } : null
     },

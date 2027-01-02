@@ -2,7 +2,6 @@
 // ECDH with a key made for the one challenge, answered as an HMAC over the call. Single use, short
 // lived, compared in constant time and limited per session; the answer itself is never kept.
 import {
-  createHash,
   createHmac,
   createPublicKey,
   diffieHellman,
@@ -14,6 +13,7 @@ import {
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { approvalEnabled, devices } from './approval'
 
@@ -91,8 +91,6 @@ export function proofAnswer(
     .digest()
 }
 
-const sha256 = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
-
 /**
  * A challenge only the holder of `publicKey` answers, kept for `at.sessionId` alone: the attempts
  * of a session, for any purpose, are limited together.
@@ -126,7 +124,7 @@ export async function issueChallenge(
     userId,
     sessionId,
     deviceId,
-    expected: sha256(proofAnswer(shared, { userId, challengeId, deviceId, nonce })),
+    expected: sha256Hex(proofAnswer(shared, { userId, challengeId, deviceId, nonce })),
     createdAt: now,
     expiresAt: new Date(now.getTime() + PROOF_TTL_MS),
     purgeAt: new Date(now.getTime() + PROOF_WINDOW_MS),
@@ -168,7 +166,7 @@ export async function takeAnswered(
   )
   const given = Buffer.from(answer, 'base64')
   const expected = proof ? Buffer.from(proof.expected, 'hex') : Buffer.alloc(32)
-  const matches = timingSafeEqual(Buffer.from(sha256(given), 'hex'), expected)
+  const matches = timingSafeEqual(Buffer.from(sha256Hex(given), 'hex'), expected)
 
   return proof && proof.expiresAt.getTime() >= Date.now() && matches ? proof : null
 }

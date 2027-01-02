@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto'
-
 import { describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -7,6 +5,7 @@ import { config } from '@/config'
 import { serializeTrigger } from '@/lib/agent/trigger-service/shared'
 import { AppError } from '@/lib/errors'
 import { OutboundBlockedError } from '@/lib/net/safe-outbound'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import {
   PRECHECK_LEASE_MS,
@@ -23,8 +22,6 @@ import {
 
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
 import type { HostLookup, PinnedRequestInput } from '@/lib/net/safe-outbound'
-
-const sha256 = (value: string | Uint8Array) => createHash('sha256').update(value).digest('hex')
 const publicLookup: HostLookup = () => Promise.resolve([{ address: '93.184.216.34', family: 4 }])
 const allowAuthorized = () => Promise.resolve({ target: { sessionId: 'session-1' } })
 
@@ -380,7 +377,7 @@ describe('fetchPrecheckHash runtime protections', () => {
       request: () => Promise.resolve(new Response(payload, { status: 200 })),
     })
 
-    expect(digest).toBe(sha256(payload))
+    expect(digest).toBe(sha256Hex(payload))
   })
 
   test('enforces the single deadline across DNS lookup, headers, and body stream without opening a socket after DNS timeout', async () => {
@@ -481,7 +478,7 @@ describe('runCronTriggerPrecheck orchestration, authorization and concurrency', 
 
   test('skips executeTrigger and clears prior error when SHA-256 is unchanged', async () => {
     const body = '{"status":"operational"}'
-    const hash = sha256(body)
+    const hash = sha256Hex(body)
     const now = new Date('2026-12-16T12:00:00.000Z')
     const trigger = makeCronTrigger({
       precheckState: {
@@ -520,11 +517,11 @@ describe('runCronTriggerPrecheck orchestration, authorization and concurrency', 
 
   test('allows only one concurrent worker to dispatch the same detected change via atomic lease', async () => {
     const body = '{"status":"degraded"}'
-    const nextHash = sha256(body)
+    const nextHash = sha256Hex(body)
     const now = new Date('2026-12-16T12:05:00.000Z')
     const trigger = makeCronTrigger({
       precheckState: {
-        lastHash: sha256('{"status":"operational"}'),
+        lastHash: sha256Hex('{"status":"operational"}'),
         lastCheckedAt: new Date('2026-12-16T12:00:00.000Z'),
         lastStatus: 'unchanged',
       },
@@ -608,21 +605,21 @@ describe('runCronTriggerPrecheck orchestration, authorization and concurrency', 
       },
     )
 
-    expect(outcome).toEqual({ status: 'skipped', hash: sha256(body) })
+    expect(outcome).toEqual({ status: 'skipped', hash: sha256Hex(body) })
     expect(executeCalls).toBe(0)
     expect(store.doc.precheckState).toBeUndefined()
   })
 
   test('parallel rename during fireTrigger still commits lastHash and never fires the same hash twice', async () => {
     const body = '{"status":"incident-42"}'
-    const nextHash = sha256(body)
+    const nextHash = sha256Hex(body)
     const t0 = new Date('2026-12-16T12:06:30.000Z')
     const tAfterLease = new Date('2026-12-16T12:08:30.000Z')
     const trigger = makeCronTrigger({
       configRevision: 2,
       precheckRevision: 1,
       precheckState: {
-        lastHash: sha256('{"status":"ok"}'),
+        lastHash: sha256Hex('{"status":"ok"}'),
         lastCheckedAt: new Date('2026-12-16T12:00:00.000Z'),
         lastStatus: 'unchanged',
       },
@@ -706,8 +703,8 @@ describe('runCronTriggerPrecheck orchestration, authorization and concurrency', 
 
   test('reuses the same idempotent deliveryKey after lease expiry (>60s) and tolerates late worker completion or failure', async () => {
     const body = '{"status":"degraded"}'
-    const nextHash = sha256(body)
-    const oldHash = sha256('{"status":"ok"}')
+    const nextHash = sha256Hex(body)
+    const oldHash = sha256Hex('{"status":"ok"}')
     const t0 = new Date('2026-12-16T12:00:00.000Z')
     const tExpired = new Date(t0.getTime() + PRECHECK_LEASE_MS + 5_000)
     const trigger = makeCronTrigger({
@@ -783,7 +780,7 @@ describe('runCronTriggerPrecheck orchestration, authorization and concurrency', 
 
   test('late pre-acceptance failure of an expired worker does not clear the reclaiming worker lease', async () => {
     const body = '{"status":"outage-2"}'
-    const nextHash = sha256(body)
+    const nextHash = sha256Hex(body)
     const t0 = new Date('2026-12-16T12:10:00.000Z')
     const tExpired = new Date(t0.getTime() + PRECHECK_LEASE_MS + 5_000)
     const trigger = makeCronTrigger({ configRevision: 1, precheckRevision: 1 })
@@ -848,7 +845,7 @@ describe('runCronTriggerPrecheck orchestration, authorization and concurrency', 
 
   test('releases the lease and preserves previous lastHash when dispatch fails before acceptance', async () => {
     const body = '{"status":"outage"}'
-    const oldHash = sha256('{"status":"operational"}')
+    const oldHash = sha256Hex('{"status":"operational"}')
     const now = new Date('2026-12-16T12:07:00.000Z')
     const trigger = makeCronTrigger({
       precheckState: {
@@ -881,7 +878,7 @@ describe('runCronTriggerPrecheck orchestration, authorization and concurrency', 
 
     expect(store.doc.precheckState?.lastHash).toBe(oldHash)
     expect(store.doc.precheckState?.inFlight?.deliveryKey).toBe(firstKeys[0])
-    expect(store.doc.precheckState?.inFlight?.hash).toBe(sha256(body))
+    expect(store.doc.precheckState?.inFlight?.hash).toBe(sha256Hex(body))
     expect(store.doc.precheckState?.inFlight?.expiresAt.getTime()).toBe(0)
 
     // Because active lease ownership was released while preserving deliveryKey/hash,
@@ -904,17 +901,17 @@ describe('runCronTriggerPrecheck orchestration, authorization and concurrency', 
       },
     )
 
-    expect(retryOutcome).toEqual({ status: 'changed', hash: sha256(body) })
+    expect(retryOutcome).toEqual({ status: 'changed', hash: sha256Hex(body) })
     expect(retryDispatched).toBe(1)
     expect(retryKey).toBe(firstKeys[0])
-    expect(store.doc.precheckState?.lastHash).toBe(sha256(body))
+    expect(store.doc.precheckState?.lastHash).toBe(sha256Hex(body))
     expect(store.doc.precheckState?.inFlight).toBeUndefined()
   })
 
   test('reclaiming worker failing pre-acceptance preserves deliveryKey for worker 3 and for late worker 1 acceptance', async () => {
     const body = '{"status":"outage-3"}'
-    const nextHash = sha256(body)
-    const oldHash = sha256('{"status":"ok"}')
+    const nextHash = sha256Hex(body)
+    const oldHash = sha256Hex('{"status":"ok"}')
     const t0 = new Date('2026-12-16T12:20:00.000Z')
     const tExpired = new Date(t0.getTime() + PRECHECK_LEASE_MS + 5_000)
     const tLater = new Date(tExpired.getTime() + 1_000)
@@ -1110,19 +1107,19 @@ describe('runCronTriggerPrecheck orchestration, authorization and concurrency', 
       },
     )
 
-    expect(outcome).toEqual({ status: 'changed', hash: sha256(body) })
+    expect(outcome).toEqual({ status: 'changed', hash: sha256Hex(body) })
   })
 
   test('serializeTrigger omits internal precheckState.inFlight lease', () => {
     const checkedAt = new Date('2026-12-16T12:15:00.000Z')
     const trigger = makeCronTrigger({
       precheckState: {
-        lastHash: sha256('prev'),
+        lastHash: sha256Hex('prev'),
         lastCheckedAt: checkedAt,
         lastStatus: 'changed',
         inFlight: {
           token: 'secret-lease-token',
-          hash: sha256('next'),
+          hash: sha256Hex('next'),
           deliveryKey: 'precheck:lease-1',
           expiresAt: new Date('2026-12-16T12:16:00.000Z'),
         },
@@ -1132,7 +1129,7 @@ describe('runCronTriggerPrecheck orchestration, authorization and concurrency', 
     const serialized = serializeTrigger(trigger)
 
     expect(serialized.precheckState).toEqual({
-      lastHash: sha256('prev'),
+      lastHash: sha256Hex('prev'),
       lastCheckedAt: checkedAt,
       lastStatus: 'changed',
     })

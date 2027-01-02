@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { sealers } from '@/lib/byos/secrets'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
-import { sha256Hex } from '@/mexerica/webhook-inbound/crypto'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { HOUR, MAX_COST_MICROS_PER_ITEM, RETENTION_MS } from './contract'
 

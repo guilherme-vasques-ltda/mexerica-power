@@ -1,6 +1,5 @@
-import { createHash } from 'node:crypto'
-
 import { toolError } from '@/lib/mcp/protocol'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { prepareApprovalArguments } from './approval-arguments'
 import { audienceKey } from './presentation'
@@ -50,25 +49,23 @@ function sameTarget(left: CatalogTarget, right: CatalogTarget) {
 function callBinding(live: LiveCatalogCall, body: string) {
   const { target } = live
 
-  return createHash('sha256')
-    .update(
-      JSON.stringify([
-        audienceKey(live),
-        live.ownerId,
-        target.serverId,
-        target.server,
-        target.tool,
-        target.connectionRevision,
-        target.toolVersion,
-        live.mode,
-        live.readRevision,
-        live.policyRevision,
-        live.requiresHuman ?? false,
-        live.externalRead ?? false,
-        body,
-      ]),
-    )
-    .digest('hex')
+  return sha256Hex(
+    JSON.stringify([
+      audienceKey(live),
+      live.ownerId,
+      target.serverId,
+      target.server,
+      target.tool,
+      target.connectionRevision,
+      target.toolVersion,
+      live.mode,
+      live.readRevision,
+      live.policyRevision,
+      live.requiresHuman ?? false,
+      live.externalRead ?? false,
+      body,
+    ]),
+  )
 }
 
 export async function dispatchCatalogTool(
