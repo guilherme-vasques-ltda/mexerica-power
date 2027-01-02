@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+
+import { chromium } from 'playwright-core'
+
+import { assertLoopbackOnly, backendEnv } from './backend-env.ts'
+import { signIn } from './desktop-sign-in.ts'
+import { initiateReplicaSet, startMongo } from './mongo.ts'
+import { openApp, quitApp } from './packaged-mac-app.ts'
+import { freePorts, signInCode, spawn, stopAll, until } from './processes.ts'
+
+import type { BrowserContext } from 'playwright-core'
+import type { Stack } from './stack.ts'
+
+const app = '/Applications/Mexerica.app'
+const out = resolve(process.argv[3] ?? '')
+assert.equal(process.platform, 'darwin')
+assert.equal(process.env.GITHUB_ACTIONS, 'true')
+assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')
+assert.equal(process.argv[2], app)
+const extension = join(app, 'Contents/Resources/chrome-extension')
+const manifest = JSON.parse(await readFile(join(extension, 'manifest.json'), 'utf8'))
+const extensionId = createHash('sha256')
+  .update(Buffer.from(manifest.key, 'base64'))
+  .digest('hex')
+  .slice(0, 32)
+  .replace(/[a-f\d]/gu, (digit) => 'abcdefghijklmnop'[Number.parseInt(digit, 16)])
+const profile = await mkdtemp(join(process.env.RUNNER_TEMP!, 'mexerica-chrome-proof-'))
+let browser: BrowserContext | undefined
+let launched = false
+let step = 'local backend'
+
+try {
+  const [mongoPort, apiPort] = await freePorts(2)
+  const mongoUri = startMongo(mongoPort)
+  const apiUrl = `http://127.0.0.1:${apiPort}`
+  await until('MongoDB primary', async () => initiateReplicaSet(mongoUri))
+  spawn('backend', ['bun', 'run', 'src/index.ts'], {
+    cwd: resolve(import.meta.dirname, '../../apps/backend'),
+    env: backendEnv(apiPort, apiUrl, mongoUri),
+  })
+  await until('local backend ready', async () => (await fetch(`${apiUrl}/health/ready`)).ok)
+  await assertLoopbackOnly(apiPort)
+  const email = `skyberga-chrome-${Date.now()}@example.com`
+  let token = ''
+  const post = async (path: string, body: unknown) => {
+    const response = await fetch(apiUrl + path, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...(token && { authorization: `Bearer ${token}` }),
+      },
+      body: JSON.stringify(body),
+    })
+    assert(response.ok, `Local fixture ${path} failed (${response.status})`)
+    return response.json()
+  }
+  await post('/auth/email/request-code', { email })
+  await until('fixture sign-in code', async () => signInCode(email))
+  token = (await post('/auth/email/verify-code', { email, code: signInCode(email) })).token
+  const team = await post('/teams', { name: 'E2E' })
+  const stack = { apiUrl, email, signInCode, teamId: team.team.id } as Stack
+
+  step = 'installed sign-in'
+  launched = true
+  const { page } = await openApp(stack)
+  await signIn(page, stack)
+  console.log('Signed in through the installed app using the local fixture.')
+
+  step = 'first use'
+  await page
+    .getByRole('button', { name: /^(Search|Buscar|Procurar)/iu })
+    .first()
+    .click()
+  const search = page.getByRole('dialog').getByRole('combobox')
+  await search.fill('Configurações')
+  await page
+    .getByRole('option')
+    .filter({ hasText: /^Configurações$/u })
+    .click()
+  await page.getByText('Skyberga', { exact: true }).last().click()
+  const access = page.getByRole('switch', { name: 'Usar páginas pelo Chrome' })
+  assert.equal(await access.isChecked(), false)
+  await access.click()
+  const dialog = page
+    .getByRole('dialog')
+    .filter({ hasText: 'A Skyberga pode usar as páginas pelo Chrome' })
+  await dialog.getByText('Só os sites escolhidos', { exact: true }).waitFor()
+  await dialog.getByText('Todos os sites', { exact: true }).waitFor()
+  await dialog.screenshot({ path: join(out, 'chrome-primeira-vez-instalada.png') })
+  await dialog.getByRole('button', { name: 'Continuar no Chrome' }).click()
+  console.log('The real first-use dialog offered both scopes.')
+
+  step = 'Chrome popup'
+  browser = await chromium.launchPersistentContext(profile, {
+    channel: 'chromium',
+    headless: false,
+    locale: 'pt-BR',
+    args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
+  })
+  const popup = await browser.newPage()
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`)
+  await popup.bringToFront()
+  await popup.keyboard.press('Meta+V')
+  const permission = popup.getByRole('switch', { name: 'Usar páginas pelo Chrome' })
+  await permission.waitFor()
+  await popup.locator('body').screenshot({ path: join(out, 'chrome-popup-instalado.png') })
+  console.log('The popup from the installed app extension is rendered in Chrome.')
+} catch (error) {
+  console.error(
+    `Installed proof stopped at: ${step} (${error instanceof Error ? error.name : 'error'})`,
+  )
+  process.exitCode = 1
+} finally {
+  await browser?.close().catch(() => {})
+  if (launched) await quitApp().catch(() => {})
+  await stopAll().catch(() => {})
+  await rm(profile, { recursive: true, force: true })
+}
