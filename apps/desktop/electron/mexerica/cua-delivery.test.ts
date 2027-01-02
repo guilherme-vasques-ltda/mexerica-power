@@ -30,11 +30,13 @@ async function run(
     still?: boolean
     refusals?: (string | undefined)[]
     alone?: boolean
-    page?: string
+    front?: boolean
+    raises?: boolean
   } = {},
 ) {
   const sent: { tool: string; args: Args }[] = []
   const judged: number[] = []
+  let raises = 0
   const { replies = [], fields = [], refusals = [], platform = 'win32', still = true } = options
   const [first] = actions
   const batch =
@@ -43,7 +45,7 @@ async function run(
       : { tool: 'run_steps', args: {}, actions }
   const { result, doubt } = await deliver<Reply>(batch, {
     platform,
-    front: () => true,
+    front: () => options.front !== false,
     send: async (tool, args) => {
       sent.push({ tool, args })
 
@@ -60,12 +62,24 @@ async function run(
 
       return field && { before: { value: field.before }, now: { value: field.now } }
     },
-    page: () => options.page,
+    raise: async () => {
+      raises++
+
+      return options.raises === true
+    },
     wait: async () => {},
   })
   const steps = sent.map(({ args }) => (args.steps as { tool: string; args: Args }[]) ?? [])
 
-  return { result, doubt, sent, steps, judged, said: JSON.stringify(result.content) }
+  return {
+    result,
+    doubt,
+    sent,
+    steps,
+    judged,
+    raised: () => raises,
+    said: JSON.stringify(result.content),
+  }
 }
 
 test('a Mac batch in front goes five short steps at a time, judged again before each part', async () => {
@@ -193,53 +207,44 @@ test('a shortcut refused before it was sent goes once more, only with the same w
 
 const UNFOCUSED = 'the addressed element did not acquire keyboard focus; no key was dispatched'
 
-test('a tab shortcut refused for want of a cursor goes once to the page of that window', async () => {
-  const shortcut = key('t', 'cmd')
-  const { result, sent, judged, said } = await run([shortcut], {
-    ...{ platform: 'darwin', alone: true, page: 's1:4' },
+test('on a Mac a key its window did not take goes once more with that window active', async () => {
+  const run1 = await run([key('t', 'cmd')], {
+    ...{ platform: 'darwin', alone: true, raises: true },
     replies: [bad(UNFOCUSED)],
   })
 
-  assert.equal(result.isError, undefined)
+  assert.equal(run1.result.isError, undefined)
+  assert.deepEqual([run1.sent.length, run1.raised(), run1.judged.length], [2, 1, 1])
+  assert.deepEqual(run1.sent[0], run1.sent[1])
+  const batch = await run([type('a '), key('return'), type('b')], {
+    ...{ platform: 'darwin', raises: true },
+    replies: [failsAt(2, 3, UNFOCUSED)],
+  })
+
   assert.deepEqual(
-    sent.map(({ args }) => args.element_token),
-    ['s1:1', 's1:4'],
+    batch.steps.map((part) => part.length),
+    [3, 2],
   )
-  assert.equal(judged.length, 2)
-  assert.match(said, /went to its page/)
 })
 
-test('the shortcut does not go to the page when that may do something else', async () => {
-  const refused = { platform: 'darwin' as const, alone: true, page: 's1:4' }
-  const cases: [Action, object][] = [
-    [key('v', 'cmd'), {}],
-    [key('a', 'cmd'), {}],
-    [key('return'), {}],
-    [key('delete', 'cmd'), {}],
-    [key('t', 'cmd', 'option'), {}],
-    [key('t', 'cmd'), { page: undefined }],
-    [key('t', 'cmd'), { page: 's1:1' }],
-    [key('t', 'cmd'), { platform: 'win32' }],
-    [key('t', 'cmd'), { refusals: ['no'] }],
-    [key('t', 'cmd'), { replies: [{ ...bad(UNFOCUSED), uncertainExecution: true }] }],
-    [key('t', 'cmd'), { replies: [bad(MOVED)] }],
+test('the window does not come forward, or the key does not go again, when that is not sure', async () => {
+  const cases: [number, number, Parameters<typeof run>[1]][] = [
+    [1, 0, { platform: 'win32' }],
+    [1, 0, { front: false }],
+    [1, 0, { replies: [{ ...bad(UNFOCUSED), uncertainExecution: true }] }],
+    [1, 0, { replies: [bad(MOVED)] }],
+    [1, 1, { raises: false }],
+    [1, 1, { refusals: ['no'] }],
+    [2, 1, { replies: [bad(UNFOCUSED), bad(UNFOCUSED)] }],
   ]
 
-  for (const [action, options] of cases) {
-    const { result, sent } = await run([action], {
-      ...refused,
-      replies: [bad(UNFOCUSED)],
+  for (const [sent, raised, options] of cases) {
+    const done = await run([key('t', 'cmd')], {
+      ...{ platform: 'darwin', alone: true, raises: true, replies: [bad(UNFOCUSED)] },
       ...options,
     })
 
-    assert.equal(result.isError, true, JSON.stringify([action.args, options]))
-    assert.equal(sent.length, 1)
+    assert.equal(done.result.isError, true, JSON.stringify(options))
+    assert.deepEqual([done.sent.length, done.raised()], [sent, raised], JSON.stringify(options))
   }
-  const twice = await run([key('t', 'cmd')], {
-    ...refused,
-    replies: [bad(UNFOCUSED), bad(UNFOCUSED)],
-  })
-
-  assert.equal(twice.result.isError, true)
-  assert.equal(twice.sent.length, 2)
 })

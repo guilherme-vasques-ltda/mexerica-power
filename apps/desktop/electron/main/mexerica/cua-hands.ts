@@ -195,7 +195,8 @@ export class CuaHands {
         },
         still: (action) => places.still(action),
         field: (action) => places.field(action),
-        page: (action) => places.page(action),
+        raise: async ({ pid, window_id }) =>
+          !(await this.send(turn, 'bring_to_front', { pid, window_id })).isError,
         wait: this.deps.wait,
       },
     )
