@@ -1,11 +1,11 @@
-import { isRoutineActivity } from '../../../components/agent/panel/activity.ts'
+import { failedOutput } from '../../../components/agent/panel/activity.ts'
 import { withoutNoResponsePlaceholder } from '../../../components/agent/panel/stoppedTurn.ts'
-import { isInvisiblePart } from '../../../components/agent/panel/toolRuns.ts'
-import { isAlwaysVisiblePart } from '../../activity-detail/filter.ts'
 import { TURN_PART } from '../../chat/checkpoints/turnPart.ts'
+import { PROOF_PART, proofRows, readProofPart } from '../../run-proof/proof.ts'
 
 import type { Message } from '../../../components/agent/panel/model'
-import type { Part } from '../../../components/agent/panel/parts'
+import type { Part, ToolPart } from '../../../components/agent/panel/parts'
+import type { ProofPart } from '../../run-proof/proof'
 
 export type QuietGroup = { messages: Message[]; count: number }
 export type QuietWakes = { hidden: Set<string>; groups: Map<string, QuietGroup> }
@@ -13,21 +13,56 @@ export type QuietWakes = { hidden: Set<string>; groups: Map<string, QuietGroup> 
 /** The runtime's "(no response)": how a turn says it has nothing to tell. */
 const isSilence = (part: Part) => withoutNoResponsePlaceholder([part]).length === 0
 
-const FILE_OR_FAILURE = new Set(['local-file', 'image', 'transfer-upload', 'turn-interrupted'])
+/** Read tools by exact name: the runtime's own, then Mexerica's. A tool not listed stays in sight. */
+const NATIVE_READS = new Set([
+  'Read',
+  'read_file',
+  'NotebookRead',
+  'Grep',
+  'Glob',
+  'LS',
+  'ToolSearch',
+])
+const OWN_READS = new Set(
+  ['skill', 'plan_get', 'mexerica_docs', 'team_directory', 'bot_status', 'task_status'].concat([
+    'memory_search',
+    'berga_overview',
+    'berga_directory',
+  ]),
+)
+const isReadName = (name: string) =>
+  NATIVE_READS.has(name) || OWN_READS.has(name.replace(/^(?:mcp__nuphos__|nuphos: )/u, ''))
 
-/** Nothing in it is for the person. Whatever is not known to be routine counts as for them. */
-function isCalm(part: Part): boolean {
-  if (isInvisiblePart(part) || part.type === 'memory-provenance' || part.type === TURN_PART)
-    return true
-  if (isSilence(part)) return true
-  if (part.type === 'tool') {
-    // An approval stays in sight after its answer, and so does what was posted in a group chat.
-    if (part.approval || part.authorization?.decision === 'require_auth') return false
-    if (/(?:^|__|: )channel_post$/u.test(part.toolName)) return false
-  }
+const isQuietRead = (part: ToolPart) =>
+  isReadName(part.toolName) &&
+  part.state === 'output-available' &&
+  !failedOutput(part.output) &&
+  !part.outsideSignals?.length &&
+  !part.needsFullAccess &&
+  !part.approval &&
+  part.authorization?.decision !== 'require_auth'
 
-  return isRoutineActivity(part) && !isAlwaysVisiblePart(part)
+/** A receipt that only counts what was read: no problem, nothing done, nothing asked. */
+function isReadReceipt(part: ProofPart): boolean {
+  const proof = readProofPart(part)?.data
+
+  return !proof || proofRows(proof).every(({ key }) => ['files', 'pages', 'searches'].includes(key))
 }
+
+/**
+ * The only parts a silent turn may fold. Everything else is for the person: any text, any card or
+ * control, and any part this app does not know.
+ */
+function isCalm(part: Part): boolean {
+  if (part.type === 'reasoning' || part.type === 'step-start' || part.type === TURN_PART)
+    return true
+  if (part.type === 'text') return !part.text.trim() || isSilence(part)
+  if (part.type === 'tool') return isQuietRead(part)
+
+  return part.type === PROOF_PART && isReadReceipt(part)
+}
+
+const FILE_OR_FAILURE = new Set(['local-file', 'image', 'transfer-upload', 'turn-interrupted'])
 
 const isAnswer = (part: Part) =>
   part.type === 'text' &&

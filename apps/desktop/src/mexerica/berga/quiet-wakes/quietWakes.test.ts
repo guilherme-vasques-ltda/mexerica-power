@@ -85,11 +85,6 @@ test('an explicit update stays a bubble and only its wake folds', () => {
         groups: [['w', 1]],
       },
     )
-  // Commentary alone is not an update.
-  assert.deepEqual(fold([wake('w', 'quiet'), reply('a', text('Checking.', 'commentary'))]).hidden, [
-    'w',
-    'a',
-  ])
 })
 
 test('approvals, failed tools, interrupted or stopped turns, files and cards stay visible', () => {
@@ -171,4 +166,66 @@ test('a timeline event or a visible bubble starts a new line', () => {
       ['w3', 1],
     ],
   })
+})
+
+const quietTurn = (...parts: Part[]) => fold([wake('w', 'quiet'), reply('a', ...parts)])
+
+test('a contact waiting for Save stays visible', () => {
+  const contact = tool('mcp__nuphos__personal_person_create', {
+    output: { proposed: { id: 'p1', name: 'Ana', area: 'people' } },
+  })
+
+  assert.deepEqual(quietTurn(contact), nothing)
+})
+
+test('a read that carries a hidden order warning stays visible', () => {
+  assert.deepEqual(quietTurn(tool('Read', { outsideSignals: ['override'] })), nothing)
+})
+
+test('a question written as commentary, with no final answer, stays visible', () => {
+  assert.deepEqual(quietTurn(text('Should I tell the guests?', 'commentary')), nothing)
+  assert.deepEqual(
+    quietTurn(tool('Read'), text('Should I tell the guests?', 'commentary'), turnKey),
+    nothing,
+  )
+})
+
+test('an unknown part or tool stays visible', () => {
+  assert.deepEqual(quietTurn({ type: 'data-something-new', data: {} } as unknown as Part), nothing)
+  assert.deepEqual(quietTurn(tool('mcp__other__Read')), nothing)
+  assert.deepEqual(quietTurn(tool('brand_new_tool')), nothing)
+})
+
+test('only finished reads, thinking, the round mark and silence fold', () => {
+  const read = { files: 1, pages: 0, searches: 0 }
+  const proof = (failed: number): Part => ({
+    type: 'data-mexerica-proof',
+    data: {
+      read,
+      done: { files: 0, messages: 0, commands: 0, other: 0 },
+      asked: 0,
+      failed,
+      unconfirmed: 0,
+      refused: 0,
+      items: [],
+    },
+  })
+  const calm: Part[] = [
+    { type: 'step-start' },
+    { type: 'reasoning', text: 'Nothing new.' },
+    tool('Read'),
+    tool('Grep'),
+    tool('mcp__nuphos__berga_overview'),
+    proof(0),
+    text('(no response)'),
+    turnKey,
+  ]
+
+  assert.deepEqual(fold([wake('w', 'quiet'), reply('a', ...calm)]).hidden, ['w', 'a'])
+  assert.deepEqual(quietTurn(proof(1)), nothing)
+  assert.deepEqual(
+    quietTurn(tool('Read', { state: 'input-available', output: undefined })),
+    nothing,
+  )
+  assert.deepEqual(quietTurn(tool('Read', { needsFullAccess: true })), nothing)
 })

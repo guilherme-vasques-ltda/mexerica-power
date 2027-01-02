@@ -38,7 +38,19 @@ const reply = (id: string, ...parts: Part[]): Message => ({
   createdAt: at,
   parts,
 })
-const note = (text: string): Part => ({ type: 'text', text, phase: 'commentary' })
+const silent = (id: string): Message =>
+  reply(
+    id,
+    {
+      type: 'tool',
+      toolCallId: `read-${id}`,
+      toolName: 'Read',
+      input: { file_path: 'notes.md' },
+      output: 'ok',
+      state: 'output-available',
+    },
+    { type: 'text', text: '(no response)' },
+  )
 
 const messages: Message[] = [
   {
@@ -49,11 +61,11 @@ const messages: Message[] = [
   },
   reply('a', { type: 'text', text: 'Pedi para três Agentes. Aviso quando terminarem.' }),
   wake('w1', 'contrato', 'quiet'),
-  reply('a1', note('Nada muda no contrato.')),
+  silent('a1'),
   wake('w2', 'pagamento', 'quiet'),
-  reply('a2', note('Nada muda no pagamento.')),
+  silent('a2'),
   wake('w3', 'reunião', 'quiet'),
-  reply('a3', note('Nada muda na reunião.')),
+  silent('a3'),
   wake('w4', 'resultado', 'tell'),
   reply('a4', {
     type: 'text',

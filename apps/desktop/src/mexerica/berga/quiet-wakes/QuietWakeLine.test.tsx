@@ -42,19 +42,29 @@ const wake = (id: string, text: string, bergaWake: 'quiet' | 'tell'): Message =>
     bergaWake,
   },
 })
-const reply = (id: string, text: string, phase?: 'commentary'): Message => ({
+const reply = (id: string, ...parts: Message['parts']): Message => ({
   id,
   role: 'assistant',
   createdAt: 1,
-  parts: [{ type: 'text', text, ...(phase ? { phase } : {}) }],
+  parts,
 })
+const silent = (n: number) =>
+  reply(
+    `a${n}`,
+    {
+      type: 'tool',
+      toolCallId: `read-${n}`,
+      toolName: 'Read',
+      input: {},
+      output: 'ok',
+      state: 'output-available',
+    },
+    { type: 'text', text: '(no response)' },
+  )
 const messages = [
-  ...[1, 2, 3].flatMap((n) => [
-    wake(`w${n}`, `Internal wake ${n}`, 'quiet'),
-    reply(`a${n}`, `Quiet note ${n}`, 'commentary'),
-  ]),
+  ...[1, 2, 3].flatMap((n) => [wake(`w${n}`, `Internal wake ${n}`, 'quiet'), silent(n)]),
   wake('w4', 'Internal wake 4', 'tell'),
-  reply('a4', 'Your report is ready.'),
+  reply('a4', { type: 'text', text: 'Your report is ready.' }),
 ]
 const noop = () => {}
 let unmount = noop
@@ -117,8 +127,7 @@ test('a run of wakes draws one expandable line and the explicit update below it'
     ['Berga in the background · 4'],
   )
   assert.ok(container.textContent!.includes('Your report is ready.'))
-  for (const hidden of [...all, 'Quiet note 1'])
-    assert.ok(!container.textContent!.includes(hidden), hidden)
+  for (const hidden of all) assert.ok(!container.textContent!.includes(hidden), hidden)
   // A search or a jump still finds where each folded message is.
   assert.ok(container.querySelector('[data-chat-fold-anchor][data-message-id="a2"]'))
 })
@@ -127,8 +136,9 @@ test('opening the line shows every wake and reply in full', async () => {
   const container = await draw()
 
   await act(async () => (toggles(container)[0] as HTMLButtonElement).click())
-  for (const shown of [...all, 'Quiet note 1', 'Quiet note 2', 'Quiet note 3'])
-    assert.ok(container.textContent!.includes(shown), shown)
+  for (const shown of all) assert.ok(container.textContent!.includes(shown), shown)
+  for (const n of [1, 2, 3])
+    assert.ok(container.querySelector(`[data-chat-fold] div[data-message-id="a${n}"]`), `a${n}`)
 })
 
 test('with the setting off, or while searching, everything shows', async () => {
