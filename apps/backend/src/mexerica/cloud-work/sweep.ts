@@ -9,8 +9,8 @@ import { claimRun } from '@/lib/redis'
 import { ref, sweepExpiredCloudMachines } from '../box-drivers/lifecycle'
 import { waitsForKeys } from '../box-drivers/machines'
 
-import { abandonStart, cloudDriver, restartIfNeeded, sleepCloudComputer } from './computer'
-import { deliverWork } from './deliver'
+import { abandonStart, cloudDriver, restartIfNeeded } from './computer'
+import { copyFiles, deliverWork, saveAndSleep } from './deliver'
 import { cloudWorkDeps } from './deps'
 import { takeBackKeys } from './keys'
 import { checkLeftBehind, dropLeftKept } from './left-behind'
@@ -28,15 +28,16 @@ const KEPT_SWEEP_MS = 60 * 60_000
 /** Without use or work for this long, it goes to sleep. */
 export const IDLE_MS = 10 * 60_000
 const RENEW_BEFORE_MS = 15 * 60_000
-/** With no more time to give, it stops this long before the provider would cut it off. */
-const STOP_BEFORE_MS = 2 * 60_000
+/** With no more time to give, its work stops this long before the provider would cut it off, and its
+ * files are kept in that time. */
+const STOP_BEFORE_MS = 5 * 60_000
 /** Installing (9), starting (5) and joining (3) take less; one not ready by then was left behind. */
 const START_MS = 25 * 60_000
 
 type Seen = { row: CloudMachine; span: CloudWorkSpan; listed?: ListedCloudMachine }
 
 async function sleepFor(reason: string, { row, span }: Seen, deps: CloudWorkDeps) {
-  await sleepCloudComputer(row, deps, span)
+  if (!(await saveAndSleep(row, span, deps))) return
   logEvent('info', 'mexerica.cloud_work.slept', {
     team_id: row.teamId,
     cloud_machine_id: row._id,
@@ -92,14 +93,17 @@ async function check(seen: Seen, now: Date, deps: CloudWorkDeps): Promise<void> 
     (!waitsForKeys(row) && (await deps.busy(userId, deviceId)))
 
   if (!busy && (await deliverWork(row, span, deps))) return
-  const used = Math.max((await deps.usedAt(userId, deviceId)) ?? 0, span.readyAt.getTime())
+  const lastUse = (await deps.usedAt(userId, deviceId)) ?? 0
+  const used = Math.max(lastUse, span.readyAt.getTime())
 
   if (!busy && now.getTime() - used >= IDLE_MS) return sleepFor('idle', seen, deps)
   if (span.untold) await tell(seen, span.until, deps)
   const left = span.until.getTime() - now.getTime()
 
-  if (left >= RENEW_BEFORE_MS || (await renew(seen, now, deps))) return
-  if (left < STOP_BEFORE_MS) await sleepFor('no_time_left', seen, deps)
+  const lasts = left >= RENEW_BEFORE_MS || (await renew(seen, now, deps))
+
+  if (!lasts && left < STOP_BEFORE_MS) return sleepFor('no_time_left', seen, deps)
+  if (!busy && lastUse > (row.copiedAt?.getTime() ?? 0)) await copyFiles(row, deps)
 }
 
 /** One the provider runs that nothing here counts; its disk is kept, whoever it is from. */
@@ -113,6 +117,8 @@ async function stopForgotten(
     try {
       // It may have been started since the list was read.
       if (requestId && (await openSpanOf(requestId))) continue
+      // It ran unseen, so what was kept of it may be old.
+      if (requestId) await deps.lifecycle.machines.clearSaved(requestId)
       await cloudDriver(deps).pause?.({ machineId })
       logEvent('warn', 'mexerica.cloud_work.forgotten_stopped', { machine_id: machineId })
     } catch (error) {
@@ -137,25 +143,28 @@ async function reconcileManaged(deps: CloudWorkDeps, now: Date) {
   const spans = await openSpans()
   const rows = new Map((await deps.lifecycle.machines.listWork()).map((row) => [row._id, row]))
 
-  for (const span of spans) {
-    const row = rows.get(span.cloudMachineId)
+  // Together, so one with much to keep never leaves another past its time.
+  await Promise.all(
+    spans.map(async (span) => {
+      const row = rows.get(span.cloudMachineId)
 
-    try {
-      if (!row) await closeSpan(span._id, now)
-      else if (!row.endingAt)
-        await check(
-          { row, span, listed: listed.find((one) => one.requestId === row._id) },
-          now,
-          deps,
-        )
-    } catch (error) {
-      // Not known to be stopped, so it still counts; the next minute looks again.
-      logError('mexerica.cloud_work.check_failed', error, {
-        team_id: span.teamId,
-        cloud_machine_id: span.cloudMachineId,
-      })
-    }
-  }
+      try {
+        if (!row) await closeSpan(span._id, now)
+        else if (!row.endingAt)
+          await check(
+            { row, span, listed: listed.find((one) => one.requestId === row._id) },
+            now,
+            deps,
+          )
+      } catch (error) {
+        // Not known to be stopped, so it still counts; the next minute looks again.
+        logError('mexerica.cloud_work.check_failed', error, {
+          team_id: span.teamId,
+          cloud_machine_id: span.cloudMachineId,
+        })
+      }
+    }),
+  )
   await stopForgotten(listed, new Set(spans.map((span) => span.cloudMachineId)), deps)
   await takeBackKeys({}, deps)
   await checkLeftBehind([...rows.values()], deps)
