@@ -13606,7 +13606,7 @@
   "This computer": "このコンピュータ",
   "This computer already uses OpenCode 2.": "このコンピュータはすでに OpenCode 2 を使っています。",
   "This computer cannot hold changes until you approve the plan. Update Mexerica on it, or send the request without seeing the plan first.": "このコンピューターでは、プランを承認するまで変更を止めておけません。そこで Mexerica を更新するか、先にプランを見ずに依頼を送ってください。",
-  "This computer cannot keep your Agent in its own folder with this AI. Use OpenCode, or ask whoever manages the computer to update Mexerica on it.": "このコンピューターでは、この AI を使うエージェントを専用フォルダー内に限定できません。OpenCode を使うか、コンピューターの管理者に Mexerica の更新を依頼してください。",
+  "This computer cannot keep your Agent in its own folder with this AI. Use OpenCode or Pi, or ask whoever manages the computer to update Mexerica on it.": "このコンピューターでは、この AI を使うエージェントを専用フォルダー内に限定できません。OpenCode か Pi を使うか、コンピューターの管理者に Mexerica の更新を依頼してください。",
   "This computer can’t connect an AI with a key right now. Ask your server administrator to check that it is turned on for your system.": "このコンピューターでは今はキーで AI を接続できません。お使いのシステムで有効になっているか、サーバー管理者に確認してください。",
   "This computer couldn’t reach the model provider. Check its internet, proxy or VPN, then send your message again.": "このコンピューターはモデルプロバイダーに接続できませんでした。インターネット、プロキシ、VPN を確認してから、メッセージをもう一度送信してください。",
   "This computer has already had an AI connected. To connect or switch one from the browser, confirm it’s you first.": "このコンピュータには、すでに AI が接続されたことがあります。ブラウザから接続または変更するには、先に本人確認をしてください。",
