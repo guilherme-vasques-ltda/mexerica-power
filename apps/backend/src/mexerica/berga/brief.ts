@@ -15,8 +15,9 @@ import { accountLanguage } from '@/mexerica/push-copy'
 import { clearFollowUps } from '../mail/clear-follow-ups'
 
 import { decisionsDraft, digestDraft, sourceDraft } from './brief-cards'
+import { summaryContent } from './brief-content'
 import { briefWords } from './brief-copy'
-import { dailySummary, digestDay, markDigest, notFound } from './brief-digest'
+import { dailySummary, digestDay, forgetDigestContent, markDigest, notFound } from './brief-digest'
 import { finalItems } from './brief-final-items'
 import { answerCard, deliverLater, liveRules, placeCards, undoRule } from './brief-learning-store'
 import { inQuietHours, parseBriefUpdate } from './brief-policy'
@@ -97,6 +98,7 @@ async function readBrief(scope: BriefScope, options: BriefOptions): Promise<Berg
     Boolean(summary('today')),
     now,
     !options.forAgent,
+    summaryContent(tasks, placed.later),
   )
   const dismissed = new Set(doc?.dismissedIds ?? [])
   const extra = [
@@ -250,11 +252,10 @@ async function actOnDigest(
 ) {
   if (!(await markDigest(scope, id, opened, options.now ?? new Date()))) return
   const { later } = await bergaBrief(scope, options)
+  const delivered = later.map((item) => item.id).filter((kept) => !told || told.includes(kept))
 
-  await deliverLater(
-    scope,
-    later.map((item) => item.id).filter((kept) => !told || told.includes(kept)),
-  )
+  if (delivered.length < later.length) await forgetDigestContent(scope, id)
+  await deliverLater(scope, delivered)
 }
 
 async function dismiss(

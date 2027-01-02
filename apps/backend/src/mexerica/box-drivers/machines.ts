@@ -7,6 +7,17 @@ import { db } from '@/lib/db'
 
 import type { Collection, Filter } from 'mongodb'
 
+export type EndingNotice = {
+  span: string
+  until: Date
+  /** Every Task there, the one it was said in first. */
+  tasks: string[]
+  /** Told because its person archived them all, which one brought back undoes. */
+  done: boolean
+}
+
+export type Unkept = { at: Date; told?: string[]; last?: true }
+
 export type CloudMachine = {
   _id: string
   teamId: string
@@ -28,15 +39,33 @@ export type CloudMachine = {
   endingAt?: Date
   /** It ends alone: its work goes on, and the computer waits for the next machine. */
   delivered?: true
-  /** When its work's files could not be kept, and the Tasks named when the person was
-   * told so, the one it was said in first. */
-  unkept?: { at: Date; told?: string[] }
-  /** Told of `tasks`, in the first, that it goes at `until`; holds while `used` is when it was last on. */
-  notice?: { used: Date; until: Date; tasks: string[] }
+  /** The project's keys: asked of its person, given by a device of theirs, or done without. */
+  keys?: {
+    state: 'asked' | 'given' | 'none'
+    at: Date
+    /** The computer's own, X25519 in base64. */
+    publicKey: string
+    projectId: string
+    items: { id: string; name: string; updatedAt: Date }[]
+    /** The device of the person's Vault that gave them. */
+    by?: string
+  }
+  /** The package of its files as it was put to sleep at the end of `span`; worth nothing once it was
+   * on again. */
+  saved?: { span: string; sha256: string }
+  /** When its files were last copied, or tried, with the work still going on. */
+  copiedAt?: Date
+  /** Since when files of its work are only there, and the Tasks named when the person was told so, the
+   * one it was said in first; `last` once told that the provider's days run out. */
+  unkept?: Unkept
+  /** Told that it goes at `until`; holds for the sleep that came after `span`. */
+  notice?: EndingNotice
   /** The server taking its files, which says so again and again until it is through. */
   delivering?: { by: string; until: Date; ending?: true }
   /** The size it was ordered or resized to; unknown keeps an account's dollar cap asking. */
   size?: string
+  /** A single command on a fresh sandbox. It has no join token or desktop. */
+  sandboxTask?: true
   ephemeral: boolean
   /** When the machine and its computer are removed; none for a machine that lasts. */
   expiresAt?: Date
@@ -50,6 +79,9 @@ export const goes = (row: CloudMachine | null) =>
   !row ||
   row.endingAt !== undefined ||
   (row.delivering?.ending === true && row.delivering.until.getTime() > Date.now())
+
+/** Waiting for its person to answer about the keys, when nothing needs the computer on. */
+export const waitsForKeys = ({ keys }: CloudMachine) => keys?.state === 'asked'
 
 export type CloudMachineStore = {
   insert: (machine: CloudMachine) => Promise<void>
@@ -82,12 +114,13 @@ export type CloudMachineStore = {
   releaseDelivery: (id: string, by: string) => Promise<void>
   /** Only whoever holds the claim. It is ending from then on, so the sweep finishes what stops here. */
   markDelivered: (id: string, by: string) => Promise<boolean>
-  setUnkept: (id: string, unkept: { at: Date; told?: string[] }) => Promise<boolean>
-  setNotice: (id: string, notice: { used: Date; until: Date; tasks: string[] }) => Promise<boolean>
+  setUnkept: (id: string, unkept: Unkept) => Promise<boolean>
+  setNotice: (id: string, notice: EndingNotice) => Promise<boolean>
+  setSaved: (id: string, saved: { span: string; sha256: string }) => Promise<boolean>
+  clearSaved: (id: string) => Promise<void>
+  setCopied: (id: string, copiedAt: Date) => Promise<boolean>
   /** Nothing its person was told still holds. */
   clearTold: (id: string) => Promise<void>
-  /** It lasts again. */
-  clearExpiresAt: (id: string) => Promise<void>
   setSize: (id: string, size: string) => Promise<void>
   /** Expired or ending machines, by id, after `afterId`. The time of one with work is its sweep's to judge. */
   listDue: (now: Date, limit: number, afterId?: string) => Promise<CloudMachine[]>
@@ -197,11 +230,13 @@ export function mongoCloudMachineStore(): CloudMachineStore {
     },
     setUnkept: (id, unkept) => setWhileKept(id, { unkept }),
     setNotice: (id, notice) => setWhileKept(id, { notice }),
+    setSaved: (id, saved) => setWhileKept(id, { saved }),
+    clearSaved: async (id) => {
+      await cloudMachines().updateOne({ _id: id }, { $unset: { saved: '' } })
+    },
+    setCopied: (id, copiedAt) => setWhileKept(id, { copiedAt }),
     clearTold: async (id) => {
       await cloudMachines().updateOne({ _id: id }, { $unset: { notice: '', unkept: '' } })
-    },
-    clearExpiresAt: async (id) => {
-      await cloudMachines().updateOne({ _id: id }, { $unset: { expiresAt: '' } })
     },
     setSize: async (id, size) => {
       await cloudMachines().updateOne({ _id: id }, { $set: { size } })

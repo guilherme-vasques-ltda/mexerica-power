@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 341] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 378] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
 import { aimFor, checkoutIn } from './aim.ts'
@@ -11,6 +11,7 @@ import { ordinaryOrigin } from './browser-page.ts'
 import { openNames } from './window-names.ts'
 import { asksPassword, withoutBrowserChanges } from './browser-content.ts'
 import { asksCard } from './confirm-policy.ts'
+import { causeIn } from './step-cause.ts'
 import { showsPage } from './recipient.ts'
 import { FIELDS, singleField } from './single-field.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
@@ -19,6 +20,7 @@ import { isTextEditSaveSheet } from './save-desktop.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
+import type { StepCause } from './step-cause.ts'
 import type { MessageProbe } from './step-draft.ts'
 import type { WorkStep } from './work-step.ts'
 
@@ -47,6 +49,8 @@ export type Sight = {
   longer?: true
   /** In Safari, the content with the browser's own buttons unnamed. */
   unnamedButtons?: string
+  /** In Safari, how many buttons of its own it shows, and the content without them. */
+  beside?: { buttons: number; rest: string }
   pageContent: string | null
   /** Every text of the page itself, without the menus and buttons of the browser. Never sent. */
   pageTexts?: string[]
@@ -60,6 +64,8 @@ export type Sight = {
   called?: (role: string, label: string) => string | null
   /** What a press on this control does and for whom, read whole. Never sent. */
   aim?: (role: string, label: string) => ReturnType<typeof aimFor>
+  /** Why this control was not found, when the window says. */
+  cause?: (role: string, label: string) => StepCause | undefined
   /** Whether any of its buttons sends. */
   sends?: () => boolean
   /** The page, or a window with no page, has a password field. Nothing else is said of it. */
@@ -127,6 +133,20 @@ function insideField({ nodes }: AxSnapshot, editing?: AxSnapshot['windowsEditing
   }
 }
 
+/** A page that grows past its window gets a scroll bar, which says nothing when it has no text. */
+function withoutScrollBars(nodes: AxSnapshot['nodes']) {
+  const bars = new Set<number>()
+
+  return nodes.filter(({ index, role, parent_index, label, title, description }) => {
+    const bare = !label && !title && !description
+
+    if (!bare || (role !== 'AXScrollBar' && !bars.has(parent_index ?? -1))) return true
+    bars.add(index)
+
+    return false
+  })
+}
+
 /** Every text of the window, digits too: another order number is another conversation. */
 const contentOf = ({
   nodes,
@@ -138,7 +158,12 @@ const contentOf = ({
       JSON.stringify([
         windowTitle,
         site,
-        nodes.map(({ role, label, title, description }) => [role, label, title, description]),
+        withoutScrollBars(nodes).map(({ role, label, title, description }) => [
+          role,
+          label,
+          title,
+          description,
+        ]),
       ]),
     )
     .digest('hex')
@@ -217,20 +242,31 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
   }
 }
 
-/** A page still loading renames a button of Safari. Those outside the page stay, without names. */
+/**
+ * A page still loading renames a button of Safari. Those outside the page stay, without names.
+ * `beside`: how many they are, and all the rest.
+ */
 function unnameBrowserButtons(snapshot: AxSnapshot) {
   const area = new Set<number>()
+  const own = new Set<number>()
   const nodes = snapshot.nodes.map((node) => {
     const inside = node.role === 'AXWebArea' || area.has(node.parent_index ?? -1)
 
     if (inside) area.add(node.index)
 
-    return inside || node.role !== 'AXButton'
-      ? node
-      : { ...node, label: '', title: '', description: '' }
+    if (inside || node.role !== 'AXButton') return node
+    own.add(node.index)
+
+    return { ...node, label: '', title: '', description: '' }
   })
 
-  return area.size ? contentOf({ ...snapshot, nodes }) : undefined
+  if (!area.size) return {}
+  const rest = nodes.filter(({ index }) => !own.has(index))
+
+  return {
+    unnamedButtons: contentOf({ ...snapshot, nodes }),
+    beside: { buttons: own.size, rest: contentOf({ ...snapshot, nodes: rest }) },
+  }
 }
 
 export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
@@ -264,6 +300,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
       ),
     called: (role, label) => calledIn(snapshot, role, label),
     aim: (role, label) => aimFor(snapshot, role, label),
+    cause: (role, label) => causeIn(snapshot, role, label),
     // Cut, the button may be in the part that was not read.
     sends: () =>
       !!snapshot.cut ||
@@ -285,7 +322,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
     // Cut short, its end was never seen: it matches no other reading.
     around: snapshot.cut === true ? snapshot.snapshot_id : contentOf({ ...snapshot, nodes }),
     ...(snapshot.cut === 'start' && { longer: true as const }),
-    ...(safari && { unnamedButtons: unnameBrowserButtons(snapshot) }),
+    ...(safari && unnameBrowserButtons(snapshot)),
     ...(safari && {
       tabs: contentOf({ ...snapshot, nodes: snapshot.nodes.filter(({ role }) => TAB.test(role)) }),
     }),

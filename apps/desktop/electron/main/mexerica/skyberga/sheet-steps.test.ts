@@ -22,9 +22,13 @@ const keys = (pressed: string) => ({ action: 'keys', keys: pressed })
  * LibreOffice with a sheet open, or a text document. A key that writes, or F2, leaves the cell
  * being written in.
  */
-async function run(list: object[], { writing = false, bar = true, sheet = true } = {}) {
+async function run(
+  list: object[],
+  { writing = false, bar = true, sheet = true, text = '', html = '' } = {},
+) {
   const mac = fakeMac()
 
+  mac.copied = async () => ({ text, html })
   mac.windows = {
     LibreOffice: {
       ...mac.windows.Safari!,
@@ -39,6 +43,7 @@ async function run(list: object[], { writing = false, bar = true, sheet = true }
         ...(sheet
           ? [{ role: 'AXTextField', label: 'B3', value: writing ? 'do dono' : '143' }]
           : []),
+        { role: 'AXMenuItem', label: 'Colar' },
       ],
       key: (_, pressed) => {
         if (/^f2$|^(?:shift\+)?.$/u.test(pressed)) writing = true
@@ -114,4 +119,23 @@ test('a cell nobody is writing in takes the whole text, and keys that write noth
   const { status, cell, acted } = await run([keys('down'), type('B3', '187'), keys('cmd+b')])
 
   assert.deepEqual([status, cell, acted.length], ['done', '187', 3])
+})
+
+test('what was copied with a formula that may take a sheet elsewhere is not pasted in one', async () => {
+  const out = `=${PART}`
+  const ways = [
+    keys('cmd+v'),
+    keys('cmd+shift+opt+v'),
+    { action: 'menu', menu: 'Edit > Paste Special > Paste Unformatted Text' },
+    { action: 'click', role: 'AXMenuItem', label: 'Colar' },
+  ]
+
+  for (const way of ways) {
+    const refused = await run([way], { text: `Rent\t950\n${out}\t1` })
+
+    assert.deepEqual([refused.reason, refused.acted], ['locked', []], JSON.stringify(way))
+    const pasted = await run([way], { text: 'Rent\t950\n=SUM(B1:B2)\t1' })
+
+    assert.equal(pasted.acted.length, 1, JSON.stringify(way))
+  }
 })

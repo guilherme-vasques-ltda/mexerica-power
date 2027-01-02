@@ -12,7 +12,7 @@ import { SkybergaSessionController } from '../../mexerica/skyberga/session-contr
 import { createLiveController } from './live-controller.ts'
 import { liveStepText } from './live-step-copy.ts'
 import { actionOutcome, createLiveToolBridge } from './live-tool-bridge.ts'
-import type { Events, ToolOutcome } from './live-transport.ts'
+import type { Events, ToolReply } from './live-transport.ts'
 
 const config: LiveConfig = {
   provider: 'gemini_live',
@@ -88,7 +88,7 @@ function loop(options: {
     ran,
     steps,
     start: () => live.command({ ...scope, type: 'startLive', config }),
-    say: (id: string, input: object): Promise<ToolOutcome> =>
+    say: (id: string, input: object): Promise<ToolReply> =>
       provider.tool({ id, tool: 'act', input }),
   }
 }

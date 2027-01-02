@@ -3,6 +3,7 @@ import { mailErrors } from './errors'
 import { privateDecisionDeadline } from './follow-up-decision'
 import { allowed, canCheck, currentWatch, watchAccount } from './follow-up-guard'
 import { inspectThread } from './follow-up-policy'
+import { readFollowUpThread } from './follow-up-thread'
 
 import type { GmailRow } from './accounts'
 import type { Mailbox } from './by-provider'
@@ -12,8 +13,6 @@ import type { FollowUp, FollowUpAction } from './follow-up-policy'
 const MINUTE = 60_000
 const MAX_FAILURES = 6
 const MANUAL_RETRY = new Date(8_640_000_000_000_000)
-const threadFields =
-  'id,threadId,internalDate,labelIds,payload(headers,mimeType,body/data,parts(mimeType,filename,headers,body/data))'
 
 /** A lease is tied to this occurrence. Editing, snoozing or revoking takes it away. */
 export async function inspectWatch(
@@ -71,25 +70,10 @@ export async function inspectWatch(
     if (!(await mailAccounts().findOne(held, { projection: { _id: 1 } })))
       return { state: 'hidden' as const }
 
-    let evidence: ReturnType<typeof inspectThread> = { state: 'unavailable', deadlineEvidence: [] }
-
-    try {
-      const thread = await ctx.connection.ask(
-        row,
-        ctx.run,
-        {
-          method: 'GET',
-          path: `/threads/${item.threadId}`,
-          query: { format: 'full', fields: `id,messages(${threadFields})` },
-        },
-        timeoutMs,
-      )
-
-      if (thread.id === item.threadId && Array.isArray(thread.messages))
-        evidence = inspectThread(item, row.address, thread.messages)
-    } catch {
-      // Provider errors are intentionally not persisted or logged with mail identifiers.
-    }
+    const thread = await readFollowUpThread(ctx, row, item, timeoutMs)
+    const evidence = thread
+      ? inspectThread(item, row.address, thread)
+      : { state: 'unavailable' as const, deadlineEvidence: [] }
 
     if (!(await allowed(ctx, row, item.consent))) return { state: 'hidden' as const }
     if (!(await canCheck(ctx))) return { state: 'paused' as const }

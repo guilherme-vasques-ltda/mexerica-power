@@ -9,8 +9,11 @@ import { mailErrors } from './errors'
 import { privateDecisionDeadline, validateDecisionLink } from './follow-up-decision'
 import { allowed, canCheck, currentWatch, followUpsEnabled, watchAccount } from './follow-up-guard'
 import { readWatch } from './follow-up-inspect'
-import { gmailId, sourcePeer } from './follow-up-policy'
+import { gmailId, isListDelivery, sourcePeer } from './follow-up-policy'
+import { saveStockCondition, stockAction, viewStockCondition } from './follow-up-stock'
 import { headerOf } from './gmail-message'
+import { prepareStockReply, proofKey } from './stock-reply'
+import { noticeAction, noticeFor } from './stock-notice'
 import { runMail } from './plugin'
 
 import type { GmailRow } from './accounts'
@@ -65,6 +68,7 @@ async function create(
     message.id !== action.messageId ||
     !message.threadId ||
     !gmailId.test(message.threadId) ||
+    (action.mode === 'mine' && action.stockCondition && isListDelivery(message)) ||
     sourcePeer(message, row.address, action.mode) !== action.peer
   )
     throw mailErrors.notFound()
@@ -122,9 +126,24 @@ async function change(
           ? undefined
           : await validateDecisionLink(ctx.scope, explicit)
 
+    const stockCondition =
+      action.mode === 'mine'
+        ? saveStockCondition(action.stockCondition, current?.stockCondition, action.peer, ctx.now())
+        : undefined
+
     rest.push({
       ...schedule,
       ...(decisionLink ? { decisionLink } : {}),
+      ...(stockCondition ? { stockCondition } : {}),
+      ...(stockCondition &&
+      current?.stockCondition?.sourceId === stockCondition.sourceId &&
+      current.consent === schedule.consent
+        ? {
+            noticeChoice: current.noticeChoice,
+            preparedProof: current.preparedProof,
+            preparedDraft: current.preparedDraft,
+          }
+        : {}),
       acceptedDeadlines: [...acceptedDeadlines].slice(-32),
     })
   } else if (action.action === 'snooze') {
@@ -178,7 +197,21 @@ async function list(ctx: WatchContext) {
           !(await currentWatch(ctx, row, item)))
       )
         continue
+      const notice = interrupt ? await noticeFor(ctx, row, item) : undefined
+
+      if (notice && (!(await allowed(ctx, row, item.consent)) || !(await canCheck(ctx)))) continue
       result.push({
+        ...(notice
+          ? {
+              stockNotice: {
+                ...notice,
+                canPrepare:
+                  !!notice.proof &&
+                  proofKey(version, notice.token, notice.proof) !== item.preparedProof,
+                canSave: row.direct?.access.includes('send') === true,
+              },
+            }
+          : {}),
         accountId: row._id,
         address: row.address,
         messageId,
@@ -190,6 +223,7 @@ async function list(ctx: WatchContext) {
         version,
         checkedAt,
         ...decision,
+        stockCondition: viewStockCondition(item),
         state: interrupt ? (item.state ?? ('scheduled' as const)) : ('paused' as const),
       })
     }
@@ -218,6 +252,10 @@ export function followUps(
     const ctx = { scope, run, connection, now }
 
     if (action.action === 'list') return list(ctx)
+    if (action.action === 'stockReply') return prepareStockReply(ctx, action)
+    if (action.action === 'stockNotice') return noticeAction(ctx, action)
+    if (action.action === 'stockSource' || action.action === 'recordStock')
+      return stockAction(ctx, action)
     if (action.action === 'detail' || action.action === 'retry')
       return readWatch(ctx, action, message)
 

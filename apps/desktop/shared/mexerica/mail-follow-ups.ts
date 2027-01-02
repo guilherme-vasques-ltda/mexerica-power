@@ -19,10 +19,33 @@ export type Mode = 'mine' | 'reply' | 'approval'
 type Target = { accountId: string; messageId: string }
 type Current = Target & { version: string }
 type Schedule = { mode: Mode; dueAt: string; timeZone: string; reference?: string }
+export type StockTerms = { item: string; variant: string; minimum: number; expiresAt: string }
+export type StockRecord = { revision: number; observedAt: string; available: number }
 export type FollowUpAction =
+  | (Current & {
+      action: 'stockReply'
+      sourceId: string
+      episode: string
+      revision: number
+      token: string
+      peer: string
+      from: string
+      subject: string
+      text: string
+    })
+  | (Current & {
+      action: 'stockNotice'
+      sourceId: string
+      token?: string
+      choice: 'on' | 'off' | 'later' | 'dismiss'
+      episode?: string
+      revision?: number
+    })
   | { action: 'list' }
   | (Current & { action: 'dismiss' | 'detail' | 'retry' })
   | (Current & { action: 'snooze'; until: string })
+  | (Current & { action: 'stockSource'; sourceId: string })
+  | (Current & { action: 'recordStock'; sourceId: string; revision: number; available: number })
   | (Target &
       Schedule & {
         action: 'save'
@@ -32,9 +55,23 @@ export type FollowUpAction =
         localTime?: string
         reviewedCheck?: string
         decisionLink?: DecisionLink | null
+        stockCondition?: StockTerms | null
       })
 export type FollowUpCard = Current &
   Schedule & {
+    stockNotice?: {
+      canPrepare?: boolean
+      canSave?: boolean
+      enabled: boolean
+      token?: string
+      proof?: {
+        episode: string
+        revision: number
+        available: number
+        observedAt: string
+        peer: string
+      }
+    }
     address: string
     state: 'pending' | 'review' | 'scheduled' | 'unavailable' | 'paused'
     peer?: string
@@ -43,6 +80,7 @@ export type FollowUpCard = Current &
     checkedAt?: string
     linkedDecision?: DecisionLink
     decisionNeedsReview?: boolean
+    stockCondition?: StockTerms & { sourceId: string }
   }
 export function followUpRequest(body: FollowUpAction) {
   const safe = (value: string, max: number) => {
@@ -64,6 +102,47 @@ export function followUpRequest(body: FollowUpAction) {
       version: safe(body.version, 64),
       until: safe(body.until, 40),
     }
+  if (body.action === 'stockReply') {
+    return {
+      ...target,
+      action: body.action,
+      sourceId: safe(body.sourceId, 64),
+      version: safe(body.version, 64),
+      episode: safe(body.episode, 64),
+      token: safe(body.token, 64),
+      revision: body.revision,
+      peer: safe(body.peer, 254),
+      from: safe(body.from, 254),
+      subject: body.subject,
+      text: safe(body.text, 4000),
+    }
+  }
+  if (body.action === 'stockNotice') {
+    return {
+      ...target,
+      version: safe(body.version, 64),
+      action: body.action,
+      sourceId: safe(body.sourceId, 64),
+      choice: body.choice,
+      token: body.token,
+      episode: body.episode,
+      revision: body.revision,
+    }
+  }
+  if (body.action === 'stockSource' || body.action === 'recordStock') {
+    const source = { ...target, version: safe(body.version, 64), sourceId: safe(body.sourceId, 64) }
+
+    if (body.action === 'stockSource') return { ...source, action: body.action }
+    if (!Number.isSafeInteger(body.revision) || body.revision < 0)
+      throw new Error('Invalid stock revision')
+
+    return {
+      ...source,
+      action: body.action,
+      revision: body.revision,
+      available: stockQuantity(body.available, 0),
+    }
+  }
   if (
     body.action !== 'save' ||
     !body.sentConsent ||
@@ -72,6 +151,9 @@ export function followUpRequest(body: FollowUpAction) {
     throw new Error('Invalid mail request')
 
   const link = body.mode === 'approval' ? undefined : body.decisionLink
+  const stock = body.stockCondition
+
+  if (stock !== undefined && body.mode !== 'mine') throw new Error('Invalid stock condition')
 
   if (
     link &&
@@ -103,5 +185,25 @@ export function followUpRequest(body: FollowUpAction) {
     ...(body.reviewedCheck === undefined ? {} : { reviewedCheck: safe(body.reviewedCheck, 64) }),
     ...(body.version === undefined ? {} : { version: safe(body.version, 64) }),
     ...(body.mode === 'approval' ? { reference: safe(body.reference ?? '', 16) } : {}),
+    ...(stock === undefined
+      ? {}
+      : {
+          stockCondition: stock && {
+            item: safe(stock.item.trim(), 80),
+            variant: safe(stock.variant.trim(), 80),
+            minimum: stockQuantity(stock.minimum, 1),
+            expiresAt: safe(stock.expiresAt, 40),
+          },
+        }),
   }
+}
+
+export function stockQuantityValid(value: number, minimum: number) {
+  return Number.isInteger(value) && value >= minimum && value <= 1_000_000
+}
+
+function stockQuantity(value: number, minimum: number) {
+  if (!stockQuantityValid(value, minimum)) throw new Error('Invalid stock quantity')
+
+  return value
 }

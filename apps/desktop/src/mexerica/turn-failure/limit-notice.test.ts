@@ -18,6 +18,7 @@ test('a cut reply that moved to another AI says so, not that it waits', () => {
 })
 
 test('any other notice keeps its own words', () => {
+  assert.match(limitGoesOnText('memory_waits')!, /ran out of memory.*goes on from there by itself/u)
   assert.equal(limitGoesOnText(undefined), undefined)
   assert.equal(limitGoesOnText('no_reply'), undefined)
 })

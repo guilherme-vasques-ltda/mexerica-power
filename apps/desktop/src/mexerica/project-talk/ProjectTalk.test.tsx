@@ -202,3 +202,24 @@ test('with no AI to use, the person is sent to choose one; a failure only says s
   assert.equal(chosen, 1)
   assert.match(host.textContent ?? '', /Lia could not answer/u)
 })
+
+test('an answer loads no picture from outside, shown or pointed at', async () => {
+  const text = 'R$ 2,880 ![chart](https://example.com/p.png) [photo](https://example.com/q.png)'
+  const host = await open(
+    {
+      messages: [message('b', { agentId: 'x', agentName: 'Lia', text })],
+      runs: [],
+      joined: [],
+    },
+    't-images',
+  )
+  const answered = host.querySelector('.message-response')!
+
+  await act(async () => {
+    for (const link of answered.querySelectorAll('a'))
+      link.dispatchEvent(new dom.MouseEvent('mouseover', { bubbles: true }) as unknown as Event)
+    await new Promise((done) => setTimeout(done, 600))
+  })
+  assert.equal(document.querySelectorAll('img[src*="example.com"]').length, 0)
+  assert.equal(answered.querySelectorAll('a[href*="example.com"]').length, 2)
+})

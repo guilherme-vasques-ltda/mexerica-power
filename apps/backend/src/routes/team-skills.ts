@@ -24,6 +24,7 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
+import { instructionVersions } from '@/mexerica/skill-approval/restore'
 import { confirmSkillEditor, isAppSession } from '@/mexerica/skill-packs/scope-gates'
 import { holdLocalSkillEdit, holdSkillPackSkills } from '@/mexerica/skill-packs/stored-origins'
 import { requireTeamRole } from '@/middleware/auth'
@@ -138,7 +139,14 @@ teamSkillsRoutes.get('/history', zv('query', skillHistoryQuerySchema), async (c)
     getSkillOriginDTO(scope, name),
   ])
 
-  return c.json({ scope, name, metadata, events, origin })
+  const preview =
+    c.req.query('versions') === '1' && c.get('teamRole') === 'ADMINISTRATOR' && isAppSession(c)
+      ? await instructionVersions(scope, name)
+      : undefined
+
+  if (preview) c.header('Cache-Control', 'private, no-store')
+
+  return c.json({ scope, name, metadata, events, origin, preview })
 })
 
 teamSkillsRoutes.post(

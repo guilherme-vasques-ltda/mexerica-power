@@ -73,6 +73,7 @@ function parsed(data: unknown): unknown {
 }
 
 type Row = Pick<GmailRow, '_id' | 'provider' | 'teamId' | 'ownerUserId' | 'address' | 'direct'>
+type RequestRun = Pick<MailRun, 'signal'> & { beforeSend?: MailRun['guard'] }
 
 export function createGmailConnection(
   post: GmailPost = composioPostOnce,
@@ -100,7 +101,7 @@ export function createGmailConnection(
   /** A token Google no longer takes is renewed once. A send is never asked twice, whatever the answer. */
   async function straight(
     row: Row,
-    signal: AbortSignal,
+    { signal, beforeSend }: RequestRun,
     what: GmailRequest,
     operation: GmailOperation,
     timeoutMs: number,
@@ -110,6 +111,8 @@ export function createGmailConnection(
       throw mailErrors.gmailOff()
     const access = accessFor(what)
     const token = await tokenFor(row, access, deps)
+
+    if (beforeSend) await beforeSend()
     const answer = await askGmail(token, what, timeoutMs, signal, deps.fetch)
 
     if (answer.status !== 401 || access === 'send') return answer
@@ -123,12 +126,14 @@ export function createGmailConnection(
    */
   async function request(
     row: Row,
-    { signal }: Pick<MailRun, 'signal'>,
+    run: RequestRun,
     what: GmailRequest,
     operation: GmailOperation = 'read',
     timeoutMs = NETWORK_TIMEOUT_MS,
   ): Promise<GmailAnswer> {
-    if (row.direct) return straight(row, signal, what, operation, timeoutMs)
+    if (row.direct) return straight(row, run, what, operation, timeoutMs)
+    if (run.beforeSend) throw mailErrors.changed()
+    const { signal } = run
     const { method, path, query, body } = what
     const scope = { teamId: row.teamId, userId: row.ownerUserId }
     const connection = (await connections(scope)).find(({ address }) => address === row.address)
@@ -198,7 +203,8 @@ export function createGmailConnection(
   }
 
   /** Whether Gmail is switched off for the person, whatever the connection. */
-  const switchedOff = (scope: MailScope) => suspended(scope, 'read')
+  const switchedOff = (scope: MailScope, operation: GmailOperation = 'read') =>
+    suspended(scope, operation)
 
   /** Before a send starts, so a draft never leaves its state for a permission nobody gave. */
   async function readyToSend(row: Row, run: Pick<MailRun, 'signal'>) {

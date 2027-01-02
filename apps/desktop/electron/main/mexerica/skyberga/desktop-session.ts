@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 381] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 384] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -51,6 +51,7 @@ import { cloudRequest, matches } from './session-link.ts'
 import { createHold } from './hold.ts'
 import { createUndoText } from './undo-text.ts'
 import { createPurchase } from './purchase.ts'
+import { createAddressed } from './addressed.ts'
 import { asksFirst } from './click-question.ts'
 import { createWork } from './work.ts'
 import { nativeHelper, windowsDriver } from './windows.ts'
@@ -102,6 +103,7 @@ export function createDesktopSession(state: PanelState) {
 
     return { ...saved, allowAct: desktopFeatures.act && saved.allowAct }
   }
+  const addressed = createAddressed()
   const purchase = createPurchase(
     () => runtime.controller.grant()?.sessionId,
     () => hold,
@@ -305,7 +307,7 @@ export function createDesktopSession(state: PanelState) {
     decisionSettings: decision,
     startMode: () => (values().allowAct ? prefs.mode(account()) : 'show'),
     atLock: purchase.atLock,
-    question: asksFirst(() => hold),
+    question: asksFirst(() => hold, addressed),
     modeChosen: (mode) => prefs.rememberMode(account(), mode),
   })
   const { controller } = runtime
@@ -344,6 +346,7 @@ export function createDesktopSession(state: PanelState) {
     work,
     hold,
     purchase,
+    addressed,
     chrome,
     driver,
     seen: runner.seen,
