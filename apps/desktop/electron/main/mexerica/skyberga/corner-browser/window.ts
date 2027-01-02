@@ -1,5 +1,5 @@
 import { BrowserWindow, screen } from 'electron'
-import { CORNER_PAGE_IPC } from '../../../../../shared/mexerica/skyberga-corner.ts'
+import { CORNER_PAGE_IPC, isCornerResult } from '../../../../../shared/mexerica/skyberga-corner.ts'
 import { appearanceArgs } from '../window-appearance.ts'
 import type { WebContentsView } from 'electron'
 import type {
@@ -103,7 +103,7 @@ export function createCornerWindow(
     const old = win.getBounds()
     const area = screen.getDisplayMatching(old).workArea
     const size = state.expanded ? LARGE : SMALL
-    const final = state.state.mode === 'done' || state.state.mode === 'stopped'
+    const final = isCornerResult(state.state)
     const body = final ? 0 : Math.min(size.body, area.height - header - MARGIN)
     const width = Math.min(size.width, area.width)
     const height = Math.min(header + Math.max(0, body), area.height)
