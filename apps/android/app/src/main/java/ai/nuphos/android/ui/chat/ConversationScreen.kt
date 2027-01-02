@@ -141,6 +141,8 @@ import ai.nuphos.android.model.ChatRow
 import ai.nuphos.android.model.ComposerSubmission
 import ai.nuphos.android.model.ChatTime
 import ai.nuphos.android.model.MessageAttribution
+import ai.nuphos.android.model.TaskQuestionRow
+import ai.nuphos.android.model.withTaskQuestions
 import ai.nuphos.android.session.ChatSession
 import ai.nuphos.android.mexerica.chatapproval.distributionReview
 import ai.nuphos.android.mexerica.moderation.LocalModeration
@@ -283,7 +285,11 @@ fun ConversationScreen(
         }
         onDispose { session.bindLocalSender(null) { null } }
     }
+    var showSummary by remember(session, selectedTeamId) { mutableStateOf(false) }
+    val questions = ai.nuphos.android.mexerica.taskquestions.rememberTaskQuestions(session, auth.token, resourcesAllowed, showSummary)
+    val questionScope = rememberCoroutineScope()
     val rows = ChatRow.rows(session, ai.nuphos.android.ui.agent.rememberComputerPresence(auth.token, session.teamId, session.runtimeId))
+        .withTaskQuestions(questions?.list.orEmpty())
     val openLink = rememberLinkHandler(nav)
     LaunchedEffect(session, session.messages, session.baseIndex) { session.earlier.follow(session.messages, session.baseIndex) }
     val reveal = ai.nuphos.android.mexerica.messagesearch.rememberMessageReveal(sessionId,
@@ -295,7 +301,6 @@ fun ConversationScreen(
     if (showTriggers && auth.token != null) {
         ConversationTriggersSheet(auth.token!!, session.teamId, sessionId, onEdit = { triggerEditDraft = it }) { showTriggers = false }
     }
-    var showSummary by remember(session, selectedTeamId) { mutableStateOf(false) }
     val summaryToken = auth.token
     val summaryAllowed = session.readAllowed && (!fresh || !session.isNew) && !newChat && auth.aiAllowed && selectedTeamId == session.teamId &&
         summaryToken != null && conversation?.isBot != true && ai.nuphos.android.model.BotFaces.face(sessionId) == null
@@ -406,7 +411,10 @@ fun ConversationScreen(
                             bottomInset = bottomInset,
                             reveal = reveal,
                         ) { row ->
-                            ChatRowView(
+                            if (row is TaskQuestionRow) questions?.let {
+                                ai.nuphos.android.mexerica.taskquestions.TaskQuestionCard(row.question, it, session.teamId, questionScope,
+                                    { auth.aiAllowed && store.selectedTeam?.id == session.teamId }, openLink)
+                            } else ChatRowView(
                                 row = row,
                                 session = session,
                                 onLink = openLink,
@@ -696,6 +704,8 @@ internal fun ChatRowView(
     val reports = moderation?.features?.reports == true
     val viewerId = if (reports) LocalAuthSession.current.user?.id else null
     when (row) {
+        // Drawn by the screen, which holds the list it is answered through.
+        is TaskQuestionRow -> Unit
         is ChatRow.Timestamp -> TimestampLabel(row.date)
         is ChatRow.Event -> AgentEventRow(row, onLink, onOpenChannel) {
             UserAttachments(row.content, session, userRefs(row.content, session))
