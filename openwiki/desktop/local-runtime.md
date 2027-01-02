@@ -5,7 +5,7 @@ description: The agent runtime Mexerica Desktop (and the CLI) runs on a person's
 tags: [desktop, local-runtime, openab, tunnel, computer-use]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T04:57:58.589Z
+    at: 2027-01-02T17:03:46.119Z
 sources:
   - id: openwiki-source-e4d43c1ed4057fb5a84a92a3
     resource: repo://apps/backend/src/mexerica/computer-use/cua-guard.test.ts

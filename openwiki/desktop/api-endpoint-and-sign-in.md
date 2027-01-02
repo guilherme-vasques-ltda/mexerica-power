@@ -5,7 +5,7 @@ description: How Mexerica Desktop chooses which backend server to talk to (apps/
 tags: [desktop, electron, api-endpoint, self-hosting, auth, sign-in]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T03:52:41.325Z
+    at: 2027-01-02T17:03:12.105Z
 sources:
   - id: openwiki-source-c2e1a2309741d1ec817059b6
     resource: repo://apps/backend/src/mexerica/identity.json

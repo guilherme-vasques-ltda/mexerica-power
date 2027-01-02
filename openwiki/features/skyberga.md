@@ -37,7 +37,7 @@ sources:
     resource: repo://apps/desktop/electron/main/mexerica/skyberga/work.ts
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T05:16:41.453Z
+    at: 2027-01-02T17:03:12.727Z
 ---
 
 # Skyberga, the on-screen assistant

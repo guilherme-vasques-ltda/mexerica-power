@@ -25,7 +25,7 @@ sources:
     resource: repo://docs/web-client.md
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T03:47:45.583Z
+    at: 2027-01-02T17:03:46.989Z
 ---
 
 # Web client

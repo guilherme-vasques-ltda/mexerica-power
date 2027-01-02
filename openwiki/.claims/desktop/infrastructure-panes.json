@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f2bb620e0424c68e56b12c041725bd022dd07e30665709d9b097d7c7cb74650e",
+  "pageVersion": "sha256:f5a930798afc549874adca66a611231218c5c098ef1f0c4d52737e54ed6708a8",
   "claims": [
     {
       "id": "claim_7b75fecfee604af1ac44f07c8135263d",
@@ -79,7 +79,7 @@
           "version": "repo-lines-v1:sha256:d836f83262365bd33c049276e97dbe714f6ab738ca457fbd2c3872f5d8b38b86:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyMzUyNTg5YzM0ZDNjNjA2ODU5MzFiNmVjYzRkNTA5OTFhN2M1NmM4ZmJhMjg5NDExNDY1NzY5MDI3MmNhYzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0ZGM4ZmMyMTU2MDUzYjAzMWU4NjAzOGM1NTM2MDkxN2RiYjIwNWM4ZjAxOWQzNWY4YmQ4MDRkMmYxNjI0ZDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1ZWQxN2QzYjAwZGQzNzkyNmQ0Yzk1Yzg2MTBiODhmZDQyNjlmODJhMzFjNWE4Y2E5MDYwODcxYTQ2OTA2OWMifQ"
         },
         {
-          "resource": "repo://apps/desktop/electron/main/browser-extensions/manage.ts#L27-L27",
+          "resource": "repo://apps/desktop/electron/main/browser-extensions/manage.ts#L28-L28",
           "version": "repo-lines-v1:sha256:314d8854829fd4d8eadc3b8578415c34d91193206161e94f4618afe9e83fb10e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzE0ZDg4NTQ4MjlmZDRkOGVhZGMzYjg1Nzg0MTVjMzRkOTExOTMyMDYxNjFlOTRmNDYxOGFmZTllODNmYjEwZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzE0ZDg4NTQ4MjlmZDRkOGVhZGMzYjg1Nzg0MTVjMzRkOTExOTMyMDYxNjFlOTRmNDYxOGFmZTllODNmYjEwZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGY1ZDI3YWRhZmViZTdiMGFkMGY5NjZjYWMxMjc2M2JmZjk0NDgwOGQyN2ExYmFhN2UxZWRhMWQ1YjhhYzBjNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODA0OTVkNTQ1NTkwM2NkMGE0YjBjNmQ4YmE1MWVlMGZmNDk2ZTRlNmZiNzhhMDI0Y2RjYzlhNTU4NWFjNWZhZCJ9"
         },
         {
@@ -119,6 +119,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T04:01:05.527Z"
+    "at": "2027-01-02T17:03:46.575Z"
   }
 }

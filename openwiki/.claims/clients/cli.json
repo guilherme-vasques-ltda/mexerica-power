@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:212cd942723a04ae4a0a37bbfbb51af11a52b61669b81538dfa84e499eff1fdb",
+  "pageVersion": "sha256:35115365f8e6bc8b1e559a0f76d20c2c067377a3e2d72219632070607204fed6",
   "claims": [
     {
       "id": "claim_188855954f38460bacb50f2b60dbc1af",
@@ -31,7 +31,7 @@
       "statement": "Every TUI action is also a scriptable command with --json; exec exits 0, 1 on error, or 2 when an approval was denied, and in Auto Mode commands needing approval are denied unless --approve is given.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/README.md#L90-L96",
+          "resource": "repo://apps/cli/README.md#L92-L98",
           "version": "repo-lines-v1:sha256:fc5235dcbd76bb42c802b899f8cc91ab7e579f25c2c20c1837233a3d917f9b82:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmExOWQxOThmNGU3YTVmOTA5ZmI3M2JhMmRkZDg3NjA0YjFkNDMyZjQ2NWQzMWU4NDEyZWI5Y2RlMWUyZWYzZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjU3NjJmMzcxN2YwYmNlYTM2ODY3YTkwOGNkMjZiNTYwNjBlNDFjMWJmZGYyZDkwODhhMDA1MTAwY2I0NWViYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTg3NTUyNDkwMWZlM2M1MGQ4MjBjOGYyOTNlYmIzZmM3NzJmOWI4MTZiZDA3MDI1OTcyYWNlNTRhMzAzNDA0MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTRhOTlmNGVjMWY3OTlhNmQxMjhlYmU2MTY0ZTUyZTA5ZDFjMTlkZjViMmUxNDgzZDdlMGFlYjVmODUxZWRiYyJ9"
         },
         {
@@ -63,7 +63,7 @@
       "statement": "Running a local agent requires staging its runtime and providing Node.js.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/README.md#L131-L132",
+          "resource": "repo://apps/cli/README.md#L133-L134",
           "version": "repo-lines-v1:sha256:0283c96a7f361ec040456d251c8c8d3327c5264bd25ff24ea240a925cf5cc706:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTkwMWIyYzU5ZDFjZWM2ZjllMmU4OTQwMzVmMTE1YTc4MTVmYTFlYWVlMTgzZjQ4ZjdmMWFkZDgyMWJhMzk1MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmU1MTVjNjdlNmQ1MGYyMGY5MWZlMDdmY2FmYzkyZmQyNmNkZDZlN2FmYmU5NWVjZTFhYTM4ZDRhY2JiNjE4MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTU3NGRhNDk4YzQyMjJiYWQwYmQ3MzRhZWY2NGU3NmJkYTA3ZTUzYzkyYzRhODU0ODhhOWI0OGQ0ZjE4ZmExNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGNmNjdlOTJlNWNhZjcyMzQ3MDA0ODJiNzhjYTRjMDU5OTMyMWJmMjI5ODc4NjdjYmQ3OTEzOGQ2YmYwZWUzZCJ9"
         }
       ]
@@ -73,7 +73,7 @@
       "statement": "A server joins with a one-time token and keeps its own device credential; revoking that credential disconnects the machine, and under systemd a refused token exits 78, which the unit does not restart after.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/README.md#L169-L173",
+          "resource": "repo://apps/cli/README.md#L171-L175",
           "version": "repo-lines-v1:sha256:4b756b0128254bc4808c8c57c4cd9e31587ecadc8475005c030b7d8f7a7bffb8:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTNjNDhhMWRkZGFhZTk1ZTk1YWZiZDBhNjQ0ZjQwNWY5YjllMjUzZjRkMDUyNjA3MDExOGFjN2Y0MzM5YmQ3YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzdiOTI4N2Y4NTQ5ZWQ2NTNlM2U3OTc5YjU4MmVjOGQzMmU3ZGNlNjBlZWJkNTkyZTcyODdlZjgzNDYxOTNhYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTk1OTI5ZDJkZGEyZTA0YjE4ODYyZGU5OWE0MjVmNTIyNjU3NWY4ZTJjZmU1MzUzNTk1MDc2YzZhY2MzYjhjZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGM1OTE3OGZiMDE2MTBkYTFiOTI2NzA2NTYwNjJkOTgwYTdjZWIxOGQ1YWYxZTczZTMxNzc1NGNlOTk1YWU5NyJ9"
         },
         {
@@ -105,7 +105,7 @@
           "version": "repo-lines-v1:sha256:737da2b6da818da1f32e83dca13e01943cfb563df4032612a58d7be393a5e7d9:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQ2ZDIzMzIxYzE0YWQ5MzA0ZGE1NzEzYWZlYzIyZGZjM2FjZTMzYTcyODRlYTk4MTM1NTFhNTk1ODg4YzYzNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhiNjExOWE4MjdlZWQ3NjkyYjc4NDM3ZDhkNjc5MGRiMmNlY2MyMjcyOTk0MzM4NzUxMmM4M2YzM2ZlNDNmNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTBmYjk3N2MwYWNlM2Y3ODQxODJlNjM5NThhNGY2NmYyYWM0OGFhZTE4OGI0ZTk0Zjg0YWY3M2E5NjYxNGM4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWZmYjk3MjExN2E2OTNjNDE4MTYxYjk3NmQzYjg3N2E0ZTczNGUxMGMxZjgwYmJiZjdmYmUyY2NlZTU5Mjk0NSJ9"
         },
         {
-          "resource": "repo://apps/cli/README.md#L72-L73",
+          "resource": "repo://apps/cli/README.md#L74-L75",
           "version": "repo-lines-v1:sha256:5ce43b29fad916a152b260dee00dd3be14f336f43a33e488c31eb60641ae7fd0:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjg4Yzk4ZGM2NzZkY2YxM2FmMjZiZDZlNDUzYWNlMTMwMWZhZGRlN2VjMDg3YTc3M2I2ZTZmNjgyMzJlYjZkNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTczYjQxNTM2OTYwMjhlOTBkYmFiOWM4NWE1YTQ1N2RkZWNjZDc5NmViMWM5ZTYxNWZiZTY4NzVmYzA5MDJhMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWExNzBiMTBjZjYyZDMzYmZiNzUyZGVkNjIwZDBlN2E5OTYwMDFjNTU5MTUyM2JhOGI4ZDY5Mjg3YzRkZjFiYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzUxNThkOGMzZTk1M2MzMjkzY2EzM2ZjNzQxOWJkNGExODI3ODE3YTNkYmFhNWFkOThkZjBhMzI0MjM2MTIzMyJ9"
         }
       ]
@@ -137,7 +137,7 @@
           "version": "repo-lines-v1:sha256:036170a236f8d893744a0c3ccab9de76483c1a56324305724b68c554480153d3:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWE1NGI0OTdkNDM3NTRhYTUxNGNjZjAwNDcyZTcyMDUzMjNjZDJjMDczZmU3ZGU4OGQ4NmM4ODJjYjg4OTA4YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDIzZTkzMmM1YmI0NDkwNDljY2IwNzhjMzY0ZDEwYzJmYjlhM2MyODJjMDIzNjMyYmUyMzU0NzM4YTExNTA3MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWFlZDVjZTQwZTU3MTRjZDAxNmE0MjgzNGQyNWU2M2FmNjJmOWUyOGM3OGNhOTg3MGRkMGEwYjEzMjY0MDVlYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzgzM2FhOWZmYTAwODM4MDE4MjEyYTM5MThjZTU3MGNjMTBhNjU0YjIzMGRmNmNjZTI1NzhjNjNkYWI0YmQxOSJ9"
         },
         {
-          "resource": "repo://apps/cli/src/main.rs#L301-L307",
+          "resource": "repo://apps/cli/src/main.rs#L305-L311",
           "version": "repo-lines-v1:sha256:26f1867a40c23b5dc8eb9116867bf4e8827afc6fc1f0a78ea6cd8b603bf00282:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJjZmYyNzMwZTc4NzJlYTExM2QxZDM3ZDMzYjQ1YjI3MTIzOGI5NTNkNTE2NmJlMDUyNDI0OTJhZGJiM2ZkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2U3YTdhOThkNTc3MTFjOTk5ZjQ5ZTA4YjdhOWVhMzljZDMzZThmZjkyZTljNmY1ZGIzYmEzYzcxYTAxNDI4YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzM5Y2E1OGNiZjJhMzllNWVjMzVkOGU1MDZhYTlmODFlOGYwYTI0ZGZiNGY3MzNmOTE5ZTY2ODkzZjY3MzY2YiJ9"
         }
       ]
@@ -171,7 +171,7 @@
       "statement": "Vault restart defaults to password verification and also supports browser sign-in. The new Vault is empty.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/src/main.rs#L310-L314",
+          "resource": "repo://apps/cli/src/main.rs#L314-L318",
           "version": "repo-lines-v1:sha256:0917e2d1c43b162a89004d1c75ef009ce5fa3a856315c58a0afaf2e5deaa0c9f:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTRlYTcxMTNiZTNhYWQ1M2U4MzZlMGE1OGVlMWQxMDdjM2I3NDhhZGJmMDhkM2I0MWZkMzQ1MjFkY2Y2ZTE0MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTI0N2Q4YTdjYmE4NTc5NmUyNmIwZmQwMTE4ZDhjNTZiYTc5ZWI2NTRlOGI5NWNiM2Q1MjZjMTQ5OTY1MTA1OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTI3ZDBiMjI1MjJmYzYxYzA1ZmRjZTFlMjJlZGY0ODE5OWM3MzRlMzJlZThiZDk3NTNhZDU3YTJiZWZkNTllYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTBhM2ZkODUyOGM0N2M1OTIxNWExZmQ1ZDI3ZjcwZjBmZmZmZjI3NzVlNzQ4ZGNiZWNlMjU2OGFmM2Q0NGU4MCJ9"
         },
         {
@@ -201,6 +201,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T03:56:21.177Z"
+    "at": "2027-01-02T17:03:45.085Z"
   }
 }

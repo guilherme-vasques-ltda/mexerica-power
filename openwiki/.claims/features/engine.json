@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:90215e8a88b27c47446027758f711072c190bfe3384e107e7beff7acecb684b1",
+  "pageVersion": "sha256:0411d106be3afc0e8be98c341da0f85fd17a8858167806b5cba70d5a0ead0eeb",
   "claims": [
     {
       "id": "claim_9e63ad1c88d541d5bea204facc72e739",
@@ -17,7 +17,7 @@
       "statement": "The server offers the embedded engine only when MEXERICA_ENGINE_ENABLED is set, and it defaults to false.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config.ts#L185-L185",
+          "resource": "repo://apps/backend/src/config.ts#L186-L186",
           "version": "repo-lines-v1:sha256:7953b54504a1ab2ebb0ecc9110dece8214640279391223b7a5903dbec4bc068b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk1M2I1NDUwNGExYWIyZWJiMGVjYzkxMTBkZWNlODIxNDY0MDI3OTM5MTIyM2I3YTU5MDNkYmVjNGJjMDY4YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk1M2I1NDUwNGExYWIyZWJiMGVjYzkxMTBkZWNlODIxNDY0MDI3OTM5MTIyM2I3YTU5MDNkYmVjNGJjMDY4YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODBlY2JmOWJhMzhkMTZmN2FkMzgyMTEzYTJkN2Q1MzBlODMwMzBjNTg4ZGIwNWFjN2UzMmY4NWRkYzU3ZDQyYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDQ3NmI2ZGQzZTQyNTg1MjU4N2ZkNGViZjhhNDAxZTkwNmU1MDc0YTQwZmFjMDZiODVmZTMxYTE0YzhmZTZkZCJ9"
         }
       ]
@@ -27,7 +27,7 @@
       "statement": "The retirement switch MEXERICA_ENGINE_REMOVAL defaults to false.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config.ts#L189-L189",
+          "resource": "repo://apps/backend/src/config.ts#L190-L190",
           "version": "repo-lines-v1:sha256:7ca2d0fcd4c955944fa3d6bded619de3370c49eda3ba4a912392417471adf193:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2NhMmQwZmNkNGM5NTU5NDRmYTNkNmJkZWQ2MTlkZTMzNzBjNDllZGEzYmE0YTkxMjM5MjQxNzQ3MWFkZjE5MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2NhMmQwZmNkNGM5NTU5NDRmYTNkNmJkZWQ2MTlkZTMzNzBjNDllZGEzYmE0YTkxMjM5MjQxNzQ3MWFkZjE5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDQ3NmI2ZGQzZTQyNTg1MjU4N2ZkNGViZjhhNDAxZTkwNmU1MDc0YTQwZmFjMDZiODVmZTMxYTE0YzhmZTZkZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDcwMjg0MTI0NGZlMTFkZDExN2ZiY2IxYTIxNGE1MGE1MDZlYjkxZTNkMzQ2MDk4NjFiYzU3MjhlMjQyZGVlOSJ9"
         }
       ]
@@ -37,7 +37,7 @@
       "statement": "The retirement switch is listed in the off-by-default file with a reason and a decision date.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config/off-by-default.json#L51-L54",
+          "resource": "repo://apps/backend/src/config/off-by-default.json#L55-L58",
           "version": "repo-lines-v1:sha256:6543970d57e9a4ccd5d7cec426bc7f3ee61fd6a9f4fa5c00651562b5b2569581:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2U2ODdjNWU2MjUyMjFlZjRkZjAzZThhMzE3ZjIwYTE2MGZlNzY1ZDFmYjk3OGM3MzE0ZDVhZmU0ZTIwNzJiYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWNmZWVmMmVjNTExOWYwYWMwNGU2OWMyMDFiZTEwNTA1ZmJjZTFiOGJmZDkzZTM4YjA4NWI4NWIxZDI3NThhZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTA3NjViNDVkYjExYjBlOTc3MWM3YzEyZmU1MjA4YTY3MDgyM2IyMWYwZjQ3MDA0YmQyYjY3MTFhMmNmMWFlOCJ9"
         }
       ]
@@ -67,7 +67,7 @@
       "statement": "A turn takes the engine branch only when the endpoint provider is mexerica-engine.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts#L349-L351",
+          "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts#L356-L358",
           "version": "repo-lines-v1:sha256:f39d6e8792dbd439efc5ca1c58d88f8e2791a20516d6ec2a1e60e3f0dd88a92d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2QyMjA4NTEzNzhmZjg0YzBmZTQ2YjhiOTI4NGQ1OTE5YzM0NmRlOTExMjAwZTM0ZjUwZTgxNmQzMDAyNTQ3YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjcwYjY1OGMxOWRkZGQ2Mjk2MDEzZGJjOTU0YjUyYjNkMTk1ZTUzYzUxMzAxYjRmNmE4ZWZlOTEwZTVmYWI2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmE2NjNlN2YzNTBjODhkZjRjYjlkODdlOWM1ZTU3YmJlZTIzOGQ4MzBjMDNmNDZhN2JkMDQ4N2U2OTgwODZmOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjI4NWNiZTZjODZkYTYwZjkwMDBmYTk1ODM4NzI5YzRkMDdiYTgzNzEzYzQxODJjYzRhNTFjNDRkNjYwOTc3OCJ9"
         }
       ]
@@ -77,7 +77,7 @@
       "statement": "Public search is refused unless the conversation runs on the engine and is not archived.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts#L112-L124",
+          "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts#L114-L126",
           "version": "repo-lines-v1:sha256:5e2b2038911f6135ac98bba98949830a6b6ed4ecaa8219dd65778bd7c23a3379:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzMjc3YzI3MjU5NjcwZTUzYjlkZmEyYWQyZTE4NGI3OTAyYjRkY2Y2N2U5MGYwMTZjZjkwZTI1ZGRjYWZjNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiMTFkNzI3ODY3MjU4MTY3YmZlNzJlZDU1Y2I0NTQ2MzcwMzY2ZTMyM2NmNDEwOTQ0NGI2MDcxMDFlYTU4ZGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlOGFhNjE2MWQ1YzI5NGNjYTA0NGU0NWFmMjI0ODY3ZmZiZjI1NmZlODZmZDY3Nzc1ZmE1Njk4NmYzY2M5OTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM1YTg1ZGFhMTI2ZmMxODU0M2Y4YWIzOTljZmViZjI3NWY4YTMyMGM1MzFkNWM4M2FlMWRkYTJmZGFmN2FiMGQifQ"
         }
       ]
@@ -159,6 +159,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T05:16:21.879Z"
+    "at": "2027-01-02T17:03:45.300Z"
   }
 }
