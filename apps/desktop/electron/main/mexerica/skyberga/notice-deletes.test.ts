@@ -20,6 +20,7 @@ const click = (label: string, extra = {}) => ({
   label,
   ...extra,
 })
+
 type Run = {
   texts?: string[]
   buttons?: string[]
@@ -31,7 +32,7 @@ type Run = {
   at?: { role: string; label?: string }
   /** Runs while the question is up. */
   meanwhile?: (controls: FakeControl[]) => void
-  first?: { step: object; then: string[] }
+  first?: { step: object; next: string[] }
 }
 
 /** An app with this notice over it, and what was asked and pressed. */
@@ -73,7 +74,7 @@ async function press(
           label: 'Apagar velho.txt',
           press: () => {
             mac.sent.push('first')
-            notes.controls = over(first.then)
+            notes.controls = over(first.next)
           },
         },
       ]
@@ -221,7 +222,9 @@ test('a window that is no notice takes no question for what it says', async () =
   const { steps, controller, hold } = await fakeSession(mac, { bar: false })
   let asked = 0
 
-  hold.subscribe((now) => void (now && asked++))
+  hold.subscribe((now) => {
+    if (now) asked++
+  })
   steps.start(controller.grant()!, 'turn', 'work', readWorkSteps([click('OK')])!)
   await steps.wait('work', 60_000)
 
@@ -249,8 +252,8 @@ test('a notice that speaks of another amount by then is asked about again', asyn
   assert.deepEqual(sent, ['OK'])
 })
 
-const first = (...then: string[]) => ({
-  first: { step: { ...click('Apagar velho.txt'), ends: 'delete' }, then },
+const first = (...next: string[]) => ({
+  first: { step: { ...click('Apagar velho.txt'), ends: 'delete' }, next },
 })
 
 test('the notice that follows a yes to delete the same thing asks no more', async () => {

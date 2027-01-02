@@ -4,17 +4,16 @@
 import { createAddressed } from '../../mexerica/skyberga/addressed.ts'
 import { previewLocked } from '../../mexerica/skyberga/preview-lock.ts'
 import {
-  keyInNotice,
   keyThatEnds,
   keyThatPays,
   leftButton,
   nameAt,
   pressesKey,
-  writesAt,
 } from '../../mexerica/skyberga/approve-step.ts'
 import { aimKey } from '../../mexerica/skyberga/aim.ts'
 import { questionOf } from '../../mexerica/skyberga/step-activity.ts'
 import { mayPay } from '../../mexerica/skyberga/form-buttons.ts'
+import { keyInNotice, writesAt } from '../../mexerica/skyberga/notice-press.ts'
 import { askShowing, NOT_READ } from '../../mexerica/skyberga/message-text.ts'
 import { isBrowser, NO_DRAFTS } from '../../mexerica/skyberga/recipient.ts'
 import { fieldInFocus } from '../../mexerica/skyberga/return-question.ts'
@@ -124,10 +123,12 @@ export function createLiveQuestion(
           page && read && pressesKey(read) && !(on && writesAt(on, inPage))
             ? keyInNotice(read, on, await page.look(grant, signal))
             : null
-        const paying = (await pays(on)) ?? (await inNotice())
+        const paying = await pays(on)
+        const answers = paying ? null : await inNotice()
 
-        if (paying === 'unclear') return refused('target_changed')
-        let step = paying ?? (read && keyThatEnds(read, on)) ?? ending(field ?? typed)
+        if (paying === 'unclear' || (answers && !answers.step)) return refused('target_changed')
+        let step =
+          paying ?? answers?.step ?? (read && keyThatEnds(read, on)) ?? ending(field ?? typed)
 
         if (action.action !== 'window_scroll') typed = null
         if (!step) {

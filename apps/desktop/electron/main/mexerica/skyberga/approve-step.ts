@@ -3,7 +3,6 @@
 // as it is named now.
 import { approves, asksToApprove } from '../../../../shared/mexerica/skyberga-saved/approves.ts'
 
-import { aimKey } from './aim.ts'
 import { careOf } from './careful-labels.ts'
 import { mayPay, sendsForm } from './form-buttons.ts'
 import { redactAxLabel, standsIn } from './decision-client.ts'
@@ -11,13 +10,11 @@ import { endingOfButton, endingOfLabel, targetIn } from './label-ending.ts'
 import { menuPath } from './live-keys.ts'
 import { namesOf } from './beside.ts'
 import { norm } from './named-alike.ts'
-import { sameDeletion } from './notice-deletes.ts'
 import { paysNow } from './pay-labels.ts'
 import { isBrowser } from './recipient.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
 import { watchFor } from './step-evidence.ts'
 import { keptTab } from './step-tab.ts'
-import { returns } from './work-step.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
 import type { Ending } from './label-ending.ts'
@@ -58,6 +55,7 @@ export function asApproval(step: WorkStep): WorkStep {
 }
 
 const PRESSES = /^(?:return|enter|space)$/iu
+
 /** A key that presses what has the cursor. */
 export const pressesKey = ({ direct }: WorkStep) =>
   direct?.action === 'keys' && PRESSES.test(direct.keys)
@@ -245,51 +243,6 @@ export async function keyThatPays(
   return aim && aim !== 'many' ? { ...ending, aim } : 'unclear'
 }
 
-/** Whether a Return writes there, or is for a page: no notice has the cursor then. */
-export const writesAt = ({ role }: AxFacts, page: boolean) =>
-  role === 'AXTextArea' || (page && /^AX(?:TextField|ComboBox)$/u.test(role))
-
-/**
- * The same key, now one that deletes, when it goes on with a notice that speaks of it. Null for any
- * other, and `unclear` when nobody knows which button it presses: on a Mac a Return presses the
- * main one of the notice, whichever has the cursor.
- */
-export function keyInNotice(
-  step: WorkStep,
-  at: AxFacts | null,
-  sight: Sight | null,
-): WorkStep | 'unclear' | null {
-  if (!sight?.deletes || !pressesKey(step) || step.ends === 'approve' || step.under !== undefined)
-    return null
-  const main = returns(step.direct)
-  const [aim, other] = sight.deletes.buttons.filter(
-    ({ role, name }) => main || (at?.role === role && nameAt(at) === name),
-  )
-
-  if (!aim || other) return main ? 'unclear' : null
-  const to = redacted(sight.deletes.says.replace(/\s+/gu, ' ').slice(0, 60))
-
-  return {
-    ...step,
-    aim,
-    ends: 'delete',
-    under: at ? allNames(at) : undefined,
-    mark: { what: 'other', to, ends: 'delete' },
-  }
-}
-
-/**
- * The yes that already covers this click: the notice came after one to delete that very thing, and
- * only asks it once more.
- */
-export function coveredBy(said: string, { selector, ends }: WorkStep, sight: Sight | null) {
-  const aim = ends || !selector ? null : sight?.aim?.(selector.role, selector.redactedLabel)
-
-  return aim && aim !== 'many' && aim.deletes && sameDeletion(said, aim.deletes)
-    ? ({ kind: 'approve', aim: aimKey(aim) } as const)
-    : null
-}
-
 /** The control to look for on the screen before the question: the one clicked, or under the key. */
 export function aimsAt(step: WorkStep, at: AxFacts | null) {
   if (!step.ends || step.ends === 'approve') return null
@@ -311,8 +264,8 @@ function maySend(at: AxFacts): Ending | null {
     : null
 }
 
-const redacted = (name: string | null) => (name && redactAxLabel(name)) || null
-const allNames = ({ label, title, description }: AxFacts) =>
+export const redacted = (name: string | null) => (name && redactAxLabel(name)) || null
+export const allNames = ({ label, title, description }: AxFacts) =>
   JSON.stringify([label, title, description])
 
 /** Whether the button the yes was given for no longer has the cursor. */
