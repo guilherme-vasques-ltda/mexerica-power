@@ -92,7 +92,7 @@ private struct DraftCheck: Decodable {
     func place(_ app: AXUIElement, _ window: AXUIElement, _ request: Request) -> AXUIElement? {
         guard request.action == "click" || request.action == "live_keys",
               bounds.valid, (textRoles + DateField.roles).contains(role),
-              let name = attr(window, kAXTitleAttribute) as? String, fingerprint(name) == title,
+              [attr(window, kAXTitleAttribute) as? String, windowName(request)].contains(where: { $0.map(fingerprint) == title }),
               let area = frame(window) else { return nil }
         let inView = !area.contains(bounds.rect) ? nil : request.mode == "background"
             ? exactBackgroundElement(app, area, request, field: self)
@@ -325,13 +325,20 @@ private func allowedProcess(_ request: Request) -> Bool {
     return request.startTime == "\(info.pbi_start_tvsec):\(info.pbi_start_tvusec)"
 }
 
+private func windowRow(_ request: Request) -> [String: Any]? {
+    let list = CGWindowListCopyWindowInfo([.optionIncludingWindow], request.windowId) as? [[String: Any]]
+    return list?.first {
+        $0[kCGWindowNumber as String] as? CGWindowID == request.windowId && $0[kCGWindowOwnerPID as String] as? Int32 == request.pid
+    }
+}
+
 private func windowFrame(_ request: Request) -> CGRect? {
-    guard let list = CGWindowListCopyWindowInfo([.optionIncludingWindow], request.windowId) as? [[String: Any]],
-          let item = list.first(where: { $0[kCGWindowNumber as String] as? CGWindowID == request.windowId }),
-          item[kCGWindowOwnerPID as String] as? Int32 == request.pid,
-          let info = item[kCGWindowBounds as String] as? [String: Any] else { return nil }
+    guard let info = windowRow(request)?[kCGWindowBounds as String] as? [String: Any] else { return nil }
     return CGRect(dictionaryRepresentation: info as CFDictionary)
 }
+
+/// The name main read the window by. Chrome gives its accessibility title with " - Google Chrome" after it.
+private func windowName(_ request: Request) -> String? { windowRow(request)?[kCGWindowName as String] as? String }
 
 private struct State {
     let value: SHA256.Digest?
