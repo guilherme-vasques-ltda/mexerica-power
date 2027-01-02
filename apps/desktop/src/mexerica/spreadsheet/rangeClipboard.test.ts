@@ -52,3 +52,13 @@ test('bounds the copied text even when the range contains few cells', () => {
     null,
   )
 })
+
+test('a grouped decimal with a sign is copied as it is written', () => {
+  const sheet = { name: 'a.csv', rows: [['-1.234,56', '-SUM(A1)']], columns: 2 }
+  const range = spreadsheetRange(sheet, {
+    anchor: { row: 0, column: 0 },
+    focus: { row: 0, column: 1 },
+  })
+
+  assert.equal(range?.text, "-1.234,56\t'-SUM(A1)")
+})

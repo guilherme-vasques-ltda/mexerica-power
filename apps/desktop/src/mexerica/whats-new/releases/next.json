@@ -1533,6 +1533,32 @@
         "ur": "Mac پر، **Skyberga** اب دائیں بٹن سے کھلے مینو کے اس آئٹم پر بھی کلک کر سکتا ہے جس کی Option کلید والی دوسری شکل ہو، جیسے Finder میں “کمپریس کریں” یا “نقل بنائیں”۔",
         "gn": "Mac-pe, **Skyberga** ko’ág̃a ikatu ojopy peteĩ mba’e menú ojepe’áva votõ akatuáva rupive pegua, upe mba’e oguerekóramo ambue háicha tecla Option-pe g̃uarã, “Comprimir” térã “Duplicar” ramigua Finder-pe."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On Desktop, CSV files open as a table in the preview, including those saved by Excel with semicolons, accents and decimal commas.",
+        "pt-BR": "No Desktop, arquivos CSV abrem como tabela na prévia, inclusive os salvos pelo Excel com ponto e vírgula, acentos e vírgula decimal.",
+        "pt-PT": "No Desktop, os ficheiros CSV abrem como tabela na pré-visualização, incluindo os guardados pelo Excel com ponto e vírgula, acentos e vírgula decimal.",
+        "es": "En Desktop, los archivos CSV se abren como tabla en la vista previa, también los guardados por Excel con punto y coma, acentos y coma decimal.",
+        "es-AR": "En Desktop, los archivos CSV se abren como tabla en la vista previa, incluso los guardados por Excel con punto y coma, acentos y coma decimal.",
+        "fr": "Sur Desktop, les fichiers CSV s’ouvrent en tableau dans l’aperçu, y compris ceux enregistrés par Excel avec points-virgules, accents et virgules décimales.",
+        "it": "Su Desktop, i file CSV si aprono come tabella nell’anteprima, compresi quelli salvati da Excel con punto e virgola, accenti e virgola decimale.",
+        "de": "Am Desktop öffnen sich CSV-Dateien in der Vorschau als Tabelle, auch von Excel gespeicherte mit Semikolons, Umlauten und Dezimalkommas.",
+        "pl": "W aplikacji na komputer pliki CSV otwierają się w podglądzie jako tabela, także zapisane w Excelu ze średnikami, znakami diakrytycznymi i przecinkiem dziesiętnym.",
+        "ru": "В приложении для компьютера файлы CSV открываются в предпросмотре таблицей, в том числе сохранённые в Excel с точкой с запятой, диакритикой и десятичной запятой.",
+        "uk": "У програмі для комп’ютера файли CSV відкриваються в попередньому перегляді таблицею, зокрема збережені в Excel із крапкою з комою, діакритикою та десятковою комою.",
+        "id": "Di Desktop, file CSV terbuka sebagai tabel di pratinjau, termasuk yang disimpan Excel dengan titik koma, huruf beraksen, dan koma desimal.",
+        "ja": "デスクトップ版では、CSV ファイルがプレビューで表として開きます。Excel がセミコロン区切り、アクセント付き文字、小数点のコンマで保存したものにも対応します。",
+        "ko": "데스크톱에서 CSV 파일이 미리보기에 표로 열립니다. Excel에서 세미콜론, 악센트 문자, 소수점 쉼표로 저장한 파일도 됩니다.",
+        "zh-CN": "在桌面端，CSV 文件在预览中以表格打开，包括 Excel 用分号、重音字母和小数逗号保存的文件。",
+        "zh-TW": "在桌面版，CSV 檔案會在預覽中以表格開啟，包括 Excel 以分號、重音字母和小數逗號儲存的檔案。",
+        "th": "บน Desktop ไฟล์ CSV จะเปิดเป็นตารางในหน้าตัวอย่าง รวมถึงไฟล์ที่ Excel บันทึกด้วยอัฒภาค อักษรมีเครื่องหมายเสียง และจุลภาคทศนิยม",
+        "hi": "डेस्कटॉप पर CSV फ़ाइलें पूर्वावलोकन में तालिका के रूप में खुलती हैं, Excel से सेमीकोलन, उच्चारण चिह्न वाले अक्षर और दशमलव कॉमा के साथ सहेजी गई फ़ाइलें भी।",
+        "bn": "ডেস্কটপে CSV ফাইল প্রিভিউতে টেবিল হিসেবে খোলে, Excel-এ সেমিকোলন, উচ্চারণচিহ্নযুক্ত অক্ষর ও দশমিক কমা দিয়ে সংরক্ষিত ফাইলও।",
+        "ur": "ڈیسک ٹاپ پر CSV فائلیں پیش منظر میں جدول کی صورت کھلتی ہیں، بشمول وہ جو Excel نے سیمی کولن، اعرابی حروف اور اعشاری کوما کے ساتھ محفوظ کی ہوں۔",
+        "gn": "Desktop-pe, marandurenda CSV ojepe’a tabla ramo jehecha tenonderãme, avei umi Excel oñongatúva punto y coma, muanduhe ha coma decimal reheve."
+      }
     }
   ]
 }
