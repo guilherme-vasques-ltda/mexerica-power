@@ -25,6 +25,14 @@ async function bounded(task, seconds) {
   }
 }
 
+async function focusEvents() {
+  return (await Promise.all(['app.log', 'app-errors.log'].map((name) =>
+    readFile(join(artifacts, name), 'utf8').catch(() => ''),
+  ))).flatMap((log) => [...log.matchAll(/CORNER_FOCUS (\d+) (active|window|yes) ([01]) ([01]) ([01])$/gmu)]
+    .map(([, at, event, window, active, front]) => ({ at: Number(at), event, window: window === '1', active: active === '1', front: front === '1' })))
+    .sort((a, b) => a.at - b.at)
+}
+
 const targetsAt = async (cdp) => (await fetch(`${cdp}/json/list`)).json()
 
 async function pageIn(cdp, match, prior = new Set()) {
@@ -466,8 +474,13 @@ async function proof({ app, panel, site }, mode, index) {
         const input = await corner.evaluate('window.cornerFixtureInput?.seen').catch(() => null)
         const asking = await contains(corner, question)
         const posts = test.counts().posts
-        background.attempts.push({ finder, native, input, asking, posts })
-        if (!native || !input || posts !== 0 || !asking || input.down || input.click) break
+        const events = native ? (await focusEvents()).filter(({ at }) => at >= native.at) : []
+        const yes = events.filter(({ event }) => event === 'yes')
+        const last = events.at(-1)
+        const focusRefusal = yes.length === 1 && !yes[0].window && yes[0].active && yes[0].front
+        background.attempts.push({ finder, native, input, asking, posts, yes, focusRefusal })
+        if (!native || !input || posts !== 0 || !asking || finder) break
+        if (yes.length > 0 ? !focusRefusal || !last?.window : input.down || input.click) break
       }
     } else {
       await corner.observeControl(labels)
@@ -544,9 +557,9 @@ async function proof({ app, panel, site }, mode, index) {
         (!refusedHistory || (refusedHistory.opened && refusedHistory.reopened &&
           refusedHistory.menuObserved && refusedHistory.keyAttempts === 3 && refusedHistory.posts === 0)) &&
         fresh !== false &&
-        (!background || (background.spaceBeforeReturn && !background.attempts.at(-1)?.finder &&
-          input?.down && input.up && input.click && (background.spaceDeliveredToCard ||
-            background.spaceDeliveredToApp || background.spaceDeliveredToBar))),
+        (!background || (!background.attempts.at(-1)?.finder && input?.down && input.up && input.click &&
+          background.attempts.flatMap(({ yes }) => yes).filter(({ window, active, front }) =>
+            window && active && front).length === 1)),
       fresh, input, enter, background,
       ...(fresh === false && { freshInput: await corner.evaluate('window.cornerFixtureInput?.seen').catch(() => null) }),
       ...test.counts() }
@@ -603,11 +616,7 @@ try {
 
   if (!failure && Object.entries(required).some(([mode, total]) => counts[mode].executed !== total))
     failure = 'incomplete-matrix'
-  const focus = (await Promise.all(['app.log', 'app-errors.log'].map((name) =>
-    readFile(join(artifacts, name), 'utf8').catch(() => ''),
-  ))).flatMap((log) => [...log.matchAll(/CORNER_FOCUS (\d+) (active|window|yes) ([01]) ([01]) ([01])$/gmu)]
-    .map(([, at, event, window, active, front]) => ({ at: Number(at), event, window: window === '1', active: active === '1', front: front === '1' })))
-    .sort((a, b) => a.at - b.at)
+  const focus = await focusEvents()
   await writeFile(join(artifacts, 'corner-cases.json'), `${JSON.stringify({
     stage, failure, counts, outcomes, returnTrace, focus,
   }, null, 2)}\n`)
