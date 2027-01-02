@@ -147,6 +147,7 @@ export function useComposer({
   const citations = useDraftCitations(activeDraftKey)
   const attachments = useResponsesAttachmentsSend({
     ...modelSession,
+    provider: runtimeControl?.value?.provider,
     options: modelControl.data?.options,
     videoDestination,
   })
