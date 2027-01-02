@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 export type PlanCommandStatus = 'pending' | 'running' | 'done' | 'failed'
 
 export type PlanLifecycleStatus =
@@ -226,6 +227,7 @@ export type TeamSkillMetadata = {
 }
 
 export type TeamSkillMutationEvent = {
+  restoredFrom?: number
   id: string
   mutationId: string
   phase: 'intent' | 'result'
@@ -252,6 +254,12 @@ export type TeamSkillHistory = {
   name: string
   metadata: TeamSkillMetadata
   events: TeamSkillMutationEvent[]
+  preview?: {
+    base: number
+    current: string
+    pending: boolean
+    versions: { revision: number; text: string; compatible: boolean }[]
+  }
   origin?: TeamSkillOrigin | null
 }
 
