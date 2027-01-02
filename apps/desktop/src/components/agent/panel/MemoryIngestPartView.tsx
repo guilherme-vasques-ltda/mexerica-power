@@ -20,6 +20,9 @@ function memoryIngestLabel(text: string): string {
   return count ? t('Memory updated ({n})', { n: count }) : text
 }
 
+const typeLabel = (type: AgentMemoryIngestEventItem['type']) =>
+  ({ fact: t('Fact|memory'), artifact: t('Artifact'), episode: t('Episode|memory') })[type]
+
 export function MemoryIngestPartView({
   part,
   teamId,
@@ -78,7 +81,9 @@ export function MemoryIngestPartView({
       // older backend does not recognize the persisted chip id.
       if (page.memories.length > 0 || memories === null) setMemories(page.memories)
     } catch (err) {
+      // The text only reaches the error report; the next opening reads again.
       setError(err instanceof Error ? err.message : String(err))
+      setTitleHydrationAttempted(false)
     } finally {
       setLoading(false)
     }
@@ -105,7 +110,9 @@ export function MemoryIngestPartView({
             {!loading && pending && (
               <div className="text-tertiary">{t('Memory update is still running.')}</div>
             )}
-            {error && <div className="text-error">{error}</div>}
+            {error && (
+              <div className="text-error">{t('Couldn’t load the memory details. Try again.')}</div>
+            )}
             {!loading && !pending && !error && memories?.length === 0 && (
               <div className="text-tertiary">{t('No memory was recorded for this turn.')}</div>
             )}
@@ -119,7 +126,7 @@ export function MemoryIngestPartView({
                 >
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className="uppercase tracking-wide text-[10.5px] text-tertiary">
-                      {memory.type}
+                      {typeLabel(memory.type)}
                     </span>
                     <div className="flex items-center gap-1 flex-shrink-0">
                       {memory.scopes.length === 0 ? (
