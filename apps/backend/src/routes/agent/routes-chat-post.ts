@@ -202,6 +202,7 @@ async function postChat(
       c.req.header('X-Mexerica-Device-Id')?.trim() || c.req.header('X-Nuphos-Device-Id')?.trim(),
       c.get('cliToken'),
       teamId,
+      fromSignedInApp(c),
     )
 
     if (

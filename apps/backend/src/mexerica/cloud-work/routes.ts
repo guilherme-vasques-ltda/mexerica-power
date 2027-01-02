@@ -10,7 +10,7 @@ import { PROJECT_ID } from '../projects/schema'
 import { mongoProjectStore } from '../projects/store'
 
 import { cloudAvailability } from './availability'
-import { cloudBase, createCloudBase } from './base'
+import { cloudBase, createCloudBase, hasCloudBase } from './base'
 import { cloudWorkAvailabilityDeps, cloudWorkDeps } from './deps'
 import { giveKeys } from './keys'
 import { controlProjectCloudWork } from './project-control'
@@ -27,7 +27,9 @@ const live = {
       cloudBase({ teamId, userId }, cloudWorkAvailabilityDeps),
     ])
 
-    return { ...availability, ...(base ? { base } : {}) }
+    if (base) return { ...availability, base }
+
+    return { ...availability, ...((await hasCloudBase(userId)) ? { baseElsewhere: true } : {}) }
   },
   createBase: (teamId: string, userId: string, name: string) =>
     createCloudBase({ teamId, userId }, name, cloudWorkDeps()),

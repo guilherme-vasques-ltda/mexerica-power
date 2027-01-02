@@ -5,7 +5,8 @@ import { logEvent } from '@/lib/observability'
 import { classifyToolCall } from './classify'
 import { CREDENTIAL_TARGET } from './paths'
 
-import type { CommandVerdict, NativeCall } from './classify'
+import type { CommandVerdict } from './classify'
+import type { NativeCall } from './native-call'
 
 export { CONTROL_KEYS, SHOWN_COMMAND_CHARS, TOO_LONG, UNFINISHED_WRITE } from './refusals'
 

@@ -47,12 +47,14 @@ const message = { id: 'm1', from: '15550001', text: 'hello' }
 function setup(admit: 'run' | 'taken' | 'dropped' | Error) {
   const sent: string[] = []
   const ran: TriggerRunParams[] = []
+  const admitted: Parameters<TurnRunner['admitChannelTurn']>[0]['message'][] = []
   const released = { count: 0 }
   const done = Promise.withResolvers<undefined>()
   const turnDone = Promise.withResolvers<undefined>()
 
   const runner: Pick<TurnRunner, 'admitChannelTurn' | 'runAgentForTrigger'> = {
-    admitChannelTurn: async () => {
+    admitChannelTurn: async ({ message }) => {
+      admitted.push(message)
       if (admit instanceof Error) throw admit
 
       return admit === 'run'
@@ -78,6 +80,7 @@ function setup(admit: 'run' | 'taken' | 'dropped' | Error) {
     runner,
     sent,
     ran,
+    admitted,
     released,
     done: done.promise,
     finish: () => turnDone.resolve(undefined),
@@ -109,6 +112,10 @@ describe('handleWhatsAppMessage', () => {
     t.finish()
     await t.done
     expect(t.ran).toHaveLength(1)
+    const proof = t.admitted[0]?.metadata?.startsQuestionChain
+
+    expect(proof).toEqual([expect.any(String)])
+    expect(t.ran[0]?.messages.at(-1)?.metadata).toHaveProperty('startsQuestionChain', proof)
     expect(t.released.count).toBe(1)
   })
 

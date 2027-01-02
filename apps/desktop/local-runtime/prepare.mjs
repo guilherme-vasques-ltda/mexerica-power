@@ -253,7 +253,8 @@ async function buildAdapter(provider) {
     const files = join(out, 'mexerica-project-files')
 
     stageSecretRule(files)
-    cpSync(join(work, 'mexerica/project-files/server.mjs'), join(files, 'server.mjs'))
+    for (const name of ['server.mjs', 'names.mjs'])
+      cpSync(join(work, 'mexerica/project-files', name), join(files, name))
   }
   writeFileSync(join(out, '.complete'), '')
   rmSync(work, { recursive: true, force: true })
@@ -587,6 +588,7 @@ export async function prepare({
         'skyberga-capture',
         'skyberga-ocr',
         'skyberga-asr',
+        'skyberga-voice',
         'skyberga-executor',
         'skyberga-fixture',
       ]) {

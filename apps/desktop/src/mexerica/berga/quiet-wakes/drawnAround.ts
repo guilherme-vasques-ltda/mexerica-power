@@ -19,10 +19,12 @@ export function useDrawnAround(
     downloads,
     stepResultId,
     videoIds,
+    browserReplies,
   }: {
     downloads: ReadonlyMap<string, readonly unknown[]>
     stepResultId?: string
     videoIds?: ReadonlySet<string>
+    browserReplies: ReadonlyMap<string, unknown>
   },
 ): Set<string> {
   // The Changes card and its Undo, kept by this computer.
@@ -40,6 +42,7 @@ export function useDrawnAround(
           message.id === stepResultId ||
           message.id === unreadAt ||
           videoIds?.has(message.id) ||
+          browserReplies.has(message.id) ||
           rewinds?.some((rewind) => rewind.messageId === message.id) ||
           Boolean(message.reactions?.length) ||
           message.turnOrigin === 'autonomous' ||

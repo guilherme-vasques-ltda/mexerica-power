@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 433] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 440] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -260,6 +260,7 @@ export function registerDesktopLive(
         screenMissing: config.videoEnabled && screen.missing(),
       })
     },
+    ready: async () => (await runtime.guard?.live(true)) ?? false,
     connect: provider,
     connectVoiceConnection: voice.connect,
     openAudio: withMicrophonePermission(
@@ -327,12 +328,17 @@ export function registerDesktopLive(
       claimed = false
       handoff.forget()
     }
+    if (phase && phase !== 'live_off' && snapshot.broadcast.state === 'live_off')
+      void runtime.guard?.live(false)
     phase = snapshot.broadcast.state
     screen.wait(snapshot.broadcast.pausedReason === 'screen_permission')
     if (snapshot.broadcast.active) handoff.flush()
   })
   const offSession = controller.subscribe(followSession(live, core.work))
 
+  const on = () => (live.snapshot()?.broadcast.state ?? 'live_off') !== 'live_off'
+
+  liveInput.on = on
   liveInput.event = (event, reason) => {
     if (!isGuardEvent(event) || !sameScope(event, live.snapshot())) return
     // The person's own key or click in the window being written in cuts that step, never Live.
@@ -390,7 +396,7 @@ export function registerDesktopLive(
     onUse: live.caption.subscribe,
     voiceConnection: voice.availability,
     /** Whether Live has the microphone, and each time that may have changed. */
-    on: () => (live.snapshot()?.broadcast.state ?? 'live_off') !== 'live_off',
+    on,
     onPhase: (listener: Parameters<typeof live.subscribe>[0]) => live.subscribe(listener),
     request: desktopRequest({
       ...device,
@@ -419,6 +425,7 @@ export function registerDesktopLive(
     }),
     dispose() {
       liveInput.event = undefined
+      liveInput.on = undefined
       offIndicator()
       screen.wait(false)
       offPhase()

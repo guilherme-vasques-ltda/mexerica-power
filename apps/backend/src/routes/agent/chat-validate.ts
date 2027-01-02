@@ -182,6 +182,7 @@ export async function acceptClientTail(
   deviceId?: string,
   cliToken?: CliTokenPrincipal,
   teamId?: string,
+  signedIn = false,
 ): Promise<UIMessage[]> {
   const messages = await withoutRewoundMessages(
     body.messages,
@@ -202,6 +203,7 @@ export async function acceptClientTail(
     deviceId,
     cliToken,
     teamId,
+    signedIn && !body.resumeReason && body.decisionReplyTo === undefined,
   )
 
   return messages
