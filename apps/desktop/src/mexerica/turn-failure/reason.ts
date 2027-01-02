@@ -16,8 +16,10 @@ export type FailureReason =
   | 'no_model'
   | 'chat_model_incompatible'
   | 'project_plugins'
-  | 'memory'
   | 'unknown'
+
+/** Why a message has no answer yet: it failed, or it waits for memory on its computer. */
+export type UnansweredReason = FailureReason | 'memory'
 
 /** What the server already knows about a failed turn (the stored failure line). */
 type Hint = { cause?: string; reason?: string }
@@ -61,7 +63,7 @@ export function failureReason(text: string, hint: Hint = {}): FailureReason {
 }
 
 /** The reason in plain words, in the person's language. Never the provider's or the tool's own text. */
-export function failureText(reason: FailureReason): string {
+export function failureText(reason: UnansweredReason): string {
   switch (reason) {
     case 'tools':
       return t('This model does not accept tools. Choose another model.')
@@ -106,7 +108,7 @@ function outcomeError(snapshot: RuntimeExecution): string {
 /** Why a Bot's run shows the alert in the chat list, or undefined while it shows none. */
 export function runtimeFailureReason(
   snapshot: RuntimeExecution | undefined,
-): FailureReason | undefined {
+): UnansweredReason | undefined {
   if (!snapshot || chatRowIndicator(snapshot, false) !== 'error') return undefined
   if (snapshot.state === 'disconnected') return 'offline'
   if (waitsForMemory(snapshot)) return 'memory'
