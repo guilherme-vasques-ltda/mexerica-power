@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A page that is a form of one field and one button, told apart from a message box.
+import { DATES } from './named-alike.ts'
 import { formPair } from './recipient.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
@@ -15,7 +16,8 @@ export function insideField({ nodes }: AxSnapshot, editing?: AxSnapshot['windows
       const node = byIndex.get(at)
 
       if (!node) return false
-      if (FIELDS.has(node.role) || node.role === 'AXSecureTextField') return true
+      if (FIELDS.has(node.role) || DATES.has(node.role) || node.role === 'AXSecureTextField')
+        return true
       if (editing?.writable.has(at) && !editing.namedChoices.has(visible ?? -1)) return true
       at = node.parent_index
     }

@@ -3,7 +3,9 @@ import { isExportableRole } from './decision-client.ts'
 
 type Named = { role: string; label?: string; title?: string; description?: string }
 
-const FIELDS = new Set(['AXTextField', 'AXTextArea', 'AXComboBox', 'AXSearchField'])
+/** A date, a time or both. Its parts are inside it, and a text is never one of them. */
+export const DATES = new Set(['AXDateTimeArea', 'AXDateField', 'AXTimeField'])
+const FIELDS = new Set(['AXTextField', 'AXTextArea', 'AXComboBox', 'AXSearchField', ...DATES])
 
 export const norm = (value: string) =>
   value.normalize('NFKC').trim().toLowerCase().replace(/\s+/gu, ' ')
