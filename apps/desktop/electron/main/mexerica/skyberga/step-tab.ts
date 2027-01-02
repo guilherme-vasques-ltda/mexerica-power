@@ -217,6 +217,7 @@ export function heldTabs(
   { ok }: { ok: boolean },
   generation: number,
 ): Tabs {
+  console.log('HELD', step.step?.action ?? step.direct?.action, at, ok, generation)
   // Text in doubt, or in a tab with no number, leaves nothing to count on.
   if (step.step?.action === 'type_text')
     return {
@@ -256,6 +257,7 @@ export async function filled(
   const before = steps.slice(0, index)
   const end = steps.findIndex((step, at) => at >= index && step.step?.action !== 'type_text')
 
+  console.log('FILLED', JSON.stringify({ shown: shown && { tab: shown.tab, wrote: shown.wrote && { ...shown.wrote, fields: shown.wrote.fields.length } }, page: sight.page, tab: sight.tab, window: sight.window, same: wrote?.window && sameSurface(wrote.window, sight.window), before: before.length, end }))
   if (
     !wrote?.window ||
     wrote.paused ||
