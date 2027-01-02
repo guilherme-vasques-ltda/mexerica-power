@@ -104,7 +104,9 @@ export function SkybergaBar(props: SkybergaBarProps) {
     />
   )
   const rests = view.phase === 'ready' && !view.attention
-  const { slot, row } = usePillWidth(view.end === 'stop' && !rests)
+  // One width for as long as there is something to stop: Stop is pressed where it was seen.
+  const stays = view.end === 'stop' && view.phase !== 'ready'
+  const { slot, row } = usePillWidth()
   const detail = !small && !view.attention && !inCard(view) && view.detail
 
   return (
@@ -124,7 +126,11 @@ export function SkybergaBar(props: SkybergaBarProps) {
         >
           <div
             ref={row}
-            className="flex h-full w-max max-w-[362px] items-center gap-2 ps-0.5 [&>:last-child:not([data-bar-say])]:me-[3px] [&>[data-bar-say]:last-child]:me-3"
+            className={clsx(
+              'flex h-full items-center gap-2 ps-0.5',
+              '[&>:last-child:not([data-bar-say])]:me-[3px] [&>[data-bar-say]:last-child]:me-3',
+              stays ? 'w-[362px]' : 'w-max max-w-[362px]',
+            )}
           >
             <PillFace view={view} />
             {open ? (
