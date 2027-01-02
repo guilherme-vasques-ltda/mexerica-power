@@ -228,6 +228,8 @@ export function createUndoText(
     ready() {
       if (executable) spare.keep(executable)
     },
+    /** When Skyberga last wrote or pressed something. */
+    last: () => last,
     /** Forgets everything: the session is over. */
     clear() {
       forget()

@@ -1,7 +1,8 @@
 // What a list may ask of this computer, by what its Mexerica says it can do.
-export const NEWER_ACTIONS = new Set<unknown>(['double_click', 'drag', 'menu'])
-export const FILE_ACTIONS = new Set<unknown>(['move_file'])
-export const SEEN_ACTIONS = new Set<unknown>(['see_window', 'click_seen'])
+const NEWER_ACTIONS = new Set<unknown>(['double_click', 'drag', 'menu'])
+const FILE_ACTIONS = new Set<unknown>(['move_file'])
+const SETTING_ACTIONS = new Set<unknown>(['mac_setting'])
+const SEEN_ACTIONS = new Set<unknown>(['see_window', 'click_seen'])
 
 /** Of click_seen alone. */
 export const SEEN_FIELDS = {
@@ -28,7 +29,22 @@ export const SEEN_FIELDS = {
   },
 } as const
 
-type Support = { pointer?: boolean; files?: boolean; replaceText?: boolean; seesWindow?: boolean }
+export type Support = {
+  pointer?: boolean
+  files?: boolean
+  settings?: boolean
+  replaceText?: boolean
+  seesWindow?: boolean
+}
+
+/** Whether it knows this action. */
+export const supports = (device: Support, action: string) =>
+  Boolean(
+    (device.pointer || !NEWER_ACTIONS.has(action)) &&
+    (device.files || !FILE_ACTIONS.has(action)) &&
+    (device.settings || !SETTING_ACTIONS.has(action)) &&
+    (device.seesWindow || !SEEN_ACTIONS.has(action)),
+  )
 
 /** Why none of the list may run there. Null when all of it may. */
 export function unsupported(
@@ -48,6 +64,8 @@ export function unsupported(
     return 'Nothing ran. Only a type on Windows takes replace. Leave it out here.'
   if (!device.files && steps.some((step) => FILE_ACTIONS.has(step?.action)))
     return 'Nothing ran. This computer does not support move_file. Use the other actions.'
+  if (!device.settings && steps.some((step) => SETTING_ACTIONS.has(step?.action)))
+    return 'Nothing ran. Skyberga cannot change settings on this computer. Tell the person this one is theirs to change.'
   if (!device.seesWindow && steps.some((step) => SEEN_ACTIONS.has(step?.action)))
     return (
       'Nothing ran. This computer does not show its window. Use the names on screen, and tell the ' +

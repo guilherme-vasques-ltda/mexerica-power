@@ -174,22 +174,33 @@ test('the turn lists only the actions understood by this computer, with one stat
     pointer: false,
     files: false,
     seesWindow: false,
+    settings: false,
   }
   const read = mock(async () => ({ ...status }))
   const deps = { enabled: () => true, status: read }
-  const newer = ['double_click', 'drag', 'menu', 'move_file', 'see_window', 'click_seen']
+  const newer = [
+    'double_click',
+    'drag',
+    'menu',
+    'move_file',
+    'mac_setting',
+    'see_window',
+    'click_seen',
+  ]
   const basic = actions.filter((action) => !newer.includes(action))
 
   expect(await skybergaTurnLine(own, deps)).toContain(`actions: ${basic.join(', ')}.`)
   status.pointer = true
   expect(await skybergaTurnLine(own, deps)).not.toContain('move_file')
   status.files = true
+  expect(await skybergaTurnLine(own, deps)).not.toContain('mac_setting')
+  status.settings = true
   expect(await skybergaTurnLine(own, deps)).not.toContain('see_window')
   status.seesWindow = true
   expect(await skybergaTurnLine(own, deps)).toContain(`actions: ${actions.join(', ')}.`)
   status.steps = false
   expect(await skybergaTurnLine(own, deps)).not.toContain('actions:')
-  expect(read).toHaveBeenCalledTimes(5)
+  expect(read).toHaveBeenCalledTimes(6)
 })
 
 test('only a computer with replacement gets the Windows file dialog guidance', async () => {
@@ -204,6 +215,10 @@ test('only a computer with replacement gets the Windows file dialog guidance', a
   expect(line).toContain('replace:true')
   expect(line).toContain('not to add text')
   expect(line).toContain('fill File name before clicking Open or Save')
+  expect(line).toContain('confirms the exact field value even if the screen hides it')
+  expect(line).toContain(
+    'only in the same unchanged dialog; it does not confirm the file was saved',
+  )
   expect(line).toContain('If the filename is not confirmed, do not click Open or Save')
 })
 

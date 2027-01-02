@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 320] -- The tool, what it takes and how a call runs are read in one place. */
 import { randomUUID } from 'node:crypto'
 
 import { toolError } from '@/lib/mcp/protocol'
@@ -6,13 +7,8 @@ import { endOf, missingReport, noSession, reportOf, stepResult } from './step-re
 import type { Closed } from './session-status'
 import { STEPS_DESCRIPTION } from './steps-tool-description'
 import { isWorkId } from './steps-request'
-import {
-  FILE_ACTIONS,
-  NEWER_ACTIONS,
-  SEEN_ACTIONS,
-  SEEN_FIELDS,
-  unsupported,
-} from './steps-support'
+import { SEEN_FIELDS, supports, unsupported } from './steps-support'
+import type { Support } from './steps-support'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
@@ -55,6 +51,7 @@ export const stepsToolDefinition = {
                 'menu',
                 'window_scroll',
                 'move_file',
+                'mac_setting',
                 'see_window',
                 'click_seen',
               ],
@@ -99,6 +96,16 @@ export const stepsToolDefinition = {
                 'For move_file: the file or folder, in Desktop, Documents or Downloads, with its ' +
                 'extension, like Desktop/old name.txt.',
             },
+            setting: {
+              type: 'string',
+              enum: ['dark_mode', 'dock_hidden', 'volume', 'muted'],
+              description: 'For mac_setting, the only settings there are.',
+            },
+            value: {
+              type: 'string',
+              description:
+                'For mac_setting: on or off. For volume: up, down or a number from 0 to 100.',
+            },
             app: { type: 'string', description: 'For open_app and switch_app.' },
             ...SEEN_FIELDS,
             url: { type: 'string', description: 'For open_url: an http or https address.' },
@@ -142,25 +149,16 @@ export const stepsToolDefinition = {
   },
 }
 
-export function stepActions(pointer: boolean, files = false, seesWindow = false) {
-  const actions = stepsToolDefinition.inputSchema.properties.steps.items.properties.action.enum
-
-  return actions.filter(
-    (action) =>
-      (pointer || !NEWER_ACTIONS.has(action)) &&
-      (files || !FILE_ACTIONS.has(action)) &&
-      (seesWindow || !SEEN_ACTIONS.has(action)),
+/** What this computer can do, as the Agent is told at the start of a request. */
+export const stepActions = (device: Support) =>
+  stepsToolDefinition.inputSchema.properties.steps.items.properties.action.enum.filter((action) =>
+    supports(device, action),
   )
-}
 
-type Device = {
+type Device = Support & {
   grant?: SkybergaGrant
   steps: boolean
   stepResult?: boolean
-  pointer?: boolean
-  files?: boolean
-  replaceText?: boolean
-  seesWindow?: boolean
   request: (op: string, fields?: Record<string, unknown>) => Promise<unknown>
 }
 type Params = {
