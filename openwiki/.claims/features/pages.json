@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:19b62572919314d357e82c28281739e0c76a53fad0aab4fa1929cdc7799b0b0a",
+  "pageVersion": "sha256:92d50e805982ae095889cab3cece4df76b713e7ef80f17ae663b67c51f0b02a9",
   "claims": [
     {
       "id": "claim_539d902520e843858c39eb4c3d6d60fb",
@@ -133,7 +133,7 @@
       "statement": "Outcome notes are stored in the mexerica_page_outcomes collection and switched by MEXERICA_PAGE_OUTCOMES, which is true by default.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/pages/outcomes/store.ts#L65-L65",
+          "resource": "repo://apps/backend/src/mexerica/pages/outcomes/store.ts#L66-L66",
           "version": "repo-lines-v1:sha256:31fe06a2ca7d5b1299af67db3daacf7c906af427260c51678dda6dc4ac9e0684:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzFmZTA2YTJjYTdkNWIxMjk5YWY2N2RiM2RhYWNmN2M5MDZhZjQyNzI2MGM1MTY3OGRkYTZkYzRhYzllMDY4NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzFmZTA2YTJjYTdkNWIxMjk5YWY2N2RiM2RhYWNmN2M5MDZhZjQyNzI2MGM1MTY3OGRkYTZkYzRhYzllMDY4NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjdmODAyN2ZkNTJlZTExZWQ2ZGFkNDFlZDM4MDc4MDQ0OWM2YTA1ZTFiMzA1ODYyZWQ0ZmU4OGM2YzE1ZTc1ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzJlYjJkMjUxYzZmY2ZiYzlmNGM4MGJmYTE4YTc5ZTQyMjUyM2MwYjFmM2NlZjRiOTdiM2MxOTljMzlmYTQ5ZiJ9"
         },
         {
@@ -165,6 +165,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T03:47:45.868Z"
+    "at": "2027-01-02T05:16:41.941Z"
   }
 }

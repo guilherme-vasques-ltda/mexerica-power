@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:337679753ea26c77c8e9bd6027739f68aca0a850d0a126a161fe0c2695be2818",
+  "pageVersion": "sha256:fbeed335396d54f881015a6b0bae137a59bbf239ae7c4a289b37065da18def2f",
   "claims": [
     {
       "id": "claim_953c0587974640a08f45ae4116e1c43f",
@@ -28,11 +28,11 @@
     },
     {
       "id": "claim_865e647b0e4940ee881cbd2c064ecf17",
-      "statement": "The local `nuphos` ESLint plugin registers five custom rules: no-large-comment-block, no-duplicate-comment, no-history-reference-comment, no-orphaned-doc-comment and no-unawaited-async-assertion.",
+      "statement": "The local `nuphos` ESLint plugin registers seven custom rules: five about comments and async assertions, no-local-record-guard and no-raw-duplicate-key.",
       "evidence": [
         {
-          "resource": "repo://eslint-rules/index.js#L9-L15",
-          "version": "repo-lines-v1:sha256:30bc0beba3fc6f93b47f23ead8fae6e35b22d33d4cb4675ef3b0359b41a23663:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTYzNzVlYzlmYjAwNzIwOWZjNGFhYzlkOTc1MThkZGI0Zjk1Yzc5YWQ3ODc3Mzc2ZDBhNGJhYjc0NDE0MmYwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQ1Y2QyZmI0ZjNkZjg4NDUxNTI1NWIzOTUyM2YyZjhiNTQ3MmJlZWE5ZjU2NmZmY2EyMDRkYjgwMjU2MTA0MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmI1OWEyYjc4NzFiYmM0MzkxZmM4OWQ5NTFkYWNlNTkyZTE3NmM4ODM4M2Q5OWY2ZTM1NTE4ZGYzYWU1MGQzMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
+          "resource": "repo://eslint-rules/index.js#L11-L19",
+          "version": "repo-lines-v1:sha256:b4b06a00e8583f816e1d322d910a84a67d185533d927794531e138fb720b049a:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTYzNzVlYzlmYjAwNzIwOWZjNGFhYzlkOTc1MThkZGI0Zjk1Yzc5YWQ3ODc3Mzc2ZDBhNGJhYjc0NDE0MmYwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQ1Y2QyZmI0ZjNkZjg4NDUxNTI1NWIzOTUyM2YyZjhiNTQ3MmJlZWE5ZjU2NmZmY2EyMDRkYjgwMjU2MTA0MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmI1OWEyYjc4NzFiYmM0MzkxZmM4OWQ5NTFkYWNlNTkyZTE3NmM4ODM4M2Q5OWY2ZTM1NTE4ZGYzYWU1MGQzMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
         }
       ]
     },
@@ -211,6 +211,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T03:54:23.479Z"
+    "at": "2027-01-02T05:16:20.764Z"
   }
 }

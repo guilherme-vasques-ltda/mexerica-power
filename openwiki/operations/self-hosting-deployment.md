@@ -5,7 +5,7 @@ description: How to run your own Mexerica — the minimal service set (MongoDB r
 tags: [operations, self-hosting, docker-compose, helm, railway, deployment]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T04:57:57.888Z
+    at: 2027-01-02T05:16:42.115Z
 sources:
   - id: openwiki-source-6d54ab04c49a6ae3e5ed00f5
     resource: repo://apps/backend/bin/mexerica-admin
