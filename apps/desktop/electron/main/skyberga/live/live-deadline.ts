@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { ToolCall, ToolOutcome, ToolRefusal } from './live-transport.ts'
+import type { ToolCall, ToolRefusal, ToolReply } from './live-transport.ts'
 
 /** A duplex model may claim a result it never got after about 15 to 20 s without an answer. */
 export const DUPLEX_TOOL_DEADLINE_MS = 15_000
@@ -7,7 +7,7 @@ export const DUPLEX_TOOL_DEADLINE_MS = 15_000
 export type ToolAnswer = {
   ok: boolean
   status: 'done' | 'failed' | 'timed_out' | 'cancelled'
-  reason?: ToolRefusal
+  reason?: ToolRefusal | 'read_note'
 }
 
 /**
@@ -16,7 +16,7 @@ export type ToolAnswer = {
  * or a stop is reported as cancelled, never as done, and a late result is dropped.
  */
 export function guardedTool(
-  run: (call: ToolCall) => Promise<ToolOutcome>,
+  run: (call: ToolCall) => Promise<ToolReply>,
   epoch: () => number,
   deadlineMs = DUPLEX_TOOL_DEADLINE_MS,
 ) {

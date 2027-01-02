@@ -15,13 +15,14 @@ import type {
 } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { sameGrant } from '../../mexerica/skyberga/safety-gate.ts'
 import type { LiveDirectStep } from '../../mexerica/skyberga/live-actions.ts'
+import type { PersonNote } from '../../../../shared/mexerica/skyberga-notes.ts'
 import { directLine } from './live-step-copy.ts'
 import type { DrawShape } from './live-draw.ts'
 import type { LiveDoing, LiveStepLine } from './live-step-copy.ts'
 import { readCall, readTool } from './live-tools-schema.ts'
 import type { LiveStep } from './live-tools-schema.ts'
 import { ASK_BOT, refused, toolDone } from './live-transport.ts'
-import type { ToolCall, ToolOutcome } from './live-transport.ts'
+import type { ToolCall, ToolOutcome, ToolReply } from './live-transport.ts'
 
 type Context = {
   grant: SkybergaGrant
@@ -40,6 +41,8 @@ type Options = {
   askBot?: (grant: SkybergaGrant, signal: AbortSignal) => Promise<ToolOutcome>
   /** Steps in course on this computer. */
   botWorking?: () => boolean
+  /** The note of the app in front, when this stream was not told it. */
+  untoldNote?: (grant: SkybergaGrant, stream: AbortSignal) => PersonNote | null
   /** Live answered what was said by acting. */
   acted?: () => void
   /** The panel's step line: what the tool is doing, then how it ended. */
@@ -133,7 +136,7 @@ export function createLiveToolBridge(options: Options) {
     grant: SkybergaGrant,
     call: ToolCall,
     signal: AbortSignal,
-  ): Promise<ToolOutcome> => {
+  ): Promise<ToolReply> => {
     if (stream !== signal) {
       stream = signal
       seen.clear()
@@ -155,6 +158,9 @@ export function createLiveToolBridge(options: Options) {
       if (!fresh.allowAct) return refused('actions_disabled')
       if (fresh.grant.mode !== call.tool) return refused('show_mode')
       if (options.botWorking?.()) return refused('busy')
+      const personNote = opens(direct) ? null : options.untoldNote?.(grant, signal)
+
+      if (personNote) return { ok: false, reason: 'read_note', personNote }
     }
     const inputRef = randomUUID()
     const route = routeLiveToolV15(
@@ -250,15 +256,14 @@ export function createLiveToolBridge(options: Options) {
     grant: SkybergaGrant,
     call: ToolCall,
     signal: AbortSignal,
-  ): Promise<ToolOutcome> => {
+  ): Promise<ToolReply> => {
     const outcome = await run(snapshot, grant, call, signal)
 
     // Handed over is not done, so the step line does not say it is.
-    if (call.tool !== ASK_BOT || !outcome.ok)
-      options.step?.(
-        grant,
-        outcome.ok ? { kind: 'done' } : { kind: 'failed', reason: outcome.reason },
-      )
+    if (outcome.ok) {
+      if (call.tool !== ASK_BOT) options.step?.(grant, { kind: 'done' })
+    } else if (outcome.reason !== 'read_note')
+      options.step?.(grant, { kind: 'failed', reason: outcome.reason })
 
     return outcome
   }

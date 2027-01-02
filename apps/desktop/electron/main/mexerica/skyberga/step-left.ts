@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 308] -- What is told of a list of steps is kept in one place. */
+/* eslint max-lines: ["error", 312] -- What is told of a list of steps is kept in one place. */
 // What a work that stopped still has to do, from its own record and not from what the Bot remembers.
 import { namesUnder, pressedNames } from './approve-step.ts'
 import { textFingerprint } from './step-draft.ts'
@@ -11,12 +11,14 @@ import type { Place } from './step-place.ts'
 import type { DownloadAnswer } from './download-ask.ts'
 import type { WindowView } from './window-view.ts'
 import type { WorkMark, WorkStep } from './work-step.ts'
+import type { PersonNote } from '../../../../shared/mexerica/skyberga-notes.ts'
 import type { ToolRefusal } from '../../skyberga/live/live-transport.ts'
 
 export type StepReport = {
   index: number
   status: 'done' | 'unconfirmed' | 'failed' | 'uncertain' | 'cancelled'
-  reason?: ToolRefusal | 'recipient_unknown' | 'notice_unavailable' | 'effect_unknown'
+  /** `read_note`: the person has a note for that app, and the Agent did not have it yet. */
+  reason?: ToolRefusal | 'recipient_unknown' | 'notice_unavailable' | 'effect_unknown' | 'read_note'
   saved?: true
   savedOnDesktop?: true
   sentItem?: true
@@ -48,6 +50,8 @@ export type WorkReport = {
   repeated?: true
   /** A form button was held back: fields it would send were typed before a pause. */
   fieldsBeforePause?: true
+  /** What the person wrote for the app of `screen`. Nothing here reads it. */
+  personNote?: PersonNote
 }
 
 const appOf = ({ direct }: WorkStep) =>
