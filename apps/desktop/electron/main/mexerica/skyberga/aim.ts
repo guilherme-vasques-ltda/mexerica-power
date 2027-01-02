@@ -139,7 +139,7 @@ export function deletesIn(window: Window) {
   )
   const buttons = named
     .map((node) => aimAt(window, node))
-    .filter((aim) => !!aim && (!!aim.deletes || aim.ends === 'delete'))
+    .filter((aim): aim is Aim => !!aim && (!!aim.deletes || aim.ends === 'delete'))
 
   return {
     says,
