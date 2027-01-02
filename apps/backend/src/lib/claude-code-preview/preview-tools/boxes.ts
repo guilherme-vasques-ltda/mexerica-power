@@ -29,6 +29,7 @@ import {
   updateBox,
   updateBoxFields,
 } from '@/mexerica/box-drivers/tools'
+import { sandboxTools } from '@/mexerica/sandbox-run/tools'
 import { teamByosBindings } from '@/models'
 import { effectiveCredentialAccess } from '@/routes/agent/credential-access'
 
@@ -91,6 +92,26 @@ async function requireAgentBox(
   return device
 }
 
+async function selectBox(ctx: PreviewToolContext, deviceId: string) {
+  // As if the user had picked it: a conversation without a selection yet gets one.
+  const source = (await credentialSourceOf(ctx.sessionId))?.sessionId ?? ctx.sessionId
+
+  await agentConversations().updateOne({ sessionId: source, teamId: ctx.teamId }, [
+    {
+      $set: {
+        credentialAccess: { $ifNull: ['$credentialAccess', { updatedAt: '$$NOW' }] },
+      },
+    },
+    {
+      $set: {
+        'credentialAccess.deviceIds': {
+          $setUnion: [{ $ifNull: ['$credentialAccess.deviceIds', []] }, [deviceId]],
+        },
+      },
+    },
+  ])
+}
+
 export function boxToolModule(
   ctx: PreviewToolContext,
   options: Parameters<typeof toolModuleFromAiSdkTools>[1] = {},
@@ -98,6 +119,7 @@ export function boxToolModule(
 ): PreviewToolModule {
   return toolModuleFromAiSdkTools(
     {
+      ...sandboxTools(ctx),
       list_boxes: tool({
         description:
           "List the team's instabox accounts and the Boxes (computers from Nuphos) on them that you may use, " +
@@ -106,7 +128,8 @@ export function boxToolModule(
           'pass provider to list the machines of one other than instabox.',
         inputSchema: z.object({ label, provider: boxProviderField }).strict(),
         execute: async ({ provider }) => {
-          if (provider && !isInstabox(provider)) return listDriverBoxes(ctx, provider)
+          if (provider && !isInstabox(provider))
+            return listDriverBoxes(ctx, provider, boxToolDeps(boxDeps))
           const accounts = await teamAccounts(ctx)
           const ids = new Set(accounts.map((a) => a.id))
           const boxes = (await listTeamBoxes(ctx.teamId)).filter(
@@ -127,9 +150,9 @@ export function boxToolModule(
       }),
       create_box: tool({
         description:
-          "Create a Box, a Linux computer with a desktop, on one of the team's instabox accounts; " +
-          'instabox bills that account. It joins the team as a Nuphos computer and is selected for ' +
-          'this conversation and its sub-agents: use it with local_exec and local_cua, or move a ' +
+          "Create a computer billed to the team's account. Defaults to instabox with desktop. " +
+          'For other providers pass provider and accountId from list_boxes. The computer is selected for ' +
+          'this conversation and its sub-agents: use local_exec, local_cua if a desktop is available, or move a ' +
           'sub-agent onto its agent with update_task runtimeId (from list_agent_runtimes). ' +
           'Waits until it has joined, usually under a minute. Needs a team administrator. ' +
           'Stop or delete it with update_box when the work is done.',
@@ -141,13 +164,29 @@ export function boxToolModule(
               .optional()
               .describe('From list_boxes; may be left out when the team has one account.'),
             name: z.string().trim().min(1).max(200).optional().describe('The Box’s name.'),
+            size: z
+              .enum(['small', 'medium', 'large'])
+              .optional()
+              .describe('Only for providers that support size.'),
             vcpus: z.number().int().min(1).optional().describe('The smallest size when left out.'),
             provider: boxProviderField,
           })
           .strict(),
-        execute: async ({ accountId, name, vcpus, provider }) => {
-          if (provider && !isInstabox(provider))
-            return createDriverBox(ctx, provider, boxToolDeps(boxDeps))
+        execute: async ({ accountId, name, vcpus, provider, size }) => {
+          if (provider && !isInstabox(provider)) {
+            if (vcpus !== undefined) throw new Error('vcpus is for instabox only.')
+            const device = await createDriverBox(ctx, provider, boxToolDeps(boxDeps), {
+              accountId,
+              name,
+              size,
+            })
+
+            await selectBox(ctx, device.deviceId)
+            const joined = await waitForPresence(ctx.userId, device.deviceId, JOIN_WAIT_MS)
+
+            return { ...device, joined }
+          }
+          if (size !== undefined) throw new Error('Pass vcpus for instabox.')
           const accounts = await teamAccounts(ctx)
           const account = accountId ?? (accounts.length === 1 ? accounts[0]?.id : undefined)
 
@@ -171,23 +210,7 @@ export function boxToolModule(
             accountId: account,
           })
 
-          // As if the user had picked it: a conversation without a selection yet gets one.
-          const source = (await credentialSourceOf(ctx.sessionId))?.sessionId ?? ctx.sessionId
-
-          await agentConversations().updateOne({ sessionId: source, teamId: ctx.teamId }, [
-            {
-              $set: {
-                credentialAccess: { $ifNull: ['$credentialAccess', { updatedAt: '$$NOW' }] },
-              },
-            },
-            {
-              $set: {
-                'credentialAccess.deviceIds': {
-                  $setUnion: [{ $ifNull: ['$credentialAccess.deviceIds', []] }, [device.deviceId]],
-                },
-              },
-            },
-          ])
+          await selectBox(ctx, device.deviceId)
           const joined = await waitForPresence(ctx.userId, device.deviceId, JOIN_WAIT_MS)
 
           return {
@@ -200,7 +223,7 @@ export function boxToolModule(
       }),
       update_box: tool({
         description:
-          'Stop, start or delete a Box on one of the team’s instabox accounts. stop pauses the machine ' +
+          'Stop, start or delete a Box. Pass its provider for non-instabox computers. stop pauses the machine ' +
           '(its disk stays; a later local_exec or start wakes it); delete removes the machine, its ' +
           'disk and the computer from Mexerica, and cannot be undone. Delete needs the Box’s owner.' +
           UPDATE_BOX_ACTIONS_HELP,

@@ -120,6 +120,15 @@ async function stopForgotten(
 
 export async function sweepCloudWork(deps: CloudWorkDeps): Promise<void> {
   const now = deps.now()
+
+  try {
+    await reconcileManaged(deps, now)
+  } finally {
+    await sweepExpiredCloudMachines(deps.lifecycle, now)
+  }
+}
+
+async function reconcileManaged(deps: CloudWorkDeps, now: Date) {
   // Listed first: one started after this has its span open by the time the spans are read.
   const listed = (await cloudDriver(deps).listOwn?.()) ?? []
   const spans = await openSpans()
@@ -147,18 +156,24 @@ export async function sweepCloudWork(deps: CloudWorkDeps): Promise<void> {
   await stopForgotten(listed, new Set(spans.map((span) => span.cloudMachineId)), deps)
   await checkLeftBehind([...rows.values()], deps)
   await checkUndelivered([...rows.values()], deps)
-  await sweepExpiredCloudMachines(deps.lifecycle, now)
 }
 
-/** Runs while the provider is configured, also switched off, so nothing is left on. */
+/** Keep expiry independent of the managed cloud switch. */
 export function startCloudWorkSweep(): () => void {
-  if (!config.mexericaCloudWork.provider) return () => undefined
   let running = false
   const sweep = async () => {
     if (running || !(await claimRun('mexerica:cloud-work-sweep', SWEEP_MS - 5_000))) return
     running = true
     try {
-      await sweepCloudWork(cloudWorkDeps())
+      const deps = cloudWorkDeps()
+
+      // Team-owned SDK machines expire even without a managed Boat account.
+      if (!config.mexericaCloudWork.provider) {
+        await sweepExpiredCloudMachines(deps.lifecycle, deps.now())
+
+        return
+      }
+      await sweepCloudWork(deps)
       if (await claimRun('mexerica:cloud-kept-sweep', KEPT_SWEEP_MS))
         await dropLeftKept(cloudWorkDeps())
     } finally {

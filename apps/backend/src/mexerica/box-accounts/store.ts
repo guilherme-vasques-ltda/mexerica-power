@@ -22,6 +22,8 @@ export type BoxAccountLimits = {
   createsPerDay: number
   /** Only where the provider says what the account spent. */
   usdPerDay?: number
+  /** Optional team estimates for the default size. Never used as provider billing data. */
+  routing?: { hourlyUsd?: number; latencyMs?: number; priority?: number; automatic?: boolean }
 }
 
 /**
@@ -121,11 +123,13 @@ export const findBoxAccount = (teamId: string, id: string): Promise<BoxAccount |
   boxAccountsCollection().findOne({ _id: id, teamId }, NO_SECRET)
 
 /** A new key for the same account, so its machines stay on it; clears a refusal. */
-export async function replaceBoxAccountKey(account: Owner, apiKey: string, now: Date) {
-  await boxAccountsCollection().updateOne(
-    { _id: account._id, teamId: account.teamId },
-    { $set: { secret: seal(account, apiKey), updatedAt: now }, $unset: { keyRejectedAt: '' } },
-  )
+export async function replaceBoxAccountKey(account: BoxAccount, apiKey: string, now: Date) {
+  const result = await boxAccountsCollection().updateOne(asRead(account), {
+    $set: { secret: seal(account, apiKey), updatedAt: now },
+    $unset: { keyRejectedAt: '' },
+  })
+
+  if (!result.matchedCount) throw changed()
 }
 
 export async function updateBoxAccount(
@@ -151,6 +155,7 @@ export async function markBoxAccountKeyRejected(account: Owner, now: Date) {
 const asRead = (account: BoxAccount) => ({
   _id: account._id,
   teamId: account.teamId,
+  updatedAt: account.updatedAt,
   'usage.rev': account.usage ? account.usage.rev : { $exists: false },
   'usage.day': account.usage ? account.usage.day : { $exists: false },
 })
@@ -194,13 +199,31 @@ export async function chargeBoxUsage(
   return matchedCount === 1
 }
 
-export async function removeBoxAccount(teamId: string, id: string): Promise<void> {
-  await boxAccountsCollection().deleteOne({ _id: id, teamId })
+function changed() {
+  return new AppError(409, 'box_account_in_use', 'Account usage changed. Review the account again.')
+}
+
+export async function removeBoxAccount(account: BoxAccount): Promise<void> {
+  if (!(await boxAccountsCollection().deleteOne(asRead(account))).deletedCount) throw changed()
 }
 
 /** The key, for the provider's driver only; never for a response, a log or an error. */
-export async function boxAccountKey(teamId: string, id: string): Promise<string> {
-  const row = await boxAccountsCollection().findOne({ _id: id, teamId })
+export async function boxAccountKey(
+  teamId: string,
+  id: string,
+  expected?: Pick<BoxAccount, 'provider' | 'updatedAt'>,
+): Promise<string> {
+  const row = await boxAccountsCollection().findOne({
+    _id: id,
+    teamId,
+    ...(expected
+      ? {
+          provider: expected.provider,
+          updatedAt: expected.updatedAt,
+          keyRejectedAt: { $exists: false },
+        }
+      : {}),
+  })
 
   if (!row) throw new AppError(404, 'box_account_not_found', 'No such account in this team.')
 

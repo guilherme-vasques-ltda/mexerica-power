@@ -15,6 +15,7 @@ import { boxAccountView } from '@/mexerica/box-accounts/view'
 
 import { BOX_TOOL_ACTIONS, isDestructiveBoxAction } from './actions'
 import { askBoxCard, confirmOnCard } from './approval'
+import { orderDriverBox } from './create-driver-box'
 import { requireBoxDriver, updateDriverBox } from './driver-actions'
 import { updateInstaboxBox } from './instabox-tool'
 import { cloudMachineLifecycleDeps, ref } from './lifecycle'
@@ -173,7 +174,7 @@ export async function listDriverBoxes(
 ) {
   const driver = requireBoxDriver(deps, provider)
   const rows = (await deps.lifecycle.machines.listTeam(ctx.teamId)).filter(
-    (row) => row.provider === provider && !row.endingAt,
+    (row) => row.provider === provider && !row.endingAt && !row.sandboxTask,
   )
   const balances = new Map<string, ReturnType<NonNullable<BoxDriver['balance']>>>()
   const balanceOf = (accountId?: string) => {
@@ -202,7 +203,7 @@ export async function listDriverBoxes(
       return {
         provider,
         deviceId: row.deviceId,
-        state: await driver.state(ref(row)),
+        state: row.machineId ? await driver.state(ref(row)) : 'starting',
         ...(row.expiresAt ? { expiresAt: row.expiresAt.toISOString() } : {}),
         ...(balance ? { accountBalance: balance } : {}),
       }
@@ -216,20 +217,22 @@ export async function listDriverBoxes(
   }
 }
 
-/**
- * A machine at a provider with a driver is ordered only once its computer can join safely; until
- * then nothing reaches the account's limit or its count, as nothing would be ordered.
- */
+/** Only a team administrator present in the conversation can order a computer. */
 export async function createDriverBox(
   ctx: BoxToolCtx,
   provider: string,
   deps: BoxToolDeps = defaultBoxToolDeps(),
-): Promise<never> {
-  requireBoxDriver(deps, provider)
+  input: { accountId?: string; name?: string; size?: string } = {},
+) {
+  const driver = requireBoxDriver(deps, provider)
+
   assertPerson(ctx)
   if ((await deps.role(ctx.userId, ctx.teamId)) !== 'ADMINISTRATOR')
     throw new Error('Only a team administrator can create a computer.')
-  throw new Error(`Computers from ${provider} cannot be created from a conversation yet.`)
+  if (!driver.account || driver.provider !== provider)
+    throw new Error(`Computers from ${provider} cannot be created from a conversation yet.`)
+
+  return orderDriverBox(ctx, driver, deps, input)
 }
 
 /** update_box for anything but the origin's own calls. */
