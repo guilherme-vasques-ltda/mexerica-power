@@ -134,3 +134,14 @@ test('a picture let go is wiped', () => {
   assert.deepEqual([...one.bytes], [0, 0, 0])
   assert.equal(pictures.spend(id, { x: 1, y: 1 }, grant, 'turn'), null)
 })
+
+test('whoever keeps a copy of the picture lets go of it with it', () => {
+  const pictures = createSeenPictures()
+  let told = 0
+
+  pictures.onDrop(() => {
+    told++
+  })
+  pictures.drop()
+  assert.equal(told, 1)
+})

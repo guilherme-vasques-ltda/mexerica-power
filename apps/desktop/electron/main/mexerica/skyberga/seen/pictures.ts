@@ -80,7 +80,9 @@ export function createSeenPictures(now: () => number = () => performance.now()) 
     },
     holds: (id: string) => held?.id === id,
     /** Whoever keeps a copy lets go of it too. */
-    onDrop: (tell: () => void) => void gone.add(tell),
+    onDrop(tell: () => void) {
+      gone.add(tell)
+    },
     /** A pause, another tab, any other step or the end of the session. */
     drop,
   }

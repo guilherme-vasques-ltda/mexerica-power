@@ -88,7 +88,9 @@ export function createSeenFlow(deps: Deps) {
   /** The places pressed in this request, by what was in them. */
   let pressed: string[] = []
 
-  deps.pictures.onDrop(() => (taken = null))
+  deps.pictures.onDrop(() => {
+    taken = null
+  })
 
   async function see(grant: SkybergaGrant, signal: AbortSignal): Promise<LiveDirectResult> {
     deps.pictures.drop()
