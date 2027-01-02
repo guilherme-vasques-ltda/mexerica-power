@@ -961,6 +961,32 @@
         "ur": "**Skyberga** اب اسکرین کے اوپر ایک چھوٹی سی گولی کی شکل میں ہے، جس میں اس کا چہرہ، وہ کیا کر رہا ہے یہ بتانے والا ایک لفظ اور ہمیشہ پہنچ میں رہنے والا **روکیں** ہے۔ جو آپ کو پڑھنا ہو یا جس کا جواب دینا ہو، وہ نیچے ایک کارڈ میں پورا کھلتا ہے۔",
         "gn": "**Skyberga** ko’ág̃a peteĩ píldora michĩva pantalla yvatépe, hova reheve, peteĩ ñe’ẽ he’íva mba’épa ojapo hína ha **Mombyta** akóinte nde po ypýpe. Pe remoñe’ẽ térã rembohovái va’erã ojepe’a tuichakue peteĩ tarjeta iguýpe."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, prepare an image of your team’s last 30 days of activity in **AI usage** and download it.",
+        "pt-BR": "No Desktop, monte em **Uso da IA** uma imagem da atividade da equipe nos últimos 30 dias e baixe.",
+        "pt-PT": "No Desktop, crie em **Uso da IA** uma imagem da atividade da equipa nos últimos 30 dias e transfira-a.",
+        "es": "En Desktop, prepara en **Uso de la IA** una imagen de la actividad del equipo en los últimos 30 días y descárgala.",
+        "es-AR": "En Desktop, prepará en **Uso de la IA** una imagen de la actividad del equipo en los últimos 30 días y descargala.",
+        "fr": "Sur Desktop, préparez dans **Utilisation des tokens** une image de l’activité de votre équipe sur les 30 derniers jours et téléchargez-la.",
+        "it": "Su Desktop, prepara in **Utilizzo Token** un’immagine dell’attività del team negli ultimi 30 giorni e scaricala.",
+        "de": "Auf dem Desktop kannst du unter **Token-Nutzung** ein Bild der Teamaktivität der letzten 30 Tage erstellen und herunterladen.",
+        "pl": "W aplikacji na komputer przygotujesz w sekcji **Użycie tokena** obraz aktywności zespołu z ostatnich 30 dni i go pobierzesz.",
+        "ru": "В приложении для компьютера в разделе **Использование токена** можно подготовить и скачать изображение активности команды за последние 30 дней.",
+        "uk": "У програмі для комп’ютера в розділі **Використання маркера** можна підготувати й завантажити зображення активності команди за останні 30 днів.",
+        "id": "Di Desktop, siapkan gambar aktivitas tim selama 30 hari terakhir di **Penggunaan token** lalu unduh.",
+        "ja": "デスクトップの**トークン使用量**で、チームの直近30日間の活動を画像にしてダウンロードできます。",
+        "ko": "데스크톱의 **토큰 사용량**에서 팀의 최근 30일 활동을 이미지로 만들어 내려받을 수 있습니다.",
+        "zh-CN": "在桌面端的 **Token 用量**中，你可以生成团队最近 30 天活动的图片并下载。",
+        "zh-TW": "在桌面版的 **Token 用量**中，你可以產生團隊最近 30 天活動的圖片並下載。",
+        "th": "ในแอปเดสก์ท็อป สร้างภาพกิจกรรมของทีมในช่วง 30 วันล่าสุดได้ที่ **การใช้โทเค็น** แล้วดาวน์โหลด",
+        "hi": "डेस्कटॉप पर **एआई का उपयोग** में अपनी टीम की पिछले 30 दिनों की गतिविधि की तस्वीर बनाएँ और डाउनलोड करें।",
+        "bn": "ডেস্কটপে **এআই ব্যবহার** থেকে আপনার দলের গত ৩০ দিনের কার্যকলাপের ছবি তৈরি করে ডাউনলোড করুন।",
+        "ur": "ڈیسک ٹاپ پر **AI کا استعمال** میں اپنی ٹیم کی پچھلے 30 دن کی سرگرمی کی تصویر بنائیں اور ڈاؤن لوڈ کریں۔",
+        "gn": "Desktop-pe, ejapo **Token jeporu**-pe peteĩ ta’ãnga nde atypegua rembiapo 30 ára paha rehegua ha emboguejy."
+      }
     }
   ]
 }
