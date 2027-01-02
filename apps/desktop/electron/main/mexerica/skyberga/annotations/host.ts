@@ -7,7 +7,7 @@ import { pointAtText } from '../point-text.ts'
 import { sameSurface } from '../safety-gate.ts'
 import { effectiveQuickSettings } from '../settings-wire.ts'
 import { annotationIntent } from './intent.ts'
-import { explanationMarks, textMark } from './layout.ts'
+import { explanationMarks, pointLabels, textMark } from './layout.ts'
 
 import type { createDesktopSession } from '../desktop-session.ts'
 import type { QuickRunResult } from '../quick-runner-types.ts'
@@ -69,6 +69,8 @@ export async function onAnnotation(core: Core, input: string): Promise<QuickRunR
     return (await pointAtText(core, input, {
       allowed: () => Boolean(allowed()),
       expected: gate.surface,
+      frame: snapshot.windowFrame,
+      labels: pointLabels(snapshot),
     }))
       ? drawn
       : cause

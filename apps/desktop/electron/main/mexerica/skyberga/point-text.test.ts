@@ -85,6 +85,43 @@ function words(text: string, x: number, y: number, width: number, height = 20): 
   return { text, windowId: 3, rect: { x: x + 100, y: y + 50, width, height } }
 }
 
+test('a read-only arrow prefers the named control and never falls back to a sentence', async () => {
+  const { core, drawn, state } = rig()
+  const prompt = 'mostre onde clico para salvar'
+  const annotation = {
+    allowed: () => true,
+    expected: { identity: 'w', appPid: 7, windowId: 3 },
+    frame: { x: 100, y: 50, width: 800, height: 600 },
+    labels: [words('Salvar', 300, 200, 60)],
+  }
+
+  state.labels = [words('Relatório pronto para salvar', 20, 40, 180)]
+  assert.equal(await pointAtText(core, prompt, annotation), true)
+  assert.equal(state.reads, 0)
+  const [outline, arrow] = drawn[0]!.request.ops as [Outline, Arrow & { straight: boolean }]
+
+  assert.deepEqual(outline, { op: 'box', x: 294, y: 194, w: 72, h: 32 })
+  assert.equal(arrow.straight, false)
+  assert.equal(arrow.label, undefined)
+  assert.equal(await pointAtText(core, prompt, { ...annotation, labels: [] }), false)
+  assert.equal(drawn.length, 1)
+})
+
+test('moving the window after reading the named control invalidates its geometry', async () => {
+  const { core, drawn } = rig()
+
+  assert.equal(
+    await pointAtText(core, 'mostre onde clico para salvar', {
+      allowed: () => true,
+      expected: { identity: 'w', appPid: 7, windowId: 3 },
+      frame: { x: 120, y: 50, width: 800, height: 600 },
+      labels: [words('Salvar', 300, 200, 60)],
+    }),
+    false,
+  )
+  assert.equal(drawn.length, 0)
+})
+
 function arrowPillOverlap(arrow: Arrow, target: Rect, width: number, height: number) {
   if (!arrow.label) return 0
   const w = Math.min(260, Math.max(56, Array.from(arrow.label).length * 7.5 + 22))

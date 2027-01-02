@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { InkFrameSize, InkOp } from '../../../../../../../packages/skyberga/src/v1.5.ts'
 import type { AxSnapshot } from '../ax-resolver.ts'
+import type { OcrLabel } from '../label-match.ts'
 
 type Bounds = AxSnapshot['windowFrame']
 const MARK_ROLES = new Set([
@@ -13,6 +14,14 @@ const MARK_ROLES = new Set([
 ])
 const reserved =
   /\b(?:password|passcode|pin|senha|contraseña|pagar|pay|delete|apagar|install|permitir|allow)\b/iu
+const POINT_ROLES = new Set([
+  'AXButton',
+  'AXLink',
+  'AXTab',
+  'AXCheckBox',
+  'AXRadioButton',
+  'AXMenuItem',
+])
 
 function overlap(a: Bounds, b: Bounds) {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
@@ -35,6 +44,21 @@ function visibleNodes(snapshot: AxSnapshot, size: InkFrameSize) {
     const bounds = { ...frame, x: frame.x - windowFrame.x, y: frame.y - windowFrame.y }
 
     return within(bounds, size) ? [{ bounds, title: title || label || '' }] : []
+  })
+}
+
+export function pointLabels(snapshot: AxSnapshot): OcrLabel[] {
+  const { window_id: windowId, windowFrame, nodes } = snapshot
+
+  return nodes.flatMap(({ label, title, enabled, frame, role }) => {
+    const text = title || label
+
+    if (!text || !frame || enabled === false || !POINT_ROLES.has(role)) return []
+    const bounds = { ...frame, x: frame.x - windowFrame.x, y: frame.y - windowFrame.y }
+
+    return bounds.width > 0 && bounds.height > 0 && within(bounds, windowFrame)
+      ? [{ text, rect: frame, windowId }]
+      : []
   })
 }
 

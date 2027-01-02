@@ -9,6 +9,7 @@ import { effectiveQuickSettings } from './settings-wire.ts'
 import { findWhere, parseWhere } from './where.ts'
 
 import type { createDesktopSession } from './desktop-session.ts'
+import type { OcrLabel } from './label-match.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
 
 /** Long enough to find the words and move the hand there. */
@@ -22,7 +23,12 @@ type Core = Pick<
 export async function pointAtText(
   core: Core,
   text: string,
-  annotation?: { allowed: () => boolean; expected: SurfaceIdentity },
+  annotation?: {
+    allowed: () => boolean
+    expected: SurfaceIdentity
+    frame: OcrLabel['rect']
+    labels: readonly OcrLabel[]
+  },
 ): Promise<boolean> {
   const asked = parseWhere(text)
   const grant = asked && core.controller.grant()
@@ -58,16 +64,33 @@ export async function pointAtText(
     if (!seen || !allowed()) return null
     const now = core.runtime.checkCapture(grant, seen)
 
-    return now.kind === 'allowed' && sameSurface(admitted.surface, now.surface) ? seen : null
+    const before = annotation?.frame
+    const current = seen.windowFrame
+    const unchanged =
+      !before ||
+      (current &&
+        before.x === current.x &&
+        before.y === current.y &&
+        before.width === current.width &&
+        before.height === current.height)
+
+    return unchanged && now.kind === 'allowed' && sameSurface(admitted.surface, now.surface)
+      ? seen
+      : null
   }
   const still = async () => (await look()) !== null
+  const search = annotation ? { ...asked, whole: true } : asked
   const read = async (accurate: boolean) => {
     const reading = await core.ocr(admitted.surface, signal, still, accurate)
 
-    return reading.ok ? findWhere(reading.labels, asked) : null
+    return reading.ok ? findWhere(reading.labels, search) : null
   }
   // "Mostra…" may be about anything else, so it does not wait for the slower reading.
-  const found = (await read(false)) ?? (asked.whole || !(await still()) ? null : await read(true))
+  if (annotation && !(await still())) return false
+  const found =
+    (annotation && findWhere(annotation.labels, search)) ??
+    (await read(false)) ??
+    (asked.whole || !(await still()) ? null : await read(true))
   const frame = found && (await look())?.windowFrame
 
   if (!found || !frame) return false
