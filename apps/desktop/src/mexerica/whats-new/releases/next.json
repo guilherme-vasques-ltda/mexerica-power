@@ -2419,6 +2419,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "The Desktop restock preview tracks a request in Gmail, shows a private card and lets you save a reply as a draft. It is off by default and sends nothing on its own.",
+        "pt-BR": "A prévia de reposição no Desktop acompanha um pedido no Gmail, mostra um aviso privado e permite salvar uma resposta como rascunho. Vem desligada e não envia nada sozinha.",
+        "pt-PT": "A pré-visualização de reposição no Desktop acompanha um pedido no Gmail, mostra um aviso privado e permite guardar uma resposta como rascunho. Está desativada por predefinição e não envia nada por si só.",
+        "es": "La vista previa de reposición de Desktop sigue una solicitud en Gmail, muestra un aviso privado y permite guardar una respuesta como borrador. Está desactivada por defecto y no envía nada por su cuenta.",
+        "es-AR": "La vista previa de reposición de Desktop sigue un pedido en Gmail, muestra un aviso privado y te permite guardar una respuesta como borrador. Está desactivada por defecto y no envía nada por su cuenta.",
+        "fr": "Sur Desktop, l’aperçu du suivi des stocks suit une demande dans Gmail, affiche un avis privé et permet d’enregistrer une réponse en brouillon. Il est désactivé par défaut et n’envoie rien seul.",
+        "it": "L’anteprima del ripristino delle scorte su Desktop segue una richiesta in Gmail, mostra un avviso privato e permette di salvare una risposta come bozza. È disattivata per impostazione predefinita e non invia nulla da sola.",
+        "de": "Die Vorschau zur Bestandsverfolgung auf dem Desktop verfolgt eine Anfrage in Gmail, zeigt einen privaten Hinweis und lässt dich eine Antwort als Entwurf speichern. Sie ist standardmäßig aus und sendet nichts von selbst.",
+        "pl": "Funkcja śledzenia zapasów w aplikacji Desktop śledzi prośbę w Gmailu, pokazuje prywatny komunikat i pozwala zapisać odpowiedź jako wersję roboczą. Domyślnie jest wyłączona i niczego nie wysyła sama.",
+        "ru": "Пробная функция в Desktop отслеживает запрос в Gmail, показывает личное уведомление о поступлении и позволяет сохранить ответ как черновик. По умолчанию она выключена и ничего не отправляет сама.",
+        "uk": "Пробна функція в Desktop відстежує запит у Gmail, показує приватне сповіщення про поповнення та дає зберегти відповідь як чернетку. Вона за замовчуванням вимкнена й нічого не надсилає сама.",
+        "id": "Pratinjau stok di Desktop mengikuti permintaan di Gmail, menampilkan kartu pribadi, dan memungkinkan Anda menyimpan balasan sebagai draf. Fitur ini tidak aktif secara bawaan dan tidak mengirim apa pun sendiri.",
+        "ja": "Desktop の在庫補充プレビューでは、Gmail の依頼を追跡し、非公開の通知を表示して、返信を下書きに保存できます。初期設定ではオフで、自動送信は行いません。",
+        "ko": "Desktop의 재입고 미리보기는 Gmail 요청을 추적하고 비공개 알림을 표시하며 답장을 초안으로 저장할 수 있게 합니다. 기본적으로 꺼져 있으며 자동으로 보내지 않습니다.",
+        "zh-CN": "Desktop 的补货预览会跟踪 Gmail 中的一条请求，显示私密提醒，并让你把回复保存为草稿。默认关闭，不会自动发送任何邮件。",
+        "zh-TW": "Desktop 的補貨預覽會追蹤 Gmail 中的一項請求、顯示私人提醒，並讓你將回覆儲存為草稿。預設關閉，不會自動寄出任何郵件。",
+        "th": "ฟีเจอร์ทดลองติดตามสินค้าบน Desktop ติดตามคำขอใน Gmail แสดงการแจ้งเตือนส่วนตัว และให้บันทึกคำตอบเป็นฉบับร่าง ค่าเริ่มต้นคือปิด และจะไม่ส่งข้อความเอง",
+        "hi": "Desktop पर स्टॉक का प्रीव्यू Gmail के अनुरोध पर नज़र रखता है, निजी सूचना दिखाता है और जवाब को ड्राफ़्ट में सहेजने देता है। यह पहले से बंद रहता है और अपने आप कुछ नहीं भेजता।",
+        "bn": "Desktop-এর মজুত পরীক্ষামূলক সুবিধা Gmail-এর একটি অনুরোধ অনুসরণ করে, ব্যক্তিগত কার্ড দেখায় এবং উত্তর খসড়া হিসেবে রাখতে দেয়। শুরুতে বন্ধ থাকে এবং নিজে থেকে কিছু পাঠায় না।",
+        "ur": "Desktop میں اسٹاک کی آزمائشی سہولت Gmail کی ایک درخواست پر نظر رکھتی ہے، نجی اطلاع دکھاتی ہے اور جواب مسودے میں محفوظ کرنے دیتی ہے۔ یہ شروع میں بند ہے اور خود سے کچھ نہیں بھیجتی۔",
+        "gn": "Desktop-pe pe jehechauka ñeha’ãrã ohapykueho peteĩ mba’ejerure Gmail-pe, ohechauka marandu ndéve añoite ha oheja reñongatu mbohovái borrador ramo. Oñembogue ñepyrũhápe ha nomondói mba’eve ijehegui."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "In email, a draft you reopen is no longer erased, along with its attachments, when the earlier send is confirmed late.",
@@ -2471,29 +2497,29 @@
       }
     },
     {
-      "kind": "new",
+      "kind": "fixed",
       "text": {
-        "en": "The Desktop restock preview tracks a request in Gmail, shows a private card and lets you save a reply as a draft. It is off by default and sends nothing on its own.",
-        "pt-BR": "A prévia de reposição no Desktop acompanha um pedido no Gmail, mostra um aviso privado e permite salvar uma resposta como rascunho. Vem desligada e não envia nada sozinha.",
-        "pt-PT": "A pré-visualização de reposição no Desktop acompanha um pedido no Gmail, mostra um aviso privado e permite guardar uma resposta como rascunho. Está desativada por predefinição e não envia nada por si só.",
-        "es": "La vista previa de reposición de Desktop sigue una solicitud en Gmail, muestra un aviso privado y permite guardar una respuesta como borrador. Está desactivada por defecto y no envía nada por su cuenta.",
-        "es-AR": "La vista previa de reposición de Desktop sigue un pedido en Gmail, muestra un aviso privado y te permite guardar una respuesta como borrador. Está desactivada por defecto y no envía nada por su cuenta.",
-        "fr": "Sur Desktop, l’aperçu du suivi des stocks suit une demande dans Gmail, affiche un avis privé et permet d’enregistrer une réponse en brouillon. Il est désactivé par défaut et n’envoie rien seul.",
-        "it": "L’anteprima del ripristino delle scorte su Desktop segue una richiesta in Gmail, mostra un avviso privato e permette di salvare una risposta come bozza. È disattivata per impostazione predefinita e non invia nulla da sola.",
-        "de": "Die Vorschau zur Bestandsverfolgung auf dem Desktop verfolgt eine Anfrage in Gmail, zeigt einen privaten Hinweis und lässt dich eine Antwort als Entwurf speichern. Sie ist standardmäßig aus und sendet nichts von selbst.",
-        "pl": "Funkcja śledzenia zapasów w aplikacji Desktop śledzi prośbę w Gmailu, pokazuje prywatny komunikat i pozwala zapisać odpowiedź jako wersję roboczą. Domyślnie jest wyłączona i niczego nie wysyła sama.",
-        "ru": "Пробная функция в Desktop отслеживает запрос в Gmail, показывает личное уведомление о поступлении и позволяет сохранить ответ как черновик. По умолчанию она выключена и ничего не отправляет сама.",
-        "uk": "Пробна функція в Desktop відстежує запит у Gmail, показує приватне сповіщення про поповнення та дає зберегти відповідь як чернетку. Вона за замовчуванням вимкнена й нічого не надсилає сама.",
-        "id": "Pratinjau stok di Desktop mengikuti permintaan di Gmail, menampilkan kartu pribadi, dan memungkinkan Anda menyimpan balasan sebagai draf. Fitur ini tidak aktif secara bawaan dan tidak mengirim apa pun sendiri.",
-        "ja": "Desktop の在庫補充プレビューでは、Gmail の依頼を追跡し、非公開の通知を表示して、返信を下書きに保存できます。初期設定ではオフで、自動送信は行いません。",
-        "ko": "Desktop의 재입고 미리보기는 Gmail 요청을 추적하고 비공개 알림을 표시하며 답장을 초안으로 저장할 수 있게 합니다. 기본적으로 꺼져 있으며 자동으로 보내지 않습니다.",
-        "zh-CN": "Desktop 的补货预览会跟踪 Gmail 中的一条请求，显示私密提醒，并让你把回复保存为草稿。默认关闭，不会自动发送任何邮件。",
-        "zh-TW": "Desktop 的補貨預覽會追蹤 Gmail 中的一項請求、顯示私人提醒，並讓你將回覆儲存為草稿。預設關閉，不會自動寄出任何郵件。",
-        "th": "ฟีเจอร์ทดลองติดตามสินค้าบน Desktop ติดตามคำขอใน Gmail แสดงการแจ้งเตือนส่วนตัว และให้บันทึกคำตอบเป็นฉบับร่าง ค่าเริ่มต้นคือปิด และจะไม่ส่งข้อความเอง",
-        "hi": "Desktop पर स्टॉक का प्रीव्यू Gmail के अनुरोध पर नज़र रखता है, निजी सूचना दिखाता है और जवाब को ड्राफ़्ट में सहेजने देता है। यह पहले से बंद रहता है और अपने आप कुछ नहीं भेजता।",
-        "bn": "Desktop-এর মজুত পরীক্ষামূলক সুবিধা Gmail-এর একটি অনুরোধ অনুসরণ করে, ব্যক্তিগত কার্ড দেখায় এবং উত্তর খসড়া হিসেবে রাখতে দেয়। শুরুতে বন্ধ থাকে এবং নিজে থেকে কিছু পাঠায় না।",
-        "ur": "Desktop میں اسٹاک کی آزمائشی سہولت Gmail کی ایک درخواست پر نظر رکھتی ہے، نجی اطلاع دکھاتی ہے اور جواب مسودے میں محفوظ کرنے دیتی ہے۔ یہ شروع میں بند ہے اور خود سے کچھ نہیں بھیجتی۔",
-        "gn": "Desktop-pe pe jehechauka ñeha’ãrã ohapykueho peteĩ mba’ejerure Gmail-pe, ohechauka marandu ndéve añoite ha oheja reñongatu mbohovái borrador ramo. Oñembogue ñepyrũhápe ha nomondói mba’eve ijehegui."
+        "en": "On Desktop, a message sent right after you open the app, while your computer is still connecting, now goes by itself once it connects. Before, Enter did nothing.",
+        "pt-BR": "No Desktop, a mensagem enviada logo depois de abrir o app, com o computador ainda conectando, agora vai sozinha assim que ele conecta. Antes, o Enter não fazia nada.",
+        "pt-PT": "No Desktop, a mensagem enviada logo depois de abrir a aplicação, com o computador ainda a ligar-se, agora segue sozinha assim que ele se liga. Antes, o Enter não fazia nada.",
+        "es": "En Desktop, el mensaje que envías justo después de abrir la app, con el ordenador aún conectándose, ahora sale solo en cuanto se conecta. Antes, Enter no hacía nada.",
+        "es-AR": "En Desktop, el mensaje que enviás apenas abrís la app, con la computadora todavía conectándose, ahora sale solo en cuanto se conecta. Antes, Enter no hacía nada.",
+        "fr": "Sur Desktop, un message envoyé juste après l’ouverture de l’app, pendant que votre ordinateur se connecte encore, part maintenant tout seul dès qu’il est connecté. Avant, Entrée ne faisait rien.",
+        "it": "Su Desktop, un messaggio inviato subito dopo aver aperto l’app, mentre il computer si sta ancora collegando, ora parte da solo appena si collega. Prima, Invio non faceva nulla.",
+        "de": "Auf dem Desktop geht eine Nachricht, die du direkt nach dem Öffnen der App sendest, während dein Computer sich noch verbindet, jetzt von selbst raus, sobald er verbunden ist. Vorher tat Enter nichts.",
+        "pl": "Na Desktopie wiadomość wysłana zaraz po otwarciu aplikacji, gdy komputer jeszcze się łączy, teraz wychodzi sama, gdy tylko się połączy. Wcześniej Enter nic nie robił.",
+        "ru": "В Desktop сообщение, отправленное сразу после открытия приложения, пока компьютер ещё подключается, теперь уходит само, как только он подключится. Раньше Enter ничего не делал.",
+        "uk": "У Desktop повідомлення, надіслане одразу після відкриття застосунку, поки комп’ютер ще під’єднується, тепер іде саме, щойно він під’єднається. Раніше Enter нічого не робив.",
+        "id": "Di Desktop, pesan yang dikirim tepat setelah aplikasi dibuka, saat komputer Anda masih menyambung, kini terkirim sendiri begitu tersambung. Sebelumnya, Enter tidak melakukan apa-apa.",
+        "ja": "Desktopで、アプリを開いた直後、コンピューターがまだ接続中のときに送ったメッセージが、接続するとそのまま自動で送られるようになりました。以前はEnterを押しても何も起きませんでした。",
+        "ko": "Desktop에서 앱을 연 직후 컴퓨터가 아직 연결 중일 때 보낸 메시지가 이제 연결되면 저절로 전송됩니다. 이전에는 Enter를 눌러도 아무 일도 일어나지 않았습니다.",
+        "zh-CN": "在 Desktop 上，刚打开应用、电脑仍在连接时发送的消息，现在会在连接后自动发出。以前按 Enter 没有任何反应。",
+        "zh-TW": "在 Desktop 上，剛開啟應用程式、電腦仍在連線時傳送的訊息，現在會在連線後自動送出。以前按 Enter 沒有任何反應。",
+        "th": "บน Desktop ข้อความที่ส่งทันทีหลังเปิดแอป ขณะที่คอมพิวเตอร์ยังเชื่อมต่ออยู่ ตอนนี้จะส่งไปเองเมื่อเชื่อมต่อแล้ว ก่อนหน้านี้กด Enter แล้วไม่เกิดอะไรขึ้น",
+        "hi": "Desktop पर, ऐप खोलते ही, जब आपका कंप्यूटर अभी जुड़ ही रहा हो, भेजा गया संदेश अब जुड़ते ही अपने आप चला जाता है। पहले Enter दबाने पर कुछ नहीं होता था।",
+        "bn": "Desktop-এ, অ্যাপ খোলার ঠিক পরেই, আপনার কম্পিউটার তখনও সংযুক্ত হওয়ার সময় পাঠানো বার্তা এখন সংযুক্ত হলেই নিজে থেকে চলে যায়। আগে Enter চাপলে কিছুই হতো না।",
+        "ur": "Desktop پر، ایپ کھولتے ہی، جب آپ کا کمپیوٹر ابھی جڑ رہا ہو، بھیجا گیا پیغام اب جڑتے ہی خود چلا جاتا ہے۔ پہلے Enter دبانے سے کچھ نہیں ہوتا تھا۔",
+        "gn": "Desktop-pe, pe marandu remondóva reipeꞌa rire app, ne kompitadóra oñembojoaju aja gueteri, koꞌág̃a oho ijehegui oñembojoaju vove. Ymave, Enter ndojapói mbaꞌeve."
       }
     }
   ]

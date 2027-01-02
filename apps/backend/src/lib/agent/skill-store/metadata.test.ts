@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -205,6 +206,33 @@ describe('SkillMetadataRepository', () => {
     changedKeys: ['skills/deploy-checklist/SKILL.md'],
     beforeEtags: {},
   }
+
+  test('keeps ten replaced team instructions including the first change after upgrade, outside events and public metadata', async () => {
+    const { repository, records, events } = createRepository()
+    const key = 'skills/deploy-checklist/SKILL.md'
+
+    for (let i = 1; i <= 12; i++) {
+      const { record } = await repository.complete({
+        ...base,
+        mutationId: String(i),
+        createdNew: i === 1,
+        status: 'applied',
+        recordStatus: 'active',
+        scan: { digest: 'scan', policy: 1 },
+        beforeEtags: i === 1 ? {} : { [key]: String(i - 1) },
+        afterEtags: { [key]: String(i) },
+        previousInstructions: i === 1 ? undefined : Buffer.from('prior text ' + String(i - 1)),
+      })
+
+      if (i === 1) delete records.docs[0]!.packageRevision
+      if (i === 2) expect(record.instructions?.[0]?.text).toBe('prior text 1')
+      expect(JSON.stringify(serializeSkillMetadata(record))).not.toContain('prior text')
+    }
+    expect(records.docs[0]?.instructions?.map((v) => v.revision)).toEqual([
+      11, 10, 9, 8, 7, 6, 5, 4, 3, 2,
+    ])
+    expect(JSON.stringify(events.docs)).not.toContain('prior text')
+  })
 
   test('records one lifecycle and keeps retries revision-idempotent', async () => {
     const { repository, records, events } = createRepository()

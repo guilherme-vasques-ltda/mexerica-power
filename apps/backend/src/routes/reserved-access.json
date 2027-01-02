@@ -925,6 +925,7 @@
     "PATCH /teams/:teamId/mexerica-projects/notes/sealed/:noteId",
     "POST /teams/:teamId/mexerica-skill-approval/approve",
     "POST /teams/:teamId/mexerica-skill-approval/decline",
+    "POST /teams/:teamId/mexerica-skill-approval/restore",
     "PUT /teams/:teamId/mexerica-skill-approval/policy",
     "POST /teams/:teamId/mexerica-skill-links/link",
     "PUT /teams/:teamId/mexerica-skill-links/mode",
