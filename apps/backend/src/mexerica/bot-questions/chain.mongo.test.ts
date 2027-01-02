@@ -463,6 +463,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         const bots = [a, b, c, d]
         const helpers = new Map(bots.map((id) => [id, id === d ? helper : crypto.randomUUID()]))
         const pending = new Map<string, { target: string; depth: number; asker?: string }>()
+        let forked = false
+        let refunded = false
         let earlyReplies = 0
         let lateReplies = 0
         let replayed = 0
@@ -485,7 +487,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           })),
         )
 
-        const emit = async (from: string, to: string, depth: number, reply: boolean) => {
+        const emit = async (
+          from: string,
+          to: string,
+          depth: number,
+          reply: boolean,
+          askingBot = from,
+        ) => {
           const next = reply ? depth : depth + 1
 
           if (next > 3) {
@@ -495,9 +503,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           }
 
           await send(from, to)
-          expect(metadata.get(to)?.botPass).toEqual({
+          expect(metadata.get(to)?.botPass).toMatchObject({
             passes: next,
-            waiting: reply ? [] : [{ asker: from, passes: next }],
+            waiting: reply ? [] : [{ asker: askingBot, conversationId: from, passes: next }],
           })
           pending.set(await queueDelivery(to), {
             target: to,
@@ -510,19 +518,34 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         await open(b, human('second'))
         await emit(a, b, 0, false)
         await emit(b, a, 0, false)
-        // Two question paths, three questions each. Each question permits one reply and one helper round trip.
-        while (pending.size && delivered.length <= 24) {
+        // Two paths of three questions, plus two extra questions and one helper at the fork.
+        while (pending.size && delivered.length <= 30) {
           const targets = [...new Set([...pending.values()].map(({ target }) => target))]
           const target = targets[choose(targets.length)]!
           const batch = await drainPendingUserMessages(userId, target)
           const events = batch.map(({ id }) => pending.get(id)!)
           const depth = Math.max(...events.map((event) => event.depth))
-          const askers = [...new Set(events.flatMap(({ asker }) => asker ?? []))]
+          const askers = events.flatMap(({ asker }) => asker ?? [])
+
+          if (choose(2) === 0) askers.reverse()
 
           for (const item of batch) pending.delete(item.id)
           await openInputs(target, batch)
 
           if (!askers.length) continue
+          if (askers.length >= 3 && !refunded) {
+            refunded = true
+            const failure = new Error('Delivery failed')
+            const before = (await row(target))?.mexericaBotPass?.waiting ?? []
+
+            await expect(
+              askBot(actor(target), askers[0]!, () => Promise.reject(failure)),
+            ).rejects.toBe(failure)
+            const after = (await row(target))?.mexericaBotPass?.waiting
+
+            expect(after).toHaveLength(before.length)
+            expect(after).toEqual(expect.arrayContaining(before))
+          }
           const child = helpers.get(target)!
           const early = earlyReplies === 0 || (lateReplies > 0 && choose(2) === 0)
 
@@ -532,7 +555,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
           if (early) {
             earlyReplies += askers.length
-            for (const asker of askers) await emit(target, asker, depth, true)
+            await Promise.all(askers.map((asker) => emit(target, asker, depth, true)))
           }
           await reportTask(userId, teamId, child, {
             reportId: crypto.randomUUID(),
@@ -545,17 +568,40 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
           if (!early) {
             lateReplies += askers.length
-            for (const asker of askers) await emit(target, asker, depth, true)
+            await Promise.all(askers.map((asker) => emit(target, asker, depth, true)))
           }
           await stampBotPass({ sessionId: target, teamId, turnKey }, [...batch, ...batch])
           replayed += batch.length * 2
           expect((await row(target))?.mexericaBotPass).toMatchObject({ passes: depth, waiting: [] })
           const others = bots.filter((id) => id !== target)
+          const recipient = others[choose(others.length)]!
 
-          await emit(target, others[choose(others.length)]!, depth, false)
+          if (depth === 2 && !forked) {
+            forked = true
+            const nested = crypto.randomUUID()
+            const now = new Date()
+
+            await agentConversations().insertOne({
+              ...owner,
+              sessionId: nested,
+              title: 'Helper',
+              parentSessionId: child,
+              firstMessage: '',
+              messageCount: 0,
+              createdAt: now,
+              lastActiveAt: now,
+            })
+            await send(child, nested)
+            await open(nested)
+            await emit(child, recipient, depth, false, target)
+            await emit(nested, recipient, depth, false, target)
+            await emit(child, recipient, depth, false, target)
+          } else await emit(target, recipient, depth, false)
         }
         expect(pending.size).toBe(0)
-        expect(delivered.length).toBeLessThanOrEqual(24)
+        expect(forked).toBe(true)
+        expect(refunded).toBe(true)
+        expect(delivered.length).toBeLessThanOrEqual(30)
         expect(delivered.some((mark) => mark.botPass?.passes === 3)).toBe(true)
         expect(earlyReplies).toBeGreaterThan(0)
         expect(lateReplies).toBeGreaterThan(0)
@@ -948,7 +994,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await send(d, helper)
       await open(helper)
       await send(helper, a)
-      expect(metadata.get(a)?.botPass).toEqual({ passes: 2, waiting: [{ asker: d, passes: 2 }] })
+      expect(metadata.get(a)?.botPass).toMatchObject({
+        passes: 2,
+        waiting: [{ asker: d, conversationId: helper, passes: 2 }],
+      })
       await reportTask(userId, teamId, helper, {
         reportId: 'done',
         status: 'done',
@@ -967,6 +1016,128 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await send(d, a)
       expect(metadata.get(a)?.botPass).toEqual({ passes: 1, waiting: [] })
       expect(await usage().findOne({ teamId, botId: d })).toHaveProperty('count', 1)
+    })
+
+    async function sendTwoQuestions(helpers: boolean) {
+      await send(a, b)
+      await open(b)
+      await send(b, c)
+      await open(c)
+      const askers = helpers ? [crypto.randomUUID(), crypto.randomUUID()] : [c, c]
+
+      for (const asker of helpers ? askers : []) {
+        const now = new Date()
+
+        await agentConversations().insertOne({
+          ...owner,
+          sessionId: asker,
+          title: 'Helper',
+          parentSessionId: c,
+          firstMessage: '',
+          messageCount: 0,
+          createdAt: now,
+          lastActiveAt: now,
+        })
+        await send(c, asker)
+        await open(asker)
+      }
+
+      const marks = []
+
+      for (const asker of askers) {
+        await send(asker, d)
+        marks.push(metadata.get(d))
+      }
+      await openTurn(d, marks)
+
+      return askers as [string, string]
+    }
+
+    test.each([
+      [true, false],
+      [true, true],
+      [false, false],
+      [false, true],
+    ])(
+      'each question at three gets a free reply (helpers: %s, concurrent: %s)',
+      async (helpers, concurrent) => {
+        const [first, second] = await sendTwoQuestions(helpers)
+
+        if (concurrent) await Promise.all([send(d, first), send(d, second)])
+        else {
+          await send(d, second)
+          expect((await row(d))?.mexericaBotPass?.waiting).toHaveLength(1)
+          await send(d, first)
+        }
+        await expectRefusal(d, first, 'passes')
+        expect(await usage().findOne({ teamId, botId: d })).toBeNull()
+      },
+    )
+
+    test('a reply to the parent uses the oldest question when no question came from the parent', async () => {
+      const [, second] = await sendTwoQuestions(true)
+      const waiting = (await row(d))?.mexericaBotPass?.waiting ?? []
+
+      await send(d, c)
+      expect((await row(d))?.mexericaBotPass?.waiting).toEqual([waiting[1]])
+      await send(d, second)
+      await expectRefusal(d, c, 'passes')
+    })
+
+    test('a failed reply restores just the question it reserved', async () => {
+      const [first, second] = await sendTwoQuestions(true)
+      const failed = new Error('Delivery failed')
+      const waiting = (await row(d))?.mexericaBotPass?.waiting ?? []
+
+      expect(waiting).toHaveLength(2)
+      await expect(
+        askBot(actor(d), second, async () => {
+          expect((await row(d))?.mexericaBotPass?.waiting).toEqual([waiting[0]])
+          await send(d, first)
+          throw failed
+        }),
+      ).rejects.toBe(failed)
+      expect((await row(d))?.mexericaBotPass?.waiting).toEqual([waiting[1]])
+      await send(d, second)
+      await expectRefusal(d, first, 'passes')
+    })
+
+    test('retrying one send with the same key does not add or restore another free reply', async () => {
+      await chain()
+      const requestId = crypto.randomUUID()
+      const tools = threadToolModule({ publish: () => Promise.resolve() }).handlers(actor(c))
+      const retry = async () => {
+        const result = await tools.send_message_to_thread!({
+          label: 'Ask',
+          threadId: d,
+          prompt: 'One question',
+          requestId,
+        })
+        const receipt = result.structuredContent as { messageId: string }
+
+        expect(receipt.messageId).toEqual(expect.any(String))
+
+        return receipt
+      }
+
+      config.mexericaBotQuestions.perDay = 100
+      const first = await retry()
+      const original = metadata.get(d)!
+      const replay = await retry()
+
+      expect(replay.messageId).toBe(first.messageId)
+      const turnKey = await openInputs(d, [
+        { id: first.messageId, metadata: original },
+        { id: replay.messageId, metadata: metadata.get(d) },
+      ])
+
+      expect((await row(d))?.mexericaBotPass?.waiting).toHaveLength(2)
+      await send(d, c)
+      await send(d, c)
+      await stampBotPass({ sessionId: d, teamId, turnKey }, [
+        { id: crypto.randomUUID(), metadata: original },
+      ])
+      await expectRefusal(d, c, 'passes')
     })
 
     test('replaying a question on the same turn on another replica cannot restore a spent reply', async () => {
@@ -1308,7 +1479,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         offline = true
         await expectRefusal(d, c, 'unavailable')
         offline = false
-        expect((await row(d))?.mexericaBotPass?.waiting).toEqual([{ asker: c, passes: 3 }])
+        expect((await row(d))?.mexericaBotPass?.waiting).toMatchObject([{ asker: c, passes: 3 }])
         const results = await Promise.allSettled([send(d, c), send(d, c)])
 
         expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)

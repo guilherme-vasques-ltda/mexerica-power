@@ -67,7 +67,21 @@ const create = z
       .describe('Why this model and effort fit the work, in one sentence; shown to the person.'),
   })
   .strict()
-const send = z.object({ ...common, threadId: z.guid() }).strict()
+const send = z
+  .object({
+    ...common,
+    threadId: z.guid(),
+    requestId: z
+      .string()
+      .trim()
+      .min(1)
+      .max(128)
+      .optional()
+      .describe(
+        'Stable key for this send. Reuse it with the same prompt on retries. Use a new key for each new question.',
+      ),
+  })
+  .strict()
 const setParent = z
   .object({
     label: common.label,
@@ -254,7 +268,13 @@ export function threadToolModule(
           if ('refusal' in gate) return toolError(gate.refusal)
 
           return presentedByRuntime(publish, ctx, 'send_message_to_thread', parsed.data, () =>
-            sendAgentThreadMessage(ctx, parsed.data.threadId, parsed.data.prompt, gate.approved),
+            sendAgentThreadMessage(
+              ctx,
+              parsed.data.threadId,
+              parsed.data.prompt,
+              gate.approved,
+              parsed.data.requestId,
+            ),
           )
         },
         archive_thread: async (args) => {

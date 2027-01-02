@@ -20,6 +20,7 @@ import { notAppliedNotice } from '@/mexerica/work-executor/request'
 import { getConversationBySessionId, recordAgentEvent, setConversationArchived } from './db'
 import { isChannel } from './db/channels'
 import { relatedQuestionsNote } from './db/pending-decision'
+import { delegationThreadId } from './delegation-thread-id'
 import { entityLink } from './entity-link'
 import { prepareThread } from './thread-delegation'
 
@@ -156,11 +157,14 @@ export async function sendAgentThreadMessage(
   threadId: string,
   prompt: string,
   shareApproved?: true,
+  requestId?: string,
 ) {
   const data = {
     ...actor,
     targetSessionId: threadId,
-    messageId: randomUUID(),
+    messageId: requestId
+      ? `thread-message-${delegationThreadId(actor, JSON.stringify([threadId, requestId]))}`
+      : randomUUID(),
     prompt,
     ...(shareApproved ? { shareApproved } : {}),
   }
@@ -171,6 +175,7 @@ export async function sendAgentThreadMessage(
     threadId,
     (botPass) => startThreadTurn({ ...data, botPass }),
     shareApproved,
+    data.messageId,
   )
 
   return receipt(actor, data.messageId, started)

@@ -13,12 +13,17 @@ test('passes travel with a question and only the direct asker can receive a free
   const b = nextPass(a.pass, 'B', 'C')!
   const c = nextPass(b.pass, 'C', 'D')!
 
-  expect(c).toEqual({ pass: { passes: 3, waiting: [{ asker: 'C', passes: 3 }] }, question: true })
-  expect(nextPass(c.pass, 'D', 'A')).toBeUndefined()
-  expect(nextPass(c.pass, 'D', 'B')).toBeUndefined()
-  expect(nextPass(c.pass, 'D', 'E')).toBeUndefined()
-  expect(nextPass(c.pass, 'D', 'D')).toEqual({ pass: { passes: 3, waiting: [] }, question: false })
-  expect(nextPass(c.pass, 'D', 'C')).toEqual({
+  expect(c).toEqual({ pass: { passes: 3, waiting: [] }, question: true })
+  const question = { passes: c.pass.passes, waiting: [{ asker: 'C', passes: 3 }] }
+
+  expect(nextPass(question, 'D', 'A')).toBeUndefined()
+  expect(nextPass(question, 'D', 'B')).toBeUndefined()
+  expect(nextPass(question, 'D', 'E')).toBeUndefined()
+  expect(nextPass(question, 'D', 'D')).toMatchObject({
+    pass: { passes: 3, waiting: [] },
+    question: false,
+  })
+  expect(nextPass(question, 'D', 'C')).toMatchObject({
     pass: { passes: 3, waiting: [] },
     question: false,
   })
@@ -46,6 +51,20 @@ test('merged inputs keep the highest count and only unique waiting stacks, cappe
       right,
     ])?.waiting,
   ).toHaveLength(20)
+})
+
+test('legacy stacks still allow one answer to their Agent', () => {
+  const pass = mergePasses([
+    { passes: 1, waiting: [{ asker: 'A', passes: 1 }] },
+    { passes: 3, waiting: [['B', 'A']] },
+  ])
+  const reply = nextPass(pass, 'C', 'A')
+
+  expect(reply).toMatchObject({
+    pass: { passes: 3, waiting: [] },
+    question: false,
+    replies: [{ asker: 'A', passes: 1 }, ['B', 'A']],
+  })
 })
 
 const metadata = {

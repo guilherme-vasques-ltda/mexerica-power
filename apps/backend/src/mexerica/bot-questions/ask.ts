@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { config } from '@/config'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { isBot } from '@/lib/agent/db/read-state'
@@ -14,7 +16,7 @@ import { isBerga } from '@/mexerica/berga/marker'
 import { botDeletions } from '@/mexerica/bot-deletion/store'
 import { resolveBotAncestor } from '@/mexerica/bot-dispatch/resource-guard'
 
-import { MAX_PASSES, MAX_WAITING, nextPass, replyAsker } from './pass'
+import { MAX_PASSES, MAX_WAITING, nextPass } from './pass'
 import { refuse } from './refusal'
 import { atQuestionLimit, questionDay, returnQuestion, takeQuestion } from './usage'
 
@@ -60,7 +62,7 @@ async function classify(actor: ThreadActor, targetId: string, shareApproved?: tr
   }
 
   const targetBotId = targetBot.sessionId
-  const step = nextPass(source.mexericaBotPass, botOwner.sessionId, targetBot.sessionId)
+  const step = nextPass(source.mexericaBotPass, botOwner.sessionId, targetBotId, targetId)
 
   if (!step) throw await refuse(source, targetId, 'passes', { targetBotId, limit: MAX_PASSES })
 
@@ -104,12 +106,12 @@ export async function planQuestion(actor: ThreadActor, targetId: string) {
 }
 
 /** Spend the reply at its source, so concurrent sends cannot answer the same question twice. */
-async function reserveReply({ source, targetBotId }: Plan) {
+async function reserveReply({ source, step }: Plan) {
   const pass = source.mexericaBotPass
 
-  if (!pass) return undefined
+  if (!pass || step.question) return undefined
   const waiting = pass.waiting ?? []
-  const replies = waiting.filter((reply) => replyAsker(reply) === targetBotId)
+  const { replies } = step
   const scope = { sessionId: source.sessionId, teamId: source.teamId }
   const { matchedCount } = await agentConversations().updateOne(
     {
@@ -164,6 +166,7 @@ export async function askBot<T>(
   targetId: string,
   send: (pass?: BotPass) => Promise<T>,
   shareApproved?: true,
+  questionId: string = randomUUID(),
 ): Promise<T> {
   let plan = await classify(actor, targetId, shareApproved)
   let restoreReply: Awaited<ReturnType<typeof reserveReply>>
@@ -189,7 +192,24 @@ export async function askBot<T>(
     throw await dailyRefusal(plan, targetId)
 
   try {
-    return await send(step.pass)
+    const { passes } = step.pass
+
+    return await send(
+      step.question
+        ? {
+            passes,
+            waiting: [
+              {
+                asker: bot.sessionId,
+                passes,
+                questionId,
+                conversationId: actor.sessionId,
+                askedAt: now.getTime(),
+              },
+            ],
+          }
+        : step.pass,
+    )
   } catch (error) {
     if (step.question)
       await returnQuestion(bot, now).catch((err: unknown) =>
