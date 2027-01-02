@@ -29,6 +29,7 @@ type Notice = Extract<
 >['code']
 
 const NOTICE: Partial<Record<Notice, SkyKey>> = {
+  quick_screen_unreadable: 'I couldn’t read this screen.',
   quick_paused: 'Skyberga is paused. Resume before running commands.',
   quick_protected_app: 'This screen is protected. Do this part yourself, then ask me for the rest.',
   quick_not_allowed: 'Switch to Act mode to run this instant command.',

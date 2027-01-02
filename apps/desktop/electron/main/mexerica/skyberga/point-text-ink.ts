@@ -57,6 +57,7 @@ function pointArrow(
   frame: Edges,
   others: readonly Edges[],
   note?: string,
+  curved = false,
 ): InkOp | undefined {
   const { left, top, right, bottom } = outline
   const x = (left + right) / 2
@@ -80,7 +81,7 @@ function pointArrow(
         right: Math.max(x1, x2),
         bottom: Math.max(y1, y2),
       },
-      -ARROW_GAP,
+      curved ? -24 : -ARROW_GAP,
     )
 
     if (!contains(frame, path) || others.some((other) => intersects(path, other))) continue
@@ -91,10 +92,52 @@ function pointArrow(
       y1,
       x2,
       y2,
-      straight: true,
+      straight: !curved,
       ...(note && fitsArrowPill(note, x1, y1, frame, outline) ? { label: note } : {}),
     }
   }
+}
+
+function noteBesideArrow(
+  text: string,
+  arrow: Extract<InkOp, { op: 'arrow' }>,
+  frame: Edges,
+  occupied: readonly Edges[],
+): InkOp | undefined {
+  const { x1, y1, x2, y2 } = arrow
+
+  if (x1 === undefined || y1 === undefined || x2 === undefined || y2 === undefined) return
+  const width = Math.max(60, Array.from(text).length * 10)
+  const height = 28
+  const clear = 16
+  const x = Math.min(Math.max(12, x1 - width / 2), frame.right - width - 12)
+  const side = x1 <= x2 ? x1 - width - clear : x1 + clear
+  const candidates = [
+    { x, y: y1 <= y2 ? y1 - height - clear : y1 + clear },
+    { x: side, y: y1 - height / 2 },
+    { x: x1 < frame.right / 2 ? x1 + clear : x1 - width - clear, y: y1 - height - clear },
+  ]
+  const path = inset(
+    {
+      left: Math.min(x1, x2),
+      top: Math.min(y1, y2),
+      right: Math.max(x1, x2),
+      bottom: Math.max(y1, y2),
+    },
+    -10,
+  )
+  const slot = candidates.find(({ x, y }) => {
+    const box = { left: x, top: y, right: x + width, bottom: y + height }
+
+    return (
+      y >= 35 &&
+      contains(inset(frame, 10), box) &&
+      !intersects(box, path) &&
+      occupied.every((other) => !intersects(box, other))
+    )
+  })
+
+  return slot && { op: 'text', ...slot, text }
 }
 
 export function pointTextOps(
@@ -102,12 +145,31 @@ export function pointTextOps(
   window: Rect,
   { width, height }: InkFrameSize,
   circle: boolean,
+  {
+    annotate = false,
+    controls = [],
+    hud,
+    writtenNote,
+  }: {
+    annotate?: boolean
+    controls?: readonly OcrLabel[]
+    hud?: Rect | null
+    writtenNote?: string
+  } = {},
 ): InkOp[] {
   const frame = { left: 0, top: 0, right: width, bottom: height }
+  const bounds = ({ x, y, width, height }: Rect) => ({
+    left: x - window.x,
+    top: y - window.y,
+    right: x - window.x + width,
+    bottom: y - window.y + height,
+  })
+  const obstacles = controls
+    .map(({ rect }) => bounds(rect))
+    .filter((rect) => intersects(frame, rect))
+  const hudBounds = hud && inset(bounds(hud), -20)
   const marks = found.flatMap(({ rect }) => {
-    const x = rect.x - window.x
-    const y = rect.y - window.y
-    const word = { left: x, top: y, right: x + rect.width, bottom: y + rect.height }
+    const word = bounds(rect)
 
     if (!intersects(frame, word)) return []
     const padded = inset(word, -PADDING)
@@ -132,13 +194,27 @@ export function pointTextOps(
     }
   })
 
-  const note = found.length === 1 ? Array.from(found[0]!.text).slice(0, 40).join('') : undefined
+  const note =
+    !annotate && found.length === 1 ? Array.from(found[0].text).slice(0, 40).join('') : undefined
+
+  if (writtenNote && (outlines.length !== 1 || Array.from(writtenNote).length > 34)) return []
 
   return outlines.flatMap(({ op, rect }, i) => {
+    if (hudBounds && intersects(rect, hudBounds)) return []
     const { left, top, right, bottom } = rect
     const others = outlines.filter((_, j) => j !== i).map((outline) => outline.rect)
-    const arrow = pointArrow(rect, frame, others, note)
+    const nearby = obstacles.filter((obstacle) => !contains(rect, obstacle))
+
+    if (hudBounds) nearby.push(hudBounds)
+    const arrow = pointArrow(rect, frame, [...others, ...nearby], note, annotate)
     const outline = { op, x: left, y: top, w: right - left, h: bottom - top }
+
+    if (writtenNote) {
+      const note =
+        arrow?.op === 'arrow' && noteBesideArrow(writtenNote, arrow, frame, [rect, ...nearby])
+
+      return note && arrow ? [outline, arrow, note] : []
+    }
 
     return arrow ? [outline, arrow] : [outline]
   })

@@ -147,13 +147,10 @@ for (const label of [
     assert.deepEqual([asked, sent], [[], [label]])
   })
 
-test('a button that says it deletes keeps its own question', async () => {
+test('a button that says it deletes asks with what the notice says', async () => {
   const { asked } = await press(click('Esvaziar Lixo'), { buttons: ['Cancelar', 'Esvaziar Lixo'] })
 
-  assert.deepEqual(
-    asked.map(([kind, , message]) => [kind, message]),
-    [['delete', undefined]],
-  )
+  assert.deepEqual(asked, [['delete', null, DELETES]])
 })
 
 /** Everyday notices, with what goes on from each of them. */

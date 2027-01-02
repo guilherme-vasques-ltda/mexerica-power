@@ -136,7 +136,7 @@ function contextMatchesDirectTurn(
   )
 }
 
-function hasActivePendingUnsignedSteer(
+export function hasActivePendingUnsignedSteer(
   entries: ProvenanceConversationSnapshot['pendingUnsignedSteers'],
   activeTurnKey: string | undefined,
 ): boolean {

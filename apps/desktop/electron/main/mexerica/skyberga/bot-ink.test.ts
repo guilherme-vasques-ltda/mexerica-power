@@ -20,6 +20,56 @@ const packet = {
   turnId: 'turn',
 }
 
+test('an outside suggestion cannot displace the person’s annotation', async (t) => {
+  let clears = 0
+  const ink = createBotInk({
+    enabled: () => true,
+    surface: () => ({
+      identity: 'target',
+      appPid: 2,
+      windowId: 4,
+      displayId: 'screen',
+      bounds: { x: 0, y: 0, width: 390, height: 205 },
+    }),
+    overlay: {
+      watchInk: async () => true,
+      onInkLoss: () => () => {},
+      ink: async () => ({ ok: true, drawnIds: ['text'], erased: 0, cleared: 0 }),
+      clearInk: async () => ({ cleared: ++clears }),
+    },
+  })
+
+  t.after(() => ink.dispose())
+  const ticket = await ink.issue(grant, 'manual', 'written')
+
+  assert.ok(ticket)
+  const life = ink.signalForFrame(ticket.frameId)
+
+  assert.ok(life)
+  assert.equal(life.aborted, false)
+  assert.equal(
+    (
+      await ink.submit(
+        { ...ticket, ops: [{ op: 'text', x: 18, y: 50, text: 'Olá' }] },
+        grant,
+        'manual',
+      )
+    ).ok,
+    true,
+  )
+  assert.equal(await ink.issue(grant, 'model'), null)
+  assert.equal(clears, 0)
+  await ink.clear('user')
+  assert.equal(clears, 1)
+  assert.equal(life.aborted, true)
+  const next = await ink.issue(grant, 'model')
+
+  assert.ok(next)
+  await ink.clear('session', ticket.frameId)
+  assert.equal(clears, 1)
+  assert.equal(ink.signalForFrame(next.frameId)?.aborted, false)
+})
+
 test('device admits a current draw ticket only on its verified window and clears after user stop', async (t) => {
   let now = 1000
   let enabled = true
