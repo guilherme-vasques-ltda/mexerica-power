@@ -73,8 +73,8 @@ export function nativeSummary(state: AxSnapshot | undefined, token: string, name
     ![only.label, only.description].some(
       (text) => text && (text !== name || paysNow(text, false)),
     ) &&
-    parent?.role === 'AXGroup' &&
-    parent.subrole === 'AXDetails' &&
+    (parent?.role === 'AXWebArea' ||
+      (parent?.role === 'AXGroup' && parent.subrole === 'AXDetails')) &&
     !paysNow(name, false)
   )
 }

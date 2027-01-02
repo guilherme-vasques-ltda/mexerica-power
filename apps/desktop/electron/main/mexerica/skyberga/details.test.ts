@@ -102,6 +102,17 @@ test('a missing expansion is never inferred from some other change on the page',
   assert.deepEqual(mac.acted, [`Safari:expand:${question}`])
 })
 
+test('a compact Safari reading leaves the parent check to the native expansion, never a press', async () => {
+  const { mac, page, asked, click } = await help()
+
+  page.controls.splice(1, 1)
+  page.controls[1]!.inside = 0
+  const report = await click({ what: 'other' })
+
+  assert.equal(report.steps[0]?.status, 'done')
+  assert.deepEqual([asked, mac.sent, mac.acted], [[], [], [`Safari:expand:${question}`]])
+})
+
 test('an ordinary control, a different parent, a cut or a duplicate never expands', async () => {
   for (const role of ['AXButton', 'AXLink']) {
     const { mac, click } = await help(question, role)
