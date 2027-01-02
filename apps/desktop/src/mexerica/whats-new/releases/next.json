@@ -29,6 +29,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "On Mac, ask Skyberga to point to a button or write a note on the screen. It doesn’t click or type in your app.",
+        "pt-BR": "No Mac, peça à Skyberga para apontar um botão ou escrever uma nota na tela. Ela não clica nem digita no seu app.",
+        "pt-PT": "No Mac, peça à Skyberga para apontar um botão ou escrever uma nota no ecrã. Não clica nem escreve na aplicação.",
+        "es": "En el Mac, pídele a Skyberga que señale un botón o escriba una nota en la pantalla. No hace clic ni escribe en tu app.",
+        "es-AR": "En la Mac, pedile a Skyberga que señale un botón o escriba una nota en la pantalla. No hace clic ni escribe en tu app.",
+        "fr": "Sur Mac, demandez à Skyberga de montrer un bouton ou d’écrire une note à l’écran. Skyberga ne clique pas et ne saisit rien dans votre application.",
+        "it": "Sul Mac, chiedi a Skyberga di indicare un pulsante o scrivere una nota sullo schermo. Non fa clic e non digita nella tua app.",
+        "de": "Bitte Skyberga auf dem Mac, auf eine Schaltfläche zu zeigen oder eine Notiz auf den Bildschirm zu schreiben. Skyberga klickt und tippt nicht in deiner App.",
+        "pl": "Na Macu poproś Skyberga o wskazanie przycisku lub napisanie notatki na ekranie. Skyberga nie klika ani nie wpisuje niczego w Twojej aplikacji.",
+        "ru": "На Mac попросите Skyberga указать на кнопку или написать заметку на экране. Skyberga не нажимает кнопки и ничего не вводит в вашем приложении.",
+        "uk": "На Mac попросіть Skyberga вказати на кнопку або написати нотатку на екрані. Skyberga не натискає кнопок і нічого не вводить у вашій програмі.",
+        "id": "Di Mac, minta Skyberga menunjukkan letak tombol atau menulis catatan di layar. Skyberga tidak mengeklik atau mengetik di aplikasi Anda.",
+        "ja": "Mac で、ボタンの場所を示したり、画面にメモを書いたりするよう Skyberga に頼めます。アプリ内でのクリックや入力は行いません。",
+        "ko": "Mac에서 Skyberga에 버튼을 가리키거나 화면에 메모를 써 달라고 하세요. 앱에서 클릭하거나 입력하지는 않아요.",
+        "zh-CN": "在 Mac 上，你可以请 Skyberga 指出按钮的位置，或在屏幕上写下便笺。它不会在你的应用中点击或输入。",
+        "zh-TW": "在 Mac 上，你可以請 Skyberga 指出按鈕的位置，或在螢幕上寫下便條。它不會在你的應用程式中點按或輸入。",
+        "th": "บน Mac ขอให้ Skyberga ชี้ตำแหน่งปุ่มหรือเขียนโน้ตบนหน้าจอได้ โดยไม่คลิกหรือพิมพ์อะไรลงในแอปของคุณ",
+        "hi": "Mac पर Skyberga से कोई बटन दिखाने या स्क्रीन पर नोट लिखने को कहें। वह आपके ऐप में क्लिक या टाइप नहीं करता।",
+        "bn": "Mac-এ Skyberga-কে কোনো বোতাম দেখিয়ে দিতে বা স্ক্রিনে নোট লিখতে বলুন। এটি আপনার অ্যাপে ক্লিক করে না বা কিছু টাইপ করে না।",
+        "ur": "Mac پر Skyberga سے کہیں کہ کسی بٹن کی جگہ دکھائے یا اسکرین پر نوٹ لکھے۔ یہ آپ کی ایپ میں کلک یا ٹائپ نہیں کرتا۔",
+        "gn": "Mac-pe, ejerure Skyberga-pe tohechauka peteĩ votõ térã tohai peteĩ nota pantalla ári. Ndojapói clic ni ndohai ne app ryepýpe."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "On Desktop, see what the Agent did in its browser, right below the reply that used it.",
         "pt-BR": "No Desktop, veja o que o Agente fez no navegador logo abaixo da resposta em que ele o usou.",
         "pt-PT": "No Desktop, veja o que o Agente fez no navegador logo abaixo da resposta em que o usou.",
@@ -206,6 +232,32 @@
         "bn": "Mac-এ স্ক্রিনের কোনো বার্তায় যদি বলা থাকে যে কিছু মুছে ফেলা হবে, তাহলে **Skyberga** “ঠিক আছে” বা “চালিয়ে যান”-এর মতো বোতাম চাপার আগে আপনাকে জিজ্ঞেস করে এবং বার্তায় কী লেখা আছে তা দেখায়।",
         "ur": "Mac پر، جب اسکرین پر کوئی اطلاع بتائے کہ کچھ حذف ہو جائے گا تو **Skyberga** “ٹھیک ہے” یا “جاری رکھیں” جیسا بٹن دبانے سے پہلے آپ سے پوچھتا ہے اور اطلاع کا متن دکھاتا ہے۔",
         "gn": "Mac-pe, peteĩ marandu pantállape he’i jave oñembogueta mba’e, **Skyberga** oporandu ndéve ojopy mboyve peteĩ votõ “OK” térã “Continuar” ramigua ha ohechauka mba’épa he’i pe marandu."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, **Skyberga** can press the buttons of a notice that an app opens over its own window, such as a welcome screen.",
+        "pt-BR": "No Mac, a **Skyberga** consegue apertar os botões de um aviso que o app abre sobre a própria janela, como uma tela de boas-vindas.",
+        "pt-PT": "No Mac, a **Skyberga** consegue carregar nos botões de um aviso que a aplicação abre sobre a própria janela, como um ecrã de boas-vindas.",
+        "es": "En el Mac, **Skyberga** puede pulsar los botones de un aviso que la app abre sobre su propia ventana, como una pantalla de bienvenida.",
+        "es-AR": "En la Mac, **Skyberga** puede tocar los botones de un aviso que la app abre sobre su propia ventana, como una pantalla de bienvenida.",
+        "fr": "Sur Mac, **Skyberga** peut cliquer sur les boutons d’un avis que l’app ouvre par-dessus sa propre fenêtre, comme un écran de bienvenue.",
+        "it": "Sul Mac, **Skyberga** può premere i pulsanti di un avviso che l’app apre sopra la propria finestra, come una schermata di benvenuto.",
+        "de": "Auf dem Mac kann **Skyberga** die Tasten eines Hinweises drücken, den eine App über ihrem eigenen Fenster öffnet, etwa eine Willkommensseite.",
+        "pl": "Na Macu **Skyberga** może naciskać przyciski komunikatu, który aplikacja otwiera nad własnym oknem, na przykład ekranu powitalnego.",
+        "ru": "На Mac **Skyberga** может нажимать кнопки уведомления, которое приложение открывает поверх своего окна, например экрана приветствия.",
+        "uk": "На Mac **Skyberga** може натискати кнопки сповіщення, яке програма відкриває поверх власного вікна, наприклад екрана привітання.",
+        "id": "Di Mac, **Skyberga** bisa menekan tombol pada pemberitahuan yang dibuka aplikasi di atas jendelanya sendiri, seperti layar selamat datang.",
+        "ja": "Mac で、アプリが自分のウインドウの上に開くお知らせ（ようこそ画面など）のボタンを **Skyberga** が押せるようになりました。",
+        "ko": "Mac에서 앱이 자기 창 위에 여는 알림(예: 시작 화면)의 버튼을 **Skyberga**가 누를 수 있습니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 可以按下应用在自己窗口上方打开的提示中的按钮，例如欢迎界面。",
+        "zh-TW": "在 Mac 上，**Skyberga** 可以按下應用程式在自己視窗上方開啟的提示中的按鈕，例如歡迎畫面。",
+        "th": "บน Mac **Skyberga** กดปุ่มในการแจ้งที่แอปเปิดทับหน้าต่างของตัวเองได้ เช่น หน้าจอต้อนรับ",
+        "hi": "Mac पर **Skyberga** उस सूचना के बटन दबा सकता है जिसे ऐप अपनी ही विंडो के ऊपर खोलता है, जैसे स्वागत स्क्रीन।",
+        "bn": "Mac-এ কোনো অ্যাপ নিজের উইন্ডোর ওপরে যে বার্তা খোলে, যেমন স্বাগত স্ক্রিন, **Skyberga** তার বোতাম চাপতে পারে।",
+        "ur": "Mac پر **Skyberga** اس اطلاع کے بٹن دبا سکتا ہے جو ایپ اپنی ہی ونڈو کے اوپر کھولتی ہے، جیسے خوش آمدید کی اسکرین۔",
+        "gn": "Mac-pe, **Skyberga** ikatu ojopy umi votõ oĩva marandu app oipe’ávape ijovetã ári, techapyrã pantalla de bienvenida."
       }
     },
     {
@@ -544,6 +596,32 @@
         "bn": "Mac-এ **Skyberga** এখন নথি ও পেজে সংখ্যায় লেখা তারিখ পড়তে পারে এবং বুকিং পেজে সময় বেছে নিতে পারে: স্ক্রিনে দেখানো সময় ও দিন জানিয়ে আগে জিজ্ঞেস করে।",
         "ur": "Mac پر **Skyberga** اب دستاویزات اور صفحات میں ہندسوں میں لکھی تاریخیں پڑھتی ہے اور بکنگ کے صفحے پر وقت چن سکتی ہے: وہ پہلے پوچھتی ہے، اسکرین پر دکھائے گئے وقت اور دن کے ساتھ۔",
         "gn": "Mac-pe, **Skyberga** ko’ág̃a omoñe’ẽ umi arange ojehaíva papapýpe kuatia ha kuatiaroguépe, ha ikatu oiporavo peteĩ aravo kuatiarogue reserva-pegua-pe: oporandu raẽ, pe aravo ha ára ojehecháva mba’erechahápe ndive."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "In the model picker, each AI connected with a key now shows its own name and icon, even when you connect the same one twice or rename it.",
+        "pt-BR": "Na escolha do modelo, cada IA conectada com chave agora aparece com o próprio nome e ícone, mesmo que você conecte a mesma duas vezes ou mude o nome dela.",
+        "pt-PT": "Na escolha do modelo, cada IA ligada com chave aparece agora com o próprio nome e ícone, mesmo que ligues a mesma duas vezes ou lhe mudes o nome.",
+        "es": "Al elegir el modelo, cada IA conectada con una clave muestra ahora su propio nombre e icono, aunque conectes la misma dos veces o le cambies el nombre.",
+        "es-AR": "Al elegir el modelo, cada IA conectada con una clave ahora muestra su propio nombre e ícono, aunque conectes la misma dos veces o le cambies el nombre.",
+        "fr": "Dans le choix du modèle, chaque IA connectée avec une clé affiche désormais son nom et son icône, même si vous connectez la même deux fois ou la renommez.",
+        "it": "Nella scelta del modello, ogni IA collegata con una chiave ora mostra il proprio nome e la propria icona, anche se colleghi la stessa due volte o la rinomini.",
+        "de": "In der Modellauswahl zeigt jede mit einem Schlüssel verbundene KI jetzt ihren eigenen Namen und ihr eigenes Symbol, auch wenn du dieselbe zweimal verbindest oder umbenennst.",
+        "pl": "Na liście modeli każda AI połączona kluczem ma teraz własną nazwę i ikonę, nawet jeśli połączysz tę samą dwa razy lub zmienisz jej nazwę.",
+        "ru": "При выборе модели у каждой ИИ, подключённой по ключу, теперь видны своё название и значок, даже если подключить её дважды или переименовать.",
+        "uk": "Під час вибору моделі кожен ШІ, підключений за ключем, тепер має власну назву та значок, навіть якщо підключити його двічі або перейменувати.",
+        "id": "Di pemilih model, setiap AI yang terhubung dengan kunci kini menampilkan nama dan ikonnya sendiri, meski Anda menghubungkan AI yang sama dua kali atau mengganti namanya.",
+        "ja": "モデルの選択画面で、キーで接続した AI がそれぞれの名前とアイコンで表示されるようになりました。同じ AI を 2 回接続した場合や名前を変えた場合も同じです。",
+        "ko": "모델 선택 화면에서 키로 연결한 AI마다 고유한 이름과 아이콘이 표시됩니다. 같은 AI를 두 번 연결하거나 이름을 바꿔도 마찬가지입니다.",
+        "zh-CN": "选择模型时，每个用密钥连接的 AI 现在都会显示自己的名称和图标，即使你把同一个 AI 连接两次或改了名称。",
+        "zh-TW": "選擇模型時，每個用金鑰連接的 AI 現在都會顯示自己的名稱和圖示，即使你把同一個 AI 連接兩次或改了名稱。",
+        "th": "ในหน้าเลือกโมเดล AI แต่ละตัวที่เชื่อมต่อด้วยคีย์จะแสดงชื่อและไอคอนของตัวเองแล้ว แม้คุณจะเชื่อมต่อตัวเดิมสองครั้งหรือเปลี่ยนชื่อ",
+        "hi": "मॉडल चुनते समय, कुंजी से जुड़ी हर AI अब अपने नाम और आइकन के साथ दिखती है, चाहे आप उसे दो बार जोड़ें या उसका नाम बदलें।",
+        "bn": "মডেল বাছাইয়ের সময় কী দিয়ে যুক্ত প্রতিটি AI এখন নিজের নাম ও আইকনসহ দেখায়, একই AI দুবার যুক্ত করলে বা নাম বদলালেও।",
+        "ur": "ماڈل چنتے وقت، کلید سے منسلک ہر AI اب اپنے نام اور آئیکن کے ساتھ نظر آتی ہے، چاہے آپ ایک ہی AI کو دو بار منسلک کریں یا اس کا نام بدلیں۔",
+        "gn": "Reiporavo jave modelo, peteĩteĩ IA oñembojoajúva clave rupive ohechauka ko’ág̃a héra ha ta’anga’i tee, rembojoaju ramo jepe mokõi jey térã remoambue ramo héra."
       }
     }
   ]

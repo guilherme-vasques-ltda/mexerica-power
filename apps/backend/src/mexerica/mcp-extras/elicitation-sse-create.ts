@@ -1,4 +1,5 @@
 import { fail, ok } from '@/lib/mcp/protocol-rpc'
+import { isRecord } from '@/mexerica/is-record'
 
 import {
   parseElicitationFormSchema,
@@ -10,10 +11,6 @@ import { ELICITATION_TTL_MS } from './elicitation-store'
 
 import type { SseInterceptContext } from './elicitation-sse-stream'
 import type { ElicitationStore } from './elicitation-store'
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 export async function handleElicitationCreate(
   msg: Record<string, unknown>,

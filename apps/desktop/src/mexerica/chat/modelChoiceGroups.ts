@@ -5,7 +5,12 @@
 import { modelChoiceLabel } from '../../lib/configLabels.ts'
 import { isTokenPassModel } from '../connect-ai/vercelTokenPass.ts'
 
-import { chatModelOrigin, chatModelProvider, isVercelAiGateway } from './chatModelOrigin.ts'
+import {
+  chatModelOrigin,
+  chatModelProvider,
+  isVercelAiGateway,
+  withoutKeyConnection,
+} from './chatModelOrigin.ts'
 
 export const TOKEN_PASS_PREF_KEY = 'mexerica.vercelTokenPass'
 export const TOKEN_PASS_GROUP_ID = 'vercel-token-pass'
@@ -50,7 +55,7 @@ export function groupModelChoices({
     const origin = chatModelOrigin(provider, choice.value, host)
     const originLabel = origin === null ? labels.other : origin
     const vercel = tokenPassOn && isVercelAiGateway(provider)
-    const pass = vercel && isTokenPassModel(choice.value)
+    const pass = vercel && isTokenPassModel(withoutKeyConnection(choice.value))
 
     if (
       needle &&

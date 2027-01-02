@@ -226,6 +226,12 @@ describe('ink contract validation and line parser (v1.5)', () => {
     if (!result.ok) expect(result.error).toBe('ink_secret_request')
   })
 
+  test('preserves joiners and extension characters in visible words and emoji', () => {
+    const exact = 'می‌روم 👨‍👩‍👧'
+
+    expect(sanitizeInkText(exact, false)).toBe(exact)
+  })
+
   test('rejects duplicate ids, duplicate steps, unclosed quotes, unknown colors/icons and budget overflow', () => {
     expect(parseInkLines(['text 10 20 "unclosed']).ok).toBe(false)
     expect(

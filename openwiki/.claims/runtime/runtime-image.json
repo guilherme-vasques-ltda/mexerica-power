@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ede8bded857301e3ec450bc5df9af771e78606b64ea7a476700546247511dc45",
+  "pageVersion": "sha256:f28dcbef444e7f3a1f210dbbbc2788891ab4900f05e46edf277e5f750fa02cb3",
   "claims": [
     {
       "id": "claim_e81b743340a34cefb6a1d90015582cb4",
@@ -27,8 +27,12 @@
       "statement": "Per-conversation CLI homes are derived from a hash of the conversation id so load, resume and token refresh keep the same home; a teammate acting in another's conversation gets a separate home; this is configuration isolation, not a security boundary.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/image/session-home.mjs#L2-L11",
-          "version": "repo-lines-v1:sha256:5ed6f776674c2c093e97f1a4898a0214286494facf5255cd0e2717a1f88d0f5d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlZDA4Mzk1MjNjYzQ5YTJhZWIwZjFkNzYyYzE0NmFkZGVkMDU2OTQ5ZDIyYWMxZDlhZjVhYTgxMzFlYmE4OTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2Njk5Yjc1MjA1NjdiOThmODI5MTEwNTUyYTNkZWE1MTkyMGNkZGU3ZDg3MWJiZTUyNTdhNWJhODM1ODM0NTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwNWFmNzdiYzk0YjU2NWEyYmQ2MDE4ZWIyYzA4OTFiNWMwMzI1OTBlZjJmNGM5ZjkyOTM4ZGVhNTM4MTI5ZmQifQ"
+          "resource": "repo://apps/runtime/image/session-home.mjs#L34-L40",
+          "version": "repo-lines-v1:sha256:2893915c9c5ca37d26375af960be65b98ff339234ba2ca3dfcd651eff91513c6:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzMyYjYzNGE3MGJhMzk5NGUxZWU2YWVlMDEwZmEwZGQ5MTFjNzE1MGRmZmMzZTBmNmUwMDhhMDc5N2NkZTI4NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzc4OWM3NWRmMzBiZWVlZDkxNTI5ODlhMDIzODVjMWE5YTBmZWRkMmIwNTg4ODUwYjEzOTAzODdkOTE3OTBlZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDlmMmNmZjRhYzRmNTNmM2Y2MWY0MjAxYjUzZmE5YTU1OGRlNmZiZTc0ZDAwMGNhYzQ4YTIwM2NlYWZmMWNjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmVjN2NjODU4ZmFmNmNlZGMwMDFhNzY2YjQxMTlkNjljYTkwNGU2MjUwOGQ1NTYwYjIzMDMzNDA5MTA1NDEzZSJ9"
+        },
+        {
+          "resource": "repo://apps/runtime/image/session-home.mjs#L344-L347",
+          "version": "repo-lines-v1:sha256:8cc78704e5ad18515c1a77d5dfea568b612a06fc6accf086765687aba2e3cf20:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGVmOTg0MjM3ODE1YzRiYzM3NGU0NGQ2MzkwNjc1ZTZmZGIwMjg5Y2FmOWU2NjFkMGEyMjYwMWM5YTk3Yzc3MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc5NGEwYzlhMDQzYmM5ZDhjY2QyYzM2ZmM0OGJjMDZmMDQxMDliZjIzZmFjZDUwOGJhZDllYTBmNDdiZDEwNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWI4OTMyMDM2MjE0ZjBkNTk0ODY1OTU0ZDg3OTBlZjhhMTQzMjQyOTliYWVmZDIwNWEyYmE0M2ZlM2JhMGVkMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzk3NDRlMGVhOGFmZGE1MGJkY2Y5NGQzMzUxY2E4ZmZjNTg3Nzk4OWMzMjczZGVhNGI0ZjQ3NzAyNzU0NmE3MSJ9"
         }
       ]
     },
@@ -67,8 +71,8 @@
       "statement": "The image contains no credentials or prompts; system prompt, MCP servers, skills and per-turn credentials are delivered at runtime, so one image serves every workspace.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/README.md#L199-L203",
-          "version": "repo-lines-v1:sha256:f3a10027cdbec6491a1e7416cebdc09c1da853a39e93f7b57128aeca2bbd8b18:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWZiMTBjYjhlN2EyODYxMGZhMjU2NzgwNzNmYjA1MjAyZjRlMTE4Yjg1NDIwMTA4NzhjMDBlODRiYmM0Nzk5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmIzZGI1ZjEzNjA4YTFhMmM0MjEyZDhkZWIyZjQyNmIwNTMxYjgwMjc3MWFlYzZiMzNhMTE4NWU5ZmYyYWY2ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzE2OWFmZmM3MDdlNDFhNDA5YzVhOTMwOTkwZjlmZjZlNzNlOTYzMjQzZGZmZmRiOTZlNmFjYjU1ZWI2ZmZjNiJ9"
+          "resource": "repo://apps/runtime/README.md#L201-L206",
+          "version": "repo-lines-v1:sha256:148a4a91b590bb438d901dfa67c8f661bc15cedd37c20d0df5cc8f68f2fe434c:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGE4MzBlNDcwZDYxMjZkMzI0MGIxODIwNTdlYzYxOGYwODljOGE5NTRjYWNhNzZiMDE2NWQ3M2U4MmVjOWI2ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWMxNzI0MjAxYWIwNTIxZjQyMGIwMGQ0MzhjMDY5ODRjMjNkZDFjZWVjM2NhNjY5ZTk1ZTcyODU3NjZiOGJjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGZhZWYwNjhlY2Q3MDZhODQxNWUyNzdmOGJhODA5YzlmZDU0ODM0NWJjNjM3NmU5MTk4ZTBiNTU0NmZjZWNmNCJ9"
         }
       ]
     },
@@ -193,6 +197,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T03:44:48.551Z"
+    "at": "2027-01-02T03:50:14.415Z"
   }
 }
