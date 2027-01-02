@@ -1,3 +1,4 @@
+/* eslint max-lines: ["error", 320] -- The life of the drivers of a conversation is kept in one place. */
 // The hands of Computer Use on this computer (MEP-1818): one driver per conversation, started with
 // the destination lock and only the apps the conversation has reached. A window is read and acted
 // on through the same driver, because an element is known only to the one that read it. A new app
@@ -23,6 +24,7 @@ import type {
 } from '../local-runtime/cua-host.ts'
 
 type Args = Record<string, unknown>
+type Host = Pick<CuaHost, 'run' | 'close'>
 type Structured = CuaToolResult & { structuredContent?: Args }
 export type HandsTurn = {
   call: CuaCall
@@ -34,11 +36,7 @@ export type HandsTurn = {
   look: (tool: string, args: Args) => Promise<CuaToolResult>
 }
 export type HandsDeps = {
-  host: (
-    session: string,
-    config: ServerConfig,
-    onExit: () => void,
-  ) => Pick<CuaHost, 'run' | 'close'>
+  host: (session: string, config: ServerConfig, onExit: () => void) => Host
   appOf: (pid: number, window: number) => Promise<GrantedApp | null>
   platform: NodeJS.Platform
   wait: (ms: number) => Promise<void>
@@ -58,7 +56,12 @@ const grantKey = (grant: AppGrant) => JSON.stringify(grant)
 const OUTSIDE = 'outside the capability manifest'
 
 export class CuaHands {
-  private host: Pick<CuaHost, 'run' | 'close'> | undefined
+  private host: Host | undefined
+  /**
+   * On Windows, the driver that opened the last app. For some seconds it gives the front back to the
+   * person when that app takes it, also when a text brought the app there: it ends before one goes in.
+   */
+  private opener: Host | undefined
   private queue: Promise<unknown> = Promise.resolve()
   private readonly grants = new Map<string, AppGrant>()
   private readonly agreedApps = new Set<string>()
@@ -90,6 +93,10 @@ export class CuaHands {
   }
 
   async close(): Promise<void> {
+    await Promise.all([this.restart(), this.opener?.close()])
+  }
+
+  private async restart(): Promise<void> {
     const { host } = this
 
     this.forget(host)
@@ -122,7 +129,7 @@ export class CuaHands {
     // The driver may meet an app that has just opened before the system can name it, and then keeps
     // it out for good. The app is one of those allowed, so another driver looks at it once.
     if (result.isError && JSON.stringify(result.content).includes(OUTSIDE) && turn.allowed()) {
-      await this.close()
+      await this.restart()
       result = await this.send(turn, 'get_window_state', look)
     }
 
@@ -162,10 +169,13 @@ export class CuaHands {
       urls.map((url) => localFile(url)).filter((file): file is string => file !== null),
     )
 
-    return await this.send(turn, 'launch_app', {
-      ...target.launch,
-      ...(urls.length ? { urls } : {}),
-    })
+    const opening = { ...target.launch, ...(urls.length ? { urls } : {}) }
+
+    if (this.deps.platform !== 'win32') return await this.send(turn, 'launch_app', opening)
+    await this.opener?.close()
+    this.opener = this.start(turn.config)
+
+    return await this.send(turn, 'launch_app', opening, this.opener)
   }
 
   private async act(
@@ -182,6 +192,7 @@ export class CuaHands {
     if ('refusal' in judged) return failed(judged.refusal)
     for (const app of judged.apps) if (!(await this.agreed(turn, app))) return failed(NOT_ALLOWED)
     await this.reach(judged.apps.map(({ grant }) => grant))
+    if (plan.actions.some((action) => inFront(action, args))) await this.opener?.close()
     const { result: done, doubt } = await deliver<CuaToolResult>(
       { tool: plan.tool, args, actions: plan.actions },
       {
@@ -252,15 +263,20 @@ export class CuaHands {
 
     for (const grant of grants) this.grants.set(grantKey(grant), grant)
     for (const file of files) this.files.add(file)
-    if (fresh) await this.close()
+    if (fresh) await this.restart()
   }
 
-  private async send(turn: HandsTurn, tool: string, args: Args): Promise<CuaToolResult> {
+  private async send(
+    turn: HandsTurn,
+    tool: string,
+    args: Args,
+    opener?: Host,
+  ): Promise<CuaToolResult> {
     const { call, signal, elicit, allowed } = turn
 
-    this.host ??= this.start(turn.config)
+    if (!opener) this.host ??= this.start(turn.config)
 
-    return await this.host.run(
+    return await (opener ?? this.host!).run(
       { ...call, code: undefined, tool, arguments: { ...args, session: this.session } },
       signal,
       elicit,
@@ -268,7 +284,7 @@ export class CuaHands {
     )
   }
 
-  private start(config: ServerConfig): Pick<CuaHost, 'run' | 'close'> {
+  private start(config: ServerConfig): Host {
     const lock = lockFiles([...this.grants.values()], [...this.files], this.deps.platform)
     const host = this.deps.host(
       this.session,
@@ -288,7 +304,8 @@ export class CuaHands {
     return host
   }
 
-  private forget(host: Pick<CuaHost, 'run' | 'close'> | undefined): void {
+  private forget(host: Host | undefined): void {
+    if (this.opener === host) this.opener = undefined
     if (this.host !== host) return
     this.host = undefined
     this.seen.clear()
