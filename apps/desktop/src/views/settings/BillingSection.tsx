@@ -6,6 +6,7 @@ import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { ToolCreditsCard } from '../../mexerica/billing/ToolCreditsCard'
+import { CloudConnectAi } from '../../mexerica/cloud-customer/CloudConnectAi'
 import { CloudCustomerSection } from '../../mexerica/cloud-customer/CloudCustomerSection'
 import { desktopCloudCustomerTransport } from '../../mexerica/cloud-customer/desktop-transport'
 
@@ -246,6 +247,11 @@ export function BillingSection({
               openExternal={(url) => api.appOpenExternal(url)}
               onOpenComputer={onOpenComputer}
               onOpenSupport={onOpenSupport}
+              readyActions={(deviceIds, open) => (
+                <CloudConnectAi teamId={teamId} deviceIds={deviceIds}>
+                  {open}
+                </CloudConnectAi>
+              )}
             />
           )}
         <ToolCreditsCard teamId={teamId} isAdmin={isAdmin} onOpenByok={onOpenByok} />

@@ -115,12 +115,6 @@ static napi_value SlideIn(napi_env env, napi_callback_info info) {
   return nullptr;
 }
 
-// For the last time it goes: macOS fades it away.
-static napi_value FadeOut(napi_env env, napi_callback_info info) {
-  WindowOf(env, info).animationBehavior = NSWindowAnimationBehaviorUtilityWindow;
-  return nullptr;
-}
-
 static napi_value Init(napi_env env, napi_value exports) {
   napi_property_descriptor methods[] = {
     {"start", nullptr, Start, nullptr, nullptr, nullptr, napi_default, nullptr},
@@ -129,9 +123,8 @@ static napi_value Init(napi_env env, napi_value exports) {
       napi_default, nullptr},
     {"keepOthersActive", nullptr, KeepOthersActive, nullptr, nullptr, nullptr, napi_default, nullptr},
     {"slideIn", nullptr, SlideIn, nullptr, nullptr, nullptr, napi_default, nullptr},
-    {"fadeOut", nullptr, FadeOut, nullptr, nullptr, nullptr, napi_default, nullptr},
   };
-  napi_define_properties(env, exports, 6, methods);
+  napi_define_properties(env, exports, 5, methods);
   napi_add_env_cleanup_hook(env, Stop, nullptr);
   return exports;
 }
