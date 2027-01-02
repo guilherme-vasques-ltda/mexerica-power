@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:172186c5fba3096857b7e6e09ae41b2236b38e4e568000e55835ad10e281b1d9",
+  "pageVersion": "sha256:ac2955a678255eb7bf068cce7799bb939aaa4881cb0c8e1eab3b26fb4f5b496d",
   "claims": [
     {
       "id": "claim_9497dd07711e4c5d832bb4ee49f10403",
@@ -48,11 +48,11 @@
     },
     {
       "id": "claim_4f00e873f7914a13b15cf541de63cd36",
-      "statement": "projectAgenda builds the agenda from the rows it is given, for the time it is given.",
+      "statement": "The routine agenda returns only the name, next time and time zone of schedules that run within seven days.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/routine-agenda/tools.ts#L30-L33",
-          "version": "repo-lines-v1:sha256:0c804cd578a297b30914e204a2d8f868cddd30df576b2b1a4c7cef3a9e8285df:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDkyYzgzMjBjNDFhMWZiNmQ3MDFlNWYzNGM2ZjJiNzI0YzgwMjU2ZTg1NDc3ZTZmNmNiMWQ1MjAyMTQ2YmE1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTlkOWM4YzY2M2ZiM2E1M2I4YTA0MWJlNzk4NDIzYTEyMTY1OWEyZjc5YzRhYTI4ZDUxZmJkNjk5ODRkMGVjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTZiYjJiZTYyMmQ1OWE5MjNlNDExZmQ1MjNlYTBjMmJiNWVlMmZjYmZkM2Q3OTZhMzAzMmI5ODZiYjdmY2I5ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2MwMTk1ZTQ3ZGEwYjA2N2IxNTgwY2IwMjEwNzFiNmZiNDkxMmVhNDQxMjdhYzIyNzI3YzQ0NTQ3YTcyN2VjMSJ9"
+          "resource": "repo://apps/backend/src/mexerica/routine-agenda/tools.ts#L29-L53",
+          "version": "repo-lines-v1:sha256:57428de47ce2842300bdfbe4e02d641ef56d8368a9d39d014e411d1c22e264c4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlNjUxODg0MjVjZjE0ZDA3ZmI2NGM4NTNhMjQwOWNlOWY1Y2NlOTk1NjhkOTMxOTIyNDQzMGQ1YTg2YzY3OTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNkOTRjNGM5YjZiNWFhMTZiNGQxMTE5ZDEzNzg0MTQzMTY0Y2E2ZTJlZDhmYTc5MDhmNTFkOGEyM2IzMDg1ZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzNTY4NWRiMTBhZmMwOTMyNTgzZTYxNWI3NmU1OWU3MjJiN2ZlY2YzNTc0ZDVmNTAxODhlNDQ3MWQyZmM4MGEifQ"
         }
       ]
     },
@@ -122,21 +122,29 @@
     },
     {
       "id": "claim_7433df236945481d8716ea4d3a3a41c2",
-      "statement": "sleepingBox finds the Box only when it has a sandbox, is not running cloud work, and is not present on the person's devices.",
+      "statement": "A sleep review starts only for a Box that is not a cloud work computer and is not connected now.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/sleep-review/asleep.ts#L19-L30",
-          "version": "repo-lines-v1:sha256:9f0f1a4ad6af9d49dee2d17e328acd911353078b3ece5fbc26fda22f3102a273:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwM2IyNTU0ZDYwOTcyMDEzYmYwNjJhNzI0MWY0Y2JkZmJiMDZlZGNiZjIyNjRlNDM1NjgxNjYxYjBiMWI3MzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViMjY1ZTJkMTI1ODhhMGY5ZTNkOGQwYjBiY2JlNTY0Njk2NTg3NTJmYjIzMTQ4YWUzOTBjYmM3OTk3NmQ4ZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2NDQ5MDZiZTc0ZDFlNmUyMzgwZDdkMzJmNWQ3MTk0MTM5NGVlMmEwYTRhYjk4OTNjYmFmZTIyZWMwNjdkZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5MWFmYTZkNWEyZTk5NDU5ZDA5OTVkNDczNDEyZTE5NjBjZGVhMGI0YjFhYzRkYmZkNjBmZTliZDdiMTgxOTgifQ"
+          "resource": "repo://apps/backend/src/mexerica/sleep-review/asleep.ts#L19-L34",
+          "version": "repo-lines-v1:sha256:4eb39c5a920ea946d1ab2de362b41f137f38d62dcf5578d29458f79f41eb25e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwM2IyNTU0ZDYwOTcyMDEzYmYwNjJhNzI0MWY0Y2JkZmJiMDZlZGNiZjIyNjRlNDM1NjgxNjYxYjBiMWI3MzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkMDc0NTQyZDJjNzA0ZTc4MzUyYzE5MjA1YTk1Yzc1NDFhMTU1MDdjZGFkOGVhODE0MWU4YmI3YzRkNWQzMTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2NDQ5MDZiZTc0ZDFlNmUyMzgwZDdkMzJmNWQ3MTk0MTM5NGVlMmEwYTRhYjk4OTNjYmFmZTIyZWMwNjdkZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         }
       ]
     },
     {
       "id": "claim_12b464394f864472ac6b586df8e1b7f9",
-      "statement": "A sleep review waits up to 15 minutes for the Box to wake and may take 90 seconds.",
+      "statement": "A sleep review may take 90 seconds, and the Box is not woken for a request older than 15 minutes.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/sleep-review/review.ts#L28-L29",
           "version": "repo-lines-v1:sha256:a8b9b3cea56c4065175010f6a45b5033eba0bee70939e508726e8cf9af6d8b4a:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODRhNDk2ZTA2NjY2NTdhM2JkMzgwOTljNGY1ZGE1NmFjYWE0MmM4NGMwZWMyODJlY2U4YmMzMmFiZDE1NGQ1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWFkZWY2ODczYjgyZjhkODZjN2FiYjkyM2NlZTFhNDE1OWMxNzZhY2FmZjg0MzQxZjkwMWVhMTY1Y2Q0ZmZkNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2FkZGYwMTI2NDEyNWMzOTY3YmUwNmFjNGE3N2Q4ZGQ5MTkwODE2ZmY3MDIwMGQzNDA0ZGM3MTk5Mzk5ODQ5YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjYxZDZkNzc2MjkzMmVlYTY1NzE5Y2U1ODE5ZjZlMDIwZTUyZGU3MTAxYzI2ZmY3M2Y4YTc4NWZlMGIzZGFlYSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/sleep-review/review.ts#L45-L46",
+          "version": "repo-lines-v1:sha256:2348926b2d4006d44b5c7f6a62c2592e49c68fc9ad5646678d5895f0be9d70c8:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGYyMTMzMjljOGExZTU5M2VhNzdhMzg5NjhjZDEwMTVhMmQxNDQ5OTgyOTIyNmZiODMwZGE0NDAzYzdjYmQyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzEyY2MwYzQ1YmIxOWE2MjExZGU0MWQzZjFlMjM4NjRjODE2ZTA0NDdlZjg3NWVmYjRiOGE5ZTQ2YjliZWQ5NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODc0ZTRiMjg2MDMzZGIwZThmNzEyYWMxZmI3ZGUwOWRhZDVjNjU5NDhkNzk2YWViMmFiYzI0ZmI4NDE2NmE0MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWIxMDBmMWM4ODJiOGYxMzQyZDYzYmRiY2Y2NWY4Zjc0NjFmNWRhZWExZjNlYTRiZDRmMjY1MGU2NDgzNzQ3NiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/sleep-review/review.ts#L89-L110",
+          "version": "repo-lines-v1:sha256:ff9823ae66d7bf073e3333129c51dff2b6b135762b4d0d02f117443faf18060d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkNTY5MjczZTFjM2EwZjhmNWQwNTA2YjYxMjJhNzJiMzIwMTI2YTM0MjlhZTFmOGRhMDZkMTg2ZTNlOTgyMDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjNzc1M2NjZTc0NzRmMzg2NWIzNGY4MjU3YTYxZTIzMmI1MWIzMGRlN2Y3MmRlZDY2ZDJhMDU2ZGNiMjI0OWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4MDlmY2VjZGQ2NzQ5NTRkMjUwNWZiMzg3N2E2ZjNmMDlhYzI5M2MwY2YwZTk3NDllYzkwMzg0OTJlMGQ3MjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5ZmQ0ODZiOTU2MWFiZWE1NGM2ZWZhYjc5MTgwNzZhZTViNzBjOTA0NTdmOWY2NjBhNGI4MGYzY2JjZDQ5Y2IifQ"
         }
       ]
     },
@@ -172,11 +180,11 @@
     },
     {
       "id": "claim_4b1b84e393744cd7ae03738bef5ff14b",
-      "statement": "The support chat is available only when its switches and the operator link are on, and the chat switch is off by default.",
+      "statement": "The support chat is available only on the official server with its switches and the management area on, and the chat switch is off by default.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config/mexerica-support-tickets.ts#L28-L37",
-          "version": "repo-lines-v1:sha256:2d1e8917e390a27f78c7c6a0994cac3a720915b11d9bcf482a862caaf6fdac0a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZjUyODBlZDE5YTRhMjJlZGQ2ZTUzMWQyODVlMmJiMjE5Y2VhYjRkZGJiMGJlMWQ1OWY4MTFlNmM3MjdlOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViNDhjNDcxMzk5ZjM4NDMwM2VhYTMzYzkxZjUyMWRjZTkwODU3NGI1M2FiNTY5YWYxNmMyZDg2NjIwMTY3MjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwYWJlMjE1ZGQwOTI5ZTRkMzU3MjZjZWNmZmIwYjlkOTc4YmE2NjAxOTdmZjBhMDhhNzdiM2UxZGJhNDY2NDYifQ"
+          "resource": "repo://apps/backend/src/config/mexerica-support-tickets.ts#L24-L37",
+          "version": "repo-lines-v1:sha256:f0e5c7e7327e7f9dab52c2e45ca9539c2450dd815382bc6aa4c7b0fbe9171e06:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwYWJlMjE1ZGQwOTI5ZTRkMzU3MjZjZWNmZmIwYjlkOTc4YmE2NjAxOTdmZjBhMDhhNzdiM2UxZGJhNDY2NDYifQ"
         },
         {
           "resource": "repo://apps/backend/src/config/mexerica-support-tickets.ts#L13-L13",
@@ -193,10 +201,48 @@
           "version": "repo-lines-v1:sha256:86312b40bf44115a33f321238a9cb142d7b69f79622f1adacfcaa91459b938e8:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTUwYjM1YjJmYzljYTE3OTE0MzBkZTgzM2Q4MjRiMTA0YTY2YzFmY2RmMGFhODM4YzJjZDAwNTkzNzZhYWZjYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2RlYjhiY2Y2NjlmMDJmOThmM2E5OTMyMDliZWNkM2M3ZTI4NjA3ZTFhMzZkMDg0YWFjYTdjMzVlYWJkZTIwZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjRlODc1ZmEyZmRkMGE2NmFjMzE0YmIwZWZjMjkwZWFjZThiZmIzNTg2MWEwNzI5MGJiNjNjMWEwZTA5YmMwZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDcxOThjYzRlNzc1YTVhMTYyYmYzMTY0ZjA1NmMyOTY1YTY4YzQ2NzdjMDdlMGVkM2M4NGRmOWExNTlhNWJiNyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_d292de6fdc6e433380f6819ebfd9bc79",
+      "statement": "A sleep review that cannot be given wakes the Box and records the reason.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/sleep-review/review.ts#L59-L80",
+          "version": "repo-lines-v1:sha256:ae4d3826b9641734df9240bbfdfde222490bde59b27f760bf1f023563585c9bb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3ZGU3OWM4YjJmMDcwNWVmMzY2YTZiNjAxY2RmNmYyNTg3ZWQ1NDk1YTI2ZTlhODE2ZjUxMmY4MDQ0ZTJjODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFjNzc1ZmZkNGYxMjI5OGRmMmFkYjVhZDJmZWY0MGE1Zjg4ZjkzNTZjZThhZjY4ZjY1YjQ5MjMyYzMxYjg5OTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlNzM3ZjZiMTljM2RkNDFhZTU5MWVkNGNkYzYxNTAwZjM3NTE0ZTRlM2VmNDkxMDFhOGRiYmFmZTZkY2JmMDUifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/sleep-review/store.ts#L16-L26",
+          "version": "repo-lines-v1:sha256:c35d538ef5e8aeec8855b4b1d52a4869aa6aa9b55499a7b7737a873c53c157c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiNTA0NDQ5ZGM1NDQ4NTA5MzEyZGZmN2U3NjNhOWIxNmVmYjNiNTkzZWExZDdkZGVlMDg3MDkyN2Y1Y2FmOTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkM2Y4NGRiNmIzM2I3MWJhYzNkMmYyNWMyM2ZiYzIxYmYyNTg1NTk1NGFhZTllZTMxZmY2NjU5NzY0ODVmMzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkZjY5MDQxZmFjY2Y2ZmRjNWMxODJkN2MxM2NhY2IxZTRmN2E4ODhjZGEwMWJiNWMxYzk5ODUyYWQyMTRlYjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFlNzg3ZjU1MGU4NWI0NTYzOWE1Y2JmMGYxMTZmYTA4YTJlYTliYjYyYWI1ZGU1Nzg3ZDYxYmRkNTQwOGVhMTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9a32213fa91d4e3bab1f925951a61775",
+      "statement": "Routine reconnect covers only schedules in the owner's private conversation, with Claude Code on the owner's computer.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/routine-reconnect/state.ts#L38-L61",
+          "version": "repo-lines-v1:sha256:a755451dcf9eb312ac0782745495d8e78eb13b347d244d8c5c858560a2c7ef90:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViZTEwYjMwYmYwNjU2MTJlMzE2YWJjZTRjOTNkMjg0NTA1ZTVlOTBmYmY0MjI4NTFlNzllNzA0MGU5NGM3NDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1ZWZiNWM4NGYwZTg4YTc3MGQ0NzI4N2M1ZjY1MzE5YmM0YzQ3NTRhNDdkOTQ5NGIyZWZhZGVkNDNhMDRmOWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFjOWVkNGZiYmMyYjc1ZTlhZGUzZGMzYjU1NzkzODk5MjViMzY2YzFlMjEyYjA0NDkzYjZkMDYzZmQxZmNjMWEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_405ab5cdca604694a961257d6e444050",
+      "statement": "The agenda tool answers only in the owner's private Bot conversation, for the owner's own request or their agenda schedule.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/routine-agenda/tools.ts#L67-L99",
+          "version": "repo-lines-v1:sha256:1e906928963ec23aaa8d62f0ac697dddf15a352c37d42c365946e25be4e0ed82:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyMTBmYzMyM2JiODdjZTdmMTUyM2JmNTNmNjMzMDc5NjJiYmQ5M2EwMjk3ZWI0ODBjNmM3NGRhNDlkZmE1ZWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZjdlNzhmYWRiOWNjMjVlODRmZWY5YWYxZDAzZGNjZTM0ODY2OWI2MjRlNmQyZDJjMzYxODdkOTgxYzc2NWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0YzAxZWExYjViMDk0YmY1NzY1NTFhYmViNzZhNDY0MWU3ZWJlNThhY2JhMGIwZTQ4MzMzNDRjNTk0M2UwYTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwNjUyMjFmZWQwYjJkMDNlNjdjNDM2ZjU5NjBiYzI4M2JjZDY1M2U0MTQ4ZmIzMjQ1MDg4YTJiYWU4YWJkZjgifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/routine-agenda/tools.ts#L108-L123",
+          "version": "repo-lines-v1:sha256:c527e98a89ae8a3070e82c6a38fb9344e04426ae94c911012791ac38607f667f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxMDQ2Njc5YjE2ODM5MDY0NzNkYjUzZGFjYjgwNDM0NDM2MWFmYTA2ZTg4NTY5N2I0ZmU1YjU1MDBhM2NlZTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM2NDU1N2FlNjI5YzgzZDkyNDA1ODVmODFmZjJhNzcxOTcxNmIxOGQ3M2FkODZkYzhlZTViNTFjNjk2Y2VhOTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyOTNmMWRlMDFlMWRkNmI0Y2ZhYzhlZTBlZjkxY2ExZWUzOTZkZjUyZTRmMTYxODY5MzcxODE3NjFiZjQ1NWMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T05:30:49.056Z"
+    "at": "2027-01-02T05:33:13.674Z"
   }
 }

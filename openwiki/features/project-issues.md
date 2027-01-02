@@ -17,6 +17,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/personal-tasks/availability.ts
   - id: openwiki-source-3a35671d8783e81f101b8fbe
     resource: repo://apps/backend/src/mexerica/project-issues/link.ts
+  - id: openwiki-source-70693d517cd21bf5dbf04cf5
+    resource: repo://apps/backend/src/mexerica/project-issues/open.ts
   - id: openwiki-source-b5094a6755578f74c1d667d3
     resource: repo://apps/backend/src/mexerica/project-issues/routes.ts
   - id: openwiki-source-586410edf10814e2d438cd84
@@ -25,21 +27,24 @@ sources:
     resource: repo://apps/backend/src/mexerica/project-issues/store.ts
   - id: openwiki-source-63b225c7471b17d229bc99c9
     resource: repo://apps/backend/src/mexerica/project-issues/sync-gate.ts
+  - id: openwiki-source-f55f626cca37bb27e92fc6a4
+    resource: repo://apps/backend/src/mexerica/project-issues/viewer.ts
   - id: openwiki-source-ffafd0770453b05c3d20ccd2
     resource: repo://apps/desktop/electron/mexerica/project-bot-folder/transport.ts
   - id: openwiki-source-5b8571d8e578ad7b6fe0f03e
     resource: repo://apps/desktop/electron/mexerica/project-repos/linked.ts
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T05:30:55.034Z
+    at: 2027-01-02T05:33:02.798Z
 ---
 
 # Project issues and goals
 
 A Mexerica project can link to Linear. Its tasks can then open Linear issues,
-and each person reads them with their own Linear account. This page covers that
-link, the sync gate, the folders that connect a project to this computer, and
-the goals a Bot can track. For the project record, read [Projects](projects.md).
+and each person reads them through a Linear account they may use. This page
+covers that link, the sync gate, the folders that connect a project to this
+computer, and the goals a Bot can track. For the project record, read
+[Projects](projects.md).
 
 The server code is in `apps/backend/src/mexerica/project-issues/` and
 `apps/backend/src/mexerica/goals/`. The Desktop screens are in
@@ -77,10 +82,12 @@ is on.
 
 ## Reading issues
 
-`listIssues` and `readIssue` run with the requester's own Linear account. A
-member without a Linear account therefore gets no issues from the link.
-`readLink` turns a Linear error with a `linear_` code into the link's access
-state. The request does not fail.
+`viewerAccount` in `project-issues/viewer.ts` picks the account that reads. It
+uses the person's own Linear account in that organization. Without one, it uses
+the team's Linear workspace, when its access rules let the person use it. A
+person with neither gets no issues. A change always needs the person's own
+account; the team workspace only reads. `readLink` turns a Linear error with a
+`linear_` code into the link's access state. The request does not fail.
 
 ## Saving the link
 
@@ -164,12 +171,13 @@ the project's Agents and its own Agent.
 
 A project repository can point to a folder on this computer. Nothing is moved or
 copied. `placeLink` in `apps/desktop/electron/mexerica/project-repos/linked.ts`
-creates a junction to the folder, and picks a free name when the repository's
-own name is taken.
+puts a link to the folder in the project's folder, and picks a free name when
+the repository's own name is taken.
 
 `isCheckoutOf` accepts a folder only when one of its git remotes names the same
-repository. `findFolders` in `project-repos/find.ts` links a repository only
-when one folder matches. When several match, the person chooses.
+repository. `findFolders` in `project-repos/find.ts` looks only at folders the
+app already wrote down for the same person and team. It links a repository when
+one folder matches. When several match, the person chooses.
 
 ## The Bot folder for a project
 

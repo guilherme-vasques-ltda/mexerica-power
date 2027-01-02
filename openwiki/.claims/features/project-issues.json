@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:82a2a62cdeb44454cc9eec05e3414f9edf73a0c3254ef5c2aed9c051074ee51b",
+  "pageVersion": "sha256:9edb7c24ed479aaa250d2faed23ac3c5a3db5c1b61dc35d74e1e0637f0c2d5af",
   "claims": [
     {
       "id": "claim_c9ab1669b3194d70b412a6766ac36e1d",
@@ -60,11 +60,11 @@
     },
     {
       "id": "claim_0ec5e7254c614e919801d18d85a9f3c0",
-      "statement": "Listing and reading issues run with the requester's own Linear account.",
+      "statement": "Issues are read with the person's own Linear account, or with the team's Linear workspace when they have none there and may use it.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/project-issues/routes.ts#L151-L154",
-          "version": "repo-lines-v1:sha256:a638eda9cdd2307f5949c603142efc8f3ccbccff0fc2c2d4490ff1aea14e7aec:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODZhOTkwOTA4YTIxOTQyODQzZTRmNDQ4NWFlMTljZDczN2M0ZTQ3OGEzYTg3N2JhNDkzYjFhZmI2NDQ4YzhiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGI4MDFkZTE2M2RiMWM2Yjk1ZTk1MzdiYmJhMDViMjFkY2I4ZTE1YTRkZjBhZDYwMmRiYmFiZGFjYzMxMDJkNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzg1OTU5NzllMDk1MmU4Njc3NTE5NjQ5MWU1NjliOWU5MTBmNmQ3NWU4NTlmZTE2MDBmZGM3MTViNDFlOTkyYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWZkYTUxZWM5YTM3ZTZmYWNhYzAzOWQzY2VjYmEyNTdmM2VlYWQ4NTA1N2MxNGM5NjEzYjdkZmU2YzUwMTFkNSJ9"
+          "resource": "repo://apps/backend/src/mexerica/project-issues/viewer.ts#L55-L86",
+          "version": "repo-lines-v1:sha256:1e60bcb75d3aacdfff7c9fcab06b60d5cfd4abf361f851504ac6d69e187e2c1a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhYjA5NTA0N2FmMGI2OTgxYTIzOTEyYzBiYzU3MWM5MDVhMzRlZTFiOWViMjY5NDAwZGVhZTgyYzU1Y2JkMjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg1MWNlY2FhMGIxOTAyMWI3OGRlYzIxMDU1Nzc3NWQ0OTFkZjE5YmI0NDM4YmE2NGI2MTRmYzc0M2JjMWJjYmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -213,10 +213,20 @@
           "version": "repo-lines-v1:sha256:b09e609555dca0e3e3fcd102959c01315d0c39c57214d682b5d87a12b1cd1fda:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGRmNDhiMjAzM2Q1OWJmMWExZmM4ZjdkOTVlMmYzYWNlMjg0Yzk3ZjFhMTczZGFlYzhkN2JhMTc0YWU2NWU0YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjE0MGFlMWExODg5MWI3MDk1N2YxYzI4ZTEwNWE2MTUyMzZhN2VkMWRiMDZjMGRhMWM1NTg1NmVlY2U3MzRkNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGIwYjcxMTdlZWQxMmY2YzhkMTlhZGY1MjE5NjIyMmM1NzY1ZmNhOGIyZGE4NzQxYTAzN2ZkOGZmYjYzMDI3ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGVjMmM0MWNlZWE4MzE2ZGYxNDc0OTE5MzViNzZlNzAyZTM5ZTI4ZDY1NGYzZWE0OWE0ZDc4NzEzMTU1OThjMyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_75b4f86a18c24c618ca01d44af6b88a9",
+      "statement": "Changing an issue needs the person's own Linear account.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/project-issues/open.ts#L21-L37",
+          "version": "repo-lines-v1:sha256:402e9ebd85b27755e50e04f67126e733bf093282236d6886970d27c39b832032:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlOTI1ZDJjMDA2N2RhMGIyY2M3ZWFiOTM0MzI1YjQwMjlhN2RmNjM3ZDVmYjRkMWVmNjdiNDFjNTE3OTA3YmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViODc2NGQ1MzA4ZWUzOTU4ODUwNGFkNzNjMTQ3ZjliYzZiZDE1MGY0NDc0MWIyMmRhNzEzMGFmZTQxYjNjODMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5MDlhYzZiZWRlNGRmOGUzN2I5MjQxZWQwODYwYmMxMzI2YzAyYTdlNGQ3ZGY2ZjcwZjg4ZGExZGZkMzQ1ODIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T05:30:55.034Z"
+    "at": "2027-01-02T05:33:02.798Z"
   }
 }

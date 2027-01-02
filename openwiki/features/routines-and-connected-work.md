@@ -1,7 +1,7 @@
 ---
 type: feature
 title: Routines and connected work
-description: The services a routine or an Agent can reach — Todoist tasks, the routine agenda, routine completion emails, reconnecting a routine whose account signed out, automations by place, reviews of pull requests on a sleeping Box, guest folders, the support chat and the payment card. Covers each part's code, switch, limits and failures.
+description: The services a routine or an Agent can reach — Todoist tasks, the routine agenda, routine completion emails, reconnecting a routine whose account signed out, automations by place, reviews of pull requests without waking a sleeping Box, guest folders, the support chat and the payment card. Covers each part's code, switch, limits and failures.
 tags: [routines, automations, todoist, email, guests, support, payments, desktop]
 generated: { by: "unspecified", at: "2027-01-02T00:00:00.000Z" }
 sources:
@@ -27,12 +27,16 @@ sources:
     resource: repo://apps/backend/src/mexerica/routine-notices/delivery.ts
   - id: openwiki-source-c63da3ec57d419c8816ee582
     resource: repo://apps/backend/src/mexerica/routine-reconnect/decide.ts
+  - id: openwiki-source-6ae0ca6b4647de335db64bb5
+    resource: repo://apps/backend/src/mexerica/routine-reconnect/state.ts
   - id: openwiki-source-7b3172fd4bb40263309100f0
     resource: repo://apps/backend/src/mexerica/sleep-review/asleep.ts
   - id: openwiki-source-382e6e9df40306d81f012eb4
     resource: repo://apps/backend/src/mexerica/sleep-review/prompt.ts
   - id: openwiki-source-a74c8dabed7c10023dc660e8
     resource: repo://apps/backend/src/mexerica/sleep-review/review.ts
+  - id: openwiki-source-6f2bd61fc5f82a6047c6a6de
+    resource: repo://apps/backend/src/mexerica/sleep-review/store.ts
   - id: openwiki-source-7d3fb69526b113f0c6dd635d
     resource: repo://apps/backend/src/mexerica/support-chat/allowance.ts
   - id: openwiki-source-75f0df49381b22c11d587e58
@@ -43,7 +47,7 @@ sources:
     resource: repo://apps/backend/src/mexerica/todoist/store.ts
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T05:30:49.056Z
+    at: 2027-01-02T05:33:13.674Z
 ---
 
 # Routines and connected work
@@ -57,11 +61,10 @@ its own switch and its own limits. Work that runs on a computer is covered in
 
 The server code is in `apps/backend/src/mexerica/todoist/`, `routine-agenda/`,
 `routine-notices/`, `routine-reconnect/`, `place-automations/`, `sleep-review/`,
-`guest-folders/`, `support-chat/` and `payment-card/`. The Desktop code is in
-folders with the same names under `apps/desktop/src/mexerica/`. Under
-`apps/desktop/electron/mexerica/`, only `guest-folders/` holds files; the other
-folders with these names are empty. The Desktop folders `routine-agenda/`,
-`place-automations/` and `sleep-review/` hold no files either.
+`guest-folders/`, `support-chat/` and `payment-card/`. Most of them have a
+Desktop folder with the same name under `apps/desktop/src/mexerica/`; the
+agenda, automations by place and sleep reviews do not. `guest-folders/` also has
+code under `apps/desktop/electron/mexerica/`.
 
 ## Todoist
 
@@ -86,10 +89,11 @@ Desktop shows the Todoist page, open tasks, held tasks and sync conflicts in
 
 ## Routine agenda
 
-The routine agenda is a preview tool that gives a routine the person's agenda.
-`projectAgenda` in `routine-agenda/tools.ts` builds the agenda from the rows it
-is given, for the time it is given. `routineAgendaModule` returns the preview
-tool module for the agenda.
+The routine agenda is a read-only tool for a Bot. It lists the person's
+scheduled routines that run next, up to seven days ahead. `projectAgenda` in
+`routine-agenda/tools.ts` returns only the name, next time and time zone of each
+one, never its instructions. The tool answers only in the owner's private Bot
+conversation, when the owner asked or their agenda schedule started the turn.
 
 ## Routine completion emails
 
@@ -110,7 +114,9 @@ signed-in session, and calls made with a command-line token.
 ## Routine reconnect
 
 A routine can stop when the account it uses signs out. `holdSignedOutRoutine` in
-`routine-reconnect/state.ts` holds it until the person reconnects. The switch is
+`routine-reconnect/state.ts` holds it until the person reconnects.
+`reconnectTarget` covers only schedules in the owner's own private conversation,
+with Claude Code on the owner's computer. The switch is
 `MEXERICA_ROUTINE_RECONNECT`, and it is on by default.
 
 `sweepRoutineReconnects` in `routine-reconnect/decide.ts` dispatches up to 25
@@ -128,19 +134,22 @@ is refused, so a place is never stored. The switch is
 
 ## Reviews of pull requests while the Box sleeps
 
-A sleep review lets a Box review an open GitHub pull request while its person
-sleeps. The switch is `MEXERICA_SLEEP_REVIEW`, and it is on by default.
+A sleep review answers a request to review a GitHub pull request without waking
+a Box that is asleep. The server reads the pull request and asks the AI itself.
+When that cannot give a review, the Box is woken and its Agent does the work.
+The switch is `MEXERICA_SLEEP_REVIEW`, and it is on by default.
 
-`sleepingBox` in `sleep-review/asleep.ts` finds the Box only when it has a
-sandbox, is not running cloud work, and is not present on the person's devices.
-The review waits up to `WAKE_TIMEOUT_MS`, which is 15 minutes, for the Box to
-wake. The review itself may take `REVIEW_TIMEOUT_MS`, which is 90 seconds.
+`sleepingBox` in `sleep-review/asleep.ts` returns a computer only when it is a
+Box, is not a cloud work computer, and is not connected now. The review may take
+`REVIEW_TIMEOUT_MS`, which is 90 seconds. Once `WAKE_TIMEOUT_MS`, which is 15
+minutes, has passed since the request, the server no longer tries to wake the
+Box for it.
 
 `REVIEW_SYSTEM` in `sleep-review/prompt.ts` tells the model that it has no
 tools. It reads only the quoted request and the diff. A request to run or change
-anything is marked as a machine request. `WakeReason` in `sleep-review/store.ts`
-lists the reasons a review did not start, such as `too_large`, `not_pull`,
-`no_ai` and `off`.
+anything is marked as work for the machine, which wakes the Box. `WakeReason` in
+`sleep-review/store.ts` lists why the Box was woken instead, such as
+`too_large`, `not_pull`, `no_ai` and `off`.
 
 ## Guest folders
 
@@ -158,12 +167,11 @@ reports what a guest may still send today and in total. The owner functions in
 
 ## Support chat
 
-The support chat lets a person write to support from the app. It is on only when
-the ticket switch, the chat switch and the operator link are on, and the server
-is set up for support. `supportChatAvailable` in
-`config/mexerica-support-tickets.ts` checks these. The chat switch
-`MEXERICA_SUPPORT_CHAT_ENABLED` is off by default. `supportChatOn` in
-`support-chat/switch.ts` reads it for the routes.
+The support chat lets a person write to support from the app. It runs only on
+the official server, with the ticket switch, the chat switch and the management
+area on. `supportChatAvailable` in `config/mexerica-support-tickets.ts` checks
+these. The chat switch `MEXERICA_SUPPORT_CHAT_ENABLED` is off by default.
+`supportChatOn` in `support-chat/switch.ts` reads it for the routes.
 
 `TICKETS_PER_DAY` is 10, and `MESSAGES_PER_10_MINUTES` is 20. `TEXT_MAX` in
 `support-chat/routes.ts` caps one message at 4,000 characters.
@@ -185,14 +193,16 @@ name or address.
 - Routine completion emails: 20 a day per person.
 - Support chat: 10 tickets a day, and 20 messages every 10 minutes.
 - Support messages: 4,000 characters.
-- Sleep review: 15 minutes to wake the Box, and 90 seconds for the review.
+- Sleep review: 90 seconds for the review, and 15 minutes from the request to
+  wake the Box instead.
 - Automations by place: exactly one field, `event`.
 
 ## How it fails
 
 - A routine whose account signed out is held until the person reconnects.
 - A place automation with any extra field gets `invalid_place`.
-- A sleep review whose Box does not wake in time does not run.
+- A sleep review that cannot be given wakes the Box. After 15 minutes, the
+  request is refused.
 - A guest without the comment right cannot send.
 - A payment call that differs from the approved one gets a new card.
 - Routine reconnect with its switch off: the decision is refused as gone.

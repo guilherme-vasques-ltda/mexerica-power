@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ff07fc1c0d9117854968c8c236cd3861ae38322edb7fc946f55839bce8fda2c0",
+  "pageVersion": "sha256:20ca02cc02324b735ebddb51d353fd4e6223a7977ae0f33d24f7274b6085f7f4",
   "claims": [
     {
       "id": "claim_0eeacf181b7b4b589c5da8358a64c6e2",
@@ -181,10 +181,20 @@
           "version": "repo-lines-v1:sha256:a25f6a78c0dd9b8b71d82a2fc33ecdebc5fc545b1da62bb03007f84cfcfb96c2:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzdiNGMyZjI4NWE3MTljZDE4N2ZlM2RhMDQxOWI2MzM2OGY0ZGNkY2ExOTI1MDVjNjhjNjRkODcyY2U0MTMwYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTU0NjFkNDdiYzg3ZWIwMGM4ZmFjZDQ5Y2Y3MzY1YjFmNjk2Y2NiODhmM2VkOGRlYTJhMmE5ZjAzYjU2ZmE4ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzhiZDE0NjU1ZjkxYWFlMTA0ZjhmOGM5MzFiOGM4N2FmY2U3NGNiZGE1MjE0MmVhZDNhZDI3NzAzNjM5YzkyNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzUzZGVmODExYmNlZjc1MjBlNDdkN2EyN2Q5MzJlODYyYTZlZTQ2MDkyYTQ1NGYxNzUxOTUwMmVhNTE2MThhMiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_f2b77e23a44b40699ddc546a359d3ddc",
+      "statement": "When an Agent has no compact command, its session is renewed only after the person agrees.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/manual-compaction/service.ts#L157-L178",
+          "version": "repo-lines-v1:sha256:d1f4b165f1c899bbeeac2ff4823dace20529817a66afef0d0512bf6e64b426cf:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1MmE1MjYyMjA5NDhkN2ZkOTVkZTFjYWYwMzRhMTE3ZTE2OGIxYTU5MWUwN2RkYmNmMGJiMjllZTYzNzZmZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkOWM5MzdhMzA1MTY5OTEzZjZjMzhhOTg5N2ExYzViMjIxOWMzNGIyYmQwM2FkOTdjNWU4YWY1Mjk3NjZlNWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkzYTE4NmI5N2RiMWI0YWI4Njk4NTgyNWQ4MWQwODVmOWE5ZWQ1MTlhZjMxNTVmODc3Mjc0OWM5OGJmYzk2NGUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T05:28:37.760Z"
+    "at": "2027-01-02T05:33:03.110Z"
   }
 }

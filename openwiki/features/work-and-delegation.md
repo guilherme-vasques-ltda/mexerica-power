@@ -35,7 +35,7 @@ sources:
     resource: repo://apps/desktop/src/mexerica/work-tree/tree.ts
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T05:28:37.760Z
+    at: 2027-01-02T05:33:03.110Z
 ---
 
 # Work and delegation
@@ -83,7 +83,9 @@ sides. Each message appears once.
 
 A person can compact an Agent's session with the `/compact` action. The session
 is compacted with the Agent's own command, which `nativeCompactCommand` in
-`manual-compaction/outcome.ts` chooses.
+`manual-compaction/outcome.ts` chooses. When the Agent has no such command, the
+app can start a new session on the recent history instead, after the person
+agrees.
 
 `compactSession` in `manual-compaction/service.ts` checks the session first. It
 answers `busy` when a turn is running or waiting, or when a question or an
@@ -175,7 +177,8 @@ which places the person can pick from.
 - A compaction while a turn or a question is open answers `busy`.
 - A limit that does not renew, or a message with its own rules, waits for the
   person.
-- A computer that moved waits for its new server instead of showing offline.
+- Input for a computer that is changing servers waits for it instead of hearing
+  that it is offline.
 
 ## Related pages
 
