@@ -450,6 +450,11 @@ export async function fakeSession(
       running: async () => true,
       open: ({ bundleId }) => open(bundleId),
     },
+    changeSetting: async ({ setting, value }) => {
+      await act(`setting:${setting}:${value}`)
+
+      return 'done'
+    },
     moveFile: async ({ from, to }) => {
       if (!mac.files.has(from)) return 'not_found'
       await act(`file:${from}>${to}`, () => mac.files.delete(from) && mac.files.add(to))

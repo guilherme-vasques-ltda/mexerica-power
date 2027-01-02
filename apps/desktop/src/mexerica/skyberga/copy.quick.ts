@@ -73,6 +73,13 @@ export const QUICK_PT_BR = {
     'Esse texto não está mais como eu deixei, então não mexi em nada. Clique, envio e arquivo salvo eu não desfaço.',
   'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
     'Tentei devolver o texto de antes, mas não consegui confirmar. Confira a tela: ele pode estar em outro campo.',
+  'I put the setting back as it was.': 'Devolvi o ajuste como estava.',
+  'That setting has changed since, so I left it as it is.':
+    'Esse ajuste mudou depois disso, então deixei como está.',
+  'I tried to change it, but could not confirm it. Check it on your Mac.':
+    'Tentei mudar, mas não consegui confirmar. Confira no seu Mac.',
+  'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+    'O macOS não deixou o Mexerica mudar isso. Permita o System Events para o Mexerica em Ajustes do Sistema › Privacidade e Segurança › Automação e peça de novo.',
   'This instant command is not available on this device. Try asking Skyberga normally.':
     'Este comando rápido não está disponível neste dispositivo. Tente pedir normalmente ao Skyberga.',
   'Switch to Act mode to run this instant command.':
@@ -193,6 +200,13 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Ese texto ya no está como lo dejé, así que no cambié nada. No deshago clics, envíos ni archivos guardados.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Intenté devolver el texto anterior, pero no pude confirmarlo. Revisa la pantalla: puede estar en otro campo.',
+    'I put the setting back as it was.': 'Dejé el ajuste como estaba.',
+    'That setting has changed since, so I left it as it is.':
+      'Ese ajuste cambió después, así que lo dejé como está.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'Intenté cambiarlo, pero no pude confirmarlo. Revísalo en tu Mac.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS no dejó que Mexerica cambiara esto. Permite System Events para Mexerica en Ajustes del Sistema › Privacidad y seguridad › Automatización y vuelve a pedirlo.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Este comando rápido no está disponible en este dispositivo. Prueba a pedírselo normalmente a Skyberga.',
     'Switch to Act mode to run this instant command.':
@@ -308,6 +322,13 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Ce texte n’est plus tel que je l’ai laissé, je n’ai donc rien changé. Je n’annule pas les clics, les envois ni les fichiers enregistrés.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'J’ai essayé de remettre le texte d’avant, sans pouvoir le confirmer. Vérifiez l’écran : il est peut-être dans un autre champ.',
+    'I put the setting back as it was.': 'J’ai remis le réglage comme il était.',
+    'That setting has changed since, so I left it as it is.':
+      'Ce réglage a changé depuis, je l’ai donc laissé tel quel.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'J’ai essayé de le changer, sans pouvoir le confirmer. Vérifiez sur votre Mac.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS n’a pas laissé Mexerica changer cela. Autorisez System Events pour Mexerica dans Réglages Système › Confidentialité et sécurité › Automatisation, puis redemandez.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Cette commande instantanée n’est pas disponible sur cet appareil. Demandez normalement à Skyberga.',
     'Switch to Act mode to run this instant command.':
@@ -422,6 +443,13 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Teks itu sudah tidak seperti saat saya tinggalkan, jadi saya tidak mengubah apa pun. Saya tidak membatalkan klik, kiriman, atau file yang tersimpan.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Saya mencoba mengembalikan teks sebelumnya, tetapi tidak bisa memastikannya. Periksa layar: teksnya mungkin ada di kolom lain.',
+    'I put the setting back as it was.': 'Saya mengembalikan pengaturan itu seperti semula.',
+    'That setting has changed since, so I left it as it is.':
+      'Pengaturan itu sudah berubah setelahnya, jadi saya biarkan apa adanya.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'Saya mencoba mengubahnya, tetapi tidak bisa memastikannya. Periksa di Mac Anda.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS tidak mengizinkan Mexerica mengubah ini. Izinkan System Events untuk Mexerica di Pengaturan Sistem › Privasi & Keamanan › Otomatisasi, lalu minta lagi.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Perintah instan ini tidak tersedia di perangkat ini. Coba minta Skyberga seperti biasa.',
     'Switch to Act mode to run this instant command.':
@@ -537,6 +565,13 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'テキストが私が書いたときから変わっているため、何も変更しませんでした。クリック、送信、保存したファイルは取り消せません。',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       '前のテキストに戻そうとしましたが、確認できませんでした。画面を確認してください。別の入力欄に入っているかもしれません。',
+    'I put the setting back as it was.': '設定を元に戻しました。',
+    'That setting has changed since, so I left it as it is.':
+      'その設定はあとで変わっていたため、そのままにしました。',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      '変更しようとしましたが、確認できませんでした。Mac で確認してください。',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS が Mexerica による変更を許可しませんでした。システム設定 › プライバシーとセキュリティ › オートメーションで、Mexerica に System Events を許可してから、もう一度頼んでください。',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'この即時コマンドはこのデバイスでは利用できません。通常どおり Skyberga に依頼してください。',
     'Switch to Act mode to run this instant command.':
@@ -652,6 +687,13 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '텍스트가 제가 남겨 둔 상태와 달라서 아무것도 바꾸지 않았습니다. 클릭, 전송, 저장된 파일은 취소하지 않습니다.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       '이전 텍스트로 되돌리려 했지만 확인하지 못했습니다. 화면을 확인하세요. 다른 입력란에 들어갔을 수 있습니다.',
+    'I put the setting back as it was.': '설정을 원래대로 되돌렸습니다.',
+    'That setting has changed since, so I left it as it is.':
+      '그 뒤에 설정이 바뀌어서 그대로 두었습니다.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      '바꾸려고 했지만 확인하지 못했습니다. Mac에서 확인하세요.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS가 Mexerica의 변경을 허용하지 않았습니다. 시스템 설정 › 개인정보 보호 및 보안 › 자동화에서 Mexerica의 System Events를 허용한 다음 다시 요청하세요.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       '이 즉시 명령은 이 기기에서 사용할 수 없습니다. 평소처럼 Skyberga에게 요청하세요.',
     'Switch to Act mode to run this instant command.':
@@ -765,6 +807,13 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'ข้อความนี้ไม่เหมือนตอนที่เขียนไว้แล้ว จึงไม่ได้เปลี่ยนอะไร การคลิก การส่ง และไฟล์ที่บันทึกแล้วเลิกทำไม่ได้',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'พยายามคืนข้อความเดิมแล้ว แต่ยืนยันไม่ได้ โปรดดูที่หน้าจอ ข้อความอาจอยู่ในช่องอื่น',
+    'I put the setting back as it was.': 'คืนการตั้งค่ากลับเป็นเหมือนเดิมแล้ว',
+    'That setting has changed since, so I left it as it is.':
+      'การตั้งค่านี้เปลี่ยนไปหลังจากนั้น จึงปล่อยไว้ตามเดิม',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'พยายามเปลี่ยนแล้ว แต่ยืนยันไม่ได้ โปรดตรวจสอบบน Mac ของคุณ',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS ไม่อนุญาตให้ Mexerica เปลี่ยนสิ่งนี้ อนุญาต System Events ให้ Mexerica ในการตั้งค่าระบบ › ความเป็นส่วนตัวและความปลอดภัย › การทำงานอัตโนมัติ แล้วขออีกครั้ง',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'คำสั่งทันทีนี้ไม่พร้อมใช้งานบนอุปกรณ์นี้ ลองสั่ง Skyberga ตามปกติ',
     'Switch to Act mode to run this instant command.': 'สลับไปที่โหมดลงมือทำเพื่อใช้คำสั่งทันทีนี้',
@@ -876,6 +925,13 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '这段文字已经和我写完时不一样了，所以我没有做任何更改。我不会撤销点击、发送或已保存的文件。',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       '我尝试恢复之前的文字，但无法确认。请查看屏幕，它可能在另一个输入框中。',
+    'I put the setting back as it was.': '已将设置恢复原样。',
+    'That setting has changed since, so I left it as it is.':
+      '该设置之后又有变化，所以我没有动它。',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      '我尝试更改，但无法确认。请在 Mac 上查看。',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS 不允许 Mexerica 更改此项。请在“系统设置”›“隐私与安全性”›“自动化”中允许 Mexerica 使用 System Events，然后再说一次。',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       '此设备暂不支持该即时指令。请像平时一样向 Skyberga 提问。',
     'Switch to Act mode to run this instant command.': '请切换到执行模式后再运行该即时指令。',
@@ -983,6 +1039,13 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '這段文字已經和我寫完時不同，所以我沒有做任何更動。我不會復原點按、傳送或已儲存的檔案。',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       '我嘗試恢復先前的文字，但無法確認。請查看螢幕，它可能在另一個欄位中。',
+    'I put the setting back as it was.': '已將設定恢復原狀。',
+    'That setting has changed since, so I left it as it is.':
+      '該設定之後又有變動，所以我沒有動它。',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      '我嘗試更改，但無法確認。請在 Mac 上查看。',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS 不允許 Mexerica 更改此項。請在「系統設定」›「隱私權與安全性」›「自動化」中允許 Mexerica 使用 System Events，然後再說一次。',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       '此裝置尚未支援該即時指令，請像平常一樣向 Skyberga 提問。',
     'Switch to Act mode to run this instant command.': '請切換至執行模式後再執行該即時指令。',
@@ -1092,6 +1155,13 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Ese texto ya no está como lo dejé, así que no cambié nada. No deshago clics, envíos ni archivos guardados.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Intenté devolver el texto anterior, pero no pude confirmarlo. Revisá la pantalla: puede estar en otro campo.',
+    'I put the setting back as it was.': 'Dejé el ajuste como estaba.',
+    'That setting has changed since, so I left it as it is.':
+      'Ese ajuste cambió después, así que lo dejé como está.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'Intenté cambiarlo, pero no pude confirmarlo. Revisalo en tu Mac.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS no dejó que Mexerica cambiara esto. Permití System Events para Mexerica en Ajustes del Sistema › Privacidad y seguridad › Automatización y volvé a pedirlo.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Este comando rápido no está disponible en este dispositivo. Probá pedírselo normalmente a Skyberga.',
     'Switch to Act mode to run this instant command.':
@@ -1207,6 +1277,13 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Esse texto já não está como o deixei, por isso não alterei nada. Não anulo cliques, envios nem ficheiros guardados.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Tentei repor o texto anterior, mas não consegui confirmar. Verifique o ecrã: pode estar noutro campo.',
+    'I put the setting back as it was.': 'Repus a definição como estava.',
+    'That setting has changed since, so I left it as it is.':
+      'Essa definição mudou entretanto, por isso deixei-a como está.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'Tentei mudar, mas não consegui confirmar. Verifique no seu Mac.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'O macOS não deixou o Mexerica mudar isto. Permita o System Events para o Mexerica em Definições do Sistema › Privacidade e Segurança › Automatização e peça de novo.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Este comando instantâneo não está disponível neste dispositivo. Tente pedir normalmente ao Skyberga.',
     'Switch to Act mode to run this instant command.':
@@ -1321,6 +1398,13 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'वह टेक्स्ट अब वैसा नहीं है जैसा मैंने छोड़ा था, इसलिए मैंने कुछ नहीं बदला। मैं क्लिक, भेजी गई चीज़ें या सेव की गई फ़ाइलें वापस नहीं करता।',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'मैंने पहले वाला टेक्स्ट वापस रखने की कोशिश की, लेकिन पुष्टि नहीं हो सकी। स्क्रीन देख लें: वह किसी दूसरे फ़ील्ड में हो सकता है।',
+    'I put the setting back as it was.': 'मैंने सेटिंग पहले जैसी कर दी।',
+    'That setting has changed since, so I left it as it is.':
+      'वह सेटिंग बाद में बदल गई थी, इसलिए मैंने उसे वैसे ही रहने दिया।',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'मैंने बदलने की कोशिश की, लेकिन पुष्टि नहीं हो सकी। अपने Mac पर देख लें।',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS ने Mexerica को यह बदलने नहीं दिया। सिस्टम सेटिंग्स › गोपनीयता और सुरक्षा › ऑटोमेशन में Mexerica के लिए System Events की अनुमति दें, फिर दोबारा कहें।',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'यह तुरंत कमांड इस डिवाइस पर उपलब्ध नहीं है। सामान्य रूप से Skyberga से पूछें।',
     'Switch to Act mode to run this instant command.':
@@ -1436,6 +1520,13 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Quel testo non è più come l’ho lasciato, quindi non ho cambiato nulla. Non annullo clic, invii o file salvati.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Ho provato a rimettere il testo di prima, ma non ho potuto confermarlo. Controlla lo schermo: potrebbe essere in un altro campo.',
+    'I put the setting back as it was.': 'Ho rimesso l’impostazione com’era.',
+    'That setting has changed since, so I left it as it is.':
+      'Quell’impostazione è cambiata dopo, quindi l’ho lasciata così.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'Ho provato a cambiarla, ma non ho potuto confermarlo. Controlla sul tuo Mac.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS non ha permesso a Mexerica di cambiarla. Consenti System Events per Mexerica in Impostazioni di Sistema › Privacy e sicurezza › Automazione, poi chiedi di nuovo.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Questo comando istantaneo non è disponibile su questo dispositivo. Prova a chiederlo normalmente a Skyberga.',
     'Switch to Act mode to run this instant command.':
@@ -1549,6 +1640,13 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'লেখাটি আর আমার রেখে যাওয়া অবস্থায় নেই, তাই কিছু বদলাইনি। ক্লিক, পাঠানো জিনিস বা সেভ করা ফাইল আমি ফেরাই না।',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'আগের লেখাটি ফেরানোর চেষ্টা করেছি, কিন্তু নিশ্চিত হতে পারিনি। স্ক্রিন দেখে নিন: লেখাটি অন্য ঘরে থাকতে পারে।',
+    'I put the setting back as it was.': 'সেটিংটি আগের মতো করে দিয়েছি।',
+    'That setting has changed since, so I left it as it is.':
+      'সেটিংটি পরে বদলে গেছে, তাই যেমন আছে তেমনই রেখেছি।',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'বদলানোর চেষ্টা করেছি, কিন্তু নিশ্চিত হতে পারিনি। আপনার Mac-এ দেখে নিন।',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS Mexerica-কে এটি বদলাতে দেয়নি। সিস্টেম সেটিংস › গোপনীয়তা এবং নিরাপত্তা › অটোমেশন-এ Mexerica-র জন্য System Events-এর অনুমতি দিন, তারপর আবার বলুন।',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'এই তাৎক্ষণিক কমান্ডটি এই ডিভাইসে নেই। স্বাভাবিকভাবে Skyberga-কে বলুন।',
     'Switch to Act mode to run this instant command.':
@@ -1664,6 +1762,13 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Этот текст уже изменился, поэтому ничего не тронуто. Нажатия, отправку и сохранённые файлы отменить нельзя.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Не удалось подтвердить, что прежний текст вернулся. Проверьте экран: он может быть в другом поле.',
+    'I put the setting back as it was.': 'Настройка снова такая, как была.',
+    'That setting has changed since, so I left it as it is.':
+      'Эта настройка с тех пор изменилась, поэтому я её не трогаю.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'Не удалось подтвердить изменение. Проверьте на своём Mac.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS не разрешила Mexerica это изменить. Разрешите Mexerica доступ к System Events в разделе «Системные настройки › Конфиденциальность и безопасность › Автоматизация» и попросите снова.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Эта быстрая команда недоступна на этом устройстве. Попробуйте попросить Skyberga как обычно.',
     'Switch to Act mode to run this instant command.':
@@ -1778,6 +1883,13 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'وہ متن اب ویسا نہیں ہے جیسا میں نے چھوڑا تھا، اس لیے میں نے کچھ نہیں بدلا۔ میں کلک، بھیجی گئی چیزیں یا محفوظ فائلیں واپس نہیں کرتا۔',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'میں نے پہلے والا متن واپس رکھنے کی کوشش کی، لیکن تصدیق نہیں ہو سکی۔ اسکرین دیکھ لیں: وہ کسی دوسرے خانے میں ہو سکتا ہے۔',
+    'I put the setting back as it was.': 'میں نے سیٹنگ پہلے جیسی کر دی۔',
+    'That setting has changed since, so I left it as it is.':
+      'وہ سیٹنگ بعد میں بدل گئی تھی، اس لیے میں نے اسے ویسے ہی رہنے دیا۔',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'میں نے بدلنے کی کوشش کی، لیکن تصدیق نہیں ہو سکی۔ اپنے Mac پر دیکھ لیں۔',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS نے Mexerica کو یہ بدلنے نہیں دیا۔ سسٹم سیٹنگز › رازداری اور سیکیورٹی › آٹومیشن میں Mexerica کے لیے System Events کی اجازت دیں، پھر دوبارہ کہیں۔',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'یہ فوری کمانڈ اس ڈیوائس پر دستیاب نہیں ہے۔ عام طریقے سے Skyberga سے کہیں۔',
     'Switch to Act mode to run this instant command.':
@@ -1891,6 +2003,13 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Pe jehaipyre noĩvéima ahejahaguéicha, upévare namoambuéi mba’eve. Nambojevýi clic, mba’e oñemondóva ni marandurenda oñeñongatúva.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Añeha’ã amoĩ jey pe jehaipyre mboyvegua, ha katu ndaikatúi amoañete. Ehecha pe pantalla: ikatu oĩ ambue tendápe.',
+    'I put the setting back as it was.': 'Amoĩ jey pe ñemboheko oĩ haguéicha.',
+    'That setting has changed since, so I left it as it is.':
+      'Pe ñemboheko iñambue rire, upévare aheja oĩháicha.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'Añeha’ã amoambue, ha katu ndaikatúi amoañete. Ehecha nde Mac-pe.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS ndohejái Mexerica omoambue ko mba’e. Eheja System Events Mexerica-pe g̃uarã Sistema Ñemboheko › Privacidad & Seguridad › Automatización-pe, upéi ejerure jey.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Ko jerure pya’e ndaipóri ko tembiporúpe. Ejerure jepiguáicha Skyberga-pe.',
     'Switch to Act mode to run this instant command.':
@@ -2006,6 +2125,13 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Der Text ist nicht mehr so, wie ich ihn hinterlassen habe, deshalb habe ich nichts geändert. Klicks, Gesendetes und gespeicherte Dateien mache ich nicht rückgängig.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Ich wollte den vorherigen Text zurückholen, konnte es aber nicht bestätigen. Sieh auf dem Bildschirm nach: Er kann in einem anderen Feld stehen.',
+    'I put the setting back as it was.': 'Ich habe die Einstellung wieder wie vorher gesetzt.',
+    'That setting has changed since, so I left it as it is.':
+      'Die Einstellung hat sich inzwischen geändert, daher habe ich sie so gelassen.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'Ich wollte es ändern, konnte es aber nicht bestätigen. Sieh auf deinem Mac nach.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS hat Mexerica diese Änderung nicht erlaubt. Erlaube System Events für Mexerica in Systemeinstellungen › Datenschutz & Sicherheit › Automation und bitte noch einmal darum.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Dieser Sofortbefehl ist auf diesem Gerät nicht verfügbar. Frag Skyberga einfach normal.',
     'Switch to Act mode to run this instant command.':
@@ -2121,6 +2247,13 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Ten tekst wygląda już inaczej, więc nic nie zostało zmienione. Nie cofam kliknięć, wysyłania ani zapisanych plików.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Nie udało się potwierdzić, że poprzedni tekst wrócił. Sprawdź ekran: może być w innym polu.',
+    'I put the setting back as it was.': 'Ustawienie jest znowu takie jak wcześniej.',
+    'That setting has changed since, so I left it as it is.':
+      'To ustawienie zmieniło się później, więc zostało bez zmian.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'Nie udało się potwierdzić zmiany. Sprawdź na swoim Macu.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS nie pozwolił Mexerica tego zmienić. Zezwól Mexerica na System Events w Ustawienia systemowe › Prywatność i ochrona › Automatyzacja, a potem poproś ponownie.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'To szybkie polecenie jest niedostępne na tym urządzeniu. Poproś Skyberga normalnie.',
     'Switch to Act mode to run this instant command.':
@@ -2235,6 +2368,13 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Цей текст уже змінився, тому нічого не змінено. Натискання, надсилання та збережені файли скасувати не можна.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Не вдалося підтвердити, що попередній текст повернувся. Перевірте екран: він може бути в іншому полі.',
+    'I put the setting back as it was.': 'Налаштування знову таке, як було.',
+    'That setting has changed since, so I left it as it is.':
+      'Це налаштування відтоді змінилося, тож я його не чіпаю.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'Не вдалося підтвердити зміну. Перевірте на своєму Mac.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS не дозволила Mexerica це змінити. Дозвольте Mexerica доступ до System Events у розділі «Системні параметри › Приватність і безпека › Автоматизація» і попросіть ще раз.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Ця швидка команда недоступна на цьому пристрої. Попросіть Skyberga звичайним способом.',
     'Switch to Act mode to run this instant command.':

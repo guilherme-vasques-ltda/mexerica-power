@@ -32,6 +32,7 @@ import type { AxFacts } from './confirm-policy.ts'
 import type { CaptureAdmission, Surface } from './safety-gate.ts'
 import type { createDesktopSession } from './desktop-session.ts'
 import type { MoveFileResult, MoveFileStep } from './file-moves.ts'
+import type { MacSettings } from './mac-settings.ts'
 import type { LiveDirectResult, LiveDirectStep } from './live-direct-step.ts'
 import type { LiveKeysInput, WindowInput } from './live-keys.ts'
 import type { PointWindow } from './point-reply.ts'
@@ -84,6 +85,8 @@ export type Deps = {
     signal: AbortSignal,
   ) => Promise<boolean>
   moveFile: (step: MoveFileStep) => Promise<MoveFileResult>
+  /** Left out where there is no setting to change. */
+  changeSetting?: MacSettings['change']
   /** Whether sending, paying and deleting are left to the person here. */
   locked?: () => boolean
 }
@@ -317,6 +320,13 @@ export function createLiveDirect(deps: Deps) {
 
         return admitted.kind === 'allowed' ? deps.moveFile(step) : refusal(admitted.kind)
       }
+      case 'mac_setting': {
+        const admitted = deps.checkOpen(grant)
+
+        if (admitted.kind !== 'allowed') return refusal(admitted.kind)
+
+        return deps.changeSetting?.(step) ?? 'not_found'
+      }
     }
   }
 }
@@ -372,6 +382,7 @@ export function liveDirectDeps(core: Core): Deps {
       coldPage: (url, before, grant, signal) =>
         windowsOpened(url, before, signal, driver.probe, () => core.runtime.checkCapture(grant)),
     }),
+    changeSetting: core.settings.change,
     moveFile: async (step) => {
       const { app } = await import('electron')
 

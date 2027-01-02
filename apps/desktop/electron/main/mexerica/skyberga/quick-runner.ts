@@ -7,6 +7,7 @@ import { frameChanged } from './capture-adapter.ts'
 import { appOpenLocked, confirmReason } from './confirm-policy.ts'
 import { instantScope, parseInstantCommand } from './instant.ts'
 import { createLabelCache, matchExactLabel, validateOcrLabels } from './label-match.ts'
+import { VOLUME_STEPS } from './mac-settings.ts'
 import { knownSite } from './open-names.ts'
 import { inBrowser, shortcutFor } from './quick-runner-types.ts'
 import { sameSurface } from './safety-gate.ts'
@@ -303,14 +304,27 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
 
         return { handled: true, ok: true, intent: intent.kind }
       }
-      if (intent.kind === 'volume') {
-        if (!(await deps.setVolume?.(intent.action)))
-          return fail(intent.kind, grant.mode, start, 'quick_unsupported')
+      if (intent.kind === 'volume' || intent.kind === 'setting') {
+        const step = intent.kind === 'volume' ? VOLUME_STEPS[intent.action] : intent.step
+        const error = deps.changeSetting ? await deps.changeSetting(step) : 'quick_unsupported'
+
+        if (error) return fail(intent.kind, grant.mode, start, error)
         emit(intent.kind, grant.mode, start, true)
 
         return { handled: true, ok: true, intent: intent.kind }
       }
       if (intent.kind === 'open_url') return runOpenUrl(intent.url, grant, signal, start)
+      if (intent.kind === 'history' && intent.action === 'undo') {
+        const undone = await deps.undoSetting?.()
+
+        if (undone && !undone.ok)
+          return fail(intent.kind, grant.mode, start, undone.error ?? 'quick_unsupported')
+        if (undone) {
+          emit(intent.kind, grant.mode, start, true)
+
+          return { handled: true, ok: true, intent: intent.kind, notice: undone.notice }
+        }
+      }
 
       const inspected = await deps.inspectSurface()
 

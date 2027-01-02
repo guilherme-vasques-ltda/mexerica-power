@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { MacSettings, MacSettingResult, MacSettingStep } from './mac-settings.ts'
 import type { PutBackInput } from './live-keys.ts'
 import type { QuickDone, QuickRunError } from './quick-runner-types.ts'
 import type { createUndoText } from './undo-text.ts'
@@ -24,4 +25,35 @@ export async function undoLast(
   return undone === 'done'
     ? { ok: true, notice: 'quick_undone' }
     : { ok: false, error: `quick_undo_${undone}` }
+}
+
+const NOT_CHANGED: Record<Exclude<MacSettingResult, 'done'>, QuickRunError> = {
+  not_found: 'quick_unsupported',
+  failed: 'quick_setting_unsure',
+  unconfirmed: 'quick_setting_unsure',
+  protected_app: 'quick_setting_denied',
+}
+
+/** Null when the setting was read back as asked. */
+export async function changeSetting(
+  settings: Pick<MacSettings, 'change'>,
+  step: MacSettingStep,
+): Promise<QuickRunError | null> {
+  const result = await settings.change(step)
+
+  return result === 'done' ? null : NOT_CHANGED[result]
+}
+
+/** "Undo", when the last thing Skyberga did was to change a setting of the Mac. */
+export async function undoSetting(
+  settings: Pick<MacSettings, 'undo'>,
+  text: Pick<ReturnType<typeof createUndoText>, 'last'>,
+): Promise<Told | null> {
+  const undone = await settings.undo(text.last())
+
+  if (!undone) return null
+
+  return undone === 'done'
+    ? { ok: true, notice: 'quick_setting_undone' }
+    : { ok: false, error: `quick_setting_${undone}` }
 }

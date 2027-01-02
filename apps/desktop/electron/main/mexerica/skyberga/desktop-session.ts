@@ -50,6 +50,8 @@ import { sessionPictures } from './session-pictures.ts'
 import { cloudRequest, matches } from './session-link.ts'
 import { createHold } from './hold.ts'
 import { createUndoText } from './undo-text.ts'
+import { createMacSettings } from './mac-settings.ts'
+import { createQuiet } from './voice/quiet.ts'
 import { createPurchase } from './purchase.ts'
 import { createAddressed } from './addressed.ts'
 import { asksFirst } from './click-question.ts'
@@ -215,6 +217,9 @@ export function createDesktopSession(state: PanelState) {
     look: surfaces.lookInFront,
     grant: () => live,
   })
+  const quiet = createQuiet()
+  // "Turn it up" is about the volume the person had, not the one set while they talk.
+  const settings = createMacSettings({ soundBack: quiet.over })
   const pointCapture = createLiveCapture({ ...pictures.options, look: surfaces.sight })
   const pointed = createPointed(decide)
   const runner = createActionRunner({
@@ -314,6 +319,7 @@ export function createDesktopSession(state: PanelState) {
 
   controller.subscribe(({ state }) => driver.holdProbe(state === 'confirming_crop'))
   controller.subscribe(({ state }) => state === 'stopped' && undo.clear())
+  controller.subscribe(({ state }) => state === 'stopped' && settings.clear())
   const changed = () => state.barMoved?.()
   const pointing = desktopPointing({
     ...{ runtime, driver, live: () => live, dir, root, changed },
@@ -334,6 +340,8 @@ export function createDesktopSession(state: PanelState) {
   return {
     ink,
     undo,
+    quiet,
+    settings,
     pointed,
     pointing,
     runtime,

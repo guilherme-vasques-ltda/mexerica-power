@@ -24,7 +24,6 @@ import { createIdleStop } from './idle-stop.ts'
 import { createPanelVoice } from './panel-voice.ts'
 import { createAppleSpeechAsrEngine } from './voice/asr.ts'
 import { microphone } from './voice/microphone.ts'
-import { createQuiet } from './voice/quiet.ts'
 import { HOST_IPC } from './host-wire.ts'
 import { registerSkybergaIpc } from './ipc.ts'
 import { watchScreenAway } from './screen-away.ts'
@@ -207,8 +206,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     engine: desktopEngineStatus,
   })
 
-  const quiet = createQuiet()
-  const quickHost = createQuickHostHooks(core, undefined, undefined, undefined, quiet.setVolume)
+  const quickHost = createQuickHostHooks(core)
   const corner = startCornerBrowser({
     partition,
     setting: (enabled) => core.prefs.cornerBrowser(core.account(), enabled),
@@ -299,7 +297,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       if (panel && !panel.isDestroyed()) panel.webContents.mainFrame.send(HOST_IPC, update)
     },
     used: idle.used,
-    quiet: quiet.set,
+    quiet: core.quiet.set,
     work: core.work,
     hold: core.hold,
     onHearsStop: () => state.barMoved?.(),

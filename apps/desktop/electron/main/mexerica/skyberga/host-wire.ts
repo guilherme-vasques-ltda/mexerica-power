@@ -289,7 +289,11 @@ export const isQuickRunError = (v: unknown): v is QuickNotice =>
   v === 'quick_undone' ||
   v === 'quick_undo_none' ||
   v === 'quick_undo_changed' ||
-  v === 'quick_undo_unsure'
+  v === 'quick_undo_unsure' ||
+  v === 'quick_setting_undone' ||
+  v === 'quick_setting_unsure' ||
+  v === 'quick_setting_denied' ||
+  v === 'quick_setting_changed'
 
 export function isPanelVoiceUpdate(v: unknown): v is PanelVoiceUpdate {
   return (

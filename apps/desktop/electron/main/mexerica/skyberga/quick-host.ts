@@ -12,12 +12,12 @@ import { createQuickRunner, refusal } from './quick-runner.ts'
 import { sameSurface } from './safety-gate.ts'
 import { effectiveQuickSettings } from './settings-wire.ts'
 import { withoutFillers } from './voice/fillers.ts'
-import { undoLast } from './undo-last.ts'
-import { setVolume } from './volume.ts'
+import { changeSetting, undoLast, undoSetting } from './undo-last.ts'
 
 import type { createDesktopSession } from './desktop-session.ts'
 import type { LocalVoiceControlAction } from './voice/control.ts'
 import type { PutBackInput, WindowInput } from './live-keys.ts'
+import type { MacSettings } from './mac-settings.ts'
 import type { QuickRunError, QuickRunResult } from './quick-runner-types.ts'
 import type { Surface } from './safety-gate.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -42,7 +42,7 @@ export function createQuickHostHooks(
     core.values().userApps.map(({ bundleId }) => bundleId),
   ),
   platform: NodeJS.Platform = process.platform,
-  volume: typeof setVolume = setVolume,
+  settings: Pick<MacSettings, 'change' | 'undo'> = core.settings,
   direct?: Parameters<typeof createQuickScroll>[1],
 ) {
   const quick = () => effectiveQuickSettings(core.values())
@@ -96,7 +96,7 @@ export function createQuickHostHooks(
       kind === 'scroll' ||
       kind === 'tab' ||
       kind === 'zoom' ||
-      (kind === 'volume' && platform === 'darwin') ||
+      ((kind === 'volume' || kind === 'setting') && platform === 'darwin') ||
       kind === 'history' ||
       kind === 'find',
     flags: () => {
@@ -138,7 +138,8 @@ export function createQuickHostHooks(
       scrolling.stop()
       pendingUrl?.abort()
     },
-    setVolume: (action) => volume(action),
+    changeSetting: (step) => changeSetting(settings, step),
+    undoSetting: () => undoSetting(settings, core.undo),
     scroll: async ({ surface, grant, signal, keep, ...scroll }) => {
       if (keep) return platform === 'darwin' ? scrolling.start(scroll, surface, grant) : unsupported
       const input = quickScrollInput(scroll)
