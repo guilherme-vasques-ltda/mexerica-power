@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import type { WebhookSource } from './types'
 import type { Collection, ObjectId, WithId } from 'mongodb'
@@ -79,11 +80,7 @@ export async function claimWebhookDelivery(args: {
 
     return 'claimed'
   } catch (error) {
-    if (
-      typeof error === 'object' &&
-      error !== null &&
-      (error as { code?: unknown }).code === 11000
-    ) {
+    if (typeof error === 'object' && error !== null && isDuplicateKey(error)) {
       return 'duplicate'
     }
     throw error
@@ -121,7 +118,7 @@ export async function openWebhookDelivery(
 
     return { state: 'claimed', delivery: { _id: insertedId, leaseUntil } }
   } catch (error) {
-    if ((error as { code?: unknown } | null)?.code !== 11000) throw error
+    if (!isDuplicateKey(error)) throw error
   }
   const retaken = await webhookDeliveries().findOneAndUpdate(
     { ...key, leaseUntil: { $lte: now } },

@@ -82,6 +82,7 @@
     <string name="composer_opening_draft">Otwieranie nowego szkicu. Nic nie zostało wysłane.</string>
     <string name="composer_cancel_share">Anuluj udostępnianie</string>
     <string name="composer_queued_messages">Wiadomości w kolejce · po bieżącej kolejce</string>
+    <string name="composer_queue_memory_held">Komputer Agenta nie ma teraz wolnej pamięci. Te wiadomości ruszą same, gdy zwolni się miejsce.</string>
     <string name="composer_queue_usage_held">Nieużywany. Uruchamiają się po zresetowaniu użycia.</string>
     <string name="composer_queue_usage_held_days">Limit wyczerpany. Uruchomią się po resecie za %1$dd %2$dh.</string>
     <string name="composer_queue_usage_held_hours">Limit wyczerpany. Uruchomią się po resecie za %1$dh %2$dm.</string>

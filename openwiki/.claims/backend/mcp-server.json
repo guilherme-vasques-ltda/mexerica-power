@@ -1,14 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:937374bbc5692e03940a7fb06fb7f0771e285ae5a22438ae098e78417d04b66b",
+  "pageVersion": "sha256:9e456f266b655b74e33ef50b47cd065fcaa7cb07689ae8780e0adcb09d1ba924",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
-      "statement": "The MCP protocol layer has no database or agent imports, so it can be unit-tested without environment setup, and a tool surface is a server name, instructions and tool definitions with handlers injected by each endpoint.",
+      "statement": "The JSON-RPC framing in protocol-rpc.ts imports nothing, so it can be unit-tested without environment setup. A tool surface (McpSurface) is a server name, instructions and tool definitions; endpoints inject their own handlers.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/mcp/protocol.ts#L2-L33",
-          "version": "repo-lines-v1:sha256:1633ae0ddb888ab13f6ab05e40ddd26cc14a6a4782b1e155e9f43add1954a190:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjZmIzZTEwNGFkZmEwZGYwNzc5N2ViOGRkZGNhOWJhNDE5Y2RmZDljNjJjODkyNDcwZDM5NjQ5N2NhOGE4YjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYmY0MjgyYTUwMmEzNGFmMTkwOWExODAwM2U0NzhlMmU2ZGFjMmE3MjA2MTY0Y2FhYzQ5ZjhiY2RmNWUwNDYifQ"
+          "resource": "repo://apps/backend/src/lib/mcp/protocol-rpc.ts#L1-L5",
+          "version": "repo-lines-v1:sha256:40a36f7de057ba88f57fddce9aefc113fcaef04f94919db258743103631a595c:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Q5ZjRjM2EzOWNkOGE5M2FkODdiMDk2YzBlNTY2MjlkYTY2NTZlNjdiNWM0ZGViN2EzNjEwYzViYjI2Njg0YiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/protocol.ts#L31-L31",
+          "version": "repo-lines-v1:sha256:a711d60dedacf252dadd9912dba551e1623953b42f3522d4d8b51551b1302c3d:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcxMWQ2MGRlZGFjZjI1MmRhZGQ5OTEyZGJhNTUxZTE2MjM5NTNiNDJmMzUyMmQ0ZDhiNTE1NTFiMTMwMmMzZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcxMWQ2MGRlZGFjZjI1MmRhZGQ5OTEyZGJhNTUxZTE2MjM5NTNiNDJmMzUyMmQ0ZDhiNTE1NTFiMTMwMmMzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGRjMzlkMzljYzNlMjgwYTk0ZTA2MDA3YmUxZjI1YjdmNjQ5MzU0NTZhNmU1ZGQzMTFhMjNlNTQ3YWY1NGI2MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWRhNWY0OWExMDdjMTFhMjkzODllYTUzMWNmOWJkODdiMjI2M2VkZTM5Y2VjZDRkNTNkMmZmNzI5NjA4NTBhZiJ9"
         }
       ]
     },
@@ -17,8 +21,12 @@
       "statement": "/mcp accepts an MCP OAuth access token, a Mexerica session token or a CLI token, and answers unauthenticated requests with an RFC 9728 WWW-Authenticate challenge pointing at the protected resource metadata.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/mcp.ts",
-          "version": "repo-file-v1:sha256:54d96846a20c9ccfeaf5fe37130622725f880825f51f25c8e036c749438f8810"
+          "resource": "repo://apps/backend/src/routes/mcp.ts#L50-L57",
+          "version": "repo-lines-v1:sha256:02d44a8d6bafb10383b6c5b3795a5537de9d496f31995781b8bbf411e7ed192e:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDZmNWUzYzIwMjM1YmU3OGVkMWE4NzI0YzZmNmZlOTc4ZDEyN2YzMDJkOTAyMDVkNWFiMjQ0ODgxOWI3MmIxZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDU2YjMyYzI3MzYyNmJkMGQ5NGQ0ZGMxNDQ2N2M3NzhhY2FiMDE3YmQyNTk2OWU4ODE0ZmJjMzgzNTIzNGU1MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjE0YzFjNWExM2Q2YzdmZmM4YWU3NzIwMjMzOGU5OTVjNjU5ZDQ4MWQzNmY2YzVhZTliOTdiYjU1ZTA1MDNkZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTM4ZjUzYmRiYTFkZWVhZDk3OTliNDdjYTIwYmY4YmJkNDAwNzNkZTJkZmU4ODdiYWMwN2MzZjg3ODYxYmVkYyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/mcp.ts#L92-L94",
+          "version": "repo-lines-v1:sha256:9c8a0d43817a6e0b0941bcda094c495389af0c76f2bd668eb44da4c7263a9df1:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWU2NTU5ZDFjNDM5ZTRiMzE4ZDQ0OWViYzgyYTBjMjNiNWE5OGU3MTM2MzgwMGM4MmM5ZDFjMmZlNjZlNTZjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDBkM2FiZTRiMmI4YmQxNjY2ZTY1NTgyN2NjNDgwM2U2ZjJlMGU0M2ZlOGRiNzgxYTBlMTAwNWNlOTYyZTMwYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWE4ODRkNjVhYjBlZDRhOWJjM2U3NTE5ZWEwYThhYjU2ZTQ1MTU4MDkyNDY0M2NiYjk3ZjU4NTAyZDBiNzJhYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmYxN2ZlOGU4ZWIyYTEwNDlmMWQ0ZTNlZGQzNjBkMjFkZTc5Y2M5ZjE1MzVlMzkyOTRkN2NiMTY1NDI5ZmYyMCJ9"
         }
       ]
     },
@@ -27,12 +35,16 @@
       "statement": "POST /mcp handles JSON-RPC in JSON-response mode, returning 202 with no body for notification-only payloads, and GET /mcp subscribes to a session's state over SSE rebuilt from persisted answers; a dropped request never cancels the agent's run.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/mcp.ts#L2-L16",
-          "version": "repo-lines-v1:sha256:e9f60c2e264635e5b6706c144f0730f159563e49e8758c401693d1cc6a9d823d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZDhlM2JlMzAzYTRlNzU1NzcxN2Q4OTVlMDlhYTcwZGY2MDQ2OThmMGM5ODIwODg4MWY0ZTk1YmFiZTY4NzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1NGU0MGY3NGM4YmVmZTZjZmMyMDFmYWEyOWMxYjEzYzU2MjQ5MjdiZDJjM2UyYTk4MTM4OWNiOGQ2MWY5MDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU2MzdjOTAzZDc2OWI2ZGFmN2QzZTc2Njc4MTY2NWNlMzY5MTRkZDlhNjgxMThhNjA2NzM3MDAzNmFmYjFlMzAifQ"
+          "resource": "repo://apps/backend/src/lib/mcp/http-answer.ts#L15-L15",
+          "version": "repo-lines-v1:sha256:64fa92addf6e565dd5590de9e29e24de969a8c0f1344c0f269209619a06000d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjRmYTkyYWRkZjZlNTY1ZGQ1NTkwZGU5ZTI5ZTI0ZGU5NjlhOGMwZjEzNDRjMGYyNjkyMDk2MTlhMDYwMDBkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjRmYTkyYWRkZjZlNTY1ZGQ1NTkwZGU5ZTI5ZTI0ZGU5NjlhOGMwZjEzNDRjMGYyNjkyMDk2MTlhMDYwMDBkOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTYwOWQyYWE3NmNkZmI2MjgwYzg5Y2MxYTQ2ZjZkZTBlMjQzYTNjMmI1ZmNiZWQwNjIwZDBhNzI4ZWQyZWVkYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGQ1OGFiYTdmN2IzY2E3ZGU2MGM5ZDNiZDFkNGY1YzI5NzY0OThiNDVlOTRlNjFhZWI4ZmEzN2IzNjY5OTYzMCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/routes/mcp.ts",
-          "version": "repo-file-v1:sha256:54d96846a20c9ccfeaf5fe37130622725f880825f51f25c8e036c749438f8810"
+          "resource": "repo://apps/backend/src/lib/mcp/http-response.ts#L201-L201",
+          "version": "repo-lines-v1:sha256:7ba81ce876afe4d9e83181b51ec726c6fc0f976883e68256a11a82b364de63a5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2JhODFjZTg3NmFmZTRkOWU4MzE4MWI1MWVjNzI2YzZmYzBmOTc2ODgzZTY4MjU2YTExYTgyYjM2NGRlNjNhNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2JhODFjZTg3NmFmZTRkOWU4MzE4MWI1MWVjNzI2YzZmYzBmOTc2ODgzZTY4MjU2YTExYTgyYjM2NGRlNjNhNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzRhOTRiMjA4Njk0YzY1MGQ0ZDQyODhmYjgyY2IxZjhmNjJmZjRiYjM1ZjUzNjc0YWI0N2IzOWRkMTY0MmNhNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmI4ODZhZDAzYjgwNDRhYzdjZTk4MTAzNTY0MzgyODY1MDk2Y2JhMTNmY2ZhMzYxNWI1ZGQ0NjZmZjQ5M2RjNCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/mcp/notifications.ts#L19-L19",
+          "version": "repo-lines-v1:sha256:fe5e104d9364638e6c0a011987513861c696abc593f9b8fc87be8927ed526dfd:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmU1ZTEwNGQ5MzY0NjM4ZTZjMGEwMTE5ODc1MTM4NjFjNjk2YWJjNTkzZjliOGZjODdiZTg5MjdlZDUyNmRmZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmU1ZTEwNGQ5MzY0NjM4ZTZjMGEwMTE5ODc1MTM4NjFjNjk2YWJjNTkzZjliOGZjODdiZTg5MjdlZDUyNmRmZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjNlNjg2NWZhYWFlYWYyNTExYmFjNzJkMGFkMzY3MmMyMmYzMmNiYWUzZWQ2YzZiYTJiNWFkNDllNzc1M2M2YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDAyOGY1MjYzYjEyMmJiNWViMTFlZDljNzEwY2JhN2FkYmRmMzExNDUxZTU5ZDlkNWRiNjg4YzE3MmFhOTFlMiJ9"
         }
       ]
     },
@@ -41,8 +53,12 @@
       "statement": "A Bot's agent token used against /mcp acts as that Bot and is held to its team, while a personal CLI token acts as its person; nuphos_update_credentials preserves omitted GitHub/personal/identity fields and clears on an explicit empty list.",
       "evidence": [
         {
-          "resource": "repo://docs/mcp.md",
-          "version": "repo-file-v1:sha256:446b998d630d19d7d003d99465ed4085f70865304eddafaa9e3473d1d886f2fa"
+          "resource": "repo://apps/backend/src/routes/mcp.ts#L49-L49",
+          "version": "repo-lines-v1:sha256:0840349cbf8e6de78fdcda92e577cfa6eb8a4b693d16a1ff90afa20ec3a01398:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDg0MDM0OWNiZjhlNmRlNzhmZGNkYTkyZTU3N2NmYTZlYjhhNGI2OTNkMTZhMWZmOTBhZmEyMGVjM2EwMTM5OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDg0MDM0OWNiZjhlNmRlNzhmZGNkYTkyZTU3N2NmYTZlYjhhNGI2OTNkMTZhMWZmOTBhZmEyMGVjM2EwMTM5OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDJhZTZjOGQ1MjY2YTE1MjIzMjhhNDQ0YmM1NWUyNGE2NTYyYmEzNGU1N2ZhNDhjZDVjNTI3M2FhMGNjMDVkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODljMjJjOWRhYjJkNzU2NmJlNGY2NmUzNjBmZWU4NWViNWI1NGNkZDE3NTMxYTM1MTY3ZmJhNzAyMTgxNWM4YiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/protocol-tools-credentials.ts#L29-L40",
+          "version": "repo-lines-v1:sha256:5317063f5631286cd989617e25d6798fb3762bf53e029fac67733697c86b7931:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5MDZkNjc5NmU4ZWRiYWEyNDczY2YxMjNkZjdjYTdmZDFlNjFhY2Y3MTRmMzY4MjYzZTRhZTgwYmI0ODdhNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxNGNiMWM0Mjc0NjlkNjE5Mzc3YTA2NThkMjkyOGJjYjBjYWFjYzIzMTdkODQ4MTUyYWNlOTQzY2ZmMTM4ZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmOGUxYmI3N2IzYTI4MDUxMWRkYWVjZmNlZjBjODk3ZWI4OGUxY2RkOThhNTMxNGE2NGFlZDM4MjhjZGYwNWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNiNzMxM2YxYjBjYTM3ZGEzYmFiZDY2MGM1YWIzM2NiOThkNDg3NGVjMjUyODNjMDQzYTA4MGI3MzM0MDRkYjAifQ"
         }
       ]
     },
@@ -51,8 +67,16 @@
       "statement": "Team MCP servers must use https without query or fragment (http only for allowed private hosts), store header values encrypted and write-only, and use names matching a conservative identifier pattern.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/mcp/team-servers.ts",
-          "version": "repo-file-v1:sha256:d0ced456fda11808589a0c8d137017d186a0386c7c31d410331d31ee965c226f"
+          "resource": "repo://apps/backend/src/lib/mcp/team-servers.ts#L8-L17",
+          "version": "repo-lines-v1:sha256:3a8d08c6c84db65fd5235b12b7e9a1a52ab34a570640be251143f7030ae68b73:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3MGEwMWY2YWMxNTNjNWFhYTZiMWVhNDBiZTQ4MDVmMmFhNmYzZWNmMzUxMTA2OWQ2MDg5MzI2NDc5MDQ1NzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlZmIwYzYxMzEwMGI2YmU3ODk0NTZkZGVkOGM2YjNkZTdhYTQ2N2E2ZjMyMGUxNWE0MWNiYzlmYWUxYmI0OTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3MTg1NGI4NjJjNDY4Y2JiZmI4NWI3M2FhYzMxMjM5YmYzNzFiMzg0OWM1OGNkNDlhNWU2NWQzZWMwNDFhODQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzYzZiZmI3YjBmYzRmYzQwZmIzNjg0OTJmNWM5N2M0ZWE2YjNlMjFlOGM2YTBmMDUxNmQ5YjcwYTM4ZGJmMmQifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/team-servers.ts#L29-L29",
+          "version": "repo-lines-v1:sha256:2799a7e0911d1abadae0f5659522c6dcfcd6c338c8b95a1aadd1dc97323bd73f:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjc5OWE3ZTA5MTFkMWFiYWRhZTBmNTY1OTUyMmM2ZGNmY2Q2YzMzOGM4Yjk1YTFhYWRkMWRjOTczMjNiZDczZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjc5OWE3ZTA5MTFkMWFiYWRhZTBmNTY1OTUyMmM2ZGNmY2Q2YzMzOGM4Yjk1YTFhYWRkMWRjOTczMjNiZDczZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODc3ZGM4NTJmYjUxMzY4MzgyZjY0MGYyOTkxYmY2YmFmMGQ0ZjdhYTJmNDJiM2Y3OTYzZjRmN2QxMmE5MjZkNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjg5ZDEwMGQ4ZWE0YzI3NzhkMDI1ZGJmOGIxZDJhMTkzNTk0NTVmNTY5Mzg1NWNjNjA2Y2JlYzIyMzY4OWE1OSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/team-servers.ts#L42-L42",
+          "version": "repo-lines-v1:sha256:290e33c3fbea84772d6b3356fce3dc01f9c4c3d5d3dccfb9a65d2d669c257226:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjkwZTMzYzNmYmVhODQ3NzJkNmIzMzU2ZmNlM2RjMDFmOWM0YzNkNWQzZGNjZmI5YTY1ZDJkNjY5YzI1NzIyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjkwZTMzYzNmYmVhODQ3NzJkNmIzMzU2ZmNlM2RjMDFmOWM0YzNkNWQzZGNjZmI5YTY1ZDJkNjY5YzI1NzIyNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjVlMTg1MzkzMmIzN2Y5OWM4ZmJjYWFlYmJhYTBkYTdmN2QzZmEwOTQ5ODMzZWE5MjNiMWEwMTgwN2ZkYjg4MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjM5OTU4MTQyYmNjOGFkNGY3MTc0ZmI1ZTAyOTliY2U0ZTVlNzdkZDMxYzliMTQ0YzdkNjQwY2Q2M2RiOTFhNiJ9"
         }
       ]
     },
@@ -61,8 +85,16 @@
       "statement": "assembleConversationMcpServers converts selected team MCP servers into ACP HTTP entries, providing notices for undecryptable, egress-blocked or over-budget servers, and when proxying gives the runtime a backend proxy URL and conversation bearer instead of the upstream URL and headers.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/mcp/session-servers.ts",
-          "version": "repo-file-v1:sha256:cb34c3a39f84e8320efd52b82b17f4f063208f09e8a0d78c375e79dff54d5e43"
+          "resource": "repo://apps/backend/src/lib/mcp/session-servers.ts#L29-L34",
+          "version": "repo-lines-v1:sha256:e32d87ad256ddda3835961a6809775f23212af96ada1457cf7d932f278efbeff:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWFkYTJjZjU4Njg2NDI0ZDNkYzZkYjAwNzAzYTY4MDE3ZDc4MDRjM2NkODIxNGM5OGNiNTJkYzU3Yjk5NmY1ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWFkYTJjZjU4Njg2NDI0ZDNkYzZkYjAwNzAzYTY4MDE3ZDc4MDRjM2NkODIxNGM5OGNiNTJkYzU3Yjk5NmY1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTg4ZWQzZTMwOWRjZDc5NzM3YjVjZWVlY2I5OGQxNDJmMWRhMTNiNThkYTE0NTc4NzJlZDQ4Nzg0NDA3ODVmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWI1MjRhMGViODQ1NWEwOWRlODQ2ZjliMzIzNGE5NjgwOTYxNDg5MmMyZWNjZWUyN2E2MjdmMWE3ZTRhMDlmOSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/session-servers.ts#L55-L59",
+          "version": "repo-lines-v1:sha256:5c948d3b323b8c7166fa7131e5ccd42cf70726c14beb1f1fc776a5671f9aa760:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGMwOWQyYmFhYmU1NTAyMTg4NGU4OGJkZmQxY2ZhZjBjY2RlODM0YWJhOWIwNzg2MjE2YzZlNTYxNmNiZDQyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODk0YmExMGNiNDdmMWNmMDQzYzFlMWY4YTM4ZTcwMTY2NDBkZTVhMTYxMjBiYTNkMWI2YmU5MTBjZjQzMGMzYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmRlZDJmMjNkZjQ3ZWE1NzUyMWRmMDhjMTYyODU5NzM3NzVmMTExNDM1OGY2ZjMwYjQ2NjgyZDdkNjc4OGI2ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWU2MjUxMzAzOTYwODljYjI3ODA5NGJlMjhjY2JlMDIxZTMzYmE1N2Y1ZmEyNzA5MGQwYWJkZTFiYWQ1NDlmOSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/session-servers.ts#L137-L137",
+          "version": "repo-lines-v1:sha256:47f60f416fc21114cf7bb98a3cabc5f2fe0ee0b49aa89510294de2279c97e9d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDdmNjBmNDE2ZmMyMTExNGNmN2JiOThhM2NhYmM1ZjJmZTBlZTBiNDlhYTg5NTEwMjk0ZGUyMjc5Yzk3ZTlkNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDdmNjBmNDE2ZmMyMTExNGNmN2JiOThhM2NhYmM1ZjJmZTBlZTBiNDlhYTg5NTEwMjk0ZGUyMjc5Yzk3ZTlkNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjFmZmRmNWZhMjkwZjU1MWJmYThkZGEzYjNjZjZlZTNiMTBkZTBlZTFjMzdkMjFmOTViYWM2MGFkODg1OTgzZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmFmMDc3OWM0ZGM0NmFjMWY0MjU5MTM2MWNjNGQ2NjFlZDM0YWE0ZDhmZDUxNDlhNjlmZDAzNWFjODRiMTQ4NiJ9"
         }
       ]
     },
@@ -71,8 +103,20 @@
       "statement": "The team MCP proxy re-checks the conversation's live server selection, attaches decrypted headers only on the backend, and dials upstream with a DNS-pinned fetch that blocks private hosts unless allowed and refuses redirects.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/mcp/proxy.ts",
-          "version": "repo-file-v1:sha256:e05c96e4f2d8098156abde6ffc203cbac46a07df883dcb1e5f438004937a7b84"
+          "resource": "repo://apps/backend/src/lib/mcp/proxy.ts#L82-L82",
+          "version": "repo-lines-v1:sha256:a745a7e7bafa443625e968198554cb213715707b2c5b4d20b6e7172f3d0e822a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTc0NWE3ZTdiYWZhNDQzNjI1ZTk2ODE5ODU1NGNiMjEzNzE1NzA3YjJjNWI0ZDIwYjZlNzE3MmYzZDBlODIyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTc0NWE3ZTdiYWZhNDQzNjI1ZTk2ODE5ODU1NGNiMjEzNzE1NzA3YjJjNWI0ZDIwYjZlNzE3MmYzZDBlODIyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTQ5MzE4OGY2OTdjNWNiMzJlZjFjZGJlMzYzODI1MTkzNDAzNmRiODE3OGQzMDdhYTMzYjI1ZGIzY2M2MTA3ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTU1MTc0YjE5YjMyN2JiYzY5ZmVkOGQ1ZWFkN2ZiYTJjZDlkODM5NzUyYzQ1NTNhZTI1OTBiNDE3NzBjOTcwYSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/proxy.ts#L116-L127",
+          "version": "repo-lines-v1:sha256:839628ce84765a40aaa57acdf15a90f60cef15a7bcd82143cc210925710ed64f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1MWI2MmY5YTViNDI0ZTI5MjFkNmQ2YWYwOTdhNTJiMzJmYzY2MDQ0NmYyMDc4MjE1Y2M4NTEwYWQ4MDU1NWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmMmJjMWE3YzYwNjdjMzlkODBiMTcxMzFlMzAzOGI4MjlkNGU4YmFhZjIxM2IxNmM2MjAzODcwY2ViNTBmMWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmMDAyYzVlNDVlMDU5NjY4MTA1ZDA3NjMzMzk2ZGYwODk4ZjM5YmIxOWJmMWIxYTY3OTg1ZDIwNThhYmEwZTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc2NTc3NjUwMWQ1YTIwZGRlNWZiZWYyNzg2NTZkZGQxMWM1ZmQwMmRjYzgwYTg5ZDllNTk2YjJjMjc1MzZmZTIifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/proxy.ts#L283-L283",
+          "version": "repo-lines-v1:sha256:e7c9d24b63f0ed64e66ebf6af6346f8f326566f34f3b759583942f96996905e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdjOWQyNGI2M2YwZWQ2NGU2NmViZjZhZjYzNDZmOGYzMjY1NjZmMzRmM2I3NTk1ODM5NDJmOTY5OTY5MDVlNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdjOWQyNGI2M2YwZWQ2NGU2NmViZjZhZjYzNDZmOGYzMjY1NjZmMzRmM2I3NTk1ODM5NDJmOTY5OTY5MDVlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGVlMjg1MzI1MGRmODBmZDJhZDZmYWFiNjkyODZjNTEyZjUwY2I3YTYxZmU0ZTNkYjMyNjE3M2NhYzUxOWVkMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMThjMzE1NTQ3YTI1OTMxMjUzMjc5YmI4YjU0ZDc4MDI3NTI4NGJiMjBjMzdhMDM5MTQyYjUxNDA5ODZjZDhiNSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/session-servers.ts#L191-L191",
+          "version": "repo-lines-v1:sha256:cb4e90e1f04dd2702b138042e37a361897d9609f44814112ad47e559719abb6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2I0ZTkwZTFmMDRkZDI3MDJiMTM4MDQyZTM3YTM2MTg5N2Q5NjA5ZjQ0ODE0MTEyYWQ0N2U1NTk3MTlhYmI2YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2I0ZTkwZTFmMDRkZDI3MDJiMTM4MDQyZTM3YTM2MTg5N2Q5NjA5ZjQ0ODE0MTEyYWQ0N2U1NTk3MTlhYmI2YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTliNzJmMDdlM2NhODFjMWZjYWQ4YWI4MGRhZjZiMGU1NmI1YmJmYWI5ZTYzNGQyOGE5YTEzMDc1ZWI5MDYxYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjIyMjRhZmJiODQ3M2UxNTZlOGJiN2I3ZGNiYzAyZmQ5MzMyYzBlMTIzNzQ3NGM2YzlhYWI2OTM4NGMwYTE5MiJ9"
         }
       ]
     },
@@ -91,52 +135,40 @@
       "statement": "Connector sign-in follows the account’s two-factor settings, and authorization codes and tokens follow the account’s sign-out and deletion state.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/oauth/authorize.ts",
-          "version": "repo-file-v1:sha256:1268a782afe1101e11bafb1c1eabe3a490dce2ac0420327be8ef80d36ed0e0c1"
+          "resource": "repo://apps/backend/src/routes/oauth/authorize.ts#L199-L208",
+          "version": "repo-lines-v1:sha256:cdf408df4e5bea624578ca72a7876821cbe357b4995512299bf9aba1f3fd352a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1NmE1MjA3ZDNkNmE2MDNlNmJlMDNjMzRjN2M5YmI0YmUyODY2MTlkYzJjNTFjZWJmYmRkZWI0NzRkZTVlNGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5Njg4YTJkMDI0ZDgwMjAyZWNiNDcxNTJjNWY5ZWM2ZmRlMzg4MmViZDkwNmIyNDA0MGJhMjRmY2QzODczODEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2NDU2MGEwOWI0YTZjOGYwZWYzNmU5MWRhYWMyZmE0Y2Q1MjAzNWU1MDgwODU4OTYyY2ExZWZkOTI4ZjY1ZTgifQ"
         },
         {
-          "resource": "repo://apps/backend/src/routes/oauth/token.ts",
-          "version": "repo-file-v1:sha256:2ed3449b3be6a0066edcbfa92dc1e5a8f4a09282c486bc95c31c70560f539aee"
-        },
-        {
-          "resource": "repo://apps/backend/src/routes/mcp.ts",
-          "version": "repo-file-v1:sha256:54d96846a20c9ccfeaf5fe37130622725f880825f51f25c8e036c749438f8810"
+          "resource": "repo://apps/backend/src/routes/oauth/token.ts#L133-L142",
+          "version": "repo-lines-v1:sha256:de093e72ccaeb2b47139cbd1afec720fc213660a9aa1ed0c29e244b5d8d06925:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmNmYwNzQxNWQyMjE2NzkwMDM4NDI4MTJhYzU3Mjg4NWNkNjk4YThiMjhiM2RlZjMzOWZjNTdmZWY1NjFhYTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5NjU3MTI0ZWNjZDcyN2JhZjI1YjI5YmJkYmNlY2ZmZDhkN2I3YjhjM2VlNzBjNDAyYTFkOTAxMjgxM2YyYzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzMmVjZDQyMWEzMTIzOTA2ZDhjZjk4NDllM2JhZTc2NTM1MjM4OTZiYzZjMWEzMmVmYmQwYjZjMjQ4MmMxZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI4ODc3YmMyZGQwNzk3OTZkZjkyNGQ5MTZiZjY5ZDIxMWQyOTA0Mzc5ZGVmZTI0MjBmOGMzZDM5MzYyNDk2YWMifQ"
         }
       ]
     },
     {
       "id": "claim_27b0566869a58e600711de62786befb7",
-      "statement": "The Desktop MCP editor validates names, URLs and up to ten case-insensitively distinct headers before saving. Existing values can be retained and the backend applies private destination policy.",
+      "statement": "The Desktop MCP editor checks names and URLs and accepts up to ten optional headers, whose names must be unique. Existing values can be retained and the backend applies private destination policy.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/mexerica/mcp-editor-validation.ts",
-          "version": "repo-file-v1:sha256:bf763c3a99836a84590d5cbf0b616fbdad688a2e2acdd58b96cca3b9887f28bd"
+          "resource": "repo://apps/desktop/src/views/settings/HeaderFields.tsx#L58-L58",
+          "version": "repo-lines-v1:sha256:c6e48d169dbcfa4aae0f671d831fa32bbca535a24d5432ebfdd6e1eb6a927a71:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzZlNDhkMTY5ZGJjZmE0YWFlMGY2NzFkODMxZmEzMmJiY2E1MzVhMjRkNTQzMmViZmRkNmUxZWI2YTkyN2E3MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzZlNDhkMTY5ZGJjZmE0YWFlMGY2NzFkODMxZmEzMmJiY2E1MzVhMjRkNTQzMmViZmRkNmUxZWI2YTkyN2E3MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzdlZjFjOWNlNzU3NDNmNGMwZDA3YmU5YzJkNGRiNGI2MzZhNWM4OGZjZGE3ZjY3NTZkZmExODQwNjMxNTIwMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTFmY2Y3Y2QwNDZhNWIwOTkyMWM3MjFlM2Q0YjU2YTcwY2IzZGRhMGE5NTljYTQzNmM4NGRjN2I1ZTMyNTVjMiJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/mcp-editor-validation.test.ts",
-          "version": "repo-file-v1:sha256:cd6d37226218eb8d15d655a02858a6b797efacc67b8597f6b2c2e1476a630b1b"
+          "resource": "repo://apps/desktop/src/views/connector-info/McpServerEditorDialog.tsx#L38-L38",
+          "version": "repo-lines-v1:sha256:da78bbe7c63583829cbcc9d7c05cdcc0ead6658f1dc8053b275299ceb2db62bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGE3OGJiZTdjNjM1ODM4MjljYmNjOWQ3YzA1Y2RjYzBlYWQ2NjU4ZjFkYzgwNTNiMjc1Mjk5Y2ViMmRiNjJiZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGE3OGJiZTdjNjM1ODM4MjljYmNjOWQ3YzA1Y2RjYzBlYWQ2NjU4ZjFkYzgwNTNiMjc1Mjk5Y2ViMmRiNjJiZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjk5YzZhOTYxYTBjOGRhMDA0NWQxZmRlMWY5NGJkNzNjMGI4NWNlZDAxNjAzMGY1MDMyMTEzMzFmMzAyZjQwNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDg4OWNjZmJlZTdkOGNjNGViNjE5YWU0YTc3YWFmZGJlZTVmYTlkNWI1ZjYyYmVmZDQ1OTBlNzRmYTkyYTg2YSJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/mcp-editor-scope.test.tsx",
-          "version": "repo-file-v1:sha256:07d0c31013add66c19a4c576aea87d275b60b0f86d3af033b3c8dbcc477df8b6"
+          "resource": "repo://apps/backend/src/lib/mcp/team-servers.ts#L8-L17",
+          "version": "repo-lines-v1:sha256:3a8d08c6c84db65fd5235b12b7e9a1a52ab34a570640be251143f7030ae68b73:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3MGEwMWY2YWMxNTNjNWFhYTZiMWVhNDBiZTQ4MDVmMmFhNmYzZWNmMzUxMTA2OWQ2MDg5MzI2NDc5MDQ1NzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlZmIwYzYxMzEwMGI2YmU3ODk0NTZkZGVkOGM2YjNkZTdhYTQ2N2E2ZjMyMGUxNWE0MWNiYzlmYWUxYmI0OTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3MTg1NGI4NjJjNDY4Y2JiZmI4NWI3M2FhYzMxMjM5YmYzNzFiMzg0OWM1OGNkNDlhNWU2NWQzZWMwNDFhODQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzYzZiZmI3YjBmYzRmYzQwZmIzNjg0OTJmNWM5N2M0ZWE2YjNlMjFlOGM2YTBmMDUxNmQ5YjcwYTM4ZGJmMmQifQ"
         }
       ]
     },
     {
       "id": "claim_05d75b39594eadf65d6500360ed02690",
-      "statement": "An answered MCP card keeps its history state. A saved selection is distinct from verified access; the resume instruction stays out of the private chat.",
+      "statement": "A saved selection does not prove access: the private-chat check verifies tool listing separately from the selection.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/chat-connect-mcp.mongo.test.ts",
-          "version": "repo-file-v1:sha256:e5a92a48edbaf6dde4c7cd3b39400293e9c7045ecb0fa94dec4ff2a0473ad768"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/agent/decision-answer.test.ts",
-          "version": "repo-file-v1:sha256:67a9dfbfc95414ea5c7536d5473fa0a51c3489facea757c60f9e5489343e8737"
-        },
-        {
-          "resource": "repo://apps/desktop/src/mexerica/chat-connect/ChatConnectOr.test.tsx",
-          "version": "repo-file-v1:sha256:bf94d0ecd6bf00fe25b93fca49d012f9e03eb164bd3c30274a8891f05774d1c5"
+          "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.ts#L230-L232",
+          "version": "repo-lines-v1:sha256:0efb477b16e94ffc40dec4df00f380b14dd26a89582d6bb240241d5710a6fbc0:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTFmMjg4YTU5MzIxNWM3OGFlNTQ0OGZjOGZmNjEyNmVjZDA1MDViMmFiY2UwNjVmZjJkOTcxMDdiMWJhMjVhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2U0MWFkODQwODg3YmM2ZTBiMGRkNmUzOWJjODcyZTVlNGMxMjUxODE4ZDkyNzAzZDcyYjYxNjZiZjllNTQ0NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmQ3NjM3ZWQxZDM3MjU3ZTMxMmM4NWNkYTU1MTE2NDc1MzU5M2Q5ZjBiYjM1ZjkwMzc1Y2E2NmUzMzAxNGU2MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjc3NDVjYjIwYTA0ZjRkOTJkMTI1OGRiODIwMGEwODViOWM5NDBkMzUwOGMzMmVmMGQ4Njc3ZTFjZTQ5NzZlNCJ9"
         }
       ]
     },
@@ -145,16 +177,12 @@
       "statement": "Private chat can verify a selected MCP server by listing tools without executing an action. The check distinguishes provider authorization from selection and rechecks access during negotiation.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.ts",
-          "version": "repo-file-v1:sha256:603d322492c8f9f6df4198b674e2bcdb50f624f0d45760084da5a31950bb73f3"
+          "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.ts#L126-L126",
+          "version": "repo-lines-v1:sha256:22ac875218ede5a417348c73c0aab26498982c8b7cbecaf5681a491023698f68:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjJhYzg3NTIxOGVkZTVhNDE3MzQ4YzczYzBhYWIyNjQ5ODk4MmM4YjdjYmVjYWY1NjgxYTQ5MTAyMzY5OGY2OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjJhYzg3NTIxOGVkZTVhNDE3MzQ4YzczYzBhYWIyNjQ5ODk4MmM4YjdjYmVjYWY1NjgxYTQ5MTAyMzY5OGY2OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDI4NzFhNTMzZGE1MzRjMGIzNDcwOGZiOWU2ZmRkYWUwOGZiOTY5NTJkMTU2YjY4NGFhYjQ5MWUwOTYxNzE0MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODdjMTIyMTgxYWVjMTRiM2Q2MmRiZjEzMzdlYWE0NzRjZGRiODUzZDM2MzY5NDU4YTMyNDExMWEyOTY0ZmViZCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.test.ts",
-          "version": "repo-file-v1:sha256:d0b472b59e82977c9f97f85dfc6c4e748c4f4a900e2762f6fa9e4f501c4ab119"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/mcp/remote-declaration.ts",
-          "version": "repo-file-v1:sha256:87a284cb9e7c82960a932f9bfbacf8d0c299484eb96f22b25f7578198b0ce0cc"
+          "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.ts#L230-L232",
+          "version": "repo-lines-v1:sha256:0efb477b16e94ffc40dec4df00f380b14dd26a89582d6bb240241d5710a6fbc0:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTFmMjg4YTU5MzIxNWM3OGFlNTQ0OGZjOGZmNjEyNmVjZDA1MDViMmFiY2UwNjVmZjJkOTcxMDdiMWJhMjVhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2U0MWFkODQwODg3YmM2ZTBiMGRkNmUzOWJjODcyZTVlNGMxMjUxODE4ZDkyNzAzZDcyYjYxNjZiZjllNTQ0NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmQ3NjM3ZWQxZDM3MjU3ZTMxMmM4NWNkYTU1MTE2NDc1MzU5M2Q5ZjBiYjM1ZjkwMzc1Y2E2NmUzMzAxNGU2MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjc3NDVjYjIwYTA0ZjRkOTJkMTI1OGRiODIwMGEwODViOWM5NDBkMzUwOGMzMmVmMGQ4Njc3ZTFjZTQ5NzZlNCJ9"
         }
       ]
     },
@@ -163,44 +191,8 @@
       "statement": "The card's explicit MCP selection survives session assembly and proxy access with All credentials enabled.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/chat-connect-mcp.mongo.test.ts",
-          "version": "repo-file-v1:sha256:e5a92a48edbaf6dde4c7cd3b39400293e9c7045ecb0fa94dec4ff2a0473ad768"
-        }
-      ]
-    },
-    {
-      "id": "claim_2f72bdce9d2ae2e3bcad73fe796d10fc",
-      "statement": "Device-assisted MCP is disabled by default. Each challenge covers a single confirmed, verified read without fallback. Server changes invalidate grants.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/mexerica/mcp-assist/proxy.test.ts",
-          "version": "repo-file-v1:sha256:c2d74f1ba4629049544f907ea2a1de48ee6052ba0ad0855c05dfe2a51e1b6c94"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/mcp-assist/selection.mongo.test.ts",
-          "version": "repo-file-v1:sha256:822e52e87abf2d54da5ab3c3f9d784181e6375796d17f20b6a0e61e0195858a5"
-        },
-        {
-          "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
-          "version": "repo-file-v1:sha256:0fb385db41f237d6a48f8a0d548a198957636bf0a0b01fc872d22ba5fb03585a"
-        }
-      ]
-    },
-    {
-      "id": "claim_d0ac48583bb4d27922a82e6589a7416e",
-      "statement": "Desktop verifies tool discovery before retaining a rotating authorization on the device.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/mcp-login/device.ts",
-          "version": "repo-file-v1:sha256:c46c3d21b6a2ef0fed6c257ee2bfb49e03a5f789ae18878d72038e407c32bea4"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/mcp-login/device.test.ts",
-          "version": "repo-file-v1:sha256:e6422b9a98b98c5fb1bb496e52d6a1c1f9cac46bf2693fc5d874732806c207c3"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/mcp-login/verify.ts",
-          "version": "repo-file-v1:sha256:8186cc90ccc2dc1066f5ec07672f244ffde40c2f535ef730ea0b22f1cd3ba2f3"
+          "resource": "repo://apps/backend/src/lib/mcp/proxy.ts#L122-L127",
+          "version": "repo-lines-v1:sha256:41809e45b6036552a15a1796293ac31d6a44b3ff941b814137eb49337b4f8bb9:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2E0Y2U3NDgyOTJiM2JkZGM1NWIxNzhiMTViNzZkOWU4MjQzOGFkYTcwYzY5NGY1ZDc5OGZiNzJlNDk5MTc1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGYyYmMxYTdjNjA2N2MzOWQ4MGIxNzEzMWUzMDM4YjgyOWQ0ZThiYWFmMjEzYjE2YzYyMDM4NzBjZWI1MGYxYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzM5YzZiYzMwNjk0MzNmZGZiNDBlYTlkNzM1ZDUzMDViODIyMDA0YjcwYjZmYTMxYTVlZjA3MjNlZTAyMDExYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzY1Nzc2NTAxZDVhMjBkZGU1ZmJlZjI3ODY1NmRkZDExYzVmZDAyZGNjODBhODlkOWU1OTZiMmMyNzUzNmZlMiJ9"
         }
       ]
     },
@@ -223,176 +215,54 @@
       ]
     },
     {
-      "id": "claim_42702fb0ff4f3e2b98d45b770110ed2f",
-      "statement": "The production assisted-read catalog is empty. Only an exact reviewed profile with valid arguments may proceed to confirmation.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/mexerica/mcp-assist/read-profile.ts",
-          "version": "repo-file-v1:sha256:cd632fc7e9a451c7c3ed3fcab54f4e7074a5fbeb229752e557f5bc53823142d3"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/mcp-assist/proxy.test.ts",
-          "version": "repo-file-v1:sha256:c2d74f1ba4629049544f907ea2a1de48ee6052ba0ad0855c05dfe2a51e1b6c94"
-        }
-      ]
-    },
-    {
-      "id": "claim_45d86ea42b395a484ddd99f86670645b",
-      "statement": "Desktop and mobile clients share device identity, scope and lifetime checks through common test vectors.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/mcp-login/binding.test.ts",
-          "version": "repo-file-v1:sha256:462166e7606bcb9943ab1cfbd6bccfa32be4fc7a19bdde5697b73d2b2010485e"
-        },
-        {
-          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/McpDeviceBindingTest.kt",
-          "version": "repo-file-v1:sha256:e8d82db4617d831d5e5b9822b82a6ac91e6e793a8f6f77cfddd795364fa55b7a"
-        },
-        {
-          "resource": "repo://apps/ios/tests/McpDeviceBindingTests.swift",
-          "version": "repo-file-v1:sha256:01ec1f98c9810b8e50b522abb8c3fc3ca2c701d76f461b0f93612d057c428169"
-        }
-      ]
-    },
-    {
-      "id": "claim_bf20171d462e9956a16c1fbb74b817bd",
-      "statement": "Desktop tests cover one confirmed proof of possession scoped to a local key and session, without activating production access.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/mcp-login/possession.test.ts",
-          "version": "repo-file-v1:sha256:adc1faf914d97b63646d296ad7771d2b0a723b5448bc71dad1278b46a981d5b7"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/mcp-login/possession.ts",
-          "version": "repo-file-v1:sha256:9c6d63c730d5b7afb4d8d1ba5dfde6a253e30b78ccf2b33c7bd1a78dd2ab698d"
-        }
-      ]
-    },
-    {
-      "id": "claim_0dc24be7f5ad2a31e4723bd1d96c85be",
-      "statement": "The app-only MCP proof is scoped to the approved request and session. It is cancelled on replica changes, locking, sign-out or expiration.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/mexerica/mcp-assist/app-proof.ts",
-          "version": "repo-file-v1:sha256:b9a883de094df39233d5675c018c9472ef656e3c09f14169433bd12ea42ba4ca"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/mcp-login/app-proof.ts",
-          "version": "repo-file-v1:sha256:43de2c7ecde0e8d0286aea0f03f81cb2c4fbdf5efa35f7c7fed398091026e740"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/mcp-assist/app-proof.test.ts",
-          "version": "repo-file-v1:sha256:789176349db1e73d647562f740db39ba23c7ef0e08aba75189c37c06def82e31"
-        }
-      ]
-    },
-    {
-      "id": "claim_9e741b87df816561197c66a96fec64f1",
-      "statement": "Granted and reviewed read scopes must match irrespective of order, without duplicates in either list.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/mexerica/mcp-assist/read-profile.ts",
-          "version": "repo-file-v1:sha256:cd632fc7e9a451c7c3ed3fcab54f4e7074a5fbeb229752e557f5bc53823142d3"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/mcp-assist/proxy.test.ts",
-          "version": "repo-file-v1:sha256:c2d74f1ba4629049544f907ea2a1de48ee6052ba0ad0855c05dfe2a51e1b6c94"
-        }
-      ]
-    },
-    {
       "id": "claim_ae478b58a390ef9e7858b08a805e64",
       "statement": "An agent principal cannot change a session’s credential selection through MCP.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/mcp/bot-scope.ts",
-          "version": "repo-file-v1:sha256:d9573b101923c2d1b813ef5141f61df1d61d6bd3b59020e1f73162b97f41cf64"
-        },
-        {
-          "resource": "repo://apps/backend/src/routes/mcp/bot-scope.test.ts",
-          "version": "repo-file-v1:sha256:f34ebb4788641f4c25846c5032ebdaba7c320b312b13568e37a521bddb7c2ac4"
+          "resource": "repo://apps/backend/src/routes/mcp/bot-scope.ts#L78-L78",
+          "version": "repo-lines-v1:sha256:d172ac6b9a1299a772458f3d6c6d5ec2ff14721f2ae5d94d147090a435b90473:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDE3MmFjNmI5YTEyOTlhNzcyNDU4ZjNkNmM2ZDVlYzJmZjE0NzIxZjJhZTVkOTRkMTQ3MDkwYTQzNWI5MDQ3MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDE3MmFjNmI5YTEyOTlhNzcyNDU4ZjNkNmM2ZDVlYzJmZjE0NzIxZjJhZTVkOTRkMTQ3MDkwYTQzNWI5MDQ3MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGJiZTUyNWY5NmE0YWNjODZjMTk2OTU5ODkyZDk2ZDQ0MGRiOGJiOWNmM2FkN2U2ZGQyZTMzY2U5MmJjYzY3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2E2NDY1NTNlM2EzOGNmY2ZmM2ZhM2ExZjM4MDJmYWQ4OGI1NzhhMDE3YzZkOTEzNzkzZDViYzcwNzQ2YzJmNyJ9"
         }
       ]
     },
     {
       "id": "claim_92ebc3431d184cafaaca6c2bc3837753",
-      "statement": "An authorized Desktop retest addresses the already registered server by id. The private-chat check rejects private DNS answers even on deployments that permit private proxy routes. It bounds negotiation to five seconds and returns a localized diagnosis, not the destination, raw provider errors or tool output. Retesting lists tools without calling them and does not start the experimental MCP login.",
+      "statement": "An authorized Desktop retest addresses the already registered server by id. The private-chat check rejects private DNS answers even on deployments that permit private proxy routes. It bounds negotiation to five seconds and returns a localized diagnosis, not the destination, raw provider errors or tool output. Retesting lists tools without calling them.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
-          "version": "repo-file-v1:sha256:0fb385db41f237d6a48f8a0d548a198957636bf0a0b01fc872d22ba5fb03585a"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.ts",
-          "version": "repo-file-v1:sha256:603d322492c8f9f6df4198b674e2bcdb50f624f0d45760084da5a31950bb73f3"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/plugins/mcp-transport.ts",
-          "version": "repo-file-v1:sha256:abc1d52b1a6d6eda2b039f6e47b32152784a931b890a5e25092896303a16fafe"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/connector-diagnostics.ts",
-          "version": "repo-file-v1:sha256:def7b1a4e295956459c541502dff823330776bef3d316c02b5b6d10b7e1eebb8"
+          "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.ts#L126-L134",
+          "version": "repo-lines-v1:sha256:ffda29beb66b2c7ce8d39903de226c96a008db87130c1b5aa2caece3d7e27b15:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjJhYzg3NTIxOGVkZTVhNDE3MzQ4YzczYzBhYWIyNjQ5ODk4MmM4YjdjYmVjYWY1NjgxYTQ5MTAyMzY5OGY2OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmFiMDY1ZDdmOWQyZjdjNDAzNDlhNWFlY2I1ZTczYmNiOTFiMGY2MDQ0ZmFjNTIxMDdkOWMzODY5NmZkZmUyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDI4NzFhNTMzZGE1MzRjMGIzNDcwOGZiOWU2ZmRkYWUwOGZiOTY5NTJkMTU2YjY4NGFhYjQ5MWUwOTYxNzE0MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDRhM2ZkNzdkNWU2OGI0M2NlNWQ0OWRkYWQ5Y2Y4ZWU1NmM2NDljOGU1YjU2Y2YxNTM5YTYxNmU0YWUzY2QwNyJ9"
         }
       ]
     },
     {
       "id": "claim_dcde249b42d54630b5e5f905b9e92a91",
-      "statement": "For a registered MCP server, a single ordinary tools/call transports an upstream failure as a sanitized tool error. HTTP codes remain in the diagnosis; the tool-error response does not echo the upstream body. JSON and streamable HTTP error replies are handled without repeating the action. Discovery and experimental login are not changed. For an expired shared Mexerica Plugins account, only an administrator can select a team connection to reconnect. The repaired connection keeps its id, but members and bot grants are not restored automatically.",
+      "statement": "For a registered MCP server, a single ordinary tools/call transports an upstream failure as a sanitized tool error. HTTP codes remain in the diagnosis; the tool-error response does not echo the upstream body. JSON and streamable HTTP error replies are handled without repeating the action.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/mcp/proxy.ts",
-          "version": "repo-file-v1:sha256:e05c96e4f2d8098156abde6ffc203cbac46a07df883dcb1e5f438004937a7b84"
+          "resource": "repo://apps/backend/src/lib/mcp/proxy.ts#L267-L300",
+          "version": "repo-lines-v1:sha256:abccf6a70febedf0dc1481ab86dd871766b7c10e26db55c8c3599e0c6ea896ff:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzYWIzMGUzNDE1YmU5ODI0MDU4ZGJlZGU1ZTMyYTAxZDlmZWZkMDYxMmY1YmM1Yjk0NjViODhjYTE2ZmVmYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzODJhNDI5NWE5ZTZmODViMmFiYzAyZDBlMzNkODJkZTg4MDI5ZTdkMGRlNTY1ZGU1NGJlNTQ5NWM5M2U1ZGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-call-diagnostic.ts",
           "version": "repo-file-v1:sha256:806c6eafbe2a301e1c22da75ec76752dc0eac0464b0834739e674fcee5132d01"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/composio-team-reconnect.ts",
-          "version": "repo-file-v1:sha256:e8877f2d04c912e67974651172e5f20cf4465a63c8a234b991406fd6da50b704"
-        },
-        {
-          "resource": "repo://apps/desktop/src/mexerica/chat-connect/SharedConnectorReconnect.tsx",
-          "version": "repo-file-v1:sha256:39128c62385087aaecb879c4b704bc50d6fc7663dfb6190d8901c9ae444974c6"
         }
       ]
     },
     {
       "id": "claim_ce38122c2e27fc0e1816fe0a0ca32acf",
-      "statement": "On the local development stack, eligible Electron/Linux conversations get a two-tool catalog for selected MCP overflow. Ordinary calls require the exact one-use card, keep connection policy, revalidate after DNS and mark external data before responding.",
+      "statement": "On the local development stack, a local app session can request a two-tool catalog for selected MCP overflow. Ordinary calls require the exact one-use card, keep connection policy, revalidate after DNS and mark external data before responding.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/budget.ts",
-          "version": "repo-file-v1:sha256:49e8392ac6de8466598cbd8c450e1da5a05dd6e86f5101805838b323a9a17bdd"
+          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/client-capability.ts#L5-L20",
+          "version": "repo-lines-v1:sha256:1d2d6ff8980bcf645b50d28909a9fa50efd4df2898ea6d2abc21c56d1e0ddc4b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzY2MwMTFjZWE4ODZhYWNiMDVjODZlZTYxNjM5ZDQyMDkyNjNlNTg4OGYzNTg2ZDM3YTYzYTdmNzI3YWExZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjZDk5MWY0YmI1OWE0OGRmNTdlY2M5ZTA4NTUxNTJhMjEwYzg0ODY4NTJlNjg4YjRmNzZiNmEyYjk0ZTJlNDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkZDY5MTIzMjZiNGNiYmYxMDVjNzgyYjJiYThkMWNmYmUxYWUzODcwYTJkZWZjZTdkZGE0NjM3ZWUxN2Q3YWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4YzUzYTY5N2E4NGQ1OWQ2NDI0Mjk5ZGMxMDAxOTZlZjZlZWMwMmFhMGE5NmIzZGFmZTc1OGVhOGNiMjQ0N2YifQ"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/dispatch.ts",
-          "version": "repo-file-v1:sha256:98a6304e4c604a1e2baa0a1589aef6753a2ff59646c71045b6737814b45cfc00"
+          "resource": "repo://apps/backend/src/lib/mcp/proxy.ts#L138-L138",
+          "version": "repo-lines-v1:sha256:065930b54f83007cfc738ac10ade5b75f60ea879c664e0cd99a911884420f392:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDY1OTMwYjU0ZjgzMDA3Y2ZjNzM4YWMxMGFkZTViNzVmNjBlYTg3OWM2NjRlMGNkOTlhOTExODg0NDIwZjM5MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDY1OTMwYjU0ZjgzMDA3Y2ZjNzM4YWMxMGFkZTViNzVmNjBlYTg3OWM2NjRlMGNkOTlhOTExODg0NDIwZjM5MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmQwN2UwOGQ1NzhlM2RhYWNiNTlhOGE3ZTE5NTdjNWNhNzM1YjhlZWRjMTExOTJjMjI2ZDlkZTc0ZTU3YzIxZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzFhYjFmNjZjMzY4M2YyYTk0Yjk5NTc5OTAxODVmNWI2YzIxMGU1YmY2ZjZlZmNmN2YwMWVkY2QyY2FiY2Y2MyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/owner-turn.ts",
-          "version": "repo-file-v1:sha256:2468b9eb311b6a94cdd17f4be9d3e1cb8fb806b716e3a3e5925725cfd8fd94e9"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/owner-call-state.ts",
-          "version": "repo-file-v1:sha256:840f4488c07fbce3b6428bbbea40a5575bac35214fd662d309151e90ca1d0a19"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/owner-dispatch.ts",
-          "version": "repo-file-v1:sha256:a59181e33dc844b79d8b18b1046c9ff6ca2b87ee3dd371b3b349aa3b32e9cb5b"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/ordinary-transport.ts",
-          "version": "repo-file-v1:sha256:57017d9a91b45ef1ee252abeba35564db515010c309db9aa82e43674797f6bad"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/external-read.ts",
-          "version": "repo-file-v1:sha256:5562585cbdd96abb5372c790809de3b501f05744b5bac91a5143a2c9b0ccfefa"
-        },
-        {
-          "resource": "repo://apps/desktop/src/mexerica/McpCatalogApproval.tsx",
-          "version": "repo-file-v1:sha256:4d6f46e488dea0bea5e10657bbf2c20b9beda8de5a9175128a3e9570cc07b2f3"
+          "resource": "repo://apps/backend/src/lib/mcp/proxy.ts#L180-L180",
+          "version": "repo-lines-v1:sha256:4f2013f7fffacb7ba1f3503d3f1f6ed82f91c1a9a81027ed4a320b4162b7c742:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGYyMDEzZjdmZmZhY2I3YmExZjM1MDNkM2YxZjZlZDgyZjkxYzFhOWE4MTAyN2VkNGEzMjBiNDE2MmI3Yzc0MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGYyMDEzZjdmZmZhY2I3YmExZjM1MDNkM2YxZjZlZDgyZjkxYzFhOWE4MTAyN2VkNGEzMjBiNDE2MmI3Yzc0MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2ViZDhlNmMyN2ZlZDJjMTE1NjFkY2I5Yjc1Y2IzYWRhYzgxNjRhNzYzOGEyMzZhZTM4ZDMyYTExZTRkZjA1ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzlhNDI1YTYwMjA5NWFkZWY0ZDM2ODA2MDBjOGVkMzUxMDQ5MWZlMmJiYjE2ZWNlZTljZmNjZjkwMmIxYmI5MiJ9"
         }
       ]
     },
@@ -423,16 +293,12 @@
       "statement": "The snapshot and runtime grant stores each hold up to 128 entries for 60 seconds and respect live revocation.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/catalog-cache.ts",
-          "version": "repo-file-v1:sha256:2a0c3db46eae4654fb2549574779459656829f33a8f0c99249844014372592b9"
+          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/catalog-cache.ts#L11-L12",
+          "version": "repo-lines-v1:sha256:99548bd327024c43de826762bad308540767dde099082cb0d79ef4545e53c399:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWZlZDE3M2FkOGU0ZTIzNzAzYjMwZGMxZjYxZTQxODNkMjY2MzcwMDI5NDc1ZDVhMGU0OTkyMzAzMDNhZWIzZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDRkMWQ1MGVlNzA5MGQwMGFiZjliNmVkOWYyMWMxMzI2ZWNjOTAzZGMzZjA5MjNhMjE5MWY0NDc1MGE1NDgyNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmFhNzNmZGQxZTNhMDhkZmM0MDVlOGQxY2EzMDliYmZhZmVjN2IwMWYyMzc0NmNlYjYyMTBiNDU4OTUyYWE3MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmY5OTUwYTE2MGRiMDczY2Q2Y2FiNTViY2I2NjEyYzY2ZTBhNGViMjVlODkwZGE0MTQ5ZTRjMGU4MmRmMGNlMyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/runtime-catalog.ts",
-          "version": "repo-file-v1:sha256:74e817fab97b13d8d657f1884890b1ac913fc9a8feef1672a630a101dc89cb71"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/catalog-cache.test.ts",
-          "version": "repo-file-v1:sha256:fd959eba5cc4fe0dedc20e0f7fccfc6a4b524eb58ff0c7363e558bd8c4d0bcc0"
+          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/runtime-catalog.ts#L25-L26",
+          "version": "repo-lines-v1:sha256:d0cf3c968974539879bbe4d9a19a7b99fdc9a19f747c5a753a001d7b1699cd8d:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWZlZDE3M2FkOGU0ZTIzNzAzYjMwZGMxZjYxZTQxODNkMjY2MzcwMDI5NDc1ZDVhMGU0OTkyMzAzMDNhZWIzZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjc2ODk2YTg1MTgwNzQ2MWZmMDE5ZjZhYWQ5YjFhMDFlZWU0ZjVlYTJkY2Y0YzU2YTBiNmVjNzU5ZmMxZGZjNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDc5MzYyMGIwN2U1NjgwYzAyMTNiMjEzZGE5NGYzZDQyMWQwODViMmE2MmMzMmU4OTAzMmNjNmNkN2U1OGYzOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGM0ODk0YTM5MjZkMzllMWI5NWNiOWMyM2VjYTRiMDU3ZjFkNjk1NmEwMjYxNDNlNjRhM2Q4YjM2OTZkMmEwZCJ9"
         }
       ]
     },
@@ -463,16 +329,8 @@
       "statement": "Creating or editing a team MCP server needs a human administrator session and the existing recent-verification check for MFA accounts. Read and invocation permissions are unchanged.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/middleware/auth/core.ts",
-          "version": "repo-file-v1:sha256:2ecd32fb88f01a0a4f4369ee8d6d9f1b40f211c5eaf9c741593c7cf87167ce28"
-        },
-        {
-          "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
-          "version": "repo-file-v1:sha256:0fb385db41f237d6a48f8a0d548a198957636bf0a0b01fc872d22ba5fb03585a"
-        },
-        {
-          "resource": "repo://apps/backend/src/routes/team-mcp-step-up.test.ts",
-          "version": "repo-file-v1:sha256:e1f4b58e838fe12214d98645939a31621de446692345e385646b045de4e404c8"
+          "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts#L98-L98",
+          "version": "repo-lines-v1:sha256:ebe04fafbe918e2937644c8072882ddc6ed6ba24851fe01f08ee24bc36bee180:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWJlMDRmYWZiZTkxOGUyOTM3NjQ0YzgwNzI4ODJkZGM2ZWQ2YmEyNDg1MWZlMDFmMDhlZTI0YmMzNmJlZTE4MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWJlMDRmYWZiZTkxOGUyOTM3NjQ0YzgwNzI4ODJkZGM2ZWQ2YmEyNDg1MWZlMDFmMDhlZTI0YmMzNmJlZTE4MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDg0MTYwNTkyNmJlZTIwYTVjZDhlMzc5ODRhZjkxNmJkZjk3NmQ0Yjg1YzMzY2NlYTE0ODFlYmUwNzZlZmQxOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWY4ZTJjY2RiYmRhZmQ5NzhiYWUyZDNiZWNkMGY1NGJiMDc1MTIyY2NjZmVlZmNhMWIxY2RiNGEyMGU3MmY1YSJ9"
         }
       ]
     },
@@ -481,16 +339,8 @@
       "statement": "An unread selected MCP tool declaration produces a bounded failure explanation without header values, response bodies or arbitrary connection error codes.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/mcp/remote-declaration.ts",
-          "version": "repo-file-v1:sha256:87a284cb9e7c82960a932f9bfbacf8d0c299484eb96f22b25f7578198b0ce0cc"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/mcp/session-servers.ts",
-          "version": "repo-file-v1:sha256:cb34c3a39f84e8320efd52b82b17f4f063208f09e8a0d78c375e79dff54d5e43"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/mcp/session-servers.test.ts",
-          "version": "repo-file-v1:sha256:b7851859ce02126f74de9e41b57a4e8990d2264c5ae6485f4d2a1b2316fe678c"
+          "resource": "repo://apps/backend/src/lib/mcp/list-errors.ts#L24-L52",
+          "version": "repo-lines-v1:sha256:daac3c7ee1204e823c109559a72cae46be9f1c1bf570b6b944626b177790e6d0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkNTQ2ZTQyYWViYmM0ZGZhMzY1MWM5ZTczODdjZmI4N2E5YmNmZWY3ZTFiMWY2MmI2NjkzZWY3ZGQ5OTY5ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJmMzRiNDA2ODgwNmRkMzdjZmVjZDMyNDQ1YmQ5YmFkZGUxYjliMmQzZDNiMTYwZmU2MjFhNDM2YWNhZTJhOTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -499,20 +349,8 @@
       "statement": "Desktop can test an MCP draft before saving, preview tool discovery and clear stale results on edit.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/mcp/probe.ts",
-          "version": "repo-file-v1:sha256:a4742a534ef11a42d2983216550a561d57a0dd5f66ec847dfb196b67a678b099"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/mcp/probe.test.ts",
-          "version": "repo-file-v1:sha256:9b93e5ff58e59ad8b7fba3237266c31ab2404d630bd2dbff30cbb889d9de1e00"
-        },
-        {
-          "resource": "repo://apps/desktop/src/views/connector-info/McpServerEditorDialog.probe.test.tsx",
-          "version": "repo-file-v1:sha256:8bd4e04b7672aa409159436d5c68cac96314dc7d32a15de5982cec20ccf75937"
-        },
-        {
-          "resource": "repo://apps/backend/src/routes/team-mcp-probe-auth.test.ts",
-          "version": "repo-file-v1:sha256:fa56c8cbad605f53e9c4fb47e2c565c42459c10955da26a0062facaee67bf2c1"
+          "resource": "repo://apps/desktop/src/views/connector-info/McpServerEditorDialog.tsx#L102-L124",
+          "version": "repo-lines-v1:sha256:4596ece72f1e1fca2a657f946800793aba9d4405ec959a74b3eff2dca2a98af4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjNmI0MTE1ZWQ3NDUxZWJiM2ExMTc5ZjI1NTVlYzI2MzU0YmMxYzI0M2RiN2M0ODZjNDQ4NDI3OGIxMzM0YTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxOWYyZGU5N2RmODk0Y2M4NmYzYzg0OGRjNDFmZGRhNWJmNDI2NDQ4ZDgyOTBhNWVmMTA2NzY5ZjVhYTFhZjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMzZTA5YzdhYjU1YjBiMzE2ZDdlYjdhMmMwODZhMmIyNTZlMWFmYjIzMzYyNTgzMzg5NDdkMGYzNDAxNjE0YjUifQ"
         }
       ]
     },
@@ -521,36 +359,56 @@
       "statement": "External reads and query replies identify returned content as data without consuming the remote block or byte budget.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/outside-content.test.ts",
-          "version": "repo-file-v1:sha256:9b8710c528a7be388545c8c164fad3aeb4e8d0576b5b13f52435dd966e51a66c"
+          "resource": "repo://apps/backend/src/mexerica/mcp-query-response.ts",
+          "version": "repo-file-v1:sha256:c14b17009508cbb5472ecdc06c53bd7a1e38234d90d2a114f001addb4bce3554"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/mcp-query-response.ts",
-          "version": "repo-file-v1:sha256:741e5eb805653a87a4f2d6dcaa22d8a9fa6c51e444af4d669f0d7ed374e5c7c6"
+          "resource": "repo://apps/backend/src/mexerica/outside-content.test.ts",
+          "version": "repo-file-v1:sha256:9b8710c528a7be388545c8c164fad3aeb4e8d0576b5b13f52435dd966e51a66c"
         }
       ]
     },
     {
-      "id": "claim_0bc7cf9e73c42a675060bda891bfc53a",
-      "statement": "A remote team MCP server can use official OAuth sign-in through the backend, which ends when the person leaves the team and is cleaned up without a new sign-in.",
+      "id": "claim_12ed5c5ea89541d29040c4b934e9976f",
+      "statement": "Meeting tools (nuphos_list_meetings, nuphos_get_meeting and nuphos_get_meeting_transcript) read a team’s meetings through the same MCP surface.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/official-mcp/flow.ts",
-          "version": "repo-file-v1:sha256:82a306dd454489d3d0817c0606adf0097c8691eea6297b938261beffe82e32d2"
+          "resource": "repo://apps/backend/src/lib/mcp/protocol-tools-meetings.ts#L1-L1",
+          "version": "repo-lines-v1:sha256:0c907ca6c745233471afa4a8fedd71a009a56783bd3464a680d8426933ddb90e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGM5MDdjYTZjNzQ1MjMzNDcxYWZhNGE4ZmVkZDcxYTAwOWE1Njc4M2JkMzQ2NGE2ODBkODQyNjkzM2RkYjkwZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGM5MDdjYTZjNzQ1MjMzNDcxYWZhNGE4ZmVkZDcxYTAwOWE1Njc4M2JkMzQ2NGE2ODBkODQyNjkzM2RkYjkwZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDRjMGI2NzMyMTlkZmE5YzNhZDM5YzNlY2U2MDY4NDYwZTkxNzg2MzkzOGNkMDI5NDlkNTk4MjkxZWE3ODczZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b882fba9743e46d19612d01ced391e84",
+      "statement": "When a person leaves a team, their official MCP sign-ins and connections in that team are closed and revoked at the provider, and a recurring sweep finishes what failed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/official-mcp/departures.ts#L16-L32",
+          "version": "repo-lines-v1:sha256:5f50196dea8dddf15377be14e78c3a3aa008a373a3b858249a0f9ce1d730c204:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwOWY4MDYxMDFlYjU2YzVjMWRhMDI2NmFhMjllY2JlMDQ0NGUxYWEyMWE2NmIxYzZhZWUyZDdhZTFhYzM4MjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU3OWU1ODYzZmE5MzdjYzM1NmRhM2U2NDRlMDkyZGJiMTUxNzUzYzA0YmI3NGJkZDJkOTA5ZGNkYWZlNjkyMmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjczZWI5MDU1YzFkYzkwZDU4OWNjZmY3NjhiZmJjYjBkOWRmM2ZkMzdkNTU3YzVjNTNhZjliNWYwNzFkNzVlZDEifQ"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/official-mcp/flow.mongo.test.ts",
-          "version": "repo-file-v1:sha256:43819a61249bd13edd2e8a6a891c680b642e1393824c34890c2a68b5cc7878c4"
+          "resource": "repo://apps/backend/src/mexerica/official-mcp/departure-sweep.ts",
+          "version": "repo-file-v1:sha256:61901fbaf4249cb6bfe29e979b986c841701ae0c8879e2ae0932281f62e64d3c"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/official-mcp/departures.ts",
-          "version": "repo-file-v1:sha256:33c83598e08c1b18907e3c423fb4344cc887a6e30d9821c4f1b5a7317ce3576c"
+          "resource": "repo://apps/backend/src/mexerica/official-mcp/flow.ts#L41-L45",
+          "version": "repo-lines-v1:sha256:5c56c560869ba43add112c537db954638a877d6a0bf412558f763ca783330eb5:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjVhODRmNGEzYWU5NWY0OWUwNDQyNzE5YWM5NDlkZDdhODM5NGJkNTUyMzBjYmVmMGM4ZTJjYTQyMTk2MGVkNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmE3ODI3NjdkYjI5NDYxNjEwNDlmNzk4YWRiNWI0NDJjNjgyZTc5ZjA2ZTgwNDA3MjU4YTZkNmYwNTViZjA3ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjEwYzk1MTNkZTVkNmZjNTY3NmY2NWIxNTNiYmYxOTkwNDc1NWM3YmI1NTNhYmNjY2M1YmNiZjY2OTkwZDU4NyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ebd546966f0445318495ee56749a5e6a",
+      "statement": "Only an administrator reconnects a stopped team connection in place. It keeps its id, while its list is emptied and every Bot's choice is closed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/composio-team-reconnect.ts#L18-L42",
+          "version": "repo-lines-v1:sha256:7991e1011cdf3f9695dda3bb90d7d0890bdc7e5489b1d8be9bd4c5fb796e7ad9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0Mjc4OGU2YTVhNjg0NzRlNGI2YWRmNDRlODViNTNiM2FhMTEzNmY3MjczYjQzMDg0ZmUyY2IxNTM0NjQ2YjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYwODljNDM4MjIwMWY4ZTE3M2EzNWFiNGY1YTc4ZWQ0OGQzYzFkNzAyMjU3MmU3ZmRlMGZmNDI2OTU5NGFiY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZjOTkxOTQ1MzU4ZmI1YzVkNDg2ODRmNDRlODg5NWVjZDkxYjhmYTQ1N2Q3ZThiY2I0YWJmMjI1ZGMxODMzZGMifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T21:54:51.560Z"
+    "at": "2027-01-02T04:35:30.778Z"
   }
 }

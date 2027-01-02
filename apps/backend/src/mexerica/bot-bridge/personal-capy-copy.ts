@@ -1,7 +1,7 @@
 // The one copy of a delivered file in a person's Drive: found, waited for, or made.
-import { MongoServerError } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { createPendingFile, now, providerFor, receiveFile } from '../bot-storage/files'
 import { LocalDiskProvider } from '../bot-storage/providers/local'
@@ -10,9 +10,9 @@ import { storageFiles } from '../bot-storage/store'
 
 import { fileTooLarge, incompleteDownload, noRoom, placeOffline } from './personal-capy-files'
 
+import type { Download } from './personal-capy-download'
 import type { BotStorageContext } from '../bot-storage/files'
 import type { StorageFile, StorageSpace } from '../bot-storage/types'
-import type { Download } from './personal-capy-download'
 
 /** A save says it is alive this often; one silent this long has no writer left. */
 export const COPY_BEAT_MS = 3000
@@ -161,7 +161,7 @@ export async function keptCopy(
       pending = await createPendingFile(ctx, space, input)
     } catch (error) {
       // Another request got there first, with the delivery or with the last of the room.
-      if (error instanceof MongoServerError && error.code === 11000) continue
+      if (isDuplicateKey(error)) continue
       if (await storageFiles().findOne(byDelivery(space, delivery))) continue
       throw refused(error) ?? placeOffline()
     }

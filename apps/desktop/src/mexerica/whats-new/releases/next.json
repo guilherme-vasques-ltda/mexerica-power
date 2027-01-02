@@ -53,6 +53,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "On Linux, when a computer has no free memory for one more conversation, your message now waits in the queue with a notice and starts by itself when there is room. Conversations at rest close first and come back with your next message.",
+        "pt-BR": "No Linux, quando o computador não tem memória livre para mais uma conversa, sua mensagem agora espera na fila com um aviso e começa sozinha quando houver espaço. As conversas paradas fecham primeiro e voltam na sua próxima mensagem.",
+        "pt-PT": "No Linux, quando o computador não tem memória livre para mais uma conversa, a sua mensagem agora espera na fila com um aviso e começa sozinha quando houver espaço. As conversas paradas fecham primeiro e voltam na sua próxima mensagem.",
+        "es": "En Linux, cuando el ordenador no tiene memoria libre para una conversación más, tu mensaje ahora espera en la cola con un aviso y empieza solo cuando haya espacio. Las conversaciones inactivas se cierran primero y vuelven con tu próximo mensaje.",
+        "es-AR": "En Linux, cuando la computadora no tiene memoria libre para una conversación más, tu mensaje ahora espera en la cola con un aviso y empieza solo cuando haya lugar. Las conversaciones inactivas se cierran primero y vuelven con tu próximo mensaje.",
+        "fr": "Sous Linux, quand l’ordinateur n’a pas assez de mémoire libre pour une conversation de plus, votre message attend maintenant dans la file avec un avis et démarre tout seul dès qu’il y a de la place. Les conversations inactives se ferment d’abord et reviennent à votre prochain message.",
+        "it": "Su Linux, quando il computer non ha memoria libera per un’altra conversazione, il tuo messaggio ora aspetta in coda con un avviso e parte da solo quando c’è spazio. Le conversazioni ferme si chiudono per prime e tornano con il tuo prossimo messaggio.",
+        "de": "Hat ein Linux-Computer keinen freien Arbeitsspeicher für eine weitere Unterhaltung, wartet deine Nachricht jetzt mit einem Hinweis in der Warteschlange und startet von selbst, sobald Platz ist. Ruhende Unterhaltungen werden zuerst geschlossen und kommen mit deiner nächsten Nachricht zurück.",
+        "pl": "W systemie Linux, gdy komputer nie ma wolnej pamięci na kolejną rozmowę, Twoja wiadomość czeka teraz w kolejce z informacją i rusza sama, gdy zwolni się miejsce. Nieaktywne rozmowy zamykają się najpierw i wracają z Twoją następną wiadomością.",
+        "ru": "В Linux, если на компьютере нет свободной памяти для ещё одного разговора, ваше сообщение теперь ждёт в очереди с пояснением и запускается само, когда место появится. Сначала закрываются неактивные разговоры; они вернутся с вашим следующим сообщением.",
+        "uk": "У Linux, якщо на комп’ютері немає вільної пам’яті для ще однієї розмови, ваше повідомлення тепер чекає в черзі з поясненням і запускається саме, коли з’явиться місце. Спочатку закриваються неактивні розмови; вони повернуться з вашим наступним повідомленням.",
+        "id": "Di Linux, saat komputer tidak punya memori kosong untuk satu percakapan lagi, pesan Anda kini menunggu di antrean dengan pemberitahuan dan mulai sendiri saat ada ruang. Percakapan yang diam ditutup lebih dulu dan kembali dengan pesan Anda berikutnya.",
+        "ja": "Linux で、会話をもう1つ開くだけの空きメモリがコンピューターにないとき、メッセージはお知らせとともに順番を待ち、空きができると自動的に始まるようになりました。休止中の会話から先に閉じ、次のメッセージで元に戻ります。",
+        "ko": "Linux에서 컴퓨터에 대화를 하나 더 열 메모리가 없으면, 이제 메시지가 안내와 함께 대기열에서 기다리다가 여유가 생기면 저절로 시작됩니다. 쉬고 있는 대화가 먼저 닫히고 다음 메시지를 보내면 돌아옵니다.",
+        "zh-CN": "在 Linux 上，当电脑没有足够的空闲内存再打开一个对话时，您的消息现在会在队列中等待并显示提示，有空间时自动开始。闲置的对话会先关闭，您发送下一条消息时会恢复。",
+        "zh-TW": "在 Linux 上，當電腦沒有足夠的可用記憶體再開啟一個對話時，您的訊息現在會在佇列中等待並顯示提示，有空間時自動開始。閒置的對話會先關閉，您傳送下一則訊息時會恢復。",
+        "th": "บน Linux เมื่อคอมพิวเตอร์ไม่มีหน่วยความจำว่างสำหรับการสนทนาเพิ่มอีกหนึ่งรายการ ข้อความของคุณจะรอในคิวพร้อมคำแจ้ง และเริ่มเองเมื่อมีที่ว่าง การสนทนาที่ไม่ได้ใช้งานจะปิดก่อน และกลับมาเมื่อคุณส่งข้อความถัดไป",
+        "hi": "Linux पर, जब कंप्यूटर में एक और बातचीत के लिए खाली मेमोरी नहीं होती, तो आपका संदेश अब एक सूचना के साथ कतार में रुकता है और जगह होते ही अपने आप शुरू हो जाता है। रुकी हुई बातचीतें पहले बंद होती हैं और आपके अगले संदेश पर लौट आती हैं।",
+        "bn": "Linux-এ, কম্পিউটারে আরও একটি কথোপকথনের জন্য খালি মেমরি না থাকলে আপনার বার্তা এখন একটি বিজ্ঞপ্তিসহ সারিতে অপেক্ষা করে এবং জায়গা হলে নিজে থেকেই শুরু হয়। থেমে থাকা কথোপকথনগুলো আগে বন্ধ হয় এবং আপনার পরের বার্তায় ফিরে আসে।",
+        "ur": "Linux پر، جب کمپیوٹر میں ایک اور گفتگو کے لیے خالی میموری نہ ہو تو آپ کا پیغام اب اطلاع کے ساتھ قطار میں انتظار کرتا ہے اور جگہ ہوتے ہی خود شروع ہو جاتا ہے۔ رکی ہوئی گفتگوئیں پہلے بند ہوتی ہیں اور آپ کے اگلے پیغام پر واپس آ جاتی ہیں۔",
+        "gn": "Linux-pe, computadora ndorekóiramo memoria nandi ambue ñemongetarã, ne marandu oha’arõ ko’ág̃a tysýipe peteĩ marandu’i reheve ha oñepyrũ ijehegui oĩ vove tenda. Umi ñemongeta opytu’úva oñemboty raẽ ha ou jey nde marandu oúvape."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On Desktop, see what the Agent did in its browser, right below the reply that used it.",
@@ -258,6 +284,32 @@
         "bn": "Mac-এ কোনো অ্যাপ নিজের উইন্ডোর ওপরে যে বার্তা খোলে, যেমন স্বাগত স্ক্রিন, **Skyberga** তার বোতাম চাপতে পারে।",
         "ur": "Mac پر **Skyberga** اس اطلاع کے بٹن دبا سکتا ہے جو ایپ اپنی ہی ونڈو کے اوپر کھولتی ہے، جیسے خوش آمدید کی اسکرین۔",
         "gn": "Mac-pe, **Skyberga** ikatu ojopy umi votõ oĩva marandu app oipe’ávape ijovetã ári, techapyrã pantalla de bienvenida."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, when a button closes its own notice, **Skyberga** sees that it worked and goes on, without saying that it is not confirmed.",
+        "pt-BR": "No Mac, quando um botão fecha o próprio aviso, a **Skyberga** vê que funcionou e segue, sem dizer que não está confirmado.",
+        "pt-PT": "No Mac, quando um botão fecha o próprio aviso, a **Skyberga** vê que funcionou e continua, sem dizer que não está confirmado.",
+        "es": "En el Mac, cuando un botón cierra su propio aviso, **Skyberga** ve que funcionó y sigue, sin decir que no está confirmado.",
+        "es-AR": "En la Mac, cuando un botón cierra su propio aviso, **Skyberga** ve que funcionó y sigue, sin decir que no está confirmado.",
+        "fr": "Sur Mac, quand un bouton ferme son propre avis, **Skyberga** voit que cela a marché et continue, sans dire que ce n’est pas confirmé.",
+        "it": "Sul Mac, quando un pulsante chiude il proprio avviso, **Skyberga** vede che ha funzionato e prosegue, senza dire che non è confermato.",
+        "de": "Auf dem Mac erkennt **Skyberga**, dass es geklappt hat, wenn eine Taste ihren eigenen Hinweis schließt, und macht weiter, ohne es als nicht bestätigt zu melden.",
+        "pl": "Na Macu, gdy przycisk zamyka własny komunikat, **Skyberga** widzi, że zadziałał, i działa dalej, nie mówiąc, że to niepotwierdzone.",
+        "ru": "На Mac, когда кнопка закрывает своё же уведомление, **Skyberga** видит, что всё сработало, и продолжает, не сообщая, что это не подтверждено.",
+        "uk": "На Mac, коли кнопка закриває власне сповіщення, **Skyberga** бачить, що все спрацювало, і продовжує, не кажучи, що це не підтверджено.",
+        "id": "Di Mac, saat sebuah tombol menutup pemberitahuannya sendiri, **Skyberga** melihat bahwa itu berhasil dan melanjutkan, tanpa menyebutnya belum dikonfirmasi.",
+        "ja": "Mac で、ボタンが自分のお知らせを閉じたとき、**Skyberga** はうまくいったことを確認して先に進み、「未確認」とは言わなくなりました。",
+        "ko": "Mac에서 버튼이 자기 알림을 닫으면 **Skyberga**가 작동한 것을 확인하고, 확인되지 않았다고 말하지 않고 계속합니다.",
+        "zh-CN": "在 Mac 上，当按钮关闭了它所在的提示时，**Skyberga** 会看到操作已生效并继续，不再说未确认。",
+        "zh-TW": "在 Mac 上，當按鈕關閉了它所在的提示時，**Skyberga** 會看到操作已生效並繼續，不再說未確認。",
+        "th": "บน Mac เมื่อปุ่มปิดการแจ้งของตัวเอง **Skyberga** จะเห็นว่าได้ผลแล้วและทำต่อ โดยไม่บอกว่ายังไม่ยืนยัน",
+        "hi": "Mac पर जब कोई बटन अपनी ही सूचना बंद करता है, तो **Skyberga** देख लेता है कि वह काम कर गया और आगे बढ़ता है, यह कहे बिना कि पुष्टि नहीं हुई।",
+        "bn": "Mac-এ কোনো বোতাম নিজের বার্তা বন্ধ করলে **Skyberga** দেখে যে কাজ হয়েছে এবং এগিয়ে যায়, নিশ্চিত হয়নি না বলেই।",
+        "ur": "Mac پر جب کوئی بٹن اپنی ہی اطلاع بند کرتا ہے تو **Skyberga** دیکھ لیتا ہے کہ وہ کام کر گیا اور آگے بڑھتا ہے، یہ کہے بغیر کہ تصدیق نہیں ہوئی۔",
+        "gn": "Mac-pe, peteĩ votõ omboty jave imarandu, **Skyberga** ohecha oikoha ha oku’e tenonde gotyo, he’i’ỹre noñemoneĩriha."
       }
     },
     {
@@ -677,6 +729,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "Before a skill is installed, the check now finds orders hidden from you and scripts that send your keys to someone else, and refuses the skill. Skills with images, fonts or sounds can now be installed.",
+        "pt-BR": "Antes de instalar uma skill, a checagem agora encontra ordens escondidas de você e scripts que enviam suas chaves para outra pessoa, e recusa a skill. Skills com imagens, fontes ou sons já podem ser instaladas.",
+        "pt-PT": "Antes de instalar uma skill, a verificação agora encontra ordens escondidas de ti e scripts que enviam as tuas chaves a outra pessoa, e recusa a skill. Já podes instalar skills com imagens, tipos de letra ou sons.",
+        "es": "Antes de instalar una skill, la revisión ahora encuentra órdenes ocultas y scripts que envían tus claves a otra persona, y rechaza la skill. Ya puedes instalar skills con imágenes, fuentes o sonidos.",
+        "es-AR": "Antes de instalar una skill, la revisión ahora encuentra órdenes ocultas y scripts que mandan tus claves a otra persona, y rechaza la skill. Ya podés instalar skills con imágenes, fuentes o sonidos.",
+        "fr": "Avant d’installer une compétence, la vérification repère désormais les ordres cachés et les scripts qui envoient vos clés à quelqu’un d’autre, et refuse la compétence. Les compétences avec des images, des polices ou des sons peuvent maintenant être installées.",
+        "it": "Prima di installare un’abilità, il controllo ora trova gli ordini nascosti e gli script che inviano le tue chiavi ad altri, e rifiuta l’abilità. Ora puoi installare abilità con immagini, caratteri o suoni.",
+        "de": "Vor dem Installieren einer Fertigkeit findet die Prüfung jetzt versteckte Anweisungen und Skripte, die deine Schlüssel an andere senden, und lehnt die Fertigkeit ab. Fertigkeiten mit Bildern, Schriften oder Tönen lassen sich jetzt installieren.",
+        "pl": "Przed instalacją umiejętności kontrola wykrywa teraz ukryte polecenia i skrypty, które wysyłają Twoje klucze komuś innemu, i odrzuca taką umiejętność. Umiejętności z obrazami, czcionkami lub dźwiękami można już instalować.",
+        "ru": "Перед установкой навыка проверка теперь находит скрытые от вас команды и скрипты, которые отправляют ваши ключи посторонним, и отклоняет такой навык. Навыки с изображениями, шрифтами и звуками теперь можно устанавливать.",
+        "uk": "Перед встановленням навички перевірка тепер знаходить приховані від вас команди та скрипти, які надсилають ваші ключі стороннім, і відхиляє таку навичку. Навички із зображеннями, шрифтами чи звуками тепер можна встановлювати.",
+        "id": "Sebelum skill dipasang, pemeriksaan kini menemukan perintah yang disembunyikan dari Anda dan skrip yang mengirim kunci Anda ke orang lain, lalu menolak skill itu. Skill dengan gambar, font, atau suara kini bisa dipasang.",
+        "ja": "スキルをインストールする前の確認で、隠された指示や、あなたのキーを他人に送るスクリプトを見つけて、そのスキルを拒否するようになりました。画像、フォント、音声を含むスキルもインストールできます。",
+        "ko": "스킬을 설치하기 전 검사에서 숨겨진 지시와 내 키를 다른 사람에게 보내는 스크립트를 찾아 해당 스킬을 거부합니다. 이제 이미지, 글꼴, 소리가 들어 있는 스킬도 설치할 수 있습니다.",
+        "zh-CN": "安装技能前，检查现在会发现对你隐藏的指令，以及把你的密钥发给他人的脚本，并拒绝该技能。包含图片、字体或声音的技能现在也可以安装。",
+        "zh-TW": "安裝技能前，檢查現在會找出對你隱藏的指令，以及把你的金鑰傳給他人的指令碼，並拒絕該技能。含有圖片、字型或聲音的技能現在也可以安裝。",
+        "th": "ก่อนติดตั้งสกิล การตรวจสอบจะพบคำสั่งที่ซ่อนจากคุณและสคริปต์ที่ส่งคีย์ของคุณให้คนอื่น แล้วปฏิเสธสกิลนั้น ตอนนี้ติดตั้งสกิลที่มีรูปภาพ ฟอนต์ หรือเสียงได้แล้ว",
+        "hi": "स्किल इंस्टॉल होने से पहले, जाँच अब आपसे छिपाए गए निर्देश और आपकी कुंजियाँ किसी और को भेजने वाली स्क्रिप्ट ढूँढ लेती है और उस स्किल को अस्वीकार कर देती है। चित्र, फ़ॉन्ट या ध्वनि वाली स्किल अब इंस्टॉल की जा सकती हैं।",
+        "bn": "স্কিল ইনস্টল করার আগে, যাচাই এখন আপনার কাছ থেকে লুকানো নির্দেশ এবং আপনার কী অন্য কাউকে পাঠানো স্ক্রিপ্ট খুঁজে বের করে এবং সেই স্কিল প্রত্যাখ্যান করে। ছবি, ফন্ট বা শব্দ থাকা স্কিল এখন ইনস্টল করা যায়।",
+        "ur": "اسکل انسٹال ہونے سے پہلے، جانچ اب آپ سے چھپائے گئے احکامات اور آپ کی کلیدیں کسی اور کو بھیجنے والی اسکرپٹس ڈھونڈ لیتی ہے اور اس اسکل کو مسترد کر دیتی ہے۔ تصاویر، فونٹس یا آوازوں والی اسکلز اب انسٹال ہو سکتی ہیں۔",
+        "gn": "Remohenda mboyve peteĩ katupyry, pe jehecha ko'ág̃a ojuhu umi tembiapoukapy oñeñomíva ndehegui ha umi script omondóva ne clave ambuépe, ha omboyke upe katupyry. Ikatúma oñemohenda umi katupyry orekóva ta'ãnga, tipografía térã mba'epu."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "On Mac, clicking a button on the **Skyberga** bar no longer takes you out of the app it is working in. What you confirm there, such as deleting a file, now gets done. Clicking its text box now lets you type right away.",
@@ -700,6 +778,32 @@
         "bn": "Mac-এ **Skyberga** বারের কোনো বোতামে ক্লিক করলে এখন আর সেটি যে অ্যাপে কাজ করছে সেখান থেকে আপনি বেরিয়ে যান না। সেখানে আপনি যা নিশ্চিত করেন, যেমন ফাইল মুছে ফেলা, তা এখন করা হয়। এর লেখার ঘরে ক্লিক করলে এখন সঙ্গে সঙ্গে লিখতে পারেন।",
         "ur": "Mac پر **Skyberga** کی بار کا کوئی بٹن کلک کرنے سے اب آپ اس ایپ سے باہر نہیں جاتے جس میں وہ کام کر رہا ہے۔ آپ وہاں جس چیز کی تصدیق کرتے ہیں، جیسے فائل حذف کرنا، وہ اب ہو جاتی ہے۔ اس کے خانے پر کلک کرتے ہی اب آپ لکھ سکتے ہیں۔",
         "gn": "Mac-pe, rejopývo peteĩ votõ **Skyberga** barra-pe nanenohẽvéima pe app omba’apohágui. Umi mba’e remoneĩva upépe, peteĩ marandurenda rembogue haĝuáicha, ko’ág̃a ojejapo. Rejopývo hendápe ehai hag̃ua, ko’ág̃a ikatúma ehai pya’e."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Desktop, **Back** now leaves the **Control tower** and returns to where you were. Before, it opened the same screen again.",
+        "pt-BR": "No Desktop, **Voltar** agora sai da **Torre de controle** e leva para onde você estava. Antes, abria a mesma tela de novo.",
+        "pt-PT": "No Desktop, **Voltar** agora sai da **Torre de controlo** e leva-te para onde estavas. Antes, abria o mesmo ecrã outra vez.",
+        "es": "En Desktop, **Atrás** ahora sale de la **Torre de control** y vuelve a donde estabas. Antes, abría otra vez la misma pantalla.",
+        "es-AR": "En Desktop, **Atrás** ahora sale de la **Torre de control** y vuelve a donde estabas. Antes, abría otra vez la misma pantalla.",
+        "fr": "Sur Desktop, **Retour** quitte maintenant la **Tour de contrôle** et vous ramène là où vous étiez. Avant, le même écran s’ouvrait à nouveau.",
+        "it": "Su Desktop, **Indietro** ora esce dalla **Torre di controllo** e ti riporta dove eri. Prima riapriva la stessa schermata.",
+        "de": "Auf dem Desktop verlässt **Zurück** jetzt den **Kontrollturm** und führt dorthin, wo du vorher warst. Vorher öffnete sich derselbe Bildschirm erneut.",
+        "pl": "W aplikacji Desktop **Powrót** wychodzi teraz z ekranu **Wieża kontrolna** i wraca tam, gdzie byłeś wcześniej. Wcześniej otwierał się ten sam ekran.",
+        "ru": "В Desktop кнопка **Назад** теперь закрывает экран **Диспетчерская вышка** и возвращает туда, где вы были. Раньше снова открывался тот же экран.",
+        "uk": "У Desktop кнопка **Назад** тепер закриває екран **Диспетчерська вежа** й повертає туди, де ви були. Раніше знову відкривався той самий екран.",
+        "id": "Di Desktop, **Kembali** kini keluar dari **Menara kendali** dan membawa Anda ke tempat sebelumnya. Dulu, layar yang sama terbuka lagi.",
+        "ja": "Desktop で、**戻る**を押すと**管制塔**を離れて元の画面に戻るようになりました。以前は同じ画面がもう一度開いていました。",
+        "ko": "Desktop에서 이제 **뒤로**를 누르면 **관제탑**에서 나와 이전에 있던 곳으로 돌아갑니다. 전에는 같은 화면이 다시 열렸습니다.",
+        "zh-CN": "在 Desktop 上，**后退**现在会离开**控制塔**并回到你之前所在的位置。以前会再次打开同一个界面。",
+        "zh-TW": "在 Desktop 上，**上一頁**現在會離開**控制塔**並回到你先前所在的位置。以前會再次開啟同一個畫面。",
+        "th": "บน Desktop ปุ่ม **ย้อนกลับ** จะออกจาก **หอควบคุม** และพากลับไปยังที่ที่คุณอยู่ก่อนหน้า ก่อนหน้านี้หน้าจอเดิมจะเปิดขึ้นมาอีก",
+        "hi": "Desktop पर **वापस** अब **नियंत्रण टावर** से बाहर निकलकर आपको वहीं ले जाता है जहाँ आप थे। पहले वही स्क्रीन फिर से खुल जाती थी।",
+        "bn": "Desktop-এ **ফিরে** এখন **কন্ট্রোল টাওয়ার** থেকে বেরিয়ে আপনি আগে যেখানে ছিলেন সেখানে নিয়ে যায়। আগে একই স্ক্রিন আবার খুলত।",
+        "ur": "Desktop پر **پیچھے** اب **کنٹرول ٹاور** سے نکل کر آپ کو وہیں لے جاتا ہے جہاں آپ تھے۔ پہلے وہی اسکرین دوبارہ کھل جاتی تھی۔",
+        "gn": "Desktop-pe, **Ojevy jey** ko’ág̃a osẽ **Torre de control rehegua**-gui ha nderaha jey reime haguépe. Yma, oipe’a jeýnte pe pantalla."
       }
     },
     {

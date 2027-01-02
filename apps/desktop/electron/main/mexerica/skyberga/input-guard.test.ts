@@ -273,3 +273,43 @@ test('only the helper of the Mac is told of Live by a command', () =>
       f.guard.close()
     }
   }))
+
+test('on a Mac main only says it is alive while an executor is armed', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  await onPlatform('darwin', async () => {
+    const f = fixture()
+    const beats = () => f.commands.filter(({ op }) => op === 'heartbeat').length
+
+    try {
+      f.health(true, false)
+      t.mock.timers.tick(3_000)
+      assert.equal(beats(), 0)
+      const running = { ...child, exitCode: null as number | null }
+      const armed = f.guard.arm(scope, running)
+
+      f.ack(true)
+      assert.equal(await armed, true)
+      t.mock.timers.tick(600)
+      assert.equal(beats(), 4)
+      running.exitCode = 0
+      t.mock.timers.tick(3_000)
+      assert.equal(beats(), 4)
+    } finally {
+      f.guard.close()
+    }
+  })
+})
+
+test('the helpers that do not rest still hear from main all the time', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  await onPlatform('win32', async () => {
+    const f = fixture()
+
+    try {
+      t.mock.timers.tick(600)
+      assert.equal(f.commands.filter(({ op }) => op === 'heartbeat').length, 4)
+    } finally {
+      f.guard.close()
+    }
+  })
+})

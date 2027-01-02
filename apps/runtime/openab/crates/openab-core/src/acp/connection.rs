@@ -1523,13 +1523,18 @@ impl ProcessTeardownHandle {
         }
     }
 
+    /// The process group of the agent this handle ends.
+    pub(crate) fn group(&self) -> Option<i32> {
+        match &self.inner.backend {
+            TeardownBackend::Os { pgid, .. } => *pgid,
+            #[cfg(test)]
+            TeardownBackend::Mock { .. } => None,
+        }
+    }
+
     /// Whether `pid` is the agent process this handle ends.
     pub(crate) fn leads(&self, pid: i32) -> bool {
-        match &self.inner.backend {
-            TeardownBackend::Os { pgid, .. } => *pgid == Some(pid),
-            #[cfg(test)]
-            TeardownBackend::Mock { .. } => false,
-        }
+        self.group() == Some(pid)
     }
 
     /// Synchronously terminate the process tree (if not already initiated) and

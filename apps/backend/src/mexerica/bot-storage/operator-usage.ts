@@ -1,6 +1,5 @@
-import { MongoServerError } from 'mongodb'
-
 import { logEvent } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { storageAlerts, storageUsage } from './store'
 
@@ -21,7 +20,7 @@ async function claimHour(at: number) {
 
     return claimed.modifiedCount + claimed.upsertedCount === 1
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) return false
+    if (isDuplicateKey(error)) return false
     throw error
   }
 }

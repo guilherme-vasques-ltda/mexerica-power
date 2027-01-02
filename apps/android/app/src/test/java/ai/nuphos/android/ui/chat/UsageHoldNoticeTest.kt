@@ -13,6 +13,7 @@ class UsageHoldNoticeTest {
 
     @Test fun anOrdinaryQueueHasNoNotice() {
         assertNull(usageHoldNotice(null, now))
+        assertEquals(UsageHoldNotice(R.string.composer_queue_memory_held), usageHoldNotice(AgentChatApi.UsageHold(null, memory = true), now))
     }
 
     @Test fun saysWhenUsageResetsLikeDesktop() {

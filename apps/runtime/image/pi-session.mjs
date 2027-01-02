@@ -8,6 +8,7 @@
 // It signs in with the root's login (~/.pi/agent/auth.json) and starts on the model the
 // sign-in chose, which is copied from the root's settings.
 import {
+  existsSync,
   copyFileSync,
   mkdirSync,
   readdirSync,
@@ -26,6 +27,8 @@ import { withoutSavedKeys } from './mexerica/pi-key-redaction.mjs'
 
 // By its path: Desktop builds this module into the app, without the packages that one reads with.
 const PI_FILES = join(dirname(PI_APPROVALS), 'pi-files.mjs')
+// The same way: a `new URL` of it would put the whole file, as data, into the app.
+const PI_PROJECT_FILES = join(dirname(PI_APPROVALS), 'project-files/pi.mjs')
 
 /** The settings a sign-in writes: the model every conversation starts on. */
 export const MODEL_SETTINGS = ['defaultProvider', 'defaultModel']
@@ -116,7 +119,15 @@ export function piAgentDir(runtimeHome, sessionHome, workspace = process.cwd()) 
     // and video the person attached (mexerica/pi-files.mjs), and reports a summary of the
     // conversation (mexerica/pi-notices.mjs). Before them all, what the session may not use at all
     // (mexerica/pi-turn-profile.mjs).
-    extensions: [PI_TURN_PROFILE, PI_APPROVALS, PI_KNOWN_MODELS, PI_FILES, PI_NOTICES],
+    // A Desktop also carries the project files of a shared conversation.
+    extensions: [
+      PI_TURN_PROFILE,
+      PI_APPROVALS,
+      PI_KNOWN_MODELS,
+      PI_FILES,
+      PI_NOTICES,
+      ...(existsSync(PI_PROJECT_FILES) ? [PI_PROJECT_FILES] : []),
+    ],
   })
   return dir
 }

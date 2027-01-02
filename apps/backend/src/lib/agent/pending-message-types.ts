@@ -85,6 +85,8 @@ export type PendingUserMessage = {
   /** Its last try was refused for the usage limit, which resets at `until` when known.
    *  `unknownTries` counts the refusals in a row that had no reset ahead. */
   usageHold?: { until?: string; unknownTries?: number }
+  /** Mexerica (MEP-2978): its last try found its computer without free memory. */
+  memoryHold?: true
   /** The question this notice answers: open again when the notice never runs. */
   answers?: InputRequest
   answerSessionId?: string
@@ -146,6 +148,13 @@ export function usageHeld(head: PendingUserMessage | undefined) {
   if (!hold || (until && Date.parse(until) <= Date.now())) return
 
   return { reason: 'usage_limit' as const, ...(until ? { until } : {}) }
+}
+
+/** What holds the queue, for the apps. One without `memoryHeld` reads any `held` as a usage limit. */
+export function queueHolds(head: PendingUserMessage | undefined) {
+  const held = usageHeld(head)
+
+  return { ...(held ? { held } : {}), ...(head?.memoryHold ? { memoryHeld: true } : {}) }
 }
 
 // With no reset to wait for, about 25 hours of tries: longer than a rolling daily allowance.

@@ -6,6 +6,7 @@ import { appendConversationMessages } from '@/lib/agent/db/transcript-autonomous
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { inSuspectTurn, markSuspectTurn } from '@/mexerica/outside-check/suspect-turn'
 
 import { requireProject } from './access'
@@ -91,7 +92,7 @@ export async function sendToCited(scope: Scope, send: CitedSend) {
       try {
         await projectCited().insertOne(doc)
       } catch (error) {
-        if ((error as { code?: unknown }).code === 11000) return
+        if (isDuplicateKey(error)) return
         throw error
       }
       await startVisit(doc, agent, send, project.name).catch(async (error: unknown) => {

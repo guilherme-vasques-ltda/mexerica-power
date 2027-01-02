@@ -1,6 +1,7 @@
 // Where corrections are kept (MEP-2646). A decision is one atomic write over the state the person
 // saw; the history only grows.
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { CORRECTION_LIMITS } from './schema'
 
@@ -36,9 +37,6 @@ function ready() {
   return indexes
 }
 
-const isDuplicate = (error: unknown) =>
-  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
-
 /** Saves a report, or answers the one already made with its id or from its comment. */
 export async function insertCorrection(doc: CorrectionDoc): Promise<CorrectionDoc | null> {
   await ready()
@@ -49,7 +47,7 @@ export async function insertCorrection(doc: CorrectionDoc): Promise<CorrectionDo
 
     return doc
   } catch (error) {
-    if (!isDuplicate(error)) throw error
+    if (!isDuplicateKey(error)) throw error
 
     return corrections().findOne({
       teamId,

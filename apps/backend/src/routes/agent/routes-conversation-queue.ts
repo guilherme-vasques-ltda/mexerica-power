@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { getReadableConversation } from '@/lib/agent/db'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { isLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
-import { TRANSCRIPT_SOURCES, usageHeld } from '@/lib/agent/pending-message-types'
+import { queueHolds, TRANSCRIPT_SOURCES } from '@/lib/agent/pending-message-types'
 import { removePendingUserMessage } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { reorderPendingUserMessages } from '@/lib/agent/pending-reorder'
@@ -79,7 +79,6 @@ agent.get('/conversations/:sessionId/queue', async (c) => {
   const { userId, conversation } = await readableConversation(c)
   const owner = conversation.userId
   const queue = await listPendingUserMessages(conversation.userId, conversation.sessionId)
-  const held = usageHeld(queue[0])
   const canReply = await canReplyIn(conversation, userId)
   const ids = queue.flatMap((message) => message.computerWait?.waitId ?? [])
   const activeWaits =
@@ -103,7 +102,7 @@ agent.get('/conversations/:sessionId/queue', async (c) => {
   if (recovery.length > 0 || active.size > 0) c.header('Cache-Control', 'no-store')
 
   return c.json({
-    ...(held ? { held } : {}),
+    ...queueHolds(queue[0]),
     messages: queue.filter(inTranscript).flatMap((message) => {
       const senderUserId = message.actorUserId ?? owner
       const wait = message.computerWait && active.get(message.computerWait.waitId)

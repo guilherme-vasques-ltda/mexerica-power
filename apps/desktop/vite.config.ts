@@ -76,7 +76,11 @@ export default defineConfig(({ command, mode }) => ({
     ]),
   ),
   // The app icon picker shows the images in brand/, outside this package.
-  server: { fs: { allow: [searchForWorkspaceRoot(process.cwd()), '../../brand'] } },
+  server: {
+    fs: {
+      allow: [searchForWorkspaceRoot(process.cwd()), '../../brand', '../runtime/image/mexerica'],
+    },
+  },
   // The XLSX worker loads this on demand; prebundle it before opening a preview
   // so dependency discovery does not reload the page and discard its dock source.
   optimizeDeps: { include: ['fflate'] },

@@ -1,9 +1,9 @@
 // Where the audio tools keep their state: each person's choice per service, and each Bot's use per
 // day, which also holds the daily limit. Both in collections of Mexerica's own.
-import { MongoServerError } from 'mongodb'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { accountDeletionRequested } from '../key-store'
 
@@ -124,7 +124,7 @@ export function mongoAudioUsageStore(now: () => Date = () => new Date()): AudioU
         return true
       } catch (error) {
         // The day's row is at its limit, so the upsert found no row to raise and met the key.
-        if (error instanceof MongoServerError && error.code === 11000) return false
+        if (isDuplicateKey(error)) return false
         throw error
       }
     },

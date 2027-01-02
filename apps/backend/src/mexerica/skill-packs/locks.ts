@@ -3,6 +3,7 @@
 // for good.
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { installId } from './provenance'
 
@@ -29,9 +30,6 @@ const ready = () => {
 
   return indexes
 }
-
-const isDuplicateKey = (error: unknown) =>
-  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
 
 export const locks: Locks = {
   acquire: async (scope, names, owner, ms) => {
