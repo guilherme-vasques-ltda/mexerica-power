@@ -52,6 +52,9 @@ test('places three numbered badges without covering nearby controls', () => {
   for (const mark of marks) {
     assert.equal(mark.op, 'step')
     if (mark.op !== 'step') continue
+    const { x: stepX, y: stepY } = mark
+
+    assert.ok(typeof stepX === 'number' && typeof stepY === 'number')
     for (const node of nodes) {
       assert.ok(node.frame)
       const { x, y, width, height } = node.frame
@@ -59,10 +62,10 @@ test('places three numbered badges without covering nearby controls', () => {
       const localY = y - frame.y
 
       assert.ok(
-        mark.x + 13 <= localX ||
-          mark.x - 13 >= localX + width ||
-          mark.y + 13 <= localY ||
-          mark.y - 13 >= localY + height,
+        stepX + 13 <= localX ||
+          stepX - 13 >= localX + width ||
+          stepY + 13 <= localY ||
+          stepY - 13 >= localY + height,
       )
     }
   }
