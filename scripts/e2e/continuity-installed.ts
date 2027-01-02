@@ -127,6 +127,17 @@ try {
         2 * 60_000,
       )
       const session = String(bot.sessionId)
+      const open = (
+        (await as('GET', `/teams/${stack.teamId}/agent-runtimes`)).body as Json
+      ).runtimes.find((r: Json) => r.provider === 'opencode' && r.local?.online)
+      // A new Agent takes Pi, which ships with the app; the free model is OpenCode's.
+      const moved = await as('POST', `/agent/conversations/${session}/runtime`, {
+        runtimeId: open.id,
+        teamId: stack.teamId,
+      })
+
+      must(moved.status === 200, `the Agent to move to OpenCode, got ${moved.text}`)
+      await reload(page)
       const config = `/agent/conversations/${session}/model-config?${team}`
       let seen = ''
       const model = await until(
@@ -154,6 +165,8 @@ try {
       const picked = await as('PATCH', config, { configId: 'model', value: model!.value })
 
       must(picked.status === 200, `the model to be chosen, got ${picked.text}`)
+      await page.getByRole('tab', { name: /^Conversations/ }).click()
+      await page.locator('[data-sidebar-row]').filter({ hasText: name }).first().click()
       await page.getByRole('textbox', { name: 'Message' }).waitFor()
       await sleep(8000)
       const chats = (
