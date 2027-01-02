@@ -240,7 +240,6 @@ export function createStepWork(deps: Deps) {
       const checkRefusal = refusalCheck(current.steps, index, signal, previous)
       const scrollUntil = performance.now() + SCROLL_MAX_MS
       let retrying = false
-      let scrolls = 0
 
       for (;;) {
         const go = await deps.work.checkpoint(current.grant, signal)
@@ -356,13 +355,12 @@ export function createStepWork(deps: Deps) {
           runThroughPause(deps, action, current.grant, current.turnId, signal, target)
 
         if (still === 'up' || still === 'down') {
-          if (scrolls > 7 || paused || current.grant.mode !== 'act') return fail('target_changed')
+          if (paused || current.grant.mode !== 'act') return fail('target_changed')
           const amount = Math.min(10, Math.max(1, Math.ceil(place.gap() / TURN_PX)))
           const scroll = { action: 'window_scroll', direction: still, amount }
           const { outcome } = await run(readWorkSteps([scroll])![0]!)
 
           if (!outcome.ok && outcome.reason !== 'unconfirmed') return fail('target_changed')
-          scrolls++
           retrying = false
           await pauseFor(SCROLL_PAUSE_MS, signal)
           continue

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 513] -- Where a step belongs is one decision, read in one place. */
+/* eslint max-lines: ["error", 516] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
@@ -18,6 +18,7 @@ import {
   safariForm,
   settledPage,
 } from './step-retry.ts'
+import { nearer } from './out-of-view.ts'
 import { wholeFor } from './step-whole.ts'
 import { filled, otherTab, placeFrom } from './step-tab.ts'
 import { sameWindow } from './window-view.ts'
@@ -25,6 +26,7 @@ import { editsDraft, goesOut, moves, needsPlace, offScreen, opens } from './work
 
 import type { Sight, StepWindow } from './window-view.ts'
 import type { Drafts } from './recipient.ts'
+import type { Way } from './out-of-view.ts'
 import type { WorkStep } from './work-step.ts'
 import type { DraftCheck, PendingDraft, Sending } from './step-draft.ts'
 
@@ -120,7 +122,7 @@ export function createStepPlace({
   /** The form of one field the send at hand takes, for its question to show. */
   let form: Awaited<ReturnType<typeof oneField>> = null
   /** How far the control of a step was from view when the page was last scrolled for it. */
-  let away: { index: number; gap: number } | null = null
+  let away: (Way & { index: number }) | null = null
   /** Whether the window is read whole only for the click at hand. */
   let further = false
   const app = (window: StepWindow) => window.bundleId || String(window.appPid)
@@ -143,8 +145,8 @@ export function createStepPlace({
 
     if (!to) return
     // The page did not bring it any nearer.
-    if (away?.index === index && to.gap >= away.gap) return 'changed'
-    away = { index, gap: to.gap }
+    if (away?.index === index && !nearer(to, away)) return 'changed'
+    away = { ...to, index }
 
     return to.way
   }
@@ -235,7 +237,8 @@ export function createStepPlace({
         place && edge(place.window) && step.step?.action === 'type_text' && isBody(step)
 
       if (!paused && !feeds(index) && !writing) {
-        const again = retrying ? await look() : null
+        // The page may have to go further than one scroll takes it.
+        const again = retrying || away?.index === index ? await look() : null
 
         if (retrying && place?.tab && otherTab(place.tab, again?.tab)) return 'changed'
 

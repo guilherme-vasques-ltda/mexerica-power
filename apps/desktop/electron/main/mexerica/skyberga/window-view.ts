@@ -27,6 +27,7 @@ import type { AxSnapshot } from './ax-resolver.ts'
 import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
 import type { StepCause } from './step-cause.ts'
 import type { MessageProbe } from './step-draft.ts'
+import type { Way } from './out-of-view.ts'
 import type { WorkStep } from './work-step.ts'
 
 const MAX_CONTROLS = 400
@@ -63,7 +64,7 @@ export type Sight = {
   pageTexts?: string[]
   /** The names on the tabs of the browser, as many times as each is there. Never sent. */
   tabNames?: string[]
-  scrollTo?: (step: WorkStep) => { way: 'up' | 'down'; gap: number } | undefined
+  scrollTo?: (step: WorkStep) => Way | undefined
   pair?: string
   /** Whether a control is an option of the page, and chosen. `tab`: it only shows something else. */
   option?: ReturnType<typeof pageForm>['option']

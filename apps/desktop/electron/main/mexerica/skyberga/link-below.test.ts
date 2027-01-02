@@ -113,6 +113,44 @@ test('a control drawn as a sliver at the edge of its page is out of view', () =>
   assert.equal(wayTo(rows[3]!, [area, ...rows, ...below], frame), undefined)
 })
 
+test('a link many scrolls away, which only shows how much is before it, is reached', async () => {
+  const { window, pressed, run } = await page(0)
+  const edge = 599
+  const rows = Array.from({ length: 900 }, (_, at) => ({
+    role: 'AXStaticText',
+    label: 'Row ' + at,
+  }))
+  const link = window.controls[2]!
+  let top = 0
+  const draw = () => {
+    window.controls.forEach((one, at) => {
+      if (!at) return
+      const y = at * 30 - top
+
+      one.frame = {
+        x: 10,
+        width: 90,
+        ...(y > edge - 20 ? { y: edge, height: 1 } : { y, height: 20 }),
+      }
+    })
+  }
+
+  window.controls = [
+    { ...window.controls[0]!, frame: { x: 0, y: 0, width: 900, height: edge + 1 } },
+    ...rows.map((row) => ({ ...row, inside: 0 })),
+    link,
+  ]
+  draw()
+  window.key = (_, what, amount = 0) => {
+    if (what !== 'scroll') return
+    top += amount * 200
+    draw()
+  }
+  await run()
+  assert.equal((await run(LINK)).status, 'done')
+  assert.equal(pressed(), 1)
+})
+
 test('a page that does not move leaves the link alone', async () => {
   const { pressed, run } = await page(2400, 0)
 
