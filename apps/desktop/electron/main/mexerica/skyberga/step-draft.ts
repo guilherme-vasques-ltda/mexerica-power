@@ -11,6 +11,7 @@ import type { Agreed } from './aim.ts'
 import type { Place } from './step-place.ts'
 import type { WorkStep } from './work-step.ts'
 import type { Sight, StepWindow } from './window-view.ts'
+import type { HumanPageAsk } from './chrome-page-ask.ts'
 
 export type DraftCheck = {
   title: string
@@ -29,6 +30,7 @@ export function draftForShortcut(place: Place, earlier: PendingDraft | undefined
 }
 
 export type StepBinding = {
+  readonly byPerson?: HumanPageAsk
   place?: string
   /** Whether a reading's tab is another than the one this step was placed in. */
   moved?: (tab: string | undefined) => boolean

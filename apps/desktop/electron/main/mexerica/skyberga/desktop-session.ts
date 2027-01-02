@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 418] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 427] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -20,6 +20,8 @@ import { accountKeyOf } from '../../window-session-core.ts'
 import { activeWindowPane } from '../../window-session.ts'
 import { describeSensitiveAction } from './action-description.ts'
 import { createActionRunner } from './action-runner.ts'
+import { createChromePageHost } from './chrome-page-host.ts'
+import { chromePageSnapshot } from './chrome-page-snapshot.ts'
 import { cloudAvailability } from './availability.ts'
 import { ownChats } from './window-chats.ts'
 import { REPLY_IPC, HOST_IPC } from './host-wire.ts'
@@ -179,7 +181,7 @@ export function createDesktopSession(state: PanelState) {
     },
   })
   let replied: string | null = null
-  const { chat, target } = createPanelResults({
+  const { target, ...panel } = createPanelResults({
     start: startChat,
     abort: abortChat,
     locale: activeLocaleCode,
@@ -226,7 +228,7 @@ export function createDesktopSession(state: PanelState) {
     // A crop leaves with the session paused, when `live` is empty.
     host: (grant) => (usable(grant) && runtime.controller.signalFor(grant) ? active() : null),
     accept: (place, part, cropOnly) => {
-      chat.attach(place, part, cropOnly)
+      panel.chat.attach(place, part, cropOnly)
       state.cropTaken?.()
     },
   })
@@ -246,11 +248,24 @@ export function createDesktopSession(state: PanelState) {
   const settings = createMacSettings({ soundBack: quiet.over })
   const pointCapture = createLiveCapture({ ...pictures.options, look: surfaces.sight })
   const pointed = createPointed(decide)
+  const chromePages = createChromePageHost()
+  const pageSnapshot = chromePageSnapshot(
+    driver.snapshot,
+    driver.probe,
+    chromePages.read,
+    chromePages.availableFor,
+    (grant) => {
+      const access = runtime.checkCapture(grant)
+
+      return access.kind === 'allowed' ? access.surface : null
+    },
+  )
   const runner = createActionRunner({
     current,
     admit: (intent) => runtime.checkAction(intent),
     review: (intent, signal) => runtime.reviewAction(intent, signal),
-    snapshot: driver.snapshot,
+    snapshot: pageSnapshot,
+    pageCurrent: pageSnapshot.current,
     front: surfaces.sightSurface,
     look: surfaces.sight,
     resolver: pointed.resolver,
@@ -370,7 +385,9 @@ export function createDesktopSession(state: PanelState) {
     pointed,
     pointing,
     runtime,
-    chat,
+    ...panel,
+    chromePages,
+    pageSnapshot,
     resultTarget: target(() => state.hud?.win.webContents),
     openChat,
     takesHelp,
