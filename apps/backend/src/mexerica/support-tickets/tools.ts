@@ -9,6 +9,7 @@ import { logEvent } from '@/lib/observability'
 
 import { BRAND_NAME } from '../brand'
 import { ownerDmTurn } from '../memory-control/owner-dm-turn'
+import { REPORT_CARD } from '../turn-cards/kept'
 
 import { maskReportText } from './mask'
 import { mongoSupportReportStore, REPORT_KINDS } from './store'
@@ -22,8 +23,7 @@ import type {
 } from '@/lib/claude-code-preview/preview-tool-context'
 
 export const REPORT_TOOL = 'mexerica_report_problem'
-/** The card the server draws in the chat; the Bot's own call is a plain tool row. */
-export const REPORT_CARD = 'mexerica_support_report'
+export { REPORT_CARD }
 
 /** How long the person has to send a card. */
 export const REPORT_CARD_TTL_MS = 60 * 60_000
