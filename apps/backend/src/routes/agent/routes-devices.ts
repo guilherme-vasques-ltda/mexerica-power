@@ -243,6 +243,12 @@ export function createAgentDeviceRoutes(deps: AgentDeviceRouteDependencies = def
       const device = await deps.getAgentDevice(userId, deviceId)
 
       if (!device) throw new AppError(404, 'device_not_found', 'Device is not registered')
+      if (device.driverMachine)
+        throw new AppError(
+          400,
+          'device_is_box',
+          'Use update_box with delete and the provider to end this computer.',
+        )
       if (device.box)
         throw new AppError(400, 'device_is_box', 'Use Delete for a computer from Nuphos')
       // Its machine goes too, or its disk would stay with nobody able to reach it.

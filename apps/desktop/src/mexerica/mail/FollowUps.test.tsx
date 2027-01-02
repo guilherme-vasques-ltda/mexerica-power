@@ -29,6 +29,7 @@ let items: FollowUpCard[] = []
 let supported = false
 let managed = false
 let ownReplyDecisionLinks = false
+let followUpStock = false
 let holdRetry: Promise<void> | undefined
 let emailNotices = true
 let failList = false
@@ -38,6 +39,7 @@ beforeEach(() => {
   supported = true
   managed = false
   ownReplyDecisionLinks = false
+  followUpStock = false
   emailNotices = true
   failList = false
   items = []
@@ -73,6 +75,7 @@ Object.assign(dom, {
             followUps: supported,
             managedFollowUps: managed,
             ...(ownReplyDecisionLinks ? { ownReplyDecisionLinks: true } : {}),
+            ...(followUpStock ? { followUpStock: true } : {}),
           },
         }
       if (op.kind === 'message') return { message: source }
@@ -86,6 +89,8 @@ Object.assign(dom, {
       }
       if (body.action === 'detail')
         return { ok: true, current: true, source: detailSource, state: 'pending' }
+      if (body.action === 'stockSource')
+        return { ok: true, stockRecord: { revision: 5, observedAt: date, available: 0 } }
       if (body.action === 'retry') {
         await holdRetry
         items = items.map((item) =>
@@ -340,6 +345,86 @@ test('opening a reminder clears a project link revoked after the list loaded', a
 
     assert.equal(project?.textContent, 'None')
     assert.equal(document.querySelector('button[aria-label="Decision"]'), null)
+  } finally {
+    await view.close()
+  }
+})
+
+test('editing a private stock record submits only the exact source, version and available quantity', async () => {
+  managed = true
+  followUpStock = true
+  detailSource = { ...source, from: source.to, to: source.from }
+  const sourceId = '11111111-2222-4000-8000-111111111111'
+
+  items = [
+    {
+      ...held,
+      mode: 'mine',
+      reference: undefined,
+      stockCondition: { sourceId, item: 'SHOE', variant: 'azul 38', minimum: 2, expiresAt: date },
+    },
+  ]
+  const view = await mount()
+  const find = (text: string) =>
+    Array.from(document.querySelectorAll('button')).find((button) => button.textContent === text)
+
+  try {
+    assert.equal(
+      asks.some((op) => op.kind === 'followUps' && op.body.action === 'stockSource'),
+      false,
+    )
+    const opener = view.node.querySelector<HTMLButtonElement>('button[aria-haspopup=dialog]')
+
+    assert.ok(opener)
+    await act(async () => opener.click())
+    await settle()
+    await act(async () => find('Edit')?.click())
+    await settle()
+    const record = find('Record stock')
+
+    assert.ok(record)
+    assert.ok(document.querySelector<HTMLInputElement>('input[value="azul 38"]'))
+    await act(async () => record.click())
+    await settle()
+    const label = [...document.querySelectorAll('label')].find(
+      (element) => element.textContent === 'Available after reservations',
+    )
+    const input = label?.querySelector('input')
+
+    assert.ok(input)
+    assert.equal(find('Save')?.disabled, true)
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set?.call(
+        input,
+        '2',
+      )
+      input.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+    })
+    assert.equal(find('Save')?.disabled, false)
+    await act(async () => find('Save')?.click())
+    await settle()
+    const stockOps = asks.filter(
+      (op) => op.kind === 'followUps' && ['stockSource', 'recordStock'].includes(op.body.action),
+    )
+
+    assert.deepEqual(stockOps, [
+      {
+        kind: 'followUps',
+        body: { action: 'stockSource', sourceId, accountId: 'a', messageId: 'b', version: 'v1' },
+      },
+      {
+        kind: 'followUps',
+        body: {
+          action: 'recordStock',
+          sourceId,
+          accountId: 'a',
+          messageId: 'b',
+          version: 'v1',
+          revision: 5,
+          available: 2,
+        },
+      },
+    ])
   } finally {
     await view.close()
   }

@@ -131,8 +131,8 @@ export const deviceAccessDeps: DeviceAccessDeps = {
 }
 
 /** Mexerica: a cloud computer runs on its team's hours, so not even its owner takes it to another. */
-export const inWorkTeam = ({ cloudWork }: AgentDevice, teamId: string) =>
-  !cloudWork || cloudWork.teamId === teamId
+export const inWorkTeam = ({ cloudWork, driverMachine }: AgentDevice, teamId: string) =>
+  (!cloudWork || cloudWork.teamId === teamId) && (!driverMachine || driverMachine.teamId === teamId)
 
 /**
  * The owner has every right; in the team asked about, a grant's managers manage and the
@@ -144,6 +144,7 @@ export function deviceAccess(
   teamId: string | undefined,
 ): DeviceAccessLevel | null {
   if (device.box && (device.box.retiredAt || device.box.teamId !== teamId)) return null
+  if (!teamId && device.driverMachine) return null
   if (teamId && !inWorkTeam(device, teamId)) return null
   if (deviceOwner(device) === actorId) return 'owner'
   const grant = teamId ? teamGrant(device, teamId) : undefined
@@ -207,13 +208,14 @@ export async function listAccessibleDevices(
 ): Promise<AgentDevice[]> {
   const own = (await deps.listDevices(actorId)).filter((device) => !device.box)
 
-  if (!teamId || !(await deps.role(actorId, teamId))) return own
+  if (!teamId || !(await deps.role(actorId, teamId)))
+    return own.filter((device) => !device.driverMachine)
   const boxes = (await deps.listBoxes(teamId)).filter((device) =>
     deviceAccess(device, actorId, teamId),
   )
 
   return [
-    ...own,
+    ...own.filter((device) => !device.driverMachine || device.driverMachine.teamId === teamId),
     ...boxes,
     ...(await grantedInTeam(await deps.listGranted(teamId), actorId, teamId, deps)),
   ]
@@ -230,12 +232,12 @@ export async function requireDeviceAccess(
   const own = await deps.getDevice(actorId, deviceId)
 
   // A Box lives in a team: asking for your own without saying which is a client bug.
-  if (!teamId && own?.box)
+  if (!teamId && (own?.box || own?.driverMachine))
     throw new AppError(400, 'team_required', 'Pass the teamId of the computer’s team')
   const member = teamId ? (await deps.role(actorId, teamId)) !== null : false
   // Query the requested team, never a global deviceId lookup or the owner's other teams.
   const candidates =
-    own && !own.box
+    own && !own.box && (!own.driverMachine || member)
       ? [own]
       : teamId && member
         ? [

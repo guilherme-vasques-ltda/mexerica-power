@@ -48,6 +48,8 @@ export type CloudMachine = {
   delivering?: { by: string; until: Date; ending?: true }
   /** The size it was ordered or resized to; unknown keeps an account's dollar cap asking. */
   size?: string
+  /** A single command on a fresh sandbox. It has no join token or desktop. */
+  sandboxTask?: true
   ephemeral: boolean
   /** When the machine and its computer are removed; none for a machine that lasts. */
   expiresAt?: Date
