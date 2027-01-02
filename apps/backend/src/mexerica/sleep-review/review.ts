@@ -87,12 +87,9 @@ async function askForReview(
 ): Promise<Outcome> {
   const { installationId, repository, number } = target
   const signal = AbortSignal.timeout(REVIEW_TIMEOUT_MS)
-  const pull = await deps.read(installationId, repository, number, signal).catch(async (error) => {
-    // No provider call has happened, so a GitHub read error may retry safely.
-    await sleepReviews().deleteOne({ _id: row._id, state: 'asking' })
-    throw error
-  })
+  const pull = await deps.read(installationId, repository, number, signal).catch(() => null)
 
+  if (!pull) return fallBack(row, 'context', conversation, deps)
   if (pull.kind !== 'diff') return fallBack(row, pull.kind, conversation, deps)
   const language = await accountLanguage(job.userId)
   const prompt = await reviewPrompt(job.promptText, pull.diff, language)
