@@ -131,6 +131,8 @@ Group=$AGENT
 WorkingDirectory=$AGENT_HOME
 Environment=HOME=$AGENT_HOME PATH=$TOOLS
 Environment=MEXERICA_AGENT_HOME=$AGENT_HOME/agent MEXERICA_API_URL=${server%/}
+# The Agents may run commands here, each one approved by a person in the conversation.
+Environment=MEXERICA_OPENCODE_SHELL=ask
 # Root only reads the credential: what writes in a folder the Agents control is their own user.
 LoadCredential=joined:$JOINED
 ExecStartPre=/bin/sh -c 'umask 077 && mkdir -p agent && install -m 600 %d/joined agent/device-credential.json'
