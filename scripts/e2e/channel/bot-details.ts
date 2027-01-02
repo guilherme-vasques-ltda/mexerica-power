@@ -1,5 +1,6 @@
 // #3590: a Bot chat's name opens the Bot's details beside the chat; the title bar keeps only the
 // name and status. Runs in the E2E Bot's chat, whose setup has finished, and leaves it there closed.
+import { confirmMove } from '../confirm-move.ts'
 import { updateBot } from '../bot-access-db.ts'
 import { me } from '../box-scenarios.ts'
 import { joinTeam } from '../dashboard-scenarios.ts'
@@ -83,6 +84,7 @@ async function shootBanner(page: Page, stack: Stack, cdp: CDPSession) {
   const pick = async (runtime: string, agent: RegExp) => {
     await (await settingButton(page, /^AI:/)).click()
     await pickInRow(page, runtime, agent)
+    await confirmMove(page, await settingButton(page, new RegExp(`^AI: .*${runtime}`)))
   }
 
   try {
