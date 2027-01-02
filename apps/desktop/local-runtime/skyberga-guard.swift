@@ -1109,6 +1109,7 @@ func pageTakesExecution(_ url: URL) -> Bool {
 // The pages a browser window shows, as origins only: never a path, a query, a title or any page text.
 // The address comes from the browser itself (the window's document and each web area's URL). Nil when
 // it cannot be read, and the caller refuses the window.
+var tabWhy = ""
 func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, String)],
                   _ takesExecution: inout Bool, _ empty: inout Bool) -> [String]? {
     var met: [(AXUIElement, String)] = []
@@ -1184,6 +1185,7 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, 
         if !answers.isEmpty, answers.allSatisfy({ !$0.isEmpty }) {
             // Windows are found by their place, so with two of them there it is not known which it is.
             areas = windows.count == 1 ? met : []
+            tabWhy = "tentativa \(attempt) janelas \(windows.count) areas \(met.count) paginas \(answers)"
             takesExecution = execution
             return Array(Set(answers.flatMap { $0 })).sorted()
         }
@@ -1324,6 +1326,7 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?,
         var (takesExecution, empty) = (false, false)
         let pages = browserPages(pid, CGRect(x: x, y: y, width: w, height: h), &areas, &takesExecution, &empty)
         let read = TabTrack.browsers.contains(bundle) ? areas : []
+        result["tabWhy"] = "\(pages == nil ? "NADA " : "")\(tabWhy) em \(Int((ProcessInfo.processInfo.systemUptime - started) * 1000))ms"
         let spot = "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id)"
         if let tab = tabTrack?.number(read, in: spot) { result["tab"] = tab }
         if let page = tabTrack?.page(read, in: spot) { result["stepTab"] = page }

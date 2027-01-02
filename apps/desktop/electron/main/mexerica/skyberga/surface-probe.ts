@@ -72,6 +72,8 @@ export function createSurfaceProbe<T>({
       try {
         const { at, surface } = JSON.parse(line)
 
+        console.log('SONDA', at, pending.has(at), surface === null ? 'nula' : (surface.stepTab?.slice(-10) ?? 'SEM ABA'), surface?.tabWhy, surface?.windowTitle)
+
         clearTimeout(unanswered.get(at))
         unanswered.delete(at)
         pending.get(at)?.(parse(surface))
