@@ -926,9 +926,13 @@ private func selfTest() {
     precondition(pieces.alone([(0, 0.3, 1)]) { _ in true }.isEmpty, "the only word of a request is the request")
     precondition(pieces.alone([]) { _ in true } == [0], "a request that wrote nothing tells that there was a voice")
     precondition(!VoiceTeller.isVoice([Float](repeating: 0, count: 8000), rate: 16000), "silence is no voice")
-    let hum = (0..<8000).map { at in (1...8).reduce(Float(0)) { $0 + sin(Float(at * $1) * 2 * .pi * 140 / 16000) / Float($1) } * 0.1 }
+    var hum = [Float](repeating: 0, count: 8000)
+    for at in 0..<8000 {
+        for tone in 1...8 { hum[at] += 0.1 / Float(tone) * sin(Float(at * tone) * 2 * Float.pi * 140 / 16000) }
+    }
     precondition(VoiceTeller.pitch(hum, rate: 16000) > 0.3, "a voice holds its pitch")
-    precondition(VoiceTeller.pitch((0..<8000).map { _ in .random(in: -0.1...0.1) }, rate: 16000) < pitchAtLeast, "a hiss does not")
+    let hiss = (0..<8000).map { _ in Float.random(in: -0.1...0.1) }
+    precondition(VoiceTeller.pitch(hiss, rate: 16000) < pitchAtLeast, "a hiss does not")
     let phonemes = Set(SFCustomLanguageModelData.supportedPhonemes(locale: Locale(identifier: "pt-BR")))
     precondition(
         phonemes.isEmpty
