@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react'
 
 import { accountScoped } from '../../app/accountStorage'
 import { readLocalStorage, writeLocalStorage } from '../../app/localStorage'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { InboxReplyOutcome } from '../../../shared/mexerica/personal-inbox'
 
@@ -19,13 +20,7 @@ export const UNCONFIRMED = 'unconfirmed'
 
 const listeners = new Set<() => void>()
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 const keyOf = (itemKey: string) => accountScoped(`mexerica.inboxReply:${itemKey}`)
 

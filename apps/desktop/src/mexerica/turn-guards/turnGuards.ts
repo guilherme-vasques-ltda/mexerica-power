@@ -1,6 +1,7 @@
 // What the server's turn guards said about a running turn, per stream: the bot
 // repeating one action, or a tool running with no output. Live only: nothing
 // here is saved, and a new turn has a new stream.
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 export const TURN_GUARD_FRAME = 'atlas-turn-guard'
 
@@ -54,13 +55,7 @@ export function turnGuardState(streamId: string | null | undefined): TurnGuardSt
   return streamId ? states.get(streamId) : undefined
 }
 
-export function subscribeTurnGuards(listener: () => void): () => void {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+export const subscribeTurnGuards = subscribeTo(listeners)
 
 export function quietMinutes(since: number, now: number): number {
   return Math.max(1, Math.floor((now - since) / 60_000))

@@ -237,6 +237,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "On Agents that use Pi, a PDF, recording or video sent in the Agent's chat now asks before the file goes to the AI. On Desktop, you can also send videos there.",
+        "pt-BR": "Nos Agentes que usam o Pi, um PDF, áudio ou vídeo enviado no chat do Agente agora pergunta antes de o arquivo ir para a IA. No Desktop, você também já pode enviar vídeos ali.",
+        "pt-PT": "Nos Agentes que usam o Pi, um PDF, áudio ou vídeo enviado no chat do Agente pergunta agora antes de o ficheiro ir para a IA. No Desktop, também já pode enviar vídeos ali.",
+        "es": "En los Agentes que usan Pi, un PDF, audio o vídeo enviado en el chat del Agente ahora pregunta antes de que el archivo vaya a la IA. En Desktop, también puedes enviar vídeos ahí.",
+        "es-AR": "En los Agentes que usan Pi, un PDF, audio o video enviado en el chat del Agente ahora pregunta antes de que el archivo vaya a la IA. En Desktop, también podés enviar videos ahí.",
+        "fr": "Pour les Agents qui utilisent Pi, un PDF, un enregistrement ou une vidéo envoyé dans le chat de l’Agent demande désormais votre accord avant que le fichier parte vers l’IA. Sur Desktop, vous pouvez aussi y envoyer des vidéos.",
+        "it": "Negli Agenti che usano Pi, un PDF, un audio o un video inviato nella chat dell’Agente ora chiede conferma prima che il file vada all’IA. Su Desktop puoi inviare lì anche i video.",
+        "de": "Bei Agenten, die Pi verwenden, wirst du bei einem PDF, einer Aufnahme oder einem Video im Chat des Agenten jetzt gefragt, bevor die Datei an die KI geht. Auf dem Desktop kannst du dort auch Videos senden.",
+        "pl": "W przypadku Agentów korzystających z Pi plik PDF, nagranie lub film wysłany na czacie Agenta wymaga teraz Twojej zgody, zanim trafi do AI. Na Desktopie możesz tam też wysyłać filmy.",
+        "ru": "У Агентов, которые используют Pi, PDF, запись или видео, отправленные в чат Агента, теперь требуют вашего согласия, прежде чем файл попадёт к ИИ. В Desktop там можно отправлять и видео.",
+        "uk": "В Агентів, які використовують Pi, PDF, запис або відео, надіслані в чат Агента, тепер потребують вашої згоди, перш ніж файл потрапить до ШІ. У Desktop там можна надсилати й відео.",
+        "id": "Pada Agen yang memakai Pi, PDF, rekaman, atau video yang dikirim di chat Agen kini meminta izin sebelum file dikirim ke AI. Di Desktop, Anda juga bisa mengirim video di sana.",
+        "ja": "Pi を使うエージェントでは、チャットで送った PDF、録音、動画が AI に渡る前に確認が表示されるようになりました。デスクトップでは、そこで動画も送れます。",
+        "ko": "Pi를 사용하는 에이전트의 채팅에 PDF, 녹음 또는 동영상을 보내면 이제 파일이 AI로 가기 전에 먼저 물어봅니다. 데스크톱에서는 그곳에서 동영상도 보낼 수 있습니다.",
+        "zh-CN": "对于使用 Pi 的智能体，在其聊天中发送的 PDF、录音或视频现在会先询问你，再把文件发给 AI。在桌面版中，你也可以在那里发送视频。",
+        "zh-TW": "對於使用 Pi 的智慧體，在其聊天中傳送的 PDF、錄音或影片現在會先詢問你，再把檔案傳給 AI。在桌面版中，你也可以在那裡傳送影片。",
+        "th": "สำหรับเอเจนต์ที่ใช้ Pi เมื่อส่ง PDF ไฟล์เสียง หรือวิดีโอในแชทของเอเจนต์ ตอนนี้จะถามก่อนที่ไฟล์จะไปถึง AI บนเดสก์ท็อปคุณส่งวิดีโอที่นั่นได้ด้วย",
+        "hi": "Pi का उपयोग करने वाले एजेंट की चैट में भेजी गई PDF, रिकॉर्डिंग या वीडियो अब AI तक जाने से पहले आपसे पूछती है। डेस्कटॉप पर आप वहाँ वीडियो भी भेज सकते हैं।",
+        "bn": "Pi ব্যবহার করা এজেন্টের চ্যাটে পাঠানো PDF, রেকর্ডিং বা ভিডিও এখন AI-এর কাছে যাওয়ার আগে আপনাকে জিজ্ঞাসা করে। ডেস্কটপে আপনি সেখানে ভিডিওও পাঠাতে পারেন।",
+        "ur": "Pi استعمال کرنے والے ایجنٹ کی چیٹ میں بھیجی گئی PDF، ریکارڈنگ یا ویڈیو اب AI تک جانے سے پہلے آپ سے پوچھتی ہے۔ ڈیسک ٹاپ پر آپ وہاں ویڈیوز بھی بھیج سکتے ہیں۔",
+        "gn": "Umi Agente oipurúvape Pi, peteĩ PDF, ñe’ẽ ñongatupyre térã vidéo remondóva Agente ñomongetápe oporandu ko’ág̃a oho mboyve pe marandurenda IA-pe. Desktop-pe ikatu avei remondo vidéo upépe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "If the connection to the server drops right after you approve something, the Agent is told that it is not confirmed and checks what happened before repeating it.",
         "pt-BR": "Se a conexão com o servidor cair logo depois de você aprovar algo, o Agente fica sabendo que aquilo não foi confirmado e confere o que aconteceu antes de repetir.",
         "pt-PT": "Se a ligação ao servidor cair logo depois de aprovar algo, o Agente fica a saber que isso não foi confirmado e verifica o que aconteceu antes de repetir.",
@@ -1402,6 +1428,32 @@
         "bn": "Desktop-এ কোনো বিজ্ঞপ্তি আর **পাঠান** ঢেকে দেয় না: এখন তা বার্তার বাক্সের উপরে থাকে। সাইন ইন ব্যর্থ হওয়ার বিজ্ঞপ্তি আবার চেষ্টা করলে সরে যায়।",
         "ur": "Desktop پر اطلاع اب **بھیجیں** کو نہیں ڈھانپتی: یہ پیغام کے خانے کے اوپر دکھائی دیتی ہے۔ سائن اِن ناکام ہونے کی اطلاع دوبارہ کوشش کرنے پر ہٹ جاتی ہے۔",
         "gn": "Desktop-pe, peteĩ marandu ndojaho’ivéima **Omondo**: ko’ág̃a opyta ñe’ẽmondo ryru ári. Pe he’íva ndaikatúi hague reike oho reñeha’ã jeývo."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, when **Skyberga** chooses an item of an open menu with the keyboard, it now asks before one that deletes or sends, as it does with a click.",
+        "pt-BR": "No Mac, quando a **Skyberga** escolhe pelo teclado um item de um menu aberto, ela agora pergunta antes de um que apaga ou envia, como já faz com o clique.",
+        "pt-PT": "No Mac, quando a **Skyberga** escolhe com o teclado um item de um menu aberto, agora pergunta antes de um que apaga ou envia, como já faz com o clique.",
+        "es": "En el Mac, cuando **Skyberga** elige con el teclado un elemento de un menú abierto, ahora pregunta antes de uno que elimina o envía, como ya hace con el clic.",
+        "es-AR": "En la Mac, cuando **Skyberga** elige con el teclado una opción de un menú abierto, ahora pregunta antes de una que elimina o envía, como ya hace con el clic.",
+        "fr": "Sur Mac, quand **Skyberga** choisit au clavier un élément d’un menu ouvert, une question s’affiche désormais avant un élément qui supprime ou envoie, comme pour un clic.",
+        "it": "Sul Mac, quando **Skyberga** sceglie con la tastiera una voce di un menu aperto, ora chiede conferma prima di una voce che elimina o invia, come fa già con il clic.",
+        "de": "Wenn **Skyberga** auf dem Mac einen Menüpunkt in einem geöffneten Menü mit der Tastatur wählt, fragt es jetzt vorher, wenn der Menüpunkt löscht oder sendet, wie schon beim Klick.",
+        "pl": "Na Macu, gdy **Skyberga** wybiera klawiaturą pozycję w otwartym menu, pyta teraz przed pozycją, która usuwa lub wysyła, tak jak przy kliknięciu.",
+        "ru": "На Mac, выбирая пункт открытого меню с клавиатуры, **Skyberga** теперь спрашивает перед пунктом, который удаляет или отправляет, как и при щелчке.",
+        "uk": "На Mac, вибираючи пункт відкритого меню з клавіатури, **Skyberga** тепер запитує перед пунктом, який видаляє або надсилає, як і під час клацання.",
+        "id": "Di Mac, saat **Skyberga** memilih item di menu yang terbuka dengan keyboard, kini ia bertanya dulu sebelum item yang menghapus atau mengirim, seperti saat mengeklik.",
+        "ja": "Mac で、**Skyberga** が開いているメニューの項目をキーボードで選ぶとき、削除や送信をする項目の前に、クリックのときと同じように確認するようになりました。",
+        "ko": "Mac에서 **Skyberga**가 열려 있는 메뉴의 항목을 키보드로 고를 때, 삭제하거나 보내는 항목이면 클릭할 때처럼 먼저 묻습니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 用键盘选择已打开菜单中的项目时，遇到会删除或发送的项目，现在会像点按时一样先问你。",
+        "zh-TW": "在 Mac 上，**Skyberga** 用鍵盤選擇已打開選單中的項目時，遇到會刪除或傳送的項目，現在會像點按時一樣先問你。",
+        "th": "บน Mac เมื่อ **Skyberga** เลือกรายการในเมนูที่เปิดอยู่ด้วยแป้นพิมพ์ ตอนนี้จะถามก่อนรายการที่ลบหรือส่ง เหมือนกับตอนคลิก",
+        "hi": "Mac पर, जब **Skyberga** खुले मेन्यू का कोई विकल्प कीबोर्ड से चुनता है, तो अब मिटाने या भेजने वाले विकल्प से पहले पूछता है, जैसे क्लिक पर पूछता है।",
+        "bn": "Mac-এ **Skyberga** খোলা মেনুর কোনো আইটেম কিবোর্ড দিয়ে বেছে নিলে, মুছে ফেলা বা পাঠানোর আইটেমের আগে এখন জিজ্ঞেস করে, ক্লিকের বেলায় যেমন করে।",
+        "ur": "Mac پر، جب **Skyberga** کھلے مینو کا کوئی آئٹم کی بورڈ سے چنتا ہے تو اب حذف کرنے یا بھیجنے والے آئٹم سے پہلے پوچھتا ہے، جیسے کلک پر پوچھتا ہے۔",
+        "gn": "Mac-pe, **Skyberga** oiporavóramo teclado rupive peteĩ mba’e menú ojepe’áva pegua, ko’ág̃a oporandu ombogue térã omondóva mboyve, clic-pe ojapoháicha."
       }
     },
     {

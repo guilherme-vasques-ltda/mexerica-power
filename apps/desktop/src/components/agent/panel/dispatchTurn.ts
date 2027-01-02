@@ -116,6 +116,7 @@ export async function runDispatchTurn(
   const { fields, receipt, sentPaths, blocked, videoMessageId } = receiptTurn(
     tab.sessionId,
     filePaths,
+    tab.agentRuntime,
   )
 
   if (blocked) {
