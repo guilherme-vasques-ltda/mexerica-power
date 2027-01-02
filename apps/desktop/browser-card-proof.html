@@ -1,0 +1,17 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Browser card rehearsal</title>
+    <script>
+      const params = new URLSearchParams(location.search)
+      localStorage.setItem('nuphos.locale', params.get('language') ?? 'pt-BR')
+      if (params.get('theme') === 'light') document.documentElement.classList.add('light')
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/browser-card-proof.tsx"></script>
+  </body>
+</html>
