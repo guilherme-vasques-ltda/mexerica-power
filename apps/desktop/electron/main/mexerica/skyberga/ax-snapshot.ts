@@ -24,6 +24,8 @@ export type Node = {
   selected?: boolean
   /** A field that holds some text. What it holds is not kept here. */
   filled?: true
+  /** What a list to choose from has chosen. It is for the question on this computer, never sent. */
+  chosen?: string
   enabled?: boolean
   frame?: Bounds
   element_token?: string

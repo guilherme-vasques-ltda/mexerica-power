@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 338] -- Which tab and which form a step belongs to are read in one place. */
+/* eslint max-lines: ["error", 346] -- Which tab and which form a step belongs to are read in one place. */
 // Which tab of a browser the steps are in, and what was typed there. The helper numbers the page's
 // element and its address apart, and only the numbers leave it: `started/helper:element:address`.
+import { choosesInList, pressesOnly } from './list-choice.ts'
 import { putsOff } from './notice-labels.ts'
 import { isBody, isBrowser, isField, recipientOf } from './recipient.ts'
 import { sameSurface } from './surface-policy.ts'
@@ -155,7 +156,7 @@ export const hasTabs = ({ site, bundleId, appName }: Paged) =>
 export const keptTab = (window: Paged, before?: string, now?: string) =>
   before || now || hasTabs(window) ? sameTab(before, now) : true
 
-const sameField = (a: WorkStep, b: WorkStep) =>
+export const sameField = (a: WorkStep, b: WorkStep) =>
   a.selector?.role === b.selector?.role && a.selector?.redactedLabel === b.selector?.redactedLabel
 
 /** A send that names someone or is called a message: any other may be the button of a form. */
@@ -196,20 +197,21 @@ const placed = (wrote: Wrote | undefined, window: StepWindow, tab: string | unde
 const scrolls = ({ step, direct }: WorkStep) =>
   step?.action === 'scroll' || direct?.action === 'window_scroll'
 
-export const pressesOnly = ({ ends, step }: WorkStep) =>
-  !ends && step?.action === 'click' && step.args.button !== 'right' && !step.args.to
-
 /** A click on a radio button or a box to tick, or so its role says: a tab is drawn as one. */
 export const isPick = (step: WorkStep) =>
   pressesOnly(step) && /^AX(?:RadioButton|CheckBox)$/u.test(step.selector?.role ?? '')
 
+/** It chooses something of the form: an option, or an item of a list. `before`: the step before it. */
+export const chooses = (step: WorkStep, before?: WorkStep) =>
+  isPick(step) || choosesInList(step, before)
+
 /**
- * It only scrolls, chooses an option of the form or sends away a notice over it. What was typed is read back before the form
- * goes, so a page that changed with it still sends nothing.
+ * It only scrolls, chooses something of the form or sends away a notice over it. What was typed is
+ * read back before the form goes, so a page that changed with it still sends nothing.
  */
-export const staysInForm = (step: WorkStep) =>
+export const staysInForm = (step: WorkStep, before?: WorkStep) =>
   scrolls(step) ||
-  isPick(step) ||
+  chooses(step, before) ||
   (pressesOnly(step) && step.selector?.role === 'AXButton' && putsOff(step.selector.redactedLabel))
 
 function adding(wrote: Wrote | undefined, field: WorkStep, tab: string, generation: number): Wrote {
@@ -237,8 +239,10 @@ export function heldTabs(
       wrote: ok && at ? adding(tabs.wrote, step, at, generation) : undefined,
       picks: tabs.picks,
     }
-  if (!staysInForm(step)) return { moved: true }
-  const pick = isPick(step) ? [step] : []
+  const before = (tabs.wrote ?? tabs).picks?.at(-1)
+
+  if (!staysInForm(step, before)) return { moved: true }
+  const pick = chooses(step, before) ? [step] : []
   const wrote = tabs.wrote && { ...tabs.wrote, picks: [...(tabs.wrote.picks ?? []), ...pick] }
   const picks = tabs.wrote ? tabs.picks : [...(tabs.picks ?? []), ...pick]
 
@@ -281,7 +285,11 @@ export async function filled(
     wrote.window.site !== sight.window.site ||
     !sameSurface(wrote.window, sight.window) ||
     !sameTab(wrote.tab, sight.tab) ||
-    !before.every((step) => step.step?.action === 'type_text' || staysInForm(step)) ||
+    !before.every(
+      (step, at) =>
+        step.step?.action === 'type_text' ||
+        staysInForm(step, at ? before[at - 1] : wrote.picks?.at(-1)),
+    ) ||
     (steps[end]?.step?.action !== 'click' && steps[end - 1]?.step?.action !== 'type_text')
   )
     return false

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 387] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 389] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
 import { aimFor, checkoutIn, deletesIn } from './aim.ts'
@@ -66,6 +66,8 @@ export type Sight = {
   pair?: string
   /** Whether a control is an option of the page, and chosen. `tab`: it only shows something else. */
   option?: ReturnType<typeof pageForm>['option']
+  /** Whether a list of the page has chosen what was taken from it. */
+  took?: ReturnType<typeof pageForm>['took']
   /** The form of one field, as the page itself proves it. Never sent. */
   oneField?: ReturnType<typeof pageForm>['oneField']
   /** Every control of a role by its name, also past what `screen` holds. Never sent. */

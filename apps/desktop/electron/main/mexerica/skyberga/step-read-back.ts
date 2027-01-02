@@ -23,6 +23,8 @@ export type ReadBackDeps = MessageDeps & {
     keys: string | undefined,
     signal: AbortSignal,
   ) => Promise<boolean>
+  /** Whether the helper of this computer reads fields back at all. */
+  readsBack: boolean
   /** Aborts when this grant is paused, replaced or ended. */
   signalFor: (grant: SkybergaGrant) => AbortSignal | null
 }
@@ -80,7 +82,15 @@ export function createReadBack(deps: ReadBackDeps) {
       return readShown(deps, grant, place.window, from, either)
     }
 
-    if (!form) return read(key || wrote, place.draft)
+    if (!form) {
+      const reads = deps.readsBack && process.platform !== 'win32' ? place.reads : undefined
+      const shown = await read(key || wrote || !!reads, place.draft)
+
+      // Nobody else would say that it was not read, or that it may not be the text of the message.
+      if (reads && !shown.mark) return { mark: null, partial: true }
+
+      return reads === 'quiet' ? { ...shown, message: undefined } : shown
+    }
     const { others } = form.shown
 
     if (!others.length) return formMessage(form.shown, [await read(false, form.draft)])

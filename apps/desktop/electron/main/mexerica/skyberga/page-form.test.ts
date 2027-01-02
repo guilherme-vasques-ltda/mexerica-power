@@ -8,6 +8,8 @@ import { display } from './fake-reading.ts'
 import { sightOf } from './window-view.ts'
 import { readWorkSteps } from './work-step.ts'
 
+import type { Choice } from './list-choice.ts'
+
 type Raw = { role: string } & Record<string, unknown>
 
 const [FIELD, SAVE] = readWorkSteps([
@@ -15,8 +17,8 @@ const [FIELD, SAVE] = readWorkSteps([
   { action: 'click', role: 'AXButton', label: 'Salvar', ends: 'send', what: 'form' },
 ])!
 
-/** What goes with the phone of a page that also has these. */
-function beside(more: Raw[]) {
+/** The form of a page with a phone, a button and these. */
+function formWith(more: Raw[], choices?: readonly Choice[]) {
   const elements = [
     { role: 'AXWebArea', label: 'Cadastro' },
     { role: 'AXTextField', title: 'Telefone', label: 'Telefone', value: '81 5550-0100' },
@@ -44,10 +46,11 @@ function beside(more: Raw[]) {
 
   assert.ok(state)
 
-  return sightOf(state)
-    .oneField?.(FIELD!, [], SAVE!)
-    ?.others.map(({ name }) => name)
+  return sightOf(state).oneField?.(FIELD!, [], SAVE!, choices)
 }
+
+/** What goes with the phone of a page that also has these. */
+const beside = (more: Raw[]) => formWith(more)?.others.map(({ name }) => name)
 
 const text = (title: string, more: object = {}) => ({
   role: 'AXTextField',
@@ -101,10 +104,9 @@ test('anything else inside a field is shown, or leaves the form to the person', 
     assert.equal(within({ role, value: '1' }), undefined, role)
 })
 
-test('a date, a list, a scale, a color or a larger box leaves the form to the person', () => {
+test('a date, a scale, a color or a larger box leaves the form to the person', () => {
   for (const role of [
     'AXDateTimeArea',
-    'AXPopUpButton',
     'AXSlider',
     'AXColorWell',
     'AXTextArea',
@@ -116,4 +118,37 @@ test('a date, a list, a scale, a color or a larger box leaves the form to the pe
       undefined,
       role,
     )
+})
+
+test('a list goes with what it has chosen, and only one that says its name and that', () => {
+  const list = (more: object) => ({
+    role: 'AXPopUpButton',
+    title: 'Quarto',
+    label: 'Quarto',
+    ...more,
+  })
+  const took = (label: string) => {
+    const [open, item] = readWorkSteps([
+      { action: 'click', role: 'AXPopUpButton', label: 'Quarto' },
+      { action: 'click', role: 'AXMenuItem', label },
+    ])!
+
+    return [{ list: open!, item: item! }]
+  }
+  const room = list({ value: 'Solteiro' })
+
+  assert.deepEqual(formWith([room])?.lists, [{ name: 'Quarto', chosen: 'Solteiro' }])
+  assert.deepEqual(formWith([room], took(' solteiro '))?.lists.length, 1)
+  // Another item, a list that is not there, or one of two with the same name.
+  assert.equal(formWith([room], took('Casal')), null)
+  assert.equal(formWith([], took('Solteiro')), null)
+  assert.equal(formWith([room, room], took('Solteiro')), null)
+  // A button that opens a menu says nothing of a choice, and a name of its own is what it shows.
+  for (const one of [
+    {},
+    { value: ' ' },
+    { value: 2 },
+    { value: 'C', title: undefined, label: 'C' },
+  ])
+    assert.equal(formWith([list(one)]), null, JSON.stringify(one))
 })

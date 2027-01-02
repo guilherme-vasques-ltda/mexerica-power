@@ -5,9 +5,11 @@
 // outside a group of tabs: what tells them apart is that an option is checked and a tab is selected.
 // Nothing here is sent anywhere: the names are for the question on this computer.
 import { FIELDS } from './single-field.ts'
+import { norm } from './named-alike.ts'
 import { fieldIn } from './step-draft.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
+import type { Choice } from './list-choice.ts'
 import type { DraftCheck } from './step-draft.ts'
 import type { WorkStep } from './work-step.ts'
 
@@ -15,12 +17,13 @@ type Node = AxSnapshot['nodes'][number]
 type Called = (selector: NonNullable<WorkStep['selector']>) => readonly Node[]
 
 /**
- * The field written, the others that already held a text, the options chosen, the boxes ticked and
- * the button, by the names the page gives.
+ * The field written, the others that already held a text, the lists with what each has chosen, the
+ * options chosen, the boxes ticked and the button, by the names the page gives.
  */
 export type FormShown = {
   field: string
   others: { name: string; draft: DraftCheck }[]
+  lists: { name: string; chosen: string }[]
   options: string[]
   ticked: string[]
   button: string
@@ -28,8 +31,7 @@ export type FormShown = {
 
 const OPTION = /^AX(?:RadioButton|CheckBox)$/u
 /** What else holds a choice that goes with a form, and that its question has no line for. */
-const CHOICE =
-  /^AX(?:PopUpButton|MenuButton|Slider|Incrementor|ColorWell|DateTimeArea|DateField|TimeField)$/u
+const CHOICE = /^AX(?:MenuButton|Slider|Incrementor|ColorWell|DateTimeArea|DateField|TimeField)$/u
 const nameOf = ({ label, title, description }: Node) => label || title || description || ''
 /** The label of a field may be the text it holds: its name is only what the page calls it. */
 const fieldName = ({ title, description }: Node) => title || description || ''
@@ -67,21 +69,23 @@ export function pageForm(snapshot: AxSnapshot, area: ReadonlySet<number>, called
 
     return plain(node) && !fake ? node.on : ('tab' as const)
   }
+  const inField = (node: Node) =>
+    under(node, ({ role, index }) => role === 'AXTextField' && area.has(index))
   /**
-   * The other fields of one line that hold a text, the options of the page that are chosen and its
-   * boxes that are ticked, by name, whoever did it. Null when something else of it holds a text or a
-   * choice, which would go with the form without being in the question.
+   * The other fields of one line that hold a text, what the lists of the page have chosen, its
+   * options that are chosen and its boxes that are ticked, by name, whoever did it. Null when
+   * something else of it holds a text or a choice, which would go with the form without being in the
+   * question: also a list with no name, or one that does not say what it has chosen.
    */
   const chosen = (box: Node) => {
     const others: FormShown['others'] = []
+    const lists: FormShown['lists'] = []
     const options: string[] = []
     const ticked: string[] = []
 
     for (const node of snapshot.nodes) {
       // The arrows of a field for a number are part of that field.
-      const arrows =
-        node.role === 'AXIncrementor' &&
-        under(node, ({ role, index }) => role === 'AXTextField' && area.has(index))
+      const arrows = node.role === 'AXIncrementor' && inField(node)
 
       if (node === box || !area.has(node.index) || arrows) continue
       const list = node.role === 'AXList' && !node.subrole
@@ -94,6 +98,13 @@ export function pageForm(snapshot: AxSnapshot, area: ReadonlySet<number>, called
 
         if (!name || !draft) return null
         others.push({ name, draft })
+        continue
+      }
+      if (node.role === 'AXPopUpButton') {
+        const name = fieldName(node)
+
+        if (!name || !node.chosen || inField(node)) return null
+        lists.push({ name, chosen: node.chosen })
         continue
       }
       if (FIELDS.has(node.role) ? node.filled : list || CHOICE.test(node.role)) return null
@@ -110,7 +121,15 @@ export function pageForm(snapshot: AxSnapshot, area: ReadonlySet<number>, called
       names.push(nameOf(node))
     }
 
-    return { others, options, ticked }
+    return { others, lists, options, ticked }
+  }
+  /** Whether a list of the page has chosen what the steps took from it. Null when it does not say. */
+  const took = ({ list, item }: Choice) => {
+    const node = only(list, /^AXPopUpButton$/u)
+
+    return node?.chosen && area.has(node.index)
+      ? norm(node.chosen) === norm(item.selector?.redactedLabel ?? '')
+      : null
   }
 
   return {
@@ -119,18 +138,24 @@ export function pageForm(snapshot: AxSnapshot, area: ReadonlySet<number>, called
      * switch or a button that stays pressed, or it belongs to the browser.
      */
     option,
+    took,
     /**
      * The form in which one field was written, when the page was read whole: the field and the button
-     * are its own, every option pressed is still chosen, and nothing else of the page holds a text or
-     * a choice that the question would not show.
+     * are its own, every option pressed is still chosen, every list still has what was taken from it,
+     * and nothing else of the page holds a text or a choice that the question would not show.
      */
-    oneField(field: WorkStep, picks: readonly WorkStep[], button: WorkStep): FormShown | null {
+    oneField(
+      field: WorkStep,
+      picks: readonly WorkStep[],
+      button: WorkStep,
+      choices: readonly Choice[] = [],
+    ): FormShown | null {
       const box = only(field, /^AXTextField$/u)
       const press = only(button, /^AXButton$/u)
 
       if (snapshot.cut || !box || !press || !area.has(box.index) || !area.has(press.index))
         return null
-      if (picks.some((pick) => option(pick) !== true)) return null
+      if (picks.some((pick) => option(pick) !== true) || !choices.every(took)) return null
       const all = chosen(box)
 
       return all && { field: fieldName(box), ...all, button: nameOf(press) }
