@@ -15925,7 +15925,7 @@
   "read-only": "schreibgeschützt",
   "refresh": "auffrischen",
   "region": "Region",
-  "release these keys without asking again": "diese Schlüssel ohne erneute Nachfrage freigeben",
+  "release {names} without asking again": "{names} ohne erneute Nachfrage freigeben",
   "removed from the team": "aus dem Team entfernt",
   "removed it from the cycle": "hat es aus dem Zyklus entfernt",
   "removed it from the project": "hat es aus dem Projekt entfernt",

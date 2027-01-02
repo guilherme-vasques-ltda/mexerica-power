@@ -4,17 +4,18 @@ import { parseCloudKeys } from '../../../shared/mexerica/cloud-keys.ts'
 import { call } from '../../atlas/client.ts'
 import { t } from '../../main/i18n.ts'
 import { wrap } from '../../vault/crypto.ts'
-import { checkName, enrolledKey, fail, item, itemKey } from '../../vault/vault.ts'
+import { checkName, enrolledKey, fail, item, itemKey, loadDevice } from '../../vault/vault.ts'
 import { passwordApi } from '../vault-password/api.ts'
 
 import { cloudKeysAuto } from './auto.ts'
+import { autoStore } from './store.ts'
 
 import type { CloudKeysAuto, CloudKeysGiven } from '../../../shared/mexerica/cloud-keys.ts'
 import type { Item } from '../../vault/vault.ts'
 import type { Still } from '../vault-confirm.ts'
 
 const live = {
-  auto: cloudKeysAuto(),
+  auto: cloudKeysAuto(autoStore(async () => (await loadDevice())?.deviceId)),
   api: passwordApi(),
   call,
   enrolledKey,
@@ -95,7 +96,10 @@ export function cloudKeys(deps: Partial<Deps> & Pick<Deps, 'confirm'>) {
 
       if (names) {
         names.forEach(checkName)
-        const still = await d.confirm(sender, t('release these keys without asking again'))
+        const still = await d.confirm(
+          sender,
+          t('release {names} without asking again', { names: names.join(', ') }),
+        )
 
         await still()
       }

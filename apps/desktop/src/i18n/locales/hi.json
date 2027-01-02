@@ -15925,7 +15925,7 @@
   "read-only": "केवल पढ़ने के लिए",
   "refresh": "ताज़ा करें",
   "region": "क्षेत्र",
-  "release these keys without asking again": "बिना दोबारा पूछे ये कुंजियाँ जारी करना",
+  "release {names} without asking again": "बिना दोबारा पूछे {names} जारी करना",
   "removed from the team": "टीम से निकाला गया",
   "removed it from the cycle": "ने इसे साइकल से हटाया",
   "removed it from the project": "ने इसे प्रोजेक्ट से हटाया",

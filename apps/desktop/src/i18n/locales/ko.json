@@ -15925,7 +15925,7 @@
   "read-only": "읽기 전용",
   "refresh": "새로고침",
   "region": "리전",
-  "release these keys without asking again": "다시 묻지 않고 이 키 허용",
+  "release {names} without asking again": "다시 묻지 않고 {names} 허용",
   "removed from the team": "팀에서 제거됨",
   "removed it from the cycle": "님이 주기에서 뺐습니다",
   "removed it from the project": "님이 프로젝트에서 뺐습니다",

@@ -127,6 +127,7 @@ test('by itself only once turned on here, and then without asking', async () => 
   assert.deepEqual(await give(ask(), true), { given: false, reason: 'off' })
   await keys.setAuto(1, PROJECT, ['LOJA'])
   assert.equal(asked.length, 1)
+  assert.match(asked[0] ?? '', /LOJA/u)
   assert.deepEqual(await give(ask(), true), { given: true })
   assert.equal(asked.length, 1)
   assert.equal(posts.length, 1)

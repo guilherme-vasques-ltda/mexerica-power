@@ -15925,7 +15925,7 @@
   "read-only": "hanya-baca",
   "refresh": "Muat ulang",
   "region": "region",
-  "release these keys without asking again": "mengizinkan kunci ini tanpa bertanya lagi",
+  "release {names} without asking again": "mengizinkan {names} tanpa bertanya lagi",
   "removed from the team": "dikeluarkan dari tim",
   "removed it from the cycle": "mengeluarkannya dari siklus",
   "removed it from the project": "mengeluarkannya dari proyek",

@@ -15925,7 +15925,7 @@
   "read-only": "อ่านอย่างเดียว",
   "refresh": "รีเฟรช",
   "region": "ภูมิภาค",
-  "release these keys without asking again": "อนุญาตคีย์เหล่านี้โดยไม่ถามอีก",
+  "release {names} without asking again": "อนุญาต {names} โดยไม่ถามอีก",
   "removed from the team": "ถูกนำออกจากทีม",
   "removed it from the cycle": "นำออกจากไซเคิล",
   "removed it from the project": "นำออกจากโปรเจกต์",

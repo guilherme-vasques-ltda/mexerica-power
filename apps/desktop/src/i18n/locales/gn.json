@@ -15925,7 +15925,7 @@
   "read-only": "moñe’ẽrãnte",
   "refresh": "ombopiro’y",
   "region": "región-pe",
-  "release these keys without asking again": "emoneĩ koʼã clave reporandu jeyʼỹre",
+  "release {names} without asking again": "emoneĩ {names} reporandu jeyʼỹre",
   "removed from the team": "ojeipe’a equipo-gui",
   "removed it from the cycle": "oipe’a ciclo-gui",
   "removed it from the project": "oipe’a proyecto-gui",

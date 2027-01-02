@@ -1,11 +1,6 @@
 // "Release on its own" for a project, kept on this computer alone. The server can neither turn it on
 // nor widen it: it holds for the key names the person saw then, for a while, and for a few computers
 // an hour. A server someone took over could still ask for those names while it is on.
-import path from 'node:path'
-
-import { readYaml, writeYaml } from '../../auth/yaml-file.ts'
-import { DESKTOP_CONFIG_PATH } from '../../cli-config-path.ts'
-
 import type {
   CloudKeysAsk,
   CloudKeysAuto,
@@ -19,7 +14,7 @@ export const AUTO_LASTS_MS = 30 * 24 * HOUR_MS
 export const AUTO_PER_HOUR = 5
 const KEPT = 100
 
-type Kept = {
+export type Kept = {
   projects?: Partial<Record<string, { names: string[]; until: string }>>
   releases?: (CloudKeysRelease & { cloudMachineId: string; askedAt: string; publicKey: string })[]
 }
@@ -29,15 +24,7 @@ export type AutoStore = {
   write: (userId: string, kept: Kept) => Promise<void>
 }
 
-const fileOf = (userId: string) =>
-  path.join(path.dirname(DESKTOP_CONFIG_PATH), `cloud-keys-${userId}.yaml`)
-
-const live: AutoStore = {
-  read: async (userId) => (await readYaml<Kept>(fileOf(userId))) ?? {},
-  write: (userId, kept) => writeYaml(fileOf(userId), kept),
-}
-
-export function cloudKeysAuto(store = live, now = () => Date.now()) {
+export function cloudKeysAuto(store: AutoStore, now = () => Date.now()) {
   let last: Promise<unknown> = Promise.resolve()
 
   /** One at a time, so two requests at once both count. */

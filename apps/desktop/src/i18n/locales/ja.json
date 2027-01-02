@@ -15925,7 +15925,7 @@
   "read-only": "読み取り専用",
   "refresh": "更新",
   "region": "リージョン",
-  "release these keys without asking again": "今後は確認せずにこれらのキーを許可",
+  "release {names} without asking again": "今後は確認せずに {names} を許可",
   "removed from the team": "チームから削除されました",
   "removed it from the cycle": "がサイクルから外しました",
   "removed it from the project": "がプロジェクトから外しました",

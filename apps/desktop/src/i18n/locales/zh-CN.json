@@ -15925,7 +15925,7 @@
   "read-only": "只读",
   "refresh": "刷新",
   "region": "区域",
-  "release these keys without asking again": "不再询问，直接允许这些密钥",
+  "release {names} without asking again": "不再询问，直接允许 {names}",
   "removed from the team": "已被移出团队",
   "removed it from the cycle": "将其移出周期",
   "removed it from the project": "将其移出项目",

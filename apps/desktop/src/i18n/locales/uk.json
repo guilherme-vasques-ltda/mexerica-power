@@ -15925,7 +15925,7 @@
   "read-only": "тільки для читання",
   "refresh": "оновити",
   "region": "область",
-  "release these keys without asking again": "дозволяти ці ключі без повторного запитання",
+  "release {names} without asking again": "дозволяти {names} без повторного запитання",
   "removed from the team": "виведено з команди",
   "removed it from the cycle": "прибирає з циклу",
   "removed it from the project": "прибирає з проєкту",

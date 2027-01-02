@@ -15925,7 +15925,7 @@
   "read-only": "solo lectura",
   "refresh": "Actualizar",
   "region": "región",
-  "release these keys without asking again": "liberar estas claves sin volver a preguntar",
+  "release {names} without asking again": "liberar {names} sin volver a preguntar",
   "removed from the team": "quitado del equipo",
   "removed it from the cycle": "la quitó del ciclo",
   "removed it from the project": "la quitó del proyecto",

@@ -15925,7 +15925,7 @@
   "read-only": "শুধুমাত্র পঠনযোগ্য",
   "refresh": "রিফ্রেশ",
   "region": "অঞ্চল",
-  "release these keys without asking again": "আবার জিজ্ঞাসা না করে এই কী-এর অনুমতি দেওয়া",
+  "release {names} without asking again": "আবার জিজ্ঞাসা না করে {names} ব্যবহারের অনুমতি দেওয়া",
   "removed from the team": "দল থেকে সরিয়ে দেওয়া হয়েছে",
   "removed it from the cycle": "সাইকেল থেকে সরিয়েছেন",
   "removed it from the project": "প্রকল্প থেকে সরিয়েছেন",
