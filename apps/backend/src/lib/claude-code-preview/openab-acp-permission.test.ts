@@ -4,7 +4,7 @@ import { RunHandoff } from '@/lib/lifecycle'
 
 import { OpenAbConnectError } from './openab-acp-connect'
 import { OpenAbConnectionLostError } from './openab-acp-errors'
-import { answerPermissionRequest } from './openab-acp-permission'
+import { answerPermissionRequest, onceSent } from './openab-acp-permission'
 
 import type { OpenAbPermissionOutcome } from './openab-acp-session'
 
@@ -51,6 +51,29 @@ test.each([
     expect(logged(warn).join()).toContain('agent.openab_permission.host_away')
   },
 )
+
+test('what waits for the answer to leave is told after it left, and not when it could not', async () => {
+  const allow: OpenAbPermissionOutcome = { outcome: { outcome: 'selected', optionId: 'allow' } }
+  const steps: string[] = []
+  const answerWith = (send: () => void) =>
+    answerPermissionRequest({
+      params: { sessionId: 's', toolCall: { toolCallId: 't' }, options: [] },
+      targets: [
+        {
+          sessionId: 's',
+          onPermissionRequest: async () => onceSent({ ...allow }, () => steps.push('sent')),
+        },
+      ],
+      send,
+    })
+
+  await answerWith(() => steps.push('send'))
+  expect(steps).toEqual(['send', 'sent'])
+  await answerWith(() => {
+    throw new Error('socket closed')
+  })
+  expect(steps).toEqual(['send', 'sent'])
+})
 
 test('a turn handed to the next server leaves the request unanswered', async () => {
   expect(await answer(new RunHandoff('backend shutdown'))).toEqual([])

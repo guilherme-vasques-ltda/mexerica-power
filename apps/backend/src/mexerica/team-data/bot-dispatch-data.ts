@@ -10,6 +10,16 @@ const collection = (name: string) =>
 
 export const BOT_DISPATCH_TEAM_DATA: TeamDataEntry[] = [
   {
+    collection: 'mexerica_sleep_reviews',
+    holds: 'Review delivery state, a reply pending delivery, and estimated Box time saved',
+    exported: false,
+    why: 'Review delivery state and usage estimates; delivered reviews are in the conversation export',
+    expiresWithin: '395 days',
+    eraseTeam: (teamId) =>
+      collection('mexerica_sleep_reviews').deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => collection('mexerica_sleep_reviews').deleteMany({ ownerId: userId }),
+  },
+  {
     collection: 'mexerica_bot_dispatch_deliveries',
     holds: 'Short-lived webhook delivery leases, deduplication keys, and outbound comment IDs',
     exported: false,

@@ -4,6 +4,8 @@ import { db } from '@/lib/db'
 
 import type { KeyProvider, StoredVoiceKey, VoiceKeyStatus, VoiceKeyStore } from './keys'
 
+export { accountDeletionRequested } from '@/mexerica/account-standing'
+
 type KeyDoc = Omit<StoredVoiceKey, 'userId'> & { userId: ObjectId; createdAt: Date }
 type Counter = { _id: string; count: number; expiresAt: Date }
 
@@ -50,18 +52,6 @@ export async function accountDeletionPending(userId: string): Promise<boolean> {
   const request = await db()
     .collection<{ _id: string; status: string }>('account_deletion_requests')
     .findOne({ _id: userId, status: { $ne: 'completed' } })
-
-  return request !== null
-}
-
-/**
- * Whether the person ever asked to delete the account, finished or not: a key saved while the
- * request ran must never outlive it.
- */
-export async function accountDeletionRequested(userId: string): Promise<boolean> {
-  const request = await db()
-    .collection<{ _id: string }>('account_deletion_requests')
-    .findOne({ _id: userId }, { projection: { _id: 1 } })
 
   return request !== null
 }
