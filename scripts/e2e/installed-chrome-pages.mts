@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -74,7 +74,14 @@ async function localAccount() {
 
 try {
   const known = process.env.CHROME_PROOF_KNOWN === '1'
-  const stack = known ? await startStack() : await localAccount()
+  const stack = known
+    ? await startStack({
+        backendStub: {
+          preload: resolve(import.meta.dirname, 'cli-release-stub.ts'),
+          env: { LINEAR_TOKEN_ENCRYPTION_KEY: randomBytes(32).toString('base64') },
+        },
+      })
+    : await localAccount()
   step = 'installed sign-in'
   launched = true
   const { page, cdp } = await openApp(stack)
