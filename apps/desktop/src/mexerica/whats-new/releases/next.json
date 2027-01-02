@@ -1533,6 +1533,32 @@
         "ur": "Mac پر، **Skyberga** اب دائیں بٹن سے کھلے مینو کے اس آئٹم پر بھی کلک کر سکتا ہے جس کی Option کلید والی دوسری شکل ہو، جیسے Finder میں “کمپریس کریں” یا “نقل بنائیں”۔",
         "gn": "Mac-pe, **Skyberga** ko’ág̃a ikatu ojopy peteĩ mba’e menú ojepe’áva votõ akatuáva rupive pegua, upe mba’e oguerekóramo ambue háicha tecla Option-pe g̃uarã, “Comprimir” térã “Duplicar” ramigua Finder-pe."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "The first message to a Hermes Agent now waits while your computer downloads what Hermes needs, and is answered when that is done. If it can’t be installed, you’re told what to do.",
+        "pt-BR": "A primeira mensagem para um Agente no Hermes agora espera enquanto o computador baixa o que o Hermes precisa, e é respondida quando termina. Se a instalação falhar, você vê o que fazer.",
+        "pt-PT": "A primeira mensagem para um Agente no Hermes espera agora enquanto o computador transfere o que o Hermes precisa, e é respondida no fim. Se a instalação falhar, vê o que fazer.",
+        "es": "El primer mensaje a un Agente en Hermes ahora espera mientras el ordenador descarga lo que Hermes necesita, y se responde al terminar. Si la instalación falla, ves qué hacer.",
+        "es-AR": "El primer mensaje a un Agente en Hermes ahora espera mientras la computadora descarga lo que Hermes necesita, y se responde al terminar. Si la instalación falla, ves qué hacer.",
+        "fr": "Le premier message à un Agent sur Hermes attend désormais que l’ordinateur télécharge ce qu’il faut à Hermes, puis reçoit sa réponse. Si l’installation échoue, vous voyez quoi faire.",
+        "it": "Il primo messaggio a un Agente su Hermes ora aspetta mentre il computer scarica ciò che serve a Hermes, e riceve risposta alla fine. Se l’installazione fallisce, vedi cosa fare.",
+        "de": "Die erste Nachricht an einen Agenten mit Hermes wartet jetzt, während der Computer lädt, was Hermes braucht, und wird danach beantwortet. Schlägt das fehl, siehst du, was zu tun ist.",
+        "pl": "Pierwsza wiadomość do Agenta w Hermes czeka teraz, aż komputer pobierze to, czego Hermes potrzebuje, i dostaje odpowiedź po zakończeniu. Jeśli instalacja się nie uda, zobaczysz, co zrobić.",
+        "ru": "Первое сообщение Агенту на Hermes теперь ждёт, пока компьютер загружает нужное для Hermes, и получает ответ после этого. Если установка не удалась, вы увидите, что делать.",
+        "uk": "Перше повідомлення Агенту на Hermes тепер чекає, доки комп’ютер завантажує потрібне для Hermes, і отримує відповідь після цього. Якщо встановлення не вдалося, ви побачите, що робити.",
+        "id": "Pesan pertama ke Agen di Hermes kini menunggu selagi komputer mengunduh yang dibutuhkan Hermes, lalu dijawab setelah selesai. Jika pemasangan gagal, Anda diberi tahu harus berbuat apa.",
+        "ja": "Hermes の Agent への最初のメッセージは、コンピュータが Hermes に必要なものをダウンロードする間待ち、完了後に返信されるようになりました。インストールに失敗した場合は対処方法が表示されます。",
+        "ko": "Hermes의 Agent에게 보낸 첫 메시지는 이제 컴퓨터가 Hermes에 필요한 항목을 내려받는 동안 기다렸다가 완료되면 답을 받습니다. 설치에 실패하면 해야 할 일을 알려 줍니다.",
+        "zh-CN": "发给 Hermes Agent 的第一条消息现在会等电脑下载完 Hermes 所需内容后再得到回复。如果安装失败，会告诉你该怎么做。",
+        "zh-TW": "傳給 Hermes Agent 的第一則訊息現在會等電腦下載完 Hermes 所需內容後再獲得回覆。如果安裝失敗，會告訴你該怎麼做。",
+        "th": "ข้อความแรกถึง Agent บน Hermes จะรอระหว่างที่คอมพิวเตอร์ดาวน์โหลดสิ่งที่ Hermes ต้องใช้ และได้รับคำตอบเมื่อเสร็จ หากติดตั้งไม่สำเร็จ ระบบจะบอกว่าต้องทำอย่างไร",
+        "hi": "Hermes वाले Agent को भेजा पहला संदेश अब तब तक रुकता है जब तक कंप्यूटर Hermes की ज़रूरी चीज़ें डाउनलोड करता है, और फिर उसका जवाब मिलता है। इंस्टॉल न हो पाए तो बताया जाता है कि क्या करें।",
+        "bn": "Hermes-এর Agent-কে পাঠানো প্রথম বার্তা এখন কম্পিউটার প্রয়োজনীয় জিনিস ডাউনলোড করা পর্যন্ত অপেক্ষা করে, তারপর উত্তর পায়। ইনস্টল ব্যর্থ হলে কী করতে হবে তা দেখানো হয়।",
+        "ur": "Hermes والے Agent کو بھیجا گیا پہلا پیغام اب اس وقت تک انتظار کرتا ہے جب تک کمپیوٹر Hermes کی ضرورت کی چیزیں ڈاؤن لوڈ کرتا ہے، پھر اس کا جواب ملتا ہے۔ انسٹال ناکام ہو تو بتایا جاتا ہے کہ کیا کریں۔",
+        "gn": "Peteĩha ñe'ẽmondo Agente Hermes-pegua ko'ág̃a oha'ãrõ mba'epuru'i omboguejy aja Hermes oikotevẽva, ha upe rire oñembohovái. Ndaikatúiramo oñemohenda, ehecha mba'épa ejapova'erã."
+      }
     }
   ]
 }
