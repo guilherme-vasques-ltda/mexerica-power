@@ -203,7 +203,8 @@ const NAMES_SOMEONE = named(
 /** The whole name of a field where something to be read by others is written. */
 const POST = either(
   `
-  text | body | post | caption | sms | texto | legenda | corpo | publicação | leyenda | cuerpo
+  text | body | content | conteúdo | contenido | contenu | contenuto | inhalt | post | caption | sms
+  | texto | legenda | corpo | publicação | leyenda | cuerpo
   | publicación | texte | légende | corps | publication | testo | didascalia | post | beitrag
   | bildunterschrift | treść | tekst | wpis | текст | публикация | пост | публікація | допис | teks
   | keterangan | postingan | 本文 | テキスト | 投稿 | キャプション | 본문 | 텍스트 | 게시물 | 캡션 | 正文 | 文本
