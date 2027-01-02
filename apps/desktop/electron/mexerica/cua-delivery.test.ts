@@ -342,6 +342,17 @@ test('on Windows a step refused because the front was being given back goes on i
   assert.deepEqual([again.result.isError, again.steps.length], [true, 2])
 })
 
+test('on Windows a key or a text with a point is not sent again, as its click may have gone', async () => {
+  for (const why of [EXPIRED, 'prior desktop action has not released focus'])
+    for (const last of [key('enter'), type('oi')]) {
+      const pointed = { ...last, args: { ...last.args, x: 20, y: 70 } }
+      const sent = async (step: Action) =>
+        (await run([key('down'), step], { replies: [failsAt(2, 2, why)] })).steps.length
+
+      assert.deepEqual([await sent(last), await sent(pointed)], [2, 1])
+    }
+})
+
 test('on Windows a piece of a long text is never set as if it were the whole of it', async () => {
   const { sent, doubt, result } = await run([type('palavra '.repeat(60).trim())], {
     alone: true,

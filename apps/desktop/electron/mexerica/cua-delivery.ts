@@ -205,8 +205,10 @@ export async function deliver<T extends Result>(
     // step, and one that asks for the window after that, is refused before its first key or letter.
     const waited = (took < LOAN_MS && said.includes(EXPIRED)) || said.includes(HELD)
     const typed = /^(?:press_key|type_text)$/u.test(action?.tool ?? '')
+    // With a point, the driver clicks there first, and that click may already have gone.
+    const pointed = action?.args.x !== undefined
 
-    if (windows && action && at && retried !== action.step && typed && waited) {
+    if (windows && action && at && !pointed && retried !== action.step && typed && waited) {
       retried = action.step
       parts.unshift(part.slice(at))
       content.push(note('The app took long between two steps, so the rest went in another part.'))
