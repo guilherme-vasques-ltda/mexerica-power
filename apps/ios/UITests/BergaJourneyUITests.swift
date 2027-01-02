@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// The native client uses its isolated preview transport, including when answering.
@@ -48,6 +49,7 @@ final class BergaJourneyUITests: XCTestCase {
         }
         let owners = ["bling", "redatora", "estoque", "suporte"]
         let actions = ["Planejar a semana", "Comparar os prazos", "Revisar o orçamento", "Preparar o resumo"]
+        let idle = try XCTUnwrap(body("\(listing)/t3")["runtimeState"] as? Object)
         let sample = try XCTUnwrap(rows.first { $0["sessionId"] as? String == "t5" })
         for i in 1..<names.count {
             for j in 0..<12 {
@@ -56,7 +58,7 @@ final class BergaJourneyUITests: XCTestCase {
                 row["title"] = "\(actions[j % actions.count]) · \(names[i]) \(j / 4 + 1)"
                 row["parentSessionId"] = j % 4 == 0 ? owners[i % 4] : "work-\(i)-\(j - j % 4)"
                 if j % 4 == 0 { row["mexericaProjectId"] = "p\(i)" }
-                if j % 4 == 1 { row["runtimeState"] = running }
+                row["runtimeState"] = j % 4 == 1 ? running : idle
                 rows.append(row)
             }
         }
@@ -64,9 +66,18 @@ final class BergaJourneyUITests: XCTestCase {
         respond(listing, list)
         respond("\(projects)/capabilities", ["projects": 1, "botProjects": 1])
         respond(projects, ["projects": folders])
+        let fileURL = URL.temporaryDirectory.appending(path: "report-\(UUID()).pdf")
+        try UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 380, height: 240)).writePDF(to: fileURL) { page in
+            page.beginPage()
+            ("Loja virtual · Novembro\n\n412 pedidos\n9% acima de outubro\n\nDados de demonstração" as NSString)
+                .draw(at: CGPoint(x: 24, y: 36), withAttributes: [.font: UIFont.systemFont(ofSize: 18)])
+        }
+        addTeardownBlock { try? FileManager.default.removeItem(at: fileURL) }
         let delivery: Object = ["groupId": "report", "createdAt": "2026-11-10T09:00:00.000Z",
             "expiresAt": "2099-11-12T09:00:00.000Z",
-            "files": [["id": "result", "fileName": "Vendas.pdf", "status": "ready", "contentType": "application/pdf"]]]
+            "files": [["id": "result", "fileName": "Vendas.pdf", "status": "ready", "contentType": "application/pdf",
+                       "downloadUrl": fileURL.absoluteString]]]
+        respond("GET /teams/\(team)/file-transfers/report/download", delivery)
         for id in ["t1", "t2", "t3"] {
             respond("GET /agent-sessions/\(id)/teams/\(team)/file-transfers/downloads", ["groups": id == "t3" ? [delivery] : []])
         }
@@ -118,6 +129,8 @@ final class BergaJourneyUITests: XCTestCase {
         tap("projects.tab.conversations")
         tap("projects.chat.t3")
         XCTAssertTrue(app.collectionViews["chat.transcript"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Vendas.pdf"))
+            .firstMatch.waitForExistence(timeout: 15))
         app.navigationBars.buttons["BackButton"].tap()
         XCTAssertTrue(app.buttons["projects.chat.t3"].waitForExistence(timeout: 10))
     }
