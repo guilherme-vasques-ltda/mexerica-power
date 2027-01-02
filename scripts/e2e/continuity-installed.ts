@@ -1,5 +1,5 @@
-// Where a message goes when it is typed while a new Agent's chat is still being made, on the
-// installed Desktop. The server's answer to the new chat is held. Only the model is simulated.
+// Where a message goes when it is typed right after changing between two conversations that already
+// exist, on the installed Desktop, with the server's answers held. Only the model is simulated.
 import { createServer, request as forward } from 'node:http'
 import { connect as dial } from 'node:net'
 import { join, resolve } from 'node:path'
@@ -38,9 +38,14 @@ try {
   const to = new URL(stack.apiUrl)
   const [port] = await freePorts(1)
   let held = 0
+  let slowing = false
 
   proxy = createServer((req, res) => {
-    const slow = req.method === 'POST' && req.url?.split('?')[0] === '/agent/channels'
+    const path = req.url?.split('?')[0] ?? ''
+    const slow =
+      slowing &&
+      ((req.method === 'POST' && path === '/agent/channels') ||
+        (req.method === 'GET' && path.startsWith('/agent/conversations')))
     const out = forward(
       {
         host: to.hostname,
@@ -125,90 +130,117 @@ try {
     return found.join(', ') || 'no chat'
   }
 
-  await make('Typing 00')
-  await reload(page)
-  await openAgent(page, 'Typing 00')
-  await until('the first chat', async () => (await boxSays()).includes('Typing 00'), 60_000)
-  // A group of two Agents: what is left on screen in half of the rounds.
-  await make('Typing helper')
+  await make('Alfa')
+  await make('Bravo')
   const bots = ((await as('GET', `/agent/conversations?${team}&scope=mine&limit=50`)).body as Json)
     .conversations as Json[]
-  const group = String(
-    ((await as('POST', '/agent/channels', { teamId: stack.teamId, group: true })).body as Json)
-      .sessionId,
-  )
+  const group = async (marker: string) => {
+    const id = String(
+      ((await as('POST', '/agent/channels', { teamId: stack.teamId, group: true })).body as Json)
+        .sessionId,
+    )
 
-  for (const bot of bots.filter((b) => /Typing/u.test(String(b.title)))) {
-    const joined = await as('POST', `/agent/conversations/${group}/agents`, {
+    for (const bot of bots.filter((b) => ['Alfa', 'Bravo'].includes(String(b.title)))) {
+      const joined = await as('POST', `/agent/conversations/${id}/agents`, {
+        teamId: stack.teamId,
+        sessionId: bot.sessionId,
+      })
+
+      must(joined.status < 300, `the Agent to join the group, got ${joined.text}`)
+    }
+    for (const [url, data] of [
+      [`/agent/conversations/${id}/channel-messages`, { teamId: stack.teamId, text: marker }],
+    ] as const) {
+      const sent = await as('POST', url, data)
+
+      must(sent.status < 300, `the group to have a message, got ${sent.text}`)
+    }
+    const named = await as('PATCH', `/agent/conversations/${id}`, {
       teamId: stack.teamId,
-      sessionId: bot.sessionId,
+      title: marker,
     })
 
-    must(joined.status < 300, `the Agent to join the group, got ${joined.text}`)
+    note(`group ${marker}: naming ${String(named.status)}`)
   }
-  const named = await as('POST', `/agent/conversations/${group}/channel-messages`, {
-    teamId: stack.teamId,
-    text: 'group-room-here',
-  })
 
-  must(named.status < 300, `the group to have a message, got ${named.text}`)
-  let before = 'group-room-here'
-  let previous = 'Typing 00'
-  const results: boolean[] = []
+  await group('Grupo Um')
+  await group('Grupo Dois')
+  await reload(page)
+  const row = (title: string) =>
+    page.locator('[data-sidebar-row]').filter({ hasText: title }).first()
 
-  for (let i = 1; i <= 10; i++) {
-    const title = `Typing ${String(i).padStart(2, '0')}`
-    const text = `probe-${String(i)}-end`
-    const enterFirst = i % 2 === 1
-
-    const inGroup = i > 5
-
-    before = inGroup ? 'group-room-here' : previous
-    await make(title)
-    await reload(page)
-    await openAgent(page, before)
-    await sleep(1500)
-    const typedIn = await boxSays()
-    const at = (await box().boundingBox())!
-    const holds = held
-
-    await page.locator('[data-sidebar-row]').filter({ hasText: title }).first().click()
-    await until('the new chat to be asked for', async () => held > holds, 30_000)
-    await sleep(500)
-    // Where the old box is, as a person would click and type.
-    await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2)
-    await page.keyboard.insertText(text)
-    if (enterFirst) await page.keyboard.press('Enter')
-    await sleep(HOLD_MS + 4000)
-    if (!enterFirst) await page.keyboard.press('Enter')
+  await page.getByRole('tab', { name: /^Conversations/ }).click()
+  // Each Agent's own chat is made on the first visit: visit every conversation once.
+  for (const title of ['Alfa', 'Bravo', 'Grupo Um', 'Grupo Dois']) {
+    await row(title).click()
     await sleep(3000)
-    const newBox = await boxSays()
-
-    await box().click()
-    await page.keyboard.insertText(`after-${String(i)}-end`)
-    await page.keyboard.press('Enter')
-    await sleep(5000)
-    const arrived = await sentTo(`after-${String(i)}-end`)
-
-    if (i === 1 || i === 6) await shot(page, `typing-${String(i)}-new`)
-    await openAgent(page, before)
-    await sleep(2000)
-    const oldBox = await boxSays()
-    const early = await sentTo(text)
-    const good =
-      early === 'no chat' &&
-      arrived !== 'no chat' &&
-      !oldBox.includes(text) &&
-      !newBox.includes(text)
-
-    results.push(good)
-    note(
-      `round ${String(i)} (${inGroup ? 'group' : 'Agent'} on screen, Enter ${enterFirst ? 'before' : 'after'}): ${good ? 'ok' : 'BAD'}; typed in {${typedIn}}; old box {${oldBox}}; early text in: ${early}; text typed after in: ${arrived}`,
-    )
-    previous = title
+    note(`${title} on screen: ${await boxSays()}`)
   }
-  note(`nothing reached the previous conversation: ${String(results.filter(Boolean).length)} of 10`)
-  must(results.filter(Boolean).length === 10, 'ten rounds to be good')
+  const pairs = [
+    ['Alfa', 'Bravo'],
+    ['Alfa', 'Grupo Um'],
+    ['Grupo Um', 'Alfa'],
+    ['Grupo Um', 'Grupo Dois'],
+  ] as const
+  let bad = 0
+  let n = 0
+
+  for (const [from, to] of pairs) {
+    const tally: Record<string, number> = {}
+
+    for (let i = 0; i < 10; i++) {
+      const wait = [0, 60, 250, 1000, 2500][i % 5]!
+      const enterAtOnce = i < 5
+      const text = `probe-${String(++n)}-end`
+
+      slowing = false
+      await reload(page)
+      await page.getByRole('tab', { name: /^Conversations/ }).click()
+      await row(from).click()
+      await box().waitFor()
+      await sleep(1500)
+      const typedIn = await boxSays()
+      const at = (await box().boundingBox())!
+
+      slowing = true
+      await row(to).click()
+      await sleep(wait)
+      await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2)
+      await page.keyboard.insertText(text)
+      if (enterAtOnce) await page.keyboard.press('Enter')
+      await sleep(HOLD_MS * 2 + 2000)
+      if (!enterAtOnce) await page.keyboard.press('Enter')
+      await sleep(3000)
+      slowing = false
+      const newBox = await boxSays()
+
+      await row(from).click()
+      await sleep(2000)
+      const oldBox = await boxSays()
+      const where = await sentTo(text)
+      // Bad: sent to, or left written in, the conversation that was being left.
+      const wrong =
+        where.includes(from) || oldBox.includes(text) || (where !== 'no chat' && where !== to)
+
+      if (wrong) bad++
+      const what = wrong
+        ? 'BAD'
+        : where === to
+          ? 'sent to target'
+          : newBox.includes(text)
+            ? 'draft in target'
+            : 'nowhere'
+
+      tally[what] = (tally[what] ?? 0) + 1
+      if (wrong || i === 0)
+        note(
+          `${from} -> ${to}, ${String(wait)} ms, Enter ${enterAtOnce ? 'at once' : 'after'}: ${what}; typed in {${typedIn}}; new box {${newBox}}; old box {${oldBox}}; sent to: ${where}`,
+        )
+    }
+    note(`${from} -> ${to}: ${JSON.stringify(tally)}`)
+  }
+  note(`held requests: ${String(held)}; wrong conversation: ${String(bad)} of ${String(n)}`)
+  must(bad === 0, 'no text in the conversation being left')
 } catch (error) {
   await fail(error)
 } finally {
