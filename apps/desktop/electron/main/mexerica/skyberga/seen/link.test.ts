@@ -6,7 +6,14 @@ import { desktopRequest } from '../session-link.ts'
 import { readWorkSteps } from '../work-step.ts'
 
 const picture = { id: 'a'.repeat(36), image: { data: 'QUJD', width: 10, height: 8 } }
-const click = { action: 'click_seen', picture: picture.id, x: 500, y: 20, sees: 'a pin' }
+const click = {
+  action: 'click_seen',
+  picture: picture.id,
+  x: 500,
+  y: 20,
+  sees: 'a pin',
+  risky: false,
+}
 
 test('the server hears the picture only with the end of the list, and names who will see it', async () => {
   const { controller, owner, steps } = await fakeSession(fakeMac())
@@ -50,6 +57,8 @@ test('a click on the picture is read whole or not at all', () => {
     { picture: 'other' },
     { sees: ' ' },
     { sees: 'a'.repeat(201) },
+    { risky: undefined },
+    { risky: 'no' },
     { ends: 'send' },
   ])
     assert.equal(readWorkSteps([{ ...click, ...wrong }]), null)

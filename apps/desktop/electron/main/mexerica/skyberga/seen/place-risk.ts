@@ -30,9 +30,24 @@ const SIGN = /[\p{Sc}✓✔✅×✕✖🗑]/u
 const SHORT = /^\P{L}*(?:\p{L}\P{L}*){1,2}$/u
 /** Scripts in which one or two characters are a whole word. */
 const WHOLE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
-/** The AI says what is there and, after a ";", what it does. */
-const tellsUse = (sees: string) =>
-  /\p{L}/u.test(sees.normalize('NFKC').split(';').slice(1).join(' '))
+const either = (words: string) => words.normalize('NFKC').trim().replace(/\s+/gu, '|')
+/** The same signs by name, as the AI tells them: whole words, and those of scripts without spaces. */
+const SIGN_WORDS = either(`
+  dollars? euros? money currency coins? check(?:mark)?s? ticks? cross x
+  cifrão cifrões dólar(?:es)? dinheiro moedas? visto certo xis cruz
+  dinero monedas? palomita equis argent monnaie coche croix geld währung münzen? häkchen haken kreuz
+  dollaro soldi denaro moneta monete spunta croce pieniądze waluta monet[ay] ptaszek krzyżyk
+  доллар\\p{L}* долар\\p{L}* евро євро деньги гроші монет\\p{L}* галочк\\p{L}* крест\\p{L}* хрест\\p{L}*
+  dolar uang koin centang silang kurusu pirapire
+  डॉलर यूरो पैसा पैसे सिक्का टिक सही क्रॉस ডলার ইউরো টাকা মুদ্রা টিক ক্রস ڈالر یورو پیسے سکہ ٹک چیک کراس
+`)
+const SIGN_JOINED = either(
+  'ドル ユーロ お金 通貨 硬貨 チェック バツ 달러 유로 돈 동전 체크 엑스 ดอลลาร์ ยูโร เงิน เหรียญ เครื่องหมายถูก กากบาท 美元 欧元 歐元 货币 貨幣 硬币 硬幣 勾 叉',
+)
+const SIGN_NAMES = new RegExp(
+  `(?<![\\p{L}\\p{M}\\p{N}])(?:${SIGN_WORDS})(?![\\p{L}\\p{M}\\p{N}])|${SIGN_JOINED}`,
+  'u',
+)
 
 const contains = (frame: Bounds, { x, y }: SeenAt) =>
   x >= frame.x && y >= frame.y && x < frame.x + frame.width && y < frame.y + frame.height
@@ -69,7 +84,7 @@ export function riskAt(
   snapshot: AxSnapshot,
   area: Bounds,
   at: SeenAt,
-  sees: string,
+  told: { sees: string; risky: boolean },
   read: readonly OcrLabel[] | null,
 ): PlaceRisk {
   const { nodes } = snapshot
@@ -106,7 +121,7 @@ export function riskAt(
   if (textsOf(top).length) return { kind: 'named' }
   const near = nearOf(at)
   const words = [
-    sees,
+    told.sees,
     ...nodes.flatMap((node) => (node.frame && meets(node.frame, near) ? textsOf(node) : [])),
     ...(read ?? []).flatMap(({ text, rect }) => (meets(rect, near) ? text : [])),
   ]
@@ -116,16 +131,13 @@ export function riskAt(
     ({ text, rect, confidence = 1 }) =>
       confidence < SURE && /[\p{L}\p{N}]/u.test(text) && meets(rect, near),
   )
-  const there = (read ?? []).flatMap(({ text, rect }) =>
-    contains(rect, at) && /[\p{L}\p{N}]/u.test(text) ? text : [],
+  const short = read?.some(
+    ({ text, rect }) => contains(rect, at) && SHORT.test(text) && !WHOLE.test(text),
   )
-  // A drawn sign is often not read at all, or read as a number: with no word on it, somebody has to
-  // tell what it does.
-  const unknown =
-    there.some((text) => SHORT.test(text) && !WHOLE.test(text)) ||
-    (!there.some((text) => /\p{L}/u.test(text)) && !tellsUse(sees))
+  // A drawn sign is often not read at all, and then only the AI knows it is there.
+  const sign = told.risky || SIGN_NAMES.test(told.sees.normalize('NFKC').toLowerCase())
 
-  if (!read?.length || unsure || unknown || words.some(careful))
+  if (!read?.length || unsure || short || sign || words.some(careful))
     return { kind: 'press', role: top.role }
   const named = nodes.filter(
     (node) =>

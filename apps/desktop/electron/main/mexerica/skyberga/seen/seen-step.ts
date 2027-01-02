@@ -9,10 +9,11 @@ const only = (value: Record<string, unknown>, ...fields: string[]) =>
 
 /** Null when it is neither of them, or not whole. */
 export function readSeenStep(value: Record<string, unknown>): SeenStep | null {
-  const { action, picture, x, y, sees } = value
+  const { action, picture, x, y, sees, risky } = value
 
   if (action === 'see_window') return only(value, 'action') ? { action } : null
-  if (action !== 'click_seen' || !only(value, 'action', 'picture', 'x', 'y', 'sees')) return null
+  if (action !== 'click_seen' || !only(value, 'action', 'picture', 'x', 'y', 'sees', 'risky'))
+    return null
 
   return typeof picture === 'string' &&
     /^[a-f0-9-]{36}$/u.test(picture) &&
@@ -20,8 +21,9 @@ export function readSeenStep(value: Record<string, unknown>): SeenStep | null {
     inGrid(y) &&
     typeof sees === 'string' &&
     sees.trim().length > 0 &&
-    sees.length <= 200
-    ? { action, picture, x, y, sees }
+    sees.length <= 200 &&
+    typeof risky === 'boolean'
+    ? { action, picture, x, y, sees, risky }
     : null
 }
 

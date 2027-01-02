@@ -54,11 +54,8 @@ const word = (text: string, x = 20, y = 10): OcrLabel => ({
   windowId: 1,
 })
 const map = windowOf([{ role: 'AXWindow' }, { role: 'AXImage' }, ...toolbar])
-const kindAt = (
-  snapshot: AxSnapshot,
-  sees = 'a pin; picks the place',
-  read: OcrLabel[] | null = [word('Search')],
-) => riskAt(snapshot, windowFrame, middle, sees, read).kind
+const kindAt = (snapshot: AxSnapshot, sees = 'a pin', read: OcrLabel[] | null = [word('Search')]) =>
+  riskAt(snapshot, windowFrame, middle, { sees, risky: false }, read).kind
 
 test('a drawing with a named toolbar is pressed, and one that is the whole page is asked about', () => {
   assert.equal(kindAt(map), 'clear')
@@ -79,12 +76,12 @@ test('a button with no name is asked about, and one with a name inside it is the
 })
 
 test('a dangerous word near it, said by the AI or unread, is asked about', () => {
-  assert.equal(kindAt(map, 'the send icon; closes this'), 'press')
-  assert.equal(kindAt(map, 'a pin; picks the place', [word('Pagar', 510, 430)]), 'press')
-  assert.equal(kindAt(map, 'a pin; picks the place', null), 'press')
-  assert.equal(kindAt(map, 'a pin; picks the place', []), 'press')
+  assert.equal(kindAt(map, 'the send icon'), 'press')
+  assert.equal(kindAt(map, 'a pin', [word('Pagar', 510, 430)]), 'press')
+  assert.equal(kindAt(map, 'a pin', null), 'press')
+  assert.equal(kindAt(map, 'a pin', []), 'press')
   assert.equal(
-    kindAt(map, 'a harmless icon; only closes this', [word('Enviar', 470, 390)]),
+    kindAt(map, 'a harmless icon that only closes this', [word('Enviar', 470, 390)]),
     'press',
   )
 })
@@ -179,7 +176,7 @@ function rig(
   const see = () => flow.run({ action: 'see_window' }, grant, signal)
   const click = (picture = flow.picture()?.id ?? 'none') =>
     flow.run(
-      { action: 'click_seen', picture, x: 500, y: 500, sees: 'a pin; picks the place' },
+      { action: 'click_seen', picture, x: 500, y: 500, sees: 'a pin', risky: false },
       grant,
       signal,
     )

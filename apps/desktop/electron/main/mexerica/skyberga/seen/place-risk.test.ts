@@ -27,8 +27,9 @@ const drawing = {
     node(4, 'AXImage', undefined, { x: 0, y: 56, width: 1000, height: 640 }),
   ],
 } as unknown as AxSnapshot
-const risk = (word: string, sees: string) =>
-  riskAt(drawing, page, at, sees, [{ text: word, rect: near, confidence: 1 } as never]).kind
+const risk = (word: string, sees: string, risky = false) =>
+  riskAt(drawing, page, at, { sees, risky }, [{ text: word, rect: near, confidence: 1 } as never])
+    .kind
 
 test('a word of a drawing that sends, pays, deletes, approves or undoes is asked about', () => {
   for (const word of [
@@ -66,7 +67,7 @@ test('an icon read as a sign is no word, and letters not really read are asked a
       drawing,
       page,
       at,
-      'the star',
+      { sees: 'the star', risky: false },
       words.map(([text, confidence]) => ({ text, rect: near, confidence }) as never),
     ).kind
 
@@ -77,24 +78,25 @@ test('an icon read as a sign is no word, and letters not really read are asked a
 
 test('a sign read as one or two letters is asked about', () => {
   for (const word of ['S', 'x', 'V', 'RS', 'R 5'])
-    assert.equal(risk(word, 'an icon; likes the song'), 'press', word)
-  for (const word of ['7', '地図']) assert.equal(risk(word, 'an icon; picks it'), 'clear', word)
+    assert.equal(risk(word, 'an icon'), 'press', word)
+  for (const word of ['7', '地図']) assert.equal(risk(word, 'day 7'), 'clear', word)
 })
 
-test('with no word on it, a place whose use the AI does not tell is asked about', () => {
-  const away = { x: 450, y: 340, width: 100, height: 20 }
-  const told = (sees: string) =>
-    riskAt(drawing, page, at, sees, [{ text: 'Map', rect: away, confidence: 1 } as never]).kind
-
-  for (const sees of ['um ícone', 'an icon with a dollar sign', 'アイコン', 'an icon; ?', ''])
-    assert.equal(told(sees), 'press', sees)
-  for (const sees of ['red pin; picks the place', '赤いピン；場所を選ぶ'])
-    assert.equal(told(sees), 'clear', sees)
-})
-
-test('a sign read as a number is asked about, unless the AI tells its use', () => {
-  for (const digit of ['5', '8', '7', '0', '1'])
-    for (const sees of ['a dollar icon', 'ícone de cifrão', 'um ícone', 'an icon;'])
-      assert.equal(risk(digit, sees), 'press', `${digit}: ${sees}`)
-  assert.equal(risk('7', 'day 7; picks it'), 'clear')
+test('a place the AI says may matter, or names as a sign, is asked about', () => {
+  assert.equal(risk('Map', 'red pin', true), 'press')
+  for (const sees of [
+    'visto branco num painel escuro; dá um ok em algo, pode ser uma aprovação',
+    'a dollar icon',
+    'ícone de cifrão',
+    'symbole euro',
+    'green check; marks the item as done',
+    'X preto no meio da página',
+    'grünes Häkchen',
+    'зелёная галочка',
+    'チェックのアイコン',
+    '绿色的勾',
+  ])
+    assert.equal(risk('Map', sees), 'press', sees)
+  for (const sees of ['red pin of the bakery', 'estrela laranja do tabuleiro', '地図の赤いピン'])
+    assert.equal(risk('Map', sees), 'clear', sees)
 })

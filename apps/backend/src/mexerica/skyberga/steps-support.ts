@@ -28,8 +28,12 @@ export const SEEN_FIELDS = {
   sees: {
     type: 'string',
     maxLength: 200,
+    description: 'For click_seen: in a few words, what is at that place and what it does.',
+  },
+  risky: {
+    type: 'boolean',
     description:
-      'For click_seen: in a few words, what is at that place, then ";" and what it does, as in: red pin; picks the place.',
+      'For click_seen, always: true when the place may send, pay, delete, approve or refuse something, also when you are not sure what it does. false only when you know it does none of these.',
   },
 } as const
 
@@ -66,6 +70,8 @@ export function unsupported(
     return 'Nothing ran. Skyberga cannot change settings on this computer. Tell the person this one is theirs to change.'
   if (!device.windows && steps.some((step) => WINDOW_ACTIONS.has(step?.action)))
     return 'Nothing ran. This computer does not support switch_window. Use the other actions.'
+  if (steps.some((step) => step?.action === 'click_seen' && typeof step.risky !== 'boolean'))
+    return 'Nothing ran. Say risky, true or false, in click_seen.'
   if (!device.seesWindow && steps.some((step) => SEEN_ACTIONS.has(step?.action)))
     return (
       'Nothing ran. This computer does not show its window. Use the names on screen, and tell the ' +

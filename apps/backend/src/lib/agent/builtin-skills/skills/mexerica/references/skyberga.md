@@ -190,7 +190,7 @@ Some things on a screen have no name that the Mac can read: a pin on a map, an i
 - **Where it works:** in a conversation only you can read, when you ask for it yourself, with Claude, Codex, Grok or Antigravity running on a computer of yours and signed in to their own service. With another provider, or with an older app on that computer, there is no picture. Routines, channels and shared conversations get no picture.
 - **What is kept:** Mexerica keeps the picture in memory for up to 30 seconds and does not store it in the conversation. The AI service gets it as it gets your messages, and the AI program on your computer may keep it in its own history, which the question also says.
 - **Before it clicks:** the place has to look the same as in the picture, in the same window. If anything there changed, nothing is pressed.
-- **It asks with a picture of the place** before it presses a button with no name, a place close to words such as Send, Pay or Delete, and any place on a page that is almost all a drawing.
+- **It asks with a picture of the place** before it presses a button with no name, a place close to words such as Send, Pay or Delete, a sign such as $, ✓ or ×, a place the AI is not sure about, and any place on a page that is almost all a drawing.
 - **One click for each picture.** When no change was seen, Skyberga says it could not confirm and does not click there again.
 - Turn it off in **Settings › Skyberga › Send a picture of the window to the AI**. Turning it on again asks once more about a service you had refused. Windows and Linux do not have it.
 

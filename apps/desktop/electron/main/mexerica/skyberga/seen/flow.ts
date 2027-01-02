@@ -25,7 +25,7 @@ const MAX_CLICKS = 15
 
 export type SeenStep =
   | { action: 'see_window' }
-  | { action: 'click_seen'; picture: string; x: number; y: number; sees: string }
+  | { action: 'click_seen'; picture: string; x: number; y: number; sees: string; risky: boolean }
 type Deps = {
   pictures: ReturnType<typeof createSeenPictures>
   consent: Pick<ReturnType<typeof createSeenConsent>, 'answer' | 'remember'>
@@ -156,7 +156,7 @@ export function createSeenFlow(deps: Deps) {
 
       if (!read) return signal.aborted ? 'live_paused' : 'target_changed'
       const words = await deps.words(read.snapshot, nearOf(point), signal)
-      const risk = riskAt(read.snapshot, read.area, point, step.sees, words)
+      const risk = riskAt(read.snapshot, read.area, point, step, words)
 
       if (risk.kind === 'refused') return 'locked'
       if (risk.kind === 'named') return await deps.named(point, read, grant, turn)
