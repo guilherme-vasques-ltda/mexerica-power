@@ -214,7 +214,10 @@ mod tests {
         let dir = scratch();
         let first = UndeliveredPrompts::open(dir.clone());
         first.hold("acp_a", ID);
-        assert!(!first.reclaim("acp_a", ID, None), "still meant to be delivered");
+        assert!(
+            !first.reclaim("acp_a", ID, None),
+            "still meant to be delivered"
+        );
 
         let restarted = UndeliveredPrompts::open(dir.clone());
         assert!(!restarted.reclaim("acp_b", ID, None), "another channel's");
@@ -318,7 +321,10 @@ mod tests {
         let store = UndeliveredPrompts::open(dir.clone());
         let here = store.instance().to_string();
         assert!(!store.reclaim("acp_a", ID, None), "an older client");
-        assert!(!store.reclaim("acp_a", ID, Some(OTHER)), "sent before a restart");
+        assert!(
+            !store.reclaim("acp_a", ID, Some(OTHER)),
+            "sent before a restart"
+        );
         assert!(store.reclaim("acp_a", ID, Some(&here)));
         assert!(!store.reclaim("acp_a", ID, Some(&here)));
         assert!(!store.arrived("acp_a", ID), "refused when it arrives late");
@@ -326,7 +332,10 @@ mod tests {
         assert!(store.arrived("acp_a", OTHER));
         store.hold("acp_a", OTHER);
         store.deliver("acp_a").unwrap();
-        assert!(!store.reclaim("acp_a", OTHER, Some(&here)), "the agent had it");
+        assert!(
+            !store.reclaim("acp_a", OTHER, Some(&here)),
+            "the agent had it"
+        );
         let _ = std::fs::remove_dir_all(dir);
     }
 

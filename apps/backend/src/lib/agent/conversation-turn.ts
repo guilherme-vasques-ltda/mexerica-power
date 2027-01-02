@@ -32,6 +32,7 @@ import { settleNewsRuns } from '@/mexerica/news-only/runs'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { claimReadsDelivery, readsFireStands } from '@/mexerica/scheduled-gate/reads/delivery'
 import { recordReadsDrop } from '@/mexerica/scheduled-gate/reads/drop'
+import { answersAgain, isAgainNote } from '@/mexerica/answer-again/marks'
 import { LIMIT_SENDER } from '@/mexerica/limit-continuation/sender'
 import { continuesAfterLimit } from '@/mexerica/limit-continuation/continue'
 import { CannotContinueError, isLimitNote } from '@/mexerica/limit-continuation/note'
@@ -277,7 +278,11 @@ async function permitsTopicDelivery(
   if (target.projectVisit && (await isCitedDelivery(target, item))) return true
   if (!target.botTopicOf || continuesTopicPause(target, item)) return true
   // What goes on with its owner's own turn in the topic.
-  if (isLimitNote(item.id) && item.metadata?.sender.id === LIMIT_SENDER && !item.speaksIn)
+  if (
+    (isLimitNote(item.id) || isAgainNote(item.id)) &&
+    item.metadata?.sender.id === LIMIT_SENDER &&
+    !item.speaksIn
+  )
     return item.actorUserId === target.userId
 
   return (
@@ -448,7 +453,7 @@ export async function runTurn(
           cutAfterActing = true
         },
         ...(!publicSearch && waitsForUsage(fresh) ? { waitsOutUsage: true } : {}),
-        ...(publicSearch ? {} : { startedBy: head }),
+        ...(publicSearch ? {} : { startedBy: head, startedWith: rest.length }),
         ...(data.trigger ? { trigger: data.trigger } : {}),
       })
       .catch(async (error: unknown) => {
@@ -457,6 +462,8 @@ export async function runTurn(
         // What goes on with it already waits in the queue, and the posts it read stay read.
         if (continuesAfterLimit(error)) {
           taken = []
+          // One answered again by itself did not fail to answer.
+          if (answersAgain(error)) return null
           for (const channelId of new Set(
             fresh.flatMap((m) => channelIdOf(m) ?? speaksInOf(m) ?? []),
           ))

@@ -77,6 +77,8 @@ export type TriggerRunParams = {
   waitsOutUsage?: boolean
   /** The queued message it runs: if a usage limit cuts the turn, what goes on is asked in its place. */
   startedBy?: PendingUserMessage
+  /** How many more messages it runs with that one. */
+  startedWith?: number
   /** The channels whose posts this turn answers. */
   channelIds?: string[]
   /** Only channel posts started this turn: its end is not pushed to the owner. */

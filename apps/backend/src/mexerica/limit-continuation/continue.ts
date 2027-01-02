@@ -18,6 +18,10 @@ import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 /** The errors of cut turns whose continuation waits in the queue: nobody else answers for them. */
 const continued = new WeakSet<Error>()
 
+export const continuesByItself = (error: Error) => {
+  continued.add(error)
+}
+
 export const continuesAfterLimit = (error: unknown) =>
   error instanceof Error && continued.has(error)
 
@@ -25,7 +29,7 @@ export const continuesAfterLimit = (error: unknown) =>
 const MEMORY_CUTS = 3
 
 /** A delivery with its own rules on when it may run is only recorded as cut. */
-const mayContinue = (cut: PendingUserMessage) =>
+export const mayContinue = (cut: PendingUserMessage) =>
   !cut.gateConsent &&
   !cut.rehearsal &&
   !cut.routineRecovery &&

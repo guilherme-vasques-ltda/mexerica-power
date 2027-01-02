@@ -15,6 +15,8 @@ export type LostPrompt = {
   sentTo?: string
   /** True when that leaves nothing to tell its sender. */
   putBack: () => Promise<boolean>
+  /** Mexerica (MEP-3161): has it answered again, for an agent that had begun nothing of it. */
+  askAgain?: () => Promise<boolean>
 }
 
 /**
@@ -35,5 +37,26 @@ export async function reclaimLostPrompt(
     logError('agent.chat.stop_record_unread', error, { session_id: sessionId })
 
     return 'taken'
+  }
+}
+
+/**
+ * Mexerica (MEP-3161): takes the agent's proof that it had begun no tool of a prompt it was
+ * answering when it stopped. True once; false for everything short of proof, and after a Stop.
+ */
+export async function takeUnstarted(
+  { client, openabSessionId }: Pick<TeamSession, 'client' | 'openabSessionId'>,
+  sessionId: string,
+  { id, sentAt }: Pick<LostPrompt, 'id' | 'sentAt'>,
+): Promise<boolean> {
+  try {
+    return (
+      (await client.reclaimPrompt(openabSessionId, id, undefined, true)) &&
+      !(await conversationStoppedSince(sessionId, sentAt))
+    )
+  } catch (error) {
+    logError('mexerica.answer_again.proof_unread', error, { session_id: sessionId })
+
+    return false
   }
 }

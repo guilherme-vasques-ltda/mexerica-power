@@ -4,6 +4,7 @@ import { noticeChannelId } from '@/lib/agent/db/channel-notes'
 import { systemSender } from '@/lib/agent/message-system-sender'
 import { speaksInOf } from '@/lib/agent/pending-message-types'
 import { memoryCutTurn } from '@/lib/claude-code-preview/runtime-refusal'
+import { answersAgain } from '@/mexerica/answer-again/marks'
 import { safeToolName } from '@/mexerica/turn-pause/observer'
 
 import { LIMIT_NOTE_ID, LIMIT_SENDER } from './sender'
@@ -46,7 +47,7 @@ const CUT =
   'The usage limit of your AI stopped you in the middle of the last request. Go on from where you stopped.'
 const MEMORY_CUT =
   'Your computer ran out of memory in the middle of the last request, so you were stopped. Go on from where you stopped, with fewer heavy programs at once.'
-const REQUEST = 'That request, in case you no longer have it:\n'
+export const REQUEST = 'That request, in case you no longer have it:\n'
 const MOVED =
   'The usage limit of the AI this conversation ran on stopped the last request in the middle, so it moved to you. Check what was already done, then go on from where it stopped.'
 
@@ -58,16 +59,12 @@ export const stepsOfNote = (text: string) =>
     ?.slice(STEPS.length)
 
 /** What the agent reads, after the line people see. */
-const instruction = (cut: string, steps: string, channelId?: string) =>
+const instruction = (cut: string, steps: string, say: string) =>
   [
     cut,
     'Nothing is run again for you. Do not repeat a step that already ran, above all one with an outside effect (a message sent, something published, paid, signed or deleted). If you cannot tell whether a step took effect, check first or ask the person.',
     ...(steps ? [`${STEPS}${steps}`] : []),
-    ...(channelId
-      ? [
-          `You were answering in the chat ${channelId}: say it there with channel_post, since your turn's own text is never shown in the chat.`,
-        ]
-      : []),
+    ...(say ? [say] : []),
     'Anything that needs approval asks again.',
   ].join('\n')
 
@@ -84,16 +81,15 @@ export function handOver(note: PendingUserMessage, seen: string): PendingUserMes
 }
 
 /**
- * The message that takes the place of `cut` in the queue. A chat's wake and a person's send become
+ * The message `id` that takes the place of `cut` in the queue. A chat's wake and a person's send become
  * a note of ours, as the chat's posts are read and the person's words must not show twice. Any
  * other keeps who sent it, so its answer goes where the first one would.
  */
-export function continuationOf(
+export function noteFor(
   cut: PendingUserMessage,
-  seen: string,
-  steps: string,
-  /** The computer ran out of memory; `unseen`, before the agent made anything of the request. */
-  { memory = false, unseen = false } = {},
+  id: string,
+  /** Its text, given where the answer is to be said, if in a chat. */
+  textOf: (say: string) => string,
 ): PendingUserMessage {
   const channelId =
     (cut.source === 'agent.resource' ? noticeChannelId(cut.metadata?.sender.id) : undefined) ??
@@ -110,17 +106,40 @@ export function continuationOf(
     queueSequence: _sequence,
     ...kept
   } = cut
-  const request = unseen ? `\n\n${REQUEST}${cut.renderedText.split(REQUEST).at(-1)!}` : ''
   const ours = cut.source === 'app' || chat || channelId || cut.answers || cut.computerWait
 
   return {
     ...kept,
     ...(ours ? { source: 'agent.resource', metadata: systemSender(LIMIT_SENDER, 'Mexerica') } : {}),
     ...(channelId ? { speaksIn: channelId } : {}),
-    id: noteId(cut.id),
-    renderedText: `${seen}\n\n${instruction(memory ? MEMORY_CUT : CUT, steps, channelId)}${request}`,
+    id,
+    renderedText: textOf(
+      channelId
+        ? `You were answering in the chat ${channelId}: say it there with channel_post, since your turn's own text is never shown in the chat.`
+        : '',
+    ),
     receivedAt: new Date().toISOString(),
     ownTurn: true,
+    attempts: undefined,
+  }
+}
+
+/** The note that goes on with a turn a usage limit or a full memory cut. */
+export function continuationOf(
+  cut: PendingUserMessage,
+  seen: string,
+  steps: string,
+  /** The computer ran out of memory; `unseen`, before the agent made anything of the request. */
+  { memory = false, unseen = false } = {},
+): PendingUserMessage {
+  const request = unseen ? `\n\n${REQUEST}${cut.renderedText.split(REQUEST).at(-1)!}` : ''
+
+  return {
+    ...noteFor(
+      cut,
+      noteId(cut.id),
+      (say) => `${seen}\n\n${instruction(memory ? MEMORY_CUT : CUT, steps, say)}${request}`,
+    ),
     // Past the quick tries: the limit it waits for was just reached.
     attempts: 3,
   }
@@ -150,7 +169,7 @@ export const sayingNext = <T extends { message: string }>(
     ? {
         ...interruption,
         message:
-          error instanceof CannotContinueError || memoryCutTurn(error)
+          error instanceof CannotContinueError || memoryCutTurn(error) || answersAgain(error)
             ? next
             : [interruption.message, next].join(' '),
       }

@@ -93,6 +93,7 @@ import { carriedUserMessages, preparePreviewTurn } from './chat-preview-prepare'
 import { createPreviewRunState, createPreviewToolLog, queuedHandOff } from './chat-preview-run'
 import { continueAfterLimit } from '@/mexerica/limit-continuation/continue'
 import { sayMovedOn } from '@/mexerica/limit-continuation/moved'
+import { answerAgain, askAgainLater } from '@/mexerica/answer-again/again'
 import { isLimitNote } from '@/mexerica/limit-continuation/note'
 import { watchNativeReads } from '@/mexerica/outside-check/native-reads'
 import { handlePreviewToolUpdate, trackSteerCutOff } from './chat-preview-tool-update'
@@ -596,6 +597,22 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   } catch (err) {
     pauses.abort()
     await receipt.accepted
+    const cutTurn = {
+      userId,
+      actorUserId,
+      teamId,
+      sessionId,
+      runtimeId: args.endpoint.runtimeId,
+      locale: args.locale,
+      turnKey: executionId,
+      startedAt: new Date(startedAt),
+    }
+    const cut = () => ({
+      message: args.queued ?? args.startedBy,
+      others: prepared.carried.length + steered.length + (args.startedWith ?? 0),
+      tools: toolLog.list().length + Number(acting.acted()),
+    })
+
     if (
       wait &&
       receipt.deliveryId &&
@@ -626,6 +643,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
           sentAt: new Date(startedAt),
           ...(err instanceof OpenAbConnectionLostError ? { sentTo: err.sentTo } : {}),
           carried: prepared.carried,
+          askAgain: askAgainLater(cutTurn, cut()),
         })
       await clearActiveTurn({ preserveHandoff: true })
       state.finish()
@@ -662,19 +680,13 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         err,
         compact || timedOut || isolated || state.signal.aborted
           ? undefined
-          : await continueAfterLimit(
-              {
-                userId,
-                actorUserId,
-                teamId,
-                sessionId,
-                runtimeId: args.endpoint.runtimeId,
-                locale: args.locale,
-              },
-              args.queued ?? args.startedBy,
-              toolLog.list().filter((step) => !isPlanStep(step)),
-              err,
-            ),
+          : ((await answerAgain(cutTurn, cut(), err)) ??
+              (await continueAfterLimit(
+                cutTurn,
+                args.queued ?? args.startedBy,
+                toolLog.list().filter((step) => !isPlanStep(step)),
+                err,
+              ))),
       )
       execution.end(state.signal.aborted ? 'interrupted' : 'failed')
     }

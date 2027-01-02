@@ -340,7 +340,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       ...(params.turnContext ? { turnContext: params.turnContext } : {}),
       ...(params.clientResendsRefusal ? { clientResendsRefusal: true } : {}),
       ...(params.waitsOutUsage ? { waitsOutUsage: true } : {}),
-      ...(params.startedBy ? { startedBy: params.startedBy } : {}),
+      ...(params.startedBy ? { startedBy: params.startedBy, startedWith: params.startedWith } : {}),
       ...(slackThread && {
         slackThread: {
           teamId: slackThread.slackWorkspaceId,

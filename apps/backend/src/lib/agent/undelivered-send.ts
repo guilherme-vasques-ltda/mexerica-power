@@ -15,7 +15,7 @@ import { channelIdOf } from './channel-wake'
 import { noteReplyFailed } from './reply-failed'
 import { appendConversationMessages } from './db'
 import { reopenInputRequest } from './db/pending-decision'
-import { NEVER_DELIVERED, reclaimLostPrompt } from './lost-prompt'
+import { NEVER_DELIVERED, reclaimLostPrompt, takeUnstarted } from './lost-prompt'
 import { systemSender } from './message-metadata'
 import { recordFiresDropped, triggerIdOf } from './trigger-missed-runs'
 
@@ -80,6 +80,8 @@ export async function reopenUndeliveredAnswer(
   })
 }
 
+type TurnFate = 'restarted' | 'unstarted' | 'undelivered' | 'kept' | 'unknown'
+
 /**
  * A turn whose runtime connection dropped is left to the runtime, which keeps
  * running it through a network blip and reports back as usual. The runtime
@@ -91,12 +93,13 @@ export async function reopenUndeliveredAnswer(
  * and running it or holding its outcome. `unknown` when nothing does: no reattach under way, one
  * superseded or shutting down, or a state that tells neither. `undelivered` when the runtime gave
  * the prompt back: its agent never had it. One a person stopped meanwhile reads as `unknown`.
+ * `unstarted` is a restart whose agent proved it had begun no tool (MEP-3161).
  */
 export async function lostTurnFate(data: {
   teamId?: string
   targetSessionId: string
   lost?: LostPrompt
-}): Promise<'restarted' | 'undelivered' | 'kept' | 'unknown'> {
+}): Promise<TurnFate> {
   const session = sessionsByConversation.get(`${data.teamId}:${data.targetSessionId}`)
 
   while (session?.reattached) {
@@ -122,7 +125,7 @@ async function askTurnFate(
   session: TeamSession,
   data: { targetSessionId: string; lost?: LostPrompt },
   dropped: () => boolean,
-): Promise<'restarted' | 'undelivered' | 'kept' | 'unknown'> {
+): Promise<TurnFate> {
   const prompt = await reclaimLostPrompt(session, data.targetSessionId, data.lost).catch(
     (error: unknown) => {
       if (dropped()) throw error
@@ -144,9 +147,13 @@ async function askTurnFate(
     outcome: Boolean(lastOutcome),
   })
   if (lastOutcome) return 'kept'
-  if (state === 'idle' || state === 'dormant' || state === 'interrupted') return 'restarted'
+  if (state === 'active') return 'kept'
+  if (state !== 'idle' && state !== 'dormant' && state !== 'interrupted') return 'unknown'
+  const { lost, targetSessionId } = data
 
-  return state === 'active' ? 'kept' : 'unknown'
+  return lost?.askAgain && (await takeUnstarted(session, targetSessionId, lost))
+    ? 'unstarted'
+    : 'restarted'
 }
 
 /** Whether a restart lost the turn; anything short of that proof reads as no. */
@@ -173,9 +180,10 @@ export async function noteLostTurn(data: {
     const fate = await lostTurnFate(data)
 
     if (fate === 'undelivered' && (await data.lost?.putBack())) return
-    if (fate !== 'undelivered' && fate !== 'restarted') return
+    if (fate === 'kept' || fate === 'unknown') return
     await cutGoneApprovals(data.targetSessionId)
-    if (data.localTurnKey && fate === 'restarted')
+    if (fate === 'unstarted' && (await data.lost?.askAgain?.())) return
+    if (data.localTurnKey && fate !== 'undelivered')
       return await tellTurnLost(data, data.localTurnKey)
     await sayTurnCutOff(
       data,

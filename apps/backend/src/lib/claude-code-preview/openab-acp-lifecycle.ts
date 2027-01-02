@@ -155,10 +155,18 @@ export abstract class OpenAbAcpLifecycle {
     return this.call('session/close', { sessionId })
   }
   /** True once, for a prompt the runtime can now never hand its agent, or never got (`sentTo`). */
-  async reclaimPrompt(sessionId: string, promptId: string, sentTo?: string): Promise<boolean> {
-    const params = { sessionId, promptId, ...(sentTo ? { instance: sentTo } : {}) }
+  async reclaimPrompt(
+    sessionId: string,
+    promptId: string,
+    sentTo?: string,
+    /** Mexerica (MEP-3161): one its agent, now gone, had but began no tool of. */
+    unstarted = false,
+  ): Promise<boolean> {
+    const which = { ...(sentTo ? { instance: sentTo } : {}), ...(unstarted ? { unstarted } : {}) }
+    const params = { sessionId, promptId, ...which }
+    const given = await this.call('_openab/session/reclaim_prompt', params)
 
-    return (await this.call('_openab/session/reclaim_prompt', params)).undelivered === true
+    return (unstarted ? given.unstarted : given.undelivered) === true
   }
 
   getSessionExecutionState(sessionId: string): Promise<Record<string, unknown>> {

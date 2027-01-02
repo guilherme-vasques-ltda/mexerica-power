@@ -2,6 +2,8 @@ import '@/routes/agent'
 
 import { beforeEach, expect, spyOn, test } from 'bun:test'
 
+import { config } from '@/config'
+import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
 import { CodexTurnFailedError } from '@/lib/claude-code-preview/codex-turn-failure'
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { OPENAB_PROVIDERS } from '@/lib/claude-code-preview/runtime-provider'
@@ -13,6 +15,7 @@ import { useRedis } from '@/lib/test/doubles/redis'
 import { CannotContinueError, stepsOfNote } from '@/mexerica/limit-continuation/note'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
+import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import type { UIMessage } from 'ai'
 
@@ -64,12 +67,14 @@ let lastRun: ReturnType<typeof createAgentRun>
 let sessionLost = false
 /** The turn ends before the agent did anything. */
 let silent = false
+let stopped = false
 let limit: () => Error = daily
 let text = ''
 
 usePlanFirst(noPlanFirst)
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 useAgentDb({
+  conversationStoppedSince: async () => stopped,
   isTurnRevoked: () => Promise.resolve(false),
   appendTranscriptMessages: (args) => {
     persisted.push(args.messages as unknown as UIMessage[])
@@ -140,6 +145,8 @@ beforeEach(() => {
   rewritten = []
   sessionLost = false
   silent = false
+  stopped = false
+  sessionsByConversation.delete(`team-limit:${SESSION}`)
 })
 
 const SESSION = 'session-limit'
@@ -338,4 +345,83 @@ test('a send held for its computer goes on the same way once the computer took i
     authorized.mockRestore()
     dispatched.mockRestore()
   }
+})
+
+/** The agent's program closed while it answered. `proof`: it left word that it had begun no tool. */
+function crashes(proof: boolean) {
+  const claimed: string[] = []
+
+  silent = true
+  limit = () => new OpenAbRpcError('agent process exited', -32603)
+  sessionsByConversation.set(`team-limit:${SESSION}`, {
+    openabSessionId: 'sess-1',
+    client: {
+      reclaimPrompt: async (
+        _session: string,
+        id: string,
+        _sentTo?: string,
+        unstarted?: boolean,
+      ) => {
+        if (unstarted) claimed.push(id)
+
+        return unstarted === true && proof
+      },
+    },
+  } as unknown as TeamSession)
+
+  return claimed
+}
+const asked = (source: string): PendingUserMessage => {
+  const message = sent(source)
+
+  if (message.chat) message.chat.message = { id: message.id, role: 'user', parts: [] }
+
+  return message
+}
+
+for (const source of ['app', 'agent.thread'])
+  test(`an answer cut before any tool, from ${source}, is answered again once, and a second crash is told (MEP-3161)`, async () => {
+    const claimed = crashes(true)
+    const ran = await untilSettled('pi', asked(source), source !== 'app')
+
+    expect(ran.map(({ id }) => id)).toEqual([ran[0]!.id, `${ran[0]!.id}-after-crash`])
+    expect(ran[1]!.retryAfter).toBeUndefined()
+    expect(prompts[1]).toContain('answer that request again')
+    expect(prompts[1]!.split(REQUEST)).toHaveLength(2)
+    expect(claimed).toHaveLength(1)
+    expect(persisted[0]!.at(-1)!.parts).toContainEqual(
+      expect.objectContaining({
+        type: 'turn-interrupted',
+        code: 'answers_again',
+        message: expect.stringMatching(/^The Agent stopped before it finished this reply/u),
+      }),
+    )
+    expect(lastNotice()).not.toContain('answers again by itself')
+  })
+
+test('without proof, after a tool, after a Stop, with a file or switched off, nothing is asked again', async () => {
+  const once = async (message = asked('app')) => (await untilSettled('pi', message, false)).length
+
+  crashes(false)
+  expect(await once()).toBe(1)
+  crashes(true)
+  silent = false
+  expect(await once()).toBe(1)
+  crashes(true)
+  stopped = true
+  expect(await once()).toBe(1)
+  stopped = false
+  const withFile = asked('app')
+
+  withFile.chat!.message.parts = [{ type: 'file', mediaType: 'image/png', url: 'x' }]
+  expect(await once(withFile)).toBe(1)
+  const on = config.mexericaAnswerAgain
+
+  Object.assign(config, { mexericaAnswerAgain: false })
+  try {
+    expect(await once()).toBe(1)
+  } finally {
+    Object.assign(config, { mexericaAnswerAgain: on })
+  }
+  expect(await once()).toBe(2)
 })
