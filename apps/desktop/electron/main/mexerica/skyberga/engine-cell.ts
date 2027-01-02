@@ -6,6 +6,8 @@ import type { Node } from './ax-snapshot.ts'
 import type { AxFacts } from './confirm-policy.ts'
 
 const CALC = 'org.libreoffice.script'
+/** What ends a cell in a text with several. */
+const BREAKS = /[\n\r\t\v\f\u0085\u2028\u2029]/u
 const ADDRESS = /^[a-z]{1,3}[1-9]\d{0,6}$/iu
 /** Functions that only count with what is in the sheet, as LibreOffice names them in each language. */
 const COUNTS = new Set(
@@ -100,4 +102,91 @@ export function cellCall(
 export const leavesSheet = (intent: ActionIntent, bundleId: string | null | undefined) =>
   intent.action === 'type_text' &&
   bundleId === CALC &&
-  !intent.args.text.split(/[\n\r\t\v\f\u0085\u2028\u2029]/u).every(staysInSheet)
+  !intent.args.text.split(BREAKS).every(staysInSheet)
+
+/** What was copied last, as the apps are given it. */
+export type Copied = { text: string; html: string }
+
+/** How LibreOffice names what pastes, in the languages of this app. */
+const PASTE_WORDS = [
+  '(?<!\\p{L})(?:paste|colar|pegar|coller|incolla|einfügen|wklej|вставить|вставити|tempel)',
+  '貼り付け|붙여|粘[贴貼]|貼上|วาง|चिपका|পেস্ট|چسپاں',
+]
+const PASTE = new RegExp(PASTE_WORDS.join('|'), 'iu')
+const pastesKeys = (keys: string) => /^(?:(?:opt|shift)\+)*cmd\+(?:(?:opt|shift)\+)*v$/iu.test(keys)
+const ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+}
+/** A character a page writes in a code that is not one of those above, or that has no end. */
+const UNKNOWN = /&(?!(?:amp|lt|gt|quot|apos|nbsp|#\d+|#x[\da-f]+);)/iu
+const decoded = (html: string) =>
+  html.replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/giu, (all, ten, sixteen, name) => {
+    const code = ten ? Number(ten) : sixteen ? parseInt(sixteen, 16) : 0
+
+    return code > 0 && code <= 0x10ffff
+      ? String.fromCodePoint(code)
+      : (ENTITIES[String(name).toLowerCase()] ?? all)
+  })
+
+/** A cell as Google Sheets names it beside a copied one, counted from there. */
+const FROM_THERE = /R\[-?\d+\]C\[-?\d+\]/gu
+const MAX_PAGE = 1_000_000
+/** A tag, a tab or the end of a line: a cell may start there, or both sides may be joined. */
+const EDGE = '\uE000'
+/** What may open a formula where a cell may start. A number with its sign, alone there, does not. */
+const OPENS = new RegExp(
+  `(?:^|${EDGE}) ?(?![+-] ?(?:R\\$|\\p{Sc})? ?\\d[\\d.,]* ?%?(?:$|${EDGE}(?:$|[\\p{L}\\p{N}+-])))[=+-]`,
+  'u',
+)
+
+/**
+ * Whether a copied text may become a formula that leaves the sheet. Where LibreOffice starts each
+ * cell is not guessed: from the first sign that may open a formula on, everything has to be harmless.
+ */
+function mayLeave(copied: string) {
+  const text = copied
+    .normalize('NFKC')
+    .replace(/["\p{Cf}]/gu, '')
+    .split(BREAKS)
+    .join(EDGE)
+    .replace(/[\s\uE000]+/gu, (run) => (run.includes(EDGE) ? EDGE : ' '))
+  const at = text.search(OPENS)
+
+  return at >= 0 && !staysInSheet('=' + text.slice(at).replaceAll(EDGE, ''))
+}
+
+/** The text of a page, and each value kept beside it: a sheet may take a formula from there. */
+function partsOf(html: string): string[] | null {
+  const text = html.replace(/<[^<>]*>/gu, EDGE)
+
+  if (html.length > MAX_PAGE || UNKNOWN.test(html) || /[<>]/u.test(text)) return null
+  const beside = html.matchAll(/=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+))/gu)
+
+  return [
+    decoded(text),
+    ...[...beside].map(([, a, b, c]) => decoded(a ?? b ?? c ?? '').replace(FROM_THERE, 'A1')),
+  ]
+}
+
+/** Pasting in LibreOffice what would not be typed there: a formula that may take the sheet elsewhere. */
+export async function pastesOut(
+  input: { keys?: string; names?: readonly string[] },
+  bundleId: string | null | undefined,
+  copied: (() => Promise<Copied>) | undefined,
+) {
+  if (bundleId !== CALC) return false
+  if (!pastesKeys(input.keys ?? '') && !input.names?.some((name) => PASTE.test(name))) return false
+  const seen = await copied?.().catch(() => null)
+  const page = seen && partsOf(seen.html)
+
+  if (!page) return true
+  // Between quotes a cell may have tabs and lines of its own.
+  const cells = seen.text.includes('"') ? [seen.text] : seen.text.split(BREAKS)
+
+  return [...cells, ...page].some(mayLeave)
+}
