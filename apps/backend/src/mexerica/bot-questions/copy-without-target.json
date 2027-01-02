@@ -1,27 +1,27 @@
 {
   "en": {
     "passes": "The question was not sent: it had already been passed between Agents {limit} times. Write here to continue.",
-    "unavailable": "The question was not sent: it cannot run right now. Check its AI and computer.",
+    "unavailable": "The question was not sent: the receiving Agent cannot run right now. Check its AI and computer.",
     "daily": "The question was not sent: this Agent reached today's limit of {limit} questions to other Agents. It can ask again after midnight UTC."
   },
   "pt-BR": {
     "passes": "A pergunta não foi enviada: ela já tinha passado {limit} vezes entre Agentes. Escreva aqui para continuar.",
-    "unavailable": "A pergunta não foi enviada: ele não consegue trabalhar agora. Confira a IA e o computador dele.",
+    "unavailable": "A pergunta não foi enviada: o Agente que receberia a pergunta não consegue trabalhar agora. Confira a IA e o computador dele.",
     "daily": "A pergunta não foi enviada: este Agente chegou ao limite de {limit} perguntas a outros Agentes hoje. Ele volta a perguntar depois da meia-noite UTC."
   },
   "pt-PT": {
     "passes": "A pergunta não foi enviada: já tinha sido encaminhada {limit} vezes entre Agentes. Escreva aqui para continuar.",
-    "unavailable": "A pergunta não foi enviada: este Agente não pode trabalhar de momento. Verifique a sua IA e o seu computador.",
+    "unavailable": "A pergunta não foi enviada: o Agente de destino não pode trabalhar de momento. Verifique a sua IA e o seu computador.",
     "daily": "A pergunta não foi enviada: este Agente atingiu o limite diário de {limit} perguntas a outros Agentes. Poderá voltar a perguntar depois da meia-noite UTC."
   },
   "es": {
     "passes": "No se envió la pregunta: ya había pasado {limit} veces entre Agentes. Escribe aquí para continuar.",
-    "unavailable": "No se envió la pregunta: ahora mismo no puede trabajar. Revisa su IA y su equipo.",
+    "unavailable": "No se envió la pregunta: el Agente de destino no puede trabajar ahora mismo. Revisa su IA y su equipo.",
     "daily": "No se envió la pregunta: este Agente alcanzó el límite diario de {limit} preguntas a otros Agentes. Podrá volver a preguntar después de la medianoche UTC."
   },
   "es-AR": {
     "passes": "No se envió la pregunta: ya había pasado {limit} veces entre Agentes. Escribí acá para continuar.",
-    "unavailable": "No se envió la pregunta: por ahora no puede trabajar. Revisá su IA y su computadora.",
+    "unavailable": "No se envió la pregunta: el Agente de destino no puede trabajar por ahora. Revisá su IA y su computadora.",
     "daily": "No se envió la pregunta: este Agente alcanzó el límite diario de {limit} preguntas a otros Agentes. Puede volver a preguntar después de la medianoche UTC."
   },
   "fr": {
@@ -31,7 +31,7 @@
   },
   "it": {
     "passes": "La domanda non è stata inviata: era già stata passata {limit} volte tra Agenti. Scrivi qui per continuare.",
-    "unavailable": "La domanda non è stata inviata: al momento non può lavorare. Controlla la sua IA e il suo computer.",
+    "unavailable": "La domanda non è stata inviata: l’Agente destinatario al momento non può lavorare. Controlla la sua IA e il suo computer.",
     "daily": "La domanda non è stata inviata: questo Agente ha raggiunto il limite giornaliero di {limit} domande ad altri Agenti. Potrà fare altre domande dopo la mezzanotte UTC."
   },
   "de": {
@@ -46,12 +46,12 @@
   },
   "ru": {
     "passes": "Вопрос не отправлен: его уже передавали между агентами {limit} раз. Напишите здесь, чтобы продолжить.",
-    "unavailable": "Вопрос не отправлен: сейчас он не может работать. Проверьте его ИИ и компьютер.",
+    "unavailable": "Вопрос не отправлен: агент-получатель сейчас не может работать. Проверьте его ИИ и компьютер.",
     "daily": "Вопрос не отправлен: этот агент достиг дневного лимита вопросов другим агентам ({limit}). Он сможет снова задавать вопросы после полуночи по UTC."
   },
   "uk": {
     "passes": "Запитання не надіслано: його вже передавали між агентами {limit} разів. Напишіть тут, щоб продовжити.",
-    "unavailable": "Запитання не надіслано: зараз він не може працювати. Перевірте його ШІ та комп’ютер.",
+    "unavailable": "Запитання не надіслано: агент-отримувач зараз не може працювати. Перевірте його ШІ та комп’ютер.",
     "daily": "Запитання не надіслано: цей агент досяг денного ліміту запитань до інших агентів ({limit}). Він знову зможе ставити запитання після опівночі за UTC."
   },
   "hi": {

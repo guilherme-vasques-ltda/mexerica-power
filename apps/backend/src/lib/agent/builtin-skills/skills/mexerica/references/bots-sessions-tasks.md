@@ -777,8 +777,8 @@ On the card of a message one of your Agents sent to another, or received from it
 
 ### Limits on questions between Agents
 
-Your Agents can pass a question along up to three times in a chain. An Agent can still answer the Agent that asked it. Write in the conversation to start the count again. A new request from an automation, GitHub or a channel also starts a fresh count.
+Your Agents can pass a question along up to three times in a chain. An Agent can still answer the Agent that asked it. Type a fresh message in the signed-in app to start the count again. Resuming a turn, retrying it, a reminder or answering a decision keeps the count. An independent request from an automation, GitHub or a channel starts its own count.
 
 By default, each Agent can ask other Agents up to 200 questions per day. The daily allowance resets at midnight UTC. Replies and reports from helper jobs do not use it. A server administrator can change the daily allowance or turn the limits off.
 
-If a question is refused, Desktop, web, iPhone and Android show the reason in the sending conversation. A question can be refused because it has been passed along too many times, the Agent reached its daily allowance, the destination was not found or was deleted, the destination cannot run, or the Agent asked itself. In the CLI and Chrome extension, the Agent receives the reason.
+If a question is refused, Desktop, web, iPhone and Android show the reason in the sending conversation. In a shared job, you see the receiving Agent’s name only if you can open it. A question can be refused because it has been passed along too many times, the Agent reached its daily allowance, the destination was not found or was deleted, the destination cannot run, or the Agent asked itself. In the CLI and Chrome extension, the Agent receives the reason.

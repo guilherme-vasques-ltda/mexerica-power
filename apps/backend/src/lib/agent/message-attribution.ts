@@ -113,7 +113,8 @@ export async function attributeAppMessages(
       !fresh.agentWritten &&
       hasComposerText(last) &&
       (last.metadata as { turnKind?: unknown } | undefined)?.turnKind !== 'plan-approval'
-    ) fresh.typedInApp = true
+    )
+      fresh.typedInApp = true
     const modelHint = parseModelHint(
       (last.metadata as { modelHint?: unknown } | undefined)?.modelHint,
     )

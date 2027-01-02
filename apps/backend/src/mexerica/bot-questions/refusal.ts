@@ -29,7 +29,8 @@ function refusalText(
   name?: string,
 ) {
   const generic = withoutTarget[language]
-  const text = !name && reason in generic ? generic[reason as keyof typeof generic] : copy[language][reason]
+  const text =
+    !name && reason in generic ? generic[reason as keyof typeof generic] : copy[language][reason]
 
   return text.replace(/\{(name|limit)\}/g, (_, token: string) =>
     token === 'name' ? (name ?? '') : String(limit ?? ''),

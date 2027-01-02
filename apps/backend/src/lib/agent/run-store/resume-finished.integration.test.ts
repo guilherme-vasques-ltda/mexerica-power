@@ -64,21 +64,30 @@ describe.skipIf(!client)('a resume past the end of a finished run', () => {
     const sessionId = randomUUID()
     const release = startAgentRunOwnership(userId, sessionId, streamId)
 
-    mirrorAgentRunFrame(userId, sessionId, streamId, frame({
-      type: 'atlas-turn-start',
-      messages: [{
-        id: 'question',
-        metadata: { source: 'agent.thread', botPass: { passes: 3, waiting: [['private']] } },
-      }],
-    }))
+    mirrorAgentRunFrame(
+      userId,
+      sessionId,
+      streamId,
+      frame({
+        type: 'atlas-turn-start',
+        messages: [
+          {
+            id: 'question',
+            metadata: { source: 'agent.thread', botPass: { passes: 3, waiting: [['private']] } },
+          },
+        ],
+      }),
+    )
     mirrorAgentRunFrame(userId, sessionId, streamId, frame({ type: 'atlas-stream-done' }))
     release()
     const response = await streamAgentRunFromRedis(userId, sessionId, streamId, 0)
 
     expect(await frames(response ?? new Response(''))).toEqual([
-      { type: 'atlas-turn-start', messages: [{ id: 'question', metadata: { source: 'agent.thread' } }] },
+      {
+        type: 'atlas-turn-start',
+        messages: [{ id: 'question', metadata: { source: 'agent.thread' } }],
+      },
       { type: 'atlas-stream-done' },
     ])
   }, 15_000)
-
 })

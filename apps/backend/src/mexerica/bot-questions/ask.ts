@@ -1,7 +1,11 @@
 import { config } from '@/config'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { isBot } from '@/lib/agent/db/read-state'
-import { authorizeThreadActor, authorizeThreadDelivery, assertTargetCanRun } from '@/lib/agent/thread-bridge'
+import {
+  authorizeThreadActor,
+  authorizeThreadDelivery,
+  assertTargetCanRun,
+} from '@/lib/agent/thread-bridge'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { isBerga } from '@/mexerica/berga/marker'
@@ -85,7 +89,10 @@ export async function planQuestion(actor: ThreadActor, targetId: string) {
     await assertTargetCanRun(plan.target, false)
   } catch (error) {
     if (error instanceof AppError && error.code === 'thread_target_unavailable')
-      throw await refuse(plan.source, targetId, 'unavailable', { targetBotId: plan.targetBotId, cause: error })
+      throw await refuse(plan.source, targetId, 'unavailable', {
+        targetBotId: plan.targetBotId,
+        cause: error,
+      })
     throw error
   }
 }

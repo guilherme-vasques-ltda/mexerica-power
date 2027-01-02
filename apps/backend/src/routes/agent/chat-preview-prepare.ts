@@ -576,7 +576,9 @@ export async function preparePreviewTurn(
   const pendingStart = args.startedBy && inputs.findIndex(({ id }) => id === args.startedBy?.id)
   const questionInputs =
     args.humanTurn && !args.channelTurn
-      ? inputs.slice(-1).filter(({ metadata }) => parseMessageMetadata(metadata)?.source === 'nuphos')
+      ? inputs
+          .slice(-1)
+          .filter(({ metadata }) => parseMessageMetadata(metadata)?.source === 'nuphos')
       : pendingStart !== undefined
         ? inputs.slice(pendingStart)
         : inputs
@@ -593,9 +595,7 @@ export async function preparePreviewTurn(
       before: conversation?.mexericaBotPass,
     },
     [...(args.resume ? [] : questionInputs), ...carried],
-  ).catch((err: unknown) => {
-    traceAgentChatError('agent.chat.bot_pass.error', err, args.run.trace, {})
-  })
+  )
 
   await passOpening(sessionId, delivered, args.run.channelIds)
 

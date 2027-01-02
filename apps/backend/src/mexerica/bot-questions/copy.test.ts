@@ -29,7 +29,7 @@ test('refusals without a destination name are localized in every account languag
   for (const language of SUPPORTED_LANGUAGES) {
     const generic = withoutTarget[language]
 
-    expect(Object.keys(generic).sort()).toEqual(['daily', 'passes', 'unavailable'])
+    expect(new Set(Object.keys(generic))).toEqual(new Set(['daily', 'passes', 'unavailable']))
     for (const reason of ['daily', 'passes', 'unavailable'] as const) {
       expect(generic[reason]).not.toContain('{name}')
       expect(generic[reason].includes('{limit}')).toBe(reason !== 'unavailable')

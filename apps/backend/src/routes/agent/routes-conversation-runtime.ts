@@ -141,6 +141,7 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
   if (!keepDirect) await insertedUnsigned(sessionId)
   const agentWritten = agentWroteWaiting(claimed)
   const typedInApp =
+    Boolean(text) &&
     keepDirect &&
     !claimed?.chat?.decisionReplyTo &&
     !agentWritten &&

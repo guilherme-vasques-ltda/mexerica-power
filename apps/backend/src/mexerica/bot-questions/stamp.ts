@@ -23,21 +23,24 @@ export async function stampBotPass(
   const passes = marks.flatMap(({ botPass }) => botPass ?? [])
   const human =
     !turn.resumed && turn.signedIn && parseMessageMetadata(messages.at(-1)?.metadata)?.typedInApp
-  const freshAutomation =
+  const independent =
     !turn.resumed &&
     (turn.freshAutomation ||
       marks.some(
-        ({ source, sender }) =>
-          source === 'agent.resource' &&
-          sender.type === 'system' &&
-          (sender.id === 'github' || sender.id.startsWith('channel:')),
+        ({ source, sender, askedFrom }) =>
+          // A new Berga delegation has its own request even when the receiving Bot is the same.
+          (source === 'agent.thread' && Boolean(askedFrom)) ||
+          (source === 'agent.resource' &&
+            sender.type === 'system' &&
+            (sender.id === 'github' || sender.id.startsWith('channel:'))),
       ))
 
   // Without a verified start, remind, retry or continue the current chain.
-  if (turn.before && (turn.resumed || human || (!passes.length && !freshAutomation)))
+  if (turn.before && (turn.resumed || human || (!passes.length && !independent)))
     passes.push(turn.before)
   const pass = mergePasses(passes)
 
+  if (!pass && !turn.before) return
   if (human && pass) pass.passes = 0
   await agentConversations().updateOne(
     {

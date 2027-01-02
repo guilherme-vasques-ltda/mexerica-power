@@ -4,6 +4,7 @@ import '@/routes/agent'
 import { beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { config } from '@/config'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
 import { useConversationComputer } from '@/lib/test/doubles/conversation-computer'
@@ -29,6 +30,9 @@ const pulled: unknown[] = []
 
 /** Whether the request comes from the owner's signed-in app, or from a token without a session. */
 let signedIn = false
+let turnKey: string | undefined
+const steerProof: (true | undefined)[] = []
+const passResets: unknown[] = []
 const unstamped: unknown[] = []
 
 useIdentity({
@@ -39,7 +43,8 @@ useIdentity({
   getTeamMembership: async () => ({ role: 'MEMBER' }),
 })
 useAgentDb({
-  getReadableConversation: async () => conversation,
+  getReadableConversation: async () =>
+    ({ ...conversation, claudeCodePreviewContext: { activeTurnKey: turnKey } }) as never,
   getConversationBySessionId: async () => ({ ...conversation, inputRequests: asked }) as never,
 })
 useConversationComputer({ canReplyIn: async () => true })
@@ -48,6 +53,8 @@ useSessionExecutionState({
   conversationExecutionState: async () => ({ state: 'active', actions: { steer: true } }),
   steerConversationRuntime: async (_conversation, steer) => {
     if (refuse) throw new AppError(409, 'runtime_steering_unavailable', 'No running turn')
+
+    steerProof.push(steer.typedInApp)
 
     return steer.text
   },
@@ -79,8 +86,13 @@ useDb({
       }),
       updateOne: async (
         filter: unknown,
-        update: { $pull?: { inputRequests?: unknown }; $unset?: Record<string, unknown> },
+        update: {
+          $pull?: { inputRequests?: unknown }
+          $unset?: Record<string, unknown>
+          $set?: Record<string, unknown>
+        },
       ) => {
+        if (update.$set?.['mexericaBotPass.passes'] === 0) passResets.push(filter)
         if (update.$unset) unstamped.push({ filter, unset: Object.keys(update.$unset) })
         else pulled.push(update.$pull?.inputRequests)
 
@@ -104,6 +116,9 @@ beforeEach(() => {
   pulled.length = 0
   unstamped.length = 0
   signedIn = false
+  turnKey = undefined
+  steerProof.length = 0
+  passResets.length = 0
   removed.length = 0
   refuse = false
 })
@@ -214,4 +229,32 @@ test('proof on a waiting send does not help a request that has no app session it
   waiting = [{ id: 'q1', source: 'app', actorUserId: userId, chat: { signedIn: true } }]
   expect((await steer({ text: 'e inclua o resumo', queuedId: 'q1' })).status).toBe(200)
   expect(unstamped).toHaveLength(1)
+})
+
+test('steering resets the pass only for typed text proven by the signed-in app', async () => {
+  const enabled = config.mexericaBotQuestions.enabled
+
+  try {
+    config.mexericaBotQuestions.enabled = true
+    turnKey = 'active-turn'
+    const sent = { text: 'Continue', typedInApp: true }
+
+    expect((await steer(sent)).status).toBe(200)
+    expect(passResets).toEqual([])
+    signedIn = true
+    waiting = [{ id: 'q1', source: 'app', actorUserId: userId, chat: { signedIn: true } }]
+    expect((await steer({ ...sent, queuedId: 'q1' })).status).toBe(200)
+    expect(passResets).toEqual([])
+    expect((await steer(sent)).status).toBe(200)
+    expect(steerProof).toEqual([undefined, undefined, true])
+    expect(passResets).toEqual([
+      {
+        sessionId: 'steer-1',
+        'claudeCodePreviewContext.activeTurnKey': 'active-turn',
+        mexericaBotPass: { $exists: true },
+      },
+    ])
+  } finally {
+    config.mexericaBotQuestions.enabled = enabled
+  }
 })
