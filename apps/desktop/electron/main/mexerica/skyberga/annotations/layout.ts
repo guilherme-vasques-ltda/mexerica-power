@@ -168,20 +168,49 @@ export function textMark(
   }
   const noteWidth = Math.min(width, Math.max(80, letters * 11))
   const beside = spot ? noteSlots(spot, noteWidth, height, size) : []
-  const placements = [
-    ...beside,
-    { x: 18, y: 50 },
-    { x: 18, y: size.height - height - 18 },
-    { x: size.width - width - 18, y: 50 },
-    { x: size.width - width - 18, y: size.height - height - 18 },
-  ]
-  const space = placements.find(({ x, y, ...dimensions }) => {
-    const box = { x, y, width, height, ...dimensions }
-
-    return y >= 35 && within(box, size, 8) && occupied.every((bounds) => !overlap(box, bounds))
-  })
+  const fits = (box: Bounds) =>
+    box.y >= 35 && within(box, size, 8) && occupied.every((bounds) => !overlap(box, bounds))
+  const space =
+    beside.find(fits) ??
+    (spot && shiftedNoteSlots(beside, occupied, spot).find(fits)) ??
+    [
+      { x: 18, y: 50 },
+      { x: 18, y: size.height - height - 18 },
+      { x: size.width - width - 18, y: 50 },
+      { x: size.width - width - 18, y: size.height - height - 18 },
+    ]
+      .map(({ x, y }) => ({ x, y, width, height }))
+      .find(fits)
 
   return space ? [{ op: 'text', x: space.x, y: space.y, text }] : []
+}
+
+function shiftedNoteSlots(slots: Bounds[], occupied: Bounds[], anchor: Bounds) {
+  return slots
+    .flatMap((slot, index) => {
+      const vertical = index % 2 === 0
+      const forward = index < 2
+      const axis = vertical ? 'y' : 'x'
+      const span = vertical ? 'height' : 'width'
+      const cross = vertical ? 'x' : 'y'
+      const crossSpan = vertical ? 'width' : 'height'
+      const blockers = occupied
+        .filter(
+          (box) => slot[cross] < box[cross] + box[crossSpan] && box[cross] < slot[cross] + slot[crossSpan],
+        )
+        .sort((a, b) =>
+          forward ? a[axis] - b[axis] : b[axis] + b[span] - a[axis] - a[span],
+        )
+      const moved = { ...slot }
+
+      for (const box of blockers) {
+        if (!overlap(moved, box)) continue
+        moved[axis] = forward ? Math.ceil(box[axis] + box[span]) : Math.floor(box[axis] - slot[span])
+      }
+
+      return Math.abs(moved[axis] - slot[axis]) <= anchor[span] + slot.height ? [moved] : []
+    })
+    .sort((a, b) => distance(a, anchor) - distance(b, anchor))
 }
 
 function noteSlots(target: Bounds, width: number, height: number, size: InkFrameSize) {

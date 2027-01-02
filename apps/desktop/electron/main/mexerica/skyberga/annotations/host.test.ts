@@ -14,6 +14,8 @@ function windowFixture(inkOn: boolean) {
   const paintings: unknown[] = []
   let protectedField = false
   let duplicate = false
+  let reads = 0
+  let addButton = false
   const ticket = { frameId: 'frame', windowId: 7, frameSize: { width: 390, height: 205 } }
   const core = {
     annotationHudBounds: () => null,
@@ -41,6 +43,9 @@ function windowFixture(inkOn: boolean) {
               ]
             : []),
           ...(protectedField ? [{ role: 'AXSecureTextField' }] : []),
+          ...(++reads > 1 && addButton
+            ? [{ role: 'AXButton', title: 'Pagar', frame: { x: 200, y: 155, width: 80, height: 30 } }]
+            : []),
         ],
       }),
     },
@@ -66,6 +71,9 @@ function windowFixture(inkOn: boolean) {
     calls,
     replies,
     paintings,
+    revealButton: () => {
+      addButton = true
+    },
     duplicate: () => {
       duplicate = true
     },
@@ -114,4 +122,13 @@ test('two matching items do not send a note to an arbitrary one', async (t) => {
   w.duplicate()
   assert.equal((await onAnnotation(w.core, 'Escreva “Confira isso” perto de “Salvar”'))?.ok, false)
   assert.deepEqual(w.paintings, [])
+})
+
+test('a note avoids a button that appeared after locating its anchor', async (t) => {
+  t.mock.property(process, 'platform', 'darwin')
+  const w = windowFixture(true)
+
+  w.revealButton()
+  assert.equal((await onAnnotation(w.core, 'Escreva “Confira isso” perto de “Salvar”'))?.ok, true)
+  assert.deepEqual(w.paintings, [[{ op: 'text', x: 44, y: 150, text: 'Confira isso' }]])
 })

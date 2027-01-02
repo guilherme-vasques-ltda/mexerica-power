@@ -202,6 +202,23 @@ test('writing beside a named item uses nearby space before taking a corner', () 
   ])
 })
 
+test('a note stays under its item when the floating bar covers the first free slot', () => {
+  const windowFrame = { x: 0, y: 31, width: 1024, height: 679 }
+  const anchor = { x: 331, y: 97, width: 64, height: 64 }
+  const hud = { x: 290, y: 0, width: 444, height: 181 }
+  const folders = [219, 331, 443].map((x, index) => ({
+    ...button(String(index), x, 64, index),
+    role: 'AXImage',
+    frame: { ...anchor, x },
+  }))
+  const desktop = { ...snapshot(folders), windowFrame }
+  const text = 'Aqui ficam seus recibos'
+
+  assert.deepEqual(textMark(text, desktop, windowFrame, hud, anchor), [
+    { op: 'text', x: 331, y: 170, text },
+  ])
+})
+
 test('wide letters reserve the lines they take', () => {
   const low = { x: frame.x + 30, y: frame.y, width: 320, height: 60 }
   const [mark] = textMark('明日の午後三時に会議室で報告書を確認する', snapshot([]), size, low)

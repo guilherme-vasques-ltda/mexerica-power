@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 
 import { sanitizeInkText } from '../../../../../../../packages/skyberga/src/ink.ts'
 import { isWatchLine } from '../../../../../../../packages/skyberga/src/watch.ts'
@@ -151,6 +152,8 @@ export async function onAnnotation(
     near: intent.near,
   })
 
+  let placement = snapshot
+
   if (intent.near && anchor) {
     const latest = await read()
     const current = await core.lookInFront(signal)
@@ -161,12 +164,18 @@ export async function onAnnotation(
       !current ||
       !allowed() ||
       !sameSurface(gate.surface, current) ||
+      !isDeepStrictEqual(latest.windowFrame, snapshot.windowFrame) ||
+      !isDeepStrictEqual(current.windowFrame, snapshot.windowFrame) ||
       latest.surfaceIdentity !== snapshot.surfaceIdentity ||
       latest.nodes.some(({ role }) => /secure|password/i.test(role))
     )
       return cause
+    placement = latest
   }
-  const ops = anchor === null ? [] : textMark(text, snapshot, ticket.frameSize, hud, anchor)
+  const ops =
+    anchor === null
+      ? []
+      : textMark(text, placement, ticket.frameSize, core.annotationHudBounds(), anchor)
 
   if (!ops.length) return cause
   const result = await core.ink.submit({ ...ticket, ops }, grant, turnId, 6000)
