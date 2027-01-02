@@ -216,13 +216,12 @@ test('only finished reads, thinking, the round mark and silence fold', () => {
     tool('Read'),
     tool('Grep'),
     tool('mcp__nuphos__berga_overview'),
-    proof(0),
     text('(no response)'),
     turnKey,
   ]
 
   assert.deepEqual(fold([wake('w', 'quiet'), reply('a', ...calm)]).hidden, ['w', 'a'])
-  assert.deepEqual(quietTurn(proof(1)), nothing)
+  assert.deepEqual(quietTurn(proof(0)), nothing)
   assert.deepEqual(
     quietTurn(tool('Read', { state: 'input-available', output: undefined })),
     nothing,

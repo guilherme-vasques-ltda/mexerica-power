@@ -1,11 +1,9 @@
 import { failedOutput } from '../../../components/agent/panel/activity.ts'
 import { withoutNoResponsePlaceholder } from '../../../components/agent/panel/stoppedTurn.ts'
 import { TURN_PART } from '../../chat/checkpoints/turnPart.ts'
-import { PROOF_PART, proofRows, readProofPart } from '../../run-proof/proof.ts'
 
 import type { Message } from '../../../components/agent/panel/model'
 import type { Part, ToolPart } from '../../../components/agent/panel/parts'
-import type { ProofPart } from '../../run-proof/proof'
 
 export type QuietGroup = { messages: Message[]; count: number }
 export type QuietWakes = { hidden: Set<string>; groups: Map<string, QuietGroup> }
@@ -42,13 +40,6 @@ const isQuietRead = (part: ToolPart) =>
   !part.approval &&
   part.authorization?.decision !== 'require_auth'
 
-/** A receipt that only counts what was read: no problem, nothing done, nothing asked. */
-function isReadReceipt(part: ProofPart): boolean {
-  const proof = readProofPart(part)?.data
-
-  return !proof || proofRows(proof).every(({ key }) => ['files', 'pages', 'searches'].includes(key))
-}
-
 /**
  * The only parts a silent turn may fold. Everything else is for the person: any text, any card or
  * control, and any part this app does not know.
@@ -59,9 +50,9 @@ function isCalm(part: Part): boolean {
   // Only tells which memories were recalled. Saving or proposing one is another part.
   if (part.type === 'memory-provenance') return true
   if (part.type === 'text') return !part.text.trim() || isSilence(part)
-  if (part.type === 'tool') return isQuietRead(part)
 
-  return part.type === PROOF_PART && isReadReceipt(part)
+  // Anything else stays, the reply's receipt included: it is drawn only outside a folded line.
+  return part.type === 'tool' && isQuietRead(part)
 }
 
 const FILE_OR_FAILURE = new Set(['local-file', 'image', 'transfer-upload', 'turn-interrupted'])

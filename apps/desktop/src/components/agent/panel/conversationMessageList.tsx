@@ -8,6 +8,7 @@ import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
 import { useActivityFindActive } from '../../../mexerica/activity-detail/find'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
+import { useDrawnAround } from '../../../mexerica/berga/quiet-wakes/drawnAround'
 import { useQuietWakes } from '../../../mexerica/berga/quiet-wakes/preference'
 import { QuietWakeLine } from '../../../mexerica/berga/quiet-wakes/QuietWakeLine'
 import { quietWakes } from '../../../mexerica/berga/quiet-wakes/quietWakes'
@@ -151,9 +152,14 @@ function MessageList({
   const boundaryIds = new Set(
     [...timeline.before].filter(([, events]) => events.length > 0).map(([id]) => id),
   )
+  const drawnAround = useDrawnAround(tab, messages, {
+    downloads: downloadsByMessage,
+    stepResultId: stepResult?.messageId,
+    videoIds: localVideos.ids,
+  })
   const quiet = quietWakes(wakesOn && !finding ? messages : [], {
     running: tab.streaming || runtimeIsExecuting(tab.runtimeState),
-    protectedIds: new Set([...protectedIds, ...(stepResult ? [stepResult.messageId] : [])]),
+    protectedIds: drawnAround,
     boundaryIds,
   })
   const activity = conversationActivity(
