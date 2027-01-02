@@ -42,6 +42,15 @@ unzip -q -j "$tool/runtime.zip" 'Mexerica.app/Contents/Resources/local-runtime/o
 step=dependencies
 log="$tool/root-build.log"
 bun install --frozen-lockfile >"$log" 2>&1
+step=auth-fixture-dependencies
+log="$tool/auth-fixture-install.log"
+brew tap mongodb/brew >"$log" 2>&1
+brew trust --formula mongodb/brew/mongodb-community@8.0 >>"$log" 2>&1
+brew install mongodb/brew/mongodb-community@8.0 >>"$log" 2>&1
+export PATH="$(brew --prefix mongodb/brew/mongodb-community@8.0)/bin:$PATH"
+export MONGOD="$(command -v mongod)"
+(cd apps/backend && bun install --frozen-lockfile) >>"$log" 2>&1
+bunx playwright-core install chromium --no-shell >>"$log" 2>&1
 cd apps/desktop
 log="$tool/desktop-deps.log"
 pnpm install --frozen-lockfile >"$log" 2>&1
@@ -69,14 +78,6 @@ sudo ditto "$app" "$installed"
 sudo chown -R "$(id -u):$(id -g)" "$installed"
 xattr -dr com.apple.quarantine "$installed" 2>/dev/null || true
 test -s "$installed/Contents/Resources/chrome-extension/page-document.js"
-step=auth-fixture-dependencies
-log="$tool/auth-fixture-install.log"
-brew tap mongodb/brew >"$log" 2>&1
-brew install mongodb-community@8.0 >>"$log" 2>&1
-export PATH="$(brew --prefix mongodb-community@8.0)/bin:$PATH"
-export MONGOD="$(command -v mongod)"
-(cd ../backend && bun install --frozen-lockfile) >>"$log" 2>&1
-(cd ../.. && bunx playwright-core install chromium --no-shell) >>"$log" 2>&1
 step=keychain
 log=
 previous_default=$(security default-keychain -d user 2>/dev/null | xargs || true)
