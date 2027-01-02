@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { createHash, createHmac } from 'node:crypto'
+import { createHmac } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
 import { db, mongo, withTransaction } from '@/lib/db'
 import { teams, users } from '@/lib/identity/shared'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { fenceRow } from '../team-data/fence'
 
@@ -51,9 +52,7 @@ export async function ownsPersonalNote(owner: Owner, id: string): Promise<boolea
 }
 
 export function ownerKey({ server, teamId, userId }: Owner) {
-  return createHash('sha256')
-    .update(JSON.stringify(['notes', server, teamId, userId]))
-    .digest('hex')
+  return sha256Hex(JSON.stringify(['notes', server, teamId, userId]))
 }
 
 export function setupPersonalNotesIndexes() {

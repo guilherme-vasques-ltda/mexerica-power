@@ -1,16 +1,16 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
 import { publicBackendUrl } from '@/lib/claude-code-preview/runtime-backend-url'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { canonicalIds } from './composio-id-case'
 import { requirePersonalKeyMasking } from './composio-personal-key'
 
 import type { createComposioCatalog } from './composio-catalog'
-
 import type { ComposioConnection, PendingConnection } from './composio-connection-types'
 import type { Filter } from 'mongodb'
 
@@ -131,7 +131,7 @@ export function ready() {
   return indexes
 }
 
-export const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
+export const sha256 = (value: string) => sha256Hex(value)
 
 export const composioUserIdFor = (teamId: string, userId: string) => `${teamId}:${userId}`
 

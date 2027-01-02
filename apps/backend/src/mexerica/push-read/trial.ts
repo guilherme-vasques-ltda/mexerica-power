@@ -1,11 +1,11 @@
-import { createHash } from 'node:crypto'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { pushSignals } from './signals'
 
 import type { Reply } from './signals'
 import type { PushDevice } from '@/lib/push/devices'
-import type { TurnNotifierDeps } from '@/lib/push/notify'
 import type { PushConversation } from '@/lib/push/notification-identity'
+import type { TurnNotifierDeps } from '@/lib/push/notify'
 
 type Scope = Pick<
   TurnNotifierDeps,
@@ -51,9 +51,7 @@ export function directReply(
 }
 
 const destination = ({ deviceId, token, platform }: PushDevice) =>
-  createHash('sha256')
-    .update(JSON.stringify([deviceId, token, platform]))
-    .digest('hex')
+  sha256Hex(JSON.stringify([deviceId, token, platform]))
 
 async function evaluate(
   deps: Scope,

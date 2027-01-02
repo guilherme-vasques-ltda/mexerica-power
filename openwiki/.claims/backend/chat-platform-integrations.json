@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f8dcb534b36fb208ba36d0fc09ddc618e01e04867996791da9fb7b88e0788e44",
+  "pageVersion": "sha256:abe2685c7581107b91be82fa7713eae93ef1ce9fcd662d20ccf0bc43cc00e8ba",
   "claims": [
     {
       "id": "claim_f9430fb07eb842599ec4e2bf24117c54",
@@ -57,8 +57,16 @@
       "statement": "When used, the Discord gateway connection is held by a single backend instance via a 30-second Mongo lease that is renewed while connected.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/discord/gateway.ts",
-          "version": "repo-file-v1:sha256:01a6db561416cbac8bb0eb98ffa19d70166757ba2a7bfc5de67802e86b638902"
+          "resource": "repo://apps/backend/src/lib/discord/gateway.ts#L29-L30",
+          "version": "repo-lines-v1:sha256:beade58cf731faefd3ec17e9b2301385380b7069b87b65240eda317baa43d2b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGMzMTRiYzVkYjEyMmQ4NDdlMzM2YWYwOTJiYmRkYWExMWUxZDAzNjdiNzQ5YWYxMmNhNDVmYWM3ODRmZThmOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzhlYmZlZmFhMjE3ZTZjNzM0NTQ3YTlhMDM5ODVhOWYyNjI5ODE2MDE0MWIyMGVlZmVhODY0ZmQzODkxYTk0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDBlYmJhOGU0N2VhNTU3MGRkYzZjYTk0YTJjYTY1OTFhNTRmMWU0MGQyNTRlZmFmZjkyM2VmZGFkYTFmMzY3YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmJhM2U0MDFhNjI2YWZjODIwZGI2YzcxNjczZjJmNzI4OGM2ZjhmMmU2MmFiZjYzOWU4MWRhMmY1YTM2N2I2ZSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/discord/gateway.ts#L62-L95",
+          "version": "repo-lines-v1:sha256:d985e3a4638adad99d2562761e29b371b59e5bee21bd4c52d43a347ceb82211b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhNmM5N2IwZmZkMzdiYmUzNDZiYmZiNjdjNDVlYTVkZjFkMjdlMDE1ZWUxYTc3MGM5MjQxODJiNTc0NmE0MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI0MzEzYTMyOTUwMDA5MGY3MjliMWI5MjFmZDZiZDA4NmMyMzYwMTZlOWJmYzY1Mzc1NWVjNmJmMzM1MWQ0ZjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ3NDQ3MzIzYjZjNDU4YmI5MDI2Mzg1OTAzM2IzYjkyZTI3ZDBhZmY0OGMxYTdlZDJmYjZhNDgyZjQ3NDE2N2YifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/discord/gateway.ts#L234-L244",
+          "version": "repo-lines-v1:sha256:4dd57be47a5c6711d325efdc1f5a180d0d81100cfbc761d4b76d78e78ee86846:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0MjYzYzVlM2IwMTNmNjBlY2FkZWIyNzM2OGRhMmVmZTQwZmJlMjcxZDkzMTM0NjM3OWM3ZDRlYTBjOWI5YjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyZDAwYjZkYjhmMjFlY2MxOWFkMTBhZjU1ZjE4NjA1YmFiNWFhOTkzZmU3NjllNTNiZmIzMjI5MDcyZjJiNTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5ODUyYzFjODM0YzVhYWVkYTdmMDU2Mzg5YmNmZDFjYzA1YTY5ZDE0ZmI3OWE4ODI5MjEzY2E1NmZmN2NlNTcifQ"
         }
       ]
     },
@@ -97,16 +105,16 @@
       "statement": "The Desktop channel pane explains when a Bot needs a computer. The bridge handles the number and inbound messages. A wake uses the runtime pinned to the Bot's own conversation and checks that its owner can still use it. If the computer or sign-in is unavailable, check the number's status and reconnect that computer; the worker does not silently switch to another user's runtime.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/whatsapp/wake-turn.ts",
-          "version": "repo-file-v1:sha256:352659d0e7b1348c0a5adc7997886a3c39843119f4f3526e3d5880e1cb14c471"
+          "resource": "repo://apps/desktop/src/mexerica/whatsapp/WhatsappView.tsx#L31-L47",
+          "version": "repo-lines-v1:sha256:44354d61386e2fac95ffca6bf2aea108e7117f61f72207e10372c18a1bdb9618:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyYzgwMWEyNGI3ZjJlYTRiYTdkZTNiOGUxOGRmMmZmZTA0OGU3MDVhZGExM2E0ZDFlZjRjMGM4ZTIyODA1MmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM0MGM1ZDNkYzNhNzczMDc5M2M4OTI3OTQ4YjU1OTY2NDIwN2Y3OWJhODc3NzNjMjE1MDA0NDMxOTYyZmQ0ODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkNmNiYzMzYTE1NTAzNTcxYzUyYjkzNzE5MmI3ZTY3YTk3M2U4OTU3ZjMzMzkzZWUxZWY2YWQzYzExNDFkZGUifQ"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/whatsapp/wake-worker.ts",
-          "version": "repo-file-v1:sha256:eb4e592f48b5802580ec84f2c3d81e0879c3047f68df986665b12265e32b91c4"
+          "resource": "repo://apps/backend/src/mexerica/whatsapp/host-inbox.ts#L4-L8",
+          "version": "repo-lines-v1:sha256:ed57a52c687722852193c0121f12891556485a65a655ec05b4c3862f192bc64f:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzA2ZjhiZGE5Zjc2ZmExZjdhNTZlMGE4MDYxNzk1NWRkYmM2OGQwODliMzg1ZGNkOGM3YTVmNDFjODkxMGY3YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg3NWU3Mjk2ODM3Nzk2MzdjZTQ2OThjZWU5Y2QyMmFhOWM0M2ExYjRhMzQ1YmMyMWUzZmM2ZmM5OGI2OGE1OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjlmNWFhOThiZDYxZDg1OWNmNzBiMGU0YTUzYWUwZjA3OTE5NmMxNmE0NmMyZTllODZlZGIyMzNhZmU1MTA0OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjMzYWQ0NTgwZTYzNTg0M2RiZGNiNTU0Y2RjOTQwMjc3ZDFhMDI1ZjRmZjY3ZWQwYjA0NDM0ZmE2ZTVmYTdlMyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/whatsapp/host-inbox.ts",
-          "version": "repo-file-v1:sha256:dd65a77e5258b35329bef453b830743b7e0193b6849a358ac06c4cb76dad79d0"
+          "resource": "repo://apps/backend/src/mexerica/whatsapp/turn-runtime.ts#L60-L122",
+          "version": "repo-lines-v1:sha256:c4d12d0b80345be7f204ca9b36a76f2601023b031f1707018e65b84724b7f516:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOGZhMzAzY2NhOGE2ODk3ODg5OWM3Mzg1NDk0NDY1M2JmYWJiZDZiNThlNzcyNjI5ZDc5OWI4YTZlN2MyZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -115,12 +123,16 @@
       "statement": "Slack history lists file references by default and resolves requested content through the integration without returning private Slack URLs.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/slack/history-files.ts",
-          "version": "repo-file-v1:sha256:733836e6204452ba16b58105083bf72d1857951ad7e2592f59e378c17f39bcba"
+          "resource": "repo://apps/backend/src/routes/slack/history-files.ts#L18-L44",
+          "version": "repo-lines-v1:sha256:179639ba8f833ed16f6067e342913083e947a14a77775c999529a70b4200bc02:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmN2E3ZDdkNDkwZDhjYzQzMTI4ODFjZDUyYjEyMTBlNmViZTkxY2Y1ZDI3ZjI1YjI4OGU2OWVjNWIyZDUzNmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg5Mjk5ZmJhM2FiOThlMTNiOGZlMGU0YTM5ZWNhNzAyNmRjODQ5NDk0YWZlMDg1NGU1YTYzOGYzYjk5YTA4NDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyM2U1MzM4MGFiNTNjNzhjZTExNjQ1MTc0M2E0NmU2YjExN2NkZDZkYzQ1NzJlYmMyOWU0NDY2Y2JkNDMyZWIifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/slack/agent-outbound/read.ts",
-          "version": "repo-file-v1:sha256:b6538bff2b546f2c6f8e79e8b0321bd919102f09d23c7d43189ea20a14674e52"
+          "resource": "repo://apps/backend/src/routes/slack/history-files.ts#L107-L123",
+          "version": "repo-lines-v1:sha256:ab24f58750fab3fecff145e031c9a97f190fec828f2ae0ab0cb353a63c8f4661:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzNTUyYjkxYzZhM2NkZDg5MzljZmQxZDg5ZWEyYmI5YTRiNTMyYjZmNDUxOWFkYmE0YzIzZjVhNWQzODEwNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4MzU1MmFiNTcxNDk0YjM5OWIxODE5OTYyMmRiZTNiMzgyNmViNjFmY2QxZjc0Y2ZiMTJhYmNmODhlNGY3MjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzMzUxNjExYmUwN2NhMTFjZjg1YzgzZTk5MGFhZGZjMjkzNTFjMDhhNTBmYjJjMzhjMDE0ZmRhYzQ4NmY1YjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5NTEzZWE5MDQ4OTgyY2M5ZTBjNjNlNTZiMjJmYmY5Mzc4YmQ0NjA3OGU1NGQwNzhmMzA1MjBhNjA1NTYzYzEifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/slack/agent-outbound/read.ts#L69-L78",
+          "version": "repo-lines-v1:sha256:c7404b13b0fb0a481628894f743ed717a1f77dad94179e0170b36d1806dff7d9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxMzJjYWEwYTQzNTc5NDZjZTliNGQ3NDc3NzE0NWJjNThkNDljMGRmNmRjNzkxYTUzMmQ3NjY5MjMzOWEwNTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4MzQ5OTdkYjhkODRhNGY0ZmQ3YWJiZTYyM2QwMjRkZjM3ZWI0ZjliMWQ4ZWNhNzQ5MTRjZDdlYTA2NWRiNzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmNjYyNDgyMWE4N2Y0MGIwODJlYmQwYmYzYzhjZTVkNmU0NzlhODBlZDgwNTk0MTQ2YjRhM2JiMmFhOWIxZDEifQ"
         }
       ]
     },
@@ -129,16 +141,16 @@
       "statement": "Slack thread replies are opt-in for a known top-level post; default replies and other channels are unchanged.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
-          "version": "repo-file-v1:sha256:8e8f57de5d5e3c8441972c734380ba34be4322042e41480f23a2bd23f5547dde"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts#L87-L90",
+          "version": "repo-lines-v1:sha256:6200a652af319005707c5142a648676d824fa5235106e1d07e6293f99f9e6bfa:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjI3NmU4NWQ0ZTkyYjZjY2ZhOGYxOTRmZGFhMmZkMTUzODBiMjQzNWU3NmRlNmVkZjAwYTBkN2I2YmQzOGU5OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWJhOTVmZWFlNThhOGY0MmI0ZDhmNTU5YTZlOGRmNGU2MDg2OWU5ZmIyYjdiOWIwNThiNzFiM2FmYWU0NTE1NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWYzN2E2MTAyYTAwNzIxNGMxNzI1YmRhOWM1OTk2Y2Q1ZjJiOTM1N2ExNjczMjA3NmRmOWRmMTMzMDYwZjMwOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjQwNzc1YjhmYjAzYWEwZjIzOTM5Zjk3NmJjYWUwMGRiY2Y3ZWZlNDhkM2VmOWM0YjdiM2U4NzYxNWE1MjlhZCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/slack/external-chat-post.ts",
-          "version": "repo-file-v1:sha256:84d1e655f0e5cca9e5a8f76d6c463c05e6031b73432780509373369cbd5622a6"
+          "resource": "repo://apps/backend/src/lib/slack/external-chat-post.ts#L103-L141",
+          "version": "repo-lines-v1:sha256:f7f0a3ee78ffe16c4bf3270207c870c5e186e5c17833ecc63476bb46bf8601df:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlNjM2YmUxMmNiY2U3N2NjMjVkZGZiNjMwNmQwNTRiMWEzOTExN2U1MjA1NmQzNjA2YzIzOWI3YWNiZjM4ZTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmOTdmM2Q3NzU0ZTcyZTE4ZjlkYzMzMDY2MTIxMzlhNTg0NGRiOGMzOTEwYTY0NTk1ODkyOGMyODRmNDg2MzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzNDQyMTQyMDVhNGYxN2M3MzhhMDc0OGNjMmVkZTYwZmE1OTQxOTljOGJkYmVjM2M4NjllNTI5NTY3MTNhNDcifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/slack/external-chat-post.test.ts",
-          "version": "repo-file-v1:sha256:3a77726ffdd1acd7c73e5419abd07efe375af9cd6dae8d6bd5555596618ab67c"
+          "resource": "repo://apps/backend/src/lib/slack/external-chat-post.test.ts#L196-L270",
+          "version": "repo-lines-v1:sha256:5766fcd2f5d691d865556f73211a33662b3dc07131a268ef7b33c11597b991e7:eyJzZWxlY3RlZExpbmVDb3VudCI6NzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhNTM4YWFhY2I0YmZlMzRkYmM2MDI4MTk0ODI5MjE0ZTE1ZjU0NTc3OTBlNjhjM2EzN2ExYTJkMmJiOTZkMGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0NzVlOTRhOTA0YWM0OWIzMTU0ZDQ2NzJhNjZlODYyOWI4NmRhYzc0ZTNlMjkzN2JlNjkyN2FlM2RhMTFjNTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3YzFhNTM4ZmEwYjU3YjBhNTExYWZmNGI3ZTc4N2JkMmNlMThkNTVhMGVlNzM4OTg4ZmU0YWFlZGY3Y2JmNWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0MTA2ODE4MjQ0YTQ0M2E1NjFkZDQ0YmNlODc0NzIyMDVkZTA5MDI5NGYyMzQyZTU5ZTBjNGVkNjE2ODUzYTMifQ"
         }
       ]
     },
@@ -165,6 +177,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T03:47:29.656Z"
+    "at": "2027-01-02T05:19:29.742Z"
   }
 }

@@ -6,6 +6,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { appearanceArgs } from './window-appearance.ts'
 
 import { createBarPlace } from './bar-place.ts'
+import { createBarRoom } from './bar-room.ts'
 import { fitPanel, hasSize } from './panel-fit.ts'
 import { createPointerForwardingGate } from './pointer-forwarding-gate.ts'
 import { letKeyboardGo } from './windows.ts'
@@ -33,7 +34,7 @@ type HudOptions = {
   cursor?: () => Point
   workArea?: (bounds: Rectangle) => Rectangle | undefined
   /** Hangs the panel from the top of the screen, where the person can drag it. */
-  bar?: BarPlaceOptions & { moved: () => void; giveKeyboardBack: () => void }
+  bar?: BarPlaceOptions & { platform: NodeJS.Platform; giveKeyboardBack: () => void }
 }
 
 export function createSkybergaHudWindow(
@@ -59,8 +60,6 @@ export function createSkybergaHudWindow(
     skipTaskbar: true,
     resizable: false,
     fullscreenable: false,
-    // Without it macOS keeps a window below the menu bar.
-    ...(options.bar ? { enableLargerThanScreen: true } : {}),
     webPreferences: {
       preload: options.preload,
       partition: options.partition,
@@ -99,10 +98,16 @@ export function createSkybergaHudWindow(
       },
     })
 
+  const room =
+    options.bar?.platform === 'darwin'
+      ? createBarRoom(win, options.bar.cursor, () => clickThrough)
+      : undefined
+
   function setClickThrough(next: boolean) {
     if (win.isDestroyed() || next === clickThrough) return
-    pointer?.stop()
     clickThrough = next
+    if (room) return updateInputScope()
+    pointer?.stop()
     win.setIgnoreMouseEvents(next, { forward: false })
     pointer?.update(win.isVisible(), next)
     updateInputScope()
@@ -120,7 +125,6 @@ export function createSkybergaHudWindow(
     if (!moved) return
     pointer?.stop()
     updateInputScope()
-    options.bar?.moved()
   }
 
   function captureExclusion(): number | null {
@@ -131,7 +135,8 @@ export function createSkybergaHudWindow(
   }
 
   function updateInputScope() {
-    pointer?.update(!win.isDestroyed() && win.isVisible(), clickThrough)
+    if (room) room.changed()
+    else pointer?.update(!win.isDestroyed() && win.isVisible(), clickThrough)
     const windowId = !win.isDestroyed() && win.isVisible() ? captureExclusion() : null
 
     options.onInputScope(
@@ -139,7 +144,7 @@ export function createSkybergaHudWindow(
         ? null
         : {
             windowId,
-            bounds: win.getBounds(),
+            bounds: room?.seen() ?? win.getBounds(),
             keyboard: focus !== 'passive' && win.isFocused(),
           },
     )
@@ -149,8 +154,9 @@ export function createSkybergaHudWindow(
     if (!hasSize(size) || win.isDestroyed()) return
     if (bar) {
       sized.abort()
+      bar.resize(room?.around(size) ?? size)
 
-      return placed(bar.resize(size))
+      return placed(true)
     }
     const bounds = win.getBounds()
     let area: Rectangle | undefined
@@ -272,11 +278,9 @@ export function createSkybergaHudWindow(
         ? point
         : null
     },
-    frame: () => bar?.frame() ?? { notch: null, home: false },
     moveBar(step: BarMove) {
       if (win.isDestroyed() || clickThrough) return
       placed(bar?.move(step) ?? false)
-      options.bar?.moved()
     },
     /** Goes to the screen where the work is, and never stays over the target. */
     follow(target: Rectangle | null) {

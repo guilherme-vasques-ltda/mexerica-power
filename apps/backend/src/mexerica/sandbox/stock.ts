@@ -1,6 +1,5 @@
-import { createHash } from 'node:crypto'
-
 import { AppError } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { stockAccess } from '../cloud-binding/gate'
 
@@ -41,5 +40,5 @@ export async function stockBinding(
     generation,
   ]
 
-  return createHash('sha256').update(JSON.stringify(binding)).digest('hex')
+  return sha256Hex(JSON.stringify(binding))
 }
