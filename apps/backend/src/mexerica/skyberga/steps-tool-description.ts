@@ -55,6 +55,8 @@ export const STEPS_DESCRIPTION =
   'After typing on a page, say this on any such button from the start. Do not ask the person about it. ' +
   'target_changed: the window or its content changed. Verify the target from screen or return ' +
   'to it before acting. ' +
+  'cause, on a step that failed, says why its control was not found: gone, it is not in the window; alike, several have that name, so use the whole label from screen; ' +
+  'off, it is there but turned off, so do first what turns it on; other_role, use the role that screen shows for that name; covered, close what is over it first. ' +
   'download: Safari asked whether that site may download files, and the bar asked the person. allowed: true means they said yes and it is allowed: the download goes on by itself, so do not click the link again. ' +
   'allowed: false means it was not allowed: say so and stop. allowed: null means it is unknown: ask them to check. ' +
   'asksPerson: true means Safari is asking something only the person may answer: tell them to look at Safari and answer there. Never press it. ' +
