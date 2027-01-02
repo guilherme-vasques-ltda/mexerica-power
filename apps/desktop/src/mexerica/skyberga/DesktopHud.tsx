@@ -194,6 +194,7 @@ export function DesktopHud() {
   useEffect(
     () =>
       bridge?.host.onVoice((update) => {
+        if (update.type === 'level') return
         if (update.type === 'notice') setQuickNotice(noticeText(update.code))
         else if (update.type === 'wake') setWaiting(update.on)
         // A transcript comes before the notice about it, so it may clear the one before.

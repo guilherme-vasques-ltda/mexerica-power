@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 489] -- Skyberga's features share the panel lifecycle. */
+/* eslint max-lines: ["error", 525] -- Skyberga's features share the panel lifecycle. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -24,6 +24,8 @@ import { createIdleStop } from './idle-stop.ts'
 import { createPanelVoice } from './panel-voice.ts'
 import { createAppleSpeechAsrEngine } from './voice/asr.ts'
 import { microphone } from './voice/microphone.ts'
+import { voiceNow } from './voice/now.ts'
+import { withoutOwnVoice } from './voice/own-voice.ts'
 import { HOST_IPC } from './host-wire.ts'
 import { registerSkybergaIpc } from './ipc.ts'
 import { watchScreenAway } from './screen-away.ts'
@@ -196,6 +198,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         controller.refreshDecisionSettings()
       if (patch.shortcuts) bindShortcut()
       voice.changed()
+      if (core.speech.off()) core.speech.stop()
       requests?.changed()
       if (patch.liveConfig || patch.liveConsent !== undefined || patch.liveCapCents !== undefined)
         state.hud?.win.webContents.mainFrame.send(SETTINGS_IPC.liveChange)
@@ -257,8 +260,26 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const sleepWatch = () => watch?.sleep()
 
   powerMonitor.on('suspend', sleepWatch)
+  const asr = withoutOwnVoice(
+    createAppleSpeechAsrEngine({ executable: join(core.root, 'skyberga-asr') }),
+    core.speech,
+    () => {
+      state.answered?.()
+      state.barMoved?.()
+    },
+  )
+  const offSpeech = core.speech.onEvent(({ event }) => {
+    // Its last word is still in the room: the next state comes with the microphone, in `answered`.
+    if (event !== 'end' || core.speech.saying() !== null) state.barMoved?.()
+  })
+  const offLevel = asr.onEvent((event) => {
+    const panel = state.hud?.win
+
+    if (event.type === 'level' && panel && !panel.isDestroyed())
+      panel.webContents.mainFrame.send(HOST_IPC, { type: 'level', level: event.rms })
+  })
   const voice = createPanelVoice({
-    asr: createAppleSpeechAsrEngine({ executable: join(core.root, 'skyberga-asr') }),
+    asr,
     settings: () => ({
       quick: effectiveQuickSettings(values()),
       listenWhilePointing: values().listenWhilePointing,
@@ -290,7 +311,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       void Promise.resolve(heard).then(async (done) => {
         if (done || (await corner.request(text))) return
         quickHost.forget()
-        if (grant) sendRequest(grant, text)
+        if (grant) sendRequest(grant, text, true)
       })
     },
     show(update) {
@@ -303,19 +324,32 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     work: core.work,
     hold: core.hold,
     onHearsStop: () => state.barMoved?.(),
+    onTurn: () => state.barMoved?.(),
     locale: activeLocaleCode,
   })
+
+  state.answered = () => voice.answered()
   const removeHost = registerPanelHost(state, core, trusted, {
     away: screenAway.away,
     onQuickText: onText,
     saved: () => requests?.bar() ?? null,
     ...(watch && { watch }),
     onCarryOn: () => requests?.carryOn(),
-    onVoice: (...args) => voice.request(...args),
+    onVoice: (type) => {
+      // The button is the person's turn to talk.
+      if (type === 'startVoice') core.speech.stop()
+
+      return voice.request(type)
+    },
     // A request waiting for an answer is already in view, and only the shortcut goes to it.
     onShow: () => focusPanel(false),
     onLive: live.onPhase,
     hearsStop: () => voice.hearsStop(),
+    voice: (now) =>
+      voiceNow(core, now, {
+        ...voice.turn(),
+        callable: effectiveQuickSettings(values()).voiceContinuous,
+      }),
     pointing: pointing.button,
     numbers,
   })
@@ -375,6 +409,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const offHud = controller.subscribe((snapshot) => {
     if (snapshot.state === 'stopped') {
       voice.refresh()
+      core.speech.stop()
       core.chat.end()
       void core.ink.clear('stop')
       release()
@@ -456,6 +491,10 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       watch?.dispose()
       powerMonitor.off('suspend', sleepWatch)
       voice.dispose()
+      offLevel()
+      offSpeech()
+      asr.dispose()
+      core.speech.dispose()
       results.dispose()
       requests?.dispose()
       notes?.dispose()

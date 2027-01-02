@@ -32,11 +32,13 @@ export function AgentSection({
   isAdmin,
   filter,
   openDeviceId,
+  onOpenConversation,
 }: {
   teamId: string
   isAdmin: boolean
   filter: string
   openDeviceId?: string | null
+  onOpenConversation?: (sessionId: string) => void
 }) {
   const [adding, setAdding] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -120,6 +122,7 @@ export function AgentSection({
                   onSelect={select}
                   canCreate={isAdmin}
                   openDeviceId={openDeviceId}
+                  onOpenConversation={onOpenConversation}
                 />
               ),
               usage: instances.length > 0 && (

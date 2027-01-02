@@ -4,6 +4,8 @@ import { Box, Laptop } from 'lucide-react'
 import { t } from '../../i18n'
 import { hasComputer } from '../../mexerica/computer/here'
 import { ADD_COMPUTER_ENABLED } from '../../mexerica/availability'
+import { CloudBaseChoice } from '../../mexerica/computers/CloudBaseChoice'
+import { useCloudBaseChoice } from '../../mexerica/computers/useCloudBaseChoice'
 
 import { RENTED_COMPUTER_DESCRIPTION } from './boxCreatePresentation'
 import { StepActions } from './StepActions'
@@ -42,6 +44,7 @@ export function Choice({
 
 /** Add computer's first step: a computer rented from Nuphos or your own. */
 export function AddAgentChoices({
+  teamId,
   boxAvailable,
   teamAccountOnly = false,
   footer,
@@ -49,6 +52,7 @@ export function AddAgentChoices({
   onJoin,
   onCancel,
 }: {
+  teamId: string
   boxAvailable: boolean
   /** Boxes go only on the team's own instabox account, billed by instabox. */
   teamAccountOnly?: boolean
@@ -58,6 +62,8 @@ export function AddAgentChoices({
   onJoin: () => void
   onCancel: () => void
 }) {
+  const base = useCloudBaseChoice(teamId, onCancel)
+
   return (
     <div className="space-y-2">
       {boxAvailable && (
@@ -90,6 +96,7 @@ export function AddAgentChoices({
           onClick={onJoin}
         />
       )}
+      <CloudBaseChoice {...base} />
       <StepActions footer={footer} className="flex items-center justify-end gap-2">
         <button
           type="button"
@@ -98,6 +105,7 @@ export function AddAgentChoices({
         >
           {t('Cancel')}
         </button>
+        {base.action}
       </StepActions>
     </div>
   )
