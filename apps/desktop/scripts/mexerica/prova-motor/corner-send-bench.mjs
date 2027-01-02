@@ -430,12 +430,19 @@ async function proof({ app, panel, site }, mode, index) {
         return { mode, background, expected: false, ...test.counts() }
       await bring(packagedApp, 'computer.mexerica.desktop')
       await corner.observeControl([])
-      await app.page.evaluate(() => {
+      const composer = await app.page.evaluate(() => {
         globalThis.cornerFixtureSpace = false
         window.addEventListener('keydown', (event) => {
           if (event.code === 'Space' && event.isTrusted) globalThis.cornerFixtureSpace = true
         }, { capture: true })
+        const editor = document.querySelector('[aria-label="Message"]')
+        const box = editor?.getBoundingClientRect()
+        if (!box?.width || !box.height) return null
+        return [window.screenX + box.left + Math.min(35, box.width / 2),
+          window.screenY + window.outerHeight - window.innerHeight + box.top + box.height / 2]
       })
+      background.composerFound = Boolean(composer)
+      if (composer) execFileSync(process.env.CORNER_SEND_INPUT, ['click', ...composer.map(String)], { stdio: 'ignore' })
       execFileSync(process.env.CORNER_SEND_INPUT, ['phrase'], { stdio: 'ignore' })
       background.spaceDeliveredToCard = await corner.evaluate('window.cornerFixtureInput?.seen.space === true')
       background.spaceDeliveredToApp = await app.page.evaluate(() => globalThis.cornerFixtureSpace === true)
@@ -443,6 +450,15 @@ async function proof({ app, panel, site }, mode, index) {
       background.postsAfterTyping = test.counts().posts
       if (!background.stillAsking || background.postsAfterTyping !== 0)
         return { mode, background, expected: false, ...test.counts() }
+      if (background.spaceDeliveredToApp && !background.spaceDeliveredToCard) {
+        const details = await corner.evaluate(`(() => {
+          const target = document.querySelector('section[aria-label] dl')?.nextElementSibling
+          const rect = target?.getBoundingClientRect()
+          if (!rect?.width || !rect.height) return null
+          return [window.screenX + rect.left + rect.width / 2, window.screenY + rect.top + rect.height / 2]
+        })()`)
+        if (details) execFileSync(process.env.CORNER_SEND_INPUT, ['click', ...details.map(String)], { stdio: 'ignore' })
+      }
     }
     await corner.observeControl(labels)
     if (!(await corner.nativePointer(labels))) {
