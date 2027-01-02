@@ -76,9 +76,12 @@ Object.assign(dom, {
 
 const { createRoot } = await import('react-dom/client')
 const { SkillTrialSection } = await import('./SkillTrialSection')
+const { useDetailSidebarTransition } = await import('../../hooks/useDetailSidebarTransition')
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 30)))
 
-async function show(current?: Record<string, unknown>) {
+const section = <SkillTrialSection teamId="team" scope="team" name="notes" />
+
+async function show(current?: Record<string, unknown>, shown = section) {
   item = current
   calls.length = 0
   const node = document.createElement('div')
@@ -87,11 +90,7 @@ async function show(current?: Record<string, unknown>) {
   const root = createRoot(node)
 
   await act(() =>
-    root.render(
-      <QueryClientProvider client={new QueryClient()}>
-        <SkillTrialSection teamId="team" scope="team" name="notes" />
-      </QueryClientProvider>,
-    ),
+    root.render(<QueryClientProvider client={new QueryClient()}>{shown}</QueryClientProvider>),
   )
   await settle()
   const button = (label: string) =>
@@ -114,6 +113,40 @@ async function show(current?: Record<string, unknown>) {
     },
   }
 }
+
+function Pane({ onClose }: { onClose: () => void }) {
+  const { panelRef } = useDetailSidebarTransition(onClose)
+
+  return (
+    <aside
+      ref={(node) => {
+        panelRef.current = node
+      }}
+    >
+      {section}
+    </aside>
+  )
+}
+
+test('Escape closes the dialog and leaves the skill open; the next one closes the skill', async () => {
+  let closed = 0
+  const { node, press, close } = await show(undefined, <Pane onClose={() => void closed++} />)
+  const escape = async () => {
+    await act(() =>
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })),
+    )
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)))
+  }
+
+  await press('Test the skill')
+  await escape()
+  assert.equal(document.querySelector('[role="dialog"]'), null)
+  assert.ok(node.textContent.includes('Test the skill'))
+  assert.equal(closed, 0)
+  await escape()
+  assert.equal(closed, 1)
+  await close()
+})
 
 test('an old server shows nothing', async () => {
   offered = false
