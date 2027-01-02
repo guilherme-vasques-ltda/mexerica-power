@@ -269,7 +269,7 @@ test('on Windows a long text goes in parts, and short steps still go together', 
   assert.equal((await run([type('curto')], { alone: true })).sent.length, 1)
 })
 
-test('on Windows a key that waited too long behind another step goes on in another part', async () => {
+test('on Windows a step that waited too long behind another one goes on in another part', async () => {
   const actions = [type('cafe'), key('tab'), type('12')]
   const late = failsAt(2, 3, EXPIRED)
   const { steps, result } = await run(actions, { replies: [late], took: 1060 })
@@ -286,7 +286,7 @@ test('on Windows a key that waited too long behind another step goes on in anoth
     [actions, { replies: [late], took: 2000 }],
     [actions, { replies: [{ ...late, uncertainExecution: true }] }],
     [actions, { replies: [failsAt(1, 3, EXPIRED)] }],
-    [actions, { replies: [failsAt(3, 3, EXPIRED)] }],
+    [actions, { replies: [failsAt(3, 3, EXPIRED)], took: 2000 }],
     [actions, { replies: [late], platform: 'darwin' }],
     [actions, { replies: [late], refusals: ['no'] }],
   ]
@@ -297,6 +297,13 @@ test('on Windows a key that waited too long behind another step goes on in anoth
     assert.equal(done.result.isError, true, JSON.stringify(options))
     assert.equal(done.steps.length, 1, JSON.stringify(options))
   }
+  const text = await run(actions, { replies: [failsAt(3, 3, EXPIRED)], took: 1060 })
+
+  assert.equal(text.result.isError, undefined)
+  assert.deepEqual(
+    text.steps.at(-1)?.map(({ args }) => args.text),
+    ['12'],
+  )
   const again = await run(actions, { replies: [late, failsAt(1, 2, EXPIRED)] })
 
   assert.deepEqual([again.result.isError, again.steps.length], [true, 2])

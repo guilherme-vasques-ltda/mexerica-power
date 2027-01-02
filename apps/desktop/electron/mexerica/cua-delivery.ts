@@ -201,13 +201,12 @@ export async function deliver<T extends Result>(
         continue
       }
     }
-    // Before its two seconds end, the loan only expires while the driver waits between two steps, so
-    // the key was not sent yet. A step that asks for the window after that is refused before its
-    // first key or letter.
-    const late = action?.tool === 'press_key' && took < LOAN_MS && said.includes(EXPIRED)
-    const held = /^(?:press_key|type_text)$/u.test(action?.tool ?? '') && said.includes(HELD)
+    // Before its two seconds end, the loan only expires while the driver waits between two steps. That
+    // step, and one that asks for the window after that, is refused before its first key or letter.
+    const waited = (took < LOAN_MS && said.includes(EXPIRED)) || said.includes(HELD)
+    const typed = /^(?:press_key|type_text)$/u.test(action?.tool ?? '')
 
-    if (windows && action && at && retried !== action.step && (late || held)) {
+    if (windows && action && at && retried !== action.step && typed && waited) {
       retried = action.step
       parts.unshift(part.slice(at))
       content.push(note('The app took long between two steps, so the rest went in another part.'))
