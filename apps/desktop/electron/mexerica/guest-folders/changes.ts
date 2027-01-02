@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { cp, mkdir, mkdtemp, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -29,6 +30,10 @@ export type Change = {
   origin?: string
   renamed: boolean
   deleted: boolean
+  /** An existing file with other content than at the base. */
+  edited: boolean
+  oldOid: string
+  newMode: string
   newOid: string
   /** A symbolic link or a nested repository, on either side. */
   special: boolean
@@ -60,7 +65,9 @@ export async function withSnapshot<T>(root: string, read: (git: Git) => Promise<
         : objects,
     }
     const git: Git = async (args, input) => {
-      const command = execute('git', await gitArgs(root, args), {
+      // A split index would leave a new shared file in the person's repository.
+      const full = ['-c', 'core.splitIndex=false', ...(await gitArgs(root, args))]
+      const command = execute('git', full, {
         env,
         windowsHide: true,
         timeout: 60_000,
@@ -81,8 +88,7 @@ export async function withSnapshot<T>(root: string, read: (git: Git) => Promise<
   }
 }
 
-/** Every change since the base, with the origin of each rename and copy. */
-export async function listChanges(git: Git, base: string) {
+async function rawChanges(git: Git, base: string) {
   const output = await git([
     ...DIFF,
     '--find-copies',
@@ -105,7 +111,9 @@ export async function listChanges(git: Git, base: string) {
     const header = tokens[index++]
 
     if (!header) continue
-    const [oldMode = '', newMode = '', , newOid = '', status = ''] = header.slice(1).split(' ')
+    const [oldMode = '', newMode = '', oldOid = '', newOid = '', status = ''] = header
+      .slice(1)
+      .split(' ')
     const renamed = status.startsWith('R')
     const origin = renamed || status.startsWith('C') ? tokens[index++] : undefined
     const file = tokens[index++]
@@ -116,12 +124,50 @@ export async function listChanges(git: Git, base: string) {
       origin,
       renamed,
       deleted: status === 'D',
+      edited: status === 'M' && oldOid !== newOid,
+      oldOid,
+      newMode,
       newOid,
-      special: LINK_OR_SUBMODULE.has(oldMode.slice(1) || oldMode) || LINK_OR_SUBMODULE.has(newMode),
+      special: LINK_OR_SUBMODULE.has(oldMode.slice(1)) || LINK_OR_SUBMODULE.has(newMode),
     })
   }
 
   return changes
+}
+
+/**
+ * Every change since the base, each with the file its content came from, if not itself. Git traces
+ * new files only, so an edited one is also shown to it as new, under a name of its own: content
+ * copied over an existing file is then traced like any other.
+ */
+export async function listChanges(git: Git, base: string, folder: string) {
+  const changes = await rawChanges(git, base)
+  // Only what is inside the project's folder can leave.
+  const edited = changes.filter(
+    (change) => change.edited && !change.special && change.path.startsWith(folder),
+  )
+
+  if (edited.length === 0) return changes
+  const twin = `.mexerica-origin-${randomUUID()}/`
+
+  await git(
+    ['update-index', '-z', '--index-info'],
+    edited.map((file) => `${file.newMode} ${file.newOid}\t${twin}${file.path}\0`).join(''),
+  )
+  const traced = new Map(
+    (await rawChanges(git, base)).flatMap((change) =>
+      change.path.startsWith(twin) ? [[change.path.slice(twin.length), change]] : [],
+    ),
+  )
+
+  return changes.map((change) => {
+    const from = traced.get(change.path)
+
+    // The same content the file had, here or in a twin elsewhere, is its own.
+    return from?.origin && from.oldOid !== change.oldOid
+      ? { ...change, origin: from.origin }
+      : change
+  })
 }
 
 function batches(changes: Change[]) {

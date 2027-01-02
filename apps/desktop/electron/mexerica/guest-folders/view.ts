@@ -1,3 +1,4 @@
+import { lstat } from 'node:fs/promises'
 import path from 'node:path'
 
 import { isSecretPath } from '../../../../../packages/redaction/src/secret-path.ts'
@@ -57,20 +58,53 @@ async function baseFiles(git: Git, base: string) {
   })
 }
 
+/** Which of these files sit under a folder of the copy that has a `.git` of its own. */
+async function inNestedRepository(root: string, names: string[]) {
+  const folders = new Map<string, Promise<boolean>>()
+  const marked = (folder: string) => {
+    let known = folders.get(folder)
+
+    known ??= lstat(path.join(root, folder, '.git')).then(
+      () => true,
+      (error: unknown) => {
+        const { code } = error as { code?: unknown }
+
+        if (code === 'ENOENT' || code === 'ENOTDIR') return false
+        throw error
+      },
+    )
+    folders.set(folder, known)
+
+    return known
+  }
+  const nested = new Set<string>()
+
+  for (const name of names) {
+    const parts = name.split('/')
+
+    for (let depth = 1; depth < parts.length; depth++)
+      if (await marked(parts.slice(0, depth).join('/'))) nested.add(name)
+  }
+
+  return nested
+}
+
 /** What of these changes a guest may read, and how many files were held back. */
 async function filter(git: Git, base: string, record: Copy) {
   const root = record.worktreeRoot
   const source = (await inspectGit(record.sourceRoot, 'rev-parse', '--show-toplevel')).trimEnd()
   const folder = record.relativeProjectPath.split(path.sep).join('/')
   const prefix = folder && folder !== '.' ? `${folder}/` : ''
-  const [changes, tree] = await Promise.all([listChanges(git, base), baseFiles(git, base)])
-  const names = [
-    ...tree.map((file) => file.path),
-    ...changes.flatMap((change) => (change.origin ? [change.origin, change.path] : [change.path])),
-  ]
+  const [changes, tree] = await Promise.all([listChanges(git, base, prefix), baseFiles(git, base)])
+  const changed = changes.flatMap((change) =>
+    change.origin ? [change.origin, change.path] : [change.path],
+  )
+  const names = [...tree.map((file) => file.path), ...changed]
   const ignored = await ignoredPaths([root, source], [...new Set(names)])
+  const nested = await inNestedRepository(root, changed)
   const isPrivate = (name: string) => ignored.has(name) || isSecretPath(name)
-  const mayLeave = (name: string) => name.startsWith(prefix) && !isPrivate(name)
+  const mayLeave = (name: string) =>
+    name.startsWith(prefix) && !isPrivate(name) && !nested.has(name)
   const inside = changes.filter((change) => change.path.startsWith(prefix))
   const allowed = inside.filter(
     (change) =>
