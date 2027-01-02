@@ -3,6 +3,8 @@ import { session, WebContentsView } from 'electron'
 import { webDestination } from './destination.ts'
 import { openEgress } from './egress.ts'
 import { permitsModeRequest } from './request-mode.ts'
+import { SKYBERGA_CORNER_SEND_ENABLED } from './send/availability.ts'
+import { createSendNetwork } from './send/network.ts'
 
 export async function createTemporaryGuest(signal: AbortSignal) {
   signal.throwIfAborted()
@@ -11,6 +13,9 @@ export async function createTemporaryGuest(signal: AbortSignal) {
   let view: WebContentsView | undefined
   let closed = false
   let manual = false
+  const sending = SKYBERGA_CORNER_SEND_ENABLED
+    ? createSendNetwork(privateSession, () => view?.webContents)
+    : undefined
 
   const close = () => {
     if (closed) return
@@ -27,7 +32,10 @@ export async function createTemporaryGuest(signal: AbortSignal) {
     privateSession.setPermissionRequestHandler((_page, _permission, reply) => reply(false))
     privateSession.setDevicePermissionHandler(() => false)
     privateSession.setDisplayMediaRequestHandler((_request, reply) => reply(null))
-    privateSession.setCertificateVerifyProc((_request, reply) => reply(-3))
+    privateSession.setCertificateVerifyProc((request, reply) => {
+      sending?.rememberCertificate(request)
+      reply(-3)
+    })
     privateSession.on('select-hid-device', (event, _details, reply) => {
       event.preventDefault()
       reply('')
@@ -37,11 +45,11 @@ export async function createTemporaryGuest(signal: AbortSignal) {
       reply('')
     })
     privateSession.on('will-download', (event) => event.preventDefault())
-    privateSession.webRequest.onBeforeRequest(({ url, method }, reply) =>
-      reply({
-        cancel: closed || !webDestination(url) || !permitsModeRequest(manual, method),
-      }),
-    )
+    privateSession.webRequest.onBeforeRequest((request, reply) => {
+      const allowed = sending?.allows(request) ?? permitsModeRequest(manual, request.method)
+
+      reply({ cancel: closed || !webDestination(request.url) || !allowed })
+    })
     await privateSession.setProxy({
       mode: 'fixed_servers',
       proxyRules: egress.proxyRules,
@@ -92,6 +100,7 @@ export async function createTemporaryGuest(signal: AbortSignal) {
 
     return {
       view,
+      sending,
       session: privateSession,
       manual(value: boolean) {
         manual = value

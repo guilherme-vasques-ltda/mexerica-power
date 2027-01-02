@@ -115,6 +115,8 @@ export async function getConversationTranscriptForAgent(
     title: string
     createdAt: Date
     messageCount: number
+    /** 'channel' for a chat. */
+    kind?: string
     instructions?: string
   }
   lines: string[]
@@ -181,6 +183,7 @@ export async function getConversationTranscriptForAgent(
       title: conversation.title,
       createdAt: conversation.createdAt,
       messageCount: conversation.messageCount,
+      kind: conversation.kind,
       instructions: instructionsShownTo(conversation, viewerUserId),
     },
     lines: visible.map((message) =>

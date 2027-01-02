@@ -544,3 +544,31 @@ test('a Hermes that stops reading before the key is reported, not lost in the pi
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('a sign-in waits while another process prepares the home, then adds the key', async () => {
+  const hermes = fakeHermes()
+  const { run } = hermes
+  let busy = 2
+  hermes.run = (command, args, options) => {
+    if (args[1] !== 'list' || !busy) return run(command, args, options)
+    busy--
+    hermes.calls.push({ command, args })
+    const done = Promise.reject(Object.assign(new Error('busy'), { busy: true }))
+    return { write() {}, end() {}, done }
+  }
+  const frames = []
+  await runHermesLogin({
+    lines: (async function* () {
+      yield* ['openrouter', 'api-key', 'sk-secret']
+    })(),
+    emit: (frame) => frames.push(frame),
+    run: hermes.run,
+    settleMs: 0,
+    busyWaitMs: 1,
+    providers: PROVIDERS,
+    prepare: true,
+  })
+  const ran = hermes.calls.map((call) => call.args.slice(0, 2).join(' '))
+  assert.deepEqual(ran.slice(0, 4), ['auth list', 'auth list', 'auth list', 'auth add'])
+  assert.deepEqual(frames.at(-1), { type: 'authenticated' })
+})

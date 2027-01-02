@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 530] -- Skyberga's features share the panel lifecycle. */
+/* eslint max-lines: ["error", 557] -- Skyberga's features share the panel lifecycle. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -21,6 +21,8 @@ import { panelSender, registerPanelHost } from './host-ipc.ts'
 import { createQuickHostHooks } from './quick-host.ts'
 import { createNumbersHost } from './numbers/host.ts'
 import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
+import { createReadyWindow } from './ready-window.ts'
+import { markAuxiliaryWindow } from '../auxiliary-windows.ts'
 import { createIdleStop } from './idle-stop.ts'
 import { slidesIn } from './slides-in.ts'
 import { staysBehind } from './stays-behind.ts'
@@ -123,7 +125,42 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       },
     }
   }
-  const availability = registerAvailability(core, appUrl)
+  const ready = createReadyWindow(
+    () => {
+      const panel = createSkybergaHudWindow(BrowserWindow, {
+        bar: bar.options,
+        document: HUD_URL,
+        partition,
+        preload: join(dirname(fileURLToPath(import.meta.url)), 'preload.cjs'),
+        onInputScope: (scope) => {
+          if (state.hud === panel) runtime.guard?.setHud(scope)
+        },
+        tookKeyboard: () =>
+          process.platform === 'darwin' && workInCourse(core.work.activity())
+            ? (runtime.guard?.tookKeyboard() ?? null)
+            : null,
+        onUnavailable: (win) => {
+          const ending = core.hold.current()
+
+          if (state.hud?.win === win && ending) core.hold.unavailable(ending.id)
+        },
+      })
+
+      staysBehind(panel.win)
+      markAuxiliaryWindow(panel.win)
+
+      return panel
+    },
+    // Signed out, nobody has settings to read.
+    () =>
+      !state.closed &&
+      authSession.context().userId !== null &&
+      values().enabled &&
+      !controller.grant(),
+  )
+
+  state.ready = ready
+  const availability = registerAvailability(core, appUrl, ready)
   const offIpc = registerSkybergaIpc(ipcMain, controller, trusted)
   const settingsFrame = (sender: WebContents) => {
     const frame = trusted(sender)
@@ -202,6 +239,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         controller.refreshDecisionSettings()
       if (patch.shortcuts) bindShortcut()
       voice.changed()
+      ready.rest()
       if (core.speech.off()) core.speech.stop()
       requests?.changed()
       if (patch.liveConfig || patch.liveConsent !== undefined || patch.liveCapCents !== undefined)
@@ -403,6 +441,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     state.measured = false
     if (old && !old.win.isDestroyed()) old.win.destroy()
     overlay.dispose()
+    ready.rest()
   }
   const offUse = live.onUse?.(idle.used)
   const offVisual = controller.subscribe((snapshot, expiresAt, points) =>
@@ -430,24 +469,8 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       idle.start()
       pointing.open()
       bindShortcut()
-      const panel = createSkybergaHudWindow(BrowserWindow, {
-        bar: bar.options,
-        document: HUD_URL,
-        partition,
-        preload: join(dirname(fileURLToPath(import.meta.url)), 'preload.cjs'),
-        onInputScope: (scope) => runtime.guard?.setHud(scope),
-        tookKeyboard: () =>
-          process.platform === 'darwin' && workInCourse(core.work.activity())
-            ? (runtime.guard?.tookKeyboard() ?? null)
-            : null,
-        onUnavailable: (win) => {
-          const ending = core.hold.current()
+      const panel = ready.take(state.binding.conversationId)
 
-          if (state.hud?.win === win && ending) core.hold.unavailable(ending.id)
-        },
-      })
-
-      staysBehind(panel.win)
       state.hud = panel
       const offEnding = core.hold.subscribe(() => state.barMoved?.())
 
@@ -482,7 +505,10 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       } else runtime.disconnect()
     },
   })
-  const offAuth = authSession.subscribe(stop)
+  const offAuth = authSession.subscribe(() => {
+    stop()
+    ready.rest()
+  })
   const offAccess = onComputerAccessRevoked(join(core.dir, 'local-runtime'), stop)
 
   return {
@@ -490,6 +516,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       if (state.closed) return
       state.closed = true
       stopLive?.()
+      ready.drop()
       bar.dispose()
       corner.dispose()
       for (const off of [detach, offAuth, offAccess]) off()

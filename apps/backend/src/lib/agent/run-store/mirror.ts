@@ -1,20 +1,39 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { randomUUID } from 'node:crypto'
+
 import { redisEnabled, withRedis } from '@/lib/redis'
 
 import {
   FINISHED_RUN_KEY_TTL_SEC,
-  frameType,
   REPLAY_FIELD_MAX_BYTES,
   RUN_KEY_TTL_SEC,
   RUN_STREAM_FRAME_MAX_BYTES,
   RUN_STREAM_MAXLEN,
   streamKey,
 } from './shared'
-import { traceRunStoreError } from './trace'
+
+// Frames not sent yet and their conversations, by stream key.
+const unsent = new Map<string, [sessionId: string, frame: string][]>()
+
+// A resume skips by frame count, so a batch must be appended once. When replies are
+// lost ioredis sends the unanswered commands again, in their original order and ahead
+// of newer ones, so the number of this process' last appended batch is enough.
+const APPEND_BATCH_SCRIPT = `
+if tonumber(redis.call('GET', KEYS[2]) or '0') >= tonumber(ARGV[1]) then return 0 end
+for i = 4, #ARGV, 2 do
+  redis.call('XADD', KEYS[1], 'MAXLEN', '~', ARGV[2], '*', 'f', ARGV[i], 's', ARGV[i + 1])
+end
+redis.call('EXPIRE', KEYS[1], ARGV[3])
+redis.call('SET', KEYS[2], ARGV[1], 'EX', ARGV[3])
+return 1
+`
+const lastBatchKey = `atlas:frame-batch:${randomUUID()}`
+let batches = 0
 
 /** Fire-and-forget append a frame to the Redis Stream. Order is preserved on a
- *  single ioredis client (pipelined FIFO). Failures are logged inside withRedis
- *  and don't surface to callers. */
+ *  single ioredis client (pipelined FIFO). The frames of one event-loop turn are
+ *  sent together, so a burst costs one command and one op timer. Failures are
+ *  logged inside withRedis and don't surface to callers. */
 export function mirrorAgentRunFrame(
   userId: string,
   sessionId: string,
@@ -23,35 +42,41 @@ export function mirrorAgentRunFrame(
 ): void {
   if (!redisEnabled()) return
   const key = streamKey(userId, streamId)
+  const frames = unsent.get(key)
 
+  if (frames) {
+    frames.push([sessionId, frame])
+
+    return
+  }
+  unsent.set(key, [[sessionId, frame]])
+  setImmediate(sendUnsentFrames, key)
+}
+
+/** Sends now what waits for the end of the event-loop turn. Releasing a run calls it first, so
+ *  its last frames are in Redis before its owner is gone. */
+export function sendUnsentFrames(key: string): void {
+  const frames = unsent.get(key)
+
+  if (!frames) return
+  unsent.delete(key)
+  batches += 1
+  const batch = batches
+
+  // Not a pipeline: when the connection closes, ioredis resends an unanswered
+  // command but drops the unanswered rest of a pipeline.
   void withRedis((c) =>
-    c
-      .pipeline()
-      .xadd(
-        key,
-        'MAXLEN',
-        '~',
-        String(RUN_STREAM_MAXLEN),
-        '*',
-        'f',
-        replayFrame(frame),
-        's',
-        sessionId,
-      )
-      .expire(key, RUN_KEY_TTL_SEC)
-      .exec(),
-  ).catch((err: unknown) => {
-    traceRunStoreError(
-      'agent.run.redis_mirror_frame_failed',
-      err,
-      { userId, streamId },
-      {
-        redis_key: key,
-        frame_bytes: frame.length,
-        frame_type: frameType(frame),
-      },
-    )
-  })
+    c.eval(
+      APPEND_BATCH_SCRIPT,
+      2,
+      key,
+      lastBatchKey,
+      batch,
+      RUN_STREAM_MAXLEN,
+      RUN_KEY_TTL_SEC,
+      ...frames.flatMap(([sessionId, frame]) => [replayFrame(frame), sessionId]),
+    ),
+  )
 }
 
 /**
@@ -84,6 +109,9 @@ export function replayFrame(frame: string): string {
 /** Once the run has finished, keep its buffer only as long as a reconnect takes. */
 export function expireAgentRunMirror(userId: string, streamId: string): void {
   if (!redisEnabled()) return
+  const key = streamKey(userId, streamId)
 
-  void withRedis((c) => c.expire(streamKey(userId, streamId), FINISHED_RUN_KEY_TTL_SEC))
+  // Sent after this EXPIRE, the last frames would put the running TTL back.
+  sendUnsentFrames(key)
+  void withRedis((c) => c.expire(key, FINISHED_RUN_KEY_TTL_SEC))
 }
