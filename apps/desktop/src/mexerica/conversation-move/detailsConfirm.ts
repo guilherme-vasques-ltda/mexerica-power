@@ -34,6 +34,7 @@ export function detailsConfirm(
   const { request, plan, lines, services } = state
 
   return {
+    id: key,
     title: t('Move to {name}?', { name: request.to.name }),
     description: lines.join(' '),
     ...(services
