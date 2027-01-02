@@ -1689,6 +1689,58 @@
         "zh-CN": "以前，已连接的服务在回复中途断开时，您和您的智能体可能只收到一部分。现在会显示**回复不完整**，请求也不会自动重复。",
         "zh-TW": "以前，已連接的服務在回覆中途斷線時，您和您的代理可能只收到一部分。現在會顯示**回覆不完整**，請求也不會自動重複。"
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On Desktop, CSV files open as a table in the preview, including those saved by Excel with semicolons, accents and decimal commas.",
+        "pt-BR": "No Desktop, arquivos CSV abrem como tabela na prévia, inclusive os salvos pelo Excel com ponto e vírgula, acentos e vírgula decimal.",
+        "pt-PT": "No Desktop, os ficheiros CSV abrem como tabela na pré-visualização, incluindo os guardados pelo Excel com ponto e vírgula, acentos e vírgula decimal.",
+        "es": "En Desktop, los archivos CSV se abren como tabla en la vista previa, también los guardados por Excel con punto y coma, acentos y coma decimal.",
+        "es-AR": "En Desktop, los archivos CSV se abren como tabla en la vista previa, incluso los guardados por Excel con punto y coma, acentos y coma decimal.",
+        "fr": "Sur Desktop, les fichiers CSV s’ouvrent en tableau dans l’aperçu, y compris ceux enregistrés par Excel avec points-virgules, accents et virgules décimales.",
+        "it": "Su Desktop, i file CSV si aprono come tabella nell’anteprima, compresi quelli salvati da Excel con punto e virgola, accenti e virgola decimale.",
+        "de": "Am Desktop öffnen sich CSV-Dateien in der Vorschau als Tabelle, auch von Excel gespeicherte mit Semikolons, Umlauten und Dezimalkommas.",
+        "pl": "W aplikacji na komputer pliki CSV otwierają się w podglądzie jako tabela, także zapisane w Excelu ze średnikami, znakami diakrytycznymi i przecinkiem dziesiętnym.",
+        "ru": "В приложении для компьютера файлы CSV открываются в предпросмотре таблицей, в том числе сохранённые в Excel с точкой с запятой, диакритикой и десятичной запятой.",
+        "uk": "У програмі для комп’ютера файли CSV відкриваються в попередньому перегляді таблицею, зокрема збережені в Excel із крапкою з комою, діакритикою та десятковою комою.",
+        "id": "Di Desktop, file CSV terbuka sebagai tabel di pratinjau, termasuk yang disimpan Excel dengan titik koma, huruf beraksen, dan koma desimal.",
+        "ja": "デスクトップ版では、CSV ファイルがプレビューで表として開きます。Excel がセミコロン区切り、アクセント付き文字、小数点のコンマで保存したものにも対応します。",
+        "ko": "데스크톱에서 CSV 파일이 미리보기에 표로 열립니다. Excel에서 세미콜론, 악센트 문자, 소수점 쉼표로 저장한 파일도 됩니다.",
+        "zh-CN": "在桌面端，CSV 文件在预览中以表格打开，包括 Excel 用分号、重音字母和小数逗号保存的文件。",
+        "zh-TW": "在桌面版，CSV 檔案會在預覽中以表格開啟，包括 Excel 以分號、重音字母和小數逗號儲存的檔案。",
+        "th": "บน Desktop ไฟล์ CSV จะเปิดเป็นตารางในหน้าตัวอย่าง รวมถึงไฟล์ที่ Excel บันทึกด้วยอัฒภาค อักษรมีเครื่องหมายเสียง และจุลภาคทศนิยม",
+        "hi": "डेस्कटॉप पर CSV फ़ाइलें पूर्वावलोकन में तालिका के रूप में खुलती हैं, Excel से सेमीकोलन, उच्चारण चिह्न वाले अक्षर और दशमलव कॉमा के साथ सहेजी गई फ़ाइलें भी।",
+        "bn": "ডেস্কটপে CSV ফাইল প্রিভিউতে টেবিল হিসেবে খোলে, Excel-এ সেমিকোলন, উচ্চারণচিহ্নযুক্ত অক্ষর ও দশমিক কমা দিয়ে সংরক্ষিত ফাইলও।",
+        "ur": "ڈیسک ٹاپ پر CSV فائلیں پیش منظر میں جدول کی صورت کھلتی ہیں، بشمول وہ جو Excel نے سیمی کولن، اعرابی حروف اور اعشاری کوما کے ساتھ محفوظ کی ہوں۔",
+        "gn": "Desktop-pe, marandurenda CSV ojepe’a tabla ramo jehecha tenonderãme, avei umi Excel oñongatúva punto y coma, muanduhe ha coma decimal reheve."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "After saving a note, an Agent now says it was saved, instead of saying it is still waiting for your OK.",
+        "pt-BR": "Depois de guardar uma nota, o Agente agora diz que ela foi salva, em vez de dizer que ainda espera o seu OK.",
+        "pt-PT": "Depois de guardar uma nota, o Agente diz agora que ficou guardada, em vez de dizer que ainda espera o seu OK.",
+        "es": "Después de guardar una nota, el Agente ahora dice que quedó guardada, en vez de decir que aún espera tu visto bueno.",
+        "es-AR": "Después de guardar una nota, el Agente ahora dice que quedó guardada, en vez de decir que todavía espera tu OK.",
+        "fr": "Après avoir enregistré une note, l’Agent dit maintenant qu’elle est enregistrée, au lieu de dire qu’il attend encore votre accord.",
+        "it": "Dopo aver salvato una nota, ora l’Agente dice che è salvata, invece di dire che aspetta ancora il tuo OK.",
+        "de": "Nach dem Speichern einer Notiz sagt der Agent jetzt, dass sie gespeichert ist, statt noch auf dein OK zu warten.",
+        "pl": "Po zapisaniu notatki Agent mówi teraz, że została zapisana, zamiast twierdzić, że nadal czeka na Twoją zgodę.",
+        "ru": "Сохранив заметку, Агент теперь говорит, что она сохранена, а не что всё ещё ждёт вашего согласия.",
+        "uk": "Зберігши нотатку, Агент тепер каже, що її збережено, а не що досі чекає на вашу згоду.",
+        "id": "Setelah menyimpan catatan, Agen kini mengatakan catatan sudah tersimpan, bukan masih menunggu persetujuan Anda.",
+        "ja": "ノートを保存した後、エージェントは承認待ちとは言わず、保存済みと伝えるようになりました。",
+        "ko": "노트를 저장한 뒤 에이전트가 아직 승인을 기다린다고 하지 않고 저장되었다고 알려 줍니다.",
+        "zh-CN": "保存笔记后，智能体现在会说明已保存，而不是说仍在等待你确认。",
+        "zh-TW": "儲存筆記後，代理人現在會說明已儲存，而不是說仍在等你確認。",
+        "th": "เมื่อบันทึกโน้ตแล้ว เอเจนต์จะบอกว่าบันทึกแล้ว ไม่บอกว่ายังรอการยืนยันจากคุณ",
+        "hi": "नोट सेव करने के बाद Agent अब बताता है कि वह सेव हो गया है, यह नहीं कहता कि अभी आपकी मंज़ूरी का इंतज़ार है।",
+        "bn": "নোট সেভ করার পর Agent এখন জানায় যে সেটি সেভ হয়েছে, আপনার সম্মতির অপেক্ষায় আছে বলে না।",
+        "ur": "نوٹ محفوظ کرنے کے بعد Agent اب بتاتا ہے کہ وہ محفوظ ہو گیا ہے، یہ نہیں کہتا کہ ابھی آپ کی اجازت کا انتظار ہے۔",
+        "gn": "Oñongatu rire peteĩ nota, Agent ko’ág̃a he’i oñongatuha, nde’ivéi oha’arõha gueteri ne OK."
+      }
     }
   ]
 }

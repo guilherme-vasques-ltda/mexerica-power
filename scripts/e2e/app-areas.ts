@@ -5,6 +5,8 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
+import { OFFICIAL_API_URL } from '../../apps/backend/src/mexerica/product-urls.ts'
+
 import { ANSWERS, AREAS } from './app-areas-steps.ts'
 import { noticesClear } from './app-notices.ts'
 import { launch, signIn } from './pi-installed-app.ts'
@@ -29,7 +31,13 @@ type Result = { area: string; passed: boolean; seconds: number; steps: string[];
 const results: Result[] = []
 
 mkdirSync(artifacts, { recursive: true })
-const server = await startServer({ MEXERICA_E2E_ANSWERS: JSON.stringify(ANSWERS) })
+const server = await startServer({
+  MEXERICA_E2E_ANSWERS: JSON.stringify(ANSWERS),
+  // Reports to the Mexerica team are taken only at its own address; none is ever sent from here.
+  MEXERICA_PUBLIC_BACKEND_URL: OFFICIAL_API_URL,
+  MEXERICA_SUPPORT_LINEAR_API_KEY: 'e2e-no-key',
+  MEXERICA_SUPPORT_LINEAR_TEAM_ID: 'e2e-no-team',
+})
 
 process.env.MEXERICA_API_URL = server.stack.apiUrl
 const root = profile()
