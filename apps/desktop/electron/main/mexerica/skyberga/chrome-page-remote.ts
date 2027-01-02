@@ -3,7 +3,7 @@ import { PAGE_DISCOVERY } from '../../../../shared/mexerica/skyberga-chrome-wire
 import { webOrigin } from '../../../mexerica/cua-browser-policy.ts'
 import { proveChromePage } from './chrome-window-proof.ts'
 
-import type { HumanPageAsk } from './chrome-page-ask.ts'
+import type { ChromePageClick, HumanPageAsk } from './chrome-page-ask.ts'
 import type { chromePageServer } from './chrome-page-server.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { ChromePageScope } from '../../../../shared/mexerica/skyberga-chrome-permission.ts'
@@ -59,8 +59,8 @@ export async function readChromeControls(
   if (!exchange) return { status: 'unavailable' } as const
   const installation = exchange.installation
   const document = { ...address, installation }
-  const call = async (phase: string, within: AbortSignal, marker?: string) => {
-    const result = await exchange.call({ phase, marker }, within)
+  const call = async (phase: string, within: AbortSignal, marker?: string, ref?: string) => {
+    const result = await exchange.call({ phase, marker, ref }, within)
 
     return result.state === 'answered' && isRecord(result.data) ? result.data : null
   }
@@ -84,10 +84,80 @@ export async function readChromeControls(
   if (outcome.ok !== true || !Array.isArray(outcome.controls) || typeof outcome.cut !== 'boolean')
     return { status: 'stale' } as const
 
+  const prepareClick = async (
+    ref: string,
+    signal: AbortSignal,
+  ): Promise<ChromePageClick | null> => {
+    const sealed = await call('target', AbortSignal.any([live, signal]), undefined, ref)
+    const tag = sealed?.tag
+
+    if (sealed?.ok !== true || typeof tag !== 'string' || !/^[a-f0-9]{64}$/u.test(tag)) return null
+    let sent = false
+    let stopped = false
+    let revoking: Promise<boolean> | undefined
+
+    const revoke = async () => {
+      exchange.close()
+      const end = server.begin({ ...PAGE_DISCOVERY, request: randomUUID() }, () => true)
+
+      if (!end) return false
+      const answer = await end.call(
+        { phase: 'revoke', work: request },
+        new AbortController().signal,
+      )
+
+      return answer.state === 'answered' && isRecord(answer.data) && answer.data.ok === true
+    }
+
+    return {
+      tag,
+      stop() {
+        stopped = true
+        revoking ??= revoke().then((quiet) => {
+          if (!quiet) revoking = undefined
+
+          return quiet
+        })
+
+        return revoking
+      },
+      async send(signal) {
+        if (sent) return { result: 'unknown', finished: false }
+        if (signal.aborted || stopped || !allowed(address.origin))
+          return { result: 'not_dispatched', finished: true }
+        sent = true
+        const outcome = await exchange.call(
+          { phase: 'click', ref },
+          AbortSignal.any([live, signal]),
+        )
+
+        if (outcome.state === 'not_sent') return { result: 'not_dispatched', finished: true }
+        if (
+          outcome.state === 'answered' &&
+          isRecord(outcome.data) &&
+          (outcome.data.status === 'stale' ||
+            outcome.data.status === 'protected' ||
+            outcome.data.status === 'unsupported')
+        )
+          return { result: 'not_dispatched', finished: true }
+
+        return {
+          result: 'unknown',
+          finished:
+            outcome.state === 'answered' &&
+            isRecord(outcome.data) &&
+            outcome.data.status === 'unconfirmed',
+        }
+      },
+    }
+  }
+
   return {
     status: 'read',
     proof,
     controls: outcome.controls as unknown[],
     cut: outcome.cut,
+    ...(process.env.MEXERICA_SKYBERGA_CHROME_WRITE === '1' && { prepareClick }),
   } as const
 }
+import { randomUUID } from 'node:crypto'

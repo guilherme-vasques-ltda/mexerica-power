@@ -1,3 +1,12 @@
+export class BridgeResponseError extends Error {
+  readonly status: number
+
+  constructor(status: number) {
+    super('Bridge unavailable')
+    this.status = status
+  }
+}
+
 export async function post(
   port: number,
   path: string,
@@ -19,7 +28,7 @@ export async function post(
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   })
 
-  if (!response.ok) throw new Error('Bridge unavailable')
+  if (!response.ok) throw new BridgeResponseError(response.status)
 
   return response.status === 204 ? undefined : ((await response.json()) as unknown)
 }
