@@ -210,7 +210,7 @@ function buildShim(provider, out) {
     const files = join(out, 'mexerica/project-files')
 
     stageSecretRule(files)
-    for (const name of ['pi.mjs', 'server.mjs', 'write.mjs', 'turn.mjs'])
+    for (const name of ['pi.mjs', 'server.mjs', 'names.mjs', 'write.mjs', 'turn.mjs'])
       cpSync(join(RUNTIME_DIR, 'mexerica/project-files', name), join(files, name))
   }
   writeFileSync(join(out, '.complete'), '')
@@ -260,7 +260,7 @@ async function buildAdapter(provider) {
     const files = join(out, 'mexerica-project-files')
 
     stageSecretRule(files)
-    for (const name of ['server.mjs', 'write.mjs'])
+    for (const name of ['server.mjs', 'write.mjs', 'names.mjs'])
       cpSync(join(work, 'mexerica/project-files', name), join(files, name))
   }
   writeFileSync(join(out, '.complete'), '')

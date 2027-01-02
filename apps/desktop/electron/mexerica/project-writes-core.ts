@@ -11,7 +11,7 @@ import {
   warningsOf,
   writeOrigins,
 } from '../../../runtime/image/mexerica/project-files/changes.mjs'
-import { writablePart } from '../../../runtime/image/mexerica/project-files/server.mjs'
+import { writablePart } from '../../../runtime/image/mexerica/project-files/names.mjs'
 import {
   digestOf,
   fileIn,

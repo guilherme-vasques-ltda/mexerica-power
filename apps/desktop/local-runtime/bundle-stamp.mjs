@@ -99,6 +99,7 @@ export const RUNTIME_SOURCES = [
   'mexerica/project-files/server.mjs',
   'mexerica/project-files/write.mjs',
   'mexerica/project-files/pi.mjs',
+  'mexerica/project-files/names.mjs',
   ...[
     'lib/secrets/nuphos-rule.ts',
     'lib/secrets/pem-block.ts',
