@@ -189,7 +189,7 @@ export function readPageTarget(
   exclude: (node: Element) => boolean,
   dom?: Parameters<typeof inspectPage>[1],
 ) {
-  const listing = inspectPage(doc, dom)
+  const listing = inspectPage(doc, dom, exclude)
 
   if (!listing) return null
   const marks = new Map<string, Mark>()
@@ -221,7 +221,7 @@ export function readPageTarget(
 
       if (!mark || !current() || doc.URL !== address || doc.visibilityState !== 'visible')
         return 'stale'
-      const coverage = inspectPage(doc, dom)
+      const coverage = inspectPage(doc, dom, exclude)
 
       if (!coverage) return 'protected'
       if (
