@@ -8,6 +8,8 @@ import { SettingsCard, SettingsRow } from '../voice/SettingsCard'
 
 import { testWithConsent } from './bridge.ts'
 import { sky, skyLanguage } from './copy.ts'
+import { aiChoiceWords } from './ai-choice-copy.ts'
+import { AiChoice } from './AiChoice'
 import { watchSettingLabel } from '../../../../../packages/skyberga/src/watch-settings-copy.ts'
 import { settingsDestination } from './desktop-bridge.ts'
 import { reuseField } from './jev-view.ts'
@@ -180,6 +182,15 @@ export function SkybergaSettings({ bridge, saved: requests, notes, initial }: Se
                 onChange={(windowWatch) => save({ windowWatch })}
               />
             }
+          />
+        </SettingsCard>
+      )}
+      {settings.planningAi && (
+        <SettingsCard title={aiChoiceWords(skyLanguage()).label}>
+          <AiChoice
+            state={settings.planningAi}
+            disabled={off}
+            onChoose={(planningPreference) => save({ planningPreference })}
           />
         </SettingsCard>
       )}

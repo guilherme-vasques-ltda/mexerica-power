@@ -183,6 +183,8 @@ What is kept (the retention period is a server setting, 1 to 90 days, 7 by defau
 
 ## Answering e-mail from an automation
 
+**Checking a Gmail recipient before sending (Desktop).** When the server offers Gmail review and checks addresses, look below **To**. **Your request** means the address appeared in the message you sent to start that turn. A file, web page, email or connected service means your account has seen that address there, possibly in an earlier conversation. Both can appear together. This does not tell you which one the Agent used or whether the address is safe. If the source is unknown, check the address before approving. Reject the send and ask for a new message if the address is wrong. The source stays out of the email.
+
 When an Agent answers a Gmail thread on its own (an automation, a webhook, a teammate or another channel, not your own direct message), Mexerica first checks who the answer would go to. If the message's reply address differs from its sender, names more than one address, or cannot be checked, the Agent does not answer: it tells you, so you can reply from your mail app or choose the address in a direct chat with the Agent. Replies to a mailing list go through. This covers Gmail replies and thread drafts, not Outlook or new messages.
 
 ## Sidebar Plugins Page
@@ -233,6 +235,8 @@ A linked GitHub issue wakes its Task on assignment, closing and reopening. A clo
 ### Email commitments in Berga (preview, off by default)
 
 Turn on **Email** in Berga’s notices. With direct Gmail read access, open an eligible one-to-one message and choose **Reminder**, or use the private chat’s follow-up controls. Confirm the condition and the local deadline, and allow reading the selected conversation including Sent. Berga checks even while the app is closed. The private Tower shows the same card on Desktop, iPhone and Android. On Desktop you can edit the schedule and copy a draft. Turning off Email, its notices or the connection ends the watch. See the Berga guide for the difference between replies and numbered approvals.
+
+On Desktop, servers with the stock preview enabled offer **Track stock for this request** for a direct Gmail message you need to answer. Enter the item code, exact variant, minimum quantity and a separate end time for tracking. Save the reminder, then open **Edit → Record stock** and enter the balance left after reservations. Mexerica uses the first record as a baseline. A later restock must follow a recorded zero and reach the requested minimum. You enter the private record yourself; there is no external inventory feed. You can opt in to a private card in **Email commitments**. It does not push a notice when the app is closed. Clear the tracking checkbox and save to remove the stock record while keeping the email reminder.
 
 On Desktop, an official connector account that offers access review lets you change several Agent switches, then choose **Review changes**. Check who gains, loses or keeps access to that account before choosing **Save access**. If the account changed elsewhere, check the current switches again. Access for new Agents remains a separate switch. Older servers save each Agent switch immediately.
 

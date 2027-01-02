@@ -1,9 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The very button a press reaches, as one reading of the window shows it. The question before it is
 // pressed says this, and the yes is good for this alone.
-import { amountIn, amountsIn, isPart, totalIn } from './amount.ts'
+import { amountIn, amountsIn, isPart, showsTotal, totalIn } from './amount.ts'
 import { besideOf, nameOf, rowOf, toldApart, twinsOf } from './beside.ts'
-import { books, finishes } from './booking-labels.ts'
+import { books, finishesAs } from './booking-labels.ts'
 import { asksCard } from './confirm-policy.ts'
 import { standsIn } from './decision-client.ts'
 import { mayPay } from './form-buttons.ts'
@@ -30,7 +30,7 @@ export type Aim = {
   ends: Ending['ends'] | null
   /** It books, orders or finishes on a page that asks for a card: it pays, whatever its name says. */
   charges?: true
-  /** A button of such a page whose name does not say what it does: it may pay. */
+  /** A button of such a page, or what is drawn as one, whose name does not say what it does: it may pay. */
   unsaid?: true
 }
 /** What the person said yes to. */
@@ -77,14 +77,15 @@ function paidAt({ nodes, cut }: Window, button: Node) {
   return totalOf({ nodes, cut })
 }
 
+const textsOf = (nodes: Nodes) =>
+  nodes.flatMap(({ label, title, description }) =>
+    [label, title, description].flatMap((text) => text || []),
+  )
+
 /** The only total that the window shows. */
 function totalOf({ nodes, cut }: Window) {
   if (cut) return null
-  const totals = new Set(
-    nodes.flatMap(({ label, title, description }) =>
-      [label, title, description].flatMap((text) => (text && totalIn(text)) || []),
-    ),
-  )
+  const totals = new Set(textsOf(nodes).flatMap((text) => totalIn(text) ?? []))
 
   return totals.size === 1 ? [...totals][0]! : null
 }
@@ -101,8 +102,10 @@ export function aimAt(window: Window, node: Node | undefined): Aim | null {
   const ending = endingOfButton(at)
   const name = ending?.name ?? nameOf(at)
   const card = asksCard(nodes)
-  const charges = (books(name) || (at.role === 'AXButton' && finishes(name))) && card
-  const unsaid = card && !charges && !ending && at.role === 'AXButton' && mayPay(name)
+  const charges = (books(name) || finishesAs(at.role, name)) && card
+  // Cut, the card may be in the part that was not read.
+  const unread = !card && !!window.cut && finishesAs(at.role, name) && showsTotal(textsOf(nodes))
+  const unsaid = ((card && mayPay(at.role, name)) || unread) && !charges && !ending
 
   return {
     role: at.role,

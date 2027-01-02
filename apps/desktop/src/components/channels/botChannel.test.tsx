@@ -74,3 +74,15 @@ test('making it a Bot again brings back the chat it had and opens it', async () 
   assert.equal(opened.length, 1)
   assert.match(opened[0] ?? '', /chat/)
 })
+
+test('while a Bot’s chat is on its way, the screen is told to take no text', async () => {
+  const { useBotChatAwaited } = await import('./botChannel')
+  const { createElement } = await import('react')
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const Probe = () => createElement('i', null, String(useBotChatAwaited()))
+
+  openBotChannel('team', 'bot', () => {})
+  assert.equal(renderToStaticMarkup(createElement(Probe)), '<i>true</i>')
+  await settle()
+  assert.equal(renderToStaticMarkup(createElement(Probe)), '<i>false</i>')
+})

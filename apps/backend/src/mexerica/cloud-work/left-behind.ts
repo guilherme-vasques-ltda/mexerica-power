@@ -1,25 +1,19 @@
 // The cloud computer of a deleted Agent. Its Tasks outlive it and may work there, so the computer
-// stays until the person archives the last of them. They are told then, and it goes a day later with
-// its disk, unless one is brought back. Anything else that archives a Task is not their word.
+// stays while any is there. Once its person archived them all it goes, if its files are kept; what is
+// only there waits for their word (undelivered). Anything else that archives a Task is not their word.
 import { agentConversations } from '@/lib/agent/db/shared'
 import { onDevice } from '@/lib/agent/deliver-waiting-answers'
 import { logError } from '@/lib/observability'
 
 import { botDeletions } from '../bot-deletion/store'
 
-import { endCloudMachines } from '../box-drivers/lifecycle'
-
 import { endCloudWork } from './computer'
 import { cloudDeviceId } from './device'
-import { closeEndingCards } from './ending-notice'
 import { addKeptTasks, keptOwners, keptTasks } from './kept'
-import { openSpanOf } from './spans'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { CloudMachine } from '../box-drivers/machines'
 import type { CloudWorkDeps } from './deps'
-
-export const TOLD_BEFORE_MS = 24 * 60 * 60_000
 
 type Task = Pick<AgentConversation, 'sessionId' | 'title' | 'archivedAt' | 'archiveLog'>
 
@@ -69,41 +63,9 @@ async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Pr
   if (!deletion) return
   const tasks = await leftTasks(row, workId, deletion.sessionIds)
   const ids = tasks.map(({ sessionId }) => sessionId)
-  const last = tasks[0]
 
   if (ids.some((id) => !row.tasks?.includes(id))) await machines.addTasks(row._id, ids)
-  if (!tasks.every(finished)) {
-    if (!row.expiresAt) return
-    await machines.clearExpiresAt(row._id)
-    for (const id of ids) await closeEndingCards(id)
-
-    return
-  }
-  if (!last) return endCloudWork(owner, deps)
-  if (row.expiresAt) {
-    // Only here, where its Tasks were just read: what could not be read never ends it.
-    if (row.expiresAt <= deps.now() && !(await openSpanOf(row._id)))
-      await endCloudMachines(deps.lifecycle, [row])
-
-    return
-  }
-  // Told first: a server that stops in between tells them again, never ends it unsaid.
-  const until = new Date(deps.now().getTime() + TOLD_BEFORE_MS)
-
-  // What was said while a Task was open no longer counts, should one be brought back.
-  for (const id of ids) await closeEndingCards(id)
-  await machines.clearTold(row._id)
-
-  await deps.tellEnding({
-    kind: 'left',
-    userId,
-    teamId,
-    sessionId: last.sessionId,
-    names: tasks.map(({ title }) => title),
-    key: `${row._id}-${String(last.archivedAt?.getTime() ?? 0)}`,
-    until,
-  })
-  await machines.setExpiresAt(row._id, until)
+  if (!tasks.length) await endCloudWork(owner, deps)
 }
 
 /** Files kept of a deleted Agent, whose computer went when its work was delivered: no Task is left. */
@@ -124,7 +86,6 @@ export async function dropLeftKept(deps: CloudWorkDeps): Promise<void> {
   }
 }
 
-/** Runs before the expired ones are ended, so a Task brought back in time keeps its computer. */
 export async function checkLeftBehind(rows: CloudMachine[], deps: CloudWorkDeps): Promise<void> {
   for (const row of rows) {
     if (!row.workId || row.endingAt) continue

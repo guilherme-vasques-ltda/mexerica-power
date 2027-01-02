@@ -7,7 +7,7 @@ import {
 } from '@/lib/claude-code-preview/decision-waiter'
 import { logError } from '@/lib/observability'
 
-import { isEndingCard } from '../cloud-work/ending-card'
+import { isCloudCard } from '../cloud-work/ending-card'
 import { OWN_CARD_FIELDS } from '../question-explain/record'
 
 import { finishApprovalInChat } from './store'
@@ -64,7 +64,7 @@ export async function resolveOpenCardsFromChat(
     projection: { inputRequests: 1, approvalCards: 1 },
   })
 
-  for (const { id } of (conversation?.inputRequests ?? []).filter((card) => !isEndingCard(card)))
+  for (const { id } of (conversation?.inputRequests ?? []).filter((card) => !isCloudCard(card)))
     await closeInputRequest(
       { ...scope, inputRequests: { $elemMatch: { ...questionMatch, id } } },
       id,

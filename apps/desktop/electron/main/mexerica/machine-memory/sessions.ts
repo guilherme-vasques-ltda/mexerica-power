@@ -12,11 +12,8 @@ const MAX_SESSIONS = 5
 
 export const SESSION_MEMORY_EVERY_MS = 30_000
 
-/** Each runtime's whole process tree, largest first; a runtime with no known pid is skipped. */
-export function sessionMemory(
-  processes: readonly HostProcess[],
-  runtimes: readonly Pick<RunningRuntime, 'pid' | 'provider'>[],
-): SessionMemory[] {
+/** How to add up what a process and everything under it use. */
+export function memoryUnder(processes: readonly HostProcess[]) {
   const children = new Map<number, HostProcess[]>()
   const byPid = new Map(processes.map((proc) => [proc.pid, proc]))
 
@@ -37,6 +34,16 @@ export function sessionMemory(
 
     return bytes
   }
+
+  return { treeBytes, byPid, children }
+}
+
+/** Each runtime's whole process tree, largest first; a runtime with no known pid is skipped. */
+export function sessionMemory(
+  processes: readonly HostProcess[],
+  runtimes: readonly Pick<RunningRuntime, 'pid' | 'provider'>[],
+): SessionMemory[] {
+  const { treeBytes, byPid } = memoryUnder(processes)
   const totals = new Map<string, number>()
 
   for (const runtime of runtimes) {

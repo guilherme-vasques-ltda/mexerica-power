@@ -2,6 +2,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import { isActiveTeamMember } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 import {
@@ -21,6 +22,8 @@ import {
   offerComputerKey,
   vaultItemsSharedWithComputer,
 } from '@/lib/vault-computer'
+import { takeBackKeys } from '@/mexerica/cloud-work/keys'
+import { assertOpenOnCloud, ownComputerItem } from '@/mexerica/vault-openings/cloud'
 import { afterRemoval, tieAddedDevice } from '@/mexerica/vault-approval/approval'
 import { vaultApprovalRoutes } from '@/mexerica/vault-approval/routes'
 import { refuseRetiredWrites } from '@/mexerica/vault-restart/generation'
@@ -78,15 +81,14 @@ export async function readComputerItem(
     getItem: getVaultItemForComputer,
   },
 ) {
-  const { userId, deviceId } = await computerOf(c, deps.liveDevice)
+  const device = await computerOf(c, deps.liveDevice)
+  const { userId, deviceId } = device
+  const owner = c.req.query('user') ?? ''
+  const name = nameParam(c.req.param('name') ?? '')
 
-  return c.json(
-    await deps.getItem(
-      c.req.query('user') ?? '',
-      { userId, deviceId },
-      nameParam(c.req.param('name') ?? ''),
-    ),
-  )
+  await assertOpenOnCloud(device, owner, name)
+
+  return c.json(await deps.getItem(owner, { userId, deviceId }, name))
 }
 
 /** Separate from the route so its credential check can be tested without a database. */
@@ -172,7 +174,7 @@ vaultRoutes.put(
 // credential: only the devices linked to their own computer, and only that device's key.
 // Separate so its scoping can be tested without a database.
 export function ownComputerRoutes(
-  deps = { shared: vaultItemsSharedWithComputer, getItem: getVaultItemForComputer },
+  deps = { shared: vaultItemsSharedWithComputer, getItem: ownComputerItem },
 ) {
   const own = (c: Context<{ Variables: AuthVariables }>) => {
     const deviceId = c.req.param('deviceId') ?? ''
@@ -195,6 +197,7 @@ vaultRoutes.delete('/devices/:id', async (c) => {
   const caller = { sessionId: c.get('sessionId') }
 
   await removeVaultDevice(c.get('userId'), c.req.param('id'), caller)
+  await takeBackKeys({ userId: c.get('userId') }, { isMember: isActiveTeamMember })
   const { sessionEnded } = await afterRemoval(c.get('userId'), caller)
 
   return sessionEnded === undefined ? c.body(null, 204) : c.json({ sessionEnded })

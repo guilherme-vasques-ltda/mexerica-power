@@ -2,10 +2,32 @@
 // account sends it, under which choice, through which exact tool. Pure. The same
 // tuple is built when the proposal is made and again after a decision wins; any
 // difference means the account or the action changed, and nothing is sent.
-import { digestOf } from './approval-edit'
+import { GMAIL_SEND_KIND, digestOf } from './approval-edit'
 
-import type { SendTarget } from './approval-edit'
-import type { OriginBinding } from './gmail-review-store'
+import type { MailContent, SendTarget } from './approval-edit'
+import type { GmailReview, OriginBinding, RecipientSource } from './gmail-review-types'
+
+// Keep pending proposals from the previous server valid when no evidence was recorded.
+export const proposalDigestOf = (mail: MailContent, stamp?: string, source?: RecipientSource) =>
+  digestOf([
+    GMAIL_SEND_KIND,
+    'proposal',
+    mail,
+    ...(stamp ? [stamp] : []),
+    ...(source ? [source] : []),
+  ])
+
+/** The claimed document and the one shown must still match the signed-off proposal. */
+export function sameProposal(prior: GmailReview, review: GmailReview): boolean {
+  if (prior.snapshotHash !== review.snapshotHash || prior.proposalDigest !== review.proposalDigest)
+    return false
+
+  return [prior, review].every(
+    ({ content, provenanceStamp, recipientSource }) =>
+      content &&
+      proposalDigestOf(content, provenanceStamp, recipientSource) === review.proposalDigest,
+  )
+}
 
 /** What the server read locally: conversation, grant, credential and the Bot's choice. */
 export type LocalState = {

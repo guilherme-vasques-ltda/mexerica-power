@@ -39,6 +39,7 @@ import type {
   SkybergaSettingsPatch,
   SkybergaSettingsState,
 } from '../../../../src/mexerica/skyberga/bridge.ts'
+import { isPlanningPreference } from '../../../../../../packages/skyberga/src/planning-ai.ts'
 
 export type {
   ConnectionTest,
@@ -114,6 +115,7 @@ export type MutableSettings = Omit<
   | 'mandatoryApps'
   | 'openaiLiveVoiceConnection'
   | 'windowsLive'
+  | 'planningAi'
   | (typeof liveKeyFields)[number]
 >
 
@@ -154,6 +156,7 @@ export function isSettingsPatch(v: unknown): v is SkybergaSettingsPatch {
         'listenWhilePointing',
         'windowWatch',
         'cornerBrowser',
+        'planningPreference',
         'userApps',
         'shortcuts',
         'source',
@@ -169,6 +172,8 @@ export function isSettingsPatch(v: unknown): v is SkybergaSettingsPatch {
   if (Object.hasOwn(v, 'openrouterModel') && !isOpenRouterDecisionModel(v.openrouterModel))
     return false
   if (!validLivePatch(v)) return false
+  if (Object.hasOwn(v, 'planningPreference') && !isPlanningPreference(v.planningPreference))
+    return false
   if (!validQuickPatch(v)) return false
   for (const key of [
     'enabled',

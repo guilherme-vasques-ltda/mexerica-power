@@ -1,3 +1,4 @@
+import { externalBinding } from './external'
 import { instaboxBinding } from './instabox'
 import { stockBinding } from './stock'
 
@@ -6,6 +7,8 @@ import type { Binding } from '@mexerica/sandbox'
 
 /** After shell authorization, bind just this operation. No probing, waking or fallback. */
 export async function sandboxBinding(device: AgentDevice, teamId: string): Promise<Binding | null> {
+  if (device.driverMachine)
+    return { provider: 'external', id: await externalBinding(device, teamId) }
   if (device.cloudWork) {
     const { boatBinding } = await import('./boat')
 

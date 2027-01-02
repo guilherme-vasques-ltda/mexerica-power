@@ -1,5 +1,29 @@
 {
   "codes": {
+    "guest_folder_limit": {
+      "match": "any",
+      "en": "This folder already has 10 active guests.",
+      "pt-BR": "Esta pasta já tem 10 convidados ativos.",
+      "pt-PT": "Esta pasta já tem 10 convidados ativos.",
+      "es": "Esta carpeta ya tiene 10 invitados activos.",
+      "es-AR": "Esta carpeta ya tiene 10 invitados activos.",
+      "de": "Dieser Ordner hat bereits 10 aktive Gäste.",
+      "fr": "Ce dossier compte déjà 10 invités actifs.",
+      "it": "Questa cartella ha già 10 ospiti attivi.",
+      "pl": "Ten folder ma już 10 aktywnych gości.",
+      "ru": "У этой папки уже 10 активных гостей.",
+      "uk": "Ця папка вже має 10 активних гостей.",
+      "ja": "このフォルダにはすでに有効なゲストが10人います。",
+      "ko": "이 폴더에 이미 활성 게스트가 10명 있습니다.",
+      "id": "Folder ini sudah memiliki 10 tamu aktif.",
+      "th": "โฟลเดอร์นี้มีผู้เยี่ยมชมที่ยังมีสิทธิ์เข้าถึงครบ 10 คนแล้ว",
+      "hi": "इस फ़ोल्डर में पहले से 10 सक्रिय अतिथि हैं।",
+      "bn": "এই ফোল্ডারে ইতিমধ্যে ১০ জন সক্রিয় অতিথি আছেন।",
+      "ur": "اس فولڈر میں پہلے ہی ۱۰ فعال مہمان ہیں۔",
+      "gn": "Ko carpeta-pe oĩma 10 tapicha oñeinvita va’ekue ikatúva oike.",
+      "zh-Hans": "此文件夹已有 10 位有效访客。",
+      "zh-Hant": "此資料夾已有 10 位有效訪客。"
+    },
     "profile_name_offensive": {
       "match": "any",
       "en": "Choose a name and username without offensive language.",
@@ -2807,6 +2831,30 @@
       "bn": "এটি অন্য কোথাও বদলেছে। আবার চেষ্টা করুন।",
       "ur": "یہ کہیں اور بدل گیا ہے۔ دوبارہ کوشش کریں۔",
       "gn": "Kóva oñemoambue ambue hendápe. Eha’ã jey."
+    },
+    "runtime_unsupported_on_windows": {
+      "match": "any",
+      "en": "This AI runs on macOS and Linux only. It cannot be added to a Windows computer.",
+      "pt-BR": "Esta IA funciona só em macOS e Linux. Ela não pode ser adicionada a um computador com Windows.",
+      "pt-PT": "Esta IA funciona apenas em macOS e Linux. Não pode ser adicionada a um computador com Windows.",
+      "es": "Esta IA solo funciona en macOS y Linux. No se puede añadir a un ordenador con Windows.",
+      "es-AR": "Esta IA solo funciona en macOS y Linux. No se puede agregar a una computadora con Windows.",
+      "fr": "Cette IA fonctionne uniquement sous macOS et Linux. Impossible de l’ajouter à un ordinateur Windows.",
+      "it": "Questa IA funziona solo su macOS e Linux. Non si può aggiungere a un computer Windows.",
+      "de": "Diese KI läuft nur unter macOS und Linux. Sie kann nicht zu einem Windows-Computer hinzugefügt werden.",
+      "pl": "Ta AI działa tylko w systemach macOS i Linux. Nie można jej dodać do komputera z Windows.",
+      "ru": "Этот ИИ работает только на macOS и Linux. Его нельзя добавить на компьютер с Windows.",
+      "uk": "Цей ШІ працює лише на macOS і Linux. Його не можна додати на комп’ютер із Windows.",
+      "hi": "यह AI सिर्फ़ macOS और Linux पर चलता है। इसे Windows कंप्यूटर में नहीं जोड़ा जा सकता।",
+      "bn": "এই AI শুধু macOS ও Linux-এ চলে। এটি Windows কম্পিউটারে যোগ করা যায় না।",
+      "ur": "یہ AI صرف macOS اور Linux پر چلتا ہے۔ اسے Windows کمپیوٹر میں شامل نہیں کیا جا سکتا۔",
+      "gn": "Ko AI omba’apo macOS ha Linux-pe año. Ndaikatúi oñembojoapy peteĩ komputadóra Windows-pe.",
+      "id": "AI ini hanya berjalan di macOS dan Linux. AI ini tidak bisa ditambahkan ke komputer Windows.",
+      "ja": "このAIはmacOSとLinuxでのみ動作します。Windowsのコンピューターには追加できません。",
+      "ko": "이 AI는 macOS와 Linux에서만 작동합니다. Windows 컴퓨터에는 추가할 수 없습니다.",
+      "th": "AI นี้ทำงานได้เฉพาะบน macOS และ Linux จึงเพิ่มลงในคอมพิวเตอร์ Windows ไม่ได้",
+      "zh-Hans": "此 AI 只能在 macOS 和 Linux 上运行，无法添加到 Windows 电脑。",
+      "zh-Hant": "此 AI 只能在 macOS 和 Linux 上執行，無法新增到 Windows 電腦。"
     }
   },
   "forbiddenRoles": {

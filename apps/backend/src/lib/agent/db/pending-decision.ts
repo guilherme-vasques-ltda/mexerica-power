@@ -32,6 +32,7 @@ import type { SecretField } from '@/lib/agent/tools-skilled/decision-secrets'
 import type { PersonalCredentialRef } from '@/lib/agent/tools-skilled/decision-tools'
 import type { ExplicitUserDecision } from '@/lib/agent/tools-skilled/types'
 import type { WaitingAnswer } from '@/lib/agent/waiting-answers'
+import type { CloudKeysAsk } from '@/mexerica/cloud-work/keys-card'
 import type { OptionDetail } from '@/mexerica/option-images/types'
 import type { StoredExplanation } from '@/mexerica/question-explain/record'
 import type { ClientSession, Document, Filter } from 'mongodb'
@@ -88,6 +89,8 @@ export type InputRequest = ExplicitUserDecision & {
   stopPoint?: string
   /** Mexerica (MEP-1782): every stop point of the run that asked, for the turn its answer starts. */
   runStopPoints?: string[]
+  /** Mexerica: the project's keys a cloud computer's work asks for, names and never values. */
+  cloudKeys?: CloudKeysAsk
   /** Always 'open': clients still filter on it. */
   status: 'open'
 }

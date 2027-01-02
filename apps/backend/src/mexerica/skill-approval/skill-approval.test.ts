@@ -383,6 +383,9 @@ describe('the approval routes', () => {
       const app = server(caller)
       const decision = { name: 'notes', revision: revisionOf('notes') }
 
+      expect(
+        (await send(app, 'POST', '/restore', { name: 'notes', base: 2, revision: 1 })).status,
+      ).toBe(403)
       expect((await send(app, 'POST', '/approve', decision)).status).toBe(403)
       expect((await send(app, 'POST', '/decline', decision)).status).toBe(403)
       expect((await send(app, 'PUT', '/policy', { policy: 'allow' })).status).toBe(403)

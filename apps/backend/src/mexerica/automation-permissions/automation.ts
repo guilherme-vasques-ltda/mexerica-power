@@ -6,6 +6,7 @@ import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { getTeamMembership } from '@/lib/identity'
+import { supportOf } from '@/mexerica/agent-capabilities'
 
 import { permissionBasis } from './rule'
 
@@ -63,7 +64,7 @@ export async function standingAutomation(scope: {
     trigger,
     conversation,
     state:
-      conversation.agentRuntime !== 'claude-code'
+      supportOf(conversation.agentRuntime, 'automationPermissions') !== 'mexerica'
         ? 'not_applied'
         : (await getSessionBypass(conversation.sessionId, userId))
           ? 'full_access'

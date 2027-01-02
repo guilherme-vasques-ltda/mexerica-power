@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { agentDevices } from '@/lib/agent/devices/store'
 
+import { joinDriverMachine } from '../box-drivers/join'
 import { mongoCloudMachineStore } from '../box-drivers/machines'
 
 import type { CloudWorkOwner } from './computer'
@@ -70,13 +71,15 @@ export async function readyCloudDevice(owner: CloudWorkOwner, now: Date): Promis
 export async function joinCloudMachine(
   cloudMachineId: string,
   userId: string,
-  { platform }: { platform: string },
+  device: { platform: string; label?: string; joinTokenRef?: string },
   credential: { credentialHash: string; credentialIssuedAt: Date },
   machines = mongoCloudMachineStore(),
 ): Promise<string | null> {
   const machine = await machines.find(cloudMachineId)
 
-  if (!machine?.workId || machine.userId !== userId) return null
+  if (!machine || machine.userId !== userId) return null
+  if (!machine.workId) return joinDriverMachine(machine, device, credential, machines)
+  const { platform } = device
   const deviceId = cloudDeviceId({ workId: machine.workId, teamId: machine.teamId, userId })
   const { matchedCount } = await agentDevices().updateOne(
     { userId, deviceId, credentialHash: { $exists: false } },

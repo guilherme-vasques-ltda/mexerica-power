@@ -24,7 +24,8 @@ function placed(messages: Said[], turns: UndoTurn[]): Map<string, UndoTurn> {
   for (const [key, id] of owner) {
     const named = turns.filter((turn) => turn.turnKey === key)
 
-    if (id && ids.get(id) === 1 && named.length === 1) rounds.set(id, named[0]!)
+    if (id && ids.get(id) === 1 && named.length === 1 && !named[0]?.overlapped)
+      rounds.set(id, named[0]!)
   }
 
   return rounds

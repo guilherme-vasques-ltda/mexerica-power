@@ -21,6 +21,10 @@ import type {
   ProtectedApp,
   SkybergaSettingsState,
 } from './bridge.ts'
+import {
+  isPlanningPreference,
+  readPlanningAi,
+} from '../../../../../packages/skyberga/src/planning-ai.ts'
 
 export * from './quick-preferences.ts'
 
@@ -138,6 +142,7 @@ export function readSettings(value: unknown): SkybergaSettingsState | null {
         'openrouterModel',
         'quick',
         'openaiLiveVoiceConnection',
+        'planningAi',
       ],
       false,
     )
@@ -145,6 +150,20 @@ export function readSettings(value: unknown): SkybergaSettingsState | null {
     return null
   if (!STATE.every((name) => Object.hasOwn(value, name))) return null
   const { shortcuts, decision, openrouterModel, openaiLiveVoiceConnection } = value
+  const planning = value.planningAi
+  let planningAi: SkybergaSettingsState['planningAi']
+
+  if (Object.hasOwn(value, 'planningAi')) {
+    if (
+      !fields(planning, ['preference', 'effective']) ||
+      !isPlanningPreference(planning.preference)
+    )
+      return null
+    const effective = readPlanningAi(planning.effective)
+
+    if (!effective) return null
+    planningAi = { preference: planning.preference, effective }
+  }
 
   if (Object.hasOwn(value, 'openrouterModel') && !isOpenRouterDecisionModel(openrouterModel))
     return null
@@ -200,6 +219,7 @@ export function readSettings(value: unknown): SkybergaSettingsState | null {
     ...live,
     ...(isVoiceConnectionAvailability(openaiLiveVoiceConnection) && { openaiLiveVoiceConnection }),
     ...(quick ? { quick } : {}),
+    ...(planningAi && { planningAi }),
     cloudSpend,
   }
 }
