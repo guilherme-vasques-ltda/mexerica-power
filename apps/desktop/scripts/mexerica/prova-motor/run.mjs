@@ -447,7 +447,7 @@ try {
         () => false,
       ))
     emit({ case: 'clear-command', shown, cleared, actions: actionCount() - last })
-    for (const physical of ['scroll', 'click', 'escape']) {
+    for (const physical of withSpeech ? [] : ['scroll', 'click', 'escape']) {
       await send({ type: 'clearInk' })
       await replace({ slot: 0, front: true })
       await resetTrace()
