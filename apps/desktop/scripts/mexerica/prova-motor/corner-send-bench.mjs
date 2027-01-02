@@ -247,6 +247,7 @@ let stage = 'temporary-site'
 const outcomes = []
 let failure
 let foreground
+let refusedHistory
 
 function isFinderActive() {
   const front = execFileSync('lsappinfo', ['front'], { encoding: 'utf8' }).trim()
@@ -364,6 +365,7 @@ async function proof({ app, panel, site }, mode, index) {
       const delivered = await corner.evaluate('window.cornerFixtureInput?.seen.enter === true')
       enter = { delivered, noSend: (await contains(corner, question)) && test.counts().posts === 0 }
       if (!enter.noSend) return { mode, asked: true, enter, expected: false, ...test.counts() }
+      await bring('Finder', 'com.apple.finder')
     }
     await corner.observeControl(labels)
     if (!(await corner.nativePointer(labels))) {
@@ -386,6 +388,29 @@ async function proof({ app, panel, site }, mode, index) {
       ? status === 'unconfirmed' && counts.posts === 1 && counts.matches === 1
       : status === 'not-sent' && counts.posts === 0
     const input = await corner.evaluate('window.cornerFixtureInput?.seen').catch(() => null)
+    if (mode === 'decline' && index === 0 && expected) {
+      foreground.refusedWhileFinderFront = isFinderActive()
+      execFileSync('open', ['-a', packagedApp], { stdio: 'ignore' })
+      await checkpoint('refused-history')
+      refusedHistory = { opened: false, reopened: false, keyAttempts: 0, posts: counts.posts }
+      try {
+        await corner.nativePointer(['Abrir página', 'Open page'])
+        await until('refused corner made a fresh GET', () => Promise.resolve(test.counts().gets > counts.gets), 6000)
+        refusedHistory.opened = true
+        for (const code of ['15', '33', '30']) {
+          execFileSync(process.env.CORNER_SEND_INPUT, ['shortcut', code], { stdio: 'ignore' })
+          refusedHistory.keyAttempts++
+        }
+        await corner.pointer(['Parar', 'Stop']).catch(() => false)
+        await corner.pointer(close).catch(() => false)
+        const beforeReopen = test.counts().gets
+        await type(panel, `Navegador no canto: abrir ${test.url}`)
+        await until('refused site reopened in the corner', () =>
+          Promise.resolve(test.counts().gets > beforeReopen), 6000)
+        refusedHistory.reopened = true
+      } catch {}
+      refusedHistory.posts = test.counts().posts
+    }
 
     let fresh
     if (mode === 'approve' && index === 0 && expected) {
@@ -461,8 +486,11 @@ try {
   if (!failure && !outcomes.some(({ enter }) => enter?.delivered && enter.noSend)) failure = 'enter-not-observed'
   if (!failure && (!foreground?.changed || !foreground.finderStayedFront))
     failure = 'foreground-not-preserved'
+  if (!failure && (!refusedHistory?.opened || !refusedHistory.reopened ||
+      refusedHistory.keyAttempts !== 3 || refusedHistory.posts !== 0))
+    failure = 'refused-history-not-observed'
   await writeFile(join(artifacts, 'corner-cases.json'), `${JSON.stringify({
-    stage, failure, foreground, counts, outcomes,
+    stage, failure, foreground, refusedHistory, counts, outcomes,
   }, null, 2)}\n`)
   runner?.panel.close()
   await openedApp?.browser.close().catch(() => {})
