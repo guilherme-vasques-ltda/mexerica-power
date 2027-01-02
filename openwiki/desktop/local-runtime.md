@@ -5,7 +5,7 @@ description: The agent runtime Mexerica Desktop (and the CLI) runs on a person's
 tags: [desktop, local-runtime, openab, tunnel, computer-use]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2027-01-02T04:52:01.946Z
 sources:
   - id: openwiki-source-e4d43c1ed4057fb5a84a92a3
     resource: repo://apps/backend/src/mexerica/computer-use/cua-guard.test.ts
@@ -15,12 +15,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/engine/switch.test.ts
   - id: openwiki-source-c890698005169e0b1ac33da9
     resource: repo://apps/backend/src/mexerica/skyberga/session-policy.test.ts
-  - id: openwiki-source-50653d85dd136bcea03c759a
-    resource: repo://apps/desktop/README.md
-  - id: openwiki-source-b5dfc47688ca693992bb8349
-    resource: repo://apps/desktop/chrome-extension/README.md
   - id: openwiki-source-adf43c63b2f4630c547ee52b
     resource: repo://apps/desktop/electron/main/local-runtime/browser-tabs.test.ts
+  - id: openwiki-source-187ca8591d4a8d00f0f0f3d4
+    resource: repo://apps/desktop/electron/main/local-runtime/browser-tabs.ts
+  - id: openwiki-source-990dceff99433b90540530de
+    resource: repo://apps/desktop/electron/main/local-runtime/cua-host.ts
   - id: openwiki-source-578e2ba315b96af1793f9fd1
     resource: repo://apps/desktop/electron/main/local-runtime/device-credential.ts
   - id: openwiki-source-2b69b94ebd4065d08953c3b2
@@ -31,86 +31,68 @@ sources:
     resource: repo://apps/desktop/electron/main/local-runtime/shell-guard.ts
   - id: openwiki-source-100c177aac075b38fe5e8795
     resource: repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts
-  - id: openwiki-source-a20bd8a70ba44116b4359ae7
-    resource: repo://apps/desktop/electron/main/local-runtime/windows-input.test.ts
-  - id: openwiki-source-f53697301ae061d24be764c8
-    resource: repo://apps/desktop/electron/main/mexerica/chrome-agent/channels.ts
-  - id: openwiki-source-c57b5a1a8bcf06c3fea85001
-    resource: repo://apps/desktop/electron/main/mexerica/chrome-agent/sessions.test.ts
+  - id: openwiki-source-0cdd539e991332d1295dab07
+    resource: repo://apps/desktop/electron/main/local-runtime/tunnel-idle.ts
+  - id: openwiki-source-ee5e0e0499d48272e308e7fd
+    resource: repo://apps/desktop/electron/main/mexerica/chrome-agent/pairing.ts
+  - id: openwiki-source-f50ed6a7dfd6b6cf6c907574
+    resource: repo://apps/desktop/electron/main/mexerica/chrome-agent/sessions.ts
   - id: openwiki-source-9b6295e4c1fd987b58e95525
     resource: repo://apps/desktop/electron/main/mexerica/engine/catalog-models.ts
-  - id: openwiki-source-786675a9387180a98593cbae
-    resource: repo://apps/desktop/electron/main/mexerica/engine/catalog.test.ts
-  - id: openwiki-source-8b38cc7e3923515434a0ac92
-    resource: repo://apps/desktop/electron/main/mexerica/engine/platform.test.ts
-  - id: openwiki-source-e09c2f82a1807f6c8856e778
-    resource: repo://apps/desktop/electron/main/mexerica/engine/updates.test.ts
-  - id: openwiki-source-8a5dfc06a14bbd0d90a78922
-    resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
+  - id: openwiki-source-57b24f240ebee2704e7c9d88
+    resource: repo://apps/desktop/electron/main/mexerica/engine/platform.ts
   - id: openwiki-source-b422b35efb3f45a2b40e999a
     resource: repo://apps/desktop/electron/main/mexerica/skyberga/instant.ts
   - id: openwiki-source-d0991fe8df82ea738fbd072b
     resource: repo://apps/desktop/electron/main/mexerica/skyberga/preferences.ts
   - id: openwiki-source-5449e35cb1c13ce2f24bb652
     resource: repo://apps/desktop/electron/main/mexerica/skyberga/quick-voice.ts
+  - id: openwiki-source-8a5dfc06a14bbd0d90a78922
+    resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
   - id: openwiki-source-e8c17c0a3f0d6b75946f5b2f
     resource: repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts
-  - id: openwiki-source-2a0ad4af496f0ca54f89e5cd
-    resource: repo://apps/desktop/electron/mexerica/cua-browser-policy.test.ts
-  - id: openwiki-source-e6437f32cdedd2179375d84b
-    resource: repo://apps/desktop/electron/mexerica/cua-policy.test.ts
-  - id: openwiki-source-b21430e910cb7a01048d5093
-    resource: repo://apps/desktop/electron/mexerica/engine-choice.test.ts
+  - id: openwiki-source-9d3de6dbe5339da9b562549e
+    resource: repo://apps/desktop/electron/mexerica/cua-policy.ts
   - id: openwiki-source-c30541910350ccd3eef2c82b
     resource: repo://apps/desktop/electron/mexerica/own-desktop.ts
   - id: openwiki-source-ca1ec6f5a8d733eb85bf1e71
     resource: repo://apps/desktop/local-runtime/bundle-stamp.mjs
+  - id: openwiki-source-11872f620626bbd83d241926
+    resource: repo://apps/desktop/local-runtime/desktop-session.mjs
   - id: openwiki-source-c22740e303d3810ecef5ed9c
     resource: repo://apps/desktop/local-runtime/mac-screen-host.swift
-  - id: openwiki-source-aef1e7a047bf614d0f724ba3
-    resource: repo://apps/desktop/local-runtime/mac-screen-host.test.mjs
   - id: openwiki-source-d27618a5d9a03a99152b3e44
     resource: repo://apps/desktop/local-runtime/prepare.mjs
   - id: openwiki-source-e0630785f01ee1df340a94fc
     resource: repo://apps/desktop/local-runtime/skills-sync.mjs
   - id: openwiki-source-2840e42c41ceadd1ec81dcdb
     resource: repo://apps/desktop/local-runtime/skyberga-overlay.swift
-  - id: openwiki-source-37e8e78ceda4765e41f343ab
-    resource: repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx
-  - id: openwiki-source-1e6b3607f8c28554625f1ce0
-    resource: repo://apps/desktop/src/mexerica/ai-for-bots/AutoUpdatesRow.test.tsx
   - id: openwiki-source-f4aadf491fa1816ee2cf8526
     resource: repo://apps/desktop/src/mexerica/ai-for-bots/AutoUpdatesRow.tsx
-  - id: openwiki-source-e5d71bc94f9bd1b7e8522396
-    resource: repo://apps/desktop/src/mexerica/availability.ts
   - id: openwiki-source-2418f8d01d4c52268aae2415
     resource: repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx
+  - id: openwiki-source-c19c035a425c0b21e0ce36e5
+    resource: repo://apps/desktop/src/mexerica/connect-ai/ConnectionList.tsx
   - id: openwiki-source-e80d3a0991ed10049e3fed6a
     resource: repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx
-  - id: openwiki-source-98c7bba24485f13345d6e20a
-    resource: repo://apps/desktop/src/mexerica/device-apps/DestinationList.tsx
+  - id: openwiki-source-ed4e3770b76cf15edad387ce
+    resource: repo://apps/desktop/src/mexerica/device-apps/app-rows.ts
+  - id: openwiki-source-c888a0f548f15dffadeb3c75
+    resource: repo://apps/desktop/src/mexerica/device-apps/destinations.ts
   - id: openwiki-source-e49de00eba8f3750ea994254
     resource: repo://apps/desktop/src/mexerica/device-apps/DeviceAppsPage.tsx
-  - id: openwiki-source-19ef12f26f83b6f520f76bfe
-    resource: repo://apps/desktop/src/mexerica/device-apps/destinations.test.ts
   - id: openwiki-source-903e885ebb11d31eed81f3a4
     resource: repo://apps/desktop/src/mexerica/device-apps/model.test.ts
-  - id: openwiki-source-beb1723deffc2757a4ba9b32
-    resource: repo://apps/desktop/src/mexerica/engine/newBot.test.ts
+  - id: openwiki-source-53b09a41d0cf021b174c31a6
+    resource: repo://apps/desktop/src/mexerica/engine/newBot.ts
   - id: openwiki-source-ee42d71ec1a330b504844365
     resource: repo://apps/desktop/src/mexerica/skyberga/PointAndAskCard.test.tsx
   - id: openwiki-source-6eab5fa8d0b79a47916f1d07
     resource: repo://apps/desktop/src/mexerica/skyberga/SkybergaLive.test.tsx
-  - id: openwiki-source-9a50a16d6502e15721bb5e4f
-    resource: repo://apps/desktop/src/views/settings/NativeControlSection.test.tsx
   - id: openwiki-source-e0004e1ba315759ff20e35c0
     resource: repo://apps/desktop/src/views/settings/NativeControlSection.tsx
-  - id: openwiki-source-71b0b12476e67ad8d66fe9aa
-    resource: repo://apps/desktop/src/views/useLiveDesktop.test.tsx
-  - id: openwiki-source-d333aedc67e10982de271e9f
-    resource: repo://apps/extension/README.md
-  - id: openwiki-source-67805057d6901175c74f9b78
-    resource: repo://docs/mexerica/engine-desktop.md
+  - id: openwiki-source-d7b3d0b9d9ef33dadf33d055
+    resource: repo://apps/desktop/src/views/useLiveDesktop.ts
   - id: openwiki-source-f6bdc63133f5484c3eb22ed9
     resource: repo://packages/skyberga/README.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -175,11 +157,11 @@ Electron and has [separate requirements](../clients/cli.md#private-linux-engine-
 **Engines** screens. The embedded connection flow creates embedded
 profiles only. If the server does
 not offer the engine, Desktop explains why the connection is unavailable.
-It does not install or start OpenCode as a fallback. Separately configured
+Separately configured
 programs remain selectable.
 
-AI for Bots keeps only the automatic updates switch. The list of installed
-programs is no longer shown there.
+AI for Bots keeps the automatic updates switch. Programs in Homebrew's folder are
+named there, and Mexerica does not update them.
 
 ### Several direct connections
 
@@ -197,23 +179,12 @@ When the server advertises profile switching, the owner can move an idle Bot
 between direct profiles on the same computer without moving its conversation
 history. Virtual machines and shared installations are not eligible.
 
-### Reusing an older AI key
-
-An older API connection backed by OpenCode is not offered as an OpenCode choice
-for a new Bot. In **Connect your AI**, the owner can approve reusing its saved
-key with the embedded Engine on a current server. That creates an Engine
-profile that refers to the original credential rather than copying it. Existing
-Bots are not moved automatically, and removing the Engine connection leaves the
-original credential in place for older Bots. A separately installed OpenCode
-program remains a separate runtime.
-
 ## Running it
 
-The remote desktop view retries a stalled handshake a limited number of
-times. A definitive server refusal displays its reason and stops reconnecting.
+A remote desktop attempt that never shows a picture counts as failed, and the
+backend's refusal status decides whether retrying can help.
 When a Bot uses the browser while answering a chat, its tab appears in
-that chat's dock. On Windows, the input queue keeps only the latest pending
-pointer position and drops stale movement before a click.
+that chat's dock.
 
 `electron/main/local-runtime/` (about 100 modules) runs the bundle inside the
 main process:
@@ -268,9 +239,9 @@ relayed by Desktop over the tunnel:
   Desktop and the mobile apps open the computer's screen as a conversation's
   desktop.
 
-The macOS screen host drains pending encoder frames on a separate queue
-before ending an encoder session. Closing a viewer does not hold that viewer
-alive while frames are in flight.
+The macOS screen host ends an encoder session on a separate teardown queue,
+once its frames are out, so a viewer that leaves mid-frame cannot free memory
+the encoder still uses.
 
 ### Computer Use permissions
 
@@ -290,8 +261,7 @@ uses the selected profile's existing sign-in. Choose **Settings → This
 computer → Local exec → Chrome profile**. While disconnected, Desktop
 shows how to load the extension and paste the invitation into it within
 60 seconds. Choose the allowed sites and confirm the pairing in Desktop.
-Closing Desktop ends the connection. Only tabs
-created by the extension are available. Changing sites requires pairing
+Closing Desktop ends the connection. Changing sites requires pairing
 again. Pairing lasts up to 15 minutes; ordinary tab control expires after
 60 seconds of inactivity. A tab handed to the person can be returned from
 the popup until pairing ends. Stopping control leaves the pages open.
@@ -307,9 +277,8 @@ Privacy & Security → Accessibility**, quit and reopen Desktop. An existing
 grant needs no new request.
 
 Process-targeted keyboard input requires Accessibility and defaults to the
-background. Browsers are excluded. A foreground fallback needs an explicit
-request and a separate Desktop setting that expires on session change or
-app exit. A successful event post does not guarantee the app acted on it.
+background. Browsers are excluded unless the owner's browser setting allows them. A
+foreground fallback runs only when the request explicitly allows it. A successful event post does not guarantee the app acted on it.
 
 Input to a process is refused when its target is Desktop itself, and the
 safety gate requires a verified destination before sending computer input.

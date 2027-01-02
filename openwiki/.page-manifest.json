@@ -78,16 +78,16 @@
       "pageVersion": "sha256:9666e4e0512fa664fcfd8028c40b1b7dc14d27809676d04a6a0cab1eee1394de"
     },
     "/openwiki/desktop/electron-architecture.md": {
-      "pageVersion": "sha256:4ec093c1594e1aa89b95da9205367eeb2c9c277aaf863f95a9d0d942d3799155",
-      "gitHead": "95ec253b9e44e9ee27acf544a944ba628a2f4189"
+      "gitHead": "95ec253b9e44e9ee27acf544a944ba628a2f4189",
+      "pageVersion": "sha256:4ec093c1594e1aa89b95da9205367eeb2c9c277aaf863f95a9d0d942d3799155"
     },
     "/openwiki/desktop/infrastructure-panes.md": {
       "gitHead": "ffe402985848a6bb010f8da9f7f2b577fe65a228",
       "pageVersion": "sha256:f2bb620e0424c68e56b12c041725bd022dd07e30665709d9b097d7c7cb74650e"
     },
     "/openwiki/desktop/local-runtime.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:69cb435bd9258ce8c2dfbc967207048cda0bbec153a50a149a125dbdd5b3e3ca"
+      "pageVersion": "sha256:a0a2a4c6698f6a3a2c412ac0f68db8e19e7d26a47f082734a572f73763d25835",
+      "gitHead": "95ec253b9e44e9ee27acf544a944ba628a2f4189"
     },
     "/openwiki/features/cloud-computers.md": {
       "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
