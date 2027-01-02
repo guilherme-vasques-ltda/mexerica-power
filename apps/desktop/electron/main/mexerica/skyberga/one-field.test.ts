@@ -31,6 +31,9 @@ type Page = {
   message?: () => string
 }
 
+/** Whether the last list of the run before was refused as the form of a page with a single text. */
+let single: true | undefined
+
 const type = (label: string, text: string) => ({ action: 'type', role: 'AXTextField', label, text })
 const click = (role: string, label: string) => ({ action: 'click', role, label })
 const send = (label: string) => ({ ...click('AXButton', label), ends: 'send', what: 'form' })
@@ -103,7 +106,10 @@ async function run(calls: object[][], page: Page = {}) {
     const id = randomUUID()
 
     steps.start(controller.grant()!, 'turn', id, readWorkSteps(list)!)
-    reason = (await steps.wait(id, 20_000))?.steps.at(-1)?.reason
+    const report = await steps.wait(id, 20_000)
+
+    reason = report?.steps.at(-1)?.reason
+    single = report?.oneField
   }
 
   return { asks, tos, sent: mac.sent, reason }
@@ -154,6 +160,33 @@ test('a text that is another by the time of the yes sends nothing', async () => 
 test('with no option chosen, one field and a button stay a message to nobody', async () => {
   assert.deepEqual(await run([[FIELD], [SEND]]), refused)
   assert.deepEqual(await run([[FIELD, SEND]]), refused)
+})
+
+test('a refusal says when the page has a single text, which no other try sends', async () => {
+  const list = { role: 'AXPopUpButton', label: 'Mês' }
+  const other = { role: 'AXTextField', label: 'Nome', value: 'Ana' }
+  const open = click('AXPopUpButton', 'Mês')
+
+  for (const [calls, page, said] of [
+    // No option chosen, a choice from a list, or the button alone in a later call.
+    [[[FIELD, SEND]], {}, true],
+    [[[FIELD, open, SEND]], { boxes: [list] }, true],
+    [[[FIELD], [open], [SEND]], { boxes: [list] }, true],
+    [[[FIELD, PICK, SEND]], { boxes: [list] }, true],
+    // Another field holds a text: it may be a form of many, which filling it in one call sends.
+    [[[FIELD, PICK, SEND]], { boxes: [other] }, undefined],
+    // A message to nobody is not a form.
+    [[[FIELD, { ...SEND, what: 'message' }]], {}, undefined],
+    // Too long to be read whole, nobody knows how many there are.
+    [[[FIELD, PICK, SEND]], { cut: true }, undefined],
+  ] as const) {
+    const told = JSON.stringify([calls, page])
+
+    assert.deepEqual(await run(calls as never, page as Page), refused, told)
+    assert.equal(single, said, told)
+  }
+  await run([[FIELD, PICK, SEND]])
+  assert.equal(single, undefined)
 })
 
 test('a tab is no option: pressed after the text, nothing goes', async () => {

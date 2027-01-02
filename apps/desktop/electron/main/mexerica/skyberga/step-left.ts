@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 367] -- What is told of a list of steps is kept in one place. */
+/* eslint max-lines: ["error", 369] -- What is told of a list of steps is kept in one place. */
 // What a work that stopped still has to do, from its own record and not from what the Bot remembers.
 import { namesUnder, pressedNames } from './approve-step.ts'
 import { targetIn } from './label-ending.ts'
@@ -55,6 +55,8 @@ export type WorkReport = {
   repeated?: true
   /** A form button was held back: fields it would send were typed before a pause. */
   fieldsBeforePause?: true
+  /** A form button was refused on a page where a single field holds a text. */
+  oneField?: true
   /** What the person wrote for the app of `screen`. Nothing here reads it. */
   personNote?: PersonNote
 }

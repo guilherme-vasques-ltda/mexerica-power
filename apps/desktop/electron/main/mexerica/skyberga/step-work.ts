@@ -305,7 +305,7 @@ export function createStepWork(deps: Deps) {
             ? null
             : (searchReturn(step, at) ?? buttonOnPage(step, at, target?.window))
 
-          if (!known) return fail(refusedSend(current, index))
+          if (!known) return fail(refusedSend(current, index, place.single()))
           step = known
           current.steps[index] = known
           continue

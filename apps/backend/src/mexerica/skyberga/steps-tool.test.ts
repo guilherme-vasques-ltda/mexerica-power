@@ -543,6 +543,14 @@ test('calls that did nothing tell the Agent to change its way, and then to stop'
   expect(await noteOf({ failures: 2 })).toContain('take another way')
   expect(await noteOf({ failures: 5 })).toContain('Tell the person')
   expect(await noteOf({ failures: 5, fieldsBeforePause: true })).not.toContain('in a row')
+  // A form with a single text: no other way sends it, so none is suggested.
+  for (const failures of [1, 2, 4]) {
+    const single = await noteOf({ failures, oneField: true })
+
+    expect(single).toContain('this button is theirs to press')
+    expect(single).not.toContain('take another way')
+  }
+  expect(await noteOf({ failures: 5, oneField: true })).toContain('no other step runs')
 })
 
 test('the note of the person goes with its rule, and only when it is one', async () => {

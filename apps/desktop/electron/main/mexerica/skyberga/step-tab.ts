@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 338] -- Which tab and which form a step belongs to are read in one place. */
+/* eslint max-lines: ["error", 340] -- Which tab and which form a step belongs to are read in one place. */
 // Which tab of a browser the steps are in, and what was typed there. The helper numbers the page's
 // element and its address apart, and only the numbers leave it: `started/helper:element:address`.
 import { putsOff } from './notice-labels.ts'
@@ -163,7 +163,8 @@ export const isMessage = (send?: WorkStep) => !!send?.recipient || send?.mark?.w
 
 /**
  * A send refused for who it goes to, when it names someone or is called a message, leaves nothing
- * of what was typed to send it again as a form. A form held back for a pause says so.
+ * of what was typed to send it again as a form. A form held back for a pause says so, and so does
+ * one refused as the form of a page with a single text (`single`).
  */
 export function refusedSend(
   job: {
@@ -173,14 +174,15 @@ export function refusedSend(
     report: WorkReport
   },
   index: number,
+  single = false,
 ) {
   const send = job.steps.slice(index).find(({ ends }) => ends === 'send')
   const wrote = job.tabs?.wrote
+  const held = !!wrote && (wrote.paused || wrote.generation !== job.grant.generation)
 
   if (isMessage(send)) delete job.tabs?.wrote
-  else if (send?.mark?.what === 'form' && wrote)
-    if (wrote.paused || wrote.generation !== job.grant.generation)
-      job.report.fieldsBeforePause = true
+  else if (send?.mark?.what === 'form' && held) job.report.fieldsBeforePause = true
+  else if (single) job.report.oneField = true
 
   return 'recipient_unknown' as const
 }

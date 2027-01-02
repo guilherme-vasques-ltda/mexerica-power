@@ -67,6 +67,7 @@ export type Sight = {
   option?: ReturnType<typeof pageForm>['option']
   /** The form of one field, as the page itself proves it. Never sent. */
   oneField?: ReturnType<typeof pageForm>['oneField']
+  texts?: ReturnType<typeof pageForm>['texts']
   /** Every control of a role by its name, also past what `screen` holds. Never sent. */
   named?: (role: string) => string[]
   /** The name of this control itself, without what the app added to it. Null when in doubt. */

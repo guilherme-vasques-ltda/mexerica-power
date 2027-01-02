@@ -91,6 +91,18 @@ export function pageForm(snapshot: AxSnapshot, area: ReadonlySet<number>, called
 
   return {
     /**
+     * How many fields of the page hold a text, once the steps of `typing` have written theirs. Null
+     * when the page was not read whole.
+     */
+    texts(typing: readonly WorkStep[]) {
+      const soon = new Set(typing.flatMap(({ selector }) => (selector ? called(selector) : [])))
+      const holds = (node: Node) => FIELDS.has(node.role) && (node.filled || soon.has(node))
+
+      return snapshot.cut
+        ? null
+        : snapshot.nodes.filter((node) => area.has(node.index) && holds(node)).length
+    },
+    /**
      * Whether an option a step pressed is chosen. `tab`: it is no option of a form, but a tab, a
      * switch or a button that stays pressed, or it belongs to the browser.
      */

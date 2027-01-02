@@ -54,6 +54,15 @@ const BEFORE_PAUSE =
   'the button again. Look at screen, then ask the person, in their language, to check the fields ' +
   'and press the button themselves.'
 
+const ONE_FIELD =
+  'The form button was not pressed, and trying it again, typing again or opening the site again ' +
+  'does not change that: on this page a single field holds a text. Skyberga presses the button of ' +
+  'such a form only when the page shows a radio button chosen or a box ticked beside that field, ' +
+  'the name of the field says what it asks for and the button hands nothing over. A choice from a ' +
+  'list does not count. If the request names such an option that is not chosen yet, choose it and ' +
+  'try once. Otherwise leave what is filled in and tell the person, in their language, what is ' +
+  'filled in and that this button is theirs to press.'
+
 /** Calls in a row that did nothing, before the computer runs nothing else in this request. */
 const GIVES_UP = 5
 
@@ -134,10 +143,13 @@ export function stepResult({ personNote: sent, ...report }: Record<string, unkno
   if (!Array.isArray(report.steps)) return toolResult(report)
   const personNote = personNoteOf(sent)
   const unread = report.steps.at(-1)?.reason === 'read_note'
+  // Once nothing else runs in the request, that is what there is to say.
+  const goesOn = typeof report.failures !== 'number' || report.failures < GIVES_UP
+  const single = report.oneField === true && goesOn && ONE_FIELD
   const state =
     report.fieldsBeforePause === true
       ? BEFORE_PAUSE
-      : (afterPause(report) ?? (unread ? undefined : inRow(report)))
+      : (afterPause(report) ?? (unread ? undefined : single || inRow(report)))
   const note = [personNote && OF_THE_NOTE, unread && NOTE_FIRST, state]
     .filter(Boolean)
     .join('')

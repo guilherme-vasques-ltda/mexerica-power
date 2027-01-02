@@ -1,10 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 422] -- Where a step belongs is one decision, read in one place. */
+/* eslint max-lines: ["error", 427] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
 import { paysNow } from './pay-labels.ts'
-import { oneField, strayed } from './one-field.ts'
+import { alone, oneField, strayed } from './one-field.ts'
 import { isBody, isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
@@ -100,6 +100,8 @@ export function createStepPlace({
   let checked: Sight | null = null
   /** The form of one field the send at hand takes, for its question to show. */
   let form: Awaited<ReturnType<typeof oneField>> = null
+  /** The send at hand was refused as the form of a page with a single text. */
+  let single = false
   /** How far the control of a step was from view when the page was last scrolled for it. */
   let away: { index: number; gap: number } | null = null
   const app = (window: StepWindow) => window.bundleId || String(window.appPid)
@@ -131,6 +133,7 @@ export function createStepPlace({
       const step = steps[index]!
 
       form = null
+      single = false
       if (offScreen(step)) return 'here'
       if (opens(step)) {
         place = null
@@ -261,6 +264,7 @@ export function createStepPlace({
         !(isForm(sight) && (await filled(shown, sight, steps, index, drafts)))
       ) {
         form = await oneField(shown, sight, steps, index, drafts)
+        single = !form && alone(sight, steps, index)
         if (!form) return 'recipient'
       }
       const earlier = pending.get(app(sight.window))
@@ -320,6 +324,7 @@ export function createStepPlace({
     },
     checked: () => checked,
     form: () => form,
+    single: () => single,
     /** How far from view the control of the step is, when the page has to be scrolled for it. */
     gap: () => away?.gap ?? 0,
     /** The only place where this step may land. */

@@ -76,6 +76,18 @@ function kept(shown: Left, sight: Sight) {
 }
 
 /**
+ * Whether a send that was refused is the button of a form on a page where a single field holds a
+ * text: the form the rule below is for, which no other try sends.
+ */
+export function alone(sight: Sight, steps: readonly WorkStep[], index: number) {
+  const end = steps.findIndex((step, at) => at >= index && step.step?.action !== 'type_text')
+  const send = steps[end]
+  const form = send?.ends === 'send' && send.mark?.what === 'form' && !send.recipient
+
+  return form && sight.page && sight.texts?.(steps.slice(index, end)) === 1
+}
+
+/**
  * Whether the button at `index`, or the one right after the typing that starts there, sends the
  * form of one field: one text typed on this page, by this call or the ones before it, and nothing
  * done since but choosing options, scrolling or sending a notice away. Null when anything is
