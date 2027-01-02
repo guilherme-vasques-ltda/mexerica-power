@@ -1,7 +1,10 @@
+import { randomUUID } from 'node:crypto'
+
 import { db } from '@/lib/db'
 
 import { resourceKey } from './resources'
 
+import type { JobKind } from './jobs-model'
 import type { InstanceKey } from './store'
 
 export const WORK_COLLECTION = 'mexerica_plugin_work'
@@ -26,6 +29,8 @@ export type JobRow = Base & {
   leaseUntil?: Date
   leaseEpoch: number
   runKey?: string
+  runKind?: JobKind
+  pendingId?: string
 }
 
 /** A key seen once: a repeated event or operation finds it and is dropped. Expires on its own. */
@@ -67,6 +72,47 @@ export function workIndexes() {
 
 export const jobRowId = (key: InstanceKey, jobId: string) =>
   `job\u0000${resourceKey(key)}\u0000${jobId}`
+
+export async function pendingJobs(teamId: string) {
+  await workIndexes()
+  const scope = { kind: 'job', teamId, state: 'uncertain' } as const
+
+  // A pending item created before occurrence IDs were recorded can still be reviewed.
+  await work().updateMany(
+    { ...scope, pendingId: { $exists: false } },
+    { $set: { pendingId: randomUUID() } },
+  )
+  const rows = (await work().find(scope).toArray()) as JobRow[]
+
+  return rows.flatMap(({ pluginId, instanceId, jobId, pendingId }) =>
+    pendingId ? [{ pluginId, instanceId, jobId, pendingId }] : [],
+  )
+}
+
+/** A confirmed occurrence releases the job for its next regular run. */
+export async function resolvePendingJob(
+  key: InstanceKey,
+  jobId: string,
+  pendingId: string,
+  now: number,
+) {
+  await workIndexes()
+  const { modifiedCount } = await work().updateOne(
+    { _id: jobRowId(key, jobId), state: 'uncertain', pendingId },
+    [
+      {
+        $set: {
+          state: 'idle',
+          attempts: 0,
+          nextRunAt: { $add: [new Date(now), { $multiply: ['$everySeconds', 1000] }] },
+        },
+      },
+      { $unset: ['leaseOwner', 'leaseUntil', 'runKey', 'runKind', 'pendingId'] },
+    ],
+  )
+
+  return modifiedCount === 1
+}
 
 /** True the first time a key is claimed in this instance's namespace, false for every repeat. */
 export async function claimOnce(

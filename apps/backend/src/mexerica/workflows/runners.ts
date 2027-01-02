@@ -58,6 +58,7 @@ export function workflowStageRunners(): StageRunners {
           dueAt,
           maxText: MAX_STAGE_PROMPT,
           ...(onlyCreatorsRequest(run, userId) ? {} : { askedByOthers: true as const }),
+          agentWritten: run.agentWritten === true,
           text: workflowStagePrompt(run, stage, effectKey).text,
         })
       } catch (error) {

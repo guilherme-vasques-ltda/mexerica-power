@@ -2,6 +2,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
+import { byAgentRequest } from '@/mexerica/own-request/agent-written'
 
 import { checkConfirmationSources, workflowHasConfirmation } from './confirmation/source'
 import { validateWorkflowInput } from './definition-input'
@@ -51,6 +52,7 @@ export async function createWorkflow(
       ? {}
       : { maxTokensPerRun: parsed.value.maxTokensPerRun }),
     enabled: parsed.value.enabled,
+    ...(byAgentRequest() ? { enabledByAgent: true as const } : {}),
     revision: 1,
     createdAt: now,
     updatedAt: now,

@@ -16,6 +16,7 @@ import { InstalledSettings } from './installed-settings.ts'
 import { desktopFeatures } from '../../../../../packages/skyberga/src/release.ts'
 import { EngineCard } from './EngineCard'
 import { LiveSettings } from './LiveSettings'
+import { NotesList } from './notes/NotesList'
 import { ProtectedApps } from './ProtectedApps'
 import { QuickSettings } from './QuickSettings'
 import { SavedList } from './saved/SavedList'
@@ -29,6 +30,7 @@ import type {
   SkybergaSettingsState,
 } from './bridge.ts'
 import type { SkyKey } from './copy.ts'
+import type { SkybergaNotesBridge } from '../../../shared/mexerica/skyberga-notes.ts'
 import type { SkybergaSavedBridge } from '../../../shared/mexerica/skyberga-saved/messages.ts'
 
 type Toggle = 'enabled' | 'allowAct' | 'listenWhilePointing'
@@ -84,9 +86,10 @@ const DESKTOP_SOURCES = ['byok', 'gemini', 'openai', 'openrouter'] as const
 type SettingsProps = {
   bridge: SkybergaSettingsBridge
   saved?: SkybergaSavedBridge
+  notes?: SkybergaNotesBridge
   initial?: SkybergaSettingsState
 }
-export function SkybergaSettings({ bridge, saved: requests, initial }: SettingsProps) {
+export function SkybergaSettings({ bridge, saved: requests, notes, initial }: SettingsProps) {
   const [settings, setSettings] = useState<SkybergaSettingsState | null>(initial ?? null)
   const installed = useContext(InstalledSettings)
   const [problem, setProblem] = useState<SkyKey | null>(null)
@@ -163,6 +166,7 @@ export function SkybergaSettings({ bridge, saved: requests, initial }: SettingsP
         </p>
       )}
       {requests && <SavedList bridge={requests} arrived={part === 'saved'} />}
+      {notes && <NotesList bridge={notes} />}
       {settings.windowWatch !== undefined && (
         <SettingsCard title={watchLabel}>
           <SettingsRow
@@ -199,6 +203,20 @@ export function SkybergaSettings({ bridge, saved: requests, initial }: SettingsP
             }
           />
         ))}
+        {settings.cornerBrowser !== undefined && (
+          <SettingsRow
+            label={sky('Corner browser')}
+            muted={off}
+            control={
+              <Switch
+                checked={settings.cornerBrowser}
+                disabled={off}
+                label={sky('Corner browser')}
+                onChange={(cornerBrowser) => save({ cornerBrowser })}
+              />
+            }
+          />
+        )}
       </SettingsCard>
       {bridge.engine && <EngineCard engine={bridge.engine} />}
       <Shortcuts settings={settings} off={off} save={save} />

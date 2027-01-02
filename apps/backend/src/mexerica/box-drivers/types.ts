@@ -81,6 +81,8 @@ export type BoxDriver = {
   /** True once the machine is gone, also when it already was; false when it may still run. */
   destroy: (machine: CloudMachineRef) => Promise<boolean>
   state: (machine: CloudMachineRef) => Promise<CloudMachineState>
+  /** Runs a command on a machine that is on and answers what it wrote; throws when it failed. */
+  run?: (machine: CloudMachineRef, step: HostStart) => Promise<string>
   /** Every machine this server ordered that still exists there, recorded here or not. */
   listOwn?: () => Promise<ListedCloudMachine[]>
   snapshot?: (machine: CloudMachineRef, name?: string) => Promise<{ snapshotId: string }>

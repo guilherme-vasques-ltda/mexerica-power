@@ -70,7 +70,7 @@ export function ProjectSettings({
         <IconButton
           ref={backRef}
           label={t('Back to the conversation')}
-          icon={<ArrowLeft aria-hidden className="rtl:rotate-180" />}
+          icon={<ArrowLeft aria-hidden />}
           onClick={onBack}
         />
         <div className="project-home-title">

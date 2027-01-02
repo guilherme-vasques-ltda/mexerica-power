@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { runCommand } from '@mexerica/sandbox'
 import { AppError } from '@/lib/errors'
+import { sandboxBinding } from '@/mexerica/sandbox/binding'
 import { deviceAccessDeps } from './box-access'
 import type { DeviceAccessDeps } from './box-access'
 import { z } from 'zod'
@@ -45,51 +48,61 @@ export async function dispatchLocalExec(
   const device = await requireShellAccess(userId, options.teamId, deviceId, purpose, access)
 
   if (!device.allowLocalExec) throw new AppError(404, 'device_not_found', 'Device is not available')
-  const socket = new DeviceRuntimeSocket(
-    {
-      userId: device.userId,
-      actorId: userId,
-      deviceId,
-      teamId: options.teamId,
-      purpose,
-    },
-    options.deps ?? { bus: tunnelBus(), presence: runtimePresenceStore() },
-  )
+  const binding = purpose === 'exec' ? await sandboxBinding(device, options.teamId) : null
+  const timeoutMs = options.timeoutMs ?? LOCAL_EXEC_DISPATCH_TIMEOUT_MS
+  const execute = (text: string, signal?: AbortSignal) => {
+    const socket = new DeviceRuntimeSocket(
+      {
+        userId: device.userId,
+        actorId: userId,
+        deviceId,
+        teamId: options.teamId,
+        purpose,
+      },
+      options.deps ?? { bus: tunnelBus(), presence: runtimePresenceStore() },
+    )
 
-  return new Promise((resolve, reject) => {
-    let settled = false
-    const finish = (outcome: LocalExecDispatchOutcome) => {
-      if (settled) return
-      settled = true
-      clearTimeout(timer)
-      socket.close()
-      resolve(outcome)
-    }
-    const timer = setTimeout(() => {
-      finish({ status: 'timeout' })
-    }, options.timeoutMs ?? LOCAL_EXEC_DISPATCH_TIMEOUT_MS)
-
-    socket.addEventListener('open', () => {
-      socket.send(command)
-    })
-    socket.addEventListener('close', (event) => {
-      finish({
-        status: event.code === UNSUPPORTED_CLOSE_CODE ? 'unsupported' : 'device_disconnected',
-      })
-    })
-    socket.addEventListener('message', (event) => {
-      if (settled) return
-      try {
-        const result = resultSchema.parse(JSON.parse(String(event.data)))
-
-        finish({ status: 'ok', result })
-      } catch (error) {
+    return new Promise<LocalExecDispatchOutcome>((resolve, reject) => {
+      let settled = false
+      const finish = (outcome: LocalExecDispatchOutcome) => {
+        if (settled) return
         settled = true
         clearTimeout(timer)
+        signal?.removeEventListener('abort', abort)
         socket.close()
-        reject(error instanceof Error ? error : new Error(String(error)))
+        resolve(outcome)
       }
+      const abort = () => finish({ status: 'timeout' })
+      const timer = setTimeout(abort, timeoutMs)
+
+      signal?.addEventListener('abort', abort, { once: true })
+      if (signal?.aborted) return abort()
+
+      socket.addEventListener('open', () => {
+        if (!settled) socket.send(text)
+      })
+      socket.addEventListener('close', (event) => {
+        finish({
+          status: event.code === UNSUPPORTED_CLOSE_CODE ? 'unsupported' : 'device_disconnected',
+        })
+      })
+      socket.addEventListener('message', (event) => {
+        if (settled) return
+        try {
+          const result = resultSchema.parse(JSON.parse(String(event.data)))
+
+          finish({ status: 'ok', result })
+        } catch (error) {
+          settled = true
+          clearTimeout(timer)
+          signal?.removeEventListener('abort', abort)
+          socket.close()
+          reject(error instanceof Error ? error : new Error(String(error)))
+        }
+      })
+      void socket.connect()
     })
-    void socket.connect()
-  })
+  }
+
+  return binding ? runCommand(binding, command, timeoutMs, execute) : execute(command)
 }

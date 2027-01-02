@@ -13,6 +13,7 @@ import { joinCloudMachine } from './device'
 import { closeSpansOf } from './spans'
 
 import type { CloudWorkDeps } from './deps'
+import type { EndingKind } from './ending-card'
 import type { SpanLimits } from './spans'
 
 const HOUR = 3_600
@@ -24,15 +25,26 @@ export const LIMITS: SpanLimits = {
   dailyMicros: 1_000_000,
 }
 
-export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
+export const PUBLIC_KEY = Buffer.alloc(32, 7).toString('base64')
+
+export function cloudBench(
+  start = new Date('2026-12-10T08:00:00Z'),
+  step?: Parameters<typeof fakeBoatApi>[2],
+) {
   const machines = mongoCloudMachineStore()
   const limits = new Map<string, SpanLimits | null>()
   const tokens = new Map<string, { userId: string; cloudMachineId: string }>()
   const online = new Map<string, number>()
   const working = new Set<string>()
   const removed: string[] = []
+  const released: string[] = []
+  const delivered = new Set<string>()
+  const arrived: string[] = []
   const told: string[] = []
+  const kinds: EndingKind[] = []
   const outside = new Set<string>()
+  const others = new Set<string>()
+  const keyless = new Set<string>()
   let now = start
   let joins = true
   const key = (userId: string, deviceId: string) => `${userId}/${deviceId}`
@@ -57,9 +69,13 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
 
     if (row?.deviceId) online.set(key(row.userId, row.deviceId), now.getTime())
   }
-  const api = fakeBoatApi('boat_test', (env, sandboxId) => {
-    void join(env, sandboxId)
-  })
+  const api = fakeBoatApi(
+    'boat_test',
+    (env, sandboxId) => {
+      void join(env, sandboxId)
+    },
+    step,
+  )
   const driver = boatDriver({
     apiKey: 'boat_test',
     serverId: randomUUID(),
@@ -86,6 +102,9 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
 
         return true
       },
+      releaseKeys: async (_userId, deviceId) => {
+        released.push(deviceId)
+      },
       settle: (machine) => closeSpansOf(machine._id, now),
       hostEnv: () => ({ NUPHOS_API_URL: 'https://backend.example.test' }),
       log: () => undefined,
@@ -107,8 +126,21 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
       online.delete(key(userId, deviceId))
     },
     busy: async (_userId, deviceId) => working.has(deviceId),
-    tellEnding: async ({ sessionId }) => {
+    delivered: async (_userId, deviceId) => delivered.has(deviceId),
+    endSessions: async () => undefined,
+    openStage: () => Promise.reject(new Error('No store in this test')),
+    askedByItsPerson: async ({ workId }) => !others.has(workId),
+    makeKey: async () => {
+      if (keyless.has('all')) throw new Error('no key')
+
+      return PUBLIC_KEY
+    },
+    arrived: ({ workId }) => {
+      arrived.push(workId)
+    },
+    tellEnding: async ({ sessionId, kind }) => {
       told.push(sessionId)
+      kinds.push(kind)
     },
     wait: () => new Promise((resolve) => setTimeout(resolve, 2)),
     now: () => now,
@@ -122,7 +154,19 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
     limits,
     working,
     removed,
+    /** Computers whose vault keys were taken back. */
+    released,
+    /** Computers whose work is done and handed over. */
+    delivered,
+    /** Works whose queue was told their computer is there. */
+    arrived,
     told,
+    /** What each of them was told about. */
+    kinds,
+    /** Works whose waiting message is not their person's own. */
+    others,
+    /** With `all`, computers make no Vault key. */
+    keyless,
     /** People who are not, or no longer, in any team. */
     outside,
     tokens,

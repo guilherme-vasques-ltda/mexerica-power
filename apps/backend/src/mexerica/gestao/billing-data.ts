@@ -56,7 +56,7 @@ export const hasPlan = (sale: CheckoutRecord) =>
     unmatchedPayment(sale),
   )
 
-const HELD_REFUNDS = ['refund_disputed', 'refund_incomplete']
+const HELD_REFUNDS = ['refund_disputed', 'refund_incomplete', 'refund_failed']
 
 /** These reviews clear by themselves; any other waits for a person. */
 const PASSING_REVIEWS = ['payment_not_confirmed', 'session_unconfirmed', 'refunded']
@@ -68,10 +68,12 @@ const needsPerson = (sale: CheckoutRecord) =>
     unmatchedPayment(sale) ||
     (sale.renewal?.review && sale.phase !== 'closed') ||
     (sale.phase === 'open' && sale.review && !PASSING_REVIEWS.includes(sale.review)) ||
-    HELD_REFUNDS.includes(sale.review ?? ''),
+    HELD_REFUNDS.includes(sale.review ?? '') ||
+    sale.failedRefunds?.length,
   )
 
 export function billingState(sale: CheckoutRecord): BillingState {
+  if (sale.failedRefunds?.length) return 'needs_support'
   if (sale.refundedAt) return 'refunded'
   if (sale.refundRequestedAt && !HELD_REFUNDS.includes(sale.review ?? '')) return 'refund_requested'
   if (needsPerson(sale)) return 'needs_support'
@@ -257,7 +259,11 @@ export async function billingSummary(now = new Date()) {
     if (!hasPlan(sale)) continue
     customers += 1
     counts[billingState(sale)] += 1
-    if (unanswered.has(sale._id) || (!sale.refundedAt && (needsPerson(sale) || paysForMore(sale))))
+    if (
+      unanswered.has(sale._id) ||
+      sale.failedRefunds?.length ||
+      (!sale.refundedAt && (needsPerson(sale) || paysForMore(sale)))
+    )
       waiting.push(sale)
   }
   waiting.sort((one, other) => one.createdAt.getTime() - other.createdAt.getTime())

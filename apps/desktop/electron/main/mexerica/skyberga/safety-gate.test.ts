@@ -926,3 +926,40 @@ test('a covered window passes only in the background, by every rule of the one i
   assert.equal(f.gate.key(own, 'cmd+v', window, covered).kind, 'policy_denied')
   assert.equal(f.gate.capture(own, null, true).kind, 'comm_error')
 })
+
+test('what Safari asks over a page follows the same protections, by the site it names', () => {
+  const safari = { bundleId: 'com.apple.Safari', appName: 'Safari', windowTitle: 'Bill' }
+  const asked = (change?: (f: ReturnType<typeof fixture>) => void, site = 'lab.test') => {
+    const f = fixture()
+
+    f.setSurface({ ...safari, pages: null, pageTimedOut: true })
+    change?.(f)
+
+    return f.gate.prompt(grant, site).kind
+  }
+
+  assert.equal(asked(), 'allowed')
+  assert.equal(asked(undefined, 'nubank.com.br'), 'policy_denied')
+  assert.equal(
+    asked((f) => f.setSurface({ windowTitle: 'Nubank' })),
+    'policy_denied',
+  )
+  assert.equal(
+    asked((f) => f.denyApp('com.apple.Safari')),
+    'policy_denied',
+  )
+  assert.equal(
+    asked((f) => f.setGrant({ ...grant, generation: 2 })),
+    'policy_denied',
+  )
+  assert.equal(
+    asked((f) => f.setHealth({ secureInput: true })),
+    'comm_error',
+  )
+  registerOwnOrigins(() => ['https://app.mexerica.test'])
+  try {
+    assert.equal(asked(undefined, 'app.mexerica.test'), 'policy_denied')
+  } finally {
+    registerOwnOrigins(() => [])
+  }
+})

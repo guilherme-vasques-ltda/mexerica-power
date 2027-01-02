@@ -124,7 +124,7 @@ export function ProjectChat({
         <IconButton
           label={t('Back')}
           className="project-home-narrow"
-          icon={<ArrowLeft aria-hidden className="rtl:rotate-180" />}
+          icon={<ArrowLeft aria-hidden />}
           onClick={onLeave}
         />
         {row && task ? (

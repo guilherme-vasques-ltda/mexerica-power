@@ -34,3 +34,68 @@ fn the_identity_is_private_and_each_new_one_differs() {
     assert_eq!(load(&dir).unwrap().key, first.key);
     assert_ne!(public_key(&pair(&first).unwrap()), public_key(&pair(&new()).unwrap()));
 }
+
+/// Answers each request by its path until the test ends, and counts the asks for a place in a team.
+fn fake_server(asked: std::sync::Arc<std::sync::atomic::AtomicUsize>) -> String {
+    use std::io::{BufRead as _, BufReader, Read as _, Write as _};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let origin = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let mut stream = stream.unwrap();
+            let mut reader = BufReader::new(stream.try_clone().unwrap());
+            let (mut first, mut length) = (String::new(), 0);
+            reader.read_line(&mut first).unwrap();
+            loop {
+                let mut line = String::new();
+                reader.read_line(&mut line).unwrap();
+                if let Some(value) = line.to_lowercase().strip_prefix("content-length:") {
+                    length = value.trim().parse().unwrap();
+                }
+                if line.trim().is_empty() {
+                    break;
+                }
+            }
+            reader.read_exact(&mut vec![0; length]).unwrap();
+            let (status, body) = match first.split(' ').nth(1).unwrap() {
+                "/cloud-machines/signal" => ("200 OK", r#"{"healthy":true,"problems":[],"intervalSeconds":1}"#),
+                // No team has it the first time.
+                "/cloud-machines/binding" if asked.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 0 => {
+                    ("409 Conflict", "{}")
+                }
+                "/cloud-machines/binding" => ("200 OK", r#"{"token":"once"}"#),
+                "/auth/devices/join" => {
+                    ("201 Created", r#"{"deviceId":"device","userId":"user","credential":"secret","box":true}"#)
+                }
+                path => panic!("unexpected {path}"),
+            };
+            write!(
+                stream,
+                "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                body.len()
+            )
+            .unwrap();
+        }
+    });
+    origin
+}
+
+#[tokio::test]
+async fn joins_its_team_by_itself_and_only_once() {
+    let root = tempfile::tempdir().unwrap();
+    let asked = std::sync::Arc::default();
+    let origin = fake_server(std::sync::Arc::clone(&asked));
+    let pkcs8 = Ed25519KeyPair::generate_pkcs8(&ring::rand::SystemRandom::new()).unwrap();
+    let identity = Identity { server: base(&origin).unwrap(), key: STANDARD.encode(pkcs8.as_ref()), enrolled: true };
+    save(root.path(), &identity).unwrap();
+
+    // It never ends by itself: enough for three reports, one second apart.
+    let _ = tokio::time::timeout(Duration::from_millis(2_900), run(root.path())).await;
+
+    let file = root.path().join("runtime/device-credential.json");
+    let joined: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    assert_eq!(joined["credential"], "secret");
+    assert_eq!(joined["apiUrl"], origin);
+    assert_eq!(std::fs::metadata(file).unwrap().permissions().mode() & 0o777, 0o600);
+    assert_eq!(asked.load(std::sync::atomic::Ordering::SeqCst), 2);
+}
