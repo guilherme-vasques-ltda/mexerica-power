@@ -82,9 +82,9 @@ export async function connectorArea({ app, server, step }: AreaContext) {
       .first()
       .waitFor()
   })
-  await step('It is in the list', async () => {
+  await step('It is in the list, beside the other one at that address', async () => {
     await saved.getByRole('button', { name: 'Done', exact: true }).click()
-    await page.getByRole('button', { name: 'Open estoque', exact: true }).waitFor()
+    await page.getByText('2 connections').first().waitFor()
   })
 }
 
@@ -116,10 +116,7 @@ export async function twoStepArea({ app, server, step }: AreaContext) {
     await until('the server to keep it on', kept, 10_000)
   })
   await step('Press Add a passkey: the app waits for the browser, or says why not', async () => {
-    await page
-      .getByRole('button', { name: /done|saved/iu })
-      .first()
-      .click()
+    await page.getByRole('button', { name: 'I saved them', exact: true }).click()
     await page.getByRole('button', { name: 'Add a passkey', exact: true }).click()
     await page
       .getByText(/Waiting for the browser|Could not add the passkey/u)

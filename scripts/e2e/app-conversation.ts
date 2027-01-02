@@ -55,7 +55,17 @@ export const CONVERSATION_ANSWERS: Record<string, Step[]> = {
     { text: 'ok' },
   ],
   'Veja a foto': [post('Recebi a foto.'), { text: 'ok' }],
-  'Leia o recibo': [post('Recebi o recibo.'), { text: 'ok' }],
+  'Leia o recibo': [
+    dispatched('channel_read', {
+      label: 'Read the file',
+      channelId: '{{channelId ([0-9a-f-]+)}}',
+      // Of the latest message that has files.
+      before: '{{#[^]*getFiles[^0-9]+([0-9]+)}}',
+      limit: 1,
+    }),
+    post('Recebi o recibo.'),
+    { text: 'ok' },
+  ],
   'Some as vendas': [{ status: 400 }],
 }
 
@@ -126,7 +136,7 @@ export async function attachmentsArea({ app, step }: AreaContext) {
 export async function failedAnswerArea({ app, step }: AreaContext) {
   const { page } = app
   const main = page.getByRole('main')
-  const retry = main.getByRole('button', { name: 'Try again', exact: true }).last()
+  const retry = main.getByRole('button', { name: 'Retry', exact: true }).last()
   const asked = () => sentToTheAi().split('Some as vendas').length
 
   await step('The AI fails to answer: the conversation says why, in plain words', async () => {
@@ -135,7 +145,7 @@ export async function failedAnswerArea({ app, step }: AreaContext) {
     await retry.waitFor({ timeout: 120_000 })
     must(!(await main.innerText()).includes('Request failed'), 'plain words, not "Request failed"')
   })
-  await step('Press Try again: the Agent is asked again', async () => {
+  await step('Press Retry: the Agent is asked again', async () => {
     const before = asked()
 
     await retry.click()
