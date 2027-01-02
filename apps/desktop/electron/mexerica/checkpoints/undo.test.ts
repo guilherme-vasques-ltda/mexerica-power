@@ -11,10 +11,13 @@ import {
 import path from 'node:path'
 import { test } from 'node:test'
 
+import { TURN_META_VERSION } from '../../../shared/mexerica/turn-undo.ts'
+
 import { begin, end, erase } from './engine.ts'
 import { LIMITS } from './limits.ts'
 import { remoteHistory } from './remote.ts'
 import { markRestored, readRecord, undoTurn } from './restore.ts'
+import { TurnTracker } from './tap.ts'
 import { realBox, round } from './test-helpers.ts'
 import { checkpointUndo } from './undo.ts'
 
@@ -390,30 +393,36 @@ for (const order of [
     box.write('b/item.txt', 'untouched')
     const budget = { totalUsed: 0 }
     const deps = { free: () => Promise.resolve(Number.MAX_SAFE_INTEGER) }
-    const start = () => begin(box.folder, [box.base], budget, new AbortController().signal, deps)
-    const snapshots = new Map([
-      ['reader', await start()],
-      ['writer', await start()],
-    ])
+    const records = new Map<string, Awaited<ReturnType<typeof end>>>()
+    const tracker = new TurnTracker({
+      owner: () => OWNER,
+      accept: () => Promise.resolve(box.folder),
+      begin: (folder, signal) => begin(folder, [box.base], budget, signal, deps),
+      end: async (folder, begun, turn, flags) => {
+        const record = await end(folder, [box.base], budget, { begun, turn, flags }, deps)
 
+        records.set(turn.sessionId, record)
+      },
+    })
+    const socket = {}
+    const start = (sessionId: string, id: number) =>
+      tracker.start(
+        socket,
+        id,
+        sessionId,
+        { v: TURN_META_VERSION, owner: OWNER, teamId: 't', sessionId, turnKey: `key-${sessionId}` },
+        box.root,
+      )?.ready
+    const snapshots = await Promise.all([start('reader', 1), start('writer', 2)])
+
+    assert.ok(snapshots.every(Boolean))
     assert.equal(readFileSync(path.join(box.root, 'a/item.txt'), 'utf8'), 'first')
     box.write('a/item.txt', 'new version')
     for (const sessionId of order) {
-      const begun = snapshots.get(sessionId)
+      tracker.replied(socket, sessionId === 'reader' ? 1 : 2)
+      await Promise.all(tracker.settling)
 
-      assert.ok(begun)
-      const turn = { teamId: 't', sessionId, turnKey: 'key-' + sessionId }
-      const record = await end(
-        box.folder,
-        [box.base],
-        budget,
-        {
-          begun,
-          turn,
-          flags: ['overlapped'],
-        },
-        deps,
-      )
+      const record = records.get(sessionId)
 
       assert.ok(record)
       assert.deepEqual(
