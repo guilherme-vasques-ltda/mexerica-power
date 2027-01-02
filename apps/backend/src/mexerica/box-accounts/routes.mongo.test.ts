@@ -226,6 +226,27 @@ describe.skipIf(!mongoEnabled)('cloud machine accounts with MongoDB', () => {
     expect(list.accounts[0]).not.toHaveProperty('keyRejectedAt')
   })
 
+  test('a refused key is marked until a new one is pasted, and a newer key never is', async () => {
+    const row = await boxAccountsCollection().findOne({ teamId })
+    const id = row?._id ?? ''
+    const shown = async () => {
+      const list = (await (await send('EDITOR', 'GET', '/')).json()) as {
+        accounts: BoxAccountView[]
+      }
+
+      return list.accounts.find((account) => account.id === id)?.keyRejectedAt
+    }
+
+    await store.markBoxAccountKeyRejected(teamId, id, 'ak_live_an_older_key')
+    expect(await shown()).toBeUndefined()
+    await store.markBoxAccountKeyRejected(teamId, id, NEW_KEY)
+    expect(await shown()).toBeString()
+    // The machines already on the account can still be ended with it.
+    expect(await boxAccountKey(teamId, id)).toBe(NEW_KEY)
+    expect((await send('ADMINISTRATOR', 'PATCH', `/${id}`, { apiKey: NEW_KEY })).status).toBe(200)
+    expect(await shown()).toBeUndefined()
+  })
+
   test('an account with machines on it stays; without them an administrator removes it', async () => {
     const id = (await boxAccountsCollection().findOne({ teamId }))?._id ?? ''
 

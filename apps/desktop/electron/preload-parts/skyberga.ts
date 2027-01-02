@@ -244,8 +244,8 @@ export function createSkybergaPreloadApi(ipc: RendererIpc, isMainFrame: boolean)
       request(value: PanelRequest) {
         if (isPanelRequest(value)) void ipc.invoke(HOST_IPC, value).catch(() => {})
       },
-      async sendText(text: string) {
-        const value = { type: 'send', text }
+      async sendText(text: string, about?: string) {
+        const value = { type: 'send', text, ...(about && { about }) }
 
         if (!isPanelRequest(value)) return null
         const result = await ipc.invoke(HOST_IPC, value).catch(() => null)
