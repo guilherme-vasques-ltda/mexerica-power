@@ -53,6 +53,8 @@ describe('push templates (MEP-402)', () => {
       'memoryContinueNotice',
       'memoryContinueAsk',
       'memoryAskNotice',
+      'answerAgainNotice',
+      'answerAgainAsk',
     ]) {
       const said = SUPPORTED_LANGUAGES.map((language) => pushTemplate(language, name))
 

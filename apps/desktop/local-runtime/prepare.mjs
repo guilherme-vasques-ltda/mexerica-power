@@ -34,6 +34,7 @@ import { patchDesktopAdapter, patchDesktopBridge, patchDesktopShim } from './ada
 import { deviceAppsHelperArgs } from './mexerica/device-apps-helper.mjs'
 import { moduleFiles } from './mexerica/module-files.mjs'
 import { stageSecretRule } from './mexerica/secret-rule.mjs'
+import { endWithPi } from './mexerica/pi-acp-exit.mjs'
 import { namePiKeyModels } from './mexerica/pi-acp-models.mjs'
 import { markPiNotices } from './mexerica/pi-acp-notices.mjs'
 import { checkPi, stagePi } from './mexerica/pi-package.mjs'
@@ -132,6 +133,7 @@ export const SHIM_SOURCES = [
   'mexerica/google-files.mjs',
   'mexerica/pdf-text.mjs',
   'mexerica/pi-notices.mjs',
+  'mexerica/pi-unstarted.mjs',
   'mexerica/pi-usage.mjs',
   'mexerica/windows-bash.mjs',
   'mexerica/windows-bash-words.mjs',
@@ -209,7 +211,9 @@ function buildShim(provider, out) {
     rmSync(join(out, 'node_modules', '.bin'), { recursive: true, force: true })
   }
   if (provider === 'pi') {
-    patch('node_modules/pi-acp/dist/index.js', (source) => namePiKeyModels(markPiNotices(source)))
+    patch('node_modules/pi-acp/dist/index.js', (source) =>
+      endWithPi(namePiKeyModels(markPiNotices(source))),
+    )
     stagePi(join(RUNTIME_DIR, 'pi'), join(cache, 'adapter-work-pi'), out, install)
     // Mexerica: the project files of a shared conversation, which only a Desktop carries.
     const files = join(out, 'mexerica/project-files')

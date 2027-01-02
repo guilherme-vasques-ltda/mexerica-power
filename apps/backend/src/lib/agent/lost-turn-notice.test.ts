@@ -192,3 +192,49 @@ test('a connection that drops under the question is asked again once it is back'
     expect([asked, put, appended.length]).toEqual([2, puts, 1 - puts])
   }
 })
+
+/** A computer back after a crash; `proof`, whether its agent left word that it had begun no tool. */
+async function crash(proof: boolean, askAgain?: () => Promise<boolean>) {
+  const asked: unknown[][] = []
+
+  sessionsByConversation.set('team:task', {
+    openabSessionId: 'sess-1',
+    reattached: Promise.resolve(true),
+    client: {
+      reclaimPrompt: async (...args: unknown[]) => {
+        asked.push(args)
+
+        return args[3] === true && proof
+      },
+      getSessionExecutionState: async () => ({ state: 'idle' }),
+    },
+  } as unknown as TeamSession)
+  await noteLostTurn({
+    ...target,
+    localTurnKey: 'turn-1',
+    lost: { id: 'prompt-1', sentAt: new Date(), putBack: async () => true, askAgain },
+  })
+
+  return { asked: asked.length, said: appended.length }
+}
+
+test('an answer cut before any tool is asked for again, and only what cannot be is told (MEP-3161)', async () => {
+  let again = 0
+  const ask = (queued: boolean) => async () => {
+    again += 1
+
+    return queued
+  }
+
+  expect(await crash(true, ask(true))).toEqual({ asked: 2, said: 0 })
+  expect(again).toBe(1)
+  // A tool had started, or the computer is older and keeps no proof.
+  expect(await crash(false, ask(true))).toEqual({ asked: 2, said: 1 })
+  expect(again).toBe(1)
+  // One that never may be is not even asked about.
+  appended = []
+  expect(await crash(true)).toEqual({ asked: 1, said: 1 })
+  // The queue did not take it.
+  appended = []
+  expect(await crash(true, ask(false))).toEqual({ asked: 2, said: 1 })
+})

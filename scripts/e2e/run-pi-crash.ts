@@ -1,6 +1,6 @@
 // Mexerica: kills the computer, its Pi or the server while Pi answers, while it runs a command and while a
 // command waits for the person, ROUNDS times each. Nothing may be lost, and nothing may run twice.
-// KILL=computer|pi|server; KINDS picks among answer, command and approval.
+// KILL=computer|pi|engine|server (`pi` is the program that runs Pi, `engine` is Pi itself); KINDS picks among answer, command and approval.
 import { randomInt, randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -28,7 +28,7 @@ const KINDS = (['answer', 'command', 'approval'] as const).filter((kind) =>
 const WORDS = Array.from({ length: 40 }, (_, i) => `part${String(i + 1)}`).join(' ')
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
-/** Kills what runs from `home`, or only Pi's own processes. */
+/** Kills what runs from `home`, or only what runs Pi, or only Pi, which names its own process. */
 function killComputer(home: string) {
   let killed = 0
 
@@ -39,6 +39,7 @@ function killComputer(home: string) {
       const line = readFileSync(`/proc/${pid}/cmdline`, 'utf8')
 
       if (KILL === 'pi' && !/adapters\/pi|pi-acp|pi-coding-agent/u.test(line)) continue
+      if (KILL === 'engine' && !/^pi[\0 ]*$/u.test(line)) continue
       process.kill(Number(pid), 'SIGKILL')
       killed++
     } catch {

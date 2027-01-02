@@ -542,7 +542,7 @@ enum ChatPart: Equatable, Sendable {
         /// The model stopped the reply at its length limit; what it wrote is kept.
         var isCut: Bool { code == "reply_cut" }
         /// Mexerica: a usage limit cut the reply, and its request already waits in the queue.
-        var goesOnAlone: Bool { ["limit_waits", "limit_moved", "memory_waits"].contains(code) }
+        var goesOnAlone: Bool { ["limit_waits", "limit_moved", "memory_waits", "answers_again"].contains(code) }
 
         init(id: String, reason: String?, message: String, createdAt: String) {
             self.id = id

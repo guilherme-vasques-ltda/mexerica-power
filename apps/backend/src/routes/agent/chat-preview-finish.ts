@@ -19,6 +19,7 @@ import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { scheduleContextCompactionAfterTurn } from '@/mexerica/auto-compaction/schedule'
 import { withTurnSticker } from '@/mexerica/reactions/sticker'
 import { memoryCutTurn } from '@/lib/claude-code-preview/runtime-refusal'
+import { answersAgain } from '@/mexerica/answer-again/marks'
 import { continuesAfterLimit } from '@/mexerica/limit-continuation/continue'
 import { sayingNext } from '@/mexerica/limit-continuation/note'
 import type { CutReply } from '@/mexerica/limit-continuation/moved'
@@ -142,6 +143,12 @@ export async function finishPreviewTurn(args: {
   }
 }
 
+const goesOnCode = (error: unknown) => {
+  if (answersAgain(error)) return 'answers_again'
+
+  return memoryCutTurn(error) ? 'memory_waits' : 'limit_waits'
+}
+
 /**
  * A turn that died (cancel, timeout, runtime error) still leaves what it did
  * so far in the transcript, plus a `turn-interrupted` part naming the cause —
@@ -184,9 +191,7 @@ export async function persistInterruptedPreviewTurn(args: {
     ...turnInterruptedPart(`${run.streamId}:interrupted`, interruption),
     ...(isChromeModelRefused(args.error) ? REFUSED_PART : {}),
     // Its request to go on waits in the queue: the apps say that, not to try again.
-    ...(continuesAfterLimit(args.error)
-      ? { code: memoryCutTurn(args.error) ? 'memory_waits' : 'limit_waits' }
-      : {}),
+    ...(continuesAfterLimit(args.error) ? { code: goesOnCode(args.error) } : {}),
     ...(args.diagnostics ? { diagnostics: args.diagnostics } : {}),
   }
 

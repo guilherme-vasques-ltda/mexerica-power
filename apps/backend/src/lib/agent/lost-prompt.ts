@@ -7,6 +7,9 @@ import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
 
 export const NEVER_DELIVERED = 'was not sent: the runtime restarted before the agent received it.'
 
+/** What became of it: see `lostTurnFate`. */
+export type TurnFate = 'restarted' | 'unstarted' | 'undelivered' | 'kept' | 'unknown'
+
 /** A prompt whose connection dropped, and how its messages wait again if it never ran. */
 export type LostPrompt = {
   id: string
@@ -15,6 +18,8 @@ export type LostPrompt = {
   sentTo?: string
   /** True when that leaves nothing to tell its sender. */
   putBack: () => Promise<boolean>
+  /** Mexerica (MEP-3161): has it answered again, for an agent that had begun nothing of it. */
+  askAgain?: () => Promise<boolean>
 }
 
 /**
@@ -35,5 +40,27 @@ export async function reclaimLostPrompt(
     logError('agent.chat.stop_record_unread', error, { session_id: sessionId })
 
     return 'taken'
+  }
+}
+
+/**
+ * Mexerica (MEP-3161): takes the agent's proof that it had begun no tool of a prompt it was
+ * answering when it stopped. True once; false for everything short of proof, and after a Stop.
+ */
+export async function takeUnstarted(
+  { client, openabSessionId }: Pick<TeamSession, 'client' | 'openabSessionId'>,
+  sessionId: string,
+  lost: Pick<LostPrompt, 'id' | 'sentAt' | 'askAgain'> | undefined,
+): Promise<boolean> {
+  if (!lost?.askAgain) return false
+  try {
+    return (
+      (await client.reclaimPrompt(openabSessionId, lost.id, undefined, true)) &&
+      !(await conversationStoppedSince(sessionId, lost.sentAt))
+    )
+  } catch (error) {
+    logError('mexerica.answer_again.proof_unread', error, { session_id: sessionId })
+
+    return false
   }
 }

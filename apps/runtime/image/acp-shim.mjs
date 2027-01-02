@@ -81,6 +81,7 @@ import {
 import { piApprovalRequest, piToolName } from './mexerica/pi-approvals.mjs'
 import { piFileMessage } from './mexerica/pi-files.mjs'
 import { piNotice } from './mexerica/pi-notices.mjs'
+import { UNSTARTED_META, nameUnstarted } from './mexerica/pi-unstarted.mjs'
 import { piToolImages } from './mexerica/pi-tool-images.mjs'
 import {
   checkPiToolless,
@@ -1864,6 +1865,8 @@ export function runShim({
     // The client has the last answer by now; holding on would catch this prompt's turn.
     if (!prompting(sessionId)) release(sessionId)
     if (spec.turnStart) turnStarts.set(sessionId, spec.turnStart(agentEnvironment, sessionId))
+    if (provider === 'pi')
+      nameUnstarted(agentEnvironment.PI_CODING_AGENT_DIR, message.params._meta?.[UNSTARTED_META])
     prompts.set(message.id, sessionId)
     answered.set(sessionId, turnStarted(sessionId))
     if (spec.promptSteering)

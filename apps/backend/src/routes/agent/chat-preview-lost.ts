@@ -8,7 +8,9 @@ import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 export async function reportLostPrompt(
   args: PreviewChatTurnArgs,
   handOff: Pick<ReturnType<typeof queuedHandOff>, 'take'>,
-  prompt: Pick<LostPrompt, 'id' | 'sentAt' | 'sentTo'> & { carried: PendingUserMessage[] },
+  prompt: Pick<LostPrompt, 'id' | 'sentAt' | 'sentTo' | 'askAgain'> & {
+    carried: PendingUserMessage[]
+  },
 ): Promise<void> {
   if (!args.onPromptLost) return
   // The send leaves the queue now, so putting it back later makes the only copy. One its sender took
@@ -20,6 +22,7 @@ export async function reportLostPrompt(
     id: prompt.id,
     sentAt: prompt.sentAt,
     sentTo: prompt.sentTo,
+    ...(prompt.askAgain && !theirs ? { askAgain: prompt.askAgain } : {}),
     putBack: async () =>
       (await requeueUnsent(turn, prompt.carried, [], false, undefined, true)) || theirs,
   })

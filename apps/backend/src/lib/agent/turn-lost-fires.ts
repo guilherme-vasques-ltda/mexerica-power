@@ -93,6 +93,7 @@ export async function reportIfRestarted(
     const undelivered = fate === 'undelivered'
 
     await cutGoneApprovals(data.targetSessionId)
+    if (fate === 'unstarted' && messages.every((m) => m.chat) && (await lost?.askAgain?.())) return
 
     // What the turn drained from the queue into the same prompt waits again too.
     if (undelivered) await lost?.putBack()
@@ -129,17 +130,19 @@ export async function sendAgainIfUndelivered(
   lost: LostPrompt | undefined,
 ): Promise<void> {
   if (!lost) return
-  // Only a person's sends go again, so only theirs are taken back from the runtime.
+  // Only a person's sends go again as they were. Any other, its agent is asked about (MEP-3161).
   const sends = messages.every((message) => message.chat)
 
   try {
-    const fate = await lostTurnFate({ ...data, ...(sends ? { lost } : {}) })
+    const fate = await lostTurnFate({ ...data, ...(sends || lost.askAgain ? { lost } : {}) })
 
-    if (fate === 'restarted') {
+    if (fate === 'kept' || fate === 'unknown') return
+    if (fate !== 'undelivered' || !sends) {
       await cutGoneApprovals(data.targetSessionId)
-      await tellTurnLost(data, lost.id)
+      if (fate === 'restarted' || !(await lost.askAgain?.())) await tellTurnLost(data, lost.id)
+
+      return
     }
-    if (fate !== 'undelivered') return
     await lost.putBack()
     const [head, ...rest] = (await unmarkRead?.(messages)) ?? messages
 

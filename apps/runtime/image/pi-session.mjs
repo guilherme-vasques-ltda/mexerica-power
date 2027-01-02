@@ -22,6 +22,7 @@ import { dirname, join } from 'node:path'
 import { PI_APPROVALS } from './mexerica/pi-approvals.mjs'
 import { PI_NOTICES } from './mexerica/pi-notices.mjs'
 import { PI_TURN_PROFILE, piToolless } from './mexerica/pi-turn-profile.mjs'
+import { PI_UNSTARTED } from './mexerica/pi-unstarted.mjs'
 import { PI_KNOWN_MODELS } from './mexerica/pi-known-models.mjs'
 import { withoutSavedKeys } from './mexerica/pi-key-redaction.mjs'
 
@@ -120,8 +121,11 @@ export function piAgentDir(runtimeHome, sessionHome, workspace = process.cwd()) 
     // conversation (mexerica/pi-notices.mjs). Before them all, what the session may not use at all
     // (mexerica/pi-turn-profile.mjs).
     // A Desktop also carries the project files of a shared conversation.
+    // Then, before anything that asks or runs, the proof that no tool began
+    // (mexerica/pi-unstarted.mjs).
     extensions: [
       PI_TURN_PROFILE,
+      PI_UNSTARTED,
       PI_APPROVALS,
       PI_KNOWN_MODELS,
       PI_FILES,
