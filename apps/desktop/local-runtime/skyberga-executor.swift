@@ -5,6 +5,7 @@ import Carbon
 import CryptoKit
 import Darwin
 import Foundation
+import ScreenCaptureKit
 import Security
 
 private func fingerprint(_ text: String) -> String {
@@ -63,6 +64,7 @@ private struct Request: Decodable {
     let amount: Double?
     let hold: Bool?
     var chosen: Chosen?
+    var seen: SeenCheck?
 }
 
 private struct Bounds: Decodable {
@@ -1123,7 +1125,183 @@ private func chooseFile(_ control: AXUIElement, inPanel: Bool, permitted: () -> 
     return nil
 }
 
+/// What was around a place with no name when its picture was taken. The place is pressed only while the
+/// window still looks the same there.
+private struct SeenCheck: Decodable {
+    let area: Bounds
+    let png: String
+}
+
+private enum SeenLook {
+    static let width = 160, height = 120, block = 8
+    /// Of 255, the mean difference of one block of 8 by 8 points past which the place is another one.
+    static let limit = 6.0
+
+    static func raster(_ image: CGImage) -> [UInt8]? {
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let drawn = bytes.withUnsafeMutableBytes { region -> Bool in
+            guard let context = CGContext(data: region.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                          bytesPerRow: width * 4, space: space,
+                                          bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
+            context.interpolationQuality = .medium
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        return drawn ? bytes : nil
+    }
+
+    /// The block that differs the most: a word that changed is a small part of the whole.
+    static func difference(_ a: [UInt8], _ b: [UInt8]) -> Double {
+        guard a.count == width * height * 4, b.count == a.count else { return 255 }
+        var most = 0.0
+        for top in stride(from: 0, to: height, by: block) {
+            for left in stride(from: 0, to: width, by: block) {
+                var sum = 0
+                for y in top..<top + block {
+                    for x in left..<left + block {
+                        let at = (y * width + x) * 4
+                        for channel in 0..<3 { sum += abs(Int(a[at + channel]) - Int(b[at + channel])) }
+                    }
+                }
+                most = max(most, Double(sum) / Double(block * block * 3))
+            }
+        }
+        return most
+    }
+
+    static func picture(_ base64: String) -> [UInt8]? {
+        guard let data = Data(base64Encoded: base64), let provider = CGDataProvider(data: data as CFData),
+              let image = CGImage(pngDataProviderSource: provider, decode: nil, shouldInterpolate: true,
+                                  intent: .defaultIntent) else { return nil }
+        return raster(image)
+    }
+
+    /// The window alone, as the helper that takes the pictures sees it.
+    static func now(_ request: Request, _ window: CGRect, _ area: CGRect) -> [UInt8]? {
+        final class Box: @unchecked Sendable { var image: CGImage? }
+        let box = Box(), done = DispatchSemaphore(value: 0)
+        let id = request.windowId, pid = request.pid
+        Task.detached {
+            defer { done.signal() }
+            guard let content = try? await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true),
+                  let found = content.windows.first(where: { $0.windowID == id }),
+                  found.owningApplication?.processID == pid, found.frame == window else { return }
+            let config = SCStreamConfiguration()
+            config.showsCursor = false
+            config.scalesToFit = true
+            config.ignoreShadowsSingleWindow = true
+            let scale = min(2, 4096 / max(window.width, window.height))
+            config.width = max(1, Int((window.width * scale).rounded()))
+            config.height = max(1, Int((window.height * scale).rounded()))
+            guard let whole = try? await SCScreenshotManager.captureImage(
+                contentFilter: SCContentFilter(desktopIndependentWindow: found), configuration: config) else { return }
+            box.image = whole.cropping(to: CGRect(x: (area.minX - window.minX) * scale, y: (area.minY - window.minY) * scale,
+                                                  width: area.width * scale, height: area.height * scale))
+        }
+        guard done.wait(timeout: .now() + 0.8) == .success, let image = box.image else { return nil }
+        return raster(image)
+    }
+}
+
+/// Whether no window of another app is over the place, one that cannot be seen included. The mark that
+/// Mexerica draws lets the pointer through.
+private func uncovered(_ request: Request, _ point: CGPoint) -> Bool {
+    guard let rows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                                kCGNullWindowID) as? [[String: Any]] else { return false }
+    for row in rows {
+        if row[kCGWindowNumber as String] as? CGWindowID == request.windowId { return true }
+        guard let owner = row[kCGWindowOwnerPID as String] as? Int32,
+              let info = row[kCGWindowBounds as String] as? [String: Any],
+              let bounds = CGRect(dictionaryRepresentation: info as CFDictionary) else { return false }
+        if bounds.contains(point), parent(of: owner) != getppid() { return false }
+    }
+    return false
+}
+
+/// A name of its own, or of a button or link around it, means the ordinary click with its questions.
+private func nameless(_ item: AXUIElement) -> Bool {
+    var at: AXUIElement? = item
+    for depth in 0..<24 {
+        guard let one = at, let role = attr(one, kAXRoleAttribute) as? String else { return false }
+        if role == "AXWindow" || role == "AXWebArea" || role == "AXApplication" { return true }
+        if depth == 0 || ["AXButton", "AXLink", "AXMenuItem", "AXCheckBox", "AXRadioButton", "AXPopUpButton"].contains(role) {
+            for name in [kAXTitleAttribute, kAXDescriptionAttribute, kAXHelpAttribute, "AXLabel"] {
+                if let text = attr(one, name) as? String,
+                   !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return false }
+            }
+        }
+        at = element(attr(one, kAXParentAttribute))
+    }
+    return false
+}
+
+private func clickSeen(_ request: Request) -> Evidence {
+    let refused = Evidence(verified: false, via: nil, observedSummary: nil)
+    let point = CGPoint(x: request.bounds.rect.midX, y: request.bounds.rect.midY)
+    guard request.mode == "act", request.button ?? "left" == "left", request.drop == nil, request.eventTag > 0,
+          request.bounds.valid, let seen = request.seen, seen.area.valid, seen.area.rect.contains(point),
+          let deadline = UInt64(request.deadlineNs), allowedProcess(request), CGPreflightScreenCaptureAccess(),
+          let window = windowFrame(request), window.contains(seen.area.rect),
+          let expected = SeenLook.picture(seen.png),
+          let (hit, owner) = hitAt(point), owner == request.pid, !secure(hit),
+          attr(hit, kAXRoleAttribute) as? String == request.role, !textRoles.contains(request.role), nameless(hit),
+          let enclosing = container(hit).flatMap(frame), near(enclosing, window) else { return refused }
+    if request.hold == true {
+        FileHandle.standardOutput.write(Data("held\n".utf8))
+        guard readLine() == "go" else { return refused }
+    }
+    func clear(_ place: CGPoint) -> Bool {
+        guard allowedProcess(request), uncovered(request, place), let (now, pid) = hitAt(place), pid == request.pid,
+              CFEqual(now, hit), !secure(now), ahead(request, window) else { return false }
+        return DispatchTime.now().uptimeNanoseconds < deadline
+    }
+    guard clear(point), let now = SeenLook.now(request, window, seen.area.rect) else { return refused }
+    let difference = SeenLook.difference(expected, now)
+    #if PROVA
+    FileHandle.standardError.write(Data("difference \(difference)\n".utf8))
+    #endif
+    guard difference <= SeenLook.limit else { return refused }
+    let source = CGEventSource(stateID: .privateState)
+    func send(_ type: CGEventType, _ place: CGPoint) -> Bool {
+        guard let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: place,
+                                  mouseButton: .left) else { return false }
+        event.flags = []
+        event.setIntegerValueField(.mouseEventClickState, value: type == .mouseMoved ? 0 : 1)
+        event.setIntegerValueField(.eventSourceUserData, value: request.eventTag)
+        event.post(tap: .cghidEventTap)
+        Thread.sleep(forTimeInterval: 0.02)
+        return true
+    }
+    // What the pointer lights up by being there is not an effect of the press.
+    var lit: [UInt8]?
+    let sent = presses(from: point, to: nil, times: 1, clear: clear, ends: { _ in true },
+                       move: { place in
+                           guard send(.mouseMoved, place) else { return false }
+                           Thread.sleep(forTimeInterval: 0.06)
+                           lit = SeenLook.now(request, window, seen.area.rect)
+                           guard let lit else { return false }
+                           #if PROVA
+                           FileHandle.standardError.write(Data("arrived \(SeenLook.difference(expected, lit))\n".utf8))
+                           #endif
+                           return true
+                       },
+                       down: { _ in send(.leftMouseDown, point) }, drag: { _ in },
+                       up: { place, _ in _ = send(.leftMouseUp, place) })
+    guard sent == .all else { return refused }
+    Thread.sleep(forTimeInterval: 0.4)
+    guard let window = windowFrame(request) else {
+        return Evidence(verified: true, via: "hid-events", observedSummary: "window_changed")
+    }
+    if let lit, let after = SeenLook.now(request, window, seen.area.rect),
+       SeenLook.difference(lit, after) > SeenLook.limit {
+        return Evidence(verified: true, via: "hid-events", observedSummary: "state_changed")
+    }
+    return Evidence(verified: false, via: "hid-events", observedSummary: "no_change")
+}
+
 private func perform(_ request: Request) -> Evidence {
+    if request.action == "click_seen" { return clickSeen(request) }
     if ["keys", "live_keys", "window_scroll", "menu", "name_text"].contains(request.action) {
         return performFrontWindow(request)
     }
@@ -1671,6 +1849,11 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     precondition(pressed(1, drop: drop, clearFor: 2) == (.all, ["move", "down", "drop"]))
     precondition(pressed(1, drop: drop, clearFor: 2, endsFor: 0) == (.nothing, []))
     precondition(pressed(1, drop: drop, clearFor: 2, endsFor: 1) == (.part, ["move", "down", "up"]))
+    let blank = [UInt8](repeating: 200, count: SeenLook.width * SeenLook.height * 4)
+    var word = blank
+    for y in 48..<56 { for x in 64..<72 { for channel in 0..<3 { word[(y * SeenLook.width + x) * 4 + channel] = 40 } } }
+    precondition(SeenLook.difference(blank, blank) == 0 && SeenLook.difference(blank, word) == 160)
+    precondition(SeenLook.difference(blank, []) == 255)
     _ = KeyboardLayout.key(for: "v")
     let state: [String: Any] = ["mode": "background", "action": "paste", "pid": 2,
         "startTime": "0:0", "windowId": 1, "role": "AXTextField", "deadlineNs": "0",
@@ -1773,7 +1956,8 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
         guard readLine() == "clock" else { exit(1) }
     }
     FileHandle.standardOutput.write(Data("ready \(DispatchTime.now().uptimeNanoseconds)\n".utf8))
-    guard let input = readLine(), input.utf8.count <= 48_000 else { exit(1) }
+    // Only the picture of a place is longer than a text.
+    guard let input = readLine(), input.utf8.count <= 4_000_000 else { exit(1) }
     do {
         let request = try JSONDecoder().decode(Request.self, from: Data(input.utf8))
         FileHandle.standardOutput.write(try JSONEncoder().encode(perform(request)) + Data([10]))
