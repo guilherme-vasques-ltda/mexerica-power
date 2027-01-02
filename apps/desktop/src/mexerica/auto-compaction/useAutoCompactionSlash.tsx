@@ -63,6 +63,7 @@ export function useAutoCompactionSlash(
           teamId={teamId}
           userId={userId}
           inConversation
+          model={model}
           modelLimit={modelLimit}
         />
         <BackgroundSummaryControls key={JSON.stringify(target)} target={target} userId={userId} />
