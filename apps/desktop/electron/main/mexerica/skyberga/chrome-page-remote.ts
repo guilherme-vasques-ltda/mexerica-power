@@ -79,6 +79,7 @@ export async function readChromeControls(
   const outcome = await call('controls', live)
 
   if (!allowed(address.origin) || !outcome) return { status: 'stale' } as const
+  if (outcome.otherSite === true) return { status: 'other_site' } as const
   if (outcome.protected === true) return { status: 'protected' } as const
   if (outcome.ok !== true || !Array.isArray(outcome.controls) || typeof outcome.cut !== 'boolean')
     return { status: 'stale' } as const

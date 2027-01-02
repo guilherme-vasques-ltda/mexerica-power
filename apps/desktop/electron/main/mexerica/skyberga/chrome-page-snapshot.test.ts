@@ -146,3 +146,31 @@ test('without a paired extension the snapshot takes the original native path', a
   read.readWhole(sample)
   assert.equal(whole, sample)
 })
+
+test('an opaque frame stops this work and reports another site without falling back', async () => {
+  const signal = new AbortController().signal
+  const native = Object.assign(async () => assert.fail('never use the native path'), {
+    readWhole: () => {},
+  })
+  let notices = 0
+  const read = chromePageSnapshot(
+    native,
+    async () => sample,
+    async () => ({ status: 'other_site' }),
+    () => true,
+    () => sample,
+    () => {
+      notices++
+    },
+  )
+  const byPerson = {
+    messageId: 'human',
+    sessionId: grant.sessionId,
+    generation: grant.generation,
+    signal,
+  }
+
+  assert.equal(await read({ grant, target: sample, byPerson }, signal), null)
+  assert.equal(await read({ grant, target: sample, byPerson }, signal), null)
+  assert.equal(notices, 1)
+})
