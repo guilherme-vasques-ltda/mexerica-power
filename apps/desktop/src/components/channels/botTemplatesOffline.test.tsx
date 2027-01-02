@@ -66,7 +66,7 @@ test('the bundled catalog loads while the network is down', async () => {
       {
         id: 'vendas-e-pedidos',
         role: 'vendoca',
-        name: 'Sales and orders',
+        name: 'Vendoca',
         category: 'Sales',
         routines: [{ key: 'retornos-pendentes', name: 'Pending follow-ups' }],
         integrations: [
