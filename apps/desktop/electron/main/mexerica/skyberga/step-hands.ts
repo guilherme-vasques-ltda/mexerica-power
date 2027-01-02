@@ -12,7 +12,7 @@ import { windowSelector } from './driver-window.ts'
 import { pauseFor, savesWith, watchFor } from './step-evidence.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { sameSurface } from './safety-gate.ts'
-import { inTab } from './step-tab.ts'
+import { hasTabs, inTab } from './step-tab.ts'
 import type { InTab } from './step-tab.ts'
 import { placeOf, sameWindow, sightOf } from './window-view.ts'
 import { finishSave, nameAsked } from './save-sheet.ts'
@@ -311,8 +311,8 @@ export function createStepHands(deps: Deps) {
       return state && !signal.aborted ? sightOf(state) : null
     },
     /** The site this window shows, as the browser itself reports it. */
-    siteIn(window: WindowAddress) {
-      const known = deps.knownWindow?.(window)
+    siteIn(window: StepWindow) {
+      const known = hasTabs(window) ? deps.knownWindow?.(window) : null
 
       return known && sameWindow(known, window) ? ordinaryOrigin(known.pages) : null
     },
