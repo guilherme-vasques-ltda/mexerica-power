@@ -227,12 +227,30 @@ test('each button says what it does, and the message shows as it will go', async
   await r.render({ ending: { ...ending, message: null } })
   assert.equal(shown(), 'It has a password or a code. Check it in the window.')
   // What the form of one field takes is not a message: all of it shows, as the page has it.
-  const form = 'Matrícula: 12345\nmarço\nEmitir'
+  // Each line after the field says what it is, and a line the page has nothing for is left out.
+  const form = { ...base, kind: 'send', what: 'form', to: 'lab.test' } as const
+  const lines = () =>
+    Array.from(
+      r.container.querySelector('[data-bar-form]')?.children ?? [],
+      (line) => line.textContent,
+    )
 
-  await r.render({ ending: { ...base, kind: 'send', what: 'form', to: 'lab.test', message: form } })
-  assert.equal(r.container.querySelector('[data-bar-form]')?.textContent, form)
+  await r.render({ ending: { ...form, message: 'Matrícula: 12345\nmarço\n\nEmitir' } })
+  assert.deepEqual(lines(), ['Matrícula: 12345', 'Option: março', 'Button: Emitir'])
   assert.equal(r.container.querySelector('[data-bar-yes]')?.textContent, 'Send')
   assert.equal(r.container.querySelector('[data-bar-all]'), null)
+  await r.render({
+    ending: { ...form, message: 'Nome: Ana\nelogio · manhã\nEnviar cópia\nEnviar' },
+  })
+  assert.deepEqual(lines(), [
+    'Nome: Ana',
+    'Option: elogio · manhã',
+    'Ticked: Enviar cópia',
+    'Button: Enviar',
+  ])
+  // A name that breaks the line itself: nothing tells the lines apart, so they show as they came.
+  await r.render({ ending: { ...form, message: 'Nome: Ana\nterça\nde manhã\n\nEnviar' } })
+  assert.deepEqual(lines(), ['Nome: Ana', 'terça', 'de manhã', 'Enviar'])
 })
 
 test('a new question waits for its buttons to stay visible through a frame after a resize', async () => {
