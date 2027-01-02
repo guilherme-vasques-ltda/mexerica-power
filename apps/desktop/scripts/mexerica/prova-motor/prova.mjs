@@ -1,6 +1,6 @@
 // Bench only, never merged: the guard of main against the one of the branch, driven as the app does.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { createInterface } from 'node:readline'
 
@@ -17,6 +17,12 @@ for (const [nome, fonte] of [['campo', path.join(aqui, 'campo.swift')], ['antes'
   if (r.status) { diz(r.stderr.split('\n').filter((l) => l.includes('error')).join('\n')); process.exit(1) }
   diz(`ok compila ${nome}`)
 }
+// An app of its own, so macOS names it and its window is read as any other.
+const dentro = path.join(pasta, 'Campo.app/Contents/MacOS')
+mkdirSync(dentro, { recursive: true })
+copyFileSync(bin('campo'), path.join(dentro, 'campo'))
+writeFileSync(path.join(pasta, 'Campo.app/Contents/Info.plist'), '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>prova.campo</string><key>CFBundleName</key><string>Campo</string><key>CFBundleExecutable</key><string>campo</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>')
+execFileSync('codesign', ['--force', '--sign', '-', path.join(pasta, 'Campo.app')])
 const filhos = new Set()
 function guarda(qual) {
   const p = spawn(bin(qual), ['/usr/bin/true'], { stdio: ['pipe', 'pipe', 'inherit'] })
@@ -51,7 +57,7 @@ async function gasto(nome, qual, { live, mexe, fase = 'idle' }) {
   if (mao) await new Promise((r) => (mao.exitCode === null ? mao.once('exit', r) : r()))
   await g.fecha()
 }
-const campo = spawn(bin('campo'), ['campo'], { stdio: ['pipe', 'pipe', 'inherit'] })
+const campo = spawn(path.join(dentro, 'campo'), ['campo'], { stdio: ['pipe', 'pipe', 'inherit'] })
 const falas = []
 let proxima = null
 createInterface({ input: campo.stdout }).on('line', (l) => (proxima ? (proxima(l), (proxima = null)) : falas.push(l)))
