@@ -77,17 +77,17 @@ for (const [nome, fase, live] of [['Live ligado', 'idle', true], ['pedido em cur
   }
 {
   const g = guarda('depois'); await espera(500)
-  let negou = 0, vezes = 0, ligou = 0, leitura = 0, livre = 0; const t = []
+  let negou = 0, vezes = 0, ligou = 0, leitura = 0, semJanela = 0, livre = 0; const t = []
   for (let volta = 0; volta < 3; volta++) for (let d = 0; d <= 60; d += 5) {
     g.fase('idle', false); await espera(300)
     const [, on] = await muda(true); ligou += on; await espera(d)
     const de = agora(); const r = await g.pede({ op: 'live', on: true }); t.push((r.quando - de) / 1e6)
     vezes++; if (!r.ok && g.vistos.findLast((m) => m.kind === 'health')?.secureInput) negou++
-    const s = JSON.parse(execFileSync(bin('depois'), ['--surface'], { encoding: 'utf8' }) || '{}'); if (s.secureInput) leitura++
+    const lida = spawnSync(bin('depois'), ['--surface'], { encoding: 'utf8' }); if (lida.status) semJanela++; else if (JSON.parse(lida.stdout).secureInput) leitura++
     await muda(false); await espera(150)
     if ((await g.pede({ op: 'live', on: true })).ok) livre++
   }
-  diz(`ok saida do repouso 0 a 60 ms: negou ${negou} de ${vezes} (campo ligou ${ligou}), leitura da janela disse senha ${leitura}, sem senha liberou ${livre}, resposta ${resumo(t)}`)
+  diz(`ok saida do repouso 0 a 60 ms: negou ${negou} de ${vezes} (campo ligou ${ligou}), leitura da janela disse senha ${leitura}, sem janela ${semJanela}, sem senha liberou ${livre}, resposta ${resumo(t)}`)
   await g.fecha()
 }
 for (const qual of ['antes', 'depois']) {
