@@ -1117,6 +1117,32 @@
         "ur": "ڈیسک ٹاپ پر جب کوئی ایجنٹ آپ کی ایپس میں کام کرتا ہے تو Windows پر لمبی تحریریں اور Mac پر ابھی کھلے براؤزر کے شارٹ کٹ اب بیچ میں نہیں رکتے۔",
         "gn": "Desktop-pe, peteĩ Agente omba’apo jave ne app-kuérape, umi moñe’ẽrã puku Windows-pe ha umi atajo peteĩ kundahára ojepe’a ramóvape Mac-pe ndopytavéima mbytépe."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, **Skyberga** no longer stops at a form in Safari whose button is far below its fields.",
+        "pt-BR": "No Mac, a **Skyberga** não para mais em um formulário do Safari cujo botão fica bem abaixo dos campos.",
+        "pt-PT": "No Mac, a **Skyberga** já não para num formulário do Safari cujo botão fica muito abaixo dos campos.",
+        "es": "En el Mac, **Skyberga** ya no se detiene en un formulario de Safari cuyo botón está muy por debajo de los campos.",
+        "es-AR": "En la Mac, **Skyberga** ya no se detiene en un formulario de Safari cuyo botón está muy por debajo de los campos.",
+        "fr": "Sur Mac, **Skyberga** ne s’arrête plus sur un formulaire de Safari dont le bouton se trouve loin sous les champs.",
+        "it": "Sul Mac, **Skyberga** non si ferma più su un modulo di Safari il cui pulsante è molto più in basso dei campi.",
+        "de": "Auf dem Mac bleibt **Skyberga** nicht mehr bei einem Formular in Safari stehen, dessen Taste weit unter den Feldern liegt.",
+        "pl": "Na Macu **Skyberga** nie zatrzymuje się już na formularzu w Safari, którego przycisk jest daleko pod polami.",
+        "ru": "На Mac **Skyberga** больше не останавливается на форме в Safari, кнопка которой находится намного ниже полей.",
+        "uk": "На Mac **Skyberga** більше не зупиняється на формі в Safari, кнопка якої розташована набагато нижче полів.",
+        "id": "Di Mac, **Skyberga** tidak lagi berhenti di formulir Safari yang tombolnya jauh di bawah kolom isian.",
+        "ja": "Mac で、**Skyberga** が、入力欄からかなり下にボタンがある Safari のフォームで止まらなくなりました。",
+        "ko": "Mac에서 **Skyberga**가 버튼이 입력란보다 훨씬 아래에 있는 Safari 양식에서 더 이상 멈추지 않습니다.",
+        "zh-CN": "在 Mac 上，当 Safari 表单的按钮远在输入框下方时，**Skyberga** 不会再停下来。",
+        "zh-TW": "在 Mac 上，當 Safari 表單的按鈕遠在輸入欄位下方時，**Skyberga** 不會再停下來。",
+        "th": "บน Mac **Skyberga** จะไม่หยุดที่แบบฟอร์มใน Safari ที่มีปุ่มอยู่ไกลใต้ช่องกรอกอีกต่อไป",
+        "hi": "Mac पर **Skyberga** अब Safari के उस फ़ॉर्म पर नहीं रुकती जिसका बटन फ़ील्ड से काफ़ी नीचे होता है।",
+        "bn": "Mac-এ Safari-র যে ফর্মে বোতামটি ঘরগুলোর অনেক নিচে থাকে, সেখানে **Skyberga** আর থেমে যায় না।",
+        "ur": "Mac پر **Skyberga** اب Safari کے ایسے فارم پر نہیں رکتا جس کا بٹن خانوں سے کافی نیچے ہو۔",
+        "gn": "Mac-pe, **Skyberga** ndopytavéima peteĩ formulario Safari-pegua-pe ivotõ opytáramo mombyry campo-kuéra guýpe."
+      }
     }
   ]
 }
