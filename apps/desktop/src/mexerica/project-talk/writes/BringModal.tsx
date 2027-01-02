@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Modal } from '../../../components/Modal'
 import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
+import { ModalBody, ModalFooter } from '../../dialog/ModalLayout'
 
 import { ChangeModal } from './ChangeModal'
 import { diffRows } from './diff'
@@ -56,7 +57,7 @@ export function BringModal({
       description={<bdi>{folders}</bdi>}
       width={560}
       footer={
-        <div className="project-writes-actions">
+        <ModalFooter>
           <Button size="sm" variant="secondary" onClick={onClose}>
             {t('Cancel')}
           </Button>
@@ -67,42 +68,44 @@ export function BringModal({
                 ? t('Bring 1 file')
                 : t('Bring {n} files', { n: chosen.length })}
           </Button>
-        </div>
+        </ModalFooter>
       }
     >
-      <ul className="project-writes-list">
-        {list.files.map((file) => (
-          <FileRow
-            key={file.key}
-            name={file.key}
-            checked={!file.refusal && !unticked.has(file.key)}
-            onChecked={
-              file.refusal
-                ? undefined
-                : (on) =>
-                    setUnticked((held) => {
-                      const next = new Set(held)
+      <ModalBody>
+        <ul className="project-writes-list">
+          {list.files.map((file) => (
+            <FileRow
+              key={file.key}
+              name={file.key}
+              checked={!file.refusal && !unticked.has(file.key)}
+              onChecked={
+                file.refusal
+                  ? undefined
+                  : (on) =>
+                      setUnticked((held) => {
+                        const next = new Set(held)
 
-                      if (on) next.delete(file.key)
-                      else next.add(file.key)
+                        if (on) next.delete(file.key)
+                        else next.add(file.key)
 
-                      return next
-                    })
-            }
-            note={
-              file.refusal
-                ? refusalNote(file.refusal)
-                : warningNote(file.warnings, diffRows(file.before, file.after).large)
-            }
-            onView={() => setViewing(file)}
-          />
-        ))}
-      </ul>
-      <p className="project-writes-sub">
-        {t(
-          'The files go into your folder without being kept in its history. Check them before you keep or undo them.',
-        )}
-      </p>
+                        return next
+                      })
+              }
+              note={
+                file.refusal
+                  ? refusalNote(file.refusal)
+                  : warningNote(file.warnings, diffRows(file.before, file.after).large)
+              }
+              onView={() => setViewing(file)}
+            />
+          ))}
+        </ul>
+        <p className="project-writes-sub">
+          {t(
+            'The files go into your folder without being kept in its history. Check them before you keep or undo them.',
+          )}
+        </p>
+      </ModalBody>
       {viewing && <ChangeModal file={viewing} onClose={() => setViewing(null)} />}
     </Modal>
   )
