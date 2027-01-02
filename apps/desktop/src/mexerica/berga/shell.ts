@@ -6,6 +6,7 @@ import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 
 import { BergaError, openBergaChat } from './client'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 // What the rail knows and the Control tower page needs: how to open Computers, the BERGA
 // conversation last opened, and whether no computer can run BERGA. Kept per person and team.
@@ -23,13 +24,7 @@ function changed() {
   for (const listener of listeners) listener()
 }
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 const useVersion = () => useSyncExternalStore(subscribe, () => version)
 

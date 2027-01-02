@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 import { openCallAudio } from './audio'
 import { LiveCall } from './call'
+import { subscribeTo } from '../../../../shared/mexerica/subscribe-to.ts'
 
 import type { Pace } from '../../../../shared/mexerica/voice/bot-voice-areas'
 import type { RelayCallRequest } from '../relay-contract'
@@ -85,11 +86,7 @@ export const liveCalls = {
   },
 }
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-
-  return () => listeners.delete(listener)
-}
+const subscribe = subscribeTo(listeners)
 
 export function useLiveCallState(): CallState | null {
   return useSyncExternalStore(

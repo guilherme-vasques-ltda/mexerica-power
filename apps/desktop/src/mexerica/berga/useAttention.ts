@@ -8,6 +8,7 @@ import { NOW, queryClient } from '../../lib/query/client'
 
 import { dismissAttention, readDismissed, restoreAttention, visibleAttention } from './attention'
 import { attentionQuery } from './queries'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { BergaAttentionItem } from './contract'
 
@@ -34,13 +35,7 @@ function updateDismissed(userId: string, teamId: string, keys: readonly string[]
   for (const listener of listeners) listener()
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 /**
  * Failed Tasks and paused routines that wait on the viewer, or null before the first read.

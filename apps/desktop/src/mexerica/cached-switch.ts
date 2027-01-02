@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { subscribeTo } from '../../shared/mexerica/subscribe-to.ts'
 
 /** A device switch, on unless this device saved "0"; without storage it lasts until the app closes. */
 export function cachedSwitch(key: string) {
@@ -23,13 +24,7 @@ export function cachedSwitch(key: string) {
     }
     for (const listener of listeners) listener()
   }
-  const subscribe = (listener: () => void) => {
-    listeners.add(listener)
-
-    return () => {
-      listeners.delete(listener)
-    }
-  }
+  const subscribe = subscribeTo(listeners)
   const useSwitch = () => useSyncExternalStore(subscribe, read, read)
   /** Forgets what was read, so a test starts from storage again. */
   const reset = () => {

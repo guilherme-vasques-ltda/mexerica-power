@@ -5,19 +5,14 @@ import { t } from '../../i18n/index.ts'
 import { announce } from '../a11y/announce'
 
 import { useShowsNextPrompt } from './preference'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 export type NextPromptOffer = { scope: string; id: string; text: string }
 
 const dismissed = new Map<string, string>()
 const listeners = new Set<() => void>()
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 export function selectNextPrompt(
   scope: string | undefined,
