@@ -97,6 +97,12 @@ private func frontWindow(_ request: Request) throws -> CGRect {
     return window
 }
 
+/// Whether macOS has a question of its own on the screen, such as whether the app may go on seeing it.
+private func systemAsks() -> Bool {
+    let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+    return (windows as? [[String: Any]] ?? []).contains { $0[kCGWindowOwnerName as String] as? String == "UserNotificationCenter" }
+}
+
 private func raster(_ image: CIImage, bounds: CGRect) -> Data {
     var bytes = Data(count: Int(bounds.width * bounds.height) * 4)
     bytes.withUnsafeMutableBytes { region in
@@ -207,6 +213,7 @@ private func capture(_ request: Request) async throws -> Data {
                     extent: extent, permitted: permitted)
     let output: Data
     if let known = request.known {
+        guard !systemAsks() else { throw Refused.permission }
         guard let picture = context.createCGImage(safe, from: extent, format: .RGBA8, colorSpace: colorSpace),
               let found = Drawn.find(picture, at: requested, known: known.compactMap { place in
                   place.count == 4 ? CGRect(x: place[0], y: place[1], width: place[2], height: place[3]) : nil
@@ -274,6 +281,7 @@ private struct Capture {
     @MainActor static func main() async {
         switch Array(CommandLine.arguments.dropFirst()) {
         case ["--self-test"]: selfTest()
+        case ["--asks"]: print(systemAsks())
         case ["--permissions"]:
             print("{\"screenRecording\":\(CGPreflightScreenCaptureAccess()),\"accessibility\":\(AXIsProcessTrusted())}")
         case [], ["--ready"], ["--drawn"]:

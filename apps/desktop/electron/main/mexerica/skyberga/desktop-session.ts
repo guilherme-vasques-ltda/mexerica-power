@@ -220,14 +220,10 @@ export function createDesktopSession(state: PanelState) {
     },
   })
   const executor = nativeHelper(root, 'executor')
-  const driver = desktopDriver(
-    guardPath,
-    driverConfig,
-    current,
-    () => live,
-    executor,
-    pictures.options,
-  )
+  const driver = desktopDriver(guardPath, driverConfig, current, () => live, executor, {
+    ...pictures.options,
+    unseen: (now) => pointing.unseen(now),
+  })
 
   function sessionDecision(): DecisionConfig {
     return withSessionConsent(decision(), live && runtime.controller.snapshot(live)?.decision)

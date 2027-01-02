@@ -105,7 +105,12 @@ export const POINT_PROBLEMS = [
 ] as const
 export type PointProblem = (typeof POINT_PROBLEMS)[number]
 /** `lesson`: the short example of how to point, shown once. */
-export type PointHelp = { problem: PointProblem | null; lesson: boolean }
+export type PointHelp = {
+  problem: PointProblem | null
+  lesson: boolean
+  /** A message was left to the person: macOS does not let the app see what goes with it. */
+  unseen?: true
+}
 /** The numbers on the window in front. `null`: they can be asked for. */
 export const NUMBER_STATES = [
   'showing',

@@ -281,7 +281,7 @@ export function desktopDriver(
 
     return !!there && checkNativeDraft(executorPath, there.at, draft, keys, signal)
   }
-  const readMessage = messageReader(executorPath, pictures, inPlace)
+  const message = messageReader(executorPath, pictures, inPlace)
 
   /** What the helper of the Mac says of the page in front, or null when it cannot tell it apart. */
   const pageOpened = async (opening: Opening, signal: AbortSignal) => {
@@ -306,7 +306,7 @@ export function desktopDriver(
     downloadAsk: downloadAsk(executorPath),
     reading: {
       checkDraft,
-      readMessage,
+      ...message,
       readsBack: readsFields(executorPath),
       ...(process.platform === 'darwin' && { pageOpened }),
     },

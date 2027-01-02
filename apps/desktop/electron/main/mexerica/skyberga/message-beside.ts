@@ -2,128 +2,61 @@
 // What goes with a message and is not in its field: a photo or a file waits beside it, as a preview.
 // No app or site says so, so it is told by what the window shows around the field. In doubt it is
 // not known, and then nobody is asked about a message they cannot see whole.
-import { careOf } from './careful-labels.ts'
+import {
+  CONTROLS,
+  DONE,
+  GAP,
+  HOLDERS,
+  PHOTO,
+  REACH,
+  SIZE,
+  apartAcross,
+  apartDown,
+  bottom,
+  fileAfter,
+  flat,
+  isImage,
+  isRow,
+  isShape,
+  isText,
+  join,
+  removes,
+  right,
+  says,
+  treeOf,
+  wordsOf,
+} from './message-parts.ts'
 
-type Box = { x: number; y: number; width: number; height: number }
-export type AroundItem = Box & {
-  parent?: number
-  level: number
-  before: boolean
-  role: string
-  subrole?: string
-  name?: string
-  text?: string
-  /** A fingerprint of the address of a picture. */
-  source?: string
-}
-export type Around = {
-  field: Box
-  items: AroundItem[]
-  /** All that is near the field was read. */
-  whole: boolean
-}
+import type { Around, Box, Part } from './message-parts.ts'
+
 /** What the picture of the window shows there and no item accounts for. Null without a picture. */
 type Drawn = { drawn: Box[] | null }
 /** `names`: what goes too, as the window names it. Null when something does and it is not known what. */
 export type Beside = { names: string[] | null; mark: string }
 
-/** How far apart the parts of one box for writing are. */
-const GAP = 48
-/** As far as the window is read around the field. */
-const REACH = 420
-/** Smaller than this it is an icon. */
-const ICON = 24
-/** A control is no taller than this: a bigger button shows something. */
-const CONTROL = 44
-const PHOTO = 40
-const CONTROLS =
-  /^AX(?:Button|MenuButton|PopUpButton|CheckBox|RadioButton|Slider|ScrollBar|Switch|DisclosureTriangle|MenuItem|Link)$/u
-const HOLDERS =
-  /^AX(?:Group|List|ScrollArea|Table|Outline|Row|Cell|Toolbar|LayoutArea|SplitGroup|Unknown)$/u
-const FILES = new Set(
-  `
-  pdf doc docx xls xlsx ppt pptx txt csv rtf odt ods odp odg pages numbers key md json xml
-  htm html zip rar 7z gz tgz tar dmg pkg exe apk jpg jpeg jpe png gif webp heic heif svg tif
-  tiff bmp psd ai mp4 mov avi mkv webm m4v mp3 wav m4a ogg opus aac flac eml ics vcf
-  `
-    .trim()
-    .split(/\s+/u),
-)
-const CROSS = /^[×✕✖✗✘⨯xX]$/u
-const SIZE = /^[\d.,]+\s?(?:bytes|[kmgt]?i?b|[кмгт]?б|[kmgt]?o)$/iu
+const isFile = (one: Part) => (isText(one) || isImage(one)) && !!fileAfter(wordsOf(one))
 
-const right = (box: Box) => box.x + box.width
-const bottom = (box: Box) => box.y + box.height
-const between = (a: number, aEnd: number, b: number, bEnd: number) => Math.max(a - bEnd, b - aEnd)
-const apartDown = (a: Box, b: Box) => between(a.y, bottom(a), b.y, bottom(b))
-const apartAcross = (a: Box, b: Box) => between(a.x, right(a), b.x, right(b))
-const join = (a: Box, b: Box): Box => {
-  const x = Math.min(a.x, b.x)
-  const y = Math.min(a.y, b.y)
-
-  return {
-    x,
-    y,
-    width: Math.max(right(a), right(b)) - x,
-    height: Math.max(bottom(a), bottom(b)) - y,
-  }
-}
-const wordsOf = ({ name, text }: AroundItem) => (text ?? name ?? '').replace(/\s+/gu, ' ').trim()
-const fileIn = (text: string) =>
-  FILES.has(
-    /^\S.*[^\s.]\.(\w+)$|^\S\.(\w+)$/u.exec(text)?.slice(1).find(Boolean)?.toLowerCase() ?? '',
-  )
-    ? text
-    : null
-/** "Remove beach.jpg" names the file too. */
-const fileAfter = (text: string) => fileIn(text) && (fileIn(text.replace(/^\S+\s+/u, '')) ?? text)
-
-type Part = AroundItem & { at: number; inside: Part[] }
-
-function treeOf(items: readonly AroundItem[]) {
-  const parts = items.map((item, at): Part => ({ ...item, at, inside: [] }))
-
-  for (const part of parts) if (part.parent !== undefined) parts[part.parent]?.inside.push(part)
-
-  return parts.filter(({ parent }) => parent === undefined)
-}
-const flat = (part: Part): Part[] => [part, ...part.inside.flatMap(flat)]
-
-/** A button that takes something away, or a small one that does not say what it does. */
-function removes(part: Part): 'named' | 'mute' | null {
-  if (part.role !== 'AXButton' && part.role !== 'AXMenuButton') return null
-  if (Math.min(part.width, part.height) >= CONTROL) return null
-  const says = wordsOf(part)
-
-  if (!says) return 'mute'
-  const care = careOf(says.normalize('NFKC').toLowerCase())
-
-  return CROSS.test(says) || care.deletes || care.undoes ? 'named' : null
-}
-const isImage = (part: Part) => part.role === 'AXImage' && Math.min(part.width, part.height) >= ICON
-const isText = (part: Part) => part.role === 'AXStaticText' && wordsOf(part) !== ''
-/** What shows something and has no words of its own. */
-const isShape = (part: Part) =>
-  isImage(part) ||
-  part.role === 'AXProgressIndicator' ||
-  (part.subrole === 'AXEmptyGroup' && Math.min(part.width, part.height) >= ICON) ||
-  (CONTROLS.test(part.role) && Math.min(part.width, part.height) >= CONTROL)
-
-const says = (part: Part) => flat(part).some((one) => isText(one) || isImage(one))
-const isRow = (part: Part | undefined): part is Part =>
-  !!part &&
-  HOLDERS.test(part.role) &&
-  says(part) &&
-  !flat(part).some((one) => removes(one) === 'named')
-
-/** Nothing but files and pictures: in a list of messages somebody also says something. */
-function onlyFiles(part: Part) {
-  const shown = flat(part).filter((one) => isText(one) || isImage(one))
-  const file = (one: Part) => !!fileAfter(wordsOf(one))
+/** A file, whatever else it says of it, or a picture with no more than its size or how far it is. */
+function isFileRow(part: Part) {
+  const all = flat(part)
+  const texts = all.filter(isText).map(wordsOf)
 
   return (
-    shown.some(file) && shown.every((one) => isImage(one) || file(one) || SIZE.test(wordsOf(one)))
+    all.some(isFile) ||
+    (all.some(isImage) && texts.every((text) => SIZE.test(text) || DONE.test(text)))
   )
+}
+/** Files one under the other: in a list of messages somebody also says something. */
+function onlyFiles(part: Part): boolean {
+  const rows = part.inside.filter(says)
+
+  if (rows.length === 1 && HOLDERS.test(rows[0]!.role)) return onlyFiles(rows[0]!)
+  if (!flat(part).some(isFile)) return false
+  if (rows.some(({ role }) => HOLDERS.test(role))) return rows.every(isFileRow)
+  // With no group for each: a file, and no more than one line about it.
+  const said = rows.filter((one) => isText(one) || isFile(one))
+
+  return said.every((one, at) => isFile(one) || (at > 0 && isFile(said[at - 1]!)))
 }
 /** Something there can be taken away, and it is a picture or a file. */
 const takesAway = (part: Part) =>

@@ -7,7 +7,7 @@ import { besideOf, placesOf } from './message-beside.ts'
 
 import type { Bounds } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { MessageFrom } from './execution-adapter.ts'
-import type { Around } from './message-beside.ts'
+import type { Around } from './message-parts.ts'
 import type { MessageRead } from './message-text.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
 
@@ -22,6 +22,8 @@ export type Pictures = {
   executable: string
   excludedWindows: () => readonly number[]
   protectedApps: () => readonly string[]
+  /** Whether macOS is what keeps the window from being seen: it is for the person to allow. */
+  unseen: (now: boolean) => void
 }
 
 /** The message about to go, or null when it was not read. Only this process gets it. */
@@ -55,7 +57,10 @@ async function readNativeMessage(
   })
 }
 
-/** What the window draws near the field and no part of it tells of. Null when there is no picture. */
+/**
+ * What the window draws near the field and no part of it tells of. Null when there is no picture,
+ * and `denied` when macOS does not allow one, or is asking the person about it.
+ */
 function readDrawn(
   pictures: Pictures,
   { at, frame }: InPlace,
@@ -66,13 +71,14 @@ function readDrawn(
 
   if (!isBounds(bounds)) return Promise.resolve(null)
 
-  return new Promise<Bounds[] | null>((resolve) => {
+  return new Promise<Bounds[] | 'denied' | null>((resolve) => {
     const child = execFile(
       pictures.executable,
       ['--drawn'],
       { encoding: 'utf8', timeout: 2500, maxBuffer: 256 * 1024, signal },
-      (error, out) => {
-        if (error || signal.aborted) return resolve(null)
+      (error, out, why) => {
+        if (signal.aborted) return resolve(null)
+        if (error) return resolve(why.trim() === 'permission' ? 'denied' : null)
         try {
           const found: unknown = JSON.parse(out)
 
@@ -104,7 +110,10 @@ export function messageReader(
   pictures: Pictures,
   inPlace: (target: SurfaceIdentity, signal: AbortSignal, act: boolean) => Promise<InPlace | null>,
 ) {
-  return async (
+  /** A picture was taken, which is when macOS may ask the person whether it still can be. */
+  let pictured = false
+
+  const readMessage = async (
     target: SurfaceIdentity,
     from: MessageFrom,
     signal: AbortSignal,
@@ -133,13 +142,36 @@ export function messageReader(
 
     // The picture only adds doubt, so it is not taken when there already is one.
     if (!told.names) return { text, beside: told }
+
+    pictured = false
     const drawn = await readDrawn(pictures, there, around, signal)
 
+    pictures.unseen(drawn === 'denied')
+    if (!drawn || drawn === 'denied') return { text, beside: { names: null, mark: told.mark } }
+    pictured = true
+
     // Taking the picture leaves time to type or attach: what goes is what is there after it.
-    const now = drawn && (await readText())
+    const now = await readText()
 
     if (!now?.around) return { text, beside: { names: null, mark: told.mark } }
 
     return { text: now.text, beside: besideOf({ ...now.around, drawn }) }
+  }
+
+  return {
+    readMessage,
+    /** A message did not go: says so when what macOS asks about the picture is in the way. */
+    unsent: () => {
+      if (!pictured) return
+      pictured = false
+      execFile(
+        pictures.executable,
+        ['--asks'],
+        { encoding: 'utf8', timeout: 750 },
+        (error, out) => {
+          if (!error && out.trim() === 'true') pictures.unseen(true)
+        },
+      )
+    },
   }
 }

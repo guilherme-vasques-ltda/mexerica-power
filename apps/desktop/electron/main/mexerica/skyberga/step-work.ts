@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 900] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 903] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -112,6 +112,8 @@ type Deps = ReturnType<typeof createStepHands> & {
   declined?: () => void
   /** Who the messages not sent yet were written to. */
   addressed: ReturnType<typeof createAddressed>
+  /** A send did not go. */
+  unsent?: () => void
   /** A job is over, however it ended. */
   over?: (job: Pick<Job, 'id' | 'grant' | 'turnId' | 'steps' | 'report' | 'absent'>) => void
   /** Told whether a step may have gone out, and before each one that nothing is known of it. */
@@ -220,6 +222,7 @@ export function createStepWork(deps: Deps) {
         proof?: Parameters<typeof stepReport>[5],
       ) => {
         if (status === 'uncertain') attempted.interrupted(current.steps, index, place.of(index))
+        if (step.ends === 'send' && (status === 'failed' || status === 'cancelled')) deps.unsent?.()
         current.report.steps.push(stepReport(step, index, began, status, reason, proof))
         tell(current)
       }

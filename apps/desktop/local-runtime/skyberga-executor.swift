@@ -287,7 +287,7 @@ private struct Around: Encodable {
     private static func framed(_ page: AXUIElement) -> Bool {
         var above = element(attr(page, kAXParentAttribute))
         for _ in 0..<40 {
-            guard let place = above else { return false }
+            guard let place = above else { return true }
             let role = attr(place, kAXRoleAttribute) as? String
             if role == "AXWebArea" { return true }
             if role == "AXWindow" { return false }

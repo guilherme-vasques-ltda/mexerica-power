@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 441] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 449] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -151,7 +151,14 @@ export function registerDesktopLive(
     core.addressed,
     { look: (grant, signal) => hands.look(grant, signal), mayPay: core.purchase.mayPay },
   )
-  const direct = question.guard(liveDirectFor(core))
+  const asked = question.guard(liveDirectFor(core))
+  const direct: typeof asked = async (...args) => {
+    const outcome = await asked(...args)
+
+    if (!outcome.ok) driver.reading.unsent()
+
+    return outcome
+  }
   const liveDeps = liveDirectDeps(core)
   const behind = createBehind(core, liveDeps)
   const hands = createStepHands({
@@ -180,6 +187,7 @@ export function registerDesktopLive(
     windows: driver.windows,
     mayAnswer: (grant, site) => runtime.checkPrompt(grant, site).kind === 'allowed',
     over: done?.job,
+    unsent: () => driver.reading.unsent(),
     paid: core.purchase.settled,
     untoldNote: done && createUntoldNote(done.note),
     activity: (line, hold) =>

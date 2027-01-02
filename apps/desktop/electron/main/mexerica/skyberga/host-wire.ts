@@ -132,7 +132,8 @@ const job = (v: unknown) =>
     ))
 
 const isPointHelp = (v: unknown) =>
-  fields(v, ['problem', 'lesson']) &&
+  (fields(v, ['problem', 'lesson']) ||
+    (fields(v, ['problem', 'lesson', 'unseen']) && v.unseen === true)) &&
   typeof v.lesson === 'boolean' &&
   (v.problem === null || POINT_PROBLEMS.some((problem) => problem === v.problem))
 
