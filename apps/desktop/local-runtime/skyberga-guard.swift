@@ -221,8 +221,9 @@ private final class SkybergaGuard {
     var tapHealthy = false
     var secure = IsSecureEventInputEnabled()
     var humanUntil: UInt64 = 0
-    /// When the person last pressed a button of the mouse or a shortcut, which may open another app.
-    var personLeft: UInt64 = 0
+    /// The person's last press was a shortcut or outside the panel. The app they go to may take the
+    /// keyboard much later: when Command comes up, or when it has finished opening.
+    var personLeft = false
     /// When a step last let go of the app it worked in, which may take the keyboard a little later.
     var stepEnded: UInt64 = 0
     var hud: Hud?
@@ -547,9 +548,15 @@ private final class SkybergaGuard {
         let physical = pid == 0 && input.getIntegerValueField(.eventSourceStateID) ==
             Int64(CGEventSourceStateID.hidSystemState.rawValue)
         let time = monotonicNow()
-        let shortcut = type == .keyDown && !input.flags.isDisjoint(with: [.maskCommand, .maskControl])
+        let pressed = [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(type)
 
-        if physical && (shortcut || [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(type)) { personLeft = time }
+        if physical && (pressed || type == .keyDown) {
+            let onPanel = targetsHud(input, keyboard: keyboard)
+            let shortcut = keyboard && !input.flags.isDisjoint(with: [.maskCommand, .maskControl])
+
+            if shortcut || (pressed && !onPanel) { personLeft = true }
+            else if onPanel { personLeft = false }
+        }
         if let cut = shared {
             if time >= cut.until {
                 shared = nil
@@ -677,7 +684,7 @@ private final class SkybergaGuard {
         case "tookKeyboard":
             let now = monotonicNow()
             acknowledge(id, Scope(value) == scope && personStarted && (armed != nil || now - stepEnded < 500 * milliseconds) &&
-                now - personLeft > 300 * milliseconds)
+                !personLeft)
         case "revoke":
             stopExecutor()
             if stopping == nil && releasing == nil { acknowledge(id, !cleanupFailed) }
