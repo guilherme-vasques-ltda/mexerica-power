@@ -15,6 +15,7 @@ type Computer = Pick<Checks, 'current'> & {
   steps?: object
   pointer?: boolean
   hold?: object
+  seen?: { offered: () => boolean }
   openDownload?: object
   showResult?: object
 }
@@ -22,7 +23,7 @@ type Computer = Pick<Checks, 'current'> & {
 export function deviceStatus(grant: SkybergaGrant, computer: Computer) {
   // Without a current grant only a held pause gets this far.
   if (!computer.current(grant)) return heldStatus(computer.runtime.controller, grant)
-  const { cloudConsent, steps, pointer, hold, openDownload, showResult, ink } = computer
+  const { cloudConsent, steps, pointer, hold, openDownload, showResult, ink, seen } = computer
 
   return {
     grant,
@@ -38,6 +39,7 @@ export function deviceStatus(grant: SkybergaGrant, computer: Computer) {
     ...(steps && process.platform === 'darwin' && { settings: true }),
     ...(steps && grant.mode === 'act' && process.platform === 'win32' && { replaceText: true }),
     ...(steps && process.platform === 'darwin' && { windows: true }),
+    ...(steps && hold && grant.mode === 'act' && seen?.offered() && { seesWindow: true }),
     ...(hold && { countdown: true }),
     ...(openDownload && { openDownload: true }),
     ...(steps && showResult && { stepResult: 1 }),

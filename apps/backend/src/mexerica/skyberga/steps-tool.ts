@@ -6,7 +6,9 @@ import { toolError } from '@/lib/mcp/protocol'
 import { endOf, missingReport, noSession, reportOf, stepResult } from './step-report'
 import type { Closed } from './session-status'
 import { STEPS_DESCRIPTION } from './steps-tool-description'
-import { isWorkId, replacementProblem } from './steps-request'
+import { isWorkId } from './steps-request'
+import { SEEN_FIELDS, supports, unsupported } from './steps-support'
+import type { Support } from './steps-support'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
@@ -17,11 +19,6 @@ const MAX_STEPS = 20
 const ANSWER_MS = 40_000
 const AGAIN_MS = 1500
 const TRIES = 8
-const NEWER_ACTIONS = new Set<unknown>(['double_click', 'drag', 'menu'])
-const FILE_ACTIONS = new Set<unknown>(['move_file'])
-const FILE_TEXT_ACTIONS = new Set<unknown>(['find_files', 'read_file', 'write_file'])
-const SETTING_ACTIONS = new Set<unknown>(['mac_setting'])
-const WINDOW_ACTIONS = new Set<unknown>(['switch_window'])
 
 export const stepsToolDefinition = {
   name: 'skyberga_steps',
@@ -59,6 +56,8 @@ export const stepsToolDefinition = {
                 'read_file',
                 'write_file',
                 'mac_setting',
+                'see_window',
+                'click_seen',
               ],
               description:
                 'click, double_click, right_click, drag, type and scroll act on the control named by role ' +
@@ -116,6 +115,7 @@ export const stepsToolDefinition = {
               description: 'For find_files: words of the name of the file or folder.',
             },
             app: { type: 'string', description: 'For open_app and switch_app.' },
+            ...SEEN_FIELDS,
             window: {
               type: 'string',
               description:
@@ -163,35 +163,16 @@ export const stepsToolDefinition = {
   },
 }
 
-export function stepActions(
-  pointer: boolean,
-  files = false,
-  settings = false,
-  windows = false,
-  fileTexts = false,
-) {
-  const actions = stepsToolDefinition.inputSchema.properties.steps.items.properties.action.enum
-
-  return actions.filter(
-    (action) =>
-      (pointer || !NEWER_ACTIONS.has(action)) &&
-      (files || !FILE_ACTIONS.has(action)) &&
-      (fileTexts || !FILE_TEXT_ACTIONS.has(action)) &&
-      (settings || !SETTING_ACTIONS.has(action)) &&
-      (windows || !WINDOW_ACTIONS.has(action)),
+/** What this computer can do, as the Agent is told at the start of a request. */
+export const stepActions = (device: Support) =>
+  stepsToolDefinition.inputSchema.properties.steps.items.properties.action.enum.filter((action) =>
+    supports(device, action),
   )
-}
 
-type Device = {
+type Device = Support & {
   grant?: SkybergaGrant
   steps: boolean
   stepResult?: boolean
-  pointer?: boolean
-  files?: boolean
-  fileTexts?: boolean
-  settings?: boolean
-  windows?: boolean
-  replaceText?: boolean
   request: (op: string, fields?: Record<string, unknown>) => Promise<unknown>
 }
 type Params = {
@@ -262,29 +243,9 @@ export async function handleSkybergaSteps(params: Params) {
     if (!link) return work ? missingReport() : noSession(shut)
     if (!link.steps)
       return toolError('This computer needs a newer Mexerica to do several steps at once.')
-    if (!link.pointer && steps.some((step) => NEWER_ACTIONS.has(step?.action)))
-      return toolError(
-        'Nothing ran. This computer does not support double_click, drag or menu. Use the other actions.',
-      )
-    const replacement = replacementProblem(steps, link.replaceText)
+    const unfit = unsupported(link, steps)
 
-    if (replacement) return toolError(replacement)
-    if (!link.files && steps.some((step) => FILE_ACTIONS.has(step?.action)))
-      return toolError(
-        'Nothing ran. This computer does not support move_file. Use the other actions.',
-      )
-    if (!link.fileTexts && steps.some((step) => FILE_TEXT_ACTIONS.has(step?.action)))
-      return toolError(
-        'Nothing ran. This computer does not support find_files, read_file and write_file. Use the other actions.',
-      )
-    if (!link.settings && steps.some((step) => SETTING_ACTIONS.has(step?.action)))
-      return toolError(
-        'Nothing ran. Skyberga cannot change settings on this computer. Tell the person this one is theirs to change.',
-      )
-    if (!link.windows && steps.some((step) => WINDOW_ACTIONS.has(step?.action)))
-      return toolError(
-        'Nothing ran. This computer does not support switch_window. Use the other actions.',
-      )
+    if (unfit) return toolError(unfit)
     await mark(ctx, turnId)
     if (id === undefined) {
       const workId = randomUUID()

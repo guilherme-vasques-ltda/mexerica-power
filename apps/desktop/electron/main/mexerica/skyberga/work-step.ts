@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 379] -- What a step is, and what it does, is read in one place. */
+/* eslint max-lines: ["error", 394] -- What a step is, and what it does, is read in one place. */
 // One step of a longer job, as the Bot writes it: the same fields as a Live `act`, plus whether
 // it sends or deletes for good.
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'
@@ -11,6 +11,7 @@ import { namesOf } from './beside.ts'
 import { paysNow } from './pay-labels.ts'
 import { readMoveFile } from './file-moves.ts'
 import { readFileText } from './file-texts.ts'
+import { readSeenStep } from './seen/seen-step.ts'
 import { readMacSetting } from './mac-settings.ts'
 import { endingOfMenuPath } from './menu-ending.ts'
 import { savesWith } from './step-evidence.ts'
@@ -212,6 +213,20 @@ function readStep(value: unknown, place: string | null, called?: string): WorkSt
   if (unseen)
     return {
       direct: unseen,
+      selector: null,
+      step: null,
+      said: value,
+      ends: null,
+      recipient: null,
+      marked: false,
+      mark: null,
+      keepsGoing: false,
+    }
+  const seen = readSeenStep(value)
+
+  if (seen)
+    return {
+      direct: seen,
       selector: null,
       step: null,
       said: value,

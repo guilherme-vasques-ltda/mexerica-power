@@ -209,6 +209,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Mac, **Skyberga** can now click what has no name, such as a pin on a map. It asks before the first picture of the window goes to your AI, and before pressing a button it cannot identify.",
+        "pt-BR": "No Mac, a **Skyberga** agora clica no que não tem nome, como um alfinete no mapa. Ela pergunta antes de mandar a primeira imagem da janela para a sua IA e antes de apertar um botão que não consegue identificar.",
+        "pt-PT": "No Mac, a **Skyberga** já clica no que não tem nome, como um alfinete no mapa. Pergunta antes de enviar a primeira imagem da janela à sua IA e antes de carregar num botão que não consegue identificar.",
+        "es": "En el Mac, **Skyberga** ahora hace clic en lo que no tiene nombre, como un marcador en un mapa. Pregunta antes de enviar la primera imagen de la ventana a tu IA y antes de pulsar un botón que no puede identificar.",
+        "es-AR": "En la Mac, **Skyberga** ahora hace clic en lo que no tiene nombre, como un marcador en un mapa. Pregunta antes de mandar la primera imagen de la ventana a tu IA y antes de apretar un botón que no puede identificar.",
+        "fr": "Sur Mac, **Skyberga** peut désormais cliquer sur ce qui n’a pas de nom, comme un repère sur une carte. Elle demande avant d’envoyer la première image de la fenêtre à votre IA et avant d’appuyer sur un bouton qu’elle ne peut pas identifier.",
+        "it": "Sul Mac, **Skyberga** ora può fare clic su ciò che non ha un nome, come un segnaposto su una mappa. Chiede prima di inviare la prima immagine della finestra alla tua IA e prima di premere un pulsante che non riesce a identificare.",
+        "de": "Auf dem Mac kann **Skyberga** jetzt auch anklicken, was keinen Namen hat, etwa eine Markierung auf einer Karte. Sie fragt, bevor das erste Bild des Fensters an deine KI geht und bevor sie eine Taste drückt, die sie nicht erkennen kann.",
+        "pl": "Na Macu **Skyberga** może teraz kliknąć coś, co nie ma nazwy, na przykład pinezkę na mapie. Pyta przed wysłaniem pierwszego obrazu okna do Twojej AI i przed naciśnięciem przycisku, którego nie potrafi rozpoznać.",
+        "ru": "На Mac **Skyberga** теперь может нажать на то, у чего нет названия, например на метку на карте. Она спрашивает, прежде чем отправить первое изображение окна вашему ИИ и прежде чем нажать кнопку, которую не может определить.",
+        "uk": "На Mac **Skyberga** тепер може натиснути на те, що не має назви, наприклад на позначку на карті. Вона запитує, перш ніж надіслати перше зображення вікна вашому ШІ та перш ніж натиснути кнопку, яку не може визначити.",
+        "id": "Di Mac, **Skyberga** kini bisa mengeklik hal yang tidak bernama, seperti pin di peta. Ia bertanya sebelum gambar jendela pertama dikirim ke AI Anda dan sebelum menekan tombol yang tidak dapat dikenalinya.",
+        "ja": "Mac の **Skyberga** が、地図のピンのような名前のないものもクリックできるようになりました。ウインドウの最初の画像を AI に送る前と、何のボタンか判断できないものを押す前に確認します。",
+        "ko": "Mac에서 **Skyberga**가 이제 지도의 핀처럼 이름이 없는 항목도 클릭할 수 있습니다. 창의 첫 이미지를 AI로 보내기 전과 무엇인지 알 수 없는 버튼을 누르기 전에 물어봅니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在可以点击没有名称的内容，例如地图上的图钉。首次将窗口图像发送给你的 AI 之前，以及按下无法识别的按钮之前，它都会先询问。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在可以點按沒有名稱的內容，例如地圖上的圖釘。首次將視窗影像傳送給你的 AI 之前，以及按下無法辨識的按鈕之前，它都會先詢問。",
+        "th": "บน Mac ตอนนี้ **Skyberga** คลิกสิ่งที่ไม่มีชื่อได้แล้ว เช่น หมุดบนแผนที่ โดยจะถามก่อนส่งภาพหน้าต่างภาพแรกไปยัง AI ของคุณ และก่อนกดปุ่มที่ระบุไม่ได้ว่าคืออะไร",
+        "hi": "Mac पर **Skyberga** अब उन चीज़ों पर भी क्लिक कर सकती है जिनका कोई नाम नहीं है, जैसे नक्शे पर पिन। विंडो की पहली तस्वीर आपके AI को भेजने से पहले और जिस बटन को वह पहचान न सके उसे दबाने से पहले वह पूछती है।",
+        "bn": "Mac-এ **Skyberga** এখন এমন জিনিসেও ক্লিক করতে পারে যার কোনো নাম নেই, যেমন মানচিত্রের পিন। উইন্ডোর প্রথম ছবি আপনার AI-কে পাঠানোর আগে এবং চিনতে না পারা কোনো বোতাম চাপার আগে এটি জিজ্ঞাসা করে।",
+        "ur": "Mac پر **Skyberga** اب ان چیزوں پر بھی کلک کر سکتی ہے جن کا کوئی نام نہیں، جیسے نقشے پر پن۔ ونڈو کی پہلی تصویر آپ کے AI کو بھیجنے سے پہلے اور ایسا بٹن دبانے سے پہلے جسے وہ پہچان نہ سکے، وہ پوچھتی ہے۔",
+        "gn": "Mac-pe, **Skyberga** ikatu ko'ág̃a oclic umi mba'e héra'ỹvare, peteĩ marcador mapa-pegua-icha. Oporandu omondo mboyve ventana ra'ãnga peteĩha nde IA-pe ha ojopy mboyve peteĩ votõ ndoikuaáiva."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "If the server goes away for a few minutes, the answer your Agent finished meanwhile reaches the conversation when it comes back. If it can’t, the conversation tells you.",

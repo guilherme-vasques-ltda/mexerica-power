@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 447] -- Every lock of a key or a scroll is read here, in order. */
+/* eslint max-lines: ["error", 450] -- Every lock of a key or a scroll is read here, in order. */
 // Live steps with no located control: keys and scrolling on the front window, opening or
 // switching apps and opening a web address. They run right away; protected apps, secure input
 // and Mexerica itself are refused, and a payment, password or Vault place is left to the person.
@@ -349,6 +349,9 @@ export function createLiveDirect(deps: Deps) {
         return otherWindow(grant, step.window, signal, there)
       case 'open_url':
         return url(grant, step.url, signal, there)
+      case 'see_window':
+      case 'click_seen':
+        return 'invalid_request'
       case 'move_file': {
         const admitted = deps.checkOpen(grant)
 
