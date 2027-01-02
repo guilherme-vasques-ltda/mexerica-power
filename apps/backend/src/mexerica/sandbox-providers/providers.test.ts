@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
+import { SandboxError } from '@opencoredev/sandbox-sdk'
 import { memory } from '@opencoredev/sandbox-sdk/memory'
 
 import { sdkDriver } from './driver'
@@ -105,6 +106,44 @@ describe('external sandbox accounts', () => {
     expect(await driver.destroy(ref)).toBe(true)
     expect(await driver.destroy(ref)).toBe(true)
     expect(await driver.state(ref)).toBe('gone')
+  })
+  test('a refusal marks the key only when the account lookup refuses it too', async () => {
+    const refused = new SandboxError('sensitive', { code: 'auth' })
+    const marked: string[][] = []
+    const driverWith = (list: Provider['list']) =>
+      sdkDriver('e2b', {
+        key: async () => 'fake',
+        sdk: () => ({ ...memory(), name: 'e2b', list, connect: () => Promise.reject(refused) }),
+        rejected: async (...args) => {
+          marked.push(args)
+        },
+      })
+    const ref = { ...scope, machineId: 'machine' }
+
+    await expect(driverWith(async () => []).state(ref)).rejects.toMatchObject({
+      code: 'box_account_key_rejected',
+    })
+    expect(marked).toEqual([])
+    await expect(driverWith(() => Promise.reject(refused)).state(ref)).rejects.toMatchObject({
+      code: 'box_account_key_rejected',
+    })
+    expect(marked).toEqual([['org', 'account', 'fake']])
+  })
+  test('a provider that is down does not mark the key', async () => {
+    const marked: string[] = []
+    const down = () => Promise.reject(new Error('socket hang up'))
+    const driver = sdkDriver('e2b', {
+      key: async () => 'fake',
+      sdk: () => ({ ...memory(), name: 'e2b', list: down, connect: down }),
+      rejected: async (_team, id) => {
+        marked.push(id)
+      },
+    })
+
+    await expect(driver.state({ ...scope, machineId: 'machine' })).rejects.toMatchObject({
+      code: 'box_unavailable',
+    })
+    expect(marked).toEqual([])
   })
   test('destroys the provisional machine on lost order, refuses other labels', async () => {
     const sdk = memory()

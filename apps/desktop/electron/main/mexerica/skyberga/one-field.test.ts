@@ -385,5 +385,11 @@ test('what does not fit whole in the question, or cannot be shown, is left to th
   // What looks like a code is never shown in the bar, so it is not asked about either.
   for (const code of ['482913', 'AB12-CD34'])
     assert.deepEqual(await run([[type('Matrícula', code), PICK, SEND]]), locked, code)
+  // A name that breaks the line would show part of itself as a line that is not its own.
+  for (const label of ['a\nBotão: Cancelar', 'a\u2028b', 'a\u2029b']) {
+    const boxes = [{ role: 'AXCheckBox', label, on: true }]
+
+    assert.deepEqual(await run([[FIELD, PICK, SEND]], { boxes }), locked, JSON.stringify(label))
+  }
   assert.deepEqual(await run([[FIELD, PICK, SEND]], { cut: true }), refused)
 })
