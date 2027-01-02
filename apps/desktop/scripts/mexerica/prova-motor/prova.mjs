@@ -24,6 +24,8 @@ const { values: opcoes } = parseArgs({
     contagem: { type: 'boolean', default: false },
     fotos: { type: 'string' },
     prazo: { type: 'string', default: '330' },
+    grupos: { type: 'string', default: 'menu,janelas,clique,folha,abrir' },
+    executor: { type: 'string' },
   },
 })
 const pasta = path.resolve(opcoes.saida)
@@ -134,7 +136,7 @@ async function destino() {
     writeFileSync(vazio, '')
     await abrirNoEditor(mesa, vazio)
   }
-  const editor = await janelaDe(so.editorNome)
+  const editor = await janelaDe(process.platform === 'darwin' ? 'destino.txt' : so.editorNome)
   const alvo = await janelaDe('alvo')
 
   if (!editor || !alvo) throw new Error(`windows: editor ${!!editor}, target ${!!alvo}`)
@@ -359,7 +361,8 @@ async function tarefas(rodada) {
       Math.round(total),
       Math.round(web.ms + mesa.ms - antes.ms),
       ok === true,
-      aberturas.deFora && /editor|six|dies/.test(titulo),
+      (aberturas.deFora && /editor|six|dies/.test(titulo)) ||
+        (Boolean(aberturas.celulaPorToken) && /spreadsheet/.test(titulo)),
     ])
     if (ok !== true) (resultado.falhas ??= {})[titulo] = JSON.stringify(prova)?.slice(0, 500)
 
@@ -531,7 +534,11 @@ async function tarefas(rodada) {
 
     return [
       Boolean(lido),
-      lido ?? (existsSync(arquivo) ? readFileSync(arquivo, 'utf8') : salvar.texto.slice(0, 200)),
+      lido ?? {
+        noDisco: existsSync(arquivo) && readFileSync(arquivo, 'utf8'),
+        noEditor: await valor(mesa, editor),
+        salvar: salvar.texto.slice(0, 300),
+      },
     ]
   }
   const levarAoSite = async () => {
@@ -591,7 +598,27 @@ async function tarefas(rodada) {
           { tool: 'type_text', args: { ...naFrente, text } },
           { tool: 'press_key', args: { ...naFrente, key: i % 2 ? 'enter' : 'tab' } },
         ])
-    const lote = await mesa.chamar('run_steps', { steps: passos })
+    let lote = await mesa.chamar('run_steps', { steps: passos })
+
+    // A driver that does not look a cell up by name takes the token of the cell, as Skyberga does.
+    if (lote.erro && /unknown arguments name/.test(lote.texto)) {
+      aberturas.celulaPorToken = true
+      for (const [endereco, value] of Object.entries(conta)) {
+        const lido = await mesa.chamar('get_window_state', {
+          ...C,
+          ...{ include_screenshot: false, tree_format: 'elements' },
+          ...{ max_elements: 2500, timeout_ms: 3000 },
+        })
+        const celula = (lido.dados.elements ?? []).find(
+          (e) => e.element_token && [e.label, e.title].includes(endereco),
+        )
+
+        lote = celula
+          ? await mesa.chamar('set_value', { ...C, element_token: celula.element_token, value })
+          : { texto: `no cell ${endereco}: ${lido.texto.slice(0, 200)}` }
+        if (!celula || lote.erro) break
+      }
+    }
 
     // On a Mac the save shortcut runs the app's own Save command, from behind.
     await mesa.chamar('hotkey', { ...(so.celulas ? C : naFrente), keys: [so.mod, 's'] })
@@ -809,6 +836,8 @@ if (partes.includes('casos')) {
       ...{ abrir, so, pasta, ate, espera, guardar },
       fotos: opcoes.fotos,
       prazo: Number(opcoes.prazo) * 1000,
+      grupos: opcoes.grupos.split(','),
+      executor: opcoes.executor,
     })
   } catch (erro) {
     resultado.casosFalha = String(erro).slice(0, 600)
@@ -833,9 +862,9 @@ const resumoSeguro = () => {
     maos: falhou
       ? false
       : Object.fromEntries(
-          Object.entries(acoes).map(([nome, { vezes, falhas, tempos }]) => [
+          Object.entries(acoes).map(([nome, { vezes, falhas, tempos, exemplos }]) => [
             nome,
-            { vezes, falhas, tempos },
+            { vezes, falhas, tempos, exemplos },
           ]),
         ),
     maosAbertura: abertura,

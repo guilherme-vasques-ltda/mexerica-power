@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import Darwin
 
 // Looks at the screen from outside the driver: open menus, the app in front, and what a window holds.
 func attr(_ item: AXUIElement, _ key: String) -> CFTypeRef? {
@@ -56,6 +57,16 @@ case "janela":
       "partes": parts,
     ]
   })
+case "alvo":
+  var info = proc_bsdinfo()
+  let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+  _ = proc_pidinfo(pid_t(words[2])!, PROC_PIDTBSDINFO, 0, &info, size)
+  let list = CGWindowListCopyWindowInfo([.optionIncludingWindow], CGWindowID(words[3])!) as? [[String: Any]]
+  let box = list?.first?[kCGWindowBounds as String] as? [String: Double] ?? [:]
+  say([
+    "inicio": "\(info.pbi_start_tvsec):\(info.pbi_start_tvusec)",
+    "moldura": ["x": box["X"] ?? 0, "y": box["Y"] ?? 0, "width": box["Width"] ?? 0, "height": box["Height"] ?? 0],
+  ] as [String: Any])
 case "minimizar":
   for window in windows(pid_t(words[2])!) where text(window, kAXTitleAttribute).contains(words[3]) {
     AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, kCFBooleanTrue)

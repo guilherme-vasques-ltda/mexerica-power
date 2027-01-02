@@ -20,8 +20,11 @@ const candidato = {
   'windows-arm64': '1c60417008e508f8762ed2a6af626b106ee5a0860f8ccbd3828132854a1ee3fa',
 }
 /** What each sample runs, and how long it may take. Changed by commit: the workflow has no input for it. */
-const PARTES = 'destino,maos,tarefas,casos'
-const LIMITE_S = 960
+const PARTES = 'casos'
+const GRUPOS = 'menu,janelas,folha,abrir'
+const LIMITE_S = 360
+/** Skyberga's own helper, which reads with the pinned driver and acts by itself. */
+const NOSSO = 'nosso'
 const permitidas =
   /^(path|pathext|systemroot|systemdrive|windir|comspec|programfiles(?:\(x86\))?|programw6432|programdata|commonprogramfiles(?:\(x86\))?|home|userprofile|appdata|localappdata|display|lang|lc_.+)$/i
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => permitidas.test(key)))
@@ -173,8 +176,21 @@ export async function comparar(saida, rodadas) {
       dados.pacotes[versao] = publico
       executaveis[versao] = executavel
     }
+    const ordem = [...versoes]
+    if (PARTES === 'casos') {
+      fase = 'executor'
+      const executor = path.join(raiz, 'skyberga-executor')
+      const fonte = aqui('../../../local-runtime/skyberga-executor.swift')
+      if (comando('xcrun', ['swiftc', '-O', fonte, '-o', executor], 300_000).status !== 0)
+        throw new Error('Executor')
+      executaveis[NOSSO] = executaveis[versoes[0]]
+      executaveis[NOSSO + ' executor'] = executor
+      ordem.push(NOSSO)
+    }
+    dados.ordem = []
     pares: for (let rodada = 1; rodada <= rodadas; rodada += 1)
-      for (const versao of rodada % 2 ? versoes : versoes.toReversed()) {
+      for (const versao of rodada % 2 ? ordem : ordem.toReversed()) {
+        dados.ordem.push(`${rodada} ${versao}`)
         fase = `rodada ${rodada} ${versao}`
         console.log(fase)
         const pasta = path.join(raiz, `${rodada}-${versao}`)
@@ -191,6 +207,11 @@ export async function comparar(saida, rodadas) {
             '1',
             '--so',
             PARTES,
+            '--grupos',
+            GRUPOS,
+            '--prazo',
+            String(LIMITE_S - 60),
+            ...(versao === NOSSO ? ['--executor', executaveis[NOSSO + ' executor']] : []),
             '--motor',
             executaveis[versao],
             '--contagem',
@@ -215,13 +236,13 @@ export async function comparar(saida, rodadas) {
           estado: proc.error?.code === 'ETIMEDOUT' ? 'timeout' : resultado ? 'medido' : 'sem dados',
           resultado,
         })
-        for (const v of versoes)
+        for (const v of ordem)
           dados.resumo[v] = resumir(dados.rodadas.filter((r) => r.versao === v))
         guardar()
         if (proc.error?.code === 'ETIMEDOUT') {
           dados.incompleto =
             'Timeout; estado da sessão não garante isolamento das rodadas restantes.'
-          break pares
+          if (PARTES !== 'casos') break pares
         }
       }
   } catch {
@@ -240,7 +261,7 @@ export async function comparar(saida, rodadas) {
   if (process.env.GITHUB_STEP_SUMMARY)
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\`\`\`json\n${tabela}\n\`\`\`\n`)
   return dados.incompleto ||
-    dados.rodadas.length !== rodadas * 2 ||
+    dados.rodadas.length !== dados.ordem?.length ||
     dados.rodadas.some((r) => r.exit !== 0)
     ? 1
     : 0
