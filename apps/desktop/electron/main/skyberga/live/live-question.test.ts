@@ -311,3 +311,74 @@ test('a key cleared for one button is not pressed on the one the cursor moved to
     assert.deepEqual(await run('Nome', null, 'Salvar', other), [[], []], other)
   assert.deepEqual(await run('Número do cartão', 'Ver detalhes', 'Concluir'), [['pay'], []])
 })
+
+test('a key of Live in a notice that deletes asks with what the notice says', async () => {
+  const run = async (keys: string, on: string, says: string[], answer: 'accept' | 'cancel') => {
+    const hold = createHold(
+      { subscribe: () => () => {} },
+      { checkpoint: async () => ({ grant, lookAgain: false }) },
+    )
+    const window = { bundleId: 'com.example.files', windowTitle: '' } as StepWindow
+    const asked: [string, string | null, string | null | undefined][] = []
+    let pressed = 0
+    const question = createLiveQuestion(
+      hold,
+      () => window,
+      () => ({ role: 'AXButton', label: on }),
+      30,
+      () => false,
+      undefined,
+      undefined,
+      {
+        mayPay: () => false,
+        look: async () =>
+          sightOf({
+            bundleId: 'com.example.files',
+            appName: 'Files',
+            windowTitle: '',
+            nodes: [
+              { index: 0, parent_index: null, role: 'AXWindow', notice: true },
+              { index: 1, parent_index: 0, role: 'AXStaticText', label: says.at(0) },
+              { index: 2, parent_index: 0, role: 'AXButton', label: 'Cancelar' },
+              { index: 3, parent_index: 0, role: 'AXButton', label: 'OK' },
+            ],
+          } as never),
+      },
+    )
+
+    hold.subscribe((value) => {
+      if (!value) return
+      asked.push([value.kind, value.to, value.message])
+      // What the notice says may change while the person reads the question.
+      if (says.length > 1) says.shift()
+      hold.shown(value.id, value.check)
+      hold[answer](value.id)
+    })
+    const outcome = await question.guard(async () => {
+      pressed++
+
+      return toolDone
+    })({ action: 'keys', keys }, grant, new AbortController().signal)
+
+    question.dispose()
+
+    return [asked, pressed, 'reason' in outcome ? outcome.reason : null]
+  }
+  const notice = 'Apagar 12 arquivos para sempre?'
+  const question = ['approve', 'OK', notice]
+
+  assert.deepEqual(await run('return', 'OK', [notice], 'accept'), [[question], 1, null])
+  assert.deepEqual(await run('return', 'OK', [notice], 'cancel'), [[question], 0, 'cancelled'])
+  assert.deepEqual(await run('return', 'Cancelar', [notice], 'cancel'), [
+    [question],
+    0,
+    'cancelled',
+  ])
+  assert.deepEqual(await run('space', 'Cancelar', [notice], 'accept'), [[], 1, null])
+  assert.deepEqual(await run('return', 'OK', ['Abrir o anexo?'], 'accept'), [[], 1, null])
+  assert.deepEqual(await run('return', 'OK', [notice, 'Apagar 90 arquivos?'], 'accept'), [
+    [question],
+    0,
+    'target_changed',
+  ])
+})
