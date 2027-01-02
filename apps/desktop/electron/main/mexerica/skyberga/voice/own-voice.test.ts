@@ -10,18 +10,26 @@ import type { SpeechEvent } from './speech.ts'
 function rig(text: string) {
   let hear: (event: AsrEvent) => void = () => {}
   let follow: (event: SpeechEvent) => void = () => {}
-  const state = { saying: null as string | null, stopped: 0, forgot: 0, answered: 0 }
+  const state = {
+    saying: null as string | null,
+    stopped: 0,
+    forgot: 0,
+    since: undefined as number | undefined,
+    answered: 0,
+  }
   const tell = (event: SpeechEvent['event'], saying: string | null) => {
     state.saying = saying
     follow({ speechId: 's', part: 0, event })
   }
+  const again: (number | undefined)[] = []
   const asr: AsrEngine = {
     id: 'fake',
     start: async () => true,
     stop: async () => {},
     cancel() {},
-    forget() {
+    forget(since) {
       state.forgot++
+      again.push(since)
     },
     onEvent(listener) {
       hear = listener
@@ -33,6 +41,7 @@ function rig(text: string) {
     asr,
     {
       saying: () => state.saying,
+      overSince: () => state.since,
       stop() {
         state.stopped++
         tell('cancelled', null)
@@ -55,10 +64,12 @@ function rig(text: string) {
   return {
     state,
     heard,
+    again,
     start: () => tell('start', text),
     end: () => tell('end', null),
     cancel: () => tell('cancelled', null),
     say: (said: string) => hear({ type: 'partial', text: said }),
+    ends: (said: string, alone: number[]) => hear({ type: 'final', text: said, alone }),
     ready: () => hear({ type: 'ready' }),
   }
 }
@@ -111,4 +122,46 @@ test('a voice cut before its first sound takes nothing from what the person is s
   r.say('Skyberga, escreve para o Rui')
   assert.equal(r.state.forgot, 0)
   assert.deepEqual(r.heard, ['Skyberga', 'Skyberga, escreve', 'Skyberga, escreve para o Rui'])
+})
+
+test('whoever talks over its voice is heard from there on, without the words it was saying', async () => {
+  const r = rig('A primeira é às nove, com a equipe de vendas')
+  const over = async () => {
+    r.start()
+    r.say('a primeira é às nove com')
+    r.state.since = 41.5
+    r.cancel()
+    r.cancel()
+    r.say('a primeira é às nove com Skyberga')
+    await tail()
+  }
+
+  await over()
+  assert.deepEqual(r.again, [41.5], 'once, however many parts were left')
+  assert.deepEqual(r.heard, [], 'what was written while it talked is thrown away')
+  r.say('equipe')
+  r.say('Equipe de Skyberga que horas')
+  r.ends('equipe de Skyberga que horas são', [3])
+  assert.deepEqual(r.heard, ['Skyberga que horas', 'Skyberga que horas são'])
+  assert.equal(r.state.answered, 0)
+  await tail()
+  r.say('equipe')
+  assert.equal(r.heard.at(-1), 'equipe', 'only the first request may have its voice in front')
+})
+
+test('its own words never count as its name, even written a little differently', async () => {
+  for (const [saying, echo] of [
+    ['O nome dela é Skyberga', 'Skyberga'],
+    ['A mexerica também se chama bergamota', 'Berga'],
+    ['Que verba foi aprovada', 'Berba'],
+  ] as const) {
+    const r = rig(saying)
+
+    r.start()
+    r.state.since = 3
+    r.cancel()
+    await tail()
+    r.say(`${echo} abre o Safari`)
+    assert.deepEqual(r.heard, ['abre o Safari'], echo)
+  }
 })
