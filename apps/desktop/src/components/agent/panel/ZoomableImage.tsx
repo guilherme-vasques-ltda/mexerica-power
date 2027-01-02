@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import clsx from 'clsx'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 
 import { t } from '../../../i18n'
@@ -119,7 +120,11 @@ export function ZoomableImage({
       role="region"
       aria-label={t('Image viewport')}
       tabIndex={0}
-      className="h-full w-full overflow-auto overscroll-contain outline-none focus-visible:ring-1 focus-visible:ring-line-focus group-data-[ending-style]/viewer:ring-0"
+      // Fit has nothing to scroll, and a scrollbar there would shrink the size Fit is measured from.
+      className={clsx(
+        'h-full w-full overscroll-contain outline-none focus-visible:ring-1 focus-visible:ring-line-focus group-data-[ending-style]/viewer:ring-0',
+        enlarged ? 'overflow-auto' : 'overflow-hidden',
+      )}
       style={{
         touchAction: 'none',
         cursor: disableInteractions ? 'default' : enlarged ? 'zoom-out' : 'zoom-in',

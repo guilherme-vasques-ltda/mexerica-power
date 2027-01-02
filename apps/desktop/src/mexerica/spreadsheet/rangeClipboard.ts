@@ -10,6 +10,8 @@ const MAX_CELLS = 10_000
 const MAX_CHARACTERS = 1_000_000
 const FORMULA_PREFIX = /^[=+\-@＝＋－＠]/
 const DECIMAL = /^[+-]?[\d.,]+(?:e[+-]?\d+)?$/i
+// "-1.234,56", as a Portuguese CSV writes it.
+const GROUPED = /^[+-]?\d{1,3}(?:\.\d{3})+(?:,\d+)?$/
 
 export function selectionBounds({ anchor, focus }: CellSelection) {
   return {
@@ -24,7 +26,8 @@ function safeCell(value: string): string {
   // Spreadsheet apps can ignore leading whitespace or invisible characters.
   const start = value.replace(/^[\s\p{Cc}\p{Cf}]+/u, '')
 
-  const numeric = DECIMAL.test(start) && Number.isFinite(Number(start.replace(',', '.')))
+  const numeric =
+    GROUPED.test(start) || (DECIMAL.test(start) && Number.isFinite(Number(start.replace(',', '.'))))
 
   return !numeric && (FORMULA_PREFIX.test(start) || /^[\t\r\n]/.test(value)) ? `'${value}` : value
 }

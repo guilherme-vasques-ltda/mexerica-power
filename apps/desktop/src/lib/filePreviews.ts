@@ -6,6 +6,8 @@
 // read again when its card is clicked, and only the last few stay in memory;
 // for XLSX that is where to read it, never the workbook bytes.
 
+import { isCsvFile } from './csvPreview.ts'
+
 import type { ArtifactVersion } from '../components/agent/artifacts/artifactPayload'
 
 /**
@@ -40,6 +42,11 @@ export function filePreviewKind(fileName: string): FilePreviewKind | null {
   if (MARKDOWN_FILE.test(name)) return 'markdown'
 
   return null
+}
+
+/** Whether the file reads as something other than its text: a page, a document or a table. */
+export function hasDocumentView(fileName: string): boolean {
+  return filePreviewKind(fileName) !== null || isCsvFile(fileName)
 }
 
 export function filePreviewId(groupId: string, fileId: string): string {

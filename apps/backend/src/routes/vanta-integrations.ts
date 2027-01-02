@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
@@ -155,7 +156,9 @@ integrationScoped.delete(
 const testsQuerySchema = z
   .object({
     // Defaults to the failing/needs-work tests — the compliance issues to solve.
-    status: z.string().trim().min(1).max(40).optional(),
+    status: z
+      .enum(['OK', 'DEACTIVATED', 'NEEDS_ATTENTION', 'IN_PROGRESS', 'INVALID', 'NOT_APPLICABLE'])
+      .optional(),
     // When 'true', restrict to infrastructure-facing categories.
     infraOnly: z.enum(['true', 'false']).optional(),
   })

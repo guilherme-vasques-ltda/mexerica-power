@@ -32,6 +32,8 @@ const diagram: Diagram = {
 
 type Rename = { name?: string }
 
+const noop = () => undefined
+
 let saves: { team: string; names: (string | undefined)[]; stamp?: string }[]
 let toasts: string[]
 const OFFLINE = 'fetch failed'
@@ -104,6 +106,7 @@ function DesignTab() {
     designRef: docRef,
     onRenameRef: useRef(undefined),
     busyRef: useRef(false),
+    onRemote: noop,
   })
 
   return createElement(CanvasChrome, {

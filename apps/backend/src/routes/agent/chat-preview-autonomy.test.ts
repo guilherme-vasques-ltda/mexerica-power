@@ -3,9 +3,11 @@ import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved
 import { beforeEach, expect, spyOn, test } from 'bun:test'
 
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
+import { LOCAL_AGENT_PROVIDERS } from '@/lib/agent/devices/local-runtime/protocol'
 import { resolveLocalRuntimeEndpoint } from '@/lib/claude-code-preview/local-runtime-catalog'
 import { OPENAB_PROVIDERS } from '@/lib/claude-code-preview/runtime-provider'
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
+import { parseToolUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import { useDb } from '@/lib/test/doubles/db'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
@@ -13,6 +15,7 @@ import { portabilityDb } from '@/lib/test/runtime-portability-db'
 import { readPermissions } from '@/mexerica/berga/autonomy-read'
 
 import type { PreviewChatTurnArgs, PreviewRunState } from './chat-preview-run'
+import type { LocalAgentProvider } from '@/lib/agent/devices/local-runtime/protocol'
 import type { AgentDevice } from '@/lib/agent/devices/store'
 import type { PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
 import type {
@@ -30,6 +33,7 @@ useFakeRuntimeRequests()
 
 const { ownerReadTurn, turnPermissions } = await import('./chat-preview-permission')
 const { createPreviewToolLog } = await import('./chat-preview-run')
+const { handlePreviewToolUpdate } = await import('./chat-preview-tool-update')
 const { planStatus } = await import('@/mexerica/plan-status-approval/live')
 const { answerPermissionRequest } = await import('@/lib/claude-code-preview/openab-acp-permission')
 const { handleOpenAbPermissionRequest } =
@@ -72,7 +76,11 @@ const args = {
   endpoint: { provider: 'claude-code' },
 } as unknown as PreviewChatTurnArgs & { signedIn: boolean }
 
-function localClaudeEndpoint(kind: 'own' | 'computer' | 'Box' = 'own') {
+function localClaudeEndpoint(
+  kind: 'own' | 'computer' | 'Box' = 'own',
+  change: Partial<AgentDevice> = {},
+  provider: LocalAgentProvider = 'claude-code',
+) {
   const shared = kind !== 'own'
   const device: AgentDevice = {
     userId: shared ? 'teammate' : owner.userId,
@@ -93,14 +101,15 @@ function localClaudeEndpoint(kind: 'own' | 'computer' | 'Box' = 'own') {
     ...(kind === 'Box'
       ? { box: { provider: 'instabox', teamId: owner.teamId, createdBy: 'teammate' } }
       : {}),
+    ...change,
   }
-  const id = localRuntimeId({ ...device, provider: 'claude-code' })
+  const id = localRuntimeId({ ...device, provider })
 
   return resolveLocalRuntimeEndpoint(owner.teamId, id, owner.userId, 'transport', {
     access: {
       getDevice: async (userId) => (userId === device.userId ? device : null),
       listDevices: async () => [],
-      listBoxes: async () => (kind === 'Box' ? [device] : []),
+      listBoxes: async () => (device.box ? [device] : []),
       listGranted: async () => [],
       findGranted: async () => (kind === 'computer' ? [device] : []),
       role: async () => 'EDITOR',
@@ -109,7 +118,7 @@ function localClaudeEndpoint(kind: 'own' | 'computer' | 'Box' = 'own') {
     getPresence: async () => ({
       conn: 'test',
       seenAt: Date.now(),
-      status: { agents: { 'claude-code': { cli: { installed: true, loggedIn: true } } } },
+      status: { agents: { [provider]: { cli: { installed: true, loggedIn: true } } } },
     }),
     signInRefused: async () => new Set(),
   })
@@ -237,6 +246,121 @@ test.each(['computer', 'Box'] as const)('owner reads still ask on a shared %s', 
   expect(await ask()).not.toEqual(selected)
   expect(layers).not.toContain('berga_autonomy')
   expect(waits).toHaveLength(1)
+})
+
+const grant = { teamId: owner.teamId, everyone: false, userIds: [], managerIds: [] }
+const stock = { provider: 'stock', teamId: owner.teamId, createdBy: owner.userId } as const
+
+const usedByOthers: [string, Partial<AgentDevice>][] = [
+  ['their computer, used by a teammate', { access: [{ ...grant, userIds: ['teammate'] }] }],
+  ['their computer, managed by a teammate', { access: [{ ...grant, managerIds: ['teammate'] }] }],
+  ['their computer, open to another team', { access: [{ ...grant, teamId: 'b', everyone: true }] }],
+  ['their cloud computer, with a teammate', { box: stock, access: [{ ...grant, everyone: true }] }],
+  [
+    'a cloud computer that is now a teammate’s',
+    { box: { ...stock, createdBy: 'teammate' }, access: [{ ...grant, userIds: [owner.userId] }] },
+  ],
+]
+
+test.each(usedByOthers)('owner and plan reads still ask on %s', async (_title, change) => {
+  const endpoint = await localClaudeEndpoint('own', change)
+
+  expect(endpoint.local?.userId).toBe(owner.userId)
+  const { ask, waits } = fixture(checked(), endpoint)
+
+  expect(await ask()).not.toEqual(selected)
+  expect(waits).toHaveLength(1)
+  await expectPlanRead(endpoint, false)
+})
+
+/** What the server answers this AI about the person's own tasks, asked as Claude and as Codex do. */
+async function taskCalls(provider: LocalAgentProvider, change: Partial<AgentDevice>) {
+  const endpoint = await localClaudeEndpoint('own', change, provider)
+  const answers: string[] = []
+
+  for (const [name, input] of [
+    ['personal_tasks_list', {}],
+    ['personal_task_create', { title: 'Comprar pão' }],
+    ['personal_task_update', { id: '0b7c3f8e-2d4a-4f6b-9c1e-5a7d9e3b2c10', date: '2026-12-29' }],
+  ] as const)
+    for (const asCodex of [false, true]) {
+      const log = createPreviewToolLog()
+      const lost = new AbortController()
+      let card = false
+
+      if (asCodex) {
+        const update = parseToolUpdate(name, {
+          sessionUpdate: 'tool_call',
+          kind: 'execute',
+          status: 'in_progress',
+          title: `mcp.nuphos-tools.${name}`,
+          rawInput: { server: 'nuphos-tools', tool: name, arguments: input },
+        })
+
+        if (update.kind === 'tool') handlePreviewToolUpdate(() => {}, log, update)
+      }
+      const outcome = await turnPermissions(
+        { ...args, endpoint },
+        {
+          ...state,
+          emit: (frame) => {
+            if (frame.type !== 'tool-approval-request') return
+            card = true
+            lost.abort()
+          },
+          signal: new AbortController().signal,
+        },
+        [mount],
+        'turn',
+        log,
+        { lost: lost.signal, asked: (call) => call, handleTool: () => null, onDecision: () => {} },
+      )({
+        sessionId: 'runtime',
+        ...(asCodex
+          ? {
+              mcpApproval: true,
+              options: [{ ...once, optionId: 'allow_once' }],
+              toolCall: {
+                toolCallId: name,
+                kind: 'execute',
+                title: 'Tool call',
+              },
+            }
+          : { rootTool: true, options: [once], toolCall: tool(name, input) }),
+      })
+
+      answers.push(card ? 'card' : outcome.outcome.outcome)
+    }
+
+  return answers
+}
+
+test.each(
+  LOCAL_AGENT_PROVIDERS.flatMap((provider) =>
+    usedByOthers.map(([title, change]) => [provider, title, change] as const),
+  ),
+)('%s asks before the person’s own tasks on %s', async (provider, _title, change) => {
+  expect(await taskCalls(provider, change)).toEqual(Array(6).fill('card'))
+})
+
+test('on a computer only they use, Claude Code and Codex list the tasks with no card', async () => {
+  const listed = await Promise.all(
+    LOCAL_AGENT_PROVIDERS.map(async (provider) =>
+      (await taskCalls(provider, {})).slice(0, 2).includes('selected') ? provider : [],
+    ),
+  )
+
+  expect(listed.flat()).toEqual(['claude-code', 'codex'])
+})
+
+test.each<[string, Partial<AgentDevice>]>([
+  ['a cloud computer', { box: stock }],
+  ['a computer shared with nobody any more', { access: [grant] }],
+])('owner reads do not ask on %s only they use', async (_title, change) => {
+  const { ask, waits } = fixture(checked(), await localClaudeEndpoint('own', change))
+
+  expect(await ask()).toEqual(selected)
+  expect(waits).toEqual([])
 })
 
 async function expectPlanRead(endpoint: PreviewChatTurnArgs['endpoint'], reuse: boolean) {

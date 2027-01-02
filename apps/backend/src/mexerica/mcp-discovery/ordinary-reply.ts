@@ -8,6 +8,24 @@ export const ORDINARY_REPLY_LIMIT = 512 * 1024
 const encoder = new TextEncoder()
 const error = () => new Error('Remote MCP request failed')
 
+/** The connection ended, or the reply stopped, before the answer was whole. */
+export class CutReplyError extends Error {
+  constructor() {
+    super('Remote MCP request failed')
+    this.name = 'CutReplyError'
+  }
+}
+
+const isWhole = (json: string) => {
+  try {
+    JSON.parse(json)
+
+    return true
+  } catch {
+    return false
+  }
+}
+
 const record = (value: unknown): Record<string, unknown> | undefined =>
   value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -52,13 +70,28 @@ async function readFrame(response: Response, id: number, stream: boolean, signal
   try {
     signal.throwIfAborted()
     for (;;) {
-      const { done, value } = await reader.read()
+      const { done, value } = await reader.read().catch(() => {
+        throw new CutReplyError()
+      })
 
       signal.throwIfAborted()
       if (done) {
         buffer += decoder.decode()
+        if (!stream) {
+          if (!isWhole(buffer)) throw new CutReplyError()
 
-        return stream ? eventFrame(buffer.replaceAll('\r\n', '\n'), id) : matched(buffer, id)
+          return matched(buffer, id)
+        }
+        const last = buffer.replaceAll('\r\n', '\n')
+        const data = last.replace(/^(?!data:).*$/gmu, '').replace(/^data:/gmu, '')
+
+        // No answer by the end of the stream, or only a piece of one.
+        if (!data.trim() || !isWhole(data)) throw new CutReplyError()
+        const result = eventFrame(last, id)
+
+        if (!result) throw new CutReplyError()
+
+        return result
       }
       bytes += value.byteLength
       if (bytes > ORDINARY_REPLY_LIMIT) throw error()
@@ -105,8 +138,8 @@ export async function readOrdinaryReply(
     )
 
     if (result) return result
-  } catch {
-    throw error()
+  } catch (thrown) {
+    throw thrown instanceof CutReplyError ? thrown : error()
   }
 
   throw error()
