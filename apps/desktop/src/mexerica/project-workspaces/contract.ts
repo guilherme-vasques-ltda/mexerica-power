@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { GuestPreview, GuestPublished } from '../../../shared/mexerica/guest-folders.ts'
 import type { TaskChanges } from '../../../shared/mexerica/task-changes.ts'
 import type { WorkspaceSetRemoval } from '../../../shared/mexerica/workspace-set-removal.ts'
 import type { PublishPreview, PublishSelection } from '../../../shared/mexerica/worktree-publish.ts'
@@ -187,6 +188,13 @@ export type WorkspaceRequests = {
     result: TaskChanges
   }
   'project-workspaces:action': { input: { id: string; action: WorktreeAction }; result: boolean }
+  /** What guests of the copy's conversation would read. Nothing is sent. */
+  'project-workspaces:guest-preview': { input: { id: string }; result: GuestPreview }
+  /** Sends the previewed version; refused when the copy changed since. */
+  'project-workspaces:guest-publish': {
+    input: { id: string; digest: string }
+    result: GuestPublished
+  }
   'project-workspaces:publish-preview': { input: { id: string }; result: PublishPreview }
   'project-workspaces:publish': {
     input: {

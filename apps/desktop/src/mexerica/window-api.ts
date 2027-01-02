@@ -29,6 +29,7 @@ import type { UsageSpikeWindowApi } from '../../shared/mexerica/usage-spike'
 import type { AgentExchangesWindowApi } from '../../shared/mexerica/agent-exchanges'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
 import type { BotInterviewWindowApi } from '../../shared/mexerica/bot-interview'
+import type { GuestFoldersWindowApi } from '../../shared/mexerica/guest-folders'
 import type { SavedAnswersWindowApi } from '../../shared/mexerica/saved-answers'
 import type { TeamNoticeWindowApi } from '../../shared/mexerica/team-notice'
 import type { InstructionReviewWindowApi } from '../../shared/mexerica/instruction-review'
@@ -236,6 +237,7 @@ export type MexericaWindowApi = BrowserProfilesApi &
   InstructionReviewWindowApi &
   BotInterviewWindowApi &
   SavedAnswersWindowApi &
+  GuestFoldersWindowApi &
   InstructionCompareWindowApi &
   InstructionVersionsWindowApi &
   McpCallAuditWindowApi &

@@ -33,6 +33,10 @@ export const queryKeys = {
   /** What this window just kept for a question, so a redrawn card still says so. */
   savedAnswerKept: (teamId: string, userId: string, requestId: string) =>
     ['saved-answer-kept', teamId, userId, requestId] as const,
+  guestFolders: (teamId: string) =>
+    [...queryKeys.team(teamId), accountScoped('guest-folders')] as const,
+  guestFolder: (teamId: string, sessionId: string) =>
+    [...queryKeys.guestFolders(teamId), sessionId] as const,
   agentExchanges: (teamId: string) =>
     [...queryKeys.team(teamId), accountScoped('agent-exchanges')] as const,
   agentExchange: (teamId: string, sessionId: string, peerId: string) =>
