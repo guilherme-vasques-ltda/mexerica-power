@@ -5,10 +5,13 @@ import { ARTIFACT_DOCUMENT_TYPE } from '../components/agent/artifacts/artifactTy
 import { FilePreviewFrame } from '../components/agent/artifacts/FilePreviewFrame'
 import { MessageResponse } from '../components/agent/MessageResponse'
 import { composerDraftKey } from '../components/agent/panel/composerDrafts'
+import { isCsvFile, readCsvSheet } from '../lib/csvPreview'
 import { filePreviewKind, filePreviewTitle } from '../lib/filePreviews'
 import { PrivateMedia } from '../mexerica/broadcast-mode/PrivateMedia'
 import { PrivateVideo } from '../mexerica/broadcast-mode/PrivateVideo'
 import { SelectionCiteToolbar } from '../mexerica/citations/SelectionCiteToolbar'
+
+import { SpreadsheetTable } from './SpreadsheetTable'
 
 import type { ArtifactViewMode } from '../components/agent/artifacts/ArtifactToolbar'
 import type { useRuntimeFiles } from '../hooks/useRuntimeFiles'
@@ -22,8 +25,8 @@ type Media = NonNullable<ReturnType<typeof useRuntimeFiles>['media']>
 
 /**
  * A workspace file read inline. HTML is drawn in the locked file frame (no
- * script, no network) and Markdown reads as a document, unless the source was
- * asked for; anything else is its text.
+ * script, no network), Markdown reads as a document and CSV as a table, unless
+ * the source was asked for; anything else is its text.
  */
 export function RuntimeContentPreview({
   preview,
@@ -61,6 +64,9 @@ export function RuntimeContentPreview({
   }
   const kind = view === 'preview' ? filePreviewKind(fileName) : null
 
+  const sheet = view === 'preview' && isCsvFile(fileName) ? csvSheet(preview.text, fileName) : null
+
+  if (sheet) return <SpreadsheetTable sheet={sheet} />
   if (kind === 'html') {
     return (
       <div className="flex min-h-0 flex-1">
@@ -112,6 +118,15 @@ export function RuntimeContentPreview({
       />
     </div>
   )
+}
+
+/** Null for a table too large to draw, which then reads as its text. */
+function csvSheet(text: string, name: string) {
+  try {
+    return readCsvSheet(text, name)
+  } catch {
+    return null
+  }
 }
 
 /** Video, audio, a PDF or a large image, played from its transfer URL. */

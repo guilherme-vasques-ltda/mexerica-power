@@ -13,6 +13,7 @@ import { HandoffContentionError, admitSessionResumeGeneration } from '@/mexerica
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 import { assertMachineMemoryRoom } from '@/mexerica/machine-memory/admission'
 import { keepPickMadeWhileOpening } from '@/mexerica/model-config/opening-pick'
+import { assertOwnFolder } from '@/mexerica/computer-access/own-folder'
 import { assertPlanLockArmed } from '@/mexerica/plan-first/runtime'
 import { assertFolderSeparate } from '@/mexerica/reserved-bots/folders'
 
@@ -135,6 +136,12 @@ export async function attachOpenAbSession(
   await assertPlanLockArmed(
     conversation?.mexericaPlanFirst,
     endpoint.provider ?? runtime?.provider,
+    runtime?.env,
+    () => client.initialize(),
+  )
+  await assertOwnFolder(
+    conversationId,
+    { runtimeId: endpoint.runtimeId, provider: endpoint.provider ?? runtime?.provider },
     runtime?.env,
     () => client.initialize(),
   )

@@ -26,7 +26,7 @@ import { useToolbarSlot } from '../hooks/useToolbarControls'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
 import { copyLinkWithFeedback } from '../lib/copyLink'
-import { filePreviewKind } from '../lib/filePreviews'
+import { hasDocumentView } from '../lib/filePreviews'
 
 import { RuntimeContentPreview, RuntimeMediaPreview } from './runtimeFilePreviews'
 import { RuntimeFilesError } from './RuntimeFilesError'
@@ -64,7 +64,7 @@ export function RuntimeFilesView({
   const [downloading, setDownloading] = useState(false)
   const [opening, setOpening] = useState(false)
   const [docView, setDocView] = useState<ArtifactViewMode>('preview')
-  const docKind = fileName && preview && 'text' in preview ? filePreviewKind(fileName) : null
+  const hasView = fileName && preview && 'text' in preview && hasDocumentView(fileName)
   const navigationSlot = useToolbarSlot('left', isActive && Boolean(source))
   const runtimeSlot = useToolbarSlot('right', isActive)
   const filePathShown = `${path}/${fileName}`
@@ -134,7 +134,7 @@ export function RuntimeFilesView({
                 <Copy className="h-3.5 w-3.5" />
               </Button>
             )}
-            {docKind && !loading && <ViewToggle view={docView} onView={setDocView} />}
+            {hasView && !loading && <ViewToggle view={docView} onView={setDocView} />}
             {/\.html?$/i.test(fileName) && !loading && (
               <Button
                 variant="ghost"

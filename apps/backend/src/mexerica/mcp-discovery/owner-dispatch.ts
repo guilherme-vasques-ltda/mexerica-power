@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { toolError } from '@/lib/mcp/protocol'
 import { auditLegacyMcpDispatch } from '@/mexerica/connection-policy-store'
 import { parseMcpQueryArgs } from '@/mexerica/connector-query-tools'
+import { cutCallResult } from '@/mexerica/mcp-cut-reply'
 import { checkedResult } from '@/mexerica/outside-check/mcp-reply'
 import { readCheck } from '@/mexerica/outside-check/wiring'
 
@@ -10,6 +11,7 @@ import { catalogCards } from './directed-card-http'
 import { markCatalogExternalRead, publishMarkedOrdinaryResult } from './external-read'
 import { withCatalogForward, withOrdinaryCatalogForward } from './forward-scope'
 import { createOrdinaryPeer } from './ordinary-peer'
+import { CutReplyError } from './ordinary-reply'
 import { checkedOwnerCall } from './owner-call-state'
 import { catalogPresentationStore } from './presentation-store'
 import { toolRevision } from './registration'
@@ -153,7 +155,9 @@ export function ownerCatalogDispatch(
           )
 
           return await checkedResult(published, readCheck({ sessionId, userId: actorId }))
-        } catch {
+        } catch (error) {
+          if (error instanceof CutReplyError) return cutCallResult({ appName: 'MCP' }, 'en')
+
           return toolError('The remote MCP request failed.')
         }
       }

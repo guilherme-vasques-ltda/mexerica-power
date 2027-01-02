@@ -109,7 +109,10 @@ export async function stopStaleOpenab(configPath: string): Promise<void> {
   for (const pid of stale) signal(pid, 'SIGKILL')
 }
 
-type HostLaunch = Pick<LocalRuntimeLaunch, 'ownsMachine' | 'projectFolders' | 'memoryLimitFile'>
+type HostLaunch = Pick<
+  LocalRuntimeLaunch,
+  'ownsMachine' | 'confineCli' | 'projectFolders' | 'memoryLimitFile'
+>
 
 /** One openab + adapter process tree on a fresh loopback port and a fresh key. */
 export class OpenabProcess {

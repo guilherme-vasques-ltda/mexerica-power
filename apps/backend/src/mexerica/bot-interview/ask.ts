@@ -29,54 +29,74 @@ const FAILURES: Record<string, InterviewFailure> = {
   berga_runtime_required: 'offline',
 }
 
-type AskDeps = {
-  resolve: (bot: InterviewBot) => Promise<{
-    endpoint: TeamRuntimeEndpoint
-    runtime: Parameters<typeof answersWithoutTools>[0]
-  }>
-  connect: (endpoint: TeamRuntimeEndpoint) => Promise<ToollessClient>
+type Endpoint = {
+  endpoint: TeamRuntimeEndpoint
+  runtime: Parameters<typeof answersWithoutTools>[0]
 }
+type Connect = (endpoint: TeamRuntimeEndpoint) => Promise<ToollessClient>
+type AskDeps = { resolve: (bot: InterviewBot) => Promise<Endpoint>; connect: Connect }
 
+const connect: Connect = (endpoint) =>
+  OpenAbAcpClient.connect({
+    ...endpoint,
+    callTimeoutMs: 15_000,
+    promptTimeoutMs: ASK_TIMEOUT_MS,
+  })
 const live: AskDeps = {
   resolve: (bot) =>
     resolveConversationChatRuntime(bot.teamId, bot, { userId: bot.userId, purpose: 'transport' }),
-  connect: (endpoint) =>
-    OpenAbAcpClient.connect({
-      ...endpoint,
-      callTimeoutMs: 15_000,
-      promptTimeoutMs: ASK_TIMEOUT_MS,
-    }),
+  connect,
 }
 
-export async function askInterview(
+export type SampleQuestion = Pick<
+  Parameters<typeof ownAiAnswer>[0],
+  'system' | 'text' | 'model' | 'scope' | 'payerUserId'
+>
+
+export const askInterview = (
   bot: InterviewBot,
   { system, text }: { system: string; text: string },
   signal: AbortSignal,
   deps: AskDeps = live,
+): Promise<Asked> =>
+  askSample(
+    () => deps.resolve(bot),
+    {
+      system,
+      text,
+      model: storedPick(liveAttachment(bot) ?? undefined).model ?? bot.initialSessionConfig?.model,
+      scope: { teamId: bot.teamId, sessionId: bot.sessionId },
+      payerUserId: bot.userId,
+    },
+    signal,
+    deps.connect,
+  )
+
+/** One sample request to an AI, in a session that cannot act; a failure comes back by name. */
+export async function askSample(
+  resolve: () => Promise<Endpoint>,
+  question: SampleQuestion,
+  signal: AbortSignal,
+  dial: Connect = connect,
 ): Promise<Asked> {
   let opened = false
   const started = Date.now()
 
   try {
-    const { endpoint, runtime } = await deps.resolve(bot)
+    const { endpoint, runtime } = await resolve()
 
     if (!answersWithoutTools(runtime)) return { failure: 'unsupported' }
     const answer = await ownAiAnswer(
       {
+        ...question,
         provider: runtime,
         endpoint,
-        system,
-        text,
-        model:
-          storedPick(liveAttachment(bot) ?? undefined).model ?? bot.initialSessionConfig?.model,
-        scope: { teamId: bot.teamId, sessionId: bot.sessionId },
-        payerUserId: bot.userId,
         maxChars: ANSWER_CHARS,
         timeoutMs: ASK_TIMEOUT_MS,
         signal,
       },
       async (target) => {
-        const client = await deps.connect(target)
+        const client = await dial(target)
 
         return {
           initialize: () => client.initialize(),

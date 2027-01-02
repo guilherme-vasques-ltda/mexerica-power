@@ -31,8 +31,9 @@ private struct ControlIdentity: Decodable {
 
     /// A field with no name at all, as many search boxes, is told by having none in the same place.
     func matches(_ item: AXUIElement) -> Bool {
+        let role = attr(item, kAXRoleAttribute) as? String ?? ""
         guard identifier != nil || title != nil || description != nil || label != nil ||
-              textRoles.contains(attr(item, kAXRoleAttribute) as? String ?? "") else { return false }
+              (textRoles + DateField.roles).contains(role) else { return false }
         let currentID = digest(item, kAXIdentifierAttribute)
         let currentTitle = digest(item, kAXTitleAttribute)
         let currentDescription = digest(item, kAXDescriptionAttribute)
@@ -82,15 +83,16 @@ private struct DraftCheck: Decodable {
     let identity: ControlIdentity
 
     func matches(_ app: AXUIElement, _ window: AXUIElement, _ request: Request) -> Bool {
-        guard let field = place(app, window, request), let value = written(field) else { return false }
-        return fingerprint(value) == text
+        guard let field = place(app, window, request) else { return false }
+        if let date = DateField(field) { return date.texts().contains { fingerprint($0) == text } }
+        return written(field).map { fingerprint($0) == text } == true
     }
 
     /// The very field this was written in, whatever it holds now.
     func place(_ app: AXUIElement, _ window: AXUIElement, _ request: Request) -> AXUIElement? {
         guard request.action == "click" || request.action == "live_keys",
-              bounds.valid, textRoles.contains(role),
-              let name = attr(window, kAXTitleAttribute) as? String, fingerprint(name) == title,
+              bounds.valid, (textRoles + DateField.roles).contains(role),
+              [attr(window, kAXTitleAttribute) as? String, windowName(request)].contains(where: { $0.map(fingerprint) == title }),
               let area = frame(window) else { return nil }
         let inView = !area.contains(bounds.rect) ? nil : request.mode == "background"
             ? exactBackgroundElement(app, area, request, field: self)
@@ -323,13 +325,20 @@ private func allowedProcess(_ request: Request) -> Bool {
     return request.startTime == "\(info.pbi_start_tvsec):\(info.pbi_start_tvusec)"
 }
 
+private func windowRow(_ request: Request) -> [String: Any]? {
+    let list = CGWindowListCopyWindowInfo([.optionIncludingWindow], request.windowId) as? [[String: Any]]
+    return list?.first {
+        $0[kCGWindowNumber as String] as? CGWindowID == request.windowId && $0[kCGWindowOwnerPID as String] as? Int32 == request.pid
+    }
+}
+
 private func windowFrame(_ request: Request) -> CGRect? {
-    guard let list = CGWindowListCopyWindowInfo([.optionIncludingWindow], request.windowId) as? [[String: Any]],
-          let item = list.first(where: { $0[kCGWindowNumber as String] as? CGWindowID == request.windowId }),
-          item[kCGWindowOwnerPID as String] as? Int32 == request.pid,
-          let info = item[kCGWindowBounds as String] as? [String: Any] else { return nil }
+    guard let info = windowRow(request)?[kCGWindowBounds as String] as? [String: Any] else { return nil }
     return CGRect(dictionaryRepresentation: info as CFDictionary)
 }
+
+/// The name main read the window by. Chrome gives its accessibility title with " - Google Chrome" after it.
+private func windowName(_ request: Request) -> String? { windowRow(request)?[kCGWindowName as String] as? String }
 
 private struct State {
     let value: SHA256.Digest?
@@ -761,6 +770,241 @@ private func webKeys(_ text: String, role: String) -> [String]? {
         part.unicodeScalars.append(scalar)
     }
     return part.isEmpty ? parts : parts + [part]
+}
+
+/// A date or a time as it is asked for: "2027-02-18", "15:45" or both with a space between. No other
+/// form is taken, since "03/04" is another day in another country.
+private func moment(_ text: String) -> [Character: Int]? {
+    var found: [Character: Int] = [:]
+    for (at, piece) in text.split(separator: " ", omittingEmptySubsequences: false).enumerated() {
+        let day = piece.contains("-")
+        let numbers = piece.split(separator: day ? "-" : ":", omittingEmptySubsequences: false)
+        let widths = day ? [4, 2, 2] : [2, 2]
+        guard at < 2, at == 0 || (!day && found["d"] != nil), numbers.map(\.count) == widths else { return nil }
+        for (letter, number) in zip(day ? "yMd" : "Hm", numbers) {
+            guard number.allSatisfy({ ("0"..."9").contains($0) }) else { return nil }
+            found[letter] = Int(number)
+        }
+    }
+    let parts = DateComponents(year: found["y"] ?? 2000, month: found["M"] ?? 1, day: found["d"] ?? 1,
+                               hour: found["H"] ?? 0, minute: found["m"] ?? 0)
+    return !found.isEmpty && parts.isValidDate(in: Calendar(identifier: .gregorian)) ? found : nil
+}
+
+/// The order in which a browser shows the parts of a date or a time, from the pattern of its language:
+/// "M/d/y, h:mm a" is M, d, y, h, m and a. Nil when it has another number of parts.
+private func partOrder(_ pattern: String, parts: Int) -> [Character]? {
+    var order: [Character] = []
+    for letter in pattern where "yMLdHkhKma".contains(letter) {
+        let one = ["L": "M", "k": "H", "K": "h"][letter] ?? letter
+        if !order.contains(one) { order.append(one) }
+    }
+    return order.count == parts ? order : nil
+}
+
+/// A field with a date, a time or both. One of an app takes the whole value at once. One of a page
+/// takes none, and has a stepper for the day, the month and so on, each written by its digits.
+private struct DateField {
+    static let roles = ["AXDateTimeArea", "AXDateField", "AXTimeField"]
+    private static let gregorian = Calendar(identifier: .gregorian)
+    private static let fields: [(letter: Character, part: Calendar.Component)] =
+        [("y", .year), ("M", .month), ("d", .day), ("H", .hour), ("m", .minute)]
+    let item: AXUIElement
+    /// The steppers of a page by what each holds. None in an app.
+    private let parts: [(letter: Character, item: AXUIElement)]
+    /// What an app shows in it, as `NSDatePicker.ElementFlags`.
+    private let shows: Set<Character>
+    /// A page follows the language of the browser or, in Chrome, at times the region of the Mac.
+    private let locale: Locale
+
+    init?(_ item: AXUIElement) {
+        guard let role = attr(item, kAXRoleAttribute) as? String, DateField.roles.contains(role) else { return nil }
+        self.item = item
+        guard insideWebPage(item) else {
+            var writable = DarwinBoolean(false)
+            guard let flags = (attr(item, "AXDateTimeComponents") as? NSNumber)?.intValue, attr(item, kAXValueAttribute) is Date,
+                  AXUIElementIsAttributeSettable(item, kAXValueAttribute as CFString, &writable) == .success,
+                  writable.boolValue else { return nil }
+            let has = NSDatePicker.ElementFlags(rawValue: UInt(flags))
+            shows = Set((has.contains(.yearMonth) ? "yM" : "") + (has.contains(.yearMonthDay) ? "d" : "") +
+                        (has.contains(.hourMinute) ? "Hm" : ""))
+            parts = []
+            locale = .current
+            return
+        }
+        var steppers: [AXUIElement] = []
+        func walk(_ one: AXUIElement, _ depth: Int) {
+            for child in depth < 4 ? attr(one, kAXChildrenAttribute) as? [AXUIElement] ?? [] : [] {
+                if attr(child, kAXRoleAttribute) as? String == "AXIncrementor" { steppers.append(child) } else { walk(child, depth + 1) }
+            }
+        }
+        walk(item, 0)
+        let templates = role == "AXTimeField" ? ["jm"] : role == "AXDateField" ? ["yMd", "yMdjm"] : ["yMd", "jm", "yMdjm"]
+        let page = Locale(identifier: Locale.preferredLanguages.first ?? Locale.current.identifier)
+        // Safari follows the language alone. Chrome says how far each part goes, which settles the order.
+        let locales = attr(item, kAXValueAttribute) is Date ? [page] : [page, .current]
+        var orders: [(order: [Character], locale: Locale)] = []
+        for locale in locales {
+            for template in templates {
+                guard let order = DateFormatter.dateFormat(fromTemplate: template, options: 0, locale: locale)
+                        .flatMap({ partOrder($0, parts: steppers.count) }),
+                      !orders.contains(where: { $0.order == order }) else { continue }
+                orders.append((order: order, locale: locale))
+            }
+        }
+        orders = orders.filter { order, _ in
+            // Chrome says how far each goes, which a week or another order would not match.
+            zip(order, steppers).allSatisfy { letter, stepper in
+                guard let most = (attr(stepper, kAXMaxValueAttribute) as? NSNumber)?.doubleValue, most > 0, most < 1e9 else { return true }
+                return letter == "y" ? most > 99 : most <= (["M": 12, "d": 31, "H": 24, "h": 12, "m": 59][letter] ?? 2)
+            }
+        }
+        // Three parts may be a date or a time with morning and afternoon: Safari says which.
+        let flags = (attr(item, "AXDateTimeComponents") as? NSNumber)?.intValue
+        let fitting = orders.filter { order, _ in
+            flags.map { ($0 & 0xc0 != 0) == order.contains("y") && ($0 & 0x0c != 0) == order.contains("m") } ?? true
+        }
+        guard fitting.count == 1, let (order, chosen) = fitting.first else { return nil }
+        parts = Array(zip(order, steppers)).map { (letter: $0, item: $1) }
+        shows = Set(order.map { $0 == "h" ? "H" : $0 })
+        locale = chosen
+    }
+
+    private func number(_ stepper: AXUIElement) -> Int? { (attr(stepper, kAXValueAttribute) as? NSNumber)?.intValue }
+    /// An empty part says 0 as its value too. Chrome tells it from midnight by its words, and Safari does not.
+    private func maybeEmpty(_ stepper: AXUIElement) -> Bool {
+        number(stepper) == 0 && (attr(stepper, kAXValueDescriptionAttribute) as? String)?.count != 2
+    }
+    /// While a part is empty Safari gives the time it is now, so only a whole value agrees with its parts.
+    private func whole(_ found: [Character: Int]) -> Bool {
+        guard let date = attr(item, kAXValueAttribute) as? Date else { return false }
+        var utc = DateField.gregorian
+        utc.timeZone = TimeZone(identifier: "UTC") ?? utc.timeZone
+        return [utc, DateField.gregorian].contains { calendar in
+            DateField.fields.allSatisfy { field in
+                found[field.letter].map { $0 == calendar.component(field.part, from: date) } ?? true
+            }
+        }
+    }
+
+    /// Safari gives the whole value as a date, which has to agree with what was read part by part: with
+    /// the day taken for the month, both readings of the parts would be wrong alike.
+    private func agrees(_ found: [Character: Int]) -> Bool {
+        guard !parts.isEmpty, attr(item, kAXValueAttribute) is Date else { return true }
+        return parts.allSatisfy { $0.letter == "a" || found[$0.letter == "h" ? "H" : $0.letter] != nil } && whole(found)
+    }
+
+    /// Each part it holds now. One that is empty is left out.
+    func now() -> [Character: Int] {
+        if parts.isEmpty {
+            guard let date = attr(item, kAXValueAttribute) as? Date else { return [:] }
+            return DateField.fields.reduce(into: [:]) { found, field in
+                if shows.contains(field.letter) { found[field.letter] = DateField.gregorian.component(field.part, from: date) }
+            }
+        }
+        var found = parts.reduce(into: [Character: Int]()) { found, part in
+            if part.letter != "a" { found[part.letter] = number(part.item) }
+        }
+        if let hour = found.removeValue(forKey: "h") {
+            // Safari says "PM" for an empty part too, with -1 as its value.
+            let said = parts.first { $0.letter == "a" && (number($0.item) ?? -1) >= 0 }
+                .flatMap { attr($0.item, kAXValueDescriptionAttribute) as? String }
+            let after = [half(false), half(true)].firstIndex { $0.caseInsensitiveCompare(said ?? "") == .orderedSame }
+            if let after, hour > 0 { found["H"] = hour % 12 + after * 12 }
+        }
+        let doubtful = parts.filter { found[$0.letter] == 0 && maybeEmpty($0.item) }
+        if !doubtful.isEmpty, !whole(found) { for part in doubtful { found[part.letter] = nil } }
+        return found
+    }
+
+    private func half(_ after: Bool) -> String {
+        let words = DateFormatter()
+        words.locale = locale
+        return after ? words.pmSymbol : words.amSymbol
+    }
+
+    /// What it shows, as it is asked for.
+    func texts() -> [String] {
+        let now = now()
+        guard agrees(now) else { return [] }
+        func text(_ letters: String, _ mark: String) -> String? {
+            let numbers = letters.compactMap { letter in now[letter].map { String(format: letter == "y" ? "%04d" : "%02d", $0) } }
+            return numbers.count == letters.count ? numbers.joined(separator: mark) : nil
+        }
+        let (day, hour) = (text("yMd", "-"), text("Hm", ":"))
+        return [day, hour, day.flatMap { day in hour.map { day + " " + $0 } }].compactMap { $0 }
+    }
+
+    /// Writes only the parts asked for and reads them back. `permits` is asked before the first change and
+    /// `still` before each one after it.
+    func write(_ text: String, app: AXUIElement, request: Request, permits: () -> Bool, still: () -> Bool) -> Evidence {
+        let refused = Evidence(verified: false, via: nil, observedSummary: nil)
+        let done = Evidence(verified: true, via: parts.isEmpty ? "ax-value" : "pid-events", observedSummary: "value_changed")
+        let unsure = Evidence(verified: false, via: done.via, observedSummary: "unconfirmed")
+        guard let wanted = moment(text), shows.isSuperset(of: wanted.keys), permits() else { return refused }
+        func holds() -> Bool {
+            let now = now()
+            return agrees(now) && wanted.allSatisfy { now[$0.key] == $0.value }
+        }
+        func comes(_ there: () -> Bool) -> Bool {
+            for _ in 0..<60 {
+                if there() { return true }
+                Thread.sleep(forTimeInterval: 0.01)
+            }
+            return there()
+        }
+        if holds() { return done }
+        if parts.isEmpty {
+            guard let old = attr(item, kAXValueAttribute) as? Date else { return refused }
+            var next = DateField.gregorian.dateComponents([.year, .month, .day, .hour, .minute, .second], from: old)
+            for field in DateField.fields { if let number = wanted[field.letter] { next.setValue(number, for: field.part) } }
+            if wanted["H"] != nil { next.second = 0 }
+            guard let date = DateField.gregorian.date(from: next), permits() else { return refused }
+            _ = AXUIElementSetAttributeValue(item, kAXValueAttribute as CFString, date as CFDate)
+            return comes(holds) ? done : unsure
+        }
+        var sent = false
+        for (letter, stepper) in parts {
+            var keys: [String] = []
+            if letter == "h" || letter == "a" {
+                guard let hour = wanted["H"] else { continue }
+                keys = (letter == "a" ? half(hour >= 12) : String((hour + 11) % 12 + 1)).map(String.init)
+            } else if let number = wanted[letter] { keys = String(number).map(String.init) } else { continue }
+            let aim = Int(keys.joined())
+            func shown() -> Bool { letter == "a" ? now()["H"] == wanted["H"] : !maybeEmpty(stepper) && number(stepper) == aim }
+            if shown() { continue }
+            func focused() -> Bool {
+                element(attr(app, kAXFocusedUIElementAttribute)).map { CFEqual($0, stepper) } == true
+            }
+            guard sent ? still() : permits(), !secure(stepper),
+                  AXUIElementSetAttributeValue(stepper, kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success,
+                  comes(focused) else { return sent ? unsure : refused }
+            for key in keys {
+                guard focused(), still(), let press = prepareKeys(key) else { return sent ? unsure : refused }
+                sent = true
+                post(press.down, request: request)
+                post(press.up, request: request)
+            }
+            // Safari shows no change from empty to 0, and it does from 1 to 0.
+            if aim == 0, attr(item, kAXValueAttribute) is Date {
+                guard focused(), still(), let one = prepareKeys("1"), let down = Shortcut.allowed["down"],
+                      let presses = [true, false].map({ CGEvent(keyboardEventSource: nil, virtualKey: down.code, keyDown: $0) }) as? [CGEvent]
+                else { return unsure }
+                post(one.down, request: request)
+                post(one.up, request: request)
+                guard comes({ number(stepper) == 1 }), focused(), still() else { return unsure }
+                for press in presses {
+                    press.flags = down.flags
+                    post(press, request: request)
+                }
+                guard comes({ number(stepper) == 0 }) else { return unsure }
+                continue
+            }
+            // The next part takes the cursor, and what was not read yet would go to it.
+            guard comes(shown) else { return unsure }
+        }
+        return comes(holds) ? done : unsure
+    }
 }
 
 private func canStartWebText(_ parts: Int, deadline: UInt64, now: UInt64) -> Bool {
@@ -1408,6 +1652,17 @@ private func perform(_ request: Request) -> Evidence {
         guard readLine() == "go" else { return refused }
     }
     let isText = request.action == "type_text" || request.action == "paste"
+    if request.action == "type_text", DateField.roles.contains(role) {
+        guard let date = DateField(hit), request.mode == "act" || !insideWebPage(hit) else { return refused }
+        let address = pageAddress(hit)
+        let owner = getppid()
+        let ends = deadline + 1_200_000_000
+        return date.write(request.text ?? "", app: app, request: request, permits: permitsWrite) {
+            getppid() == owner && allowedProcess(request) && windowFrame(request) == window && pageAddress(hit) == address &&
+                frame(hit).map { near($0, request.bounds.rect) } == true && request.controlIdentity?.matches(hit) == true &&
+                DispatchTime.now().uptimeNanoseconds < ends
+        }
+    }
     if isText && !textRoles.contains(role) { return refused }
     let webText = isText && insideWebPage(hit)
     func hasFocus() -> Bool {
@@ -1935,6 +2190,14 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     precondition(webKeys(String(repeating: "👩‍👩‍👧‍👦", count: 9), role: "AXTextField")?
         .allSatisfy { $0.utf16.count <= 20 } == true)
     precondition(webKeys("a\r\nb", role: "AXTextArea") == ["a", "\n", "b"])
+    precondition(moment("2027-02-18") == ["y": 2027, "M": 2, "d": 18] && moment("15:45") == ["H": 15, "m": 45])
+    precondition(moment("2028-02-29 00:05")?.count == 5)
+    for text in ["", "18/02/2027", "2027-2-18", "2027-02-30", "24:00", "9:05", "15:45 2027-02-18", "2027-02-18  15:45", "2027-02-18T15:45",
+                 "15:45 15:45", "2027-02-18 2027-02-18", "٢٠٢٧-02-18"] {
+        precondition(moment(text) == nil)
+    }
+    precondition(partOrder("dd/MM/y", parts: 3) == ["d", "M", "y"] && partOrder("dd/MM/y", parts: 2) == nil)
+    precondition(partOrder("M/d/y, h:mm a", parts: 6) == ["M", "d", "y", "h", "m", "a"])
     precondition(!canStartWebText(2, deadline: 100_000_000, now: 66_000_000))
     precondition(canStartWebText(1, deadline: 100_000_000, now: 66_000_000))
     precondition(!canStartWebText(2, deadline: 335_000_000, now: 100_000_000))

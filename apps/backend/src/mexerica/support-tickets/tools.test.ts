@@ -94,6 +94,18 @@ describe('the Bot proposes a report', () => {
     expect(docs).toHaveLength(0)
   })
 
+  test('the owner’s own message in the Agent’s chat counts as the person’s turn', async () => {
+    const { fake, docs } = deps()
+    const asked = { ...ctx, turnOrigin: 'trigger' as const, turnHuman: undefined }
+
+    await proposeReport(
+      asked,
+      { ...ARGS, source: 'dev' },
+      { ...fake, ownerPost: () => Promise.resolve(true) },
+    )
+    expect(docs[0]).toMatchObject({ origin: 'dev', userId: 'user-ana' })
+  })
+
   test('never from an automation or a turn that is not the person’s', async () => {
     for (const turn of [{ turnOrigin: 'trigger' as const }, { turnHuman: false }]) {
       const { fake, docs } = deps()

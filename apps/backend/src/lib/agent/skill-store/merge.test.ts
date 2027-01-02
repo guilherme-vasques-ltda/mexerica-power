@@ -195,6 +195,23 @@ describe('materializeMergedSkillsDir', () => {
     expect(second.directory).toBe(first.directory)
   })
 
+  test('keeps a long-lived tree readable when the next one replaces it', async () => {
+    await writeScopeManifest(`teams/${TEAM_ID}`, '2026-07-06T10:00:00.000Z')
+    await writeCachedSkill(`teams/${TEAM_ID}`, 'demo-skill', 'demo')
+    const first = await materializeMergedSkillsDir(TEAM_ID)
+    const longAgo = new Date(Date.now() - 60 * 60_000)
+
+    await fs.utimes(first.directory, longAgo, longAgo)
+    // A request is handed the tree and is still reading it when the next one is published.
+    const held = await materializeMergedSkillsDir(TEAM_ID)
+
+    await writeScopeManifest(`teams/${TEAM_ID}`, '2026-07-06T11:00:00.000Z')
+    const next = await materializeMergedSkillsDir(TEAM_ID)
+
+    expect(next.directory).not.toBe(held.directory)
+    expect(await fs.readFile(path.join(held.directory, 'demo-skill/SKILL.md'), 'utf8')).toBe('demo')
+  })
+
   test('concurrent rebuilds both succeed and publish one complete tree', async () => {
     await writeScopeManifest(`teams/${TEAM_ID}`, '2026-07-06T10:00:00.000Z')
     await writeCachedSkill(`teams/${TEAM_ID}`, 'demo-skill', 'demo')

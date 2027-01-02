@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 
 import { describe, expect, test } from 'bun:test'
@@ -41,6 +42,13 @@ describe('appendScriptVersion', () => {
     expect(versions.map((x) => x.version)).toEqual([1, 2, 3])
     expect(versions.at(-1)!.code).toBe('const a = 3')
     expect(versions.at(-1)!.authoredBy).toBe('u3')
+  })
+
+  test('a save of the same code by another member creates a version in their name', () => {
+    const saved = appendScriptVersion([v(1, 'x')], 1, 'x', 'u2', now)
+
+    expect(saved?.scriptVersion).toBe(2)
+    expect(saved?.versions.at(-1)).toMatchObject({ version: 2, code: 'x', authoredBy: 'u2' })
   })
 
   test('re-saving identical head code is a no-op', () => {
