@@ -66,9 +66,16 @@ export function structuredFrame(raw: unknown) {
 
 /** Keep page data, proposed form text and verification details out of saved cards. */
 export function browserCard(args: Record<string, unknown>) {
-  if (!isStructured(args.action)) return args
+  const { action, url } = args
+  const destination =
+    (action === 'open' || action === 'navigate') && typeof url === 'string' ? URL.parse(url) : null
 
-  return { action: args.action, ...(typeof args.tab === 'number' ? { tab: args.tab } : {}) }
+  return {
+    action,
+    ...(destination && ['https:', 'http:'].includes(destination.protocol)
+      ? { url: destination.origin }
+      : {}),
+  }
 }
 
 export function pageResult(action: unknown, result: ToolResult): ToolResult {

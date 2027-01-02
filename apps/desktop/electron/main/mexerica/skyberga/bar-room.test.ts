@@ -7,13 +7,17 @@ import { createBarRoom } from './bar-room.ts'
 import type { BrowserWindow, Rectangle } from 'electron'
 
 function rig() {
-  const state = { cursor: { x: 0, y: 0 }, closed: false }
+  const state = { cursor: { x: 0, y: 0 }, closed: false, gone: false }
   const passes: boolean[] = []
   const win = Object.assign(new EventEmitter(), {
     bounds: { x: 500, y: 44, width: 400, height: 54 } as Rectangle,
     webContents: new EventEmitter(),
-    getBounds: () => win.bounds,
-    isDestroyed: () => false,
+    getBounds: () => {
+      if (state.gone) throw new TypeError('Object has been destroyed')
+
+      return win.bounds
+    },
+    isDestroyed: () => state.gone,
     setIgnoreMouseEvents: (ignore: boolean, { forward }: { forward: boolean }) => {
       assert.equal(forward, true, 'it still hears of the pointer, or it would never take it back')
       passes.push(ignore)
@@ -101,4 +105,15 @@ test('before its size is known no click is for it', () => {
   state.closed = false
   room.changed()
   assert.equal(now(), false)
+})
+
+test('the button coming up after Stop closed the window breaks nothing', () => {
+  const { win, state, mouse, passes } = rig()
+
+  mouse('mouseDown', 200, 18, ['leftbuttondown'])
+  const before = passes.length
+
+  state.gone = true
+  win.webContents.emit('before-mouse-event', {}, { type: 'mouseUp', x: 200, y: 18, modifiers: [] })
+  assert.equal(passes.length, before)
 })

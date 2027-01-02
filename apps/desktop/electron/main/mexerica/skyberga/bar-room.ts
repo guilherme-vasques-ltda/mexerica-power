@@ -39,6 +39,8 @@ export function createBarRoom(win: BrowserWindow, cursor: () => Point, closed: (
   }
 
   win.webContents.on('before-mouse-event', (_event, { type, modifiers, x, y }) => {
+    // Stop closes the window with the button still down, and the page lets go of it on its way out.
+    if (win.isDestroyed()) return
     pressed = type !== 'mouseUp' && (modifiers?.includes('leftbuttondown') ?? false)
     const now = win.getBounds()
 

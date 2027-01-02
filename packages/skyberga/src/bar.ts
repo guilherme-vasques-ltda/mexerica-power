@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What the desktop's main process and the bar at the top of the screen tell each other.
+import type { VoiceState } from './voice-state.ts'
 
 export const GOAL_ACTIONS = ['send', 'message', 'submit', 'delete', 'save', 'note', 'file'] as const
 export const GOAL_OUTCOMES = [
@@ -138,6 +139,8 @@ export type BarUpdate = Activity & {
   live: LiveNow | null
   /** "Stop" said alone pauses right now, with the microphone of this Mac already open. */
   hearsStop: boolean
+  /** The one state every screen shows. */
+  voice?: VoiceState
   point?: PointHelp
   saved?: BarSaved
   /** Absent where numbers are not offered. */

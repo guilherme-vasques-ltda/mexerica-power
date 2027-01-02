@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 313] -- One place checks what crosses from the panel. */
+/* eslint max-lines: ["error", 323] -- One place checks what crosses from the panel. */
+import { isVoiceState } from '../../../../../../packages/skyberga/src/voice-state.ts'
 import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { fields } from './settings-wire.ts'
 import { isWatchFrame, isWatchRequest } from '../../../../../../packages/skyberga/src/watch.ts'
@@ -144,13 +145,14 @@ const isBarSaved = (v: unknown) =>
 
 export function isBarUpdate(v: unknown): v is BarUpdate {
   if (typeof v !== 'object' || v === null) return false
-  const { point, saved, numbers, watch, ...state } = v as Record<string, unknown>
+  const { point, saved, numbers, watch, voice, ...state } = v as Record<string, unknown>
 
   return (
     (!('point' in v) || isPointHelp(point)) &&
     (!('saved' in v) || isBarSaved(saved)) &&
     (!('numbers' in v) || numbers === null || isBarNumbers(numbers)) &&
     (!('watch' in v) || isWatchFrame(watch)) &&
+    (!('voice' in v) || isVoiceState(voice)) &&
     isBarState(state)
   )
 }
@@ -189,6 +191,8 @@ const isRequestNotice = (v: unknown): v is RequestNotice =>
 /** What main says of the voice on this Mac. Only main sends these, and only to the panel. */
 export type PanelVoiceUpdate =
   | VoiceUpdate
+  /** How loud the person is, from 0 to 1, only while it is their turn. */
+  | { type: 'level'; level: number }
   /** What was said while pointing: the text of the question about it. */
   | { type: 'question'; text: string }
   /** Whether the microphone is open, waiting for the wake word. */
@@ -279,6 +283,11 @@ export const isQuickRunError = (v: unknown): v is QuickNotice =>
 export function isPanelVoiceUpdate(v: unknown): v is PanelVoiceUpdate {
   return (
     isVoiceUpdate(v) ||
+    (fields(v, ['type', 'level']) &&
+      v.type === 'level' &&
+      typeof v.level === 'number' &&
+      v.level >= 0 &&
+      v.level <= 1) ||
     (fields(v, ['type', 'text']) && v.type === 'question' && text(v.text)) ||
     (fields(v, ['type', 'on']) && v.type === 'wake' && typeof v.on === 'boolean') ||
     (fields(v, ['type']) && v.type === 'heard') ||

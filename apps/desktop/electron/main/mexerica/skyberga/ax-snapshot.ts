@@ -9,6 +9,8 @@ export type Node = {
   parent_index: number | null
   depth: number
   role: string
+  /** A sheet or a dialog of the system or the app, over the rest. */
+  notice?: true
   label?: string
   title?: string
   description?: string
