@@ -19,12 +19,12 @@ export function FileRow({
   note?: string
   onView?: () => void
 }) {
+  const blocked = checked !== undefined && !onChecked
+
   return (
-    <li className="project-writes-row">
+    <li className={blocked ? 'project-writes-row blocked' : 'project-writes-row'}>
       {onChecked && <Checkbox aria-label={name} checked={checked} onCheckedChange={onChecked} />}
-      {checked !== undefined && !onChecked && (
-        <Checkbox aria-label={name} checked={false} disabled />
-      )}
+      {blocked && <Checkbox aria-label={name} checked={false} disabled />}
       <code dir="ltr">{name}</code>
       {isNew && <span className="project-writes-tag">{t('new|file')}</span>}
       {note && <span className="project-writes-note">{note}</span>}

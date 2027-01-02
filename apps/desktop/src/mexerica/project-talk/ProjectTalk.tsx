@@ -17,6 +17,7 @@ import { projectSeat, useTalkAgents } from './agents'
 import { latestRuns } from './notices'
 import { useTalk } from './queries'
 import { TalkComposer } from './TalkComposer'
+import { followsEnd } from './at-end'
 import { TalkLog } from './TalkLog'
 import { ProjectWrites } from './writes/ProjectWrites'
 import '../projects-area/home/project-home.css'
@@ -25,13 +26,11 @@ import './project-talk.css'
 import type { Talk, TalkMessage } from '../../../shared/mexerica/project-talk'
 import type { ServerProject } from '../projects/contract'
 
-/** How close to the end still counts as reading the end. */
-const AT_END = 80
-
 /** The end of the conversation stays in sight, unless the person scrolled up to read. */
 function useAtEnd(count: number) {
   const log = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
+  const top = useRef(0)
 
   useLayoutEffect(() => {
     const box = log.current
@@ -58,7 +57,8 @@ function useAtEnd(count: number) {
     onScroll: () => {
       const box = log.current!
 
-      follow.current = box.scrollHeight - box.scrollTop - box.clientHeight < AT_END
+      follow.current = followsEnd(follow.current, top.current, box)
+      top.current = box.scrollTop
     },
   }
 }
