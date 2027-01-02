@@ -2,9 +2,13 @@
 // Skyberga's spoken reply, with a voice installed on this Mac. Nothing leaves it or is recorded.
 //
 // One line of JSON per message. In: warm (`locale`: get ready, in silence), say (`speechId`, `locale`
-// and `parts`, said one after the other), more (`speechId`, `from` and the `parts` that go on) and stop. Out, for each part: start (the voice began it), end, or cancelled (it was stopped, or
-// never began); and error, when this Mac has no voice for the language.
+// and `parts`, said one after the other; `listen`: go quiet when somebody talks over it), more
+// (`speechId`, `from` and the `parts` that go on) and stop. Out, for each part: start (the voice began
+// it), end, or cancelled (it was stopped, or never began); over, when somebody talked over it; and
+// error, when this Mac has no voice for the language.
 import AVFoundation
+import Accelerate
+import Carbon
 import Foundation
 
 private func emit(_ object: [String: Any]) {
@@ -23,19 +27,264 @@ private func pick(_ locale: String, from voices: [(id: String, language: String,
     return pool.max { $0.quality < $1.quality }?.id
 }
 
+private let rate = 16_000.0
+private let block = 256
+
+/// Takes the voice this Mac plays out of what the microphone hears, and tells when something else is
+/// left. It learns how the room gives the voice back, and keeps that from one reply to the next.
+private final class Echo {
+    private static let parts = 16
+    private static let size = block * 2
+    private static let bins = block + 1
+    private static let edges = [5, 7, 8, 11, 14, 19, 24, 32, 41, 54, 70, 92, 120]
+    private let forward = vDSP_DFT_zop_CreateSetup(nil, vDSP_Length(size), .FORWARD)!
+    private let inverse = vDSP_DFT_zop_CreateSetup(nil, vDSP_Length(size), .INVERSE)!
+    private typealias Wave = (re: [Float], im: [Float])
+    private static let none: Wave = ([Float](repeating: 0, count: bins), [Float](repeating: 0, count: bins))
+    private let window = (0..<size).map { Float(0.5 - 0.5 * cos(2 * Double.pi * Double($0) / Double(size - 1))) }
+    private var filter = [Wave](repeating: none, count: parts)
+    private var past = [Wave](repeating: none, count: parts)
+    private var power = [Float](repeating: 1e-3, count: bins)
+    private var left = [Float](repeating: 1, count: 12)
+    private var rest: [Float]?, echo: [Float]?, floor: [Float]?
+    private var lastOut = [Float](repeating: 0, count: block), lastRest = [Float](repeating: 0, count: block)
+    private var run = 0, age = 0
+    private var heardPower: Float = 0, restPower: Float = 0, quietest: Float = 1
+
+    deinit {
+        vDSP_DFT_DestroySetup(forward)
+        vDSP_DFT_DestroySetup(inverse)
+    }
+
+    private func spectrum(_ x: [Float]) -> Wave {
+        let zero = [Float](repeating: 0, count: Self.size)
+        var re = zero, im = zero
+        vDSP_DFT_Execute(forward, x, zero, &re, &im)
+        return (Array(re[0..<Self.bins]), Array(im[0..<Self.bins]))
+    }
+
+    private func wave(_ x: Wave) -> [Float] {
+        var re = x.re, im = x.im
+        for k in stride(from: block - 1, to: 0, by: -1) { re.append(x.re[k]); im.append(-x.im[k]) }
+        var out = [Float](repeating: 0, count: Self.size), other = out
+        vDSP_DFT_Execute(inverse, re, im, &out, &other)
+        return out.map { $0 / Float(Self.size) }
+    }
+
+    private func bands(_ x: Wave) -> [Float] {
+        (0..<12).map { b in (Self.edges[b]..<Self.edges[b + 1]).reduce(0) { $0 + x.re[$1] * x.re[$1] + x.im[$1] * x.im[$1] } }
+    }
+
+    /// A new reply: the room is the same, the sound before it is not.
+    func begin() {
+        past = [Wave](repeating: Self.none, count: Self.parts)
+        lastOut = [Float](repeating: 0, count: block)
+        lastRest = lastOut
+        (rest, echo, floor, run) = (nil, nil, nil, 0)
+    }
+
+    /// The voice follows the filter, or does not come back at all, as with headphones. Otherwise what
+    /// is left may be the voice itself, and nothing is told.
+    private var trusted: Bool { age > 125 && (restPower * 4 < heardPower || heardPower < quietest * 4) }
+
+    /// True when somebody else is heard. `out` is what was played and `heard` what came back.
+    func over(out: [Float], heard: [Float]) -> Bool {
+        past.removeLast()
+        past.insert(spectrum(lastOut + out), at: 0)
+        lastOut = out
+        var guess = Self.none
+        for p in 0..<Self.parts {
+            for k in 0..<Self.bins {
+                guess.re[k] += filter[p].re[k] * past[p].re[k] - filter[p].im[k] * past[p].im[k]
+                guess.im[k] += filter[p].re[k] * past[p].im[k] + filter[p].im[k] * past[p].re[k]
+            }
+        }
+        let back = wave(guess)
+        let remains = (0..<block).map { heard[$0] - back[block + $0] }
+        let error = spectrum([Float](repeating: 0, count: block) + remains)
+        let now = bands(spectrum(zip(lastRest + remains, window).map { $0 * $1 })), voice = bands(guess)
+        lastRest = remains
+        rest = rest.map { old in (0..<12).map { 0.5 * old[$0] + 0.5 * now[$0] } } ?? now
+        echo = echo.map { old in (0..<12).map { max(voice[$0], 0.75 * old[$0]) } } ?? voice
+        floor = floor.map { old in (0..<12).map { rest![$0] < old[$0] ? rest![$0] : old[$0] * 1.01 } } ?? rest
+        let votes = (0..<12).filter { rest![$0] > 3 * left[$0] * echo![$0] + 6 * floor![$0] }.count
+        run = votes >= 4 ? min(12, run + 1) : max(0, run - 1)
+        let plays = out.reduce(0) { $0 + $1 * $1 } / Float(block) > 1e-5
+        let heardNow = heard.reduce(0) { $0 + $1 * $1 } / Float(block)
+        quietest = min(heardNow + 1e-9, quietest * 1.001)
+        if run == 0 {
+            for b in 0..<12 where echo![b] > 20 * floor![b] {
+                let share = rest![b] / (echo![b] + 1e-9)
+                left[b] = min(4, max(1e-4, left[b] + (share > left[b] ? 0.3 : 0.01) * (share - left[b])))
+            }
+            if plays {
+                heardPower += 0.02 * (heardNow - heardPower)
+                restPower += 0.02 * (remains.reduce(0) { $0 + $1 * $1 } / Float(block) - restPower)
+            }
+        }
+        if plays { age += 1 }
+        for k in 0..<Self.bins {
+            let sum = past.reduce(Float(0)) { $0 + $1.re[k] * $1.re[k] + $1.im[k] * $1.im[k] }
+            power[k] = 0.9 * power[k] + 0.1 * sum
+        }
+        let pace: Float = run == 0 ? 0.5 : 0.01
+        for p in 0..<Self.parts {
+            var step = Self.none
+            for k in 0..<Self.bins {
+                let gain = pace / (power[k] + 1e-2)
+                step.re[k] = gain * (past[p].re[k] * error.re[k] + past[p].im[k] * error.im[k])
+                step.im[k] = gain * (past[p].re[k] * error.im[k] - past[p].im[k] * error.re[k])
+            }
+            let learned = spectrum(Array(wave(step)[0..<block]) + [Float](repeating: 0, count: block))
+            for k in 0..<Self.bins { filter[p].re[k] += learned.re[k]; filter[p].im[k] += learned.im[k] }
+        }
+        return run >= 4 && trusted
+    }
+}
+
+/// Sound kept by the clock of the Mac, so what was played and what was heard can be put side by side.
+private struct Tape {
+    private(set) var start = 0
+    private(set) var samples: [Float] = []
+    private var converter: AVAudioConverter?
+    private static let mono = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)!
+    var end: Int { start + samples.count }
+
+    mutating func add(_ buffer: AVAudioPCMBuffer, at time: AVAudioTime) {
+        if converter?.inputFormat != buffer.format { converter = AVAudioConverter(from: buffer.format, to: Self.mono) }
+        let room = AVAudioFrameCount(Double(buffer.frameLength) * rate / buffer.format.sampleRate) + 64
+        guard time.isHostTimeValid, let converter, let out = AVAudioPCMBuffer(pcmFormat: Self.mono, frameCapacity: room) else { return }
+        var given = false
+        converter.convert(to: out, error: nil) { _, status in
+            status.pointee = given ? .noDataNow : .haveData
+            defer { given = true }
+            return given ? nil : buffer
+        }
+        let next = UnsafeBufferPointer(start: out.floatChannelData![0], count: Int(out.frameLength))
+        let at = Int(AVAudioTime.seconds(forHostTime: time.hostTime) * rate)
+        // The clocks differ by a hair: only a real gap moves the tape.
+        if samples.isEmpty || abs(at - end) > 800 {
+            samples = []
+            start = at
+        }
+        samples += next
+        let spare = samples.count - Int(rate)
+        if spare > 0 { samples.removeFirst(spare); start += spare }
+    }
+
+    func cut(_ from: Int) -> [Float]? {
+        from >= start && from + block <= end ? Array(samples[(from - start)..<(from - start + block)]) : nil
+    }
+
+    mutating func clear() { samples = [] }
+}
+
+/// Hears whether somebody talks over the voice. The sound stays in memory, for a second at most.
+private final class Listener: @unchecked Sendable {
+    private let queue = DispatchQueue(label: "mexerica.skyberga.voice.listener")
+    private let echo = Echo()
+    private var engine: AVAudioEngine?
+    private var out = Tape(), heard = Tape()
+    private var at = 0
+    private var on = false
+    private let found: () -> Void
+
+    init(found: @escaping () -> Void) { self.found = found }
+
+    func start() {
+        guard engine == nil, AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
+            !IsSecureEventInputEnabled()
+        else { return }
+        let engine = AVAudioEngine(), input = engine.inputNode, format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else { return }
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, time in
+            guard !IsSecureEventInputEnabled() else {
+                DispatchQueue.main.async { self?.stop() }
+                return
+            }
+            self?.queue.async { self?.hear(buffer, time) }
+        }
+        do { try engine.start() } catch { return input.removeTap(onBus: 0) }
+        self.engine = engine
+        queue.sync {
+            echo.begin()
+            out.clear()
+            heard.clear()
+            at = 0
+            on = true
+        }
+    }
+
+    func stop() {
+        engine?.inputNode.removeTap(onBus: 0)
+        engine?.stop()
+        engine = nil
+        queue.sync {
+            on = false
+            out.clear()
+            heard.clear()
+        }
+    }
+
+    func played(_ buffer: AVAudioPCMBuffer, _ time: AVAudioTime) {
+        queue.async { [self] in
+            guard on else { return }
+            out.add(buffer, at: time)
+            compare()
+        }
+    }
+
+    private func hear(_ buffer: AVAudioPCMBuffer, _ time: AVAudioTime) {
+        guard on else { return }
+        heard.add(buffer, at: time)
+        compare()
+    }
+
+    private func compare() {
+        guard !out.samples.isEmpty, !heard.samples.isEmpty else { return }
+        // A little ahead: what is heard never comes before what was played.
+        let ahead = 160
+        if at < max(heard.start, out.start - ahead) { at = max(heard.start, out.start - ahead) }
+        while on, let back = heard.cut(at), let voice = out.cut(at + ahead) {
+            at += block
+            guard echo.over(out: voice, heard: back) else { continue }
+            on = false
+            DispatchQueue.main.async { [self] in found() }
+        }
+    }
+}
+
 /// Everything here runs on the main queue.
-private final class Voice: NSObject, AVSpeechSynthesizerDelegate {
+private final class Voice: NSObject {
+    private struct Item {
+        let text: String, speechId: String, part: Int
+    }
     private let synthesizer = AVSpeechSynthesizer()
-    /// The first sound of a helper takes about a second to come out. A silent word goes before it,
-    /// so `start` is told with the voice and not ahead of it.
-    private var cold = true
+    private let engine = AVAudioEngine()
+    private let player = AVAudioPlayerNode()
+    private var format: AVAudioFormat?
     private var voice: AVSpeechSynthesisVoice?
     private var locale = ""
-    private var waiting: [(utterance: AVSpeechUtterance, speechId: String, part: Int)] = []
+    /// Written and not yet over, the one being said first.
+    private var waiting: [Item] = []
+    /// How many of them were already turned into sound.
+    private var made = 0
+    private var making = false
+    /// Tells the sound of a speech that was stopped from the one that came after it.
+    private var turn = 0
+    private var listens = false
+    private lazy var listener = Listener { [weak self] in
+        guard let self, let id = self.waiting.first?.speechId else { return }
+        self.stop()
+        emit(["type": "over", "speechId": id])
+    }
 
     override init() {
         super.init()
-        synthesizer.delegate = self
+        engine.attach(player)
+        NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+        ) { [weak self] _ in self?.moved() }
     }
 
     /// Chooses the voice and opens the sound of the Mac, which takes about a second the first time.
@@ -48,62 +297,144 @@ private final class Voice: NSObject, AVSpeechSynthesizerDelegate {
         let usual = AVSpeechSynthesisVoice(language: locale)
         let best = pick(locale, from: installed).flatMap(AVSpeechSynthesisVoice.init(identifier:))
         voice = (best?.quality.rawValue ?? 0) > (usual?.quality.rawValue ?? 0) ? best : usual ?? best
-        if cold, let voice {
-            cold = false
-            let silent = AVSpeechUtterance(string: "a")
-            silent.voice = voice
-            silent.volume = 0
-            synthesizer.speak(silent)
+        guard let voice, waiting.isEmpty else { return }
+        let first = AVSpeechUtterance(string: "a")
+        first.voice = voice
+        making = true
+        let mine = turn
+        write(first) { [weak self] buffer in
+            guard let self, self.turn == mine else { return }
+            if let buffer { return _ = self.open(buffer.format) }
+            self.making = false
+            self.make()
         }
     }
 
-    func say(_ parts: [String], speechId: String, locale: String) {
+    /// The sound of one utterance, in pieces, and then nothing once.
+    private func write(_ utterance: AVSpeechUtterance, _ piece: @escaping (AVAudioPCMBuffer?) -> Void) {
+        var over = false
+        synthesizer.write(utterance) { buffer in
+            let sound = (buffer as? AVAudioPCMBuffer).flatMap { $0.frameLength > 0 ? $0 : nil }
+            DispatchQueue.main.async {
+                if over { return }
+                over = sound == nil
+                piece(sound)
+            }
+        }
+    }
+
+    private func open(_ next: AVAudioFormat) -> Bool {
+        let float = AVAudioFormat(standardFormatWithSampleRate: next.sampleRate, channels: 1)!
+        if format != float {
+            format = float
+            engine.connect(player, to: engine.mainMixerNode, format: float)
+            player.removeTap(onBus: 0)
+            player.installTap(onBus: 0, bufferSize: 1024, format: float) { [weak self] buffer, time in
+                self?.listener.played(buffer, time)
+            }
+        }
+        if !engine.isRunning {
+            engine.prepare()
+            do { try engine.start() } catch { return false }
+        }
+        if !player.isPlaying { player.play() }
+        return true
+    }
+
+    func say(_ parts: [String], speechId: String, locale: String, listen: Bool) {
         stop()
         warm(locale)
         guard voice != nil else { return emit(["type": "error", "speechId": speechId]) }
+        listens = listen
         more(parts, speechId: speechId, from: 0)
     }
 
-    /// Goes on with what is being said, with no gap: the next parts are already in line.
+    /// Goes on with what is being said, with no gap: the next parts are made while this one is heard.
     func more(_ parts: [String], speechId: String, from: Int) {
-        for (part, text) in parts.enumerated() {
-            let utterance = AVSpeechUtterance(string: text)
-            utterance.voice = voice
-            waiting.append((utterance, speechId, from + part))
-            synthesizer.speak(utterance)
+        for (part, text) in parts.enumerated() { waiting.append(Item(text: text, speechId: speechId, part: from + part)) }
+        make()
+    }
+
+    private func make() {
+        guard !making, made < waiting.count, let voice else { return }
+        let item = waiting[made], mine = turn
+        let utterance = AVSpeechUtterance(string: item.text)
+        utterance.voice = voice
+        made += 1
+        making = true
+        var begun = false
+        write(utterance) { [weak self] buffer in
+            guard let self, self.turn == mine else { return }
+            if let buffer, let sound = self.floats(buffer), self.open(buffer.format) {
+                if !begun {
+                    begun = true
+                    if self.listens { self.listener.start() }
+                    self.mark(item, "start", mine)
+                }
+                return self.player.scheduleBuffer(sound)
+            }
+            guard buffer == nil else { return }
+            self.mark(item, "end", mine)
+            self.making = false
+            self.make()
         }
+    }
+
+    private func floats(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
+        let float = AVAudioFormat(standardFormatWithSampleRate: buffer.format.sampleRate, channels: 1)!
+        guard buffer.format != float else { return buffer }
+        guard let out = AVAudioPCMBuffer(pcmFormat: float, frameCapacity: buffer.frameLength),
+            let converter = AVAudioConverter(from: buffer.format, to: float),
+            (try? converter.convert(to: out, from: buffer)) != nil
+        else { return nil }
+        return out
+    }
+
+    /// A breath of silence in line with the sound: when it is heard, so is what comes next to it.
+    private func mark(_ item: Item, _ type: String, _ of: Int) {
+        guard let format, engine.isRunning,
+            let silence = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(format.sampleRate / 100))
+        else { return passed(item, type, of) }
+        silence.frameLength = silence.frameCapacity
+        memset(silence.floatChannelData![0], 0, Int(silence.frameLength) * 4)
+        player.scheduleBuffer(silence, completionCallbackType: .dataPlayedBack) { [weak self] _ in
+            DispatchQueue.main.async { self?.passed(item, type, of) }
+        }
+    }
+
+    private func passed(_ item: Item, _ type: String, _ of: Int) {
+        guard turn == of else { return }
+        if type == "end" {
+            waiting.removeFirst()
+            made -= 1
+            if waiting.isEmpty { listener.stop() }
+        }
+        tell(type, item.speechId, item.part)
+    }
+
+    /// Headphones came or went: what was in line for the old output is over.
+    private func moved() {
+        format = nil
+        guard !waiting.isEmpty else { return }
+        stop()
     }
 
     /// Parts that never began are told as cancelled too: nobody waits for a start that never comes.
     func stop() {
         let left = waiting
         waiting = []
+        made = 0
         guard !left.isEmpty else { return }
+        turn += 1
+        making = false
+        player.stop()
         synthesizer.stopSpeaking(at: .immediate)
+        listener.stop()
         for item in left { tell("cancelled", item.speechId, item.part) }
     }
 
     private func tell(_ type: String, _ speechId: String, _ part: Int) {
         emit(["type": type, "speechId": speechId, "part": part])
-    }
-
-    private func heard(_ type: String, _ utterance: AVSpeechUtterance, over: Bool) {
-        DispatchQueue.main.async { [self] in
-            guard let index = waiting.firstIndex(where: { $0.utterance === utterance }) else { return }
-            let item = waiting[index]
-            if over { waiting.remove(at: index) }
-            tell(type, item.speechId, item.part)
-        }
-    }
-
-    func speechSynthesizer(_: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
-        heard("start", utterance, over: false)
-    }
-    func speechSynthesizer(_: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        heard("end", utterance, over: true)
-    }
-    func speechSynthesizer(_: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        heard("cancelled", utterance, over: true)
     }
 }
 
@@ -116,6 +447,28 @@ private func selfTest() {
     precondition(pick("pt", from: voices) == "pt")
     precondition(pick("en_GB", from: voices) == "en")
     precondition(pick("gn", from: voices) == nil)
+    // A voice-like noise comes back late, softer and blurred. Alone it is nobody; with another one, it is.
+    var seed: UInt32 = 7
+    func noise() -> Float {
+        seed = seed &* 1_664_525 &+ 1_013_904_223
+        return Float(seed >> 8) / Float(1 << 24) - 0.5
+    }
+    let echo = Echo()
+    var line = [Float](repeating: 0, count: 2000), alone = 0, after: Int?
+    for k in 0..<900 {
+        let loud: Float = k % 40 < 30 ? 0.3 : 0
+        let out = (0..<block).map { _ in noise() * loud }
+        line = Array((line + out).suffix(2000))
+        let back = (0..<block).map { i in
+            let at = 2000 - block + i
+            return 0.5 * line[at - 300] + 0.2 * line[at - 700] + noise() * 0.002 + (k >= 800 ? noise() * 0.25 : 0)
+        }
+        if echo.over(out: out, heard: back) {
+            if k < 800 { alone += 1 } else if after == nil { after = k - 800 }
+        }
+    }
+    precondition(alone == 0, "its own voice stopped it \(alone) times")
+    precondition((after ?? 99) < 20, "somebody over it was not heard")
     print("Skyberga voice self-test ok")
 }
 
@@ -135,7 +488,7 @@ case []:
                 if op == "warm" { return voice.warm(locale) }
                 guard let id = json["speechId"] as? String, let parts = json["parts"] as? [String]
                 else { return }
-                if op == "say" { voice.say(parts, speechId: id, locale: locale) }
+                if op == "say" { voice.say(parts, speechId: id, locale: locale, listen: json["listen"] as? Bool ?? false) }
                 if op == "more" { voice.more(parts, speechId: id, from: json["from"] as? Int ?? 0) }
             }
         }
