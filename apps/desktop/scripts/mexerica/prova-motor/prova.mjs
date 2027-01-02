@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { copyFile, mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { once } from 'node:events'
 import { setTimeout } from 'node:timers/promises'
@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 const here = fileURLToPath(new URL('.', import.meta.url))
 const output = process.argv[process.argv.indexOf('--saida') + 1]
 const summary = { packaged: false, launched: false, cookieProbe: false, noAutomaticPost: false, fullRequests: null }
+let fixtures
 
 await mkdir(output, { recursive: true })
 try {
@@ -51,7 +52,9 @@ try {
     join(desktop, 'scripts/mexerica/prova-motor/corner-no-submit.cjs'),
   ], { timeout: 45_000, stdio: 'pipe' })
   summary.noAutomaticPost = true
-  const fixtures = await mkdtemp(join(process.env.RUNNER_TEMP, 'corner-fixtures-'))
+  fixtures = await mkdtemp(join(process.env.RUNNER_TEMP, 'corner-fixtures-'))
+  const scratch = join(fixtures, 'private')
+  await mkdir(scratch)
 
   execFileSync('curl', [
     '-fsSL', '-o', join(fixtures, 'mongo.tgz'),
@@ -91,6 +94,7 @@ try {
         ...process.env,
         PATH: `${process.env.HOME}/t/node_modules/.bin:${process.env.PATH}`,
         E2E_ARTIFACTS: fixtures,
+        TMPDIR: scratch,
         MONGOD: join(fixtures, 'bin/mongod'),
         CORNER_BENCH: '1',
         CORNER_SEND_INPUT: input,
@@ -98,14 +102,11 @@ try {
       stdio: 'ignore',
     })
   } finally {
-    await copyFile(join(fixtures, 'corner-progress.json'), join(output, 'corner-progress.json')).catch(() => {})
-    await copyFile(join(fixtures, 'corner-cases.json'), join(output, 'corner-cases.json')).catch(() => {})
-    for (const name of await readdir(fixtures)) {
-      if (/^corner-[a-z-]+\.png$/u.test(name))
-        await copyFile(join(fixtures, name), join(output, name))
-    }
+    for (const name of ['corner-progress.json', 'corner-cases.json', 'corner-send-question-light.png', 'corner-send-question-dark.png'])
+      await copyFile(join(fixtures, name), join(output, name)).catch(() => {})
   }
   summary.fullRequests = 'See corner-cases.json for pass, blocked and not-run counts.'
 } finally {
+  if (fixtures) await rm(fixtures, { recursive: true, force: true })
   await writeFile(join(output, 'corner-smoke.json'), `${JSON.stringify(summary, null, 2)}\n`)
 }
