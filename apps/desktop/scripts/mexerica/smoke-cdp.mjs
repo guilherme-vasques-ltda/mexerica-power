@@ -84,6 +84,11 @@ export async function isolatedEnvironment(root, source, platform) {
   env.NUPHOS_E2E = '1'
   env.MEXERICA_SMOKE_HOME = root
   env.ELECTRON_ENABLE_LOGGING = '1'
+  if (platform === 'darwin' && source.GITHUB_ACTIONS === 'true') {
+    for (const flag of ['MEXERICA_SKYBERGA_CHROME_PAGES', 'MEXERICA_SKYBERGA_CHROME_WRITE']) {
+      if (source[flag] === '1') env[flag] = '1'
+    }
+  }
   const profile = join(env.APPDATA, 'Mexerica')
   for (const directory of new Set([
     ...Object.values(ISOLATED_ENV).map((name) => join(root, name)),
@@ -399,6 +404,7 @@ function subprocess(
     )
   })
   return {
+    pid: child.pid,
     signal: attemptSignal,
     profileConfirmed: () => confirmedPath && confirmedIsolation,
     listening: () => listening,
@@ -583,8 +589,36 @@ async function runAttempt(prepared, options) {
     log('packaged renderer connected')
     await exerciseRenderer(client, context)
   } catch (error) {
+    if (
+      options.platform === 'darwin' &&
+      globalThis.process.env.GITHUB_ACTIONS === 'true' &&
+      process.pid
+    ) {
+      const result = await exec('/usr/bin/sample', [String(process.pid), '1', '10'], {
+        timeout: 3000,
+        maxBuffer: 4 * 1024 * 1024,
+      }).catch(() => null)
+      const text = result?.stdout ?? ''
+      const groups = {
+        loader: /\b(?:dyld|dlopen|ld::)\b/gu,
+        signature: /\b(?:Security::|SecStaticCode|AMFI|Gatekeeper)/gu,
+        electron: /\b(?:ElectronMain|electron::|content::BrowserMain)\b/gu,
+        ipc: /\b(?:IPC::|mojo::|mach_msg)\b/gu,
+        eventLoop: /\b(?:CFRunLoopRun|uv_run|MessagePump)\b/gu,
+      }
+      log(
+        result
+          ? `main sample: ${Object.entries(groups)
+              .map(([name, pattern]) => `${name}=${Array.from(text.matchAll(pattern)).length}`)
+              .join(' ')}`
+          : 'main sample unavailable',
+      )
+    }
     throw process.signal.reason ?? error
   } finally {
+    const file = globalThis.process.env.MEXERICA_SMOKE_IMAGE
+    if (options.platform === 'darwin' && globalThis.process.env.GITHUB_ACTIONS === 'true' && file)
+      await exec('/usr/sbin/screencapture', ['-x', file], { timeout: 3000 }).catch(() => {})
     client?.close()
     try {
       await process.stop()
