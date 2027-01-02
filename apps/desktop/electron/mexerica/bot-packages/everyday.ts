@@ -26,7 +26,7 @@ import recursosHumanosManifest from './packages/recursos-humanos/manifest.json' 
 
 // Keep the two daily check-ins together at the top of the picker.
 export const everydayPackages = [
-  { manifest: agendaManifest, card: agendaCard, descriptions: descriptions['agenda'] },
+  { manifest: agendaManifest, card: agendaCard, descriptions: descriptions.agenda },
   {
     manifest: triagemEmailManifest,
     card: triagemEmailCard,
@@ -37,22 +37,22 @@ export const everydayPackages = [
     card: contasEGastosCard,
     descriptions: descriptions['contas-e-gastos'],
   },
-  { manifest: treinoManifest, card: treinoCard, descriptions: descriptions['treino'] },
+  { manifest: treinoManifest, card: treinoCard, descriptions: descriptions.treino },
   {
     manifest: alimentacaoManifest,
     card: alimentacaoCard,
-    descriptions: descriptions['alimentacao'],
+    descriptions: descriptions.alimentacao,
   },
-  { manifest: estudosManifest, card: estudosCard, descriptions: descriptions['estudos'] },
+  { manifest: estudosManifest, card: estudosCard, descriptions: descriptions.estudos },
   {
     manifest: escritaEIdeiasManifest,
     card: escritaEIdeiasCard,
     descriptions: descriptions['escrita-e-ideias'],
   },
-  { manifest: comprasManifest, card: comprasCard, descriptions: descriptions['compras'] },
-  { manifest: casaManifest, card: casaCard, descriptions: descriptions['casa'] },
-  { manifest: viagensManifest, card: viagensCard, descriptions: descriptions['viagens'] },
-  { manifest: clientesManifest, card: clientesCard, descriptions: descriptions['clientes'] },
+  { manifest: comprasManifest, card: comprasCard, descriptions: descriptions.compras },
+  { manifest: casaManifest, card: casaCard, descriptions: descriptions.casa },
+  { manifest: viagensManifest, card: viagensCard, descriptions: descriptions.viagens },
+  { manifest: clientesManifest, card: clientesCard, descriptions: descriptions.clientes },
   {
     manifest: recursosHumanosManifest,
     card: recursosHumanosCard,
