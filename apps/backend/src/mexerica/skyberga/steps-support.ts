@@ -39,12 +39,10 @@ export type Support = {
 
 /** Whether it knows this action. */
 export const supports = (device: Support, action: string) =>
-  Boolean(
-    (device.pointer || !NEWER_ACTIONS.has(action)) &&
-    (device.files || !FILE_ACTIONS.has(action)) &&
-    (device.settings || !SETTING_ACTIONS.has(action)) &&
-    (device.seesWindow || !SEEN_ACTIONS.has(action)),
-  )
+  (device.pointer || !NEWER_ACTIONS.has(action)) &&
+  (device.files || !FILE_ACTIONS.has(action)) &&
+  (device.settings || !SETTING_ACTIONS.has(action)) &&
+  (device.seesWindow || !SEEN_ACTIONS.has(action))
 
 /** Why none of the list may run there. Null when all of it may. */
 export function unsupported(
