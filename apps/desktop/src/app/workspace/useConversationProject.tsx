@@ -8,6 +8,7 @@ import { agentTier } from '../../lib/agentName.ts'
 import { useOpenedConversation } from '../../lib/openedConversation'
 import { startNextTaskIn } from '../../lib/taskProjects.ts'
 import { hasComputer } from '../../mexerica/computer/here.ts'
+import { useConversationGuests } from '../../mexerica/guest-folders/useConversationGuests.tsx'
 import { openMobileSimulator } from '../../mexerica/mobile-simulator/simulator-dock.ts'
 import { useMobileSimulatorEnabled } from '../../mexerica/mobile-simulator/preference.ts'
 import {
@@ -148,6 +149,13 @@ export function useConversationProject({
     })
   }
 
+  const guests = useConversationGuests({
+    teamId,
+    sessionId: selectedSessionReadOnly ? null : selectedSessionId,
+    records,
+    onOpen: () => setManaging(null),
+    onPrepare: (sessionId, text) => ws.openConversationWithDraft(sessionId, teamId, text),
+  })
   const setId = worktree?.setId
   const badge = setId ? (
     <ConversationSet
@@ -172,6 +180,7 @@ export function useConversationProject({
         onNew={startIsolated}
         onTerminal={openWorktreeTerminal}
         onChanges={openWorktreeChanges}
+        onGuests={guests.open}
         suggestedMessage={opened?.title}
         onAskBot={askBotToFix}
       />
@@ -202,6 +211,7 @@ export function useConversationProject({
           {t('Manage isolated copy')}
         </MenuItem>
       )}
+      {guests.open && <MenuItem onClick={guests.open}>{t('External guests')}</MenuItem>}
       {projectId && localProject && (!worktree || openWorkspaceId) && (
         <MenuItem onClick={() => launchCommands({ projectId, workspaceId: openWorkspaceId })}>
           {t('Project commands')}
@@ -221,7 +231,14 @@ export function useConversationProject({
 
   return {
     berga: opened?.berga,
-    badge,
+    badge: guests.dialog ? (
+      <>
+        {badge}
+        {guests.dialog}
+      </>
+    ) : (
+      badge
+    ),
     menu,
     managed: Boolean(worktree),
     openCommands: launchCommands,

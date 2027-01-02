@@ -1607,6 +1607,10 @@
       "POST /agent/mexerica-device-apps/installations",
       "POST /agent/mexerica-device-apps/installations/:installationId/results/:callId"
     ],
+    "Lets a person outside the team in, by a link that outlives the web session": [
+      "GET /teams/:teamId/mexerica-guest-folders/:sessionId",
+      "GET /teams/:teamId/mexerica-guest-folders/capabilities"
+    ],
     "Adding a passkey needs the local return of the Desktop app": [
       "POST /auth/mfa/passkey-options",
       "POST /auth/mfa/passkeys",
