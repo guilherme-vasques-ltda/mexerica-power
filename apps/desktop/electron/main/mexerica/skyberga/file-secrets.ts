@@ -63,9 +63,15 @@ export function keepsSecrets(lines: readonly string[], table: boolean) {
     if (!line.trim()) return false
     words = ONE_WORD.test(line) ? words + 1 : 0
     if (words >= WALLET_WORDS) return true
-    const at = line.search(/[:=：]/u)
-    const said = at !== -1 && /[^[{("'\s]/u.test(line.slice(at + 1))
+    // "Passwords (seen: 02/01)" is still a title.
+    const told = line.replace(/\([^()]*\)/gu, ' ')
+    const at = told.search(/[:=：]/u)
+    const said = at !== -1 && /[^[{("'\s]/u.test(told.slice(at + 1))
+    // A table in a text has its titles in one line, each in its own cell.
+    const titled = line
+      .split(/[|;\t]/u)
+      .some((cell) => cell.trim().split(/\s+/u).length <= 6 && opensIt(cell))
 
-    return !said && line.trim().split(/\s+/u).length <= 6 && opensIt(line) && !saysSecret(line)
+    return !said && titled && !saysSecret(told)
   })
 }

@@ -157,6 +157,9 @@ test('a file whose passwords are in other lines than their name is not read at a
     'f.txt': 'Пароли\nсиний',
     'g.txt': 'パスワード\nあお',
     'h.txt': 'पासवर्ड\nनीला',
+    'table.md':
+      '| Site | Usuário | Senha | Obs |\n| --- | --- | --- | --- |\n| Banco | ana | abacaxi | x |\n',
+    'title.txt': 'Senhas (revisado: 02/01)\nbanco azul\n',
     'i.txt': 'apple\nriver\nstone\ncloud\nhouse\ntiger\nlemon\nchair\nocean\nbread\nnight\nlight\n',
   }
 
@@ -175,6 +178,7 @@ test('a secret with no name for it is covered, and an ordinary file is not', asy
     'vendas.csv': 'codigo,produto,vencimento\n12,café,12/03/2027\n',
     'lista.txt': 'arroz\nfeijão\ncafé\nsabão\nleite\npão\n',
     'ata.md': '# Ata\n\n- Ana leva o bolo\n- Próxima reunião às 9h\n',
+    'estoque.md': '| Código | Validade |\n| --- | --- |\n| 12 | maio |\n',
     'config.json': '{ "theme": "dark", "size": 12 }',
   }
 
@@ -182,6 +186,12 @@ test('a secret with no name for it is covered, and an ordinary file is not', asy
     await writeFile(at('Documents', name), text)
     assert.deepEqual(await read(`Documents/${name}`), { result: 'done', facts: { text } }, name)
   }
+  // A sentence that only speaks of a password does not close the whole file.
+  await writeFile(
+    at('Documents/rent.txt'),
+    'O locatário recebe a senha do portão na entrega das chaves\nFim\n',
+  )
+  assert.equal((await read('Documents/rent.txt')).result, 'done')
 })
 
 test('makes no file that gives orders to an Agent, by its name or by another moved there', async () => {
