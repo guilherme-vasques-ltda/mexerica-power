@@ -12571,6 +12571,7 @@
   "The Agent splits the issue": "एजेंट इश्यू को बाँटता है",
   "The Agent stops using files and the terminal. What it made stays on the computer.": "एजेंट फ़ाइलें और टर्मिनल इस्तेमाल करना बंद कर देता है। उसका बनाया काम कंप्यूटर पर रहता है।",
   "The Agent was told to continue.": "एजेंट को जारी रखने के लिए बता दिया गया।",
+  "The Agent's computer has no free memory right now. These start by themselves when there is room.": "एजेंट के कंप्यूटर में अभी खाली मेमोरी नहीं है। जगह होते ही ये अपने आप शुरू हो जाएँगे।",
   "The Agent's computer ran out of memory, so this reply stopped halfway. What was done is kept, and the Agent goes on from there by itself in a few minutes.": "एजेंट के कंप्यूटर की मेमोरी खत्म हो गई, इसलिए यह जवाब बीच में रुक गया। जो हो चुका है वह सुरक्षित है, और एजेंट कुछ मिनटों में वहीं से अपने आप आगे बढ़ेगा।",
   "The Agents of this channel are paused": "इस चैनल के एजेंट रोके गए हैं",
   "The Bot also gets {identifier} and reads the rest in Linear.": "एजेंट को {identifier} भी मिलता है और बाकी वह Linear में पढ़ता है।",

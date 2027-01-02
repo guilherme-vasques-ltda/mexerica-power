@@ -12571,6 +12571,7 @@
   "The Agent splits the issue": "智能体拆分议题",
   "The Agent stops using files and the terminal. What it made stays on the computer.": "智能体将不再使用文件和终端。它已完成的内容会保留在电脑上。",
   "The Agent was told to continue.": "已通知智能体继续。",
+  "The Agent's computer has no free memory right now. These start by themselves when there is room.": "智能体的电脑目前没有空闲内存。有空间时，这些消息会自动开始。",
   "The Agent's computer ran out of memory, so this reply stopped halfway. What was done is kept, and the Agent goes on from there by itself in a few minutes.": "智能体所在电脑的内存不足，这条回复中途停止了。已完成的内容已保留，几分钟后智能体会自动从那里继续。",
   "The Agents of this channel are paused": "此频道的智能体已暂停",
   "The Bot also gets {identifier} and reads the rest in Linear.": "智能体还会收到 {identifier}，并在 Linear 中读取其余内容。",

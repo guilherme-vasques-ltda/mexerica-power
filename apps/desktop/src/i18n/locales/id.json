@@ -12571,6 +12571,7 @@
   "The Agent splits the issue": "Agen membagi issue",
   "The Agent stops using files and the terminal. What it made stays on the computer.": "Agen berhenti memakai file dan terminal. Hasil kerjanya tetap ada di komputer.",
   "The Agent was told to continue.": "Agen sudah diberi tahu untuk melanjutkan.",
+  "The Agent's computer has no free memory right now. These start by themselves when there is room.": "Komputer Agen sedang tidak punya memori kosong. Pesan ini mulai sendiri saat ada ruang.",
   "The Agent's computer ran out of memory, so this reply stopped halfway. What was done is kept, and the Agent goes on from there by itself in a few minutes.": "Komputer Agen kehabisan memori, jadi jawaban ini berhenti di tengah jalan. Yang sudah dikerjakan tersimpan, dan Agen melanjutkan sendiri dari situ dalam beberapa menit.",
   "The Agents of this channel are paused": "Agen di kanal ini sedang dijeda",
   "The Bot also gets {identifier} and reads the rest in Linear.": "Agen juga menerima {identifier} dan membaca sisanya di Linear.",

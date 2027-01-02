@@ -12571,6 +12571,7 @@
   "The Agent splits the issue": "에이전트가 이슈를 나눕니다",
   "The Agent stops using files and the terminal. What it made stays on the computer.": "에이전트가 더 이상 파일과 터미널을 사용하지 않습니다. 만든 결과물은 컴퓨터에 남습니다.",
   "The Agent was told to continue.": "에이전트에게 계속하라고 알렸습니다.",
+  "The Agent's computer has no free memory right now. These start by themselves when there is room.": "에이전트의 컴퓨터에 지금 남은 메모리가 없습니다. 여유가 생기면 저절로 시작됩니다.",
   "The Agent's computer ran out of memory, so this reply stopped halfway. What was done is kept, and the Agent goes on from there by itself in a few minutes.": "에이전트의 컴퓨터 메모리가 부족해 이 답변이 중간에 멈췄습니다. 지금까지 한 일은 보관되어 있으며, 몇 분 뒤 에이전트가 거기서부터 스스로 이어 갑니다.",
   "The Agents of this channel are paused": "이 채널의 에이전트는 일시 중지되었습니다",
   "The Bot also gets {identifier} and reads the rest in Linear.": "에이전트는 {identifier}도 받고 나머지는 Linear에서 읽어요.",

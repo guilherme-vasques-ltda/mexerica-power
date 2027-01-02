@@ -133,7 +133,8 @@ export function settlePendingCall(
   if (error && typeof error === 'object') {
     const detail = error as Record<string, unknown>
 
-    const data = detail.data as (Partial<AcpAdapterError> & { kind?: unknown }) | null | undefined
+    const data = detail.data as
+      (Partial<AcpAdapterError> & { kind?: unknown; reason?: unknown }) | null | undefined
     const rejection = new OpenAbRpcError(
       typeof detail.message === 'string' ? detail.message : 'OpenAB ACP error',
       typeof detail.code === 'number' ? detail.code : undefined,
@@ -141,6 +142,7 @@ export function settlePendingCall(
         ? { code: data.code, message: data.message }
         : undefined,
       typeof data?.kind === 'string' ? data.kind : undefined,
+      typeof data?.reason === 'string' ? data.reason : undefined,
     )
 
     // Fence late cancellation output before the caller's catch can run.

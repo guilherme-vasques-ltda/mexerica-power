@@ -12571,6 +12571,7 @@
   "The Agent splits the issue": "エージェントがイシューを分割します",
   "The Agent stops using files and the terminal. What it made stays on the computer.": "エージェントはファイルとターミナルを使わなくなります。作成したものはコンピューターに残ります。",
   "The Agent was told to continue.": "エージェントに続行を伝えました。",
+  "The Agent's computer has no free memory right now. These start by themselves when there is room.": "エージェントのコンピューターには今、空きメモリがありません。空きができると自動的に始まります。",
   "The Agent's computer ran out of memory, so this reply stopped halfway. What was done is kept, and the Agent goes on from there by itself in a few minutes.": "エージェントのコンピューターのメモリが不足したため、この返信は途中で止まりました。済んだ作業は保存されていて、数分後にエージェントが自動で続きから再開します。",
   "The Agents of this channel are paused": "このチャンネルのエージェントは一時停止中です",
   "The Bot also gets {identifier} and reads the rest in Linear.": "エージェントには {identifier} も渡され、残りは Linear で読み取ります。",

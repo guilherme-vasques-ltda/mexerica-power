@@ -237,6 +237,7 @@ internal data class UsageHoldNotice(val text: Int, val args: List<Int> = emptyLi
 
 internal fun usageHoldNotice(held: ai.nuphos.android.data.AgentChatApi.UsageHold?, now: java.time.Instant = java.time.Instant.now()): UsageHoldNotice? {
     held ?: return null
+    if (held.memory) return UsageHoldNotice(R.string.composer_queue_memory_held)
     val reset = ai.nuphos.android.ui.agent.ResetsIn.of(held.until, now)
         ?: return UsageHoldNotice(R.string.composer_queue_usage_held)
     return when {
