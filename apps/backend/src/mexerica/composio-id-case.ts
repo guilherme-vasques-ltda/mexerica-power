@@ -1,4 +1,5 @@
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { currentMembership, normalizeId } from './composio-departure-marks'
 
@@ -80,7 +81,7 @@ export async function canonicalizeSetupRequest(row: WithId<SetupRow>) {
   }
   await setup.updateOne(read, { $set: canonical }).catch(async (error: unknown) => {
     // Only another replica's copy under the full key makes this one the duplicate.
-    if ((error as { code?: number } | null)?.code !== 11000 || !(await twin())) throw error
+    if (!isDuplicateKey(error) || !(await twin())) throw error
     await setup.deleteOne(read)
   })
 }

@@ -1,6 +1,7 @@
 // What the server remembers to keep a Task's Linear issue up to date: who agreed, and for each Task
 // the issue it follows and the facts already sent. Ids only, never issue content.
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { currentEntry, notMember, stillMember } from '../official-mcp/membership'
 
@@ -178,7 +179,7 @@ export async function ensureTaskLink(link: NewLink) {
       { upsert: true },
     )
   } catch (error) {
-    if ((error as { code?: unknown }).code !== 11000) throw error
+    if (!isDuplicateKey(error)) throw error
   }
 
   return (await taskLinks().findOne(at))!

@@ -1,9 +1,9 @@
 // Persistent store for idle warm compaction intents (MEP-1208).
 // Uses atomic MongoDB updates so multiple replicas never double-compact a turn
 // and pending intents survive process restarts while the prompt cache is still warm.
-import { MongoServerError } from 'mongodb'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { IDLE_COMPACTION_RETENTION_MS } from './policy'
 
@@ -108,7 +108,7 @@ export async function enqueueIdleCompaction(
 
     return { inserted: true, id: result.insertedId }
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) {
+    if (isDuplicateKey(error)) {
       return { inserted: false }
     }
     throw error

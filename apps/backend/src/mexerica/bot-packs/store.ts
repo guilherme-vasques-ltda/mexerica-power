@@ -1,4 +1,5 @@
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { MAX_LOADED, NO_SESSION_PACKS } from './model'
 
@@ -82,7 +83,6 @@ const literal = (value: unknown): Document => ({ $literal: value })
 const without = (id: string): Document => ({
   $filter: { input: '$packs', as: 'pack', cond: { $ne: ['$$pack.id', literal(id)] } },
 })
-const isDuplicate = (error: unknown) => (error as { code?: unknown } | null)?.code === 11000
 
 function sessionPacks(
   row: SessionPackRow | null,
@@ -188,12 +188,12 @@ export const mongoPackStore: PackStore = {
     try {
       return sessionPacks(await attempt(), bot, generation)
     } catch (error) {
-      if (!isDuplicate(error)) throw error
+      if (!isDuplicateKey(error)) throw error
     }
     try {
       return sessionPacks(await attempt(), bot, generation)
     } catch (error) {
-      if (!isDuplicate(error)) throw error
+      if (!isDuplicateKey(error)) throw error
 
       return NO_SESSION_PACKS
     }
