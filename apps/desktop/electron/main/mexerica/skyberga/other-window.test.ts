@@ -8,7 +8,9 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
+import { createLiveQuestion } from '../../skyberga/live/live-question.ts'
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'
+import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { liveOtherWindow } from './live-other-window.ts'
 import { otherWindows, withWindows } from './other-windows.ts'
@@ -256,11 +258,20 @@ test('in an app left to the person, no other window comes to the front', async (
 
 test('a place is for a list, that ends there: a step on its own goes to no page', async () => {
   const mac = editor(['Loja', 'Receitas'], SAFARI)
-  const { direct, controller } = await fakeSession(mac, { bar: false })
-  const { signal } = new AbortController()
-  const alone = await direct(go('window 2') as never, controller.grant()!, signal)
+  const { direct, controller, hold, surface } = await fakeSession(mac, { bar: false })
+  const live = createLiveQuestion(hold, surface as never, () => null, 10)
+  const voice = live.guard(async (step, grant, signal, there) => {
+    const result = await direct(step as never, grant, signal, there)
 
-  assert.deepEqual([alone, mac.front], ['not_found', 'w0'])
+    return result === 'done' ? toolDone : refused(result)
+  })
+  const { signal } = new AbortController()
+  const at = (window: string) => voice(go(window) as never, controller.grant()!, signal)
+
+  assert.deepEqual([await at('window 2'), mac.front], [refused('not_found'), 'w0'])
+  for (const one of Object.values(mac.windows)) Object.assign(one, { app: 'Editor', bundle: 'e' })
+  assert.deepEqual([await at('Receitas'), mac.front], [toolDone, 'w1'])
+  live.dispose()
 })
 
 test('a window that is another one by the time it comes is not the one asked for', async () => {

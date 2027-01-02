@@ -25,7 +25,7 @@ export function liveOtherWindow(
     grant: SkybergaGrant,
     wanted: string,
     signal: AbortSignal,
-    there?: Pick<StillThere, 'unseen'>,
+    there?: Pick<StillThere, 'inList' | 'unseen'>,
   ): Promise<LiveDirectResult> => {
     const { windows } = deps
     const admitted = deps.checkCapture(grant)
@@ -39,7 +39,7 @@ export function liveOtherWindow(
     if (isOwnApp({ pid: appPid, bundleId, name: appName })) return 'protected_app'
     const browser = showsPage(front)
 
-    if (!windows || (browser && !there)) return 'not_found'
+    if (!windows || (browser && !there?.inList)) return 'not_found'
     const open = await windows.list(front, browser)
     const [one, other] = browser ? [windowAt(front, open, wanted)] : titled(open, wanted)
 

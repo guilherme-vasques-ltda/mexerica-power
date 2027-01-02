@@ -823,12 +823,13 @@ private func numberedWindows(_ pid: pid_t) -> [Int: AXUIElement] {
 
 /// Whether a window of a browser is surely not a private one. Only the title it gives to assistive
 /// apps says it, in any language: Safari adds to the title drawn on the screen, and Chrome and Edge
-/// close what they add in parentheses. Of any other browser nobody knows.
+/// close in parentheses what they add, or name it InPrivate. Of any other browser nobody knows.
 func surelyNotPrivate(_ bundle: String, drawn: String, told: String) -> Bool {
     if bundle == "com.apple.Safari" { return told == drawn }
     guard ["com.google.Chrome", "com.microsoft.edgemac"].contains(bundle), told.hasPrefix(drawn) else { return false }
     let added = told.dropFirst(drawn.count)
-    return !added.isEmpty && !added.contains { "(（".contains($0) }
+    return !added.isEmpty && !added.contains { "(（[［【".contains($0) }
+        && added.range(of: "InPrivate", options: .caseInsensitive) == nil
 }
 
 /// The frame of the window an app says has the focus.
@@ -1863,7 +1864,8 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     }
     for bundle in ["com.google.Chrome", "com.microsoft.edgemac"] {
         for (added, plain) in [(" - Google Chrome", true), (" – Microsoft Edge – Ana", true),
-                               (" - Google Chrome (Incognito)", false), (" - Google Chrome（无痕）", false), ("", false)] {
+                               (" - Google Chrome (Incognito)", false), (" - Google Chrome（无痕）", false), (" - [InPrivate] - Microsoft Edge", false),
+                               (" - Microsoft Edge InPrivate", false), ("", false)] {
             precondition(surelyNotPrivate(bundle, drawn: "Recibo (2)", told: "Recibo (2)" + added) == plain)
         }
         precondition(!surelyNotPrivate(bundle, drawn: "Recibo", told: "„Recibo“ (Inkognito)"))

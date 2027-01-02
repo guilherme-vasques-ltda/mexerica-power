@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 406] -- Every lock of a key or a scroll is read here, in order. */
+/* eslint max-lines: ["error", 407] -- Every lock of a key or a scroll is read here, in order. */
 // Live steps with no located control: keys and scrolling on the front window, opening or
 // switching apps and opening a web address. They run right away; protected apps, secure input
 // and Mexerica itself are refused, and a payment, password or Vault place is left to the person.
@@ -103,7 +103,8 @@ export type StillThere = ((surface: Surface) => Promise<boolean>) &
     /** Whether the address just opened is in front, also when no title changed with it. */
     came?: () => Promise<boolean>
     cold?: true
-    /** A page nobody knows is coming to the front. */
+    /** The step is of a list, which ends where a page nobody knows comes to the front: `unseen`. */
+    inList?: true
     unseen?: true
   }
 
