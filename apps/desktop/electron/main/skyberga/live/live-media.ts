@@ -20,7 +20,7 @@ import type {
   LiveTransport,
   Speaker,
   ToolCall,
-  ToolOutcome,
+  ToolReply,
 } from './live-transport.ts'
 import { readTool } from './live-tools-schema.ts'
 import { createLiveVideo } from './live-video.ts'
@@ -49,7 +49,7 @@ export type LiveOptions = {
     grant: SkybergaGrant,
     call: ToolCall,
     signal: AbortSignal,
-  ) => Promise<ToolOutcome>
+  ) => Promise<ToolReply>
   cancelTools: (grant: SkybergaGrant) => void
   /** The person's cap per session, in cents. */
   capCents?: () => number | undefined
@@ -65,7 +65,7 @@ type Options = {
   connect: Connect
   openAudio: OpenAudio
   capture: (signal: AbortSignal) => Promise<MaskedFrame | null>
-  tool: (call: ToolCall) => Promise<ToolOutcome>
+  tool: (call: ToolCall) => Promise<ToolReply>
   check: () => boolean
   current: () => boolean
   admitted: () => LiveAudioFacts | null

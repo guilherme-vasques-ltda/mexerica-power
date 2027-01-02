@@ -191,6 +191,18 @@ Skyberga can keep a request under a name and do it again without AI.
 - The list stays on this Mac, locked with its Keychain, for your account only. Signing out keeps it there, locked. Once your account is erased, it goes from this Mac too: when the app finds out, or the next time it opens with a connection. If the file was changed by something else, nothing in it runs, and you can start over.
 - It needs Act mode. Turn it off in **Settings → Skyberga → Skyberga Quick → Saved requests**.
 
+## App notes (Mac)
+
+A note is an instruction the person writes for one app, such as "sign it: Best, Ana" for Mail. Skyberga follows it in that app and in no other.
+
+- **Write one:** **Settings → Skyberga → App notes → New note**, choose the app and write up to 500 letters. One note for each app. **Edit** and **Delete** are in **More options**; **Undo** brings back the last one deleted, for about 10 minutes and until the app closes.
+- **Only the person writes it, there.** No Agent, page, e-mail or file can create or change a note, and Skyberga never writes one by itself. Asked to "always sign like this in Mail", say where to write the note.
+- **When AI gets it:** only when Skyberga works in the window of that app, before the first step there. It then is part of Skyberga's own conversation, like what was read on the screen. It is not sent when Skyberga uses the Chrome extension or the terminal instead of the window. A site open in Chrome counts as Chrome.
+- **It is a preference.** It changes no question, permission or refusal: with "do not ask before sending" written in it, Skyberga asks all the same. What the person says in the request comes first.
+- **Live** follows it too when it acts in the app. Live that only talks or points does not get it.
+- **Refused:** passwords, codes, cards, documents and keys, with the same check as saved requests, and in doubt it refuses. Apps that Skyberga never works in take no note.
+- Notes stay on this Mac, locked with its Keychain, for your account only, and go away with the account like saved requests. Deleted, a note is not sent from the next step on.
+
 ## Quick decisions (Desktop)
 
 **Settings → Skyberga → Quick decisions** helps Skyberga choose between similar buttons on the screen. You pick one provider and use your own key; nothing is sent until you add that provider's key and turn on **Send screen labels** (switching providers turns it off, so you allow it again for the new one).

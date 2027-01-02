@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// The saved requests of each account on this computer, in one file locked with the password vault of
-// the system. A file this app did not write, was cut or is of another account runs nothing.
+// A list each account keeps on this computer, in one file locked with the password vault of the
+// system: saved requests, or notes for apps. Nothing is used from a file this app did not write, that
+// was cut or is of another account.
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -8,22 +9,24 @@ import { join } from 'node:path'
 import { isSavedList } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
 import { record } from '../../../../../shared/mexerica/json-shape.ts'
 
-import type { SavedRequest } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
-
 /** Null on a computer with no password vault: there, nothing is saved. */
 export type Vault = { seal: (text: string) => Buffer; open: (bytes: Buffer) => string } | null
-export type Saved = { vault: 'ready' | 'none' | 'unreadable'; list: SavedRequest[] }
+type Kept<T> = { vault: 'ready' | 'none' | 'unreadable'; list: T[] }
 
 const hash = (text: string) => createHash('sha256').update(text).digest('hex')
 const missing = (error: unknown) => (error as NodeJS.ErrnoException).code === 'ENOENT'
 
-export function createSavedStore(root: string, vault: () => Vault) {
+export function createLockedStore<T>(
+  root: string,
+  vault: () => Vault,
+  isList: (value: unknown) => value is T[],
+) {
   let turn: Promise<unknown> = Promise.resolve()
   const pathOf = (account: string) => join(root, hash(account))
   /** What is locked names the account, and carries a sum that a changed file no longer matches. */
   const sumOf = (account: string, list: unknown) => hash(JSON.stringify([account, list]))
 
-  async function load(account: string): Promise<Saved> {
+  async function load(account: string): Promise<Kept<T>> {
     const lock = vault()
 
     if (!lock) return { vault: 'none', list: [] }
@@ -38,7 +41,7 @@ export function createSavedStore(root: string, vault: () => Vault) {
       const saved = record(JSON.parse(lock.open(bytes)))
       const list = saved?.list
 
-      if (saved?.account !== account || !isSavedList(list) || saved.sum !== sumOf(account, list))
+      if (saved?.account !== account || !isList(list) || saved.sum !== sumOf(account, list))
         return { vault: 'unreadable', list: [] }
 
       return { vault: 'ready', list }
@@ -47,7 +50,7 @@ export function createSavedStore(root: string, vault: () => Vault) {
     }
   }
 
-  async function write(account: string, list: SavedRequest[]) {
+  async function write(account: string, list: T[]) {
     const lock = vault()
 
     if (!lock) return
@@ -67,7 +70,7 @@ export function createSavedStore(root: string, vault: () => Vault) {
     }
   }
 
-  function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  function inTurn<R>(work: () => Promise<R>): Promise<R> {
     const next = turn.then(work)
 
     turn = next.catch(() => {})
@@ -78,7 +81,7 @@ export function createSavedStore(root: string, vault: () => Vault) {
   return {
     read: (account: string) => inTurn(() => load(account)),
     /** False when the file cannot be changed: what is there is never written over. */
-    change: (account: string, edit: (list: SavedRequest[]) => SavedRequest[]) =>
+    change: (account: string, edit: (list: T[]) => T[]) =>
       inTurn(async () => {
         const saved = await load(account)
 
@@ -121,5 +124,10 @@ export function createSavedStore(root: string, vault: () => Vault) {
       }),
   }
 }
+
+export type LockedStore<T> = ReturnType<typeof createLockedStore<T>>
+
+export const createSavedStore = (root: string, vault: () => Vault) =>
+  createLockedStore(root, vault, isSavedList)
 
 export type SkybergaSavedStore = ReturnType<typeof createSavedStore>
