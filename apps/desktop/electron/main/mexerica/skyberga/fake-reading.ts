@@ -4,6 +4,22 @@ import { readDisplayMessage } from './step-draft.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { FakeMac, FakeWindow } from './fake-mac.ts'
+import type { DriverResult } from './observation.ts'
+
+export function fakeReceipt(tool: string, silent: boolean): DriverResult {
+  const changes = tool === 'type_text' || tool === 'expand'
+  const verified = changes && !silent
+  const changed = tool === 'expand' ? 'state_changed' : 'value_changed'
+
+  return {
+    verification: verified ? 'verified' : 'unknown',
+    evidence: {
+      verified,
+      via: changes ? 'ax-value' : 'ax-press',
+      observedSummary: verified ? changed : 'no_change',
+    },
+  }
+}
 
 const frame = { x: 0, y: 0, width: 800, height: 600 }
 

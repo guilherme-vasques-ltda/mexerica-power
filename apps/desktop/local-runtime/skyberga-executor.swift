@@ -1633,6 +1633,60 @@ private struct Sheet {
     }
 }
 
+private func expandDetails(_ summary: AXUIElement, _ request: Request, permits: () -> Bool) -> Evidence {
+    let refused = Evidence(verified: false, via: nil, observedSummary: nil)
+    guard request.mode == "act", request.hold == true, request.drop == nil, request.button == "left",
+          request.role == "AXDisclosureTriangle",
+          NSRunningApplication(processIdentifier: request.pid)?.bundleIdentifier == "com.apple.Safari",
+          attr(summary, kAXSubroleAttribute) as? String == "AXSummary",
+          let title = attr(summary, kAXTitleAttribute) as? String, !title.isEmpty,
+          let details = element(attr(summary, kAXParentAttribute)),
+          attr(details, kAXRoleAttribute) as? String == "AXGroup",
+          attr(details, kAXSubroleAttribute) as? String == "AXDetails" else { return refused }
+    var area = details
+    for _ in 0..<64 {
+        if attr(area, kAXRoleAttribute) as? String == "AXWebArea" { break }
+        guard let parent = element(attr(area, kAXParentAttribute)) else { return refused }
+        area = parent
+    }
+    guard attr(area, kAXRoleAttribute) as? String == "AXWebArea",
+          let address = attr(area, kAXURLAttribute) as? URL,
+          let deadline = UInt64(request.deadlineNs) else { return refused }
+    var todo = [area]
+    var found = false
+    while let item = todo.popLast() {
+        guard DispatchTime.now().uptimeNanoseconds < deadline,
+              let role = attr(item, kAXRoleAttribute) as? String else { return refused }
+        if role == request.role {
+            guard let name = attr(item, kAXTitleAttribute) as? String else { return refused }
+            if name == title {
+                guard !found, CFEqual(item, summary) else { return refused }
+                found = true
+            }
+        }
+        var count: CFIndex = 0
+        let status = AXUIElementGetAttributeValueCount(item, kAXChildrenAttribute as CFString, &count)
+        if status == .attributeUnsupported || status == .noValue { continue }
+        guard status == .success else { return refused }
+        if count == 0 { continue }
+        guard let children = attr(item, kAXChildrenAttribute) as? [AXUIElement], children.count == count
+        else { return refused }
+        todo.append(contentsOf: children)
+    }
+    var writable = DarwinBoolean(false)
+    func same() -> Bool {
+        element(attr(summary, kAXParentAttribute)).map { CFEqual(details, $0) } == true &&
+        attr(details, kAXSubroleAttribute) as? String == "AXDetails" &&
+        attr(summary, kAXSubroleAttribute) as? String == "AXSummary" &&
+        attr(summary, kAXTitleAttribute) as? String == title && attr(area, kAXURLAttribute) as? URL == address
+    }
+    guard found, AXUIElementIsAttributeSettable(details, kAXExpandedAttribute as CFString, &writable) == .success,
+          writable.boolValue, let open = attr(details, kAXExpandedAttribute) as? Bool, same(), permits() else { return refused }
+    let done = open || AXUIElementSetAttributeValue(details, kAXExpandedAttribute as CFString, kCFBooleanTrue) == .success
+    let expanded = done && same() && attr(details, kAXExpandedAttribute) as? Bool == true
+    return Evidence(verified: expanded, via: "ax-value", observedSummary: expanded ? "state_changed" : "unconfirmed")
+}
+
 
 /// What was around a place with no name when its picture was taken. The place is pressed only while the
 /// window still looks the same there.
@@ -1924,6 +1978,7 @@ private func perform(_ request: Request) -> Evidence {
         FileHandle.standardOutput.write(Data("held\n".utf8))
         guard readLine() == "go" else { return refused }
     }
+    if request.action == "expand" { return expandDetails(hit, request, permits: permitsWrite) }
     let isText = request.action == "type_text" || request.action == "paste"
     if request.action == "type_text", DateField.roles.contains(role) {
         guard let date = DateField(hit), request.mode == "act" || !insideWebPage(hit) else { return refused }

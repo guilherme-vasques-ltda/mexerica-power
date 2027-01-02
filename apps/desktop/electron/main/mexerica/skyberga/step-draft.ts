@@ -10,6 +10,7 @@ import { sameSurface } from './surface-policy.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { Agreed } from './aim.ts'
+import type { TabWatch } from './step-tab.ts'
 import type { Place } from './step-place.ts'
 import type { WorkStep } from './work-step.ts'
 import type { Sight, StepWindow } from './window-view.ts'
@@ -35,10 +36,9 @@ export function draftForShortcut(place: Place, earlier: PendingDraft | undefined
   return sameSurface(earlier.window, place.window) ? earlier.draft : null
 }
 
-export type StepBinding = {
+export type StepBinding = TabWatch & {
   place?: string
-  /** Whether a reading's tab is another than the one this step was placed in. */
-  moved?: (tab: string | undefined) => boolean
+  expand?: string
   draft?: DraftCheck
   /** What the person already said yes to. It is good for that, and not for a button that does another thing. */
   agreed?: Agreed

@@ -8,7 +8,7 @@ import {
   isActionEvidence,
   isActionVia,
 } from '../../../../../../packages/skyberga/src/v1.2.ts'
-import type { Bounds, SessionMode } from '../../../../../../packages/skyberga/src/v1.2.ts'
+import type { Action, Bounds, SessionMode } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { DriverResult } from './session-controller.ts'
 import { isFreshGeometry } from './geometry.ts'
 import type { ControlIdentity } from './control-identity.ts'
@@ -22,9 +22,8 @@ type Request = {
   windowId: number
   mode: SessionMode
   action:
-    | 'click'
-    | 'type_text'
-    | 'scroll'
+    | Extract<Action, 'click' | 'type_text' | 'scroll'>
+    | 'expand'
     | 'paste'
     | 'keys'
     | 'live_keys'
