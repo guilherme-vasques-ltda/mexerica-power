@@ -221,7 +221,7 @@ private final class SkybergaGuard {
     var tapHealthy = false
     var secure = IsSecureEventInputEnabled()
     var humanUntil: UInt64 = 0
-    /// When the person last pressed a button of the mouse or left the app with Command-Tab.
+    /// When the person last pressed a button of the mouse or a shortcut, which may open another app.
     var personLeft: UInt64 = 0
     /// When a step last let go of the app it worked in, which may take the keyboard a little later.
     var stepEnded: UInt64 = 0
@@ -547,11 +547,9 @@ private final class SkybergaGuard {
         let physical = pid == 0 && input.getIntegerValueField(.eventSourceStateID) ==
             Int64(CGEventSourceStateID.hidSystemState.rawValue)
         let time = monotonicNow()
-        // Command-Tab leaves the window, it does not type in it.
-        let leaving = keyboard && input.flags.contains(.maskCommand) &&
-            input.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_Tab)
+        let shortcut = type == .keyDown && !input.flags.isDisjoint(with: [.maskCommand, .maskControl])
 
-        if physical && (leaving || [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(type)) { personLeft = time }
+        if physical && (shortcut || [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(type)) { personLeft = time }
         if let cut = shared {
             if time >= cut.until {
                 shared = nil
@@ -589,6 +587,9 @@ private final class SkybergaGuard {
         // Input another process synthesises still is a takeover.
         if physical && personStarted {
             let presses = [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown].contains(type)
+            // Command-Tab leaves the window, it does not type in it.
+            let leaving = keyboard && input.flags.contains(.maskCommand) &&
+                input.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_Tab)
             if presses, !leaving, let target = armed?.target ?? shared?.target,
                target.receives(input, keyboard: keyboard) {
                 if let driver = armed { retired.insert(Int64(driver.process.pid)) }
@@ -1643,6 +1644,64 @@ if arguments.first == "--focus" {
     guard AXIsProcessTrusted() else { try failed(.apiDisabled) }
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
+    /// The item marked in an open menu of the app, by the names on the way to it: "File > Move to >
+    /// Trash". Nil with no menu open, and empty when nothing is marked or it cannot be read. A menu that
+    /// does not hang from the bar starts with an empty name. Mirrors `markedInMenu` in
+    /// skyberga-executor.swift.
+    func markedInMenu() -> String? {
+        let level = Int(CGWindowLevelForKey(.popUpMenuWindow))
+        let above = (CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? [])
+            .filter { $0[kCGWindowOwnerPID as String] as? Int32 == pid && $0[kCGWindowLayer as String] as? Int == level }
+        guard !above.isEmpty else { return nil }
+        var isOpen = false
+        var longest: [String] = []
+        var fromBar = false
+        for menuWindow in above {
+            guard let info = menuWindow[kCGWindowBounds as String] as? [String: Any],
+                  let area = CGRect(dictionaryRepresentation: info as CFDictionary) else { return "" }
+            var hit: AXUIElement?
+            guard AXUIElementCopyElementAtPosition(app, Float(area.midX), Float(area.minY + min(6, area.height / 2)),
+                                                   &hit) == .success, var menu = hit else { return "" }
+            // Up to the menu, or to a window: a list of suggestions is drawn as high as a menu and is none,
+            // and a Return there goes to its field. Anything that cannot be read is taken as a menu.
+            let outside: Set<String> = ["AXWindow", "AXSheet", "AXDrawer", "AXPopover", "AXApplication"]
+            var role = read(menu, kAXRoleAttribute) as? String
+            for _ in 0..<12 where role != "AXMenu" && !outside.contains(role ?? "") {
+                guard role != nil, let parent = element(read(menu, kAXParentAttribute)) else { return "" }
+                menu = parent
+                role = read(menu, kAXRoleAttribute) as? String
+            }
+            guard role == "AXMenu" else {
+                if outside.contains(role ?? "") { continue }
+                return ""
+            }
+            isOpen = true
+            // A menu inside another has nothing marked until the mark goes into it.
+            guard let chosen = (read(menu, kAXSelectedChildrenAttribute) as? [AXUIElement])?.first else { continue }
+            var names: [String] = []
+            var bar = false
+            var item: AXUIElement? = chosen
+            for _ in 0..<12 {
+                guard let now = item, let role = read(now, kAXRoleAttribute) as? String, role.hasPrefix("AXMenu") else { break }
+                if role == "AXMenuItem" || role == "AXMenuBarItem" {
+                    guard let name = read(now, kAXTitleAttribute) as? String, !name.isEmpty else { return "" }
+                    names.insert(name, at: 0)
+                }
+                // The first menu of the bar is the system's: Restart, Log Out and Force Quit stay out.
+                if role == "AXMenuBarItem" {
+                    guard let menuBar = element(read(now, kAXParentAttribute)),
+                          let system = (read(menuBar, kAXChildrenAttribute) as? [AXUIElement])?.first,
+                          !CFEqual(system, now) else { return "" }
+                }
+                bar = bar || role == "AXMenuBarItem"
+                item = element(read(now, kAXParentAttribute))
+            }
+            if names.count > longest.count { (longest, fromBar) = (names, bar) }
+        }
+        guard isOpen else { return nil }
+        return longest.isEmpty ? "" : ((fromBar ? [] : [""]) + longest).joined(separator: " > ")
+    }
+    let menu = markedInMenu()
     let (windowStatus, windowValue) = copy(app, kAXFocusedWindowAttribute)
     /// The field where Finder edits a name, or nil.
     func nameField() -> AXUIElement? {
@@ -1717,6 +1776,8 @@ if arguments.first == "--focus" {
             result["main"] = name
         }
     }
+    // An open menu takes the keys, whichever control has the cursor under it.
+    if let menu { result["menu"] = String(menu.prefix(512)) }
     try answer(result)
 }
 

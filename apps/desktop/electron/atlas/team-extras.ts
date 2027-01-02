@@ -221,8 +221,11 @@ export async function teamSkillsPutObject(
   key: string,
   file: { filename: string; bytes: Uint8Array; contentType?: string },
   scope?: SkillScope,
+  accepted?: string,
 ): Promise<unknown> {
-  return callMultipart(skillsRoute(teamId, 'object', scope), { key }, file, { timeoutMs: 120_000 })
+  const fields = { key, ...(accepted && { accepted }) }
+
+  return callMultipart(skillsRoute(teamId, 'object', scope), fields, file, { timeoutMs: 120_000 })
 }
 
 export async function teamSkillsDeleteObject(
@@ -257,7 +260,7 @@ export async function teamSkillsGithubPreview(
 
 export async function teamSkillsGithubInstall(
   teamId: string,
-  input: { source: string; commitSha: string; names: string[] },
+  input: { source: string; commitSha: string; names: string[]; accepted?: string[] },
   scope?: SkillScope,
 ): Promise<unknown> {
   return call('POST', skillsRoute(teamId, 'github/install', scope), input, {

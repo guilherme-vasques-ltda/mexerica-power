@@ -22,7 +22,7 @@ import { availableAsFallback, lowOnUsage } from './fallback-availability'
 import { turnFailureCause } from './openab-acp-errors'
 import { userSetupFailure } from './plain-failure'
 import { listRuntimeInstances, listRuntimeQuotas } from './runtime-catalog'
-import { turnActed } from './runtime-refusal'
+import { movedToAnotherModel, turnActed } from './runtime-refusal'
 
 import type { RuntimeInstance } from './runtime-instances'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -248,7 +248,7 @@ export async function fallBackAfterFailure(
   error: unknown,
   actorId: string,
 ): Promise<boolean> {
-  if (!runtimeFailed(error)) return false
+  if (!runtimeFailed(error) || movedToAnotherModel(error)) return false
   try {
     const conversation = await getConversationBySessionId(sessionId)
 

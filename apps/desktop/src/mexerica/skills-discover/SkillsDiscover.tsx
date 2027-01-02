@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Compass, Loader2, Search } from 'lucide-react'
 import { useState } from 'react'
 
+import { acceptedNames, canInstall, verdictOf } from '../../../shared/mexerica/skill-verdict.ts'
 import { api } from '../../api'
 import { useDebouncedValue } from '../../components/agent/panel/historyPageHooks'
 import { Modal } from '../../components/Modal'
@@ -40,7 +41,6 @@ export function SkillsDiscover({
   const query = useDebouncedValue(typed.trim(), 400)
   const [category, setCategory] = useState('popular')
   const [preview, setPreview] = useState<DiscoverPreview | null>(null)
-  const [confirmed, setConfirmed] = useState(false)
   const { pending, run } = useSkillRun()
   const results = useQuery({
     queryKey: ['team', teamId, 'mexerica-skills-discover', query, category] as const,
@@ -55,14 +55,18 @@ export function SkillsDiscover({
 
   const choose = (id: string) =>
     run(t('Could not read the skill'), async () => {
-      setConfirmed(false)
       setPreview(await window.api.mexericaSkillsDiscoverPreview(teamId, id, scope))
     })
   const install = (from: DiscoverPreview) =>
     run(t('Could not install the skills'), async () => {
       const { installed } = await api.teamSkillsGithubInstall(
         teamId,
-        { source: from.source, commitSha: from.commitSha, names: [from.skill.name] },
+        {
+          source: from.source,
+          commitSha: from.commitSha,
+          names: [from.skill.name],
+          accepted: acceptedNames([from.skill], [from.skill.name]),
+        },
         scope,
       )
 
@@ -70,6 +74,13 @@ export function SkillsDiscover({
       setPreview(null)
       onInstalled(installed[0]?.name ?? null)
     })
+  const title = () => {
+    if (!preview) return t('Discover skills')
+    const { name } = preview.skill
+
+    return canInstall(preview.skill) ? t('Install {name}', { name }) : name
+  }
+  const warned = preview !== null && verdictOf(preview.skill) === 'attention'
   const close = () => {
     if (pending) return
     setOpen(false)
@@ -95,11 +106,11 @@ export function SkillsDiscover({
       <Modal
         open={open}
         onClose={close}
-        title={preview ? t('Install {name}', { name: preview.skill.name }) : t('Discover skills')}
+        title={title()}
         description={
           preview
             ? t(
-                "Downloaded from the author's GitHub repository at the version shown. Nothing runs during the install.",
+                "It comes from its author's GitHub. Nothing runs when it is installed, only when it is used.",
               )
             : t(
                 "Skills shared on skills.sh. Each one is installed from its author's GitHub repository.",
@@ -121,14 +132,17 @@ export function SkillsDiscover({
                 >
                   {t('Back')}
                 </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={pending || !confirmed || preview.skill.problem !== null}
-                  onClick={() => void install(preview)}
-                >
-                  {t('Install')}
-                </Button>
+                {canInstall(preview.skill) && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={warned ? 'secondary' : 'primary'}
+                    disabled={pending}
+                    onClick={() => void install(preview)}
+                  >
+                    {warned ? t('Install anyway') : t('Install')}
+                  </Button>
+                )}
               </>
             ) : (
               <Button type="button" size="sm" disabled={pending} onClick={close}>
@@ -140,7 +154,7 @@ export function SkillsDiscover({
       >
         <div className="px-5 py-2">
           {preview ? (
-            <PreviewStep preview={preview} confirmed={confirmed} onConfirm={setConfirmed} />
+            <PreviewStep teamId={teamId} preview={preview} />
           ) : (
             <div className="flex flex-col gap-3">
               <InputGroup

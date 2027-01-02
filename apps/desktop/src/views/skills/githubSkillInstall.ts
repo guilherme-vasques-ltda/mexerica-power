@@ -1,12 +1,19 @@
+import { canInstall, verdictOf } from '../../../shared/mexerica/skill-verdict.ts'
+
 import type { GithubSkillPreview } from '../../../shared/types/plan-types.ts'
 
 /** The install route accepts at most this many names per request. */
 export const MAX_INSTALL_NAMES = 50
 
-/** Skills the backend would accept, preselected in the picker up to the per-install limit. */
+/**
+ * Preselected in the picker, up to the per-install limit. Among several, one that asks for
+ * attention is left for the person to pick.
+ */
 export function installableNames(preview: GithubSkillPreview): string[] {
+  const alone = preview.skills.length === 1
+
   return preview.skills
-    .filter((skill) => !skill.problem)
+    .filter((skill) => canInstall(skill) && (alone || verdictOf(skill) !== 'attention'))
     .map((skill) => skill.name)
     .slice(0, MAX_INSTALL_NAMES)
 }

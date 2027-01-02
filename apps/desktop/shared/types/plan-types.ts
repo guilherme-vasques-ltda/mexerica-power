@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { CheckedSkill } from '../mexerica/skill-verdict.ts'
+
 export type PlanCommandStatus = 'pending' | 'running' | 'done' | 'failed'
 
 export type PlanLifecycleStatus =
@@ -157,14 +159,12 @@ export type TeamSkillSummary = {
 export type TeamSkillMutationSource = 'desktop' | 'admin' | 'agent' | 'import' | 'legacy'
 
 export type GithubSkillCandidate = {
-  name: string
   description: string | null
   path: string
   fileCount: number
   totalBytes: number
   skipped: string[]
-  problem: { code: string; message: string } | null
-}
+} & CheckedSkill
 
 export type GithubSkillPreview = {
   repo: string

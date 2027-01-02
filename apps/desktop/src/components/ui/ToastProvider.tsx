@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Toast } from '@base-ui/react/toast'
 import clsx from 'clsx'
 import {
@@ -31,7 +32,7 @@ function ToastList({ inDialog }: { inDialog: boolean }) {
     <Toast.Viewport
       className={clsx(
         'fixed right-4 z-toast flex w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-2 outline-none',
-        inDialog ? 'bottom-14' : 'bottom-4',
+        inDialog ? 'bottom-14' : 'app-notices bottom-4',
       )}
     >
       {toasts.map((item) => {

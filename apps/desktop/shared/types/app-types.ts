@@ -142,10 +142,22 @@ export type LocalSkillImportOutcome = {
     | 'incomplete'
     /** Larger than agents can load: the runtime would refuse every skill in the store. */
     | 'too_large'
+  /** The problem is one the person may accept; importing again with their word brings it in. */
+  askable?: true
+  /** What the check warned about in a skill that came in. */
+  found?: string[]
   /** Object keys written, in upload order. */
   keys: string[]
   /** Files left behind because the store would reject them for size. */
   tooLarge: string[]
+}
+
+/** One skill the member picked, with the files they reviewed for it. */
+export type LocalSkillPick = {
+  id: string
+  reviewed: { relPath: string; realPath: string }[]
+  /** They read that it downloads a program and runs it, and want it anyway. */
+  accepted?: boolean
 }
 
 /** One "Sync my setup" pass: this computer's skill folders and CLAUDE.md, as personal ones. */

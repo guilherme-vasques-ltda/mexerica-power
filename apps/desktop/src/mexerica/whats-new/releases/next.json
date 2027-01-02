@@ -1067,6 +1067,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, before a skill is installed you see whether it is good to use, why, and which of your AIs it works in. One that downloads and runs a program now comes in only if you choose to install it anyway.",
+        "pt-BR": "No Desktop, antes de instalar uma skill você vê se pode usar, por quê e em quais das suas IAs ela funciona. A que baixa e roda um programa agora só entra se você escolher instalar mesmo assim.",
+        "pt-PT": "No Desktop, antes de instalar uma skill vês se pode usar-se, porquê e em quais das tuas IAs funciona. A que transfere e executa um programa só entra se escolheres instalar mesmo assim.",
+        "es": "En Desktop, antes de instalar una skill ves si se puede usar, por qué y en cuáles de tus IA funciona. La que descarga y ejecuta un programa ahora solo entra si eliges instalarla de todos modos.",
+        "es-AR": "En Desktop, antes de instalar una skill ves si se puede usar, por qué y en cuáles de tus IA funciona. La que descarga y ejecuta un programa ahora solo entra si elegís instalarla de todos modos.",
+        "fr": "Sur Desktop, avant d’installer une skill, vous voyez si elle est utilisable, pourquoi, et dans lesquelles de vos IA elle fonctionne. Celle qui télécharge et exécute un programme n’entre que si vous choisissez de l’installer quand même.",
+        "it": "Su Desktop, prima di installare una skill vedi se si può usare, perché e in quali delle tue IA funziona. Quella che scarica ed esegue un programma ora entra solo se scegli di installarla comunque.",
+        "de": "Am Desktop siehst du vor der Installation eines Skills, ob er genutzt werden kann, warum und in welchen deiner KIs er funktioniert. Einer, der ein Programm herunterlädt und ausführt, kommt nur herein, wenn du ihn trotzdem installierst.",
+        "pl": "W aplikacji na komputer przed instalacją umiejętności widzisz, czy można jej używać, dlaczego i w których twoich AI działa. Taka, która pobiera i uruchamia program, zostanie dodana tylko wtedy, gdy zdecydujesz się zainstalować ją mimo to.",
+        "ru": "На компьютере перед установкой навыка видно, можно ли его использовать, почему и в каких ваших ИИ он работает. Навык, который скачивает и запускает программу, теперь добавляется, только если вы решите всё равно его установить.",
+        "uk": "На комп’ютері перед встановленням навички видно, чи можна її використовувати, чому і в яких ваших ШІ вона працює. Навичка, яка завантажує й запускає програму, тепер додається, лише якщо ви вирішите все одно її встановити.",
+        "id": "Di Desktop, sebelum memasang skill Anda melihat apakah bisa dipakai, alasannya, dan di AI mana saja milik Anda skill itu berfungsi. Skill yang mengunduh dan menjalankan program kini hanya masuk jika Anda memilih tetap memasangnya.",
+        "ja": "Desktop では、スキルをインストールする前に、使用できるか、その理由、どの AI で動作するかを確認できます。プログラムをダウンロードして実行するスキルは、それでもインストールすると選んだ場合にだけ追加されます。",
+        "ko": "Desktop에서 스킬을 설치하기 전에 사용해도 되는지, 그 이유와 어떤 AI에서 작동하는지 볼 수 있습니다. 프로그램을 내려받아 실행하는 스킬은 이제 그래도 설치하기로 선택한 경우에만 추가됩니다.",
+        "zh-CN": "在桌面端，安装技能前你可以看到它是否可以使用、原因，以及它能在你的哪些 AI 中使用。会下载并运行程序的技能，现在只有在你选择仍要安装时才会加入。",
+        "zh-TW": "在桌面版，安裝技能前你可以看到它是否可以使用、原因，以及它能在你的哪些 AI 中使用。會下載並執行程式的技能，現在只有在你選擇仍要安裝時才會加入。",
+        "th": "บน Desktop ก่อนติดตั้งสกิล คุณจะเห็นว่าใช้ได้หรือไม่ เพราะอะไร และใช้ได้ใน AI ใดของคุณ สกิลที่ดาวน์โหลดและเรียกใช้โปรแกรมจะเข้ามาได้ก็ต่อเมื่อคุณเลือกติดตั้งต่อไป",
+        "hi": "Desktop पर स्किल इंस्टॉल करने से पहले आप देखते हैं कि उसे इस्तेमाल कर सकते हैं या नहीं, क्यों, और वह आपके किन AI में काम करती है। प्रोग्राम डाउनलोड करके चलाने वाली स्किल अब तभी आती है जब आप उसे फिर भी इंस्टॉल करना चुनें।",
+        "bn": "Desktop-এ স্কিল ইনস্টলের আগে আপনি দেখেন সেটি ব্যবহার করা যায় কি না, কেন, এবং আপনার কোন কোন AI-তে কাজ করে। যে স্কিল প্রোগ্রাম ডাউনলোড করে চালায়, তা এখন শুধু আপনি তবুও ইনস্টল করতে চাইলে আসে।",
+        "ur": "Desktop پر اسکل انسٹال کرنے سے پہلے آپ دیکھتے ہیں کہ اسے استعمال کر سکتے ہیں یا نہیں، کیوں، اور وہ آپ کے کن AI میں کام کرتی ہے۔ پروگرام ڈاؤن لوڈ کر کے چلانے والی اسکل اب تبھی آتی ہے جب آپ اسے پھر بھی انسٹال کرنا چنیں۔",
+        "gn": "Desktop-pe, remboguapy mboyve peteĩ katupyry rehecha ikatúpa reipuru, mba’érepa ha mba’e IA-pe omba’apo. Pe omboguejýva ha omomba’apóva peteĩ programa oike reiporavóramo añoite remboguapy jepe."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "When a skill you already use no longer passes the check, it keeps working and Mexerica asks you what to do. Only a skill that steals keys or hides orders stops by itself, and you are told.",
@@ -1168,6 +1194,32 @@
         "bn": "**Skyberga** এখন স্ক্রিনের উপরে একটি ছোট পিল, যেখানে আছে তার মুখ, সে কী করছে তা জানানো একটি শব্দ, আর সব সময় হাতের কাছে **থামান**। আপনাকে যা পড়তে বা উত্তর দিতে হবে, তা ঠিক নিচের একটি কার্ডে পুরোটা খোলে।",
         "ur": "**Skyberga** اب اسکرین کے اوپر ایک چھوٹی سی گولی کی شکل میں ہے، جس میں اس کا چہرہ، وہ کیا کر رہا ہے یہ بتانے والا ایک لفظ اور ہمیشہ پہنچ میں رہنے والا **روکیں** ہے۔ جو آپ کو پڑھنا ہو یا جس کا جواب دینا ہو، وہ نیچے ایک کارڈ میں پورا کھلتا ہے۔",
         "gn": "**Skyberga** ko’ág̃a peteĩ píldora michĩva pantalla yvatépe, hova reheve, peteĩ ñe’ẽ he’íva mba’épa ojapo hína ha **Mombyta** akóinte nde po ypýpe. Pe remoñe’ẽ térã rembohovái va’erã ojepe’a tuichakue peteĩ tarjeta iguýpe."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, the **Skyberga** pill comes up right at the click. It says **Opening** while it gets ready, and closes by itself when it cannot open.",
+        "pt-BR": "No Mac, a pílula da **Skyberga** aparece na hora do clique. Ela diz **Abrindo** enquanto se prepara e sai sozinha quando não dá para abrir.",
+        "pt-PT": "No Mac, a pílula da **Skyberga** aparece logo no clique. Diz **A abrir** enquanto se prepara e sai sozinha quando não é possível abrir.",
+        "es": "En Mac, la píldora de **Skyberga** aparece en el momento del clic. Dice **Abriendo** mientras se prepara y se va sola cuando no se puede abrir.",
+        "es-AR": "En Mac, la píldora de **Skyberga** aparece en el momento del clic. Dice **Abriendo** mientras se prepara y se va sola cuando no se puede abrir.",
+        "fr": "Sur Mac, la pastille de **Skyberga** apparaît dès le clic. Elle indique **Ouverture** pendant qu’elle se prépare et s’efface d’elle-même si l’ouverture est impossible.",
+        "it": "Su Mac, la pillola di **Skyberga** compare subito al clic. Dice **Apertura** mentre si prepara e se ne va da sola quando non è possibile aprirla.",
+        "de": "Auf dem Mac erscheint die Pille von **Skyberga** direkt beim Klick. Sie zeigt **Öffnet**, während sie sich vorbereitet, und verschwindet von selbst, wenn es nicht klappt.",
+        "pl": "Na Macu pigułka **Skyberga** pojawia się od razu po kliknięciu. Pokazuje **Otwieram**, gdy się przygotowuje, i znika sama, gdy nie da się jej otworzyć.",
+        "ru": "На Mac плашка **Skyberga** появляется сразу по щелчку. Пока она готовится, на ней написано **Открываю**, а если открыть не удалось, она исчезает сама.",
+        "uk": "На Mac плашка **Skyberga** з’являється одразу після клацання. Поки вона готується, на ній написано **Відкриваю**, а якщо відкрити не вдалося, вона зникає сама.",
+        "id": "Di Mac, pil **Skyberga** langsung muncul saat diklik. Tertulis **Membuka** selama bersiap, lalu hilang sendiri jika tidak bisa dibuka.",
+        "ja": "Mac では、クリックするとすぐに **Skyberga** のピルが表示されます。準備中は **開いています** と表示され、開けないときは自動的に消えます。",
+        "ko": "Mac에서 클릭하는 즉시 **Skyberga** 알약이 나타납니다. 준비하는 동안 **여는 중**이라고 표시되고, 열 수 없으면 저절로 사라집니다.",
+        "zh-CN": "在 Mac 上，点按后 **Skyberga** 胶囊会立即出现。准备时显示 **正在打开**，无法打开时会自动消失。",
+        "zh-TW": "在 Mac 上，按一下後 **Skyberga** 膠囊會立即出現。準備時顯示 **正在開啟**，無法開啟時會自動消失。",
+        "th": "บน Mac แคปซูลของ **Skyberga** จะปรากฏทันทีที่คลิก โดยแสดงคำว่า **กำลังเปิด** ระหว่างเตรียมพร้อม และหายไปเองเมื่อเปิดไม่ได้",
+        "hi": "Mac पर **Skyberga** की पिल क्लिक करते ही दिखाई देती है। तैयार होते समय उस पर **खोल रहा है** लिखा रहता है, और न खुल पाने पर वह अपने आप हट जाती है।",
+        "bn": "Mac-এ ক্লিক করার সঙ্গে সঙ্গেই **Skyberga**-র পিল দেখা যায়। প্রস্তুত হওয়ার সময় তাতে **খুলছে** লেখা থাকে, আর খোলা না গেলে সেটি নিজেই চলে যায়।",
+        "ur": "Mac پر **Skyberga** کی گولی کلک کرتے ہی ظاہر ہو جاتی ہے۔ تیار ہوتے وقت اس پر **کھول رہا ہے** لکھا ہوتا ہے، اور نہ کھل سکے تو وہ خود ہی ہٹ جاتی ہے۔",
+        "gn": "Mac-pe, **Skyberga** píldora ojehechauka reikutu vove. He’i **Oipe’a hína** oñembosako’i aja, ha oho ijehegui ndaikatúirõ ojepe’a."
       }
     },
     {
@@ -1379,29 +1431,29 @@
       }
     },
     {
-      "kind": "improved",
+      "kind": "fixed",
       "text": {
-        "en": "On Mac, the **Skyberga** pill comes up right at the click. It says **Opening** while it gets ready, and closes by itself when it cannot open.",
-        "pt-BR": "No Mac, a pílula da **Skyberga** aparece na hora do clique. Ela diz **Abrindo** enquanto se prepara e sai sozinha quando não dá para abrir.",
-        "pt-PT": "No Mac, a pílula da **Skyberga** aparece logo no clique. Diz **A abrir** enquanto se prepara e sai sozinha quando não é possível abrir.",
-        "es": "En Mac, la píldora de **Skyberga** aparece en el momento del clic. Dice **Abriendo** mientras se prepara y se va sola cuando no se puede abrir.",
-        "es-AR": "En Mac, la píldora de **Skyberga** aparece en el momento del clic. Dice **Abriendo** mientras se prepara y se va sola cuando no se puede abrir.",
-        "fr": "Sur Mac, la pastille de **Skyberga** apparaît dès le clic. Elle indique **Ouverture** pendant qu’elle se prépare et s’efface d’elle-même si l’ouverture est impossible.",
-        "it": "Su Mac, la pillola di **Skyberga** compare subito al clic. Dice **Apertura** mentre si prepara e se ne va da sola quando non è possibile aprirla.",
-        "de": "Auf dem Mac erscheint die Pille von **Skyberga** direkt beim Klick. Sie zeigt **Öffnet**, während sie sich vorbereitet, und verschwindet von selbst, wenn es nicht klappt.",
-        "pl": "Na Macu pigułka **Skyberga** pojawia się od razu po kliknięciu. Pokazuje **Otwieram**, gdy się przygotowuje, i znika sama, gdy nie da się jej otworzyć.",
-        "ru": "На Mac плашка **Skyberga** появляется сразу по щелчку. Пока она готовится, на ней написано **Открываю**, а если открыть не удалось, она исчезает сама.",
-        "uk": "На Mac плашка **Skyberga** з’являється одразу після клацання. Поки вона готується, на ній написано **Відкриваю**, а якщо відкрити не вдалося, вона зникає сама.",
-        "id": "Di Mac, pil **Skyberga** langsung muncul saat diklik. Tertulis **Membuka** selama bersiap, lalu hilang sendiri jika tidak bisa dibuka.",
-        "ja": "Mac では、クリックするとすぐに **Skyberga** のピルが表示されます。準備中は **開いています** と表示され、開けないときは自動的に消えます。",
-        "ko": "Mac에서 클릭하는 즉시 **Skyberga** 알약이 나타납니다. 준비하는 동안 **여는 중**이라고 표시되고, 열 수 없으면 저절로 사라집니다.",
-        "zh-CN": "在 Mac 上，点按后 **Skyberga** 胶囊会立即出现。准备时显示 **正在打开**，无法打开时会自动消失。",
-        "zh-TW": "在 Mac 上，按一下後 **Skyberga** 膠囊會立即出現。準備時顯示 **正在開啟**，無法開啟時會自動消失。",
-        "th": "บน Mac แคปซูลของ **Skyberga** จะปรากฏทันทีที่คลิก โดยแสดงคำว่า **กำลังเปิด** ระหว่างเตรียมพร้อม และหายไปเองเมื่อเปิดไม่ได้",
-        "hi": "Mac पर **Skyberga** की पिल क्लिक करते ही दिखाई देती है। तैयार होते समय उस पर **खोल रहा है** लिखा रहता है, और न खुल पाने पर वह अपने आप हट जाती है।",
-        "bn": "Mac-এ ক্লিক করার সঙ্গে সঙ্গেই **Skyberga**-র পিল দেখা যায়। প্রস্তুত হওয়ার সময় তাতে **খুলছে** লেখা থাকে, আর খোলা না গেলে সেটি নিজেই চলে যায়।",
-        "ur": "Mac پر **Skyberga** کی گولی کلک کرتے ہی ظاہر ہو جاتی ہے۔ تیار ہوتے وقت اس پر **کھول رہا ہے** لکھا ہوتا ہے، اور نہ کھل سکے تو وہ خود ہی ہٹ جاتی ہے۔",
-        "gn": "Mac-pe, **Skyberga** píldora ojehechauka reikutu vove. He’i **Oipe’a hína** oñembosako’i aja, ha oho ijehegui ndaikatúirõ ojepe’a."
+        "en": "On Desktop, a notice no longer covers **Send**: it now sits above the message box. The one that says signing in failed leaves when you try again.",
+        "pt-BR": "No Desktop, um aviso não cobre mais o **Enviar**: agora ele fica acima da caixa de mensagem. O que diz que não deu para entrar some quando você tenta de novo.",
+        "pt-PT": "No Desktop, um aviso já não tapa o **Enviar**: agora fica acima da caixa de mensagem. O que diz que não foi possível entrar desaparece quando tentas de novo.",
+        "es": "En Desktop, un aviso ya no tapa **Enviar**: ahora queda encima del cuadro de mensaje. El que dice que no se pudo iniciar sesión desaparece cuando lo intentas de nuevo.",
+        "es-AR": "En Desktop, un aviso ya no tapa **Enviar**: ahora queda arriba del cuadro de mensaje. El que dice que no se pudo iniciar sesión desaparece cuando lo intentás de nuevo.",
+        "fr": "Sur Desktop, une notification ne cache plus **Envoyer** : elle se place maintenant au-dessus de la zone de message. Celle qui signale un échec de connexion disparaît quand vous réessayez.",
+        "it": "Su Desktop, un avviso non copre più **Invia**: ora sta sopra la casella del messaggio. Quello che segnala un accesso non riuscito sparisce quando riprovi.",
+        "de": "Auf dem Desktop verdeckt ein Hinweis **Senden** nicht mehr: Er steht jetzt über dem Nachrichtenfeld. Der Hinweis auf eine fehlgeschlagene Anmeldung verschwindet, wenn du es erneut versuchst.",
+        "pl": "W aplikacji Desktop powiadomienie nie zasłania już przycisku **Wyślij**: pojawia się teraz nad polem wiadomości. To o nieudanym logowaniu znika, gdy próbujesz ponownie.",
+        "ru": "В Desktop уведомление больше не закрывает кнопку **Отправить**: теперь оно появляется над полем сообщения. Уведомление о неудачном входе исчезает, когда вы пробуете снова.",
+        "uk": "У Desktop сповіщення більше не закриває кнопку **Надіслати**: тепер воно з’являється над полем повідомлення. Сповіщення про невдалий вхід зникає, коли ви пробуєте знову.",
+        "id": "Di Desktop, pemberitahuan tidak lagi menutupi **Kirim**: kini letaknya di atas kotak pesan. Pemberitahuan gagal masuk hilang saat Anda mencoba lagi.",
+        "ja": "Desktop で、お知らせが**送信**を隠さなくなりました。メッセージ欄の上に表示されます。サインインに失敗したというお知らせは、もう一度試すと消えます。",
+        "ko": "Desktop에서 알림이 더 이상 **보내기**를 가리지 않고 메시지 입력란 위에 표시됩니다. 로그인 실패 알림은 다시 시도하면 사라집니다.",
+        "zh-CN": "在 Desktop 上，通知不再遮住**发送**，而是显示在消息框上方。登录失败的通知会在你重试时消失。",
+        "zh-TW": "在 Desktop 上，通知不再遮住**傳送**，而是顯示在訊息框上方。登入失敗的通知會在你重試時消失。",
+        "th": "บน Desktop การแจ้งเตือนจะไม่บังปุ่ม **ส่ง** อีกต่อไป แต่จะอยู่เหนือช่องข้อความ ส่วนการแจ้งเตือนว่าเข้าสู่ระบบไม่สำเร็จจะหายไปเมื่อคุณลองใหม่",
+        "hi": "Desktop पर सूचना अब **भेजें** को नहीं ढकती: वह संदेश बॉक्स के ऊपर दिखती है। साइन इन न हो पाने की सूचना दोबारा कोशिश करने पर हट जाती है।",
+        "bn": "Desktop-এ কোনো বিজ্ঞপ্তি আর **পাঠান** ঢেকে দেয় না: এখন তা বার্তার বাক্সের উপরে থাকে। সাইন ইন ব্যর্থ হওয়ার বিজ্ঞপ্তি আবার চেষ্টা করলে সরে যায়।",
+        "ur": "Desktop پر اطلاع اب **بھیجیں** کو نہیں ڈھانپتی: یہ پیغام کے خانے کے اوپر دکھائی دیتی ہے۔ سائن اِن ناکام ہونے کی اطلاع دوبارہ کوشش کرنے پر ہٹ جاتی ہے۔",
+        "gn": "Desktop-pe, peteĩ marandu ndojaho’ivéima **Omondo**: ko’ág̃a opyta ñe’ẽmondo ryru ári. Pe he’íva ndaikatúi hague reike oho reñeha’ã jeývo."
       }
     }
   ]
