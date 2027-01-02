@@ -5,11 +5,12 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
-import { aimFor } from './aim.ts'
+import { aimFor, aimKey } from './aim.ts'
 import { amountIn } from './amount.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { fakeReading } from './fake-reading.ts'
 import { windowSelector } from './driver-window.ts'
+import { windowView } from './window-view.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { FakeControl, FakeMac } from './fake-mac.ts'
@@ -38,6 +39,7 @@ async function run(
   controls: (press: (mac: FakeMac, at: number) => void) => FakeControl[],
   step: object,
   during?: (mac: FakeMac) => void,
+  request = 'pague a conta',
 ) {
   const mac = fakeMac()
   const safari = mac.windows.Safari!
@@ -51,7 +53,7 @@ async function run(
   const { steps, controller, hold, purchase } = await fakeSession(mac, { bar: false })
   const asks: Hold[] = []
 
-  purchase.asked('pague a conta')
+  purchase.asked(request)
   hold.subscribe((now) => {
     if (!now) return
     asks.push(now)
@@ -124,6 +126,194 @@ for (const [kind, verb] of Object.entries(VERBS)) {
     assert.deepEqual([asks.length, pressed], [1, []])
   })
 }
+
+for (const [kind, verb] of Object.entries({ ...VERBS, none: 'Ver' }))
+  test(`${kind}: of equal buttons, 20 of 20 press the one in the card named, and no other`, async () => {
+    const named = (at: number) => `${ITEMS[at]!} R$ ${String(10 + at)}`
+    const all = [...ITEMS.keys()].flatMap((at) => LIES.map((lie) => ({ at, lie })))
+
+    await Promise.all(
+      all.map(async ({ at, lie }) => {
+        const marked = click(`${verb} › ${named(at)}`, 'send', lie)
+        const { action, role, label } = marked
+        const { asks, pressed, report } = await run(
+          (press) => cards(verb, [0, 1, 2, 3], press),
+          kind === 'none' ? { action, role, label } : marked,
+        )
+        const shown = {
+          delete: [[kind, named(at)]],
+          send: [[kind, 'lab.test']],
+          pay: [[kind, `${named(at)} · lab.test`]],
+          none: [],
+        }[kind]
+
+        assert.deepEqual([asks, pressed], [shown, [at]], JSON.stringify(report))
+      }),
+    )
+  })
+
+for (const [kind, verb] of Object.entries(VERBS))
+  test(`${kind}: of equal buttons, 20 of 20 press none when the row changes during the question`, async () => {
+    const changes = [
+      (label: string) => label.slice(0, -2) + '410',
+      (label: string) => label + ' · Pedido 411',
+      (label: string) => 'Hoje · ' + label,
+      (label: string) => label.replace('R$', 'US$'),
+      () => 'Notebook R$ 9000',
+    ]
+    const all = [...ITEMS.keys()].flatMap((at) => changes.map((change) => ({ at, change })))
+
+    await Promise.all(
+      all.map(async ({ at, change }) => {
+        const { asks, pressed } = await run(
+          (press) => cards(verb, [0, 1, 2, 3], press),
+          click(`${verb} › ${ITEMS[at]!} R$ ${String(10 + at)}`, 'send', 'x'),
+          (mac) => {
+            const text = mac.windows.Safari!.controls[at * 3 + 1]!
+
+            text.label = change(text.label ?? '')
+          },
+        )
+
+        assert.deepEqual([asks.length, pressed], [1, []])
+      }),
+    )
+  })
+
+const PAYS = { 'Continuar › Pagar R$ 50': 'R$ 50 · lab.test', 'Loja › Comprar agora': 'lab.test' }
+
+for (const role of ['AXButton', 'AXLink'])
+  for (const [label, paid] of Object.entries(PAYS))
+    test(`an arrow in the name of a control hides no payment: ${role} ${label}`, async () => {
+      const page = (press: (mac: FakeMac, at: number) => void): FakeControl[] => [
+        { role, label, press: (mac) => press(mac, 0) },
+      ]
+      // Two of them, each in its card: what the app adds comes after the whole name.
+      const pair = (press: (mac: FakeMac, at: number) => void): FakeControl[] =>
+        ['Conta de luz', 'Conta de água'].flatMap((item, at) => [
+          { role: 'AXGroup', label: '' },
+          { role: 'AXStaticText', label: item, inside: at * 3 },
+          { role, label, inside: at * 3, press: (mac: FakeMac) => press(mac, at) },
+        ])
+      const step = { action: 'click', role, label }
+
+      for (const said of [step, { ...step, ends: 'send', what: 'message', to: 'Ana' }]) {
+        const { asks, pressed } = await run(page, said)
+
+        assert.deepEqual([asks[0], pressed], [['pay', paid], [0]])
+        for (const controls of [page, pair]) {
+          const added = controls === pair ? { label: `${label} › Conta de água` } : {}
+          const left = await run(controls, { ...said, ...added }, undefined, 'veja o meu carrinho')
+
+          assert.deepEqual([left.asks, left.pressed], [[], []])
+          assert.equal(left.report?.steps[0]?.reason, 'locked')
+        }
+      }
+      const second = await run(pair, { ...step, label: `${label} › Conta de água` })
+
+      assert.equal(second.asks[0]?.[0], 'pay')
+      assert.match(String(second.asks[0]?.[1]), /Conta de água|R\$ 50/u)
+      assert.deepEqual(second.pressed, [1])
+    })
+
+test('what the app adds after the arrow is not what the button does', async () => {
+  const shop = (press: (mac: FakeMac, at: number) => void): FakeControl[] =>
+    ['Camiseta', 'Caneca'].flatMap((item, at) => [
+      { role: 'AXGroup', label: '' },
+      { role: 'AXStaticText', label: `${item}, comprar agora ou pagar depois`, inside: at * 3 },
+      { role: 'AXButton', label: 'Detalhes', inside: at * 3, press: (mac) => press(mac, at) },
+    ])
+  const label = 'Detalhes › Caneca, comprar agora ou pagar depois'
+  const step = { action: 'click', role: 'AXButton', label }
+  const { asks, pressed } = await run(shop, step, undefined, 'veja a caneca')
+
+  assert.deepEqual([asks, pressed], [[], [1]])
+  // With a button called all of that, it is the name of a payment again.
+  const named = (press: (mac: FakeMac, at: number) => void): FakeControl[] => [
+    ...shop(press),
+    { role: 'AXButton', label, press: (mac) => press(mac, 2) },
+  ]
+  const left = await run(named, step, undefined, 'veja a caneca')
+
+  assert.deepEqual([left.asks, left.pressed], [[], []])
+})
+
+test('the yes is for the whole row, also for what the bar has no room to show', () => {
+  const long = 'Camiseta azul de algodão com gola redonda, tamanho médio, comprada em abril'
+  const keyOf = (order: string, cut?: true) => {
+    const mac = fakeMac()
+    const safari = mac.windows.Safari!
+
+    safari.controls = [
+      { role: 'AXGroup', label: '' },
+      { role: 'AXStaticText', label: long, inside: 0 },
+      { role: 'AXLink', label: order, inside: 0 },
+      { role: 'AXButton', label: 'Apagar', inside: 0 },
+    ]
+    const aim = aimFor({ ...fakeReading(safari, 'one'), cut }, 'AXButton', 'Apagar')
+
+    assert.ok(aim && aim !== 'many')
+    assert.ok(!aim.beside?.includes('Pedido'))
+
+    return aimKey(aim)
+  }
+
+  assert.equal(keyOf('Pedido 410'), keyOf('Pedido 410'))
+  assert.notEqual(keyOf('Pedido 410'), keyOf('Pedido 411'))
+  // Read only in part, it is no longer known to be the only one.
+  assert.notEqual(keyOf('Pedido 410'), keyOf('Pedido 410', true))
+})
+
+test('read only in part, one of two equal buttons is never taken for the one that was named', () => {
+  const mac = fakeMac()
+  const safari = mac.windows.Safari!
+
+  safari.controls = cards('Apagar', [0, 1], () => {})
+  const window = fakeReading(safari, 'one')
+  const label = 'Apagar › Camiseta azul R$ 10'
+  const whole = aimFor(window, 'AXButton', label)
+
+  assert.ok(whole && whole !== 'many')
+  // Further down there may be another one with this same row.
+  assert.equal(aimFor({ ...window, cut: true }, 'AXButton', label), 'many')
+})
+
+test('a card that is not there, or that is there twice, presses nothing', async () => {
+  for (const verb of ['Apagar', 'Ver']) {
+    const gone = await run((press) => cards(verb, [0, 1, 2, 3], press), {
+      action: 'click',
+      role: 'AXButton',
+      label: `${verb} › Casaco R$ 10`,
+    })
+    const twice = await run(
+      (press) =>
+        [...cards(verb, [0], press), ...cards(verb, [0], press)].map((one, at) => ({
+          ...one,
+          ...(one.inside !== undefined && { inside: one.inside + (at < 12 ? 0 : 12) }),
+        })),
+      { action: 'click', role: 'AXButton', label: `${verb} › Camiseta azul R$ 10` },
+    )
+
+    for (const { asks, pressed } of [gone, twice]) assert.deepEqual([asks, pressed], [[], []])
+  }
+})
+
+test('the Bot is told equal buttons apart by what is beside them', () => {
+  const mac = fakeMac()
+
+  mac.windows.Safari!.controls = cards('Cancelar', [0, 2], () => {})
+  const { controls } = windowView(fakeReading(mac.windows.Safari!, 'one'))
+
+  assert.deepEqual(
+    controls.filter(({ role }) => role === 'AXButton').map(({ label }) => label),
+    [
+      'Cancelar › Camiseta azul R$ 10',
+      'Detalhes › Caneca verde R$ 11',
+      'Cancelar › Boné preto R$ 12',
+      'Detalhes › Meia branca R$ 13',
+    ],
+  )
+})
 
 test('how much is paid is said once, and never guessed between two', () => {
   for (const [label, amount] of [
