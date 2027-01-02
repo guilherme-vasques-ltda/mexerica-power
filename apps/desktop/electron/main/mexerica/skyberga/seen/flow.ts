@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { forBar } from '../amount.ts'
 
-import { riskAt, wordsNear } from './place-risk.ts'
+import { nearOf, riskAt, wordsNear } from './place-risk.ts'
 
 import type { Bounds, SkybergaGrant } from '../../../../../../../packages/skyberga/src/v1.3.ts'
 import type { AxSnapshot } from '../ax-resolver.ts'
@@ -37,7 +37,11 @@ type Deps = {
   ) => Promise<{ id: string; image: SmallPicture } | null>
   read: (grant: SkybergaGrant, signal: AbortSignal) => Promise<WindowRead | null>
   /** The words on the window, read on this computer. Null when they could not be. */
-  words: (snapshot: AxSnapshot, signal: AbortSignal) => Promise<readonly OcrLabel[] | null>
+  words: (
+    snapshot: AxSnapshot,
+    near: Bounds,
+    signal: AbortSignal,
+  ) => Promise<readonly OcrLabel[] | null>
   /** A piece of the picture: whole for the comparison, and small for the bar. */
   cut: (
     bytes: Uint8Array,
@@ -143,7 +147,7 @@ export function createSeenFlow(deps: Deps) {
       const read = await same()
 
       if (!read) return signal.aborted ? 'live_paused' : 'target_changed'
-      const words = await deps.words(read.snapshot, signal)
+      const words = await deps.words(read.snapshot, nearOf(point), signal)
       const risk = riskAt(read.snapshot, read.area, point, step.sees, words)
 
       if (risk.kind === 'refused') return 'locked'
@@ -167,7 +171,7 @@ export function createSeenFlow(deps: Deps) {
         const after = await same()
 
         if (!after) return signal.aborted ? 'live_paused' : 'target_changed'
-        const now = await deps.words(after.snapshot, signal)
+        const now = await deps.words(after.snapshot, nearOf(point), signal)
 
         if (wordsNear(now, point) !== wordsNear(words, point)) return 'target_changed'
       }

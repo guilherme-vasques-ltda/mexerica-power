@@ -12,7 +12,8 @@ import type { BarEnding, BarProof } from '../../../../../packages/skyberga/src/b
 type Props = { ending: BarEnding; answer: (proof: BarProof) => void }
 
 function visibleCenter(element: Element | null) {
-  if (!element?.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true })) return null
+  if (!element || !element.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }))
+    return null
   const { left, top, width, height, right, bottom } = element.getBoundingClientRect()
   const x = left + width / 2
   const y = top + height / 2
@@ -105,6 +106,9 @@ export function HoldNotice({ ending, answer }: Props) {
   const button = useRef<HTMLButtonElement>(null)
   const { id, check, kind, what, to, message } = ending
   const seen = isSeenKind(kind) ? kind : null
+  const [plain, named] = isSeenKind(kind)
+    ? [SEEN_QUESTION[kind], SEEN_QUESTION[kind]]
+    : QUESTION[kind]
   const [no, yes] = isSeenKind(kind) ? SEEN_ANSWERS[kind] : ANSWERS[kind]
 
   useEffect(() => {
@@ -156,12 +160,8 @@ export function HoldNotice({ ending, answer }: Props) {
         role="alert"
         className="break-words text-[13px] font-semibold leading-[18px] text-main"
       >
-        {isSeenKind(kind)
-          ? sky(SEEN_QUESTION[kind])
-          : to
-            ? sky(QUESTION[kind][1], { to })
-            : sky(QUESTION[kind][0])}
-        {kind === 'delete' && !to && (
+        {to ? sky(named, { to }) : sky(plain)}
+        {kind === 'delete' && !to && !message && (
           <span className="block text-[12px] font-normal leading-4 text-secondary">
             {sky('I could not tell what will be deleted.')}
           </span>

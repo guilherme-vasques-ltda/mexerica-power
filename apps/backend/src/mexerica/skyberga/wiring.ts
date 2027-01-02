@@ -11,6 +11,7 @@ import type {
   PreviewToolModule,
 } from '@/lib/claude-code-preview/preview-tool-context'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { readAttestedOwnerRequest } from '@/mexerica/berga/request-source'
 import { isSkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
 import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
 import { registerSkybergaChatRoutes } from './chat-routes'
@@ -204,6 +205,7 @@ export function skybergaModules(
   mark = markSkybergaRead,
   inkOn: () => boolean = on,
   wait?: (ms: number) => Promise<unknown>,
+  readInkRequest = readAttestedOwnerRequest,
 ): (() => Promise<PreviewToolModule>)[] {
   if (!on()) return []
   const definitions = Object.entries(skybergaTools).map(([name, { description, actions }]) => ({
@@ -336,6 +338,7 @@ export function skybergaModules(
                   ctx,
                   enabled: on,
                   inkEnabled: inkOn,
+                  readRequest: readInkRequest,
                   resolveLink,
                 }),
             }

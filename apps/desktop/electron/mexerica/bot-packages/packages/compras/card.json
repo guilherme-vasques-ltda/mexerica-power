@@ -1,0 +1,16 @@
+{
+  "author": "Mexerica",
+  "category": "Casa e viagens",
+  "role": "feirante",
+  "summary": "Tenha uma lista de compras da casa por seção e acompanhe o saldo quando comprar só uma parte.",
+  "highlights": [
+    "Junta seus itens, o estoque confirmado e os ingredientes escolhidos do cardápio",
+    "Reaproveita a lista existente quando você traz de novo os mesmos itens do cardápio",
+    "Mostra a quantidade comprada, a que ainda falta e o custo que dá para conferir"
+  ],
+  "examples": [
+    "/adicionar-item Acabou o café e ainda precisamos de duas lâmpadas para o corredor.",
+    "/minha-lista Já tenho 200 g de arroz. Junte à lista dois ingredientes do cardápio: 500 g de arroz e 1 kg de tomate.",
+    "/conferir-compras A lista pedia duas lâmpadas. Comprei uma e o café já está comprado."
+  ]
+}

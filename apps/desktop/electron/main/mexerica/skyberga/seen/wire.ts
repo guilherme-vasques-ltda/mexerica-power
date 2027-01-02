@@ -40,8 +40,14 @@ export function wireSeen(core: Core) {
       capture: core.windowPicture,
       shrink: shrinkPicture,
     }),
-    async words({ window_id: windowId, pid: appPid, surfaceIdentity: identity }, signal) {
-      const found = await core.ocr({ windowId, appPid, identity }, signal, () => !signal.aborted)
+    async words({ window_id: windowId, pid: appPid, surfaceIdentity: identity }, near, signal) {
+      const found = await core.ocr(
+        { windowId, appPid, identity },
+        signal,
+        () => !signal.aborted,
+        false,
+        near,
+      )
 
       return found.ok ? found.labels : null
     },

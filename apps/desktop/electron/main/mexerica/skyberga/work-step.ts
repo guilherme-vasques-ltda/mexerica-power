@@ -12,7 +12,7 @@ import { paysNow } from './pay-labels.ts'
 import { readMoveFile } from './file-moves.ts'
 import { readSeenStep } from './seen/seen-step.ts'
 import { readMacSetting } from './mac-settings.ts'
-import { menuPath } from './live-keys.ts'
+import { endingOfMenuPath } from './menu-ending.ts'
 import { savesWith } from './step-evidence.ts'
 import { afterStep, hasDraft, isBrowser, isDraft, NO_DRAFTS } from './recipient.ts'
 
@@ -152,12 +152,12 @@ function endingOf(
     if ((cmd || shift) && (key === 'delete' || key === 'backspace' || key === 'forwarddelete'))
       return 'delete'
   }
-  const item = direct?.action === 'menu' ? menuPath(direct.menu).at(-1) : undefined
-  const pressed = item
-    ? endingOfLabel(item, 'AXMenuItem')
-    : step?.action === 'click' && !step.args.to
-      ? endingOfButton({ role: selector.role, label: name })?.ends
-      : null
+  const pressed =
+    direct?.action === 'menu'
+      ? endingOfMenuPath(direct.menu)
+      : step?.action === 'click' && !step.args.to
+        ? endingOfButton({ role: selector.role, label: name })?.ends
+        : null
 
   // What the button says it does comes before what the Bot says of it.
   if (pressed) return pressed

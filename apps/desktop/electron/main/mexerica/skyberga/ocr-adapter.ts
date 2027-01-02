@@ -10,6 +10,7 @@ import { QUICK_LIMITS } from '../../../../../../packages/skyberga/src/quick.ts'
 import { validateOcrLabels } from './label-match.ts'
 import { sameSurface } from './safety-gate.ts'
 
+import type { Bounds } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { OcrLabel } from './label-match.ts'
 import type { QuickRunError } from './quick-runner.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
@@ -47,6 +48,8 @@ export function createOcrAdapter(options: Options) {
     signal: AbortSignal,
     authorize: () => boolean | Promise<boolean>,
     accurate = false,
+    /** A part of the window to read finely along with the quick reading of all of it. */
+    near?: Bounds,
   ): Promise<OcrAdapterResult> => {
     if (platform !== 'darwin') return { ok: false, error: 'quick_unsupported' }
     const target = { ...expected }
@@ -68,9 +71,10 @@ export function createOcrAdapter(options: Options) {
 
     if (!before) return { ok: false, error: 'quick_target_missing' }
 
-    const timeoutMs = accurate
-      ? ACCURATE_MS
-      : Math.min(1000, Math.max(50, options.timeoutMs ?? QUICK_LIMITS.ocrTimeoutMs))
+    const timeoutMs =
+      accurate || near
+        ? ACCURATE_MS
+        : Math.min(1000, Math.max(50, options.timeoutMs ?? QUICK_LIMITS.ocrTimeoutMs))
     const child = (options.launch ?? spawn)(options.executable, [], {
       stdio: ['pipe', 'pipe', 'pipe'],
     })
@@ -144,6 +148,7 @@ export function createOcrAdapter(options: Options) {
             maxLabels: QUICK_LIMITS.ocrMaxLabels,
             timeoutMs,
             ...(accurate ? { accurate } : {}),
+            ...(near ? { near } : {}),
           }) + '\n',
         )
       }

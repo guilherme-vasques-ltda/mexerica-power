@@ -64,8 +64,8 @@ export type BarEnding = {
   to: string | null
   /**
    * The message about to go, as its field has it now. Null when it holds a password or a code, which
-   * is never shown. Left out when it was not read. It stays on this computer. For `approve`, the
-   * words of the question that the button answers.
+   * is never shown. Left out when it was not read. It stays on this computer. For `approve` and
+   * `delete`, the words of the question that the button answers.
    */
   message?: string | null
   /** For `picture`: the service that gets it. */

@@ -14,6 +14,8 @@ const PRESSED =
 const TAKES_TEXT = /^AX(?:TextField|TextArea|ComboBox|SearchField|SecureTextField)$/u
 /** Around the place, as far as a word may still be about it. */
 const NEAR = { width: 320, height: 160 }
+/** Of 1, below which a word was not really read. */
+const SURE = 0.5
 /** Of the picture, from which a drawing is the page itself. */
 const MOST = 0.8
 /** Named controls a page that is not a drawing has at least. */
@@ -25,6 +27,12 @@ const meets = (a: Bounds, b: Bounds) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 const textsOf = ({ label, title, description }: Node) =>
   [label, title, description].flatMap((text) => text?.trim() || [])
+/** Where a word may still be about the place. */
+export const nearOf = ({ x, y }: SeenAt): Bounds => ({
+  x: x - NEAR.width / 2,
+  y: y - NEAR.height / 2,
+  ...NEAR,
+})
 const careful = (text: string) => {
   const { sends, signs, pays, deletes, trashes } = careOf(text.normalize('NFKC').toLowerCase())
 
@@ -78,11 +86,7 @@ export function riskAt(
     return { kind: 'named' }
   if (button) return { kind: 'press', role: top.role }
   if (textsOf(top).length) return { kind: 'named' }
-  const near = {
-    x: at.x - NEAR.width / 2,
-    y: at.y - NEAR.height / 2,
-    ...NEAR,
-  }
+  const near = nearOf(at)
   const words = [
     sees,
     ...nodes.flatMap((node) => (node.frame && meets(node.frame, near) ? textsOf(node) : [])),
@@ -90,7 +94,9 @@ export function riskAt(
   ]
 
   // Nothing read is not the same as nothing there.
-  if (!read?.length || words.some(careful)) return { kind: 'press', role: top.role }
+  const unsure = read?.some(({ rect, confidence = 1 }) => confidence < SURE && meets(rect, near))
+
+  if (!read?.length || unsure || words.some(careful)) return { kind: 'press', role: top.role }
   const named = nodes.filter(
     (node) =>
       PRESSED.test(node.role) && node.frame && meets(node.frame, area) && textsOf(node).length,
@@ -106,9 +112,7 @@ export function riskAt(
 /** The words near the place, to tell after the question that none of them changed. */
 export const wordsNear = (read: readonly OcrLabel[] | null, at: SeenAt) =>
   (read ?? [])
-    .filter(({ rect }) =>
-      meets(rect, { x: at.x - NEAR.width / 2, y: at.y - NEAR.height / 2, ...NEAR }),
-    )
+    .filter(({ rect }) => meets(rect, nearOf(at)))
     .map(({ text }) => text)
     .toSorted((a, b) => a.localeCompare(b))
     .join('\n')

@@ -52,6 +52,8 @@ export type LocalRuntimeLaunch = {
   ownsMachine?: boolean
   /** Mexerica (MEP-2839): the app's list of the folders picked for projects, and whose picks count. */
   projectFolders?: { file: string; owner: string }
+  /** Mexerica (MEP-2978): the computer's own memory limit, which decides if one more conversation fits. */
+  memoryLimitFile?: string
   /** A custom provider's key: in openab's environment, passed on by name, never in its config. */
   secretEnv?: Record<string, string>
 }
@@ -269,6 +271,7 @@ export function openabEnv(launch: LocalRuntimeLaunch): Record<string, string> {
     OPENAB_ACP_CONTROL_KEY: deriveControlKey(launch.authKey),
     OPENAB_ADAPTER_VERSION: launch.adapter.version,
     OPENAB_RUNTIME_LABEL: 'Nuphos Desktop',
+    ...(launch.memoryLimitFile ? { MEXERICA_MEMORY_LIMIT_FILE: launch.memoryLimitFile } : {}),
     ...(launch.bundle.openabCommit ? { OPENAB_BUILD_SHA: launch.bundle.openabCommit } : {}),
     ...runtimeJobs(launch),
     ...launch.secretEnv,

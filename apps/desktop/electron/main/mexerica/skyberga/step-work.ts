@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 855] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 871] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -50,7 +50,14 @@ import {
   newRequest,
   NO_DRAFTS,
 } from './recipient.ts'
-import { effectRecord, reportedAs, startingReport, stepReport, stepsLeft } from './step-left.ts'
+import {
+  aboutOf,
+  effectRecord,
+  reportedAs,
+  startingReport,
+  stepReport,
+  stepsLeft,
+} from './step-left.ts'
 import { cutWork, workLookup } from './step-lookup.ts'
 import { jobOf, resultRecord } from './step-result.ts'
 import {
@@ -75,7 +82,7 @@ import type { SkybergaWork } from './work.ts'
 import type { createStepHands } from './step-hands.ts'
 import type { PendingDraft } from './step-draft.ts'
 import type { Sight, StepWindow } from './window-view.ts'
-import type { StepReport, WorkReport } from './step-left.ts'
+import type { About, StepReport, WorkReport } from './step-left.ts'
 import type { Job, ResultRequest } from './step-result.ts'
 import type { WorkStep } from './work-step.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -155,6 +162,8 @@ export function createStepWork(deps: Deps) {
     let agreed = -1
     /** The mark of the message that yes was for. */
     let said: string | null = null
+    /** What the delete just asked about was for. */
+    let about: About = null
     /** Typing nobody could confirm since the last app was opened. */
     let textInDoubt = false
     const look = () => {
@@ -463,6 +472,13 @@ export function createStepWork(deps: Deps) {
             step.ends === 'delete' && !step.selector && picked
               ? (await look())?.aim?.(picked.role, picked.redactedLabel)
               : null
+
+          about = aboutOf(on ?? step.aim, !!on)
+          if (attempted.erasedBefore(step, target, about)) {
+            report('failed', 'already_handled')
+
+            return 'uncertain'
+          }
           const question = questionOf(step, {
             window: target?.window,
             picked: on && on !== 'many' ? on.name : null,
@@ -480,7 +496,7 @@ export function createStepWork(deps: Deps) {
           if (held === 'interrupted') continue
           if (held === 'cancelled' && question.kind === 'pay') deps.declined?.()
           if (held === 'cancelled' || held === 'notice_unavailable') {
-            attempted.add(step, target, held)
+            attempted.add(step, target, held, about)
             delete current.tabs?.wrote
             report('cancelled', held === 'notice_unavailable' ? held : undefined)
 
@@ -500,7 +516,7 @@ export function createStepWork(deps: Deps) {
 
         deps.paid?.(sent)
         if (!sent) delete current.tried
-        if (sent && !askedName) attempted.add(step, target)
+        if (sent && !askedName) attempted.add(step, target, undefined, about)
         // A form with no text yet was asked about with no names: nobody saw them.
         if (
           sent &&

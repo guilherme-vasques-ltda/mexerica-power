@@ -5,6 +5,7 @@
 import type { Locale } from '../../i18n/languages.ts'
 
 export const QUICK_PT_BR = {
+  'I couldn’t read this screen.': 'Não consegui ler esta tela.',
   'Corner browser': 'Navegador no canto',
   'The corner browser is off in Skyberga settings.':
     'O Navegador no canto está desligado nos Ajustes da Skyberga.',
@@ -141,6 +142,7 @@ export type QuickKey = keyof typeof QUICK_PT_BR
 export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, string>> = {
   'pt-BR': QUICK_PT_BR,
   es: {
+    'I couldn’t read this screen.': 'No pude leer esta pantalla.',
     'Corner browser': 'Navegador en la esquina',
     'The corner browser is off in Skyberga settings.':
       'El navegador en la esquina está desactivado en los ajustes de Skyberga.',
@@ -272,6 +274,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Se detuvo porque un paso no produjo el resultado esperado.',
   },
   fr: {
+    'I couldn’t read this screen.': 'Je n’ai pas pu lire cet écran.',
     'Corner browser': 'Navigateur dans le coin',
     'The corner browser is off in Skyberga settings.':
       'Le navigateur dans le coin est désactivé dans les réglages de Skyberga.',
@@ -403,6 +406,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Arrêté car une étape n’a pas produit le résultat attendu.',
   },
   id: {
+    'I couldn’t read this screen.': 'Saya tidak dapat membaca layar ini.',
     'Corner browser': 'Peramban di sudut',
     'The corner browser is off in Skyberga settings.':
       'Peramban di sudut dinonaktifkan di pengaturan Skyberga.',
@@ -533,6 +537,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Dihentikan karena suatu langkah tidak menghasilkan efek yang diharapkan.',
   },
   ja: {
+    'I couldn’t read this screen.': 'この画面を読み取れませんでした。',
     'Corner browser': '画面の隅のブラウザ',
     'The corner browser is off in Skyberga settings.':
       '画面の隅のブラウザは Skyberga の設定でオフになっています。',
@@ -664,6 +669,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '手順で期待された結果が得られなかったため停止しました。',
   },
   ko: {
+    'I couldn’t read this screen.': '이 화면을 읽을 수 없었어요.',
     'Corner browser': '화면 모서리 브라우저',
     'The corner browser is off in Skyberga settings.':
       'Skyberga 설정에서 화면 모서리 브라우저가 꺼져 있습니다.',
@@ -794,6 +800,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '단계에서 예상한 결과가 나타나지 않아 중지했습니다.',
   },
   th: {
+    'I couldn’t read this screen.': 'ฉันอ่านหน้าจอนี้ไม่ได้',
     'Corner browser': 'เบราว์เซอร์ที่มุมจอ',
     'The corner browser is off in Skyberga settings.':
       'เบราว์เซอร์ที่มุมจอปิดอยู่ในการตั้งค่าของ Skyberga',
@@ -921,6 +928,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'หยุดการทำงานเนื่องจากขั้นตอนหนึ่งไม่เกิดผลลัพธ์ตามที่คาดไว้',
   },
   'zh-CN': {
+    'I couldn’t read this screen.': '我无法读取此屏幕。',
     'Corner browser': '角落浏览器',
     'The corner browser is off in Skyberga settings.': '角落浏览器已在 Skyberga 设置中关闭。',
     'Skyberga Quick': 'Skyberga 快捷模式',
@@ -1043,6 +1051,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '某一步骤未产生预期结果，已停止。',
   },
   'zh-TW': {
+    'I couldn’t read this screen.': '我無法讀取此螢幕。',
     'Corner browser': '角落瀏覽器',
     'The corner browser is off in Skyberga settings.': '角落瀏覽器已在 Skyberga 設定中關閉。',
     'Skyberga Quick': 'Skyberga 快速模式',
@@ -1165,6 +1174,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '某一步驟未產生預期結果，已停止。',
   },
   'es-AR': {
+    'I couldn’t read this screen.': 'No pude leer esta pantalla.',
     'Corner browser': 'Navegador en la esquina',
     'The corner browser is off in Skyberga settings.':
       'El navegador en la esquina está desactivado en los ajustes de Skyberga.',
@@ -1296,6 +1306,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Se frenó porque un paso no produjo el resultado esperado.',
   },
   'pt-PT': {
+    'I couldn’t read this screen.': 'Não consegui ler este ecrã.',
     'Corner browser': 'Navegador no canto',
     'The corner browser is off in Skyberga settings.':
       'O Navegador no canto está desativado nas definições da Skyberga.',
@@ -1427,6 +1438,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Parou porque um passo não produziu o resultado esperado.',
   },
   hi: {
+    'I couldn’t read this screen.': 'मैं यह स्क्रीन पढ़ नहीं सका।',
     'Corner browser': 'कोने का ब्राउज़र',
     'The corner browser is off in Skyberga settings.':
       'कोने का ब्राउज़र Skyberga की सेटिंग में बंद है।',
@@ -1556,6 +1568,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'क्योंकि एक चरण ने अपेक्षित परिणाम नहीं दिया, इसलिए रुक गया।',
   },
   it: {
+    'I couldn’t read this screen.': 'Non ho potuto leggere questa schermata.',
     'Corner browser': 'Browser nell’angolo',
     'The corner browser is off in Skyberga settings.':
       'Il browser nell’angolo è disattivato nelle impostazioni di Skyberga.',
@@ -1688,6 +1701,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Fermato perché un passaggio non ha prodotto il risultato previsto.',
   },
   bn: {
+    'I couldn’t read this screen.': 'আমি এই স্ক্রিনটি পড়তে পারিনি।',
     'Corner browser': 'কোণের ব্রাউজার',
     'The corner browser is off in Skyberga settings.': 'Skyberga সেটিংসে কোণের ব্রাউজার বন্ধ আছে।',
     'Skyberga Quick': 'Skyberga কুইক',
@@ -1817,6 +1831,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'একটি ধাপ প্রত্যাশিত ফল না দেওয়ায় থেমে গেছে।',
   },
   ru: {
+    'I couldn’t read this screen.': 'Не удалось прочитать этот экран.',
     'Corner browser': 'Браузер в углу',
     'The corner browser is off in Skyberga settings.':
       'Браузер в углу отключён в настройках Skyberga.',
@@ -1948,6 +1963,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Остановлено, так как шаг не дал ожидаемого результата.',
   },
   ur: {
+    'I couldn’t read this screen.': 'میں یہ اسکرین نہیں پڑھ سکا۔',
     'Corner browser': 'کونے کا براؤزر',
     'The corner browser is off in Skyberga settings.':
       'کونے کا براؤزر Skyberga کی ترتیبات میں بند ہے۔',
@@ -2076,6 +2092,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'ایک قدم نے متوقع نتیجہ نہیں دیا، اس لیے رک گیا۔',
   },
   gn: {
+    'I couldn’t read this screen.': 'Ndaikatúi amoñe’ẽ ko pantalla.',
     'Corner browser': 'Kundahára yképe',
     'The corner browser is off in Skyberga settings.':
       'Kundahára yképe oñembogue Skyberga ñembohekópe.',
@@ -2205,6 +2222,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Opyta peteĩ jehasa nome’ẽi rupi oha’arõva.',
   },
   de: {
+    'I couldn’t read this screen.': 'Ich konnte diesen Bildschirm nicht lesen.',
     'Corner browser': 'Browser in der Ecke',
     'The corner browser is off in Skyberga settings.':
       'Der Browser in der Ecke ist in den Skyberga-Einstellungen ausgeschaltet.',
@@ -2337,6 +2355,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Gestoppt, weil ein Schritt nicht das erwartete Ergebnis brachte.',
   },
   pl: {
+    'I couldn’t read this screen.': 'Nie udało mi się odczytać tego ekranu.',
     'Corner browser': 'Przeglądarka w rogu',
     'The corner browser is off in Skyberga settings.':
       'Przeglądarka w rogu jest wyłączona w ustawieniach Skyberga.',
@@ -2468,6 +2487,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Zatrzymano, ponieważ krok nie dał oczekiwanego wyniku.',
   },
   uk: {
+    'I couldn’t read this screen.': 'Не вдалося прочитати цей екран.',
     'Corner browser': 'Браузер у кутку',
     'The corner browser is off in Skyberga settings.':
       'Браузер у кутку вимкнено в налаштуваннях Skyberga.',

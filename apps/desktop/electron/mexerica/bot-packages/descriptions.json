@@ -1,4 +1,31 @@
 {
+  "agenda": {
+    "skills/conflitos": "Confere sobreposições, convites provisórios, foco e deslocamentos, e calcula a carga da semana.",
+    "skills/convites": "Confere a versão e a resposta de convites, compara com a agenda e prepara uma decisão sem enviá-la.",
+    "skills/preparar-reuniao": "Prepara a reunião com decisões já tomadas, pendências com origem e perguntas para levar ao encontro.",
+    "skills/prioridades-do-dia": "Separa compromissos, convites e conflitos e explica até três prioridades do dia.",
+    "skills/use-spark": "Lê calendários e conversas selecionados pela pessoa em uma sessão local autorizada do Spark Desktop."
+  },
+  "alimentacao": {
+    "skills/cardapio": "Planeje sete dias de refeições com as preferências e recursos da casa.",
+    "skills/lista-do-mercado": "Some ingredientes, desconte o estoque e agrupe por seção do mercado.",
+    "skills/trocar-prato": "Ajuste um ingrediente ou prato e confira as quantidades afetadas."
+  },
+  "casa": {
+    "skills/acompanhar-conserto": "Atualize a mesma pendência e confira quando o aviso deve voltar.",
+    "skills/anotar-conserto": "Monte a ficha de um conserto com situação e data de revisão.",
+    "skills/casa-hoje": "Escolha as tarefas domésticas que cabem no tempo de hoje."
+  },
+  "clientes": {
+    "skills/cliente": "Use para reconstruir os acordos e próximos passos de um cliente.",
+    "skills/cobranca": "Use para conferir o saldo e preparar um recado de cobrança.",
+    "skills/proposta": "Use para rascunhar uma proposta com os termos informados."
+  },
+  "compras": {
+    "skills/adicionar-item": "Inclua itens na lista da casa e deixe à parte o que é tarefa de conserto.",
+    "skills/conferir-compras": "Confira o que chegou e mantenha o saldo de uma compra parcial.",
+    "skills/minha-lista": "Reúna as fontes escolhidas e mostre o saldo por seção."
+  },
   "contabilidade-brasil": {
     "skills/agenda": "Monta o calendário fiscal por perfil, verifica prorrogações e confere entregas e pagamentos.",
     "skills/balanco": "Revisa ativo, passivo, patrimônio líquido, estoques e lançamentos a débito e crédito.",
@@ -13,6 +40,21 @@
     "skills/notas": "Confere documentos fiscais, XML, códigos e eventos de devolução, cancelamento e correção.",
     "skills/revisar": "Coordena conferência independente de cálculos ou de normas quando a pessoa autoriza.",
     "skills/tributos": "Apura Simples, MEI, Presumido e Real e confere segregações, créditos e mudança de regime."
+  },
+  "contas-e-gastos": {
+    "skills/contas": "Use para listar contas e conferir o que vence no período.",
+    "skills/fora-do-normal": "Use para comparar uma despesa com o histórico ou um limite.",
+    "skills/gastos": "Use para classificar compras e conferir totais por categoria."
+  },
+  "escrita-e-ideias": {
+    "skills/anotar-ideia": "Use para preparar uma nota nova ou acrescentar uma ideia.",
+    "skills/escrever": "Use para escrever no tom da pessoa e comparar versões.",
+    "skills/juntar-notas": "Use para sugerir temas comuns e apontar divergências nas notas."
+  },
+  "estudos": {
+    "skills/me-pergunte": "Faça uma pergunta por vez a partir do material escolhido.",
+    "skills/plano-de-estudos": "Distribua prática e revisão nas janelas disponíveis até a prova.",
+    "skills/rever-erros": "Encontre o primeiro passo que precisa de revisão e ofereça uma pista."
   },
   "gestao-tributaria-br": {
     "skills/auditoria-br": "Use para confrontar documento, apuração, declaração, pagamento, apropriação e possibilidade de recuperação.",
@@ -81,6 +123,23 @@
     "skills/tipografia": "Revele texto com o gesto da cena e confira quanto tempo sobra para ler a última palavra.",
     "skills/volume": "Planeje e teste o gesto de um produto em uma cena local editável, se houver Blender."
   },
+  "recursos-humanos": {
+    "skills/conversa": "Use para preparar uma escuta reservada e os próximos passos.",
+    "skills/integracao": "Use para planejar a chegada e a primeira semana na equipe.",
+    "skills/regra": "Use para ler políticas e identificar o que pede revisão profissional."
+  },
+  "treino": {
+    "skills/ajustar-semana": "Redistribua o treino quando a pessoa perder uma sessão ou tiver menos tempo.",
+    "skills/meu-treino": "Monte sessões de treino que cabem no tempo e no espaço da pessoa.",
+    "skills/treino-leve": "Ofereça descanso ou uma sessão leve quando a disposição estiver baixa."
+  },
+  "triagem-email": {
+    "skills/limpar-caixa": "Mostra o que pode ser arquivado, com amostras, quantidades e itens protegidos.",
+    "skills/pendencias": "Confere pedidos enviados, respostas e quem tem o próximo passo em cada conversa.",
+    "skills/resumo-semanal": "Resume boletins e notificações por conta, com quantidades e amostras para revisão.",
+    "skills/triagem": "Separa as conversas de cada conta pelo prazo real, próximo responsável e necessidade de resposta.",
+    "skills/use-spark": "Consulta e-mails de contas e pastas selecionadas em uma sessão local autorizada do Spark Desktop."
+  },
   "tubacate": {
     "skills/aprender": "Use quando a pessoa mandar os números de uma peça publicada ou perguntar se um post foi bem.",
     "skills/capa": "Use para desenhar a capa de um vídeo do YouTube em 1280 × 720 com desenhar_telas.",
@@ -90,6 +149,11 @@
     "skills/marca": "Use para criar, ler ou corrigir a ficha da marca que serve às redes sociais.",
     "skills/pacote-do-video": "Use para montar os títulos, a descrição, os capítulos e o Short de um vídeo.",
     "skills/roteiro": "Use para escrever a promessa, a abertura e o roteiro falado de um vídeo, com o que aparece na tela."
+  },
+  "viagens": {
+    "skills/comparar-viagem": "Use para comparar passagens, bagagem e tempo de viagem.",
+    "skills/hospedagem": "Use para comparar hospedagens, condições e deslocamentos.",
+    "skills/roteiro": "Use para montar os dias, deslocamentos e custos da viagem."
   },
   "xuxu": {
     "skills/achar-sem-resposta": "Use para achar quem comentou nos seus posts e ainda não teve resposta.",
