@@ -833,6 +833,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Mac, when you talk over **Skyberga**, it stops speaking. This works with **Answer when I say “Skyberga”** on. The rest of the answer stays in writing.",
+        "pt-BR": "No Mac, quando você fala por cima da **Skyberga**, ela para de falar. Funciona com **Responder quando eu disser “Skyberga”** ligado. O resto da resposta fica por escrito.",
+        "pt-PT": "No Mac, quando fala por cima da **Skyberga**, ela para de falar. Funciona com **Responder quando eu disser “Skyberga”** ativado. O resto da resposta fica por escrito.",
+        "es": "En el Mac, cuando hablas por encima de **Skyberga**, deja de hablar. Funciona con **Responder cuando diga “Skyberga”** activado. El resto de la respuesta queda por escrito.",
+        "es-AR": "En la Mac, cuando hablás por encima de **Skyberga**, deja de hablar. Funciona con **Responder cuando diga “Skyberga”** activado. El resto de la respuesta queda por escrito.",
+        "fr": "Sur Mac, quand vous parlez en même temps que **Skyberga**, elle s’arrête de parler. Cela fonctionne avec **Répondre quand je dis « Skyberga »** activé. La suite de la réponse reste écrite.",
+        "it": "Sul Mac, quando parli sopra **Skyberga**, smette di parlare. Funziona con **Rispondi quando dico “Skyberga”** attivo. Il resto della risposta rimane per iscritto.",
+        "de": "Wenn du auf dem Mac dazwischensprichst, hört **Skyberga** auf zu sprechen. Das funktioniert, wenn **Antworten, wenn ich „Skyberga“ sage** eingeschaltet ist. Der Rest der Antwort bleibt schriftlich.",
+        "pl": "Na Macu **Skyberga** przestaje mówić, gdy zaczniesz mówić w trakcie jej wypowiedzi. Działa to przy włączonej opcji **Odpowiadaj, gdy powiem „Skyberga”**. Reszta odpowiedzi pozostaje na piśmie.",
+        "ru": "На Mac **Skyberga** замолкает, когда вы говорите поверх неё. Это работает, если включено **Отвечать, когда я говорю «Skyberga»**. Остаток ответа остаётся в тексте.",
+        "uk": "На Mac **Skyberga** замовкає, коли ви говорите поверх неї. Це працює, якщо ввімкнено **Відповідати, коли я кажу «Skyberga»**. Решта відповіді залишається в тексті.",
+        "id": "Di Mac, saat Anda berbicara ketika **Skyberga** sedang berbicara, Skyberga berhenti bicara. Ini berfungsi jika **Jawab saat saya mengucapkan “Skyberga”** aktif. Sisa jawabannya tetap tertulis.",
+        "ja": "Mac で、**Skyberga** が話している途中で話しかけると、話すのをやめます。**「Skyberga」と言ったら応答する** がオンのときに働きます。答えの続きは文字で残ります。",
+        "ko": "Mac에서 **Skyberga**가 말하는 도중에 말을 하면 말하기를 멈춥니다. **“Skyberga”라고 말하면 응답** 옵션이 켜져 있을 때 작동합니다. 나머지 답변은 글로 남습니다.",
+        "zh-CN": "在 Mac 上，当 **Skyberga** 正在说话时你开口，它就会停下来。需要开启 **我说“Skyberga”时回应**。其余的回答仍以文字显示。",
+        "zh-TW": "在 Mac 上，當 **Skyberga** 正在說話時你開口，它就會停下來。需要開啟 **我說「Skyberga」時回應**。其餘的回答仍以文字顯示。",
+        "th": "บน Mac เมื่อคุณพูดแทรกขณะที่ **Skyberga** กำลังพูด Skyberga จะหยุดพูด ใช้ได้เมื่อเปิด **ตอบเมื่อฉันพูดว่า “Skyberga”** ส่วนที่เหลือของคำตอบยังอยู่เป็นข้อความ",
+        "hi": "Mac पर, जब आप **Skyberga** के बोलते समय बीच में बोलते हैं, तो वह बोलना बंद कर देता है। यह **“Skyberga” कहने पर जवाब दें** चालू होने पर काम करता है। बाकी जवाब लिखित में रहता है।",
+        "bn": "Mac-এ **Skyberga** কথা বলার সময় আপনি কথা বললে সে থেমে যায়। এটি **আমি “Skyberga” বললে সাড়া দাও** চালু থাকলে কাজ করে। উত্তরের বাকিটা লেখায় থাকে।",
+        "ur": "Mac پر، جب آپ **Skyberga** کے بولتے وقت بیچ میں بولتے ہیں تو وہ بولنا بند کر دیتا ہے۔ یہ **جب میں “Skyberga” کہوں تو جواب دیں** آن ہونے پر کام کرتا ہے۔ باقی جواب تحریر میں رہتا ہے۔",
+        "gn": "Mac-pe, reñe’ẽ jave **Skyberga** oñe’ẽ aja, okirirĩ. Omba’apo **Embohovái ha’e jave “Skyberga”** hendy jave. Mbohovái rembyre opyta jehaípe."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "On Mac, **Skyberga** rests while nobody talks, so waiting for its name uses much less of the processor. It also understands that you finished a little sooner.",

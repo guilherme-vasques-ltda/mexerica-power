@@ -33,6 +33,8 @@ export function createSpeech(options: {
   allowed?: () => boolean
   /** True while the person talks: nothing begins to be said over them. */
   theirs?: () => boolean
+  /** The microphone is already open for the person, so talking over the voice may stop it. */
+  hears?: () => boolean
 }) {
   const listeners = new Set<(event: SpeechEvent) => void>()
   let child: ChildProcess | null = null
@@ -43,6 +45,9 @@ export function createSpeech(options: {
     count: number
     left: Set<number>
   } | null = null
+  /** The voice program was told to listen during what is being said. */
+  let listening = false
+  let talkedOver = false
 
   const off = () =>
     (options.platform ?? process.platform) !== 'darwin' || options.allowed?.() === false
@@ -69,7 +74,8 @@ export function createSpeech(options: {
     const { type, speechId, part } = message
 
     if (!current || speechId !== current.id) return
-    if (type === 'error') return cancelLeft()
+    if (type === 'over') talkedOver = true
+    if (type === 'error' || type === 'over') return cancelLeft()
     if (!isSpeechEvent(type) || typeof part !== 'number' || !current.left.has(part)) return
     if (type === 'start') current.begun = true
     else current.left.delete(part)
@@ -121,13 +127,23 @@ export function createSpeech(options: {
     speaking: () => current?.begun ?? false,
     /** What is being said, whole, or null in silence. */
     saying: () => current?.text ?? null,
+    /** Somebody talking over it ended the last speech. It may not be the person. */
+    talkedOver: () => talkedOver,
+    /** The microphone may have closed: the voice stops listening with it, and goes on talking. */
+    turned() {
+      if (!current || !listening || options.hears?.()) return
+      listening = false
+      tell({ op: 'deaf' })
+    },
     /** Says the parts in order, over whatever was being said. Null when it is off. */
     say(parts: readonly string[], locale: string): string | null {
+      talkedOver = false
       if (off() || options.theirs?.() || !parts.length) return null
       stop()
       const id = randomUUID()
 
-      tell({ op: 'say', speechId: id, locale, parts })
+      listening = options.hears?.() ?? false
+      tell({ op: 'say', speechId: id, locale, parts, listen: listening })
       current = {
         id,
         text: parts.join(' '),

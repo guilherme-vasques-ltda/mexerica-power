@@ -19,6 +19,7 @@ function rig() {
     answered: () => state.answered++,
     speech: {
       saying: () => (state.saying ? 'x' : null),
+      talkedOver: () => false,
       say(parts) {
         if (state.off) return null
         state.saying = true
