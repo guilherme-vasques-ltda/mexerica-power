@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 305] -- The bridge of Skyberga is read in one place. */
+/* eslint max-lines: ["error", 307] -- The bridge of Skyberga is read in one place. */
 import { createChatBridge } from './skyberga-chat.ts'
+import { chromePageSettingsBridge } from './skyberga-chrome-pages.ts'
 import { createNotesBridge } from './skyberga-notes.ts'
 import { createSavedBridge } from './skyberga-saved.ts'
 import { createLiveKeychainBridge, createSkybergaLiveBridge } from './skyberga-live.ts'
@@ -163,6 +164,7 @@ export function createSkybergaPreloadApi(ipc: RendererIpc, isMainFrame: boolean)
   }
 
   const settings: SkybergaSettingsBridge = {
+    chromePages: chromePageSettingsBridge(ipc),
     onLiveChange(listener) {
       const notify = () => listener()
 
