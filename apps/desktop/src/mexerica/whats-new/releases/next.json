@@ -2393,6 +2393,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "The Desktop restock preview tracks a request in Gmail, shows a private card and lets you save a reply as a draft. It is off by default and sends nothing on its own.",
+        "pt-BR": "A prévia de reposição no Desktop acompanha um pedido no Gmail, mostra um aviso privado e permite salvar uma resposta como rascunho. Vem desligada e não envia nada sozinha.",
+        "pt-PT": "A pré-visualização de reposição no Desktop acompanha um pedido no Gmail, mostra um aviso privado e permite guardar uma resposta como rascunho. Está desativada por predefinição e não envia nada por si só.",
+        "es": "La vista previa de reposición de Desktop sigue una solicitud en Gmail, muestra un aviso privado y permite guardar una respuesta como borrador. Está desactivada por defecto y no envía nada por su cuenta.",
+        "es-AR": "La vista previa de reposición de Desktop sigue un pedido en Gmail, muestra un aviso privado y te permite guardar una respuesta como borrador. Está desactivada por defecto y no envía nada por su cuenta.",
+        "fr": "Sur Desktop, l’aperçu du suivi des stocks suit une demande dans Gmail, affiche un avis privé et permet d’enregistrer une réponse en brouillon. Il est désactivé par défaut et n’envoie rien seul.",
+        "it": "L’anteprima del ripristino delle scorte su Desktop segue una richiesta in Gmail, mostra un avviso privato e permette di salvare una risposta come bozza. È disattivata per impostazione predefinita e non invia nulla da sola.",
+        "de": "Die Vorschau zur Bestandsverfolgung auf dem Desktop verfolgt eine Anfrage in Gmail, zeigt einen privaten Hinweis und lässt dich eine Antwort als Entwurf speichern. Sie ist standardmäßig aus und sendet nichts von selbst.",
+        "pl": "Funkcja śledzenia zapasów w aplikacji Desktop śledzi prośbę w Gmailu, pokazuje prywatny komunikat i pozwala zapisać odpowiedź jako wersję roboczą. Domyślnie jest wyłączona i niczego nie wysyła sama.",
+        "ru": "Пробная функция в Desktop отслеживает запрос в Gmail, показывает личное уведомление о поступлении и позволяет сохранить ответ как черновик. По умолчанию она выключена и ничего не отправляет сама.",
+        "uk": "Пробна функція в Desktop відстежує запит у Gmail, показує приватне сповіщення про поповнення та дає зберегти відповідь як чернетку. Вона за замовчуванням вимкнена й нічого не надсилає сама.",
+        "id": "Pratinjau stok di Desktop mengikuti permintaan di Gmail, menampilkan kartu pribadi, dan memungkinkan Anda menyimpan balasan sebagai draf. Fitur ini tidak aktif secara bawaan dan tidak mengirim apa pun sendiri.",
+        "ja": "Desktop の在庫補充プレビューでは、Gmail の依頼を追跡し、非公開の通知を表示して、返信を下書きに保存できます。初期設定ではオフで、自動送信は行いません。",
+        "ko": "Desktop의 재입고 미리보기는 Gmail 요청을 추적하고 비공개 알림을 표시하며 답장을 초안으로 저장할 수 있게 합니다. 기본적으로 꺼져 있으며 자동으로 보내지 않습니다.",
+        "zh-CN": "Desktop 的补货预览会跟踪 Gmail 中的一条请求，显示私密提醒，并让你把回复保存为草稿。默认关闭，不会自动发送任何邮件。",
+        "zh-TW": "Desktop 的補貨預覽會追蹤 Gmail 中的一項請求、顯示私人提醒，並讓你將回覆儲存為草稿。預設關閉，不會自動寄出任何郵件。",
+        "th": "ฟีเจอร์ทดลองติดตามสินค้าบน Desktop ติดตามคำขอใน Gmail แสดงการแจ้งเตือนส่วนตัว และให้บันทึกคำตอบเป็นฉบับร่าง ค่าเริ่มต้นคือปิด และจะไม่ส่งข้อความเอง",
+        "hi": "Desktop पर स्टॉक का प्रीव्यू Gmail के अनुरोध पर नज़र रखता है, निजी सूचना दिखाता है और जवाब को ड्राफ़्ट में सहेजने देता है। यह पहले से बंद रहता है और अपने आप कुछ नहीं भेजता।",
+        "bn": "Desktop-এর মজুত পরীক্ষামূলক সুবিধা Gmail-এর একটি অনুরোধ অনুসরণ করে, ব্যক্তিগত কার্ড দেখায় এবং উত্তর খসড়া হিসেবে রাখতে দেয়। শুরুতে বন্ধ থাকে এবং নিজে থেকে কিছু পাঠায় না।",
+        "ur": "Desktop میں اسٹاک کی آزمائشی سہولت Gmail کی ایک درخواست پر نظر رکھتی ہے، نجی اطلاع دکھاتی ہے اور جواب مسودے میں محفوظ کرنے دیتی ہے۔ یہ شروع میں بند ہے اور خود سے کچھ نہیں بھیجتی۔",
+        "gn": "Desktop-pe pe jehechauka ñeha’ãrã ohapykueho peteĩ mba’ejerure Gmail-pe, ohechauka marandu ndéve añoite ha oheja reñongatu mbohovái borrador ramo. Oñembogue ñepyrũhápe ha nomondói mba’eve ijehegui."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "In email, a draft you reopen is no longer erased, along with its attachments, when the earlier send is confirmed late.",

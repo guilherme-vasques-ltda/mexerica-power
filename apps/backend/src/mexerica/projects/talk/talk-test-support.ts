@@ -35,6 +35,7 @@ export type Session = {
   runtime: Runtime
   prompt?: string
   permission?: unknown
+  permit?: (request: unknown) => Promise<unknown>
   cancelled?: boolean
   /** Resolves once the server gives up on this session. */
   stopped: Promise<void>
@@ -95,8 +96,11 @@ export function fakeComputer() {
 
         if (!opened) throw new Error('No session')
         opened.prompt = text
+        opened.permit = onPermission
         await state.during?.(opened)
         opened.permission = await onPermission({
+          sessionId: 'session',
+          toolCall: { toolCallId: 'call', title: 'Bash' },
           options: [
             { kind: 'allow_once', optionId: 'yes' },
             { kind: 'reject_once', optionId: 'no' },

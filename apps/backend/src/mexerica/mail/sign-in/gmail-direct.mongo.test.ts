@@ -1,7 +1,7 @@
 // Gmail straight to Google: consent, tokens, mailbox, permissions, switching and giving back. Google is
 // simulated and nothing else may be called. Needs TEST_MONGODB_URI.
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
-import { ObjectId } from 'mongodb'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { Collection, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { rewrapByokSecrets } from '@/lib/byos/rewrap'
@@ -9,6 +9,7 @@ import { closeDb, connectDb, db } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 import { personalCredentials } from '@/models'
 
+import { briefPreferences } from '../../berga/brief-store'
 import { disconnectAccount } from '../../google-calendar/connections'
 import {
   completeSignIn as completeCalendar,
@@ -25,6 +26,10 @@ import { MAIL_TEAM_DATA } from '../../team-data/mail-data'
 import { mailAccounts } from '../accounts'
 import { createDraftBody } from '../contract'
 import { removeMailOnDeparture } from '../departures'
+import { mailDrafts } from '../drafts'
+import { letter, peer } from '../follow-up-fixtures'
+import { followUps } from '../follow-ups'
+import { createGmailConnection } from '../gmail-connection'
 import { activateMail, deactivateMail } from '../plugin'
 import { stateView } from '../routes'
 import { createMailService } from '../service'
@@ -36,12 +41,16 @@ import { createTestGoogle } from './test-google'
 
 import type { Draft, MailAccess, StartSignInBody } from '../contract'
 import type { MailScope } from '../plugin'
+import type { FollowUpAction } from '../follow-up-policy'
+import type { GmailSuspension } from '../../gmail-suspension'
 
 const ENV = {
   LINEAR_TOKEN_ENCRYPTION_KEY: 'a'.repeat(64),
   GOOGLE_GMAIL_OAUTH_CLIENT_ID: 'gmail-client',
   GOOGLE_GMAIL_OAUTH_CLIENT_SECRET: 'gmail-secret',
   MEXERICA_MAIL_GMAIL_DIRECT: 'true',
+  MEXERICA_MAIL_FOLLOW_UPS: 'true',
+  MEXERICA_MAIL_FOLLOW_UP_STOCK: 'true',
 }
 const savedEnv = Object.fromEntries(Object.keys(ENV).map((name) => [name, process.env[name]]))
 const platform = process.env.MEXERICA_PLUGIN_PLATFORM
@@ -66,7 +75,7 @@ const codeOf = (work: Promise<unknown>) =>
     (error: { code?: string }) => error.code,
   )
 const deps = () => ({ fetch: google.fetch, now: () => clock, sleep: () => Bun.sleep(5) })
-const newService = () =>
+const newService = (suspended?: GmailSuspension) =>
   createMailService(
     async () => {
       throw new Error('Gmail opens no mail server')
@@ -76,7 +85,7 @@ const newService = () =>
 
       return gmail.post(...args)
     },
-    undefined,
+    suspended,
     deps(),
   )
 
@@ -151,6 +160,259 @@ const draftOn = async (accountId: string) =>
 const send = ({ id, revision, digest }: Draft) => service.send(scope, id, { revision, digest })
 const asked = (path: string) => google.state.urls.filter((url) => url.endsWith(path)).length
 
+async function restockedRequest() {
+  const account = await signIn(scope, ['read', 'send'])
+  const message = letter(false)
+
+  message.payload!.headers!.find(({ name }) => name === 'To')!.value = ME
+  gmail.state.messages = [message]
+  await briefPreferences().insertOne({
+    ...scope,
+    email: true,
+    timeZone: 'UTC',
+    quietStart: 0,
+    quietEnd: 0,
+    updatedAt: new Date(),
+  })
+  const connection = createGmailConnection(undefined, undefined, deps())
+  const start = Date.now() - 60_000
+  let elapsed = 0
+  const run = (action: FollowUpAction) =>
+    followUps(scope, action, connection, () => new Date(start + ++elapsed * 1_000))
+  const found = async () => {
+    const result = await run({ action: 'list' })
+
+    if (!('items' in result)) throw new Error('Expected the private list')
+
+    return result.items[0]!
+  }
+
+  await run({
+    action: 'save',
+    accountId: account.id,
+    messageId: message.id,
+    mode: 'mine',
+    dueAt: new Date(start + 14_400_000).toISOString(),
+    timeZone: 'UTC',
+    peer,
+    sentConsent: true,
+    stockCondition: {
+      item: 'SHOE',
+      variant: 'Blue 38',
+      minimum: 2,
+      expiresAt: new Date(start + 7_200_000).toISOString(),
+    },
+  })
+  const card = await found()
+  const target = {
+    accountId: account.id,
+    messageId: message.id,
+    version: card.version,
+    sourceId: card.stockCondition!.sourceId,
+  }
+
+  await run({ ...target, action: 'stockNotice', choice: 'on' })
+  await run({ ...target, action: 'recordStock', revision: 0, available: 0 })
+  await run({ ...target, action: 'recordStock', revision: 1, available: 2 })
+  const prepare = async (text = 'Available again.') => {
+    const notice = (await found()).stockNotice!
+
+    return run({
+      ...target,
+      action: 'stockReply',
+      token: notice.token!,
+      episode: notice.proof!.episode,
+      revision: notice.proof!.revision,
+      from: ME,
+      peer,
+      subject: 'Proposta 42',
+      text,
+    })
+  }
+
+  return { run, target, found, prepare }
+}
+
+async function restockDraft() {
+  const request = await restockedRequest()
+
+  await request.prepare()
+  const [draft] = await service.drafts(scope)
+
+  expect(draft?.to).toMatchObject([{ address: peer }])
+  expect(asked('/messages/send')).toBe(0)
+
+  return { draft: draft!, ...request }
+}
+
+test('a restock send rechecks the request after the provider access check', async () => {
+  const { draft } = await restockDraft()
+
+  service = newService(async (_scope, operation) => {
+    if (operation === 'send') gmail.state.messages.push(letter(false, true, 'Order cancelled.'))
+
+    return false
+  })
+  expect(await codeOf(send(draft))).toBe('mail_draft_changed')
+  expect(asked('/messages/send')).toBe(0)
+  expect(await service.drafts(scope)).toMatchObject([{ id: draft.id, state: 'draft' }])
+})
+
+test('a restock send does not post if send-only access changes during the last read', async () => {
+  const { draft } = await restockDraft()
+  let sending = false
+  let blocked = false
+
+  service = newService(async (_scope, operation) => {
+    if (operation === 'send') {
+      sending = true
+
+      return blocked
+    }
+    if (sending) blocked = true
+
+    return false
+  })
+  expect(await codeOf(send(draft))).toBe('mail_draft_changed')
+  expect(blocked).toBe(true)
+  expect(asked('/messages/send')).toBe(0)
+})
+
+test('a reopened restock draft is not delivered by its previous sender', async () => {
+  const { draft } = await restockDraft()
+  let sending = false
+  let reopened = false
+
+  service = newService(async (_scope, operation) => {
+    if (operation === 'send') sending = true
+    if (operation === 'read' && sending && !reopened) {
+      reopened = true
+      await mailDrafts().updateOne({ _id: draft.id }, { $set: { sendingSince: new Date(0) } })
+      await service.reopenDraft(scope, draft.id, draft.revision)
+    }
+
+    return false
+  })
+  expect(await codeOf(send(draft))).toBe('mail_draft_changed')
+  expect(reopened).toBe(true)
+  expect(asked('/messages/send')).toBe(0)
+  expect(await service.drafts(scope)).toMatchObject([
+    { id: draft.id, revision: draft.revision + 1, state: 'draft' },
+  ])
+})
+
+test('a restock refusal cannot reuse the confirmation, even after the first request has ended', async () => {
+  const { draft } = await restockDraft()
+
+  gmail.state.fail = { on: '/messages/send', status: 403 }
+  expect(await codeOf(send(draft))).toBe('mail_send_refused')
+  expect(await codeOf(send(draft))).toBe('mail_draft_changed')
+  expect(asked('/messages/send')).toBe(1)
+  expect(await service.drafts(scope)).toMatchObject([{ id: draft.id, state: 'draft' }])
+})
+
+test('a failed link write does not leave a draft or consume the reviewed restock', async () => {
+  const { found, prepare } = await restockedRequest()
+  const updateOne: typeof Collection.prototype.updateOne = Reflect.get(
+    Collection.prototype,
+    'updateOne',
+  )
+  const writes = spyOn(Collection.prototype, 'updateOne').mockImplementation(function (
+    this: Collection,
+    ...args: Parameters<typeof updateOne>
+  ) {
+    const [, update] = args
+
+    if (
+      this.collectionName === 'mexerica_mail_accounts' &&
+      !Array.isArray(update) &&
+      update.$set?.['followUps.$.preparedDraft']
+    )
+      return Promise.reject(new Error('Draft link write failed'))
+
+    return updateOne.apply(this, args)
+  })
+
+  try {
+    await expect(prepare()).rejects.toThrow('Draft link write failed')
+  } finally {
+    writes.mockRestore()
+  }
+  expect(await service.drafts(scope)).toEqual([])
+  expect((await found()).stockNotice?.canPrepare).toBe(true)
+  const attempts = await Promise.allSettled([prepare(), prepare()])
+
+  expect(attempts.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)
+  expect(await service.drafts(scope)).toHaveLength(1)
+  expect(asked('/messages/send')).toBe(0)
+})
+
+test('two windows cannot duplicate the latest review when the connection drops after delivery', async () => {
+  const { draft, found } = await restockDraft()
+  const update = createDraftBody.parse({
+    accountId: draft.accountId,
+    to: draft.to,
+    subject: draft.subject,
+    text: 'Reviewed from another device.',
+  })
+  const edited = await service.updateDraft(scope, draft.id, { ...update, revision: draft.revision })
+
+  expect(await codeOf(send(draft))).toBe('mail_draft_changed')
+  expect(asked('/messages/send')).toBe(0)
+  gmail.state.fail = { on: '/messages/send', lost: true }
+  const attempts = await Promise.allSettled([send(edited), send(edited)])
+
+  expect(attempts.filter(({ status }) => status === 'fulfilled')).toEqual([
+    { status: 'fulfilled', value: expect.objectContaining({ state: 'uncertain' }) },
+  ])
+  expect(await codeOf(send(edited))).toBe('mail_draft_changed')
+  expect(asked('/messages/send')).toBe(1)
+  expect(gmail.state.sent).toMatchObject([{ threadId: 'ab' }])
+  const raw = Buffer.from(gmail.state.sent[0]!.raw, 'base64url').toString('utf8')
+
+  expect(raw).toContain(`To: ${peer}\r\n`)
+  expect(raw).toContain('Reviewed from another device.')
+  expect(raw).not.toMatch(/(?:^|\r\n)(?:Cc|Bcc):/)
+  expect((await found()).version).toBeTruthy()
+  expect(await service.drafts(scope)).toMatchObject([{ id: edited.id, state: 'uncertain' }])
+})
+
+test('another count requires a fresh draft without creating another alert for the same restock', async () => {
+  const { draft, found, prepare, run, target } = await restockDraft()
+  const first = (await found()).stockNotice!.proof!
+
+  await run({ ...target, action: 'recordStock', revision: 2, available: 2 })
+  expect((await found()).stockNotice?.proof).toMatchObject({ episode: first.episode, revision: 3 })
+  expect(await codeOf(send(draft))).toBe('mail_draft_changed')
+  await run({ ...target, action: 'recordStock', revision: 3, available: 7 })
+  expect((await found()).stockNotice?.proof).toMatchObject({
+    episode: first.episode,
+    revision: 4,
+    available: 7,
+  })
+  await prepare('Seven available.')
+  const drafts = await service.drafts(scope)
+  const current = drafts.find(({ id }) => id !== draft.id)!
+
+  expect(drafts).toHaveLength(2)
+  expect(current.text).toBe('Seven available.')
+  await service.removeDraft(scope, current.id)
+  expect((await found()).stockNotice?.canPrepare).toBe(false)
+  const notice = (await found()).stockNotice!
+
+  await run({
+    ...target,
+    action: 'stockNotice',
+    choice: 'later',
+    token: notice.token,
+    episode: notice.proof?.episode,
+    revision: notice.proof?.revision,
+  })
+  expect((await found()).stockNotice?.proof).toBeUndefined()
+  expect(await service.drafts(scope)).toMatchObject([{ id: draft.id, state: 'draft' }])
+  expect(asked('/messages/send')).toBe(0)
+})
+
 beforeAll(async () => {
   if (config.mongoUri !== process.env.TEST_MONGODB_URI || !/test/i.test(config.mongoDb))
     throw new Error('Use an isolated test database')
@@ -188,6 +450,7 @@ afterAll(async () => {
     'mexerica_mail_drafts',
     'mexerica_mail_draft_files',
     'mexerica_mail_sign_ins',
+    'mexerica_berga_brief_preferences',
     'mexerica_google_revocations',
     'personal_credentials',
     'mexerica_google_calendar_connections',

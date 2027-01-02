@@ -80,6 +80,7 @@ const pendingView = (review: GmailReview) => ({
   expiresAt: review.expiresAt.toISOString(),
   from: review.from,
   to: review.content?.to ?? '',
+  ...(review.recipientSource ? { recipientSource: review.recipientSource } : {}),
   subject: review.content?.subject ?? '',
   body: review.content?.body ?? '',
   ...(review.provenanceStamp ? { provenanceStamp: review.provenanceStamp } : {}),
