@@ -45,6 +45,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('review while a Box sleeps', () =
     expect(await row()).toMatchObject({ state: 'woke', reason: 'run' })
   })
 
+  test('a failed GitHub read wakes the Box without charging for or retrying the review', async () => {
+    const { run, row, deps } = await fixture()
+    const read = mock(async () => {
+      throw new Error('GitHub read failed')
+    })
+
+    expect(await run({ read })).toBe('go')
+    expect(deps.wake).toHaveBeenCalledTimes(1)
+    expect(await row()).toMatchObject({ state: 'woke', reason: 'context' })
+    expect(await run({ read: deps.read })).toBe('go')
+    expect(read).toHaveBeenCalledTimes(1)
+    expect(deps.read).not.toHaveBeenCalled()
+    expect(deps.complete).not.toHaveBeenCalled()
+    expect(deps.postComment).not.toHaveBeenCalled()
+    expect(await aiGatewayUsage().countDocuments({ teamId })).toBe(0)
+  })
+
   test('a review opens no connection to the Box', async () => {
     const { run, deps, messages } = await fixture()
     const before = await getAgentDevice(ownerId, deviceId)

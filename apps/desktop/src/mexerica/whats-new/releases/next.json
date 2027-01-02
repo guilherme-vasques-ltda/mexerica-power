@@ -261,6 +261,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Mac, ask Skyberga for light or dark mode, to hide or show the Dock, or for a volume such as 30. It makes the change without opening System Settings, and “undo” puts it back.",
+        "pt-BR": "No Mac, peça à Skyberga o modo claro ou escuro, para esconder ou mostrar o Dock ou um volume, como 30. Ela muda sem abrir os Ajustes do Sistema, e “desfaz” volta ao que era.",
+        "pt-PT": "No Mac, peça à Skyberga o modo claro ou escuro, para esconder ou mostrar o Dock ou um volume, como 30. Ela muda sem abrir as Definições do Sistema, e “desfaz” repõe como estava.",
+        "es": "En el Mac, pídele a Skyberga el modo claro u oscuro, ocultar o mostrar el Dock o un volumen, como 30. Lo cambia sin abrir Ajustes del Sistema, y “undo” lo deja como estaba.",
+        "es-AR": "En la Mac, pedile a Skyberga el modo claro u oscuro, ocultar o mostrar el Dock o un volumen, como 30. Lo cambia sin abrir Ajustes del Sistema, y “undo” lo deja como estaba.",
+        "fr": "Sur Mac, demandez à Skyberga le mode clair ou sombre, de masquer ou d’afficher le Dock, ou un volume comme 30. Le changement se fait sans ouvrir Réglages Système, et « undo » l’annule.",
+        "it": "Sul Mac, chiedi a Skyberga la modalità chiara o scura, di nascondere o mostrare il Dock o un volume, come 30. Lo cambia senza aprire Impostazioni di Sistema, e “undo” rimette tutto com’era.",
+        "de": "Bitte Skyberga auf dem Mac um den hellen oder dunklen Modus, das Aus- oder Einblenden des Docks oder eine Lautstärke wie 30. Das geht, ohne die Systemeinstellungen zu öffnen, und „undo“ macht es rückgängig.",
+        "pl": "Na Macu poproś Skyberga o jasny lub ciemny tryb, ukrycie lub pokazanie Docka albo głośność, na przykład 30. Zmiana nie wymaga otwierania Ustawień systemowych, a „undo” ją cofa.",
+        "ru": "На Mac попросите Skyberga включить светлый или тёмный режим, скрыть или показать Dock или задать громкость, например 30. Системные настройки не открываются, а «undo» возвращает всё как было.",
+        "uk": "На Mac попросіть Skyberga увімкнути світлий або темний режим, сховати чи показати Dock або задати гучність, наприклад 30. Системні параметри не відкриваються, а «undo» повертає все як було.",
+        "id": "Di Mac, minta Skyberga memakai mode terang atau gelap, menyembunyikan atau menampilkan Dock, atau mengatur volume, misalnya 30. Semua tanpa membuka Pengaturan Sistem, dan “undo” mengembalikannya.",
+        "ja": "Mac で Skyberga に、ライトモードやダークモード、Dock の表示と非表示、30 などの音量を頼めます。システム設定を開かずに変更し、「undo」で元に戻せます。",
+        "ko": "Mac에서 Skyberga에 라이트 모드나 다크 모드, Dock 가리기나 보이기, 30 같은 음량을 부탁하세요. 시스템 설정을 열지 않고 바꾸며, “undo”로 되돌릴 수 있습니다.",
+        "zh-CN": "在 Mac 上，可以让 Skyberga 切换浅色或深色模式、隐藏或显示 Dock，或把音量调到 30 这样的数值。无需打开系统设置，说“undo”即可恢复。",
+        "zh-TW": "在 Mac 上，可以請 Skyberga 切換淺色或深色模式、隱藏或顯示 Dock，或把音量調到 30 這樣的數值。無需打開系統設定，說「undo」即可恢復。",
+        "th": "บน Mac ขอให้ Skyberga ใช้โหมดสว่างหรือมืด ซ่อนหรือแสดง Dock หรือตั้งระดับเสียง เช่น 30 ได้ โดยไม่ต้องเปิดการตั้งค่าระบบ และ “undo” จะคืนค่าเดิม",
+        "hi": "Mac पर Skyberga से लाइट या डार्क मोड, Dock छिपाने या दिखाने, या 30 जैसा वॉल्यूम माँगें। यह सिस्टम सेटिंग्स खोले बिना बदल देता है, और “undo” पहले जैसा कर देता है।",
+        "bn": "Mac-এ Skyberga-কে লাইট বা ডার্ক মোড, Dock লুকানো বা দেখানো, অথবা 30-এর মতো ভলিউম করতে বলুন। সিস্টেম সেটিংস না খুলেই বদলে যায়, আর “undo” আগের মতো করে দেয়।",
+        "ur": "Mac پر Skyberga سے لائٹ یا ڈارک موڈ، Dock چھپانے یا دکھانے، یا 30 جیسا والیوم مانگیں۔ یہ سسٹم سیٹنگز کھولے بغیر بدل دیتا ہے، اور “undo” پہلے جیسا کر دیتا ہے۔",
+        "gn": "Mac-pe, ejerure Skyberga-pe modo claro térã oscuro, omokañy térã ohechauka hag̃ua Dock, térã peteĩ volumen, 30 ramo. Omoambue ombojuruja’ỹre Sistema Ñemboheko, ha “undo” omoĩ jey oĩ haguéicha."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "In email, a draft you reopen is no longer erased, along with its attachments, when the earlier send is confirmed late.",

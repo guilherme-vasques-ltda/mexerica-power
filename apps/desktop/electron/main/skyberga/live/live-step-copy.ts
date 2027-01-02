@@ -15,7 +15,10 @@ export type LiveDoing =
   | 'show'
   | 'find'
   | 'check'
-  | Exclude<LiveDirectStep['action'], 'menu' | 'name_text' | 'move_file' | 'switch_window'>
+  | Exclude<
+      LiveDirectStep['action'],
+      'menu' | 'name_text' | 'move_file' | 'mac_setting' | 'switch_window'
+    >
 /** What a Live tool is doing or how it ended, before it becomes words in the panel's step line. */
 export type LiveStepLine =
   | { kind: 'doing'; doing: LiveDoing; label: string }
@@ -64,6 +67,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Cancelled.',
       approval_expired: 'Nobody approved it in time.',
       protected_app: 'This app or field is protected.',
+      macos_asks:
+        'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.',
       person_busy: 'You are using the mouse or keyboard.',
       target_changed: 'The window was not as expected.',
       unconfirmed: 'I could not confirm it worked.',
@@ -104,6 +109,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Cancelado.',
       approval_expired: 'Ninguém aprovou a tempo.',
       protected_app: 'Este app ou campo é protegido.',
+      macos_asks:
+        'O macOS está perguntando se o Mexerica pode controlar o System Events. Responda você e peça de novo.',
       person_busy: 'Você está usando o mouse ou o teclado.',
       target_changed: 'A janela não estava como o esperado.',
       unconfirmed: 'Não consegui confirmar se deu certo.',
@@ -145,6 +152,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Cancelado.',
       approval_expired: 'Nadie lo aprobó a tiempo.',
       protected_app: 'Esta app o este campo está protegido.',
+      macos_asks:
+        'macOS pregunta si Mexerica puede controlar System Events. Respóndelo tú y vuelve a pedírmelo.',
       person_busy: 'Estás usando el ratón o el teclado.',
       target_changed: 'La ventana no estaba como se esperaba.',
       unconfirmed: 'No pude confirmar que funcionara.',
@@ -187,6 +196,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Annulé.',
       approval_expired: 'Personne ne l’a approuvé à temps.',
       protected_app: 'Cette app ou ce champ est protégé.',
+      macos_asks:
+        'macOS demande si Mexerica peut contrôler System Events. Répondez vous-même, puis redemandez-moi.',
       person_busy: 'Vous utilisez la souris ou le clavier.',
       target_changed: 'La fenêtre n’était pas comme prévu.',
       unconfirmed: 'Je n’ai pas pu confirmer le résultat.',
@@ -228,6 +239,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: '已取消。',
       approval_expired: '沒有人及時核准。',
       protected_app: '這個 App 或欄位受到保護。',
+      macos_asks:
+        'macOS 正在詢問是否允許 Mexerica 控制 System Events。請您自己回答，然後再說一次。',
       person_busy: '你正在使用滑鼠或鍵盤。',
       target_changed: '視窗與預期不同。',
       unconfirmed: '我無法確認是否成功。',
@@ -268,6 +281,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: '已取消。',
       approval_expired: '没有人及时批准。',
       protected_app: '这个应用或字段受保护。',
+      macos_asks:
+        'macOS 正在询问是否允许 Mexerica 控制 System Events。请您自己回答，然后再说一次。',
       person_busy: '你正在使用鼠标或键盘。',
       target_changed: '窗口与预期不一致。',
       unconfirmed: '我无法确认是否成功。',
@@ -309,6 +324,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'キャンセルしました。',
       approval_expired: '時間内に承認されませんでした。',
       protected_app: 'このアプリまたは欄は保護されています。',
+      macos_asks:
+        'macOS が、Mexerica に System Events の制御を許可するか確認しています。ご自身で答えてから、もう一度頼んでください。',
       person_busy: 'マウスかキーボードを使用中です。',
       target_changed: 'ウインドウが想定と違っていました。',
       unconfirmed: 'うまくいったか確認できませんでした。',
@@ -349,6 +366,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: '취소했습니다.',
       approval_expired: '제때 승인되지 않았습니다.',
       protected_app: '이 앱이나 입력란은 보호되어 있습니다.',
+      macos_asks:
+        'macOS가 Mexerica의 System Events 제어를 허용할지 묻고 있습니다. 직접 답한 다음 다시 요청하세요.',
       person_busy: '마우스나 키보드를 사용하고 있습니다.',
       target_changed: '창이 예상과 달랐습니다.',
       unconfirmed: '잘 되었는지 확인하지 못했습니다.',
@@ -389,6 +408,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'ยกเลิกแล้ว',
       approval_expired: 'ไม่มีใครอนุมัติทันเวลา',
       protected_app: 'แอปหรือช่องนี้ได้รับการปกป้อง',
+      macos_asks:
+        'macOS กำลังถามว่าจะให้ Mexerica ควบคุม System Events ได้หรือไม่ โปรดตอบเอง แล้วขออีกครั้ง',
       person_busy: 'คุณกำลังใช้เมาส์หรือแป้นพิมพ์',
       target_changed: 'หน้าต่างไม่เป็นอย่างที่คาดไว้',
       unconfirmed: 'ยืนยันไม่ได้ว่าสำเร็จหรือไม่',
@@ -429,6 +450,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Dibatalkan.',
       approval_expired: 'Tidak ada yang menyetujui tepat waktu.',
       protected_app: 'Aplikasi atau kolom ini dilindungi.',
+      macos_asks:
+        'macOS bertanya apakah Mexerica boleh mengontrol System Events. Jawab sendiri, lalu minta lagi.',
       person_busy: 'Anda sedang memakai mouse atau keyboard.',
       target_changed: 'Jendelanya tidak seperti yang diperkirakan.',
       unconfirmed: 'Saya tidak bisa memastikan hasilnya.',
@@ -470,6 +493,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Cancelado.',
       approval_expired: 'Nadie lo aprobó a tiempo.',
       protected_app: 'Esta app o este campo está protegido.',
+      macos_asks:
+        'macOS pregunta si Mexerica puede controlar System Events. Respondelo vos y volvé a pedírmelo.',
       person_busy: 'Estás usando el mouse o el teclado.',
       target_changed: 'La ventana no estaba como se esperaba.',
       unconfirmed: 'No pude confirmar si funcionó.',
@@ -510,6 +535,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Cancelado.',
       approval_expired: 'Ninguém aprovou a tempo.',
       protected_app: 'Esta app ou campo está protegido.',
+      macos_asks:
+        'O macOS está a perguntar se o Mexerica pode controlar o System Events. Responda você e peça de novo.',
       person_busy: 'Está a usar o rato ou o teclado.',
       target_changed: 'A janela não estava como o esperado.',
       unconfirmed: 'Não consegui confirmar se resultou.',
@@ -550,6 +577,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'रद्द किया गया।',
       approval_expired: 'समय पर किसी ने मंज़ूरी नहीं दी।',
       protected_app: 'यह ऐप या फ़ील्ड सुरक्षित है।',
+      macos_asks:
+        'macOS पूछ रहा है कि क्या Mexerica, System Events को नियंत्रित कर सकता है। इसका जवाब आप दें, फिर मुझसे दोबारा कहें।',
       person_busy: 'आप माउस या कीबोर्ड का उपयोग कर रहे हैं।',
       target_changed: 'विंडो वैसी नहीं थी जैसी अपेक्षित थी।',
       unconfirmed: 'मैं पक्का नहीं कर पाया कि यह हुआ या नहीं।',
@@ -590,6 +619,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Annullato.',
       approval_expired: 'Nessuno ha approvato in tempo.',
       protected_app: 'Questa app o questo campo è protetto.',
+      macos_asks:
+        'macOS chiede se Mexerica può controllare System Events. Rispondi tu, poi chiedimelo di nuovo.',
       person_busy: 'Stai usando il mouse o la tastiera.',
       target_changed: 'La finestra non era come previsto.',
       unconfirmed: 'Non ho potuto confermare il risultato.',
@@ -630,6 +661,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'বাতিল হয়েছে।',
       approval_expired: 'সময়ের মধ্যে কেউ অনুমোদন করেননি।',
       protected_app: 'এই অ্যাপ বা ক্ষেত্রটি সুরক্ষিত।',
+      macos_asks:
+        'macOS জানতে চাইছে Mexerica System Events নিয়ন্ত্রণ করতে পারবে কি না। উত্তরটা আপনি দিন, তারপর আমাকে আবার বলুন।',
       person_busy: 'আপনি মাউস বা কীবোর্ড ব্যবহার করছেন।',
       target_changed: 'উইন্ডোটি প্রত্যাশামতো ছিল না।',
       unconfirmed: 'কাজটি হয়েছে কি না নিশ্চিত করতে পারিনি।',
@@ -671,6 +704,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Отменено.',
       approval_expired: 'Никто не успел подтвердить.',
       protected_app: 'Это приложение или поле защищено.',
+      macos_asks:
+        'macOS спрашивает, может ли Mexerica управлять System Events. Ответьте сами и попросите меня снова.',
       person_busy: 'Вы пользуетесь мышью или клавиатурой.',
       target_changed: 'Окно выглядело не так, как ожидалось.',
       unconfirmed: 'Не удалось подтвердить результат.',
@@ -711,6 +746,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'منسوخ کر دیا گیا۔',
       approval_expired: 'وقت پر کسی نے منظوری نہیں دی۔',
       protected_app: 'یہ ایپ یا فیلڈ محفوظ ہے۔',
+      macos_asks:
+        'macOS پوچھ رہا ہے کہ کیا Mexerica، System Events کو کنٹرول کر سکتا ہے۔ اس کا جواب آپ دیں، پھر مجھ سے دوبارہ کہیں۔',
       person_busy: 'آپ ماؤس یا کی بورڈ استعمال کر رہے ہیں۔',
       target_changed: 'ونڈو توقع کے مطابق نہیں تھی۔',
       unconfirmed: 'میں تصدیق نہیں کر سکا کہ یہ کام ہوا یا نہیں۔',
@@ -751,6 +788,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Ojejoko.',
       approval_expired: 'Avave nomoneĩri ára rire.',
       protected_app: 'Ko app térã renda oñangareko.',
+      macos_asks:
+        'macOS oporandu ikatúpa Mexerica oñangareko System Events rehe. Embohovái nde voi, upéi ejerure jey chéve.',
       person_busy: 'Reipuruhína mouse térã teklado.',
       target_changed: 'Ventana ndaha’éi oñeha’arõháicha.',
       unconfirmed: 'Ndaikatúi amoañete osẽporãpa.',
@@ -793,6 +832,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Abgebrochen.',
       approval_expired: 'Niemand hat rechtzeitig zugestimmt.',
       protected_app: 'Diese App oder dieses Feld ist geschützt.',
+      macos_asks:
+        'macOS fragt, ob Mexerica System Events steuern darf. Antworte selbst und bitte mich dann noch einmal.',
       person_busy: 'Du nutzt gerade Maus oder Tastatur.',
       target_changed: 'Das Fenster war nicht wie erwartet.',
       unconfirmed: 'Ich konnte nicht bestätigen, ob es geklappt hat.',
@@ -833,6 +874,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Anulowano.',
       approval_expired: 'Nikt nie zatwierdził na czas.',
       protected_app: 'Ta aplikacja lub pole jest chronione.',
+      macos_asks:
+        'macOS pyta, czy Mexerica może sterować System Events. Odpowiedz samodzielnie, a potem poproś mnie ponownie.',
       person_busy: 'Używasz myszy lub klawiatury.',
       target_changed: 'Okno nie wyglądało zgodnie z oczekiwaniami.',
       unconfirmed: 'Nie udało mi się potwierdzić, czy zadziałało.',
@@ -874,6 +917,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Скасовано.',
       approval_expired: 'Ніхто не встиг підтвердити.',
       protected_app: 'Цей застосунок або поле захищене.',
+      macos_asks:
+        'macOS запитує, чи може Mexerica керувати System Events. Дайте відповідь самі й попросіть мене ще раз.',
       person_busy: 'Ви користуєтеся мишею або клавіатурою.',
       target_changed: 'Вікно виглядало не так, як очікувалося.',
       unconfirmed: 'Не вдалося підтвердити результат.',
@@ -933,6 +978,7 @@ export function directLine(step: LiveDirectStep): LiveStepLine {
           : ''
 
   if (step.action === 'menu') return { kind: 'doing', doing: 'click', label: step.menu }
+  if (step.action === 'mac_setting') return { kind: 'doing', doing: 'check', label: '' }
   if (step.action === 'name_text' || step.action === 'move_file')
     return { kind: 'doing', doing: 'type', label: '' }
 

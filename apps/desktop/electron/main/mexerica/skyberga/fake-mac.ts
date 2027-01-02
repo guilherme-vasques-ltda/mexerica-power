@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 600] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 608] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -23,6 +23,7 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { AxFacts } from './confirm-policy.ts'
 import type { Deps as DirectDeps } from './live-actions.ts'
+import type { MacSettingResult } from './mac-settings.ts'
 import type { CaptureAdmission, Surface, WindowAddress } from './safety-gate.ts'
 import type { SessionDependencies } from './session-controller.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -89,6 +90,8 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow' 
   windows: Record<string, FakeWindow>
   /** What is on its disk, as `Desktop/name.txt`. */
   files: Set<string>
+  /** What comes of changing a setting here, when it is not done. */
+  setting?: MacSettingResult
   /** The app in front, or null for the empty desk. */
   front: string | null
   /** What really left this Mac: forms and messages sent. */
@@ -463,6 +466,11 @@ export async function fakeSession(
       resolveBundle: async (bundle) => resolved((one) => one.bundle === bundle),
       running: async () => true,
       open: ({ bundleId }) => open(bundleId),
+    },
+    changeSetting: async ({ setting, value }) => {
+      if (!mac.setting) await act(`setting:${setting}:${value}`, () => {})
+
+      return mac.setting ?? 'done'
     },
     moveFile: async ({ from, to }) => {
       if (!mac.files.has(from)) return 'not_found'
