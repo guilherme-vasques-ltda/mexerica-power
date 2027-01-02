@@ -1,12 +1,9 @@
 import { McpListError } from '@/lib/mcp/remote-declaration'
+import { isRecord } from '@/mexerica/is-record'
 
 import type { McpPromptArgument, McpPromptDescriptor } from './types'
 
 export const MAX_PROMPT_TEXT = 20_000
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 export function cleanPromptText(raw: unknown, max: number): string | undefined {
   if (typeof raw !== 'string') return undefined
