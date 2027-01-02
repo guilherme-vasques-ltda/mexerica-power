@@ -1,8 +1,8 @@
 // What sending a Bot's own requests keeps: the passes given out, by their hash alone, with the
 // batch each one waits for; and the requests fal.ai took, so only the Bot that sent one can ask about it.
-import { MongoServerError } from 'mongodb'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 /** One request of a batch, as its card shows it. The files in it are only counted. */
 export type FalBatchItem = {
@@ -128,7 +128,7 @@ export const mongoFalRelayStore = (): FalRelayStore => ({
 
       return true
     } catch (error) {
-      if (error instanceof MongoServerError && error.code === 11000) return false
+      if (isDuplicateKey(error)) return false
       throw error
     }
   },

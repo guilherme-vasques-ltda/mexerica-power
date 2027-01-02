@@ -2,10 +2,10 @@
 // before anything leaves, never the text, and when the answer does not come back it only looks for
 // the message at the source. It never sends again by itself. No source is named here.
 import { createHash } from 'node:crypto'
-import { MongoServerError } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { ownedAccount } from './accounts'
 import { inboxUnavailable, requireProvider } from './availability'
@@ -98,7 +98,7 @@ async function open(
 
     return { row: { ...row, _id: insertedId } }
   } catch (error) {
-    if (!(error instanceof MongoServerError && error.code === 11_000)) throw error
+    if (!isDuplicateKey(error)) throw error
   }
   const existing = await inboxReplies().findOne({ ...owner, operationId })
 

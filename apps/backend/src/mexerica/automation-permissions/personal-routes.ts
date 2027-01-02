@@ -1,6 +1,6 @@
 // Person-only routes, deliberately outside the native automation permission API.
 import { Hono } from 'hono'
-import { MongoServerError, ObjectId } from 'mongodb'
+import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { agentTriggers, triggerConfigRevisionFilter } from '@/lib/agent/trigger-db'
@@ -8,6 +8,7 @@ import { changedBy, writeTrigger } from '@/lib/agent/trigger-history'
 import { AppError } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
 import { zv } from '@/lib/validate'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { fenceRow } from '../team-data/fence'
 import { agentCallerOf } from '../trigger-guard'
@@ -197,7 +198,7 @@ export function createPersonalReadRoutes() {
         return true
       })
     } catch (error) {
-      if (error instanceof MongoServerError && error.code === 11000) throw changed()
+      if (isDuplicateKey(error)) throw changed()
       throw error
     }
 

@@ -4,8 +4,9 @@
 import { stopArchivedTurns } from '@/lib/agent/archive-cleanup'
 import { setConversationArchived, restoreArchivedConversation } from '@/lib/agent/db/archive'
 import { agentConversations } from '@/lib/agent/db/shared'
-import { createBotTopic } from '@/mexerica/bot-topics/store'
 import { logError } from '@/lib/observability'
+import { createBotTopic } from '@/mexerica/bot-topics/store'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { holdToProject } from '../held-limit'
 
@@ -72,7 +73,7 @@ export async function openVisit(
         },
       )
     } catch (error) {
-      if ((error as { code?: unknown }).code !== 11000) throw error
+      if (!isDuplicateKey(error)) throw error
       await setConversationArchived(sessionId, true, { source: 'user', userId })
     }
     visit = await find(scope, bot.sessionId)

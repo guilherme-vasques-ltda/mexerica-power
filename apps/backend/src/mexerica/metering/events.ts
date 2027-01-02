@@ -1,10 +1,11 @@
-import { MongoServerError, ObjectId } from 'mongodb'
+import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db'
 import { db } from '@/lib/db'
 import { teams, users } from '@/lib/identity/shared'
 import { logError } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 
 import type { MeteringSettings, UsageService } from '@/config/mexerica-metering'
@@ -173,7 +174,7 @@ export async function recordUsage(input: UsageInput, settings?: MeteringSettings
     await usageEvents()
       .insertOne(event)
       .catch((error: unknown) => {
-        if (!(error instanceof MongoServerError && error.code === 11000)) throw error
+        if (!isDuplicateKey(error)) throw error
       })
     if (await subjectGone(event)) await usageEvents().deleteOne({ _id: event._id })
   } catch (error) {

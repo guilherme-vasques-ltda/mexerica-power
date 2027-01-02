@@ -1,6 +1,7 @@
 import { config } from '@/config'
 import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { personalCredentials } from '@/models'
 
 import { personalNameSource } from './connection-name-sources'
@@ -72,9 +73,6 @@ export const defaultGmailGenericDeps: GmailGenericDeps = {
 
 /** A write in the migration lost to another one; the whole unit is retried. */
 class MigrationConflict extends Error {}
-
-const isDuplicateKey = (error: unknown) =>
-  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
 
 const pair = ({ teamId, botId }: GmailBot, id: string) => ({
   teamId,

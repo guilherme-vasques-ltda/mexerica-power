@@ -1,6 +1,7 @@
-import { MongoServerError, ObjectId } from 'mongodb'
+import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import type { BotSection } from './sections'
 
@@ -64,7 +65,7 @@ export const mongoBotSectionsStore: BotSectionsStore = {
 
         return doc
       } catch (error) {
-        if (error instanceof MongoServerError && error.code === 11000) return null
+        if (isDuplicateKey(error)) return null
         throw error
       }
     }
