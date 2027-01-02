@@ -79,7 +79,8 @@ export const showsSite = (state: AxSnapshot | null, url: string) =>
 /**
  * Tells when an address just opened is in front. A browser may go to a tab that had it already, and
  * neither the window nor its title says so when both pages are called the same. `there`: the page
- * in front is at that very address, also when it was before.
+ * in front is at that very address, and was not before. One that was there loads again or comes in
+ * another tab: what is done on the old one meanwhile would be lost.
  */
 export const comes =
   (
