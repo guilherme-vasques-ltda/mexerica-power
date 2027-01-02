@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 819] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 820] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -481,7 +481,9 @@ export function createStepWork(deps: Deps) {
         deps.paid?.(sent)
         if (!sent) delete current.tried
         if (sent && !askedName) attempted.add(step, target)
-        if (sent && step.ends === 'send' && target) deps.addressed.sent(target.window, false)
+        // A form with no text yet was asked about with no names: nobody saw them.
+        if (sent && step.ends === 'send' && target && (step.mark?.what !== 'form' || hasBody(drafts)))
+          deps.addressed.sent(target.window, false)
         if (sent && moves(step)) picked = outcome.ok ? pickedBy(step) : null
         if (sent) names.sent(step, target?.window.bundleId)
         if (sent && !offScreen(step))
@@ -491,7 +493,6 @@ export function createStepWork(deps: Deps) {
           place.written(step, outcome.ok, tab)
           drafts = afterStep({ ...drafts, site: target?.window.site }, step)
           if (target) deps.addressed.typed(step, target.window)
-          if (step.direct?.action === 'open_url') deps.addressed.opened(step.direct.url)
         }
 
         const event =

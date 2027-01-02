@@ -2,11 +2,18 @@
 // Everyone Skyberga itself wrote a message to, since the last one went out: the question before it
 // is sent names them all. Kept by window and site, for the lists of the Agent, Live and a lone click.
 import { forBar } from './amount.ts'
-import { isAddress, isBody, plain } from './recipient.ts'
+import { addresses, isBody, plain } from './recipient.ts'
+import { ordinaryOrigin } from './browser-page.ts'
 
 import type { WorkStep } from './work-step.ts'
 
-type At = { appPid: number; windowId: number; site?: string | null }
+type At = {
+  appPid: number
+  windowId: number
+  site?: string | null
+  /** What a window only seen in front has in place of the site. */
+  pages?: unknown
+}
 type Person = { at: At; name: string; sure: boolean; gone: boolean }
 
 /** A field for who gets a copy, by its whole name. */
@@ -41,13 +48,19 @@ const hasMail = (text: string) => {
   return !!user && !!domain && domain.includes('.')
 }
 
-const sameAt = (a: At, b: At) =>
-  a.appPid === b.appPid && a.windowId === b.windowId && (!a.site || !b.site || a.site === b.site)
+const siteOf = ({ site, pages }: At) => site ?? ordinaryOrigin(pages)
+
+/** A site not known never tells two places apart. */
+function sameAt(a: At, b: At) {
+  const [one, other] = [siteOf(a), siteOf(b)]
+
+  return a.appPid === b.appPid && a.windowId === b.windowId && (!one || !other || one === other)
+}
 
 const namesIn = (text: string) =>
   text
     .split(/[,;\n]/u)
-    .map((name) => name.trim())
+    .map((name) => name.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '').trim())
     .filter(Boolean)
 
 export function createAddressed() {
@@ -57,13 +70,14 @@ export function createAddressed() {
     /** Text that Skyberga wrote in a field. What only looks like an address is kept as unsure. */
     typed(step: WorkStep, at: At) {
       if (step.step?.action !== 'type_text') return
-      // The text of a new message leaves behind who got the last one.
-      if (isBody(step)) people = people.filter((one) => !one.gone || !sameAt(one.at, at))
       const label = plain(step.selector?.redactedLabel ?? '')
-      const sure = copies(label) || isAddress(step)
       const names = namesIn(step.step.args.text)
+      // A box of names may have the role of one for a text.
+      const sure = copies(label) || (addresses(label) && (!isBody(step) || names.every(hasMail)))
 
-      if (!sure && (isBody(step) || !names.length || !names.some(hasMail))) return
+      // The text of a new message leaves behind who got the last one.
+      if (!sure && isBody(step)) people = people.filter((one) => !one.gone || !sameAt(one.at, at))
+      if (!sure && (isBody(step) || !names.some(hasMail))) return
       people.push(...names.map((name) => ({ at, name, sure, gone: false })))
     },
     /** `seen`: it surely went out. Otherwise the same message may still be there. */
@@ -74,16 +88,19 @@ export function createAddressed() {
         return seen ? [] : [{ ...one, gone: true }]
       })
     },
-    /** A page opened again is a new one. */
-    opened(url: string) {
-      const origin = URL.canParse(url) ? new URL(url).origin : null
-
-      people = people.filter(({ at }) => !at.site || at.site !== origin)
-    },
     /** `sure`: only those written in a field of who a message is for. */
     at: (at: At, sure = false) =>
       people.filter((one) => sameAt(one.at, at) && (one.sure || !sure)).map(({ name }) => name),
   }
+}
+
+/** A name too long for the bar, by its two ends: where a mail goes is at the last one. */
+const ends = (name: string) => {
+  const letters = Array.from(name)
+
+  return letters.length > 50
+    ? letters.slice(0, 20).join('') + '…' + letters.slice(-29).join('')
+    : name
 }
 
 /** All of them, or the first and how many more when they do not fit. Null with none. */
@@ -95,5 +112,7 @@ export function everyone(first: string | null, names: readonly string[]) {
 
   if (!one) return null
 
-  return forBar([one, ...others].join(', ')) ?? forBar(`${one} +${others.length}`)
+  const more = others.length ? ` +${others.length}` : ''
+
+  return forBar([one, ...others].join(', ')) ?? forBar(one + more) ?? forBar(ends(one) + more)
 }

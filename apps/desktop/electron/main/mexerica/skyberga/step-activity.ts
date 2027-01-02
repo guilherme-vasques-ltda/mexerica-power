@@ -82,7 +82,8 @@ export function questionOf(step: WorkStep, around: Around = {}): HoldFor {
 
     return { kind: 'delete', what, to: forBar(on) ?? forBar(targetIn(label)) ?? forBar(picked) }
   }
-  const written = (body && people?.(true)) || []
+  // One surely written to makes it a message: then nobody is left out.
+  const written = body && people?.(true).length ? people(false) : []
 
   if (what === 'form' && host)
     return { kind: 'send', what, to: everyone(null, written) ?? forBar(host) }
