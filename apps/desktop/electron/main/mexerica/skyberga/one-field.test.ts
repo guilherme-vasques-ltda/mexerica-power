@@ -27,6 +27,8 @@ type Page = {
   answer?: 'yes' | 'no'
   /** As a page too long to be read whole. */
   cut?: true
+  /** What the helper reads in the field, when it is not just what was typed. */
+  message?: () => string
 }
 
 const type = (label: string, text: string) => ({ action: 'type', role: 'AXTextField', label, text })
@@ -58,7 +60,7 @@ async function run(calls: object[][], page: Page = {}) {
   safari.controls = [
     { role: 'AXWebArea', label: 'Segunda via' },
     { role: 'AXTextField', ...(field && { label: field }), inside },
-    ...(page.boxes ?? []).map((box) => ({ ...box, inside })),
+    ...(page.boxes ?? []).map((box) => ({ inside, ...box })),
     pick,
     {
       role: 'AXButton',
@@ -79,7 +81,7 @@ async function run(calls: object[][], page: Page = {}) {
   // As the helper does: the field still has to show what was typed in it.
   mac.checkDraft = ({ text }) =>
     safari.controls.some(({ value }) => textFingerprint(value ?? '') === text)
-  mac.message = typed
+  mac.message = page.message ?? typed
   const { steps, controller, hold } = await fakeSession(mac, { bar: false })
   const asks: (string | null | undefined)[] = []
   const tos: (string | null)[] = []
@@ -199,12 +201,19 @@ test('only a field that asks for one thing counts, and a name of a message wins'
     'Quem vem',
     'Nome do destinatário',
     'E-mail message',
+    'Fale com o time',
+    'Tag people',
+    'Como foi o seu dia?',
+    'Escreva para Ana da Rua',
+    'Conte algo sobre a cidade',
+    'Ask Ana anything about time',
+    'Grupo Cidade Alta',
+    'Para (nome ou e-mail)',
+    'Convidado (e-mail)',
   ])
     assert.deepEqual(await run([[type(field, '12345'), PICK, SEND]], { field }), refused, field)
-  assert.equal(
-    (await run([[type('お名前', '12345'), PICK, SEND]], { field: 'お名前' })).sent.length,
-    1,
-  )
+  for (const field of ['お名前', 'Digite sua matrícula', 'Data de nascimento', 'Nome completo *'])
+    assert.equal((await run([[type(field, '12345'), PICK, SEND]], { field })).sent.length, 1, field)
 })
 
 test('a form of several fields goes as before, but not after a tab or to let someone in', async () => {
@@ -242,7 +251,20 @@ test('a form of several fields goes as before, but not after a tab or to let som
 })
 
 test('a button that invites, shares or lets someone in is not the button of a form', async () => {
-  for (const button of ['Convidar', 'Compartilhar', 'Encaminhar', 'Dar acesso', 'Invite', 'Share'])
+  for (const button of [
+    'Convidar',
+    'Compartilhar',
+    'Encaminhar',
+    'Dar acesso',
+    'Invite',
+    'Share',
+    'Adicionar membro',
+    'Add people',
+    'Autorizar',
+    'Permitir',
+    'Dar permissão',
+    'Tornar administrador',
+  ])
     assert.deepEqual(
       await run(
         [[type('E-mail', 'ana@lab.test'), click('AXRadioButton', 'Administrador'), send(button)]],
@@ -253,11 +275,14 @@ test('a button that invites, shares or lets someone in is not the button of a fo
     )
 })
 
-test('text the Bot did not type, in a box where a message is written, sends nothing', async () => {
+test('text the Bot did not type, in any other box of the page, sends nothing', async () => {
   for (const box of [
     { role: 'AXTextArea', label: 'Observações', value: 'ligar antes' },
     { role: 'AXTextArea', value: 'ligar antes' },
     { role: 'AXTextField', label: 'Mensagem', value: 'ligar antes' },
+    // It asks for one thing too, but the question has no line for it.
+    { role: 'AXTextField', label: 'Telefone', value: '11 4002-8922' },
+    { role: 'AXComboBox', label: 'Cidade', value: 'Recife' },
   ])
     assert.deepEqual(await run([[FIELD, PICK, SEND]], { boxes: [box] }), refused, box.label)
   const empty = await run([[FIELD, PICK, SEND]], {
@@ -273,6 +298,72 @@ test('an option no longer chosen by the time of the send, or of the yes, sends n
   const during = await run([[FIELD, PICK, SEND]], {
     meanwhile: (mac) => {
       mac.windows.Safari!.controls.find(({ label }) => label === 'março')!.on = false
+    },
+  })
+
+  assert.deepEqual([during.asks, during.sent], [[SHOWN], []])
+})
+
+test('every option chosen on the page is in the question, whoever chose it', async () => {
+  const copy = { role: 'AXCheckBox', label: 'Enviar cópia a todos', on: true }
+  const both = 'Matrícula: 12345\nEnviar cópia a todos · março\nEmitir'
+  const before = await run([[FIELD, PICK, SEND]], { boxes: [copy] })
+
+  assert.deepEqual([before.asks, before.sent], [[both], ['12345,Enviar cópia a todos,março']])
+  // Ticked while the question was open: that yes was not for it, so it is asked about again.
+  const during = await run([[FIELD, PICK, SEND]], {
+    boxes: [{ ...copy, on: false }],
+    meanwhile: (mac) => {
+      mac.windows.Safari!.controls.find(({ label }) => label === copy.label)!.on = true
+    },
+  })
+
+  assert.deepEqual(during.asks, [SHOWN, both])
+  // The tab in front is what the page shows, not something the form takes.
+  const tab = { role: 'AXRadioButton', label: 'Ana', on: true, selected: true }
+
+  assert.deepEqual((await run([[FIELD, PICK, SEND]], { boxes: [tab] })).asks, [SHOWN])
+})
+
+test('a choice the question has no line for sends nothing', async () => {
+  for (const box of [
+    { role: 'AXCheckBox', subrole: 'AXSwitch', label: 'Enviar cópia a todos', on: true },
+    { role: 'AXCheckBox', on: true },
+    { role: 'AXCheckBox', label: 'Enviar cópia a todos', on: true, selected: undefined },
+    { role: 'AXCheckBox', label: 'Enviar cópia a todos' },
+    { role: 'AXPopUpButton', label: 'Todos' },
+    { role: 'AXSlider', label: 'Prioridade' },
+    { role: 'AXIncrementor' },
+    { role: 'AXList', label: 'Quem recebe' },
+  ])
+    assert.deepEqual(
+      await run([[FIELD, PICK, SEND]], { boxes: [box] }),
+      refused,
+      JSON.stringify(box),
+    )
+  // A list of the text of the page, and the arrows of the field itself, are no choice.
+  for (const box of [
+    { role: 'AXList', subrole: 'AXContentList', label: 'Como funciona' },
+    { role: 'AXIncrementor', inside: 1 },
+  ])
+    assert.deepEqual(
+      (await run([[FIELD, PICK, SEND]], { boxes: [box] })).sent,
+      ['12345,março'],
+      JSON.stringify(box),
+    )
+})
+
+test('a field that also holds something that is not text is left to the person', async () => {
+  const object = () => '12345\ufffc'
+
+  assert.deepEqual(await run([[FIELD, PICK, SEND]], { message: object }), {
+    ...refused,
+    reason: 'locked',
+  })
+  // Put there while the question was open: the helper reads it, the text typed is the same.
+  const during = await run([[FIELD, PICK, SEND]], {
+    meanwhile: (mac) => {
+      mac.message = object
     },
   })
 
