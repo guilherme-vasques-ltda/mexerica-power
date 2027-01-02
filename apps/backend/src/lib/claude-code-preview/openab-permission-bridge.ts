@@ -21,6 +21,7 @@ import {
 } from '@/mexerica/computer-access/shared-terminal'
 import { tellTerminalClosed } from '@/mexerica/computer-access/shared-terminal-notice'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
+import { callMark, spendKeptYes } from '@/mexerica/decision-cards/kept-yes'
 import { resumedApprovalWait } from '@/mexerica/decision-cards/resumed-wait'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
 import {
@@ -103,9 +104,12 @@ type PermissionBridgeDeps = {
     ref: string
     toolCall: PreviewToolCall
     approvalCard?: NonNullable<PreviewWait['approvalCard']>
+    call?: string
     timeoutMs?: number
     nativeCuaSummary?: NonNullable<PreviewWait['nativeCuaSummary']>
   }) => Promise<PreviewWait>
+  /** Mexerica: the yes to this same call, given after its connection dropped. */
+  keptYes?: { mark: typeof callMark; spend: typeof spendKeptYes }
   resumeWait?: typeof resumedApprovalWait
   awaitDecision: (
     args: Parameters<typeof awaitPreviewDecision>[0] & { timeoutMs: number },
@@ -132,6 +136,7 @@ export const bridgeDeps: PermissionBridgeDeps = {
   tellTerminalClosed,
   renameAsks,
   registerWait: registerPreviewWait,
+  keptYes: { mark: callMark, spend: spendKeptYes },
   awaitDecision: awaitPreviewDecision,
   delegated: inDelegatedTask,
   mayReportAlone: async (userId, conversationId) =>
@@ -428,6 +433,31 @@ export async function handleOpenAbPermissionRequest(
 
   if (alone === true) return allow('automation', 'The owner allowed this in the automation.')
 
+  // Mexerica: a call named by its id alone, or one whose summary the person must read, asks again.
+  const mark =
+    summary || args.otherCalls?.length
+      ? undefined
+      : await deps.keptYes?.mark(args.conversationId, args.request.toolCall)
+  const once = mark && allowOnce(shownOptions)
+  const spent =
+    once &&
+    (await deps.keptYes?.spend({
+      userId: args.userId,
+      ownerUserId: args.conversationOwnerUserId ?? args.userId,
+      sessionId: args.conversationId,
+      toolCallId,
+      call: mark,
+    }))
+
+  if (once && spent) {
+    logEvent('info', 'agent.openab_permission.kept_yes', {
+      conversation_id: args.conversationId,
+      tool_call_id: toolCallId,
+    })
+
+    return onceSent({ outcome: { outcome: 'selected', optionId: once.optionId } }, spent)
+  }
+
   // Mexerica: Full Access is all it takes, so the person is told, in the chat and in the automation.
   const otherChannel = mustAsk ? undefined : refusedChannel(revealedTool)
   const ownWork =
@@ -492,12 +522,12 @@ export async function handleOpenAbPermissionRequest(
   const offer =
     mustAsk || revealedTool !== null ? undefined : args.automation?.offer(request.toolCall)
   const cardTitle = request.cardTitle ?? call.shown.title
-  const { payment, mark } = askedPayment(args.conversationId, cardTitle, call.shown)
+  const { payment, mark: paymentMark } = askedPayment(args.conversationId, cardTitle, call.shown)
   const who = {
     userId: args.conversationOwnerUserId ?? args.userId,
     sessionId: args.conversationId,
   }
-  const repeated = payment && mark && (await askedAlready(who, mark, toolCallId))
+  const repeated = payment && paymentMark && (await askedAlready(who, paymentMark, toolCallId))
   const pays = payment
     ? { payment: { ...payment, ...(repeated && { notice: 'repeated' as const }) } }
     : {}
@@ -514,7 +544,8 @@ export async function handleOpenAbPermissionRequest(
       ...(offer ? { automation: offer } : {}),
     },
     ...(summary ? { nativeCuaSummary: summary } : {}),
-    approvalCard: { ...approvalCard, ...(mark ? { payment: mark } : {}) },
+    approvalCard: { ...approvalCard, ...(paymentMark ? { payment: paymentMark } : {}) },
+    ...(mark && !read ? { call: mark } : {}),
   }
   const wait =
     (args.handedOff && !read ? await (deps.resumeWait ?? resumedApprovalWait)(asking) : null) ??
