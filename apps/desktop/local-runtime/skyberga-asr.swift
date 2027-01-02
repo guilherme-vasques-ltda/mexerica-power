@@ -3,7 +3,8 @@
 // Audio stays strictly in memory (`requiresOnDeviceRecognition = true`); never writes to disk.
 //
 // One line of JSON per message. In: start, hurry (`text` is already a whole command),
-// forget (throw away what was heard, with the microphone left open), level (`on`: tell the volume), stop
+// forget (throw away what was heard, with the microphone left open; with `since`, a time of the clock of
+// this Mac, hear again from there), level (`on`: tell the volume), stop
 // (keep what was said) and cancel. Out: ready (the
 // microphone is open), partial, final (`cut` when it went past the longest request or its last words
 // may be missing; `alone` has how many words came before each short voice followed by a pause, whether
@@ -62,6 +63,10 @@ private let requestAtMost: TimeInterval = 15
 private let finishWait: TimeInterval = 2
 /// The most audio that waits in memory for the next request.
 private let heldAtMost: TimeInterval = 4
+/// The sound that stays in memory to be heard again from the moment somebody talked over Skyberga.
+private let recentAtMost: TimeInterval = 2
+/// The start of a word is soft, and was told a little late.
+private let beforeVoice: TimeInterval = 0.25
 /// Without the taught name by then, the microphone opens with the name only as a hint.
 private let nameWait: TimeInterval = 5
 
@@ -85,6 +90,36 @@ private final class Intake: @unchecked Sendable {
     private var heldFor: TimeInterval = 0
     private var keep = heldAtMost
     private var pieces = Pieces()
+    /// The last sounds, each with the time it ended.
+    private var recent: [(buffer: AVAudioPCMBuffer, end: TimeInterval)] = []
+
+    /// What the microphone hears now.
+    func hear(_ buffer: AVAudioPCMBuffer, at time: AVAudioTime) {
+        lock.lock()
+        let end = (time.isHostTimeValid ? AVAudioTime.seconds(forHostTime: time.hostTime) : 0) + Self.length(buffer)
+        recent.append((buffer, end))
+        recent.removeAll { $0.end < end - recentAtMost }
+        lock.unlock()
+        append(buffer)
+    }
+
+    /// Throws away what was heard, except from `since` on, which waits for the next request.
+    func holdAgain(since: TimeInterval) {
+        lock.lock()
+        defer { lock.unlock() }
+        (request, holding, keep) = (nil, true, heldAtMost)
+        held = recent.filter { $0.end > since }.map(\.buffer)
+        heldFor = held.reduce(0) { $0 + Self.length($1) }
+    }
+
+    /// The microphone closed: no sound of it stays.
+    func clear() {
+        set(nil)
+        lock.lock()
+        recent = []
+        pieces.begin()
+        lock.unlock()
+    }
 
     func set(_ next: SFSpeechAudioBufferRecognitionRequest?) {
         lock.lock()
@@ -122,7 +157,7 @@ private final class Intake: @unchecked Sendable {
         lock.unlock()
     }
 
-    func append(_ buffer: AVAudioPCMBuffer) {
+    private func append(_ buffer: AVAudioPCMBuffer) {
         lock.lock()
         defer { lock.unlock() }
         if request != nil { return give(buffer) }
@@ -571,9 +606,9 @@ private final class LocalAsrHost: @unchecked Sendable {
         let meter = self.meter
         let ear = self.ear
         meter.set(!continuous)
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, time in
             if IsSecureEventInputEnabled() {
-                intake.set(nil)
+                intake.clear()
                 DispatchQueue.main.async {
                     guard let self, self.open else { return }
                     self.cancel()
@@ -583,7 +618,7 @@ private final class LocalAsrHost: @unchecked Sendable {
             }
             let wakes = ear.hears(buffer)
             if wakes { intake.keepAll() }
-            intake.append(buffer)
+            intake.hear(buffer, at: time)
             meter.read(buffer)
             if wakes { DispatchQueue.main.async { self?.wake() } }
         }
@@ -690,11 +725,12 @@ private final class LocalAsrHost: @unchecked Sendable {
     }
 
     /// What was heard was not the person: the next request begins from nothing. A request already
-    /// closed may still be writing its last words, so its task ends here too.
-    func forget() {
+    /// closed may still be writing its last words, so its task ends here too. Somebody who talked over
+    /// Skyberga is heard again from `since`.
+    func forget(since: TimeInterval?) {
         guard open, continuous else { return }
         gap?.cancel()
-        intake.set(nil)
+        if let since { intake.holdAgain(since: since - beforeVoice) } else { intake.set(nil) }
         _ = ear.settleSound()
         task?.cancel()
         next()
@@ -806,7 +842,7 @@ private final class LocalAsrHost: @unchecked Sendable {
         close()
         gap?.cancel()
         turn += 1
-        intake.set(nil)
+        intake.clear()
         task?.cancel()
         task = nil
         request = nil
@@ -913,7 +949,7 @@ private func run(_ json: [String: Any], on host: LocalAsrHost) {
     case "level":
         host.follow(json["on"] as? Bool ?? false)
     case "forget":
-        host.forget()
+        host.forget(since: json["since"] as? Double)
     case "stop":
         host.stop()
     case "cancel":
