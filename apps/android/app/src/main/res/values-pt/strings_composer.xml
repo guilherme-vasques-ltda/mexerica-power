@@ -89,6 +89,7 @@
 
     <!-- ServerQueuedMessages -->
     <string name="composer_queued_messages">Mensagens na fila</string>
+    <string name="composer_queue_memory_held">O computador do Agente está sem memória livre agora. Estas mensagens começam sozinhas quando houver espaço.</string>
     <string name="composer_queue_usage_held">Sem uso disponível. Elas rodam quando o uso for redefinido.</string>
     <string name="composer_queue_usage_held_days">Sem uso disponível. Elas rodam quando o uso for redefinido em %1$dd %2$dh.</string>
     <string name="composer_queue_usage_held_hours">Sem uso disponível. Elas rodam quando o uso for redefinido em %1$dh %2$dmin.</string>

@@ -175,6 +175,10 @@ pub trait DispatchTarget: Send + Sync + 'static {
     /// Whether Stop was asked for `session_key` at or after `since`.
     async fn stopped_since(&self, session_key: &str, since: Instant) -> bool;
 
+    /// Mexerica (MEP-2978): the turn ends before its agent reads it, so its place in the computer's
+    /// memory goes to the next one.
+    fn give_place_back(&self, _session_key: &str) {}
+
     /// Drive one ACP turn with the pre-packed `content_blocks`.
     #[allow(clippy::too_many_arguments)]
     async fn stream_prompt_blocks(
@@ -248,10 +252,13 @@ impl DispatchTarget for AdapterRouter {
         mcp_servers: &[serde_json::Value],
         session_meta: Option<&serde_json::Value>,
     ) -> Result<(bool, Option<SessionGuard>), SessionStartError> {
+        // Mexerica (MEP-2978): a turn starts only once it fits in the computer's memory.
+        self.pool().admit_turn(session_key).await?;
         let guard = self
             .pool()
             .acquire_session(session_key, working_dir, mcp_servers, session_meta)
-            .await?;
+            .await
+            .inspect_err(|_| self.pool().give_place_back(session_key))?;
         let created = guard.is_fresh();
         Ok((created, Some(guard)))
     }
@@ -262,6 +269,10 @@ impl DispatchTarget for AdapterRouter {
 
     async fn stopped_since(&self, session_key: &str, since: Instant) -> bool {
         self.pool().stopped_since(session_key, since).await
+    }
+
+    fn give_place_back(&self, session_key: &str) {
+        self.pool().give_place_back(session_key);
     }
 
     async fn stream_prompt_blocks(
@@ -298,7 +309,7 @@ impl DispatchTarget for AdapterRouter {
         recipient: Option<(String, String)>,
         session_guard: Option<SessionGuard>,
     ) -> Result<()> {
-        AdapterRouter::stream_prompt_blocks_with_guard(
+        let turn = AdapterRouter::stream_prompt_blocks_with_guard(
             self,
             adapter,
             session_key,
@@ -308,8 +319,8 @@ impl DispatchTarget for AdapterRouter {
             other_bot_present,
             recipient,
             session_guard,
-        )
-        .await
+        );
+        self.pool().in_its_place(session_key, turn).await
     }
 }
 
@@ -727,6 +738,18 @@ async fn report_session_failure(adapter: &Arc<dyn ChatAdapter>, channel: &Channe
             format_coded_error(err.code, &err.message, err.data_message().as_deref()),
             Some(err.relay_data()),
         ),
+        // Mexerica (MEP-2978): nothing ran. A server of any version keeps a message refused with this
+        // kind in its queue; a newer one also reads the reason.
+        SessionStartError::MemoryFull => {
+            let message = format_user_error(e);
+            let data = serde_json::json!({
+                "code": -32603,
+                "message": message,
+                "kind": "too_many_prompts",
+                "reason": crate::acp::connection::ENDED_FOR_MEMORY_KIND,
+            });
+            (message, Some(data))
+        }
         _ => (format_user_error(e), None),
     };
     if let Err(send_err) = adapter.fail_agent_turn(channel, "", &error, data).await {
@@ -876,6 +899,7 @@ async fn dispatch_batch(
                         .send_message(&dispatch_channel, &format!("⚠️ {e}"))
                         .await;
                     error!(session_key, error = %e, "workspace directive rejected");
+                    target.give_place_back(&session_key);
                     return;
                 }
 
@@ -917,6 +941,7 @@ async fn dispatch_batch(
     // here, for its session to open, ends it before the agent reads it.
     if target.stopped_since(&session_key, dispatch_start).await {
         info!("turn stopped before it reached the agent");
+        target.give_place_back(&session_key);
         let _ = adapter
             .send_terminal_message(&dispatch_channel, "", Some("cancelled"))
             .await;

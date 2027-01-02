@@ -81,6 +81,7 @@
     <string name="composer_opening_draft">Ouverture de votre nouveau brouillon. Rien n’a été envoyé.</string>
     <string name="composer_cancel_share">Annuler le partage</string>
     <string name="composer_queued_messages">Messages en file · envoyés après le tour en cours</string>
+    <string name="composer_queue_memory_held">L’ordinateur de l’Agent n’a plus de mémoire libre pour le moment. Ces messages démarrent tout seuls dès qu’il y a de la place.</string>
     <string name="composer_queue_usage_held">Quota épuisé. Ces éléments s’exécuteront à la réinitialisation du quota.</string>
     <string name="composer_queue_usage_held_days">Quota épuisé. Ces éléments s’exécuteront à la réinitialisation du quota dans %1$d j %2$d h.</string>
     <string name="composer_queue_usage_held_hours">Quota épuisé. Ces éléments s’exécuteront à la réinitialisation du quota dans %1$d h %2$d min.</string>

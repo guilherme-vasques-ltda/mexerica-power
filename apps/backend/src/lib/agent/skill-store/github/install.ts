@@ -41,7 +41,7 @@ export type GithubSkillCandidate = {
   totalBytes: number
   /** Links and other entries in the folder that are not installed. */
   skipped: string[]
-  problem: { code: string; message: string } | null
+  problem: { code: string; message: string; reason?: string } | null
   warnings?: SkillReadinessWarning[]
 }
 
@@ -156,7 +156,7 @@ export async function assess(
   if (result.reason === 'unsafe_path')
     return fail('unsafe_path', 'Skill has an unsupported file path')
 
-  return scanProblem(result.outcome)
+  return { ...scanProblem(result.outcome), reason: result.reason }
 }
 
 async function candidates(scope: string, archive: RepoArchive, subpath: string | null) {

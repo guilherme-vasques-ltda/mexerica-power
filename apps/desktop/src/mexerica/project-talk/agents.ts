@@ -19,7 +19,7 @@ export function useTalkAgents(teamId: string): TalkAgent[] {
     .filter((bot) => !bot.archivedAt && !bot.reservedFromBots && bot.title)
     .map((bot) => ({
       id: bot.sessionId,
-      name: bot.title!,
+      name: bot.title,
       avatar: mexeriquinhaArt(bot.sessionId, bot.avatar),
       avatarBackground: bot.avatarBackground,
     }))

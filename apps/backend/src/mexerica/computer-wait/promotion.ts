@@ -177,6 +177,7 @@ export async function promoteQueuedSend(args: {
       retryAfter: _retry,
       refusedAt: _refused,
       usageHold: _usage,
+      memoryHold: _memory,
       ...unmarked
     } = item
     // Its tries stay numbered: the agent may have been about to get one (queue-delivery).

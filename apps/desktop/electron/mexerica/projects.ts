@@ -5,6 +5,7 @@ import { isIssuesOperation, issuesRequest } from '../../shared/mexerica/project-
 import { isTalkOperation, talkRequest } from '../../shared/mexerica/project-talk.ts'
 import { isVaultOperation, vaultRequest } from '../../shared/mexerica/project-vault.ts'
 import { isWikiOperation, wikiRequest } from '../../shared/mexerica/project-wiki.ts'
+import { isWritesOperation } from '../../shared/mexerica/project-writes.ts'
 import {
   isWorkflowsOperation,
   workflowsRequest,
@@ -47,6 +48,8 @@ export async function runProjects(
 
       return { ok: true, value: null }
     }
+    if (isWritesOperation(op))
+      return { ok: true, value: await (await import('./project-writes.ts')).runWrites(teamId, op) }
     // Without the copy the answer just has no files, so the message goes all the same.
     if (op.kind === 'askProjectTalk') {
       const copy = await import('./project-copy.ts')

@@ -2,83 +2,83 @@
   "flags": {
     "MEXERICA_SKYBERGA_PLANNING_AI_CHOICE": {
       "reason": "The faster planning route stays disabled until both its benchmark and credential checks pass.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-02-18"
     },
     "MEXERICA_CLOUD_SALE": {
       "reason": "Enables customer cloud-machine sales with simulated or test payment, never on the official server.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-02-01"
     },
     "MEXERICA_CLOUD_WORK": {
       "reason": "Orders cloud computers that cost money. Waits for a trial with the real provider and the owner's yes.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-02-05"
     },
     "MEXERICA_MANAGED_BROWSER": {
       "reason": "Runs Chromium on a managed host. Waits for sandbox validation on the images and providers in use.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-02-22"
     },
     "MEXERICA_AGENT_CONTENT_RULE": {
       "reason": "Changes how every Agent answers, so each server chooses to turn it on.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-01-22"
     },
     "MEXERICA_AI_GATEWAY_ALLOWED_USERS": {
       "reason": "Uses the server's own AI account, so the operator chooses who may use it.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-01-18"
     },
     "MEXERICA_BERGA_CONSULTATION": {
       "reason": "A pilot that sends an excerpt the person approved to an external Agent, so each server chooses to turn it on.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-02-10"
     },
     "MEXERICA_BERGA_PROJECTS": {
       "reason": "Lets Berga give work to a project's own Agent. Waits for the screens that show it in both places.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-02-08"
     },
     "MEXERICA_BOX_PLAN_SLEEP": {
       "reason": "Pauses a computer that is not in use. Waits for a longer trial with real use.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-02-03"
     },
     "MEXERICA_CONNECTOR_USAGE": {
       "reason": "Counts connector calls per account. Nothing is counted until the operator chooses to.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-01-27"
     },
     "MEXERICA_PI": {
       "reason": "Who has the Pi the app carries: off, teams or everyone. Waits for a first team to try it.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-01-27"
     },
     "MEXERICA_PI_TEAMS": {
       "reason": "The teams that have Pi while MEXERICA_PI is teams. Waits for the maintainer to name one.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-01-25"
     },
     "MEXERICA_ENGINE_REMOVAL": {
       "reason": "Retires Mexerica Engine. Waits for an Agent on it to move to Pi and back with nothing lost.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-02-26"
     },
     "MEXERICA_GESTAO_PAGES_ENABLED": {
       "reason": "Part of the management area, which needs its own address, key and a designated owner.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-01-18"
     },
     "MEXERICA_GESTAO_PEOPLE_ENABLED": {
       "reason": "Part of the management area, which needs its own address and key.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-01-15"
     },
     "MEXERICA_IOS_MODEL_LIMITS": {
       "reason": "Shortens the list of models on the iPhone and iPad, so each server chooses to turn it on.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-01-22"
     },
     "MEXERICA_KEPT_CHATS": {
       "reason": "Keeps an encrypted copy of recent chats on the computer. Waits for a Desktop version that supports it.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-01-29"
     },
     "MEXERICA_MAIL_FOLLOW_UP_STOCK": {
       "reason": "A silent preview for stock recorded by the owner. Waits for an authorized inventory source test.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-02-16"
     },
     "MEXERICA_MAIL_FOLLOW_UPS": {
       "reason": "A preview of email reminders. Waits for a test with real mailboxes.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-02-12"
     },
     "MEXERICA_MODERATION_REPORTS": {
       "reason": "Needs someone chosen to read the reports people send.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-01-20"
     },
     "MEXERICA_MOVE_SERVICES_TEAMS": {
       "reason": "A pilot that shows what works on the destination before a conversation moves. Waits for a decision to open it to every team.",
@@ -86,11 +86,11 @@
     },
     "MEXERICA_PUBLICATION_REVIEW": {
       "reason": "Holds public pages and photos for review, so it needs someone chosen to review them.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-01-15"
     },
     "MEXERICA_PROJECT_TALK": {
       "reason": "The conversation of a shared project has its Desktop screen; turning it on waits for a decision.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-02-08"
     },
     "MEXERICA_ROUTINE_PERSONAL_READS": {
       "reason": "Lets a private routine read its owner's conversations, tasks and notes. Waits for a decision to ship it on.",
@@ -102,11 +102,11 @@
     },
     "MEXERICA_SKILL_CHANGE_CARD_TEAMS": {
       "reason": "A pilot of the card that shows a proposed skill change in the conversation. Nobody sees it while the list is empty.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-01-25"
     },
     "MEXERICA_SUPPORT_CHAT_ENABLED": {
       "reason": "Needs the management area and people to answer the support chat.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-01-29"
     },
     "MEXERICA_USAGE_IMAGE_TEAMS": {
       "reason": "A pilot of the image of a team's last 30 days of use. Waits for a decision to open it to every team.",
@@ -114,15 +114,15 @@
     },
     "MEXERICA_WEB": {
       "reason": "The web client needs its own address, server and keys, so each server chooses to turn it on.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-02-01"
     },
     "MEXERICA_WHATSAPP_TURN_TEAMS": {
       "reason": "A pilot of Agents that answer on WhatsApp. Waits for a decision to open it to every team.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-02-05"
     },
     "RECALL_ALLOWED_TEAMS": {
       "reason": "Uses the server's own meeting recording account, so the operator chooses which teams may use it.",
-      "decideBy": "2027-01-31"
+      "decideBy": "2027-01-20"
     }
   },
   "openWhenEmpty": [

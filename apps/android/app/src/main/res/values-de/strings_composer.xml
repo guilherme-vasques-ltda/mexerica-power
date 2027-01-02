@@ -82,6 +82,7 @@
     <string name="composer_opening_draft">Dein neuer Entwurf wird geöffnet. Es wurde noch nichts gesendet.</string>
     <string name="composer_cancel_share">Teilen abbrechen</string>
     <string name="composer_queued_messages">Eingereihte Nachrichten · laufen nach dem aktuellen Zug</string>
+    <string name="composer_queue_memory_held">Auf dem Computer des Agenten ist gerade kein Arbeitsspeicher frei. Diese starten von selbst, sobald Platz ist.</string>
     <string name="composer_queue_usage_held">Außer Betrieb. Diese werden ausgeführt, wenn die Nutzung zurückgesetzt wird.</string>
     <string name="composer_queue_usage_held_days">Kontingent aufgebraucht. Diese laufen wieder, wenn es in %1$dd %2$dh zurückgesetzt wird.</string>
     <string name="composer_queue_usage_held_hours">Kontingent aufgebraucht. Diese laufen wieder, wenn es in %1$dh %2$dm zurückgesetzt wird.</string>

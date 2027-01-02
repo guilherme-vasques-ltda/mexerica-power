@@ -40,8 +40,8 @@ export function restrictedTurnRuntime(init: Record<string, unknown>, mark: strin
   )
 }
 
-/** The same proof from a computer's Pi, whose tool-less session takes no server at all. */
-function piToollessRuntime(init: Record<string, unknown>): boolean {
+/** A computer's Pi said, on initialize, that it has what `mark` names and relays permissions. */
+export function restrictedPiRuntime(init: Record<string, unknown>, mark: string): boolean {
   const caps = init.agentCapabilities as { _meta?: Record<string, unknown> } | undefined
   const adapter = caps?._meta?.['dev.openab/adapterVersion']
 
@@ -49,10 +49,12 @@ function piToollessRuntime(init: Record<string, unknown>): boolean {
     caps?._meta?.['dev.openab/permissionRelay'] === true &&
     typeof adapter === 'string' &&
     adapter.startsWith('pi-acp@') &&
-    adapter.split('+').includes(TOOLLESS_TURN_MARK)
+    adapter.split('+').includes(mark)
   )
 }
 
 /** Verifies the runtime relays permissions and reports the hard tool-less profile mark of Claude Code or Pi. */
 export const toollessTurnRuntime = (init: Record<string, unknown>) =>
-  restrictedTurnRuntime(init, TOOLLESS_TURN_MARK) || piToollessRuntime(init)
+  restrictedTurnRuntime(init, TOOLLESS_TURN_MARK) ||
+  // The same proof from Pi, whose tool-less session takes no server at all.
+  restrictedPiRuntime(init, TOOLLESS_TURN_MARK)
