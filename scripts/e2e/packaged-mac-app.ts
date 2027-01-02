@@ -42,6 +42,7 @@ export async function openApp(stack: Stack) {
     ELECTRON_ENABLE_LOGGING: '1',
     MEXERICA_SKYBERGA_CHROME_PAGES: '1',
     MEXERICA_SKYBERGA_CHROME_WRITE: '1',
+    MEXERICA_SKYBERGA_TIMING: '1',
   }
 
   execFileSync('open', [

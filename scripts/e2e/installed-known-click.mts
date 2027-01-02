@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { join } from 'node:path'
+
+import { fromScratch } from './desktop-sign-in.ts'
+import { artifacts, logPath, until } from './processes.ts'
+import { appDevice, openBar, type } from './skyberga-requests/app.mjs'
+import { get, put } from './skyberga-requests/agent.mjs'
+
+import type { Page } from 'playwright-core'
+import type { Stack } from './stack.ts'
+
+export async function startKnownClick(page: Page, cdp: string, stack: Stack, control: Page) {
+  let effects = 0
+  const site = createServer((req, res) => {
+    if (req.method === 'POST' && req.url === '/effect') {
+      effects++
+      res.end(String(effects))
+      return
+    }
+    res.setHeader('content-type', 'text/html; charset=utf-8')
+    res.end(`<!doctype html><title>Vitrine de teste</title><h1>Vitrine de teste</h1>
+      <button id="counter">Contar um ponto</button><p id="result">Nenhum ponto</p>
+      <script>document.getElementById('counter').addEventListener('click', async () => {
+        const result = await fetch('/effect', {method:'POST'})
+        document.getElementById('result').textContent = 'Pontos contados: ' + await result.text()
+      })</script>`)
+  })
+  await new Promise<void>((resolve) => site.listen(0, '127.0.0.1', resolve))
+  try {
+    const address = site.address()
+    assert(address && typeof address !== 'string')
+    const url = `http://127.0.0.1:${address.port}`
+    const tab = await control.context().newPage()
+    await tab.goto(url)
+    const device = await appDevice(stack)
+    await fromScratch(page)
+    await page.getByRole('textbox', { name: 'Nome do Agente' }).fill('Agente de bancada')
+    await page.getByRole('button', { name: 'Criar', exact: true }).click()
+    await page.locator('[contenteditable=true]:visible').first().waitFor()
+    const panel = await openBar({ page, cdp })
+    const requests = join(artifacts, 'requests')
+    mkdirSync(requests, { recursive: true })
+    const routeLog = () =>
+      (existsSync(logPath('app')) ? readFileSync(logPath('app'), 'utf8') : '')
+        .split('\n')
+        .flatMap(
+          (line) =>
+            /\[skyberga-proof\] dispatch=(chrome-extension|desktop)\s*$/u.exec(line)?.[1] ?? [],
+        )
+    return {
+      url,
+      tab,
+      close() {
+        panel.close()
+        site.close()
+      },
+      async run(via: 'chrome-extension' | 'desktop') {
+        const key = `known-${via}`
+        const ask = `Na aba da vitrine de teste, clique no botão “Contar um ponto”. ${via === 'desktop' ? 'Primeira prova.' : 'Segunda prova.'}`
+        const folder = join(requests, key)
+        const start = routeLog().length
+        const before = effects
+        const began = performance.now()
+        put(join(requests, 'asked.json'), { key, ask, device })
+        await tab.bringToFront()
+        await type(panel, ask)
+        try {
+          await until('fixture turn', async () => existsSync(join(folder, 'turn.json')))
+          put(join(folder, 'call-1.json'), {
+            steps: [{ action: 'click', role: 'AXButton', label: 'Contar um ponto' }],
+          })
+          const result = join(folder, 'result-1.json')
+          await until('fixture action result', async () => existsSync(result))
+          const reply = JSON.parse(get(result)[0].text)
+          const elapsed = Math.round(performance.now() - began)
+          const fire = routeLog().slice(start)
+          const verified = ['verified', 'done'].includes(reply.steps?.[0]?.status ?? reply.status)
+          console.log(
+            JSON.stringify({
+              via,
+              observedRoute: fire,
+              effects: effects - before,
+              falseDone: verified && effects === before,
+              elapsed,
+            }),
+          )
+          assert.deepEqual(fire, [via])
+          assert.equal(effects - before, 1)
+        } finally {
+          if (existsSync(folder))
+            put(join(folder, 'answer.json'), {
+              outcome: 'unsure',
+              text: 'Fim da checagem de bancada.',
+            })
+        }
+      },
+    }
+  } catch (error) {
+    site.close()
+    throw error
+  }
+}

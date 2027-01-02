@@ -9,9 +9,11 @@ import { promisify } from 'node:util'
 import { assertLoopbackOnly, backendEnv } from './backend-env.ts'
 import { signIn } from './desktop-sign-in.ts'
 import { openProofChrome } from './installed-proof-chrome.mts'
+import { startKnownClick } from './installed-known-click.mts'
 import { initiateReplicaSet, startMongo } from './mongo.ts'
 import { openApp, quitApp } from './packaged-mac-app.ts'
 import { freePorts, signInCode, spawn, stopAll, until } from './processes.ts'
+import { startStack } from './stack.ts'
 
 import type { BrowserContext, Page } from 'playwright-core'
 import type { Stack } from './stack.ts'
@@ -35,9 +37,10 @@ let browser: BrowserContext | undefined
 let stopChrome: (() => Promise<void>) | undefined
 let desktop: Page | undefined
 let launched = false
+let closeKnown: (() => void) | undefined
 let step = 'local backend'
 
-try {
+async function localAccount() {
   const [mongoPort, apiPort] = await freePorts(2)
   const mongoUri = startMongo(mongoPort)
   const apiUrl = `http://127.0.0.1:${apiPort}`
@@ -66,11 +69,15 @@ try {
   await until('fixture sign-in code', async () => signInCode(email))
   token = (await post('/auth/email/verify-code', { email, code: signInCode(email) })).token
   const team = await post('/teams', { name: 'E2E' })
-  const stack = { apiUrl, email, signInCode, teamId: team.team.id } as Stack
+  return { apiUrl, email, signInCode, teamId: team.team.id } as Stack
+}
 
+try {
+  const known = process.env.CHROME_PROOF_KNOWN === '1'
+  const stack = known ? await startStack() : await localAccount()
   step = 'installed sign-in'
   launched = true
-  const { page } = await openApp(stack)
+  const { page, cdp } = await openApp(stack)
   desktop = page
   await signIn(page, stack)
   console.log('Signed in through the installed app using the local fixture.')
@@ -210,11 +217,41 @@ try {
   await until('extension disconnected', async () => !(await connected(reopened)))
   console.log('The installed app disconnected Chrome without uninstalling the extension.')
 
-  step = 'open the same Chrome access switch again'
-  await access.press('Space')
-  await pairPopup(reopened)
-  await until('extension reconnected', async () => connected(reopened))
-  console.log('The same installed extension paired again through the real settings dialog.')
+  if (known) {
+    step = 'open the known request fixture'
+    await page.getByText('Voltar para o app', { exact: true }).click()
+    const fixture = await startKnownClick(page, cdp, stack, reopened)
+    closeKnown = fixture.close
+    step = 'known request with the extension off'
+    await fixture.run('desktop')
+
+    step = 'reopen Chrome settings for the known request'
+    await activateApp()
+    await page.keyboard.press('Meta+,')
+    await page.getByRole('button', { name: 'Skyberga', exact: true }).click()
+    await access.press('Space')
+    await pairPopup(reopened)
+    await until('extension reconnected', async () => connected(reopened))
+    await fixture.tab.bringToFront()
+    const enabled = await reopened.evaluate(async () => {
+      const api = Reflect.get(globalThis, 'chrome')
+      return (
+        (await api.runtime.sendMessage({ type: 'page-permission', change: { addOpenSite: true } }))
+          .enabled === true
+      )
+    })
+    assert(enabled, 'The extension must select the local fixture page before the request')
+    step = 'known request with the extension on'
+    await fixture.run('chrome-extension')
+    console.log('Both paths produced exactly one effect on the invented site.')
+    process.exitCode = 0
+  } else {
+    step = 'open the same Chrome access switch again'
+    await access.press('Space')
+    await pairPopup(reopened)
+    await until('extension reconnected', async () => connected(reopened))
+    console.log('The same installed extension paired again through the real settings dialog.')
+  }
 } catch (error) {
   console.error(
     `Installed proof stopped at: ${step} (${error instanceof Error ? error.name : 'error'})`,
@@ -228,6 +265,7 @@ try {
       .catch(() => {})
   process.exitCode = 1
 } finally {
+  closeKnown?.()
   await stopChrome?.().catch(() => {})
   if (launched) await quitApp().catch(() => {})
   await stopAll().catch(() => {})

@@ -53,6 +53,18 @@ mkdir -p "$tool/mongo"
 tar -xzf "$mongo_archive" --strip-components=1 -C "$tool/mongo" >>"$log" 2>&1
 export MONGOD="$tool/mongo/bin/mongod"
 "$MONGOD" --version >>"$log" 2>&1
+rustfs_archive="$tool/rustfs.zip"
+curl --fail --silent --show-error --location \
+  https://github.com/rustfs/rustfs/releases/download/1.0.0/rustfs-macos-aarch64-v1.0.0.zip \
+  --output "$rustfs_archive" >>"$log" 2>&1
+printf '%s  %s\n' 06e32a681c16930fb5414df64c96151fe3370321fab0403a83a83a015874c39a "$rustfs_archive" |
+  shasum -a 256 --check >>"$log" 2>&1
+mkdir -p "$tool/rustfs"
+unzip -q "$rustfs_archive" -d "$tool/rustfs" >>"$log" 2>&1
+RUSTFS=$(find "$tool/rustfs" -type f -name rustfs -print -quit)
+test -n "$RUSTFS"
+chmod +x "$RUSTFS"
+export RUSTFS CHROME_PROOF_KNOWN=1
 (cd apps/backend && bun install --frozen-lockfile) >>"$log" 2>&1
 test -x '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 cd apps/desktop
