@@ -19,6 +19,8 @@ export type SkillMutationContext = {
   actor: SkillMutationActor
   /** Reads the person's access again right before a change that took a while to prepare. */
   confirmAccess?: () => Promise<void>
+  /** Skills that download a program and run it, by name, which a person in the app accepted. */
+  acceptsRemoteCode?: readonly string[]
 }
 
 export type SkillObjectWrite = {

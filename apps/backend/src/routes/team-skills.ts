@@ -56,6 +56,7 @@ const githubSourceSchema = z.object({
 const githubInstallSchema = githubSourceSchema.extend({
   commitSha: z.string().regex(/^[0-9a-f]{40}$/),
   names: z.array(z.string().trim().min(1)).min(1).max(50),
+  accepted: z.array(z.string().trim().min(1)).max(50).default([]),
 })
 
 const githubUpdateSchema = z.object({
@@ -154,7 +155,7 @@ teamSkillsRoutes.post(
   requireTeamSkillRole('ADMINISTRATOR', 'EDITOR'),
   skillUploadBodyLimit,
   async (c) => {
-    const { key: keyField, file: fileField } = parseSkillUpload(await c.req.parseBody())
+    const { key: keyField, file: fileField, accepted } = parseSkillUpload(await c.req.parseBody())
 
     await using _skillPackHold = await holdLocalSkillEdit(resolveScope(c), { key: keyField })
     const bytes = Buffer.from(await fileField.arrayBuffer())
@@ -163,7 +164,7 @@ teamSkillsRoutes.post(
       keyField,
       bytes,
       fileField.type || null,
-      mutationContext(c),
+      { ...mutationContext(c), acceptsRemoteCode: isAppSession(c) ? accepted : [] },
     )
 
     return c.json(saved, 201)
@@ -223,6 +224,7 @@ teamSkillsRoutes.post(
       ...context,
       actor: { ...context.actor, source: 'import' },
       confirmAccess: () => confirmSkillEditor(c),
+      acceptsRemoteCode: isAppSession(c) ? input.accepted : [],
     })
 
     return c.json({ installed }, 201)

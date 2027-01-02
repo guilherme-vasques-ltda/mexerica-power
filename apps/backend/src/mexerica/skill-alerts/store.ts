@@ -1,8 +1,10 @@
 // Installed skills that the check no longer passes: which version, why, and what the person chose.
 import { db } from '@/lib/db'
+import { getTeamMembership } from '@/lib/identity'
+import { logEvent } from '@/lib/observability'
 import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
-import type { ScanFailure } from '../skill-validation/scan'
+import type { ScanFailure, SkillScan } from '../skill-validation/scan'
 
 export const SKILL_ALERTS_COLLECTION = 'mexerica_skill_alerts'
 
@@ -89,6 +91,31 @@ export async function decideAlert(
   )
 
   return matchedCount > 0
+}
+
+/**
+ * A person installed a skill after reading what the check found, so nobody asks them again. In a
+ * team only an administrator's word settles it: for anyone else the alert waits for one.
+ */
+export async function recordAccepted(
+  scope: string,
+  name: string,
+  scan: SkillScan & { digest: string },
+  userId: string | null,
+) {
+  if (scan.outcome === 'pass') return
+  const { digest, reason } = scan
+  const [, teamId = '', personal] = /^teams\/([^/]+)(\/users\/)?/u.exec(scope) ?? []
+
+  try {
+    await raise(scope, { name, digest, reason, stopped: false })
+    if (!userId) return
+    if (personal || (await getTeamMembership(userId, teamId))?.role === 'ADMINISTRATOR')
+      await decideAlert(scope, { name, digest, decision: 'keep' }, userId)
+  } catch (error) {
+    // The skill is saved; at worst the person is asked once more.
+    logEvent('error', 'skills.alerts.not_saved', { error: String(error) })
+  }
 }
 
 /** What this person has not been told: their own skills, and those of the teams they administer. */
