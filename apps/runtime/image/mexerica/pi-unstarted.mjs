@@ -25,7 +25,9 @@ export function nameUnstarted(agentDir, marker) {
   if (!agentDir) return
   try {
     rmSync(named(agentDir), { force: true })
-    if (typeof marker === 'string') writeFileSync(named(agentDir), marker, { mode: 0o600 })
+    // `wx`: never through a link put there meanwhile.
+    if (typeof marker === 'string')
+      writeFileSync(named(agentDir), marker, { mode: 0o600, flag: 'wx' })
   } catch {
     // The prompt goes all the same.
   }
