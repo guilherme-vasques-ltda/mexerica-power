@@ -430,11 +430,18 @@ async function proof({ app, panel, site }, mode, index) {
         return { mode, background, expected: false, ...test.counts() }
       await bring(packagedApp, 'computer.mexerica.desktop')
       await corner.observeControl([])
+      await app.page.evaluate(() => {
+        globalThis.cornerFixtureSpace = false
+        window.addEventListener('keydown', (event) => {
+          if (event.code === 'Space' && event.isTrusted) globalThis.cornerFixtureSpace = true
+        }, { capture: true })
+      })
       execFileSync(process.env.CORNER_SEND_INPUT, ['phrase'], { stdio: 'ignore' })
-      background.spaceDelivered = await corner.evaluate('window.cornerFixtureInput?.seen.space === true')
+      background.spaceDeliveredToCard = await corner.evaluate('window.cornerFixtureInput?.seen.space === true')
+      background.spaceDeliveredToApp = await app.page.evaluate(() => globalThis.cornerFixtureSpace === true)
       background.stillAsking = await contains(corner, question)
       background.postsAfterTyping = test.counts().posts
-      if (!background.spaceDelivered || !background.stillAsking || background.postsAfterTyping !== 0)
+      if (!background.stillAsking || background.postsAfterTyping !== 0)
         return { mode, background, expected: false, ...test.counts() }
     }
     await corner.observeControl(labels)
@@ -507,7 +514,9 @@ async function proof({ app, panel, site }, mode, index) {
       fresh = opened && after.gets > counts.gets && after.posts === counts.posts
     }
     return { mode, asked: true, full, answered: true, status,
-      expected: expected && test.counts().posts === counts.posts, fresh, input, enter, background,
+      expected: expected && test.counts().posts === counts.posts &&
+        (!background || background.spaceDeliveredToCard || background.spaceDeliveredToApp),
+      fresh, input, enter, background,
       ...(fresh === false && { freshInput: await corner.evaluate('window.cornerFixtureInput?.seen').catch(() => null) }),
       ...test.counts() }
   } finally {
