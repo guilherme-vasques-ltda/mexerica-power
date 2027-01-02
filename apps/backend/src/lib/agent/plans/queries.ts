@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
+import { inCurrentTeams } from '@/mexerica/team-access/current-teams'
 
 import { ACCESS_PROJECTION, readableByFilter } from '../db/access'
 
@@ -140,6 +142,7 @@ export async function listPlans(options: {
 
     if (!Number.isNaN(cursorDate.getTime())) base.createdAt = { $lt: cursorDate }
   }
+  base.teamId = await inCurrentTeams(options.viewerId, options.teamId)
   const query = withTeamScope(base, options.teamId)
   const rows = await plans()
     .aggregate<Plan>([

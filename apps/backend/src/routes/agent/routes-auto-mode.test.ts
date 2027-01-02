@@ -87,6 +87,13 @@ test('anyone who may not read the conversation is told it is not there', async (
 
 test('the owner reads their own mode', async () => {
   caller = owner
-  inTeam = false
   expect(await (await read()).json()).toEqual({ enabled: true, bypass: true })
+})
+
+test('the owner who left the team neither reads nor changes the mode', async () => {
+  caller = owner
+  inTeam = false
+  expect((await read()).status).toBe(404)
+  expect((await set(true)).status).toBe(404)
+  expect(sets).toEqual([])
 })

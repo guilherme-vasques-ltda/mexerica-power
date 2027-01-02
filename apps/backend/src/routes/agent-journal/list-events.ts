@@ -23,6 +23,7 @@ import {
   journalRetention,
   unreadableSessionIds,
 } from '@/routes/agent-journal/shared'
+import { inCurrentTeams } from '@/mexerica/team-access/current-teams'
 
 import type { JournalDoc } from '@/lib/journal'
 import type { AuthVariables } from '@/middleware/auth'
@@ -62,7 +63,7 @@ export async function listAuditEventsView(
     skillBase.teamId = teamId
   } else {
     skillBase.actorUserId = userId
-    if (teamId) skillBase.teamId = teamId
+    skillBase.teamId = await inCurrentTeams(userId, teamId)
   }
   if (filterUserId) skillBase.actorUserId = filterUserId
   if (sessionId) skillBase.conversationId = sessionId
@@ -83,9 +84,8 @@ export async function listAuditEventsView(
 
   // A runtime image change belongs to its team, not to any conversation, so a
   // conversation-scoped listing leaves it out.
-  const runtimeBase: Record<string, unknown> = {}
+  const runtimeBase: Record<string, unknown> = { teamId: await inCurrentTeams(userId, teamId) }
 
-  if (teamId) runtimeBase.teamId = teamId
   if (scope !== 'team') runtimeBase.actorUserId = userId
   if (filterUserId) runtimeBase.actorUserId = filterUserId
   if (from || to) {
