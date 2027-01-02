@@ -62,6 +62,7 @@ function anchoredNote(text: string): AnnotationIntent | null {
 
     if (note && label && label.length <= 80) return { kind: 'write', text: note, near: label }
   }
+
   return matched ? { kind: 'unsupported' } : null
 }
 
