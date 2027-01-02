@@ -2,7 +2,7 @@ import { connectSandbox, SandboxError } from '@opencoredev/sandbox-sdk'
 
 import type { Provider, SandboxInfo } from '@opencoredev/sandbox-sdk/provider'
 
-export type Binding = { provider: 'instabox' | 'boat' | 'stock'; id: string }
+export type Binding = { provider: 'instabox' | 'boat' | 'stock' | 'external'; id: string }
 
 export type Outcome =
   | { status: 'ok'; result: { stdout: string; stderr: string; exitCode: number } }
