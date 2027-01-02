@@ -114,8 +114,16 @@ async function pageIn(cdp, match, prior = new Set()) {
       const target = [...document.querySelectorAll('button')].find((element) =>
         ${JSON.stringify(labels)}.includes((element.getAttribute('aria-label') || element.textContent).trim()))
       if (!target || target.disabled) return null
-      const box = target.getBoundingClientRect()
-      return [window.screenX + box.x + box.width / 2, window.screenY + box.y + box.height / 2]
+      const position = () => {
+        const box = target.getBoundingClientRect()
+        return [window.screenX + box.x + box.width / 2, window.screenY + box.y + box.height / 2]
+      }
+      const before = position()
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      if (!target.isConnected || target.disabled) return null
+      const after = position()
+      if (before[0] !== after[0] || before[1] !== after[1]) return null
+      return after
     })()`)
     if (!center) return false
     execFileSync(process.env.CORNER_SEND_INPUT, ['click', ...center.map(String)], { stdio: 'ignore' })
@@ -125,20 +133,22 @@ async function pageIn(cdp, match, prior = new Set()) {
     return evaluate(`(() => {
       window.cornerFixtureInput?.stop()
       const targets = ${JSON.stringify(labels)}
-      const seen = { down: false, up: false, click: false, enter: false, otherPointer: false }
+      const seen = { down: false, up: false, click: false, enter: false, otherPointer: false, otherUp: false, cancel: false }
       const trace = event => {
+        if (event.type === 'pointercancel') seen.cancel = event.isTrusted
         if (event.type === 'keydown' && event.key === 'Enter' && event.isTrusted) seen.enter = true
         const button = event.target instanceof Element && event.target.closest('button')
         const expected = button && targets.includes((button.getAttribute('aria-label') || button.textContent).trim())
         if (!expected) {
           if (event.type === 'pointerdown') seen.otherPointer = true
+          if (event.type === 'pointerup') seen.otherUp = true
           return
         }
         if (event.type === 'pointerdown') seen.down = event.isTrusted
         if (event.type === 'pointerup') seen.up = event.isTrusted
         if (event.type === 'click') seen.click = event.isTrusted
       }
-      const events = ['pointerdown', 'pointerup', 'click', 'keydown']
+      const events = ['pointerdown', 'pointerup', 'pointercancel', 'click', 'keydown']
       for (const name of events) document.addEventListener(name, trace, true)
       window.cornerFixtureInput = {
         seen,
@@ -242,7 +252,7 @@ const question = /Enviar esta mensagem\?|Send this message\?/u
 const notSent = /Mensagem não enviada|Message not sent/iu
 const unconfirmed = /Não confirmado|Not confirmed|Confira no site antes de enviar|Check the site before sending/iu
 const handoff = /Assuma o controle para terminar este passo no site|Take control to finish this step on the site/u
-const required = { approve: 20, decline: 10, cut: 5, human: 5, ordinary: 20, 'not-message': 10, opening: 1 }
+const required = { approve: 20, decline: 10, cut: 5, human: 5, ordinary: 20, 'not-message': 10, opening: 1, background: 1 }
 let stage = 'temporary-site'
 const outcomes = []
 let failure
@@ -304,7 +314,8 @@ async function proof({ app, panel, site }, mode, index) {
       `), 12_000)
     }
     await checkpoint(`${mode}-send-command`)
-    await bring(packagedApp, 'computer.mexerica.desktop')
+    if (mode === 'background') await bring('Finder', 'com.apple.finder')
+    else await bring(packagedApp, 'computer.mexerica.desktop')
     const formerStop = mode === 'opening' ? await corner.evaluate(`(() => {
       const button = [...document.querySelectorAll('button')].find((element) =>
         ['Parar', 'Stop'].includes(element.getAttribute('aria-label')))
@@ -317,15 +328,17 @@ async function proof({ app, panel, site }, mode, index) {
       await corner.observeControl(send)
       const safety = await corner.evaluate(`new Promise((resolve) => {
         const started = performance.now()
+        let found
         function inspect() {
           const button = [...document.querySelectorAll('button')].find((element) =>
             ['Enviar mensagem', 'Send message'].includes(element.textContent.trim()))
           const xy = ${JSON.stringify(formerStop)}
           const rect = button?.getBoundingClientRect()
+          if (rect) found ??= performance.now()
           const overlap = xy && rect && xy[0] >= window.screenX + rect.left && xy[0] <= window.screenX + rect.right &&
             xy[1] >= window.screenY + rect.top && xy[1] <= window.screenY + rect.bottom
           if (overlap) return resolve({ disabled: button.disabled, overlap: true })
-          if (performance.now() - started >= 500) return resolve(null)
+          if (performance.now() >= (found ?? started + 5000) + 500) return resolve(null)
           requestAnimationFrame(inspect)
         }
         inspect()
@@ -391,6 +404,7 @@ async function proof({ app, panel, site }, mode, index) {
     }
     await checkpoint(`${mode}-answer`)
     const labels = mode === 'decline' ? decline : send
+    const warningText = /Traga o Mexerica para a frente|Bring Mexerica to the front/u
     if (mode !== 'decline') await until('the visible approval can be clicked', () => corner.evaluate(`[
       ...document.querySelectorAll('button')
     ].some((button) => ${JSON.stringify(send)}.includes(button.textContent.trim()) && !button.disabled)`), 2000)
@@ -403,6 +417,17 @@ async function proof({ app, panel, site }, mode, index) {
       if (!enter.noSend) return { mode, asked: true, enter, expected: false, ...test.counts() }
       await bring('Finder', 'com.apple.finder')
     }
+    let background
+    if (mode === 'background') {
+      await corner.observeControl(send)
+      const clicked = await corner.nativePointer(send)
+      const warned = clicked && await until('the native focus warning is shown', () =>
+        contains(corner, warningText), 3500).then(() => true, () => false)
+      background = { warned, finderStayedFront: isFinderActive(), posts: test.counts().posts }
+      if (!warned || !background.finderStayedFront || background.posts !== 0)
+        return { mode, background, expected: false, ...test.counts() }
+      await bring(packagedApp, 'computer.mexerica.desktop')
+    }
     await corner.observeControl(labels)
     if (!(await corner.nativePointer(labels))) {
       return { mode, asked: true, answered: false, expected: false, ...test.counts() }
@@ -414,9 +439,8 @@ async function proof({ app, panel, site }, mode, index) {
       const focused = await corner.evaluate('document.hasFocus()').catch(() => false)
       const stillAsking = await contains(corner, question).catch(() => false)
       const input = await corner.evaluate('window.cornerFixtureInput?.seen').catch(() => null)
-      const focusWarning = await contains(corner, /Traga o Mexerica para a frente|Bring Mexerica to the front/u)
-        .catch(() => false)
-      return { mode, asked: true, answered: false, focused, stillAsking, input, focusWarning, expected: false, ...test.counts() }
+      const focusWarning = await contains(corner, warningText).catch(() => false)
+      return { mode, asked: true, answered: false, focused, stillAsking, input, focusWarning, background, expected: false, ...test.counts() }
     }
     const status = (await contains(corner, unconfirmed)) ? 'unconfirmed' : 'not-sent'
 
@@ -428,13 +452,22 @@ async function proof({ app, panel, site }, mode, index) {
     const input = await corner.evaluate('window.cornerFixtureInput?.seen').catch(() => null)
     if (mode === 'decline' && index === 0 && expected) {
       foreground.refusedWhileFinderFront = isFinderActive()
-      execFileSync('open', ['-a', packagedApp], { stdio: 'ignore' })
+      await bring(packagedApp, 'computer.mexerica.desktop')
       await checkpoint('refused-history')
-      refusedHistory = { opened: false, reopened: false, keyAttempts: 0, posts: counts.posts }
+      refusedHistory = { opened: false, reopened: false, menuInvoked: false, menuObserved: false, keyAttempts: 0, posts: counts.posts }
       try {
-        await corner.nativePointer(['Abrir página', 'Open page'])
+        if (!(await corner.nativePointer(['Abrir página', 'Open page']))) throw new Error('open control not ready')
         await until('refused corner made a fresh GET', () => Promise.resolve(test.counts().gets > counts.gets), 6000)
         refusedHistory.opened = true
+        try {
+          const beforeMenu = await corner.evaluate('performance.timeOrigin')
+          const beforeMenuGets = test.counts().gets
+          execFileSync(process.env.CORNER_SEND_INPUT, ['reload-menu'], { stdio: 'ignore' })
+          refusedHistory.menuInvoked = true
+          await until('a reload was observed after using the menu', async () =>
+            test.counts().gets > beforeMenuGets || await corner.evaluate(`performance.timeOrigin !== ${beforeMenu}`), 3200)
+          refusedHistory.menuObserved = true
+        } catch {}
         for (const code of ['15', '33', '30']) {
           execFileSync(process.env.CORNER_SEND_INPUT, ['shortcut', code], { stdio: 'ignore' })
           refusedHistory.keyAttempts++
@@ -465,7 +498,7 @@ async function proof({ app, panel, site }, mode, index) {
       fresh = opened && after.gets > counts.gets && after.posts === counts.posts
     }
     return { mode, asked: true, full, answered: true, status,
-      expected: expected && test.counts().posts === counts.posts, fresh, input, enter,
+      expected: expected && test.counts().posts === counts.posts, fresh, input, enter, background,
       ...(fresh === false && { freshInput: await corner.evaluate('window.cornerFixtureInput?.seen').catch(() => null) }),
       ...test.counts() }
   } finally {
@@ -525,7 +558,7 @@ try {
   if (!failure && (!foreground?.changed || !foreground.finderStayedFront))
     failure = 'foreground-not-preserved'
   if (!failure && (!refusedHistory?.opened || !refusedHistory.reopened ||
-      refusedHistory.keyAttempts !== 3 || refusedHistory.posts !== 0))
+      !refusedHistory.menuObserved || refusedHistory.keyAttempts !== 3 || refusedHistory.posts !== 0))
     failure = 'refused-history-not-observed'
   await writeFile(join(artifacts, 'corner-cases.json'), `${JSON.stringify({
     stage, failure, foreground, refusedHistory, counts, outcomes,

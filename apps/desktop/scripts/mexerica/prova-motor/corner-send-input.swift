@@ -1,3 +1,5 @@
+import AppKit
+import ApplicationServices
 import CoreGraphics
 import Foundation
 
@@ -10,6 +12,7 @@ if arguments.count == 4, arguments[1] == "click",
         let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point, mouseButton: .left)
         event?.setIntegerValueField(.mouseEventClickState, value: 1)
         event?.post(tap: .cghidEventTap)
+        usleep(50_000)
     }
 } else if arguments.count == 3, ["shortcut", "key"].contains(arguments[1]), let code = UInt16(arguments[2]) {
     for down in [true, false] {
@@ -18,6 +21,25 @@ if arguments.count == 4, arguments[1] == "click",
         event?.post(tap: .cghidEventTap)
         usleep(50_000)
     }
+} else if arguments.count == 2, arguments[1] == "reload-menu",
+          let app = NSWorkspace.shared.frontmostApplication,
+          app.bundleIdentifier == "computer.mexerica.desktop" {
+    func attribute(_ node: AXUIElement, _ name: String) -> CFTypeRef? {
+        var value: CFTypeRef?
+        return AXUIElementCopyAttributeValue(node, name as CFString, &value) == .success ? value : nil
+    }
+    func find(_ node: AXUIElement, _ names: Set<String>, _ depth: Int) -> AXUIElement? {
+        if let title = attribute(node, kAXTitleAttribute) as? String, names.contains(title) { return node }
+        if depth == 0 { return nil }
+        let children = attribute(node, kAXChildrenAttribute) as? [AXUIElement] ?? []
+        return children.lazy.compactMap { find($0, names, depth - 1) }.first
+    }
+    let element = AXUIElementCreateApplication(app.processIdentifier)
+    guard let raw = attribute(element, kAXMenuBarAttribute),
+          CFGetTypeID(raw) == AXUIElementGetTypeID() else { exit(3) }
+    let menu = unsafeBitCast(raw, to: AXUIElement.self)
+    guard let item = find(menu, ["Recarregar", "Reload"], 4),
+          AXUIElementPerformAction(item, kAXPressAction as CFString) == .success else { exit(4) }
 } else {
     exit(2)
 }
