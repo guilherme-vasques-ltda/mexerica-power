@@ -2,8 +2,8 @@
 // after it was last on. One whose files were kept as it was put to sleep goes just short of that, and
 // its work goes on elsewhere from them. One whose files were not never goes by itself: its person is
 // told, at once when keeping them failed and again a day before the provider's days run out. Turned
-// on again, all of it counts anew. A deleted Agent's computer speaks through a Task still open there;
-// with none open, left-behind sees to it.
+// on again, all of it counts anew. A deleted Agent's computer speaks through a Task that is there, and
+// goes, its files kept, once its person archived them all.
 import { createHash } from 'node:crypto'
 
 import { agentConversations } from '@/lib/agent/db/shared'
@@ -13,8 +13,8 @@ import { botDeletions } from '../bot-deletion/store'
 
 import { endAsleep } from './deliver'
 import { closeEndingCards } from './ending-notice'
-import { isKept } from './kept'
-import { TOLD_BEFORE_MS, finished, leftTasks } from './left-behind'
+import { isKept, readsBack } from './kept'
+import { finished, leftTasks } from './left-behind'
 import { lastSpans, openSpanOf } from './spans'
 
 import type { CloudMachine } from '../box-drivers/machines'
@@ -24,45 +24,74 @@ import type { CloudWorkSpan } from './spans'
 /** Two hours short of the provider's 14 days. */
 export const ASLEEP_MS = (14 * 24 - 2) * 60 * 60_000
 
+const TOLD_BEFORE_MS = 24 * 60 * 60_000
+
 /** Whether it was turned on again after its files could not be kept. */
 export const usedSince = (at: Date, on: CloudWorkSpan | null) => on !== null && on.from > at
 
-/** The Tasks that may be told of the computer, the one to tell first. */
-export async function toTell(row: CloudMachine, workId = row.workId): Promise<string[]> {
-  if (!workId) return []
+/** The Tasks that may be told of the computer, the one to tell first, and whether its person is done
+ * with them all. */
+async function tasksOf(row: CloudMachine, workId: string) {
   const deletion = await botDeletions().findOne({ sessionIds: workId })
 
-  if (!deletion) return [workId]
-  const open = (await leftTasks(row, workId, deletion.sessionIds)).filter((task) => !finished(task))
+  if (!deletion) return { ids: [workId], done: false }
+  const all = await leftTasks(row, workId, deletion.sessionIds)
+  const open = all.filter((task) => !finished(task))
   // Whoever was told already stays the one, and an archived Task only when there is no other.
-  const rank = ({ sessionId, archivedAt }: (typeof open)[0]) =>
+  const rank = ({ sessionId, archivedAt }: (typeof all)[0]) =>
     row.unkept?.told?.[0] === sessionId ? 0 : archivedAt ? 2 : 1
 
-  return open.toSorted((a, b) => rank(a) - rank(b)).map(({ sessionId }) => sessionId)
+  return {
+    ids: (open.length ? open : all)
+      .toSorted((a, b) => rank(a) - rank(b))
+      .map(({ sessionId }) => sessionId),
+    done: !open.length,
+  }
 }
+
+export const toTell = async (row: CloudMachine): Promise<string[]> =>
+  row.workId ? (await tasksOf(row, row.workId)).ids : []
 
 /** Whether what was said named them all, in the one that speaks for them now. */
 export const named = (said: string[] | undefined, tasks: string[]) =>
   said !== undefined && said[0] === tasks[0] && tasks.every((task) => said.includes(task))
 
-/** Whether the package made as it was put to sleep holds all that is there. */
-async function allKept({ _id, workId, teamId, userId }: CloudMachine, deps: CloudWorkDeps) {
+/** The package made as it was put to sleep, if it holds all that is there. */
+async function savedOf({ _id, workId, teamId, userId }: CloudMachine, deps: CloudWorkDeps) {
   const row = await deps.lifecycle.machines.find(_id)
   const { tried } = await lastSpans(_id)
 
-  return (
-    workId !== undefined &&
-    row?.saved !== undefined &&
-    row.saved.span === tried?._id &&
-    (await isKept({ workId, teamId, userId }, row.saved.sha256))
-  )
+  return workId && row?.saved && row.saved.span === tried?._id
+    ? { owner: { workId, teamId, userId }, sha256: row.saved.sha256 }
+    : null
+}
+
+/** Its disk goes, once all of it was read back from where it is kept; if it is not there any more, its
+ * person is told as of one never kept. */
+async function endSaved(row: CloudMachine, deps: CloudWorkDeps): Promise<boolean> {
+  const { machines } = deps.lifecycle
+  let lost = false
+  const ended = await endAsleep(row, deps, async () => {
+    const saved = await savedOf(row, deps)
+
+    lost = saved !== null && !(await readsBack(saved.owner, saved.sha256))
+
+    return saved !== null && !lost
+  })
+
+  if (lost) {
+    await machines.setUnkept(row._id, { at: deps.now() })
+    await machines.clearSaved(row._id)
+  }
+
+  return ended
 }
 
 async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Promise<void> {
   const { _id, teamId, userId, unkept } = row
   const { machines } = deps.lifecycle
 
-  const tasks = await toTell(row, workId)
+  const { ids: tasks, done } = await tasksOf(row, workId)
   const sessionId = tasks[0]
 
   if (!sessionId) return
@@ -84,9 +113,11 @@ async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Pr
   const end = (on?.to ?? row.createdAt).getTime() + ASLEEP_MS
   const now = deps.now().getTime()
 
-  if (await allKept(row, deps)) {
+  const saved = await savedOf(row, deps)
+
+  if (saved && (await isKept(saved.owner, saved.sha256))) {
     await settled()
-    if (now >= end && (await endAsleep(row, deps, () => allKept(row, deps))))
+    if ((done || now >= end) && (await endSaved(row, deps)))
       logEvent('info', 'mexerica.cloud_work.expired', { team_id: teamId, cloud_machine_id: _id })
 
     return
@@ -107,7 +138,6 @@ async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Pr
   if (before && before !== sessionId) await closeEndingCards(before)
   // Told first: a server that stops in between tells them again.
   await deps.tellEnding({
-    kind: 'unkept',
     userId,
     teamId,
     sessionId,

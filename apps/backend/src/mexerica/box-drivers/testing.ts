@@ -131,9 +131,6 @@ export function memoryCloudMachineStore(): CloudMachineStore {
     clearTold: async (id) => {
       delete rows.get(id)?.unkept
     },
-    clearExpiresAt: async (id) => {
-      delete rows.get(id)?.expiresAt
-    },
     setSize: async (id, size) => {
       const row = rows.get(id)
 

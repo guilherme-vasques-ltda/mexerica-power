@@ -107,8 +107,6 @@ export type CloudMachineStore = {
   setCopied: (id: string, copiedAt: Date) => Promise<boolean>
   /** Nothing its person was told still holds. */
   clearTold: (id: string) => Promise<void>
-  /** It lasts again. */
-  clearExpiresAt: (id: string) => Promise<void>
   setSize: (id: string, size: string) => Promise<void>
   /** Expired or ending machines, by id, after `afterId`. The time of one with work is its sweep's to judge. */
   listDue: (now: Date, limit: number, afterId?: string) => Promise<CloudMachine[]>
@@ -224,9 +222,6 @@ export function mongoCloudMachineStore(): CloudMachineStore {
     setCopied: (id, copiedAt) => setWhileKept(id, { copiedAt }),
     clearTold: async (id) => {
       await cloudMachines().updateOne({ _id: id }, { $unset: { unkept: '' } })
-    },
-    clearExpiresAt: async (id) => {
-      await cloudMachines().updateOne({ _id: id }, { $unset: { expiresAt: '' } })
     },
     setSize: async (id, size) => {
       await cloudMachines().updateOne({ _id: id }, { $set: { size } })

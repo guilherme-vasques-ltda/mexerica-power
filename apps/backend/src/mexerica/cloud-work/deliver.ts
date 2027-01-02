@@ -88,6 +88,20 @@ async function claimed(
   return true
 }
 
+/** False once the work was deleted as its files were kept, and then nothing of it stays. Its computer
+ * outlives a machine another server took over, so that one's package is never mistaken for it. */
+async function stillThere(
+  row: CloudMachine,
+  owner: CloudWorkOwner,
+  by: string,
+  deps: CloudWorkDeps,
+): Promise<boolean> {
+  if (await deps.lifecycle.machines.holdDelivery(row._id, by)) return true
+  if (!(await getAgentDevice(owner.userId, cloudDeviceId(owner)))) await dropKept(owner)
+
+  return false
+}
+
 /** The machine and its disk go for good; the work stays, and a new message orders the next one. */
 async function endAlone(row: CloudMachine, by: string, deps: CloudWorkDeps): Promise<boolean> {
   // Before the machine is said to be going: failing here leaves it as it was, to be asked again.
@@ -134,13 +148,7 @@ async function handOver(
   try {
     const sha256 = await keepLast(row, owner, deps)
 
-    if (!(await machines.holdDelivery(row._id, by))) {
-      // The work was deleted meanwhile, and nothing of it stays. Its computer outlives a machine that
-      // another server took over, so that one's package is never mistaken for it.
-      if (!(await getAgentDevice(userId, deviceId))) await dropKept(owner)
-
-      return
-    }
+    if (!(await stillThere(row, owner, by, deps))) return
     // Packing ended the host: nothing is sent there any more. What was asked of it meanwhile was
     // cut short or still waits, so it goes on here, where what it may have begun is.
     await deps.forget(userId, deviceId)
@@ -195,13 +203,7 @@ export async function saveAndSleep(
         cloud_machine_id: row._id,
       })
     }
-    if (!(await machines.holdDelivery(row._id, by))) {
-      // Deleted meanwhile, as in `handOver`.
-      if (workId && !(await getAgentDevice(userId, cloudDeviceId({ workId, teamId, userId }))))
-        await dropKept({ workId, teamId, userId })
-
-      return
-    }
+    if (!workId || !(await stillThere(row, { workId, teamId, userId }, by, deps))) return
     if (!sha256) await machines.setUnkept(row._id, { at: deps.now() })
     await sleepCloudComputer(row, deps, span)
     // Only once it is off: on a little longer, it could still have changed something.
@@ -214,15 +216,16 @@ export async function copyFiles(row: CloudMachine, deps: CloudWorkDeps): Promise
   const { workId, teamId, userId } = row
 
   if (!workId) return
+  const owner = { workId, teamId, userId }
+
   await deps.lifecycle.machines.setCopied(row._id, deps.now())
-  await claimed(row, deps, async () => {
-    await keepFilesOf(row, { workId, teamId, userId }, deps, COPY_COMMAND).catch(
-      (error: unknown) => {
-        logError('mexerica.cloud_work.copy_failed', error, {
-          team_id: teamId,
-          cloud_machine_id: row._id,
-        })
-      },
-    )
+  await claimed(row, deps, async (by) => {
+    await keepFilesOf(row, owner, deps, COPY_COMMAND).catch((error: unknown) => {
+      logError('mexerica.cloud_work.copy_failed', error, {
+        team_id: teamId,
+        cloud_machine_id: row._id,
+      })
+    })
+    await stillThere(row, owner, by, deps)
   })
 }

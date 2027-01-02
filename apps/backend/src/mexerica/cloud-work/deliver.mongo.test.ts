@@ -590,6 +590,65 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
     expect(bench.api.sandboxes.has(row.machineId)).toBe(true)
   })
 
+  test.each(['lost', 'changed', 'kept elsewhere now', 'not reached now'])(
+    'the package is %s in the place it was kept: the machine stays',
+    async (how) => {
+      const row = await start()
+
+      put(row.machineId, `${WORKSPACE}/a.txt`, 'mine')
+      await idle()
+      const place = config.mexericaCloudWork.files as { dir: string }
+      const kept = (await keptWork().findOne({ workId: work.workId }))!
+      const file = join(place.dir, `mexerica/v1/cloud-work/kept/${kept._id}/files`)
+      const bytes = readFileSync(file)
+
+      if (how === 'lost') rmSync(file)
+      else if (how === 'changed') writeFileSync(file, Buffer.from(bytes).fill(0, 20, 21))
+      else
+        Object.assign(config.mexericaCloudWork, {
+          files: how.startsWith('not') ? undefined : { dir: join(root, 'kept', randomUUID()) },
+        })
+      bench.pass(15 * DAY)
+      await sweepCloudWork(bench.deps)
+      await sweepCloudWork(bench.deps)
+      await sweepCloudWork(bench.deps)
+      expect(bench.api.sandboxes.has(row.machineId)).toBe(true)
+      expect(at(row.machineId, `${WORKSPACE}/a.txt`)).toBe('mine')
+      if (!how.startsWith('not')) return expect(bench.told).toEqual([work.workId])
+      // Only out of reach: nobody is told, and it goes once the place answers.
+      expect(bench.told).toEqual([])
+      Object.assign(config.mexericaCloudWork, { files: place })
+      await sweepCloudWork(bench.deps)
+      expect(bench.api.sandboxes.size).toBe(0)
+    },
+  )
+
+  test('the work is deleted as its files are copied: none of them stays', async () => {
+    const row = await start()
+
+    bench.pass(1)
+    bench.online.set(`person/${row.deviceId}`, bench.now().getTime())
+    const { openStage } = bench.deps
+
+    bench.deps.openStage = async (...args) => {
+      const stage = await openStage(...args)
+
+      return {
+        ...stage,
+        read: async () => {
+          const body = await stage.read()
+
+          await endCloudWork(work, bench.deps)
+
+          return body
+        },
+      }
+    }
+    await sweepCloudWork(bench.deps)
+    expect(bench.api.sandboxes.size).toBe(0)
+    expect(await keptWork().countDocuments({ workId: work.workId })).toBe(0)
+  })
+
   test('used and lost just as it was about to go: it stays', async () => {
     const row = await start()
 

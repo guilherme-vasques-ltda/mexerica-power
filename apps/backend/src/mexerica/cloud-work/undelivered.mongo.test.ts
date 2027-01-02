@@ -59,7 +59,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
   const told = async () => {
     await asleep()
     await sweep()
-    expect(bench.kinds).toEqual(['unkept'])
+    expect(bench.told).toHaveLength(1)
   }
   /** Its work is done, and the store refuses its files. */
   const unkept = async () => {
@@ -99,12 +99,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
     bench = cloudBench()
     bench.limits.set(teamId, LIMITS)
     bench.deps.tellEnding = async (task) => {
-      bench.kinds.push(task.kind)
-      // The card closes by the real clock, not by the one moved here.
-      await tellEnding({
-        ...task,
-        ...(task.until ? { until: new Date(Date.now() + DAY * 60_000) } : {}),
-      })
+      bench.told.push(task.sessionId)
+      await tellEnding(task)
     }
     owner = { workId: randomUUID(), teamId, userId }
     const { runtimeId } = await placeInCloud(owner, bench.deps)
@@ -134,32 +130,32 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
     expect((await card())?.body).toContain('Planilha')
     bench.pass(12.5 * DAY)
     await sweep()
-    expect(bench.kinds).toEqual(['unkept'])
+    expect(bench.told).toHaveLength(1)
     bench.pass(0.5 * DAY)
     await sweep()
     await sweep()
-    expect(bench.kinds).toEqual(['unkept', 'unkept'])
+    expect(bench.told).toHaveLength(2)
     bench.pass(60 * DAY)
     await sweep()
     await sweep()
     expect(state()).toBe('paused')
-    expect(bench.kinds).toEqual(['unkept', 'unkept'])
+    expect(bench.told).toHaveLength(2)
   })
 
   test('lost before its files could be kept, it stays, and its person is told on day 13', async () => {
     bench.providerStops(machineId)
     await sweep()
     await sweep()
-    expect(bench.kinds).toEqual([])
+    expect(bench.told).toHaveLength(0)
     bench.pass(13 * DAY)
     await sweep()
     await sweep()
-    expect(bench.kinds).toEqual(['unkept'])
+    expect(bench.told).toHaveLength(1)
     expect((await card())?.options).toHaveLength(2)
     bench.pass(60 * DAY)
     await sweep()
     expect(bench.api.sandboxes.has(machineId)).toBe(true)
-    expect(bench.kinds).toEqual(['unkept'])
+    expect(bench.told).toHaveLength(1)
   })
 
   test('tried again by its person, it is turned on and its 14 days start over', async () => {
@@ -172,13 +168,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
     await sweep()
     await asleep()
     await sweep()
-    expect(bench.kinds).toEqual(['unkept', 'unkept', 'unkept'])
+    expect(bench.told).toHaveLength(3)
     bench.pass(12.5 * DAY)
     await sweep()
-    expect(bench.kinds).toHaveLength(3)
+    expect(bench.told).toHaveLength(3)
     bench.pass(0.5 * DAY)
     await sweep()
-    expect(bench.kinds).toHaveLength(4)
+    expect(bench.told).toHaveLength(4)
   })
 
   test('used again, the card goes', async () => {
@@ -198,7 +194,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
     expect(state()).toBe('paused')
     bench.deps.tellEnding = tell
     await sweep()
-    expect(bench.kinds).toEqual(['unkept'])
+    expect(bench.told).toHaveLength(1)
   })
 
   test('the provider does not start it: the card stays, and so does the computer', async () => {
@@ -334,7 +330,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
       await asleep()
       await sweep()
       await sweep()
-      expect(bench.kinds).toEqual(['unkept'])
+      expect(bench.told).toHaveLength(1)
       expect(await openCards()).toHaveLength(1)
       expect(tasks).toContain((await openCards())[0]!.sessionId)
       await choose(0)
@@ -351,27 +347,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
 
       await archive(first)
       await sweep()
-      expect(bench.kinds).toEqual(['unkept', 'unkept'])
+      expect(bench.told).toHaveLength(2)
       expect((await openCards()).map(({ sessionId }) => sessionId)).toEqual(
         tasks.filter((task) => task !== first),
       )
     })
 
-    test('all archived after the notice, then one brought back: that one is told', async () => {
+    test('all archived, and its files never kept: it stays, asked about there, until it is let go', async () => {
       await deleteBot()
+      for (const task of tasks) await archive(task)
       await asleep()
       await sweep()
-      for (const task of tasks) await archive(task)
-      await sweep()
-      expect(bench.kinds).toEqual(['unkept', 'left'])
+      expect(bench.told).toHaveLength(1)
+      for (let days = 0; days < 30; days += 1) {
+        bench.pass(DAY)
+        await sweep()
+      }
+      expect(bench.api.sandboxes.has(machineId)).toBe(true)
       expect(await openCards()).toHaveLength(1)
-      bench.pass(DAY - 5)
-      await archive(tasks[0]!, false)
+      await choose(1)
       await sweep()
-      await sweep()
-      expect(state()).toBe('paused')
-      expect(bench.kinds).toEqual(['unkept', 'left', 'unkept'])
-      expect((await openCards()).map(({ sessionId }) => sessionId)).toEqual([tasks[0]!])
+      expect(bench.api.sandboxes.size).toBe(0)
     })
 
     test('the card names every Task there, and one that came later is asked about first', async () => {
@@ -426,9 +422,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
     test('files that could not be kept are said there at once, and can be let go', async () => {
       await deleteBot()
       await unkept()
-      expect(bench.kinds).toEqual(['unkept'])
+      expect(bench.told).toHaveLength(1)
       await sweep()
-      expect(bench.kinds).toEqual(['unkept'])
+      expect(bench.told).toHaveLength(1)
       await choose(1)
       await sweep()
       expect(bench.api.sandboxes.size).toBe(0)
@@ -464,14 +460,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
   test('files that could not be kept are said once, and trying again turns it on', async () => {
     await unkept()
     await sweep()
-    expect(bench.kinds).toEqual(['unkept'])
+    expect(bench.told).toHaveLength(1)
     expect((await card())?.options).toHaveLength(2)
     await pick(0)
     expect(state()).toBe('running')
     // Refused again: said again.
     await sweep()
     await sweep()
-    expect(bench.kinds).toEqual(['unkept', 'unkept'])
+    expect(bench.told).toHaveLength(2)
   })
 
   test('only its owner deletes it without keeping the files, and only by saying so', async () => {
