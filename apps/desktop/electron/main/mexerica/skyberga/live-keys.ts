@@ -127,6 +127,18 @@ export function isMenuPath(value: unknown): value is string {
   return parts.length >= 2 && parts.length <= 4 && parts.every((part) => /^[^\p{Cc}]+$/u.test(part))
 }
 
+/**
+ * The item marked in an open menu that does not hang from the bar, as the guard names it: an empty
+ * name first, then the names on the way to it. Only a key in that menu becomes one: no Bot writes it.
+ */
+export function isMarkedItem(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 512 || !/^ > [^\p{Cc}]+$/u.test(value))
+    return false
+  const parts = menuPath(value).slice(1)
+
+  return parts.length <= 4 && parts.every(Boolean)
+}
+
 /** An item may paste into the window, so the rules for typed text take it as that. */
 export const keyOf = (input: WindowInput | PutBackInput) =>
   input.action === 'window_scroll'
@@ -196,7 +208,7 @@ export const overSelected = ({ text, chosen }: PutBackInput) =>
 
 /** What the executor may receive for the front window. */
 export function isWindowInput(input: WindowInput): boolean {
-  if (input.action === 'menu') return isMenuPath(input.menu)
+  if (input.action === 'menu') return isMenuPath(input.menu) || isMarkedItem(input.menu)
   if (input.action === 'name_text') return /^[^\p{Cc}]{1,255}$/u.test(input.text)
 
   return input.action === 'live_keys' ? isLiveShortcut(input.keys) : isQuickInput(input)

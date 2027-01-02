@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 396] -- Every lock of a key or a scroll is read here, in order. */
+/* eslint max-lines: ["error", 398] -- Every lock of a key or a scroll is read here, in order. */
 // Live steps with no located control: keys and scrolling on the front window, opening or
 // switching apps and opening a web address. They run right away; protected apps, secure input
 // and Mexerica itself are refused, and a payment, password or Vault place is left to the person.
@@ -14,11 +14,12 @@ import { createFileMoves } from './file-moves.ts'
 import {
   fitsNameInput,
   isLiveShortcut,
-  isMenuPath,
+  isWindowInput,
   keyOf,
   menuPath,
   movesCursor,
 } from './live-keys.ts'
+import { fitsMenu } from './menu-keys.ts'
 import { inputEnds, previewLocked } from './preview-lock.ts'
 import { sameSurface } from './safety-gate.ts'
 import { pauseFor, savesWith, showsSaved, watchFor, windowTrace } from './step-evidence.ts'
@@ -131,7 +132,8 @@ export function createLiveDirect(deps: Deps) {
     if (page && (!page.url || confirmReason({ url: page.url }))) return null
     const focus = deps.focus(surface)
 
-    if (!focus || focus.role === 'AXMenuItem' || axLock(focus, place)) return null
+    if (!focus || axLock(focus, place)) return null
+    if (focus.menu !== undefined && !fitsMenu(input, focus.menu)) return null
 
     // A name field takes only what edits or commits a name; the rest stays locked there.
     return focus.nameField && !fitsNameInput(input) ? null : focus
@@ -304,7 +306,7 @@ export function createLiveDirect(deps: Deps) {
         return frontWindow(grant, input, signal, there)
       }
       case 'menu':
-        if (!isMenuPath(step.menu)) return 'invalid_request'
+        if (!isWindowInput(step)) return 'invalid_request'
 
         return frontWindow(grant, step, signal, there)
       case 'name_text':

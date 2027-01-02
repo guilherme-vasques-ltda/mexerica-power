@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 868] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 874] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -10,6 +10,7 @@ import { namesOf } from './beside.ts'
 import { createBrake } from './step-brake.ts'
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, pickedBy, questionOf } from './step-activity.ts'
+import { keyInMenu } from './menu-keys.ts'
 import { withMessage } from './message-text.ts'
 import {
   aimsAt,
@@ -320,11 +321,16 @@ export function createStepWork(deps: Deps) {
 
           return 'uncertain'
         }
+        // With a menu open the key goes to the menu: the item marked there is what it chooses.
+        const inMenu = target ? keyInMenu(step, () => deps.cursor(target.window)) : null
+
+        if (inMenu) agreed = -1
         // A key on "Approve" says nothing of what it answers: the person does it.
         if (target && pressesAnswer(step, step.presses && deps.cursor(target.window)))
           return fail('locked')
         let seen: Sight | null = null
         const sends =
+          inMenu ??
           returnThatSends(step, target?.window, deps.cursor) ??
           // A window nobody could read may have such a button.
           (await returnThatInvites(step, target?.window, deps.cursor, async () => {

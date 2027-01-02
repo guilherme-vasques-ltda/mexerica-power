@@ -381,9 +381,87 @@ private func expectedText(_ item: AXUIElement, _ before: State, _ insertion: Str
     return SHA256.hash(data: Data(expected.utf8))
 }
 
-private func post(_ event: CGEvent, request: Request, toFront: Bool = false) {
+/// The names on the way to an item of a menu, as a step writes them: "File > Move to > Trash". A menu
+/// that does not hang from the bar starts with an empty name, so it is never taken for one that does.
+private func menuWay(_ names: [String], fromBar: Bool) -> String {
+    ((fromBar ? [] : [""]) + names).joined(separator: " > ")
+}
+
+/// The item marked in an open menu of the app, and the names on the way to it. Nil with no menu open;
+/// no item and no names when nothing is marked or it cannot be read. The cursor stays where it was
+/// under a menu, so only the menu tells. Mirrors `markedInMenu` in skyberga-guard.swift.
+private func markedInMenu(_ pid: pid_t) -> (way: String, item: AXUIElement?)? {
+    let level = Int(CGWindowLevelForKey(.popUpMenuWindow))
+    let above = (CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? [])
+        .filter { $0[kCGWindowOwnerPID as String] as? pid_t == pid && $0[kCGWindowLayer as String] as? Int == level }
+    guard !above.isEmpty else { return nil }
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.15)
+    let unread: (way: String, item: AXUIElement?) = ("", nil)
+    var open = false
+    var longest: [String] = []
+    var found: (way: String, item: AXUIElement?) = unread
+    for window in above {
+        guard let info = window[kCGWindowBounds as String] as? [String: Any],
+              let area = CGRect(dictionaryRepresentation: info as CFDictionary) else { return unread }
+        var hit: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(app, Float(area.midX), Float(area.minY + min(6, area.height / 2)),
+                                               &hit) == .success, var menu = hit else { return unread }
+        for _ in 0..<4 where attr(menu, kAXRoleAttribute) as? String != "AXMenu" {
+            guard let parent = element(attr(menu, kAXParentAttribute)) else { break }
+            menu = parent
+        }
+        // A list of suggestions is drawn as high as a menu and is none: a Return there goes to its field.
+        guard attr(menu, kAXRoleAttribute) as? String == "AXMenu" else { continue }
+        open = true
+        // A menu inside another has nothing marked until the mark goes into it.
+        guard let chosen = (attr(menu, kAXSelectedChildrenAttribute) as? [AXUIElement])?.first else { continue }
+        var names: [String] = []
+        var bar = false
+        var item: AXUIElement? = chosen
+        for _ in 0..<12 {
+            guard let now = item, let role = attr(now, kAXRoleAttribute) as? String, role.hasPrefix("AXMenu") else { break }
+            if role == "AXMenuItem" || role == "AXMenuBarItem" {
+                guard let name = attr(now, kAXTitleAttribute) as? String, !name.isEmpty else { return unread }
+                names.insert(name, at: 0)
+            }
+            bar = bar || role == "AXMenuBarItem"
+            item = element(attr(now, kAXParentAttribute))
+        }
+        if names.count > longest.count {
+            longest = names
+            found = (menuWay(names, fromBar: bar), chosen)
+        }
+    }
+    return open ? found : nil
+}
+
+/// Return, Enter and Space choose the item marked in an open menu, with Shift, Option or Command too.
+private func choosesItem(_ event: CGEvent) -> Bool {
+    guard event.type == .keyDown || event.type == .keyUp else { return false }
+    var length = 0
+    var units = [UniChar](repeating: 0, count: 4)
+    event.keyboardGetUnicodeString(maxStringLength: 4, actualStringLength: &length, unicodeString: &units)
+    let written = length == 1 && [0x03, 0x0A, 0x0D, 0x20].contains(units[0])
+    return written || [36, 76, 49].contains(event.getIntegerValueField(.keyboardEventKeycode))
+}
+
+private var heldBack = Set<Int64>()
+
+/// A key that chooses stays in while a menu of the app is open: an item is chosen by its names, as the
+/// `menu` action does, after what it does was looked at. False when the event did not leave.
+@discardableResult
+private func post(_ event: CGEvent, request: Request, toFront: Bool = false) -> Bool {
+    if choosesItem(event) {
+        let key = event.getIntegerValueField(.keyboardEventKeycode)
+        // The key going up follows the one that went down.
+        let stays = event.type == .keyDown ? markedInMenu(request.pid) != nil : heldBack.contains(key)
+        if event.type == .keyDown { if stays { heldBack.insert(key) } else { heldBack.remove(key) } }
+        guard !stays else { return false }
+    }
     event.setIntegerValueField(.eventSourceUserData, value: request.eventTag)
     if toFront { event.post(tap: .cghidEventTap) } else { event.postToPid(request.pid) }
+    return true
 }
 
 /// The window that takes a mouse event sent to a process. Without it AppKit reads the place from the
@@ -767,7 +845,7 @@ private func frontWindowEvents(_ request: Request, _ window: CGRect, sheet: Bool
         down.flags = shortcut.flags
         up.flags = shortcut.flags
         let toFront = sheet && request.mode == "act"
-        post(down, request: request, toFront: toFront)
+        guard post(down, request: request, toFront: toFront) else { return false }
         post(up, request: request, toFront: toFront)
         return true
     case "window_scroll": return wheel(request, CGPoint(x: window.midX, y: window.midY))
@@ -782,9 +860,17 @@ private func menuName(_ text: String) -> String {
 }
 
 /// One item of the app's menu bar by the names on the way to it. The first menu is the system's, with
-/// Force Quit, Restart and Log Out, and stays out.
-private func menuItem(_ app: AXUIElement, _ path: String) -> AXUIElement? {
+/// Force Quit, Restart and Log Out, and stays out. A way that starts with an empty name is of a menu
+/// that does not hang from the bar: only the item marked in it right now, by those same names.
+private func menuItem(_ app: AXUIElement, _ path: String, _ pid: pid_t) -> AXUIElement? {
     let names = path.split(separator: ">").map { menuName(String($0)) }
+    if names.first == "" {
+        guard let open = markedInMenu(pid), let item = open.item,
+              open.way.split(separator: ">").map({ menuName(String($0)) }) == names,
+              attr(item, kAXEnabledAttribute) as? Bool != false,
+              (attr(item, kAXChildrenAttribute) as? [AXUIElement] ?? []).isEmpty else { return nil }
+        return item
+    }
     guard names.count >= 2, let bar = element(attr(app, kAXMenuBarAttribute)),
           let menus = attr(bar, kAXChildrenAttribute) as? [AXUIElement] else { return nil }
     var level = Array(menus.dropFirst())
@@ -961,7 +1047,7 @@ private func performFrontWindow(_ request: Request) -> Evidence {
           request.draft?.matches(app, focusedWindow, request) ?? true,
           DispatchTime.now().uptimeNanoseconds < deadline else { return refused }
     if request.action == "menu" {
-        guard let item = menuItem(app, request.menu ?? ""), allowedProcess(request),
+        guard let item = menuItem(app, request.menu ?? "", request.pid), allowedProcess(request),
               DispatchTime.now().uptimeNanoseconds < deadline else { return refused }
         // An item that opens a dialog may not answer until it closes, so only the window tells.
         _ = AXUIElementPerformAction(item, kAXPressAction as CFString)
@@ -1772,6 +1858,17 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
                  "opt+cmd+escape", "cmd+cmd+q", "cmd+", "+q", "", "hyper+q", "cmd+f13", "cmd+Q", "power",
                  "ctrl+opt+cmd+eject", "a+b", "cmd+shift+opt+ctrl+cmd+q"] {
         precondition(LiveKeys.shortcut(keys) == nil, keys)
+    }
+    precondition(menuWay(["File", "Move to", "Trash"], fromBar: true) == "File > Move to > Trash")
+    precondition(menuWay(["Move to Trash"], fromBar: false) == " > Move to Trash")
+    for (key, flags) in [(36, []), (76, []), (49, []), (36, .maskShift), (36, .maskAlternate), (49, .maskShift)]
+        as [(CGKeyCode, CGEventFlags)] {
+        let event = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: true)
+        event?.flags = flags
+        precondition(event.map(choosesItem) == true, "\(key)")
+    }
+    for key in [125, 126, 123, 124, 53, 48, 0] as [CGKeyCode] {
+        precondition(CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: true).map(choosesItem) == false, "\(key)")
     }
     let editor = CGRect(x: 100, y: 100, width: 113, height: 36)
     let inside = CGRect(x: 103, y: 103, width: 107, height: 30)

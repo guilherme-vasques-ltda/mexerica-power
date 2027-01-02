@@ -435,14 +435,44 @@ test('the guard focus answer decides the lock: an AX error or a strange answer s
   })
 })
 
-test('with the cursor on an item of a menu, no key chooses it: the way to it is not known', async () => {
-  for (const title of ['Trash', 'Lixo', 'Open', 'compras.txt']) {
-    const r = rig({ focus: { role: 'AXMenuItem', title } })
+test('with a menu open, no key chooses the marked item: it is pressed by the names on the way to it', async () => {
+  for (const menu of ['File > Move to > Trash', 'Ficha > Exportar Como > PDF', ' > Duplicar', '']) {
+    const r = rig({ focus: { role: 'AXTextArea', title: 'Note', menu } })
 
-    for (const keys of ['return', 'enter', 'space', 'down'])
-      assert.equal(await r.run({ action: 'keys', keys }), 'locked', title + ' ' + keys)
+    for (const keys of ['return', 'enter', 'space', 'shift+return', 'opt+return', 'cmd+return'])
+      assert.equal(await r.run({ action: 'keys', keys }), 'locked', `${menu} ${keys}`)
+    // A letter may be the one underlined in an item, and a shortcut acts on what is selected.
+    for (const keys of ['a', 'tab', 'cmd+c', 'cmd+delete'])
+      assert.equal(await r.run({ action: 'keys', keys }), 'locked', `${menu} ${keys}`)
     assert.equal(r.sent.length, 0)
+    for (const keys of ['down', 'up', 'left', 'right', 'escape'])
+      assert.notEqual(await r.run({ action: 'keys', keys }), 'locked', `${menu} ${keys}`)
+    assert.equal(r.sent.length, 5)
   }
+})
+
+test('with a menu open, an item is pressed by its names: the marked one, or any of the bar', async () => {
+  const marked = rig({ focus: { role: 'AXTextArea', menu: ' > Duplicar' } })
+
+  assert.notEqual(await marked.run({ action: 'menu', menu: ' > Duplicar' }), 'locked')
+  assert.deepEqual(
+    marked.sent.map((one) => (one as { input: unknown }).input),
+    [{ action: 'menu', menu: ' > Duplicar' }],
+  )
+  // Another item is marked by now, or the menu closed: what was looked at is not what is there.
+  for (const menu of [' > Mover para o Lixo', ' > Duplicar > Duplicar', '', undefined]) {
+    const r = rig({ focus: { role: 'AXTextArea', ...(menu !== undefined && { menu }) } })
+    const result = await r.run({ action: 'menu', menu: ' > Duplicar' })
+
+    assert.equal(r.sent.length, menu === undefined ? 1 : 0, String(menu))
+    if (menu !== undefined) assert.equal(result, 'locked', menu)
+  }
+  const bar = rig({ focus: { role: 'AXTextArea', menu: 'File > Print' } })
+
+  assert.notEqual(await bar.run({ action: 'menu', menu: 'File > Export as > PDF' }), 'locked')
+  assert.equal(bar.sent.length, 1)
+  assert.equal(await bar.run({ action: 'menu', menu: '> Duplicar' }), 'invalid_request')
+  assert.equal(await bar.run({ action: 'menu', menu: ' > ' }), 'invalid_request')
 })
 
 test('a window that has just opened may take a moment to say where the cursor is', async () => {
