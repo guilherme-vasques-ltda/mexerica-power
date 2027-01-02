@@ -75,22 +75,41 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   const ponto = (...x) => { try { console.log(sh('/tmp/lab/ponto', ...x)) } catch (e) { console.log('PONTO', String(e).slice(0, 200)) } }
   const foco = (nome) => { const s = driver.surface(); console.log('FOCO', nome, JSON.stringify(s && driver.focus(s))) }
   const conta = (r, re) => console.log('NOS', JSON.stringify((r?.nodes ?? []).filter((x) => re.test(x.role) || re.test(x.label ?? x.title ?? '')).slice(0, 90).map((x) => [x.index, x.parent_index, x.depth, x.role, x.label ?? x.title ?? x.description ?? '', x.enabled, x.frame && [x.frame.x, x.frame.y, x.frame.width, x.frame.height].map(Math.round).join(',')])))
-  const T = (label, text) => ({ action: 'type', role: 'AXTextField', label, text })
-  const concluir = { ...C('AXButton', 'Concluir'), what: 'form' }
-  const casos = process.env.SO_AVISO ? [['aviso', 5]] : [['longa', 4], ['media', 3], ['curta', 2], ['muda', 3], ['aviso', 5]]
-  sh('/usr/bin/open', '-b', SAFARI, base + '/f-curta'); await wait(15000)
-  for (const [nome, vezes] of casos)
-    for (let k = 0; k < vezes; k++) {
-      eventos.length = 0
-try { sh('/usr/bin/killall', 'Safari') } catch {}
-      await wait(1500); valores = null; vez = `${nome}-${k}`
-      sh('/usr/bin/open', '-b', SAFARI, `${base}/f-${nome}?${vez}`); await wait(7000)
-      await faz(`${nome} ${k} escrever`, [T('Nome', 'Rita Melo'), T('Cidade', 'Olinda')], `t-${nome}-${k}`)
-      const ultimo = nome === 'aviso' ? { ...C('AXButton', 'Enviar'), what: 'form' } : concluir
-      if (nome === 'aviso') { await wait(3500); await faz(`${nome} ${k} primeira`, [ultimo], `t-${nome}-${k}`) }
-      const r = await faz(`${nome} ${k} concluir`, [ultimo], `t-${nome}-${k}`)
-      await wait(800)
-      const campos = (r?.screen?.controls ?? []).filter?.((c) => c.role === 'AXTextField') ?? String(r?.screen?.controls).split('\n').filter((l) => /AXTextField/.test(l))
-      console.log('CASO', nome, k, r?.status, JSON.stringify((r?.steps ?? []).map((x) => x.reason)), 'enviado', JSON.stringify(enviados.splice(0)), 'valores', JSON.stringify(valores), 'campos', JSON.stringify(campos).slice(0, 400))
-    }
+  const T = (role, label, text) => ({ action: 'type', role, label, text })
+  const datas = (...x) => { try { console.log(sh('/tmp/lab/datas', ...x.map(String))) } catch (e) { console.log('DATAS', String(e).slice(0, 200)) } }
+  const log = () => console.log('LOG', sh('/bin/cat', '/tmp/lab/datas.log').trim().split('\n').slice(-8).join(' ; '))
+  const nos = (r, nome) => console.log('NOS', nome, JSON.stringify((r?.nodes ?? []).filter((x) => /Date|Increm|TextField|Button|StaticText/.test(x.role)).slice(0, 120).map((x) => [x.index, x.parent_index, x.role, x.automation_id ?? '', (x.label ?? x.title ?? x.description ?? '').slice(0, 40)])))
+  const APP = 'test.datas', ICAL = 'com.apple.iCal'
+  // The fields of AppKit and SwiftUI, in an app of ours.
+  sh('/usr/bin/open', '-b', APP); await wait(4000)
+  datas(APP, 'mostra'); nos(await crua('datas'), 'datas')
+  datas(APP, 'grava'); await wait(500); log()
+  for (const i of [0, 1, 2, 3]) { datas(APP, 'teclas', i, '21', 'right', '03', 'right', '2028', 'right', '16', 'right', '45'); await wait(300) }
+  log(); datas(APP, 'mostra')
+  datas(APP, 'teclas', 2, '09', '11', '2029', '08', '05'); datas(APP, 'teclas', 2, '10', '/', '12', '/', '2030'); datas(APP, 'partes', 2, '12', '01', '2031', '07', '20'); log()
+  await faz('datas passo', [T('AXDateTimeArea', 'data', '18/02/2027')], 't-datas')
+  sh('/usr/bin/pkill', '-x', 'Datas')
+  // A page.
+  paginas['/datas'] = '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Datas</title><label>Dia <input type=date id=dia></label><p><label>Hora <input type=time id=hora></label><p><label>Quando <input type=datetime-local id=quando></label>' + espia
+  vez = 'datas'; sh('/usr/bin/open', '-b', SAFARI, base + '/datas?datas'); await wait(12000)
+  datas(SAFARI, 'mostra'); nos(await crua('pagina'), 'pagina')
+  datas(SAFARI, 'grava'); datas(SAFARI, 'partes', 0, '18', '02', '2027'); datas(SAFARI, 'partes', 1, '15', '45'); datas(SAFARI, 'partes', 2, '18', '02', '2027', '15', '45'); await wait(900); console.log('VALORES', JSON.stringify(valores))
+  sh('/usr/bin/pkill', '-x', 'Safari')
+  // The calendar of Apple.
+  sh('/usr/bin/open', '-b', ICAL); await wait(9000)
+  for (let k = 0; k < 2; k++) await faz('agenda continuar', [{ action: 'click', role: 'AXButton', label: 'Continuar', what: 'other' }])
+  sh('/usr/bin/open', '-b', ICAL); await wait(1500)
+  await faz('agenda novo', [K('cmd+n')]); await wait(1200)
+  const antes = await crua('agenda-campo')
+  const campo = antes?.nodes?.find((x) => x.automation_id === 'QuickEventCell') ?? antes?.nodes?.find((x) => x.role === 'AXTextField')
+  await faz('agenda evento', [T(campo?.role ?? 'AXTextField', campo?.label || campo?.title || '', 'Dentista 14 de janeiro às 15h'), K('return')]); await wait(2500)
+  nos(await crua('agenda-evento'), 'agenda evento'); datas(ICAL, 'mostra')
+  await faz('agenda editar', [K('cmd+e')]); await wait(1500)
+  nos(await crua('agenda-editar'), 'agenda editar'); datas(ICAL, 'mostra')
+  const dt = (await crua('agenda-botoes'))?.nodes?.filter((x) => /date|time|hora|data/i.test(`${x.automation_id} ${x.label} ${x.title}`)) ?? []
+  console.log('CANDIDATOS', JSON.stringify(dt.map((x) => [x.role, x.automation_id, x.label, x.title])))
+  for (const x of dt.filter((y) => /Button|StaticText|Group/.test(y.role)).slice(0, 2)) { await faz('agenda abre data', [C(x.role, x.label || x.title || '')]); await wait(1000); datas(ICAL, 'mostra') }
+  datas(ICAL, 'grava'); await wait(600); datas(ICAL, 'mostra')
+  datas(ICAL, 'teclas', 0, '21', 'right', '03', 'right', '2028'); datas(ICAL, 'teclas', 1, '16', 'right', '45'); datas(ICAL, 'mostra')
+  nos(await crua('agenda-fim'), 'agenda fim')
 }

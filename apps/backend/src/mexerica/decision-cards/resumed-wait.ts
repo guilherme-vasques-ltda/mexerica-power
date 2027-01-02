@@ -11,7 +11,7 @@ import {
   readPreviewRequest,
 } from '@/lib/claude-code-preview/decision-waiter'
 
-import { dropUnheardYes } from './claimed-yes'
+import { dropUnheardYes, ranAs } from './claimed-yes'
 import { finishApprovalWait, markApprovalRuntimeReleased } from './store'
 
 import type { PreviewDecision, PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
@@ -59,7 +59,7 @@ export async function resumedApprovalWait(asked: AskedAgain): Promise<PreviewWai
     { projection: { approvalCards: 1 } },
   )
   const cards = (row?.approvalCards ?? []).filter(
-    (card) => card.toolCallId === ref && card.actorUserId === userId && !card.runtimeReleased,
+    (card) => ranAs(card) === ref && card.actorUserId === userId && !card.runtimeReleased,
   )
   let kept: PreviewWait | null = null
 

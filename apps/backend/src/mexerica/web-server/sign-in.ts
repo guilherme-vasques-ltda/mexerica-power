@@ -48,7 +48,7 @@ export function createSignIn(config: ApiConfig, entry: Entry) {
       await entry.challenge(headers, { mfaToken, before })
       data.error.details = { mfaToken: PAGE_CHALLENGE }
     } else if (status === 200 && typeof data?.token === 'string') {
-      await entry.signIn(headers, data.token, before)
+      await entry.signIn(request, headers, data.token, before)
       await second?.done()
       data.token = PAGE_TOKEN
     }

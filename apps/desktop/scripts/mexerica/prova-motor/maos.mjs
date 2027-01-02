@@ -7,6 +7,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { ambiente, ARGUMENTOS } from './motor.mjs'
+import { paginaDe } from './pagina.mjs'
+import { abrirSite } from './site.mjs'
 
 const aqui = (nome) => fileURLToPath(new URL(nome, import.meta.url))
 const win = process.platform === 'win32'
@@ -53,11 +55,11 @@ function abrirCofre(pasta, tipo) {
   return { registro, processo: spawn(programa, [registro, tipo], { stdio: 'ignore' }) }
 }
 
-export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera }) {
+/** The hands of the Desktop, with its real lock, and a driver that only looks. */
+export async function maosDoBot({ programa, abrir }) {
   const { CuaHands } = await import('../../../electron/main/mexerica/cua-hands.ts')
   const maos = new CuaHands('prova-maos')
   const leitor = await abrir({})
-  const saida = {}
   const agir = async (tool, args) => {
     const inicio = performance.now()
     const r = await maos.run({
@@ -83,6 +85,13 @@ export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera 
       dito: r.content.map((parte) => parte.text ?? '').join(' '),
     }
   }
+
+  return { maos, leitor, agir }
+}
+
+export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera }) {
+  const { maos, leitor, agir } = await maosDoBot({ programa, abrir })
+  const saida = {}
   const janelas = async () => (await leitor.chamar('list_windows')).dados.windows ?? []
   const janela = (filtro, prazo = 15_000) => ate(async () => (await janelas()).find(filtro), prazo)
   const ref = ({ pid, window_id }) => ({ pid, window_id })
@@ -256,6 +265,69 @@ export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera 
 
       return [r.ms, (r.isError || !salvou) && r.dito]
     })
+    const site = await abrirSite()
+
+    await caso('tabs of a browser just opened', 10, async () => {
+      const { dados, texto } = await leitor.chamar('browser_prepare', {
+        allow_launch: true,
+        profile: { mode: 'isolated_new' },
+      })
+      const pid = dados.prepared_pid
+
+      if (!pid) throw new Error(`no browser: ${texto.slice(0, 300)}`)
+      try {
+        const aberta = await janela((j) => j.pid === pid && j.title)
+
+        if (!aberta) throw new Error('no browser window')
+        const alvo = ref(aberta)
+        const abas = async () =>
+          (await leitor.chamar('get_browser_state', alvo)).dados.tabs?.map(({ active }) => active)
+        const atalho = async (tecla) => {
+          const campo = await achar(alvo, CAMPO)
+
+          if (!campo) {
+            const lida = await agir('get_window_state', { ...alvo, include_screenshot: false })
+
+            throw new Error(`no field, ${Math.round(lida.ms)} ms: ${lida.dito.slice(0, 300)}`)
+          }
+
+          return await agir('hotkey', {
+            ...{ ...alvo, ...frente, keys: [mod, tecla], element_token: campo.element_token },
+          })
+        }
+
+        const estado = await ate(async () => {
+          const lido = (await leitor.chamar('get_browser_state', alvo)).dados
+
+          return lido.target_id ? lido : undefined
+        }, 10_000)
+        const pagina = await paginaDe(leitor, {
+          target_id: estado?.target_id,
+          tab_id: estado?.tabs?.[0]?.tab_id,
+        })
+
+        await pagina.ir(`${site.base}/`)
+        await pagina.escrever('Pesquisar', 'café')
+        await pagina.clicar('button', 'Buscar')
+        const nova = await atalho('t')
+        const abriu = await ate(async () => {
+          const agora = await abas()
+
+          return agora?.length === 2 && agora[1]
+        }, 4000)
+        const volta = await atalho('1')
+        const voltou = await ate(async () => (await abas())?.[0] === true, 4000)
+        const ditos = `${nova.dito.slice(0, 300)} | ${volta.dito.slice(0, 300)}`
+
+        dizer(`  ${Boolean(abriu)} ${Boolean(voltou)} ${ditos}`)
+
+        return [nova.ms + volta.ms, !(abriu && voltou) && ditos]
+      } finally {
+        process.kill(pid)
+        await espera(800)
+      }
+    })
+    site.fechar()
   }
   so.matarEditor()
 

@@ -14,6 +14,8 @@ export type Step = {
   /** Waits before answering, or closes the connection halfway through the answer. */
   delayMs?: number
   cut?: boolean
+  /** Writes the text word by word, this many ms apart. */
+  slowMs?: number
 }
 
 /** The step that runs a tool of Mexerica's which Pi reaches through the dispatcher (lean-tools.ts). */
@@ -32,7 +34,14 @@ const textOf = (content: unknown): string =>
       ? content.map((part: { text?: string }) => part.text ?? '').join('\n')
       : ''
 
+/** What the server writes to an agent that has to make a call, or an answer, once more. */
+const GOES_BACK = /make that same call once more|answer that request again/u
+
 const refused = new Map<string, number>()
+/** What the model does when a message holds these words, for one a person would really write. */
+const planned = Object.entries(
+  JSON.parse(process.env.MEXERICA_E2E_ANSWERS ?? '{}') as Record<string, Step[]>,
+)
 
 /** What the model does next: one step per tool result since the person's last message. */
 export function nextStep(
@@ -45,8 +54,20 @@ export function nextStep(
     /^Attached image\(s\) from tool/u.test(textOf(m.content))
   const asked = messages.findLastIndex((m) => m.role === 'user' && !isResult(m) && !fromTool(m))
   // A new session gets earlier messages in the same one; the current one is after its own header.
-  const said = textOf(messages[asked]?.content).split('</nuphos_message_metadata>').at(-1)!
-  const list = /E2E_STEPS(\[.*\])E2E_END/su.exec(said)?.[1]
+  const saidIn = (message?: { content?: unknown }) =>
+    textOf(message?.content).split('</nuphos_message_metadata>').at(-1)!
+  const now = saidIn(messages[asked])
+  // Told to go on after a crash, a model goes back to what the person had asked before.
+  const said = GOES_BACK.test(now)
+    ? (messages
+        .slice(0, asked)
+        .filter((m) => m.role === 'user')
+        .map(saidIn)
+        .findLast((text) => text.includes('E2E_STEPS')) ?? now)
+    : now
+  const list =
+    /E2E_STEPS(\[.*\])E2E_END/su.exec(said)?.[1] ??
+    JSON.stringify(planned.find(([words]) => said.includes(words))?.[1])
 
   if (!list) return { text: 'ok' }
   // A channel hands the message over inside a JSON string, so its quotes arrive escaped.
