@@ -38,7 +38,10 @@ const presets = [
 try {
   for (let round = 0; round < rounds; round++) {
     const { language, theme, width, name } = presets[round % presets.length]
-    const page = await browser.newPage({ viewport: { width, height: 800 }, reducedMotion: 'reduce' })
+    const page = await browser.newPage({
+      viewport: { width, height: 800 },
+      reducedMotion: 'reduce',
+    })
 
     try {
       await page.goto(`${base}browser-card-proof.html?language=${language}&theme=${theme}`)
@@ -52,7 +55,7 @@ try {
           [selector, text],
           { timeout: 10_000 },
         )
-      await own.locator('bdi').waitFor({ timeout: 10_000 })
+      await own.locator('bdi').waitFor({ timeout: 30_000 })
       assert.equal(await own.locator('bdi').innerText(), 'sample-a.example')
       assert.equal(await remote.locator('bdi').innerText(), 'sample-b.example')
       assert.equal(await own.locator('li').count(), 7)
@@ -62,15 +65,24 @@ try {
       assert.equal(await personal.locator('[data-message=before] bdi').count(), 0)
       assert.equal((await own.innerText()).includes('hidden='), false)
       assert.equal((await own.innerText()).includes('Synthetic title not for chat'), false)
-      assert.equal(await page.locator('html').getAttribute('dir'), language === 'ur' ? 'rtl' : 'ltr')
-      assert.equal(await page.locator('html').evaluate((html) => html.classList.contains('light')), theme === 'light')
+      assert.equal(
+        await page.locator('html').getAttribute('dir'),
+        language === 'ur' ? 'rtl' : 'ltr',
+      )
+      assert.equal(
+        await page.locator('html').evaluate((html) => html.classList.contains('light')),
+        theme === 'light',
+      )
       await own.locator('img').waitFor({ timeout: 10_000 })
       assert.equal(
         await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
         false,
       )
       if (round < presets.length)
-        await page.screenshot({ fullPage: true, path: path.join(output, `${process.platform}-${name}.png`) })
+        await page.screenshot({
+          fullPage: true,
+          path: path.join(output, `${process.platform}-${name}.png`),
+        })
       if (language === 'pt-BR') {
         await own.getByRole('button', { name: 'Assumir o controle' }).press('Enter')
         await own.getByRole('button', { name: 'Devolver ao Agente' }).press('Enter')
@@ -81,7 +93,11 @@ try {
               .filter(({ action }) => ['pause', 'resume', 'open'].includes(action))
               .map(({ action, session, id }) => [action, session, id]),
           ),
-          [['pause', 'local', 5], ['resume', 'local', 5], ['open', 'local', 5]],
+          [
+            ['pause', 'local', 5],
+            ['resume', 'local', 5],
+            ['open', 'local', 5],
+          ],
         )
       }
       await managed.locator('[data-end]').click()

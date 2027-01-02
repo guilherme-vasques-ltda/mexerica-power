@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
-import './src/index.css'
-import './src/mexerica/theme/rtl.css'
+import './index.css'
+import './mexerica/theme/rtl.css'
 
-import { BrowserReply } from './src/mexerica/browser-live/BrowserReply'
-import { browserReplyActivity } from './src/mexerica/browser-live/replyActivity'
+import { BrowserReply } from './mexerica/browser-live/BrowserReply'
+import { browserReplyActivity } from './mexerica/browser-live/replyActivity'
 
-import type { BrowserLiveRequest, BrowserLiveTab } from './shared/mexerica/browser-profiles'
-import type { Message } from './src/components/agent/panel/model'
+import type { BrowserLiveRequest, BrowserLiveTab } from '../shared/mexerica/browser-profiles'
+import type { Message } from './components/agent/panel/model'
 
 const canvas = document.createElement('canvas')
 canvas.width = 560
@@ -25,7 +25,11 @@ picture.fillStyle = '#685b55'
 picture.font = '18px system-ui'
 picture.fillText('Conteúdo fictício para a prova do cartão.', 48, 148)
 picture.fillStyle = '#e6d7c9'
-for (const [size, offset] of [[445, 0], [415, 24], [330, 48]]) {
+for (const [size, offset] of [
+  [445, 0],
+  [415, 24],
+  [330, 48],
+] as const) {
   picture.fillRect(48, 198 + offset, size, 6)
 }
 const fixture = canvas.toDataURL('image/png')
@@ -57,7 +61,10 @@ Object.defineProperty(window, 'api', {
       if (request.action === 'resume') local = { ...local, paused: false, dockVisible: false }
       if (request.action === 'open') local = { ...local, dockVisible: true }
 
-      return Promise.resolve({ tabs: [local], frame: request.action === 'frame' ? fixture : undefined })
+      return Promise.resolve({
+        tabs: [local],
+        frame: request.action === 'frame' ? fixture : undefined,
+      })
     },
   },
 })

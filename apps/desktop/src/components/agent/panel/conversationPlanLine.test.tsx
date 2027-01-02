@@ -147,23 +147,40 @@ test('browser summaries remain in the replies that navigated, even when a later 
 })
 
 test('two open conversations keep their browser cards on their own active reply', async () => {
-  const prompt: Message = { id: 'question', role: 'user', parts: [{ type: 'text', text: 'Read a page' }] }
+  const prompt: Message = {
+    id: 'question',
+    role: 'user',
+    parts: [{ type: 'text', text: 'Read a page' }],
+  }
   const reply = (domain: string, id = 'active-reply'): Message => ({
     id,
     role: 'assistant',
-    parts: [{
-      type: 'tool',
-      toolCallId: `nuphos-${id}`,
-      toolName: 'local_browser',
-      state: 'output-available',
-      input: { action: 'open', mode: 'managed' },
-      output: { mode: 'managed', finished: true, domain, tab: 1 },
-    }],
+    parts: [
+      {
+        type: 'tool',
+        toolCallId: `nuphos-${id}`,
+        toolName: 'local_browser',
+        state: 'output-available',
+        input: { action: 'open', mode: 'managed' },
+        output: { mode: 'managed', finished: true, domain, tab: 1 },
+      },
+    ],
   })
-  const a = await render(true, [reply('old-a.example', 'old-reply'), prompt, reply('first.example')], 'first')
-  const b = await render(true, [reply('old-b.example', 'old-reply'), prompt, reply('second.example')], 'second')
+  const a = await render(
+    true,
+    [reply('old-a.example', 'old-reply'), prompt, reply('first.example')],
+    'first',
+  )
+  const b = await render(
+    true,
+    [reply('old-b.example', 'old-reply'), prompt, reply('second.example')],
+    'second',
+  )
 
-  for (const [view, own, other] of [[a, 'first.example', 'second.example'], [b, 'second.example', 'first.example']] as const) {
+  for (const [view, own, other] of [
+    [a, 'first.example', 'second.example'],
+    [b, 'second.example', 'first.example'],
+  ] as const) {
     assert.ok(view.querySelector('[data-message-id="active-reply"]')?.textContent?.includes(own))
     assert.ok(!view.querySelector('[data-message-id="old-reply"]')?.textContent?.includes(own))
     assert.ok(!view.textContent?.includes(other))

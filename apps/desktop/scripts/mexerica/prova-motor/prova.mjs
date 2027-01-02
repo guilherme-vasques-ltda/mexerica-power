@@ -11,7 +11,11 @@ const run = (file, args, options = {}) => {
 }
 
 run('git', ['sparse-checkout', 'disable'])
-run('bash', ['-c', `
+run(
+  'bash',
+  [
+    '-c',
+    `
   set -euo pipefail
   npx --yes pnpm@10.34.9 --dir apps/desktop install --frozen-lockfile --ignore-scripts --reporter=silent
   npm install --prefix "$PROOF_DEPENDENCIES" --ignore-scripts --no-save playwright@1.61.1
@@ -20,4 +24,9 @@ run('bash', ['-c', `
   npx --yes bun@1.4.5 test src/components/agent/panel/conversationPlanLine.test.tsx
   npx --yes bun@1.4.5 test src/mexerica/browser-live/BrowserReply.test.tsx
   node browser-card-proof.mjs "$1" 20
-`, 'proof', output], { env: { ...process.env, PROOF_DEPENDENCIES: deps } })
+`,
+    'proof',
+    output,
+  ],
+  { env: { ...process.env, PROOF_DEPENDENCIES: deps } },
+)
