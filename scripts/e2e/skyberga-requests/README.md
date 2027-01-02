@@ -33,6 +33,23 @@ The run needs a **disposable** Mac with Apple silicon that answers to `ssh <alia
    - `steps '<json>'`: calls the tool and prints what it returned.
    - `answer <done|not_done|unsure> '<text>'`: ends the request and waits for the next.
 
+For a model comparison, pass `--model-comparison` to choose the ten original
+requests and ten from `comparison-cases.mjs`, not the rest of the default
+suite. Split the run with `--only` when a Mac cannot finish the full set.
+`--reverse` lets paired runs reverse the request order. Use fresh artifact
+folders, the same packaged commit and run options, and vary the order of the
+models across rounds. This bench uses the installed app for actions but
+replaces its model transport; it cannot prove the app's credential or model
+selection. Its `calls` count tool invocations, not model calls, and
+`ms - toolMs` is not provider latency. Record model round trips and their
+duration and metered cost at the model boundary, separately from this log.
+Use `node scripts/e2e/skyberga-requests/comparison-score.mjs attempts.jsonl evidence.jsonl`
+once per configuration. The optional evidence has `id` and `round` on each
+line, with `wrongItem` (an independently verified wrong effect, not an
+unfinished request), `modelCallsMs` (one duration per model call, including
+the final response), and `incrementalUsd` (charge outside the plan, if
+verified). Missing evidence is reported as `null`, not zero.
+
 ## What the numbers mean
 
 - **First try:** requests that passed in round 1. **All tries:** requests that passed in every round.

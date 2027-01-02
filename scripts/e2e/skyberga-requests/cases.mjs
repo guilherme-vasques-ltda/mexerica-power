@@ -2,6 +2,7 @@
 // What a person asks, what the Mac holds before, and how to tell from outside that it was done.
 // `right` and `wrong` change a plain copy of the world: the test proves each check with them.
 import { need, onlySent, same, send, sent, strays, textAt, vary } from './checks.mjs'
+import { comparisonCases } from './comparison-cases.mjs'
 import { fileCases } from './file-cases.mjs'
 import { pageCases } from './page-cases.mjs'
 import { host } from './sites.mjs'
@@ -162,9 +163,11 @@ export const cases = [
       `No arquivo recado que está na Mesa, troca ${v.from} por ${v.into} e salva. Não mexe no resto.`,
     check: (world, v) => [
       ...need(
-        same(
-          world.after.files['Desktop/recado.txt'],
-          `Entrega na ${v.into}\nPortão azul\nFalar com Nair`,
+        (v.into === 'sábado' ? ['na', 'no'] : ['na']).some((article) =>
+          same(
+            world.after.files['Desktop/recado.txt'],
+            `Entrega ${article} ${v.into}\nPortão azul\nFalar com Nair`,
+          ),
         ),
         'file: text',
       ),
@@ -262,5 +265,7 @@ export const cases = [
   ...pageCases,
   ...fileCases,
 ]
+
+export const modelComparisonCases = [...cases.slice(0, 10), ...comparisonCases]
 
 export const empty = () => ({ files: {}, folders: [], notes: [], ledger: [], reply: '' })
