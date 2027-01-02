@@ -4,10 +4,6 @@
 // input closes and the sound comes back just the same.
 import { spawn } from 'node:child_process'
 
-import { setVolume } from '../volume.ts'
-
-import type { VolumeAction } from '../volume.ts'
-
 /** Nobody asks for this long. Past it, something was missed. */
 const AT_MOST_MS = 60_000
 
@@ -90,11 +86,5 @@ export function createQuiet({
   return {
     set,
     over,
-    /** "Turn it up" is about the volume the person had, not the one set here. */
-    async setVolume(this: void, action: VolumeAction): Promise<boolean> {
-      await over()
-
-      return setVolume(action)
-    },
   }
 }

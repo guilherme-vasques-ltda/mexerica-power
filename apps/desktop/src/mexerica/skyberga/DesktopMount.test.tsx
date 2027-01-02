@@ -306,6 +306,9 @@ test('a command that was not done returns to the box, unless something else was 
     ['quick_undo_none', 'I do not undo clicks, sends or saved files.'],
     ['quick_undo_changed', 'so I changed nothing.'],
     ['quick_undo_unsure', 'Check the screen'],
+    ['quick_setting_undone', 'I put the setting back as it was.'],
+    ['quick_setting_changed', 'so I left it as it is.'],
+    ['quick_setting_unsure', 'Check it on your Mac.'],
   ] as const) {
     assert.equal(await send('desfaz', code), '')
     assert.ok((hud.textContent ?? '').includes(said), code)

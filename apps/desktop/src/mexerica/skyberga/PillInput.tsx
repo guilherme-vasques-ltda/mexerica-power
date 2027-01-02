@@ -1,5 +1,7 @@
 import { ArrowUp } from 'lucide-react'
 
+import { InputGroupInput } from '../../components/ui/input-group'
+
 import { sky } from './copy.ts'
 
 import type { KeyboardEvent, Ref } from 'react'
@@ -33,7 +35,7 @@ export function PillInput({ draft, onDraftChange, onSend, onLeave, inputRef }: P
 
   return (
     <>
-      <input
+      <InputGroupInput
         ref={inputRef}
         type="text"
         dir="auto"
@@ -42,7 +44,7 @@ export function PillInput({ draft, onDraftChange, onSend, onLeave, inputRef }: P
         placeholder={sky('Ask or tell Skyberga what to do')}
         onChange={(event) => onDraftChange(event.target.value)}
         onKeyDown={onKeyDown}
-        className="h-[34px] w-[263px] min-w-0 bg-transparent text-[13px] text-main outline-none placeholder:text-tertiary"
+        className="h-[34px] w-[263px] flex-none text-[13px] text-main placeholder:text-tertiary"
       />
       <button
         type="button"
