@@ -10,7 +10,7 @@ import { SessionConfigSync } from './sessionConfigSync'
 import { announceSettingsChanged, onSettingsChanged } from './sessionSettingsChanged'
 import { announceTimelineChange } from './timelineEvents'
 
-import type { SessionConfigSelection } from '../../../api/session-config-types'
+import type { SessionConfigPick, SessionConfigSelection } from '../../../api/session-config-types'
 
 export type ModelSession = {
   sessionId: string
@@ -120,6 +120,7 @@ export function useSessionConfig(
 
   return {
     ...state,
+    streaming,
     teamId,
     runtimeId,
     open,
@@ -131,6 +132,7 @@ export function useSessionConfig(
           () => void sync.refresh(),
         )
     },
+    selectPreset: (pick: SessionConfigPick) => sync.selectPreset(pick),
     select: (selection: SessionConfigSelection, nextEffort?: SessionConfigSelection) => {
       void sync.select(selection, nextEffort)
     },

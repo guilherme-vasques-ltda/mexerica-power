@@ -78,6 +78,7 @@ For a personal or team text memory you can manage, mark it **Useful** or **Incor
 
 ## Skills (`Settings → Skills`)
 Reusable instruction packages that teach Agents how your team works. Skills guide behavior — they never grant extra tools or permissions beyond what an Agent already has.
+- With team approvals enabled on Desktop, administrators can open a team skill and choose **Compare versions**. Pick a version to see changed lines. **Suggest version** sends the earlier instructions for approval and keeps the current version running. Only one suggestion can wait at a time. If other files changed, you can only compare. History keeps up to ten replaced texts from tracked changes and is cleared when the skill is deleted.
 - **Scopes:** **Team** (shared with everyone; overrides a Personal skill with the same name) and **Personal** (used only in your own turns on your Agents and Jobs). Requires skills storage configured on the server.
 - If storage is slow, a skill may be missing. Mexerica waits up to three seconds for a refresh and checks saved copies before use. If you need a missing skill, wait and try again.
 - **Ways to add skills:**

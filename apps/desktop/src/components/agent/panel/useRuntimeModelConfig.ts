@@ -5,7 +5,7 @@ import { api } from '../../../api'
 import { t } from '../../../i18n/index.ts'
 
 import { refreshLocalModels } from './refreshLocalModels'
-import { withEffortPicks } from './sessionConfigSync'
+import { withEffortPicks } from '../../../mexerica/chat/configPicks'
 
 import type { ModelControl } from './ModelSelector'
 import type { SessionConfigPick, SessionConfigState } from '../../../api/session-config-types'
@@ -89,6 +89,12 @@ export function useRuntimeModelConfig(
         () => api.localRuntimeRefreshModels(true),
         () => setRevision((previous) => previous + 1),
       )
+    },
+    selectPreset: async (selection) => {
+      if (pending || !shown || shown.error) return false
+      onPick(selection)
+
+      return true
     },
     select: ({ configId, value }, nextEffort) =>
       onPick({

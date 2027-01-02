@@ -21,6 +21,7 @@ import {
   MAX_PAST_NOTES,
   MAX_SOURCE_LENGTH,
 } from './brief-meeting-prep'
+import { taskChangeKey, taskSetKey } from './brief-content'
 import { DAY } from './brief-policy'
 import { filterOf, readRuleTriggers } from './brief-rule-triggers'
 import { readDirectorDraft } from './director-brief'
@@ -142,6 +143,7 @@ async function countTasks(scope: BriefScope, now: Date): Promise<TaskCounts> {
     .toArray()
   const access = await resolveConversationAccessList(candidates, scope.userId)
   const counts: TaskCounts = { waiting: 0, blocked: 0, failed: 0, ready: 0, done: 0 }
+  const keys: string[] = []
   const recent = now.getTime() - DAY
   const rank = { blocked: 0, failed: 1, waiting: 2, ready: 3, done: 4 } as const
   let first: { sessionId: string; status: keyof typeof rank } | undefined
@@ -154,9 +156,12 @@ async function countTasks(scope: BriefScope, now: Date): Promise<TaskCounts> {
     if ((report.status === 'ready' || report.status === 'done') && report.at.getTime() < recent)
       return
     counts[report.status]++
+    keys.push(taskChangeKey(conversation.sessionId, report))
     if (!first || rank[report.status] < rank[first.status])
       first = { sessionId: conversation.sessionId, status: report.status }
   })
+
+  counts.changeKey = taskSetKey(keys)
 
   return first ? { ...counts, sessionId: first.sessionId } : counts
 }

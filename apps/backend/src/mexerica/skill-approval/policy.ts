@@ -18,6 +18,7 @@ export type HeldEditFile = { key: string; size: number; etag: string }
  * Bots; the changed ones wait aside until an administrator approves the edit.
  */
 export type HeldEdit = {
+  restoredFrom?: number
   /** The approved files the edit was made on, keys relative to the scope. */
   base: { key: string; etag: string }[]
   changed: HeldEditFile[]
