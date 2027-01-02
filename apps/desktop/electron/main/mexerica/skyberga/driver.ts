@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 327] -- One driver, with every way it reads and acts. */
+/* eslint max-lines: ["error", 330] -- One driver, with every way it reads and acts. */
 import { downloadAsk } from './download-ask.ts'
 import { fileMark } from './save-sheet.ts'
 import { screen } from 'electron'
@@ -124,8 +124,11 @@ export function desktopDriver(
         (process.platform !== 'win32' ||
           intent.grant.mode !== 'act' ||
           !Object.values(controlIdentity).some(Boolean))) ||
-      // A search box may have no name at all. The executor checks that it still has none.
-      (intent.action !== 'type_text' && !Object.values(controlIdentity).some(Boolean))
+      // A search box and the body of a note may have no name at all. The executor checks that it
+      // still has none.
+      (intent.action !== 'type_text' &&
+        intent.target.semantic.role !== 'AXTextArea' &&
+        !Object.values(controlIdentity).some(Boolean))
     )
       return null
     const { target } = intent

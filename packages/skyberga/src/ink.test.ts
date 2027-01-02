@@ -215,6 +215,17 @@ describe('ink contract validation and line parser (v1.5)', () => {
     if (!secretCard.ok) expect(secretCard.error).toBe('ink_secret_request')
   })
 
+  test('normalizes displayed annotation whitespace before applying text rules', () => {
+    expect(sanitizeInkText('Salvar\nrascunho', false)).toBe('Salvar rascunho')
+    expect(sanitizeInkText('Salvar\nrascunho', true)).toBe('Salvar\nrascunho')
+    const result = validateInkRequest({
+      ops: [{ op: 'card', target: '#1', text: 'Informe\nsua senha' }],
+    })
+
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.error).toBe('ink_secret_request')
+  })
+
   test('rejects duplicate ids, duplicate steps, unclosed quotes, unknown colors/icons and budget overflow', () => {
     expect(parseInkLines(['text 10 20 "unclosed']).ok).toBe(false)
     expect(
