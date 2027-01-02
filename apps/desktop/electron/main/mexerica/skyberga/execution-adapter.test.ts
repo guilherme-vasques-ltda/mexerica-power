@@ -193,6 +193,55 @@ read end
   }
 })
 
+test('a key says whether Mexerica has the keyboard as it leaves, not when it was prepared', async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'executor-'))
+  const executable = join(folder, 'executor')
+  let writing = false
+
+  t.after(() => rmSync(folder, { recursive: true }))
+  writeFileSync(
+    executable,
+    `#!/bin/sh
+echo 'ready 1'
+read -r request
+case "$request" in
+  *'"appHasKeyboard":true'*) echo '{"verified":false}' ;;
+  *) echo '{"verified":false,"via":"pid-events","observedSummary":"unconfirmed"}' ;;
+esac
+read end
+`,
+    { mode: 0o700 },
+  )
+  for (const [starts, expected] of [
+    [true, 'not_dispatched'],
+    [false, 'unknown'],
+  ] as const) {
+    writing = !starts
+    const job = await prepareNativeExecution(
+      executable,
+      {
+        pid: 2,
+        startTime: '1:1',
+        windowId: 3,
+        mode: 'act',
+        action: 'keys',
+        role: 'AXWindow',
+        bounds: { x: 0, y: 0, width: 10, height: 10 },
+        keys: 'cmd+d',
+        appHasKeyboard: () => writing,
+      },
+      performance.now() + 900,
+      new AbortController().signal,
+    )
+
+    writing = starts
+    const result = await job!.send()
+
+    assert.equal(typeof result === 'object' ? result.verification : result, expected)
+    job!.discard()
+  }
+})
+
 test('a Mac session prepares the next helper before the request without giving it any input', async (t) => {
   const folder = mkdtempSync(join(tmpdir(), 'executor-'))
   const executable = join(folder, 'executor')

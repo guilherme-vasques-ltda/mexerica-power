@@ -340,6 +340,48 @@ test('on Windows the bar gives the keyboard back to the app under it, once each 
   }
 })
 
+test('on the Mac the bar lets the keyboard go without leaving the screen with its question', () => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+  let given = 0
+  let lost = 0
+
+  try {
+    Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' })
+    const hud = createSkybergaHudWindow(HudPanelFixture as unknown as typeof BrowserWindow, {
+      document: '/app/hud.html',
+      preload: '/app/preload.js',
+      onInputScope() {},
+      onUnavailable: () => lost++,
+      cursor: () => ({ x: 2, y: 3 }),
+      bar: {
+        screens: () => assert.fail('no size came from the page yet'),
+        cursor: () => ({ x: 0, y: 0 }),
+        spots: {} as never,
+        platform: 'darwin',
+        giveKeyboardBack: () => {
+          given++
+          panel.focused = false
+        },
+      },
+    })
+    const panel = hud.win as unknown as HudPanelFixture
+
+    // What Electron does on the Mac: the window goes for an instant.
+    panel.blur = () => void panel.emit('hide')
+    hud.show()
+    assert.equal(given, 0, 'a bar that never had it gives nothing back')
+    hud.setFocus('composer')
+    hud.setFocus('passive')
+    panel.emit('blur')
+    assert.equal(given, 1)
+    assert.equal(lost, 0)
+    assert.equal(panel.focusable, false)
+    hud.win.destroy()
+  } finally {
+    Object.defineProperty(process, 'platform', platform)
+  }
+})
+
 test('HUD stays passive until explicit focus, protects capture, and binds approval to a ticket', async () => {
   const scopes: unknown[] = []
   const hud = createSkybergaHudWindow(HudPanelFixture as unknown as typeof BrowserWindow, {

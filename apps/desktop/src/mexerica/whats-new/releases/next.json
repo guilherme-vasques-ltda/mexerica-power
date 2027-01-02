@@ -1171,6 +1171,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "On the **Skyberga** pill, a written “yes” now answers only the question that was on screen when you started writing. And on Mac, a key it presses in a save window no longer lands in what you are writing there.",
+        "pt-BR": "Na pílula da **Skyberga**, um “sim” escrito agora responde só à pergunta que estava na tela quando você começou a escrever. E, no Mac, uma tecla que ela aperta em uma janela de salvar não cai mais no que você está escrevendo ali.",
+        "pt-PT": "Na pílula da **Skyberga**, um “sim” escrito responde agora apenas à pergunta que estava no ecrã quando começou a escrever. E, no Mac, uma tecla que ela prime numa janela de guardar já não vai parar ao que está a escrever ali.",
+        "es": "En la píldora de **Skyberga**, un “sí” escrito ahora responde solo a la pregunta que estaba en pantalla cuando empezaste a escribir. Y, en Mac, una tecla que pulsa en una ventana de guardar ya no cae en lo que estás escribiendo ahí.",
+        "es-AR": "En la píldora de **Skyberga**, un “sí” escrito ahora responde solo a la pregunta que estaba en pantalla cuando empezaste a escribir. Y, en Mac, una tecla que aprieta en una ventana de guardar ya no cae en lo que estás escribiendo ahí.",
+        "fr": "Dans la pastille de **Skyberga**, un « oui » écrit ne répond désormais qu’à la question affichée quand vous avez commencé à écrire. Et sur Mac, une touche pressée dans une fenêtre d’enregistrement ne tombe plus dans ce que vous y écrivez.",
+        "it": "Nella pillola di **Skyberga**, un “sì” scritto ora risponde solo alla domanda che era sullo schermo quando hai iniziato a scrivere. E su Mac un tasto che preme in una finestra di salvataggio non finisce più in quello che stai scrivendo lì.",
+        "de": "In der Pille von **Skyberga** beantwortet ein geschriebenes „Ja“ jetzt nur noch die Frage, die zu sehen war, als du zu schreiben begonnen hast. Und auf dem Mac landet eine Taste für ein Sichern-Fenster nicht mehr in dem, was du dort gerade schreibst.",
+        "pl": "W pigułce **Skyberga** napisane „tak” odpowiada teraz tylko na pytanie, które było na ekranie, gdy zaczęto pisać. A na Macu klawisz naciśnięty w oknie zapisu nie trafia już do tego, co tam piszesz.",
+        "ru": "В плашке **Skyberga** написанное «да» теперь отвечает только на тот вопрос, который был на экране, когда вы начали писать. А на Mac клавиша, нажатая в окне сохранения, больше не попадает в то, что вы там пишете.",
+        "uk": "У плашці **Skyberga** написане «так» тепер відповідає лише на те запитання, яке було на екрані, коли ви почали писати. А на Mac клавіша, натиснута у вікні збереження, більше не потрапляє в те, що ви там пишете.",
+        "id": "Di pil **Skyberga**, “ya” yang ditulis kini hanya menjawab pertanyaan yang tampil di layar saat Anda mulai menulis. Di Mac, tombol yang ditekannya di jendela simpan tidak lagi masuk ke tulisan Anda di sana.",
+        "ja": "**Skyberga** のピルで入力した「はい」は、書き始めたときに画面に出ていた質問だけへの答えになりました。Mac では、保存ウインドウで押されるキーが、ピルに入力中の文章に入ることもなくなりました。",
+        "ko": "**Skyberga** 알약에 적은 “예”는 이제 쓰기 시작했을 때 화면에 있던 질문에만 답합니다. Mac에서는 저장 창에서 누르는 키가 그곳에 쓰고 있는 글에 더 이상 들어가지 않습니다.",
+        "zh-CN": "在 **Skyberga** 胶囊中写下的“是”，现在只回答你开始书写时屏幕上的那个问题。在 Mac 上，它在存储窗口中按下的按键也不会再落入你正在那里书写的内容。",
+        "zh-TW": "在 **Skyberga** 膠囊中寫下的「是」，現在只回答你開始書寫時螢幕上的那個問題。在 Mac 上，它在儲存視窗中按下的按鍵也不會再落入你正在那裡書寫的內容。",
+        "th": "ในแคปซูลของ **Skyberga** คำว่า “ใช่” ที่พิมพ์จะตอบเฉพาะคำถามที่อยู่บนหน้าจอตอนที่คุณเริ่มพิมพ์ และบน Mac ปุ่มที่กดในหน้าต่างบันทึกจะไม่เข้าไปอยู่ในข้อความที่คุณกำลังพิมพ์ตรงนั้นอีก",
+        "hi": "**Skyberga** की पिल में लिखा गया “हाँ” अब सिर्फ़ उसी सवाल का जवाब देता है जो आपके लिखना शुरू करते समय स्क्रीन पर था। और Mac पर, सेव विंडो में दबाई गई कुंजी अब वहाँ आपके लिखे जा रहे टेक्स्ट में नहीं जाती।",
+        "bn": "**Skyberga**-র পিলে লেখা “হ্যাঁ” এখন শুধু সেই প্রশ্নের উত্তর দেয়, যেটি আপনি লেখা শুরু করার সময় স্ক্রিনে ছিল। আর Mac-এ সেভ উইন্ডোতে চাপা কোনো কী আর সেখানে আপনার লেখার মধ্যে ঢোকে না।",
+        "ur": "**Skyberga** کی گولی میں لکھا گیا “ہاں” اب صرف اسی سوال کا جواب دیتا ہے جو آپ کے لکھنا شروع کرتے وقت اسکرین پر تھا۔ اور Mac پر، محفوظ کرنے والی ونڈو میں دبایا گیا بٹن اب وہاں آپ کی لکھی جانے والی تحریر میں نہیں جاتا۔",
+        "gn": "**Skyberga** píldora-pe, pe “heẽ” ojehaíva ombohovái ko’ág̃a peteĩ porandu añónte, pe oĩva’ekue pantalla-pe reñepyrũrõ guare rehai. Ha Mac-pe, pe tecla ombotýva oñeñongatu hag̃ua ventána-pe ndohovéima pe rehaíva hína upépe."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On Desktop, prepare an image of your team’s last 30 days of activity in **AI usage** and download it.",
