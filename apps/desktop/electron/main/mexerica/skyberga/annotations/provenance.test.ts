@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { inkMatchesPresentation } from './provenance.ts'
+import { inkMatchesPresentation } from '../../../../../../../packages/skyberga/src/ink-presentation.ts'
 
 test('a mixed suggestion batch cannot put arbitrary text next to a permitted shape', () => {
   const box = { op: 'box', x: 12, y: 12, w: 60, h: 30 } as const

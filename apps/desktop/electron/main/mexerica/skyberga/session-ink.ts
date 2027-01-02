@@ -36,7 +36,7 @@ export function createSessionInk({
     current(grant) &&
     effectiveQuickSettings(values()).ink
 
-  return createBotInk({
+  const ink = createBotInk({
     overlay,
     enabled: inkEnabled,
     surface: async (grant) => {
@@ -57,4 +57,23 @@ export function createSessionInk({
         : null
     },
   })
+  const off = runtime.controller.subscribe(({ state }) => {
+    if (
+      state === 'awaiting_approval' ||
+      state === 'paused_human' ||
+      state === 'confirming_crop' ||
+      state === 'pointing' ||
+      state === 'stopped'
+    )
+      void ink.clear('session')
+  })
+
+  return {
+    ...ink,
+    dispose() {
+      off()
+
+      return ink.dispose()
+    },
+  }
 }

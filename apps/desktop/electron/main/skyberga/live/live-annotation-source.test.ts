@@ -40,6 +40,12 @@ test('only fresh microphone words authorize one drawing', async () => {
   handoff.hear('user', 'escreva olá')
   handoff.hear('user', request)
   assert.deepEqual(await Promise.all([take(), take()]), [request, null])
+  handoff.hear('user', request)
+  assert.equal(await take(), null)
+  assert.equal(handoff.drawingOnly(wantsInk), true)
+  handoff.hear('model', 'Escrevi')
+  handoff.hear('user', 'bom dia')
+  assert.equal(handoff.drawingOnly(wantsInk), false)
 })
 
 test('a response, a reset, an aborted stream, or a different session denies ink', async () => {

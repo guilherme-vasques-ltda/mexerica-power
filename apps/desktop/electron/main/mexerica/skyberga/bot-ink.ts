@@ -1,13 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
+import { inkMatchesPresentation } from '../../../../../../packages/skyberga/src/ink-presentation.ts'
 import { INK_LIMITS, validateInkRequest } from '../../../../../../packages/skyberga/src/v1.5.ts'
-import { inkMatchesPresentation } from './annotations/provenance.ts'
 import { createInkController } from './ink-controller.ts'
 import { sameGrant, sameSurface } from './safety-gate.ts'
 
+import type { InkPresentation } from '../../../../../../packages/skyberga/src/ink-presentation.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
-import type { InkOverlayOp, InkPresentation, InkScreenRect } from './ink-geometry.ts'
+import type { InkOverlayOp, InkScreenRect } from './ink-geometry.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
 
 const FRAME_MS = 8000

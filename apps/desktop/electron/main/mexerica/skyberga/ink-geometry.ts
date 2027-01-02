@@ -2,6 +2,7 @@
 /* eslint max-lines: ["error", 360] -- Keep all 15 ink verb geometry mappers in one pure module. */
 // Pure coordinate conversion and target-rect resolution for contract 1.5 ink operations.
 import { INK_LIMITS } from '../../../../../../packages/skyberga/src/v1.5.ts'
+import type { InkPresentation } from '../../../../../../packages/skyberga/src/ink-presentation.ts'
 import type { InkErrorCode, InkOp, InkPoint } from '../../../../../../packages/skyberga/src/v1.5.ts'
 
 export type InkScreenRect = { x: number; y: number; width: number; height: number }
@@ -9,7 +10,6 @@ export type InkTargetResolver = (
   targetRef: string,
 ) => { bounds: InkScreenRect; allowed: boolean } | null
 
-export type InkPresentation = 'written' | 'guide' | 'suggestion'
 type InkOverlayBase = {
   id: string
   color: string

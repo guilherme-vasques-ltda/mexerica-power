@@ -21,7 +21,6 @@ const selectorProperties = {
   label: { type: 'string', description: 'Visible functional label for that control' },
 }
 
-/** Code points a pointing note keeps: a few words, such as "aqui" or "pode clicar aqui". */
 export const POINT_NOTE_MAX = 40
 const showProperties = {
   ...selectorProperties,
@@ -101,10 +100,7 @@ const drawSchema = {
                 'x and y of each point, one after the other, from 0 to 1000 across and down the ' +
                 'picture of the window you last saw.',
             },
-            text: {
-              type: 'string',
-              description: 'Compatibility field; ignored for authenticated writing.',
-            },
+            text: { type: 'string', description: 'Compatibility field; ignored for writing.' },
           },
           required: ['shape', 'points'],
         },

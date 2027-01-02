@@ -20,7 +20,7 @@ export async function onAnnotation(
   core: Core,
   input: string,
   cancellation?: AbortSignal,
-): Promise<QuickRunResult | null> {
+): Promise<Extract<QuickRunResult, { handled: true }> | null> {
   if (process.platform !== 'darwin') return null
   const intent = annotationIntent(input)
 

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { InkOp } from '../../../../../../../packages/skyberga/src/v1.5.ts'
-import type { InkPresentation } from '../ink-geometry.ts'
+import type { InkOp } from './ink.ts'
+
+export type InkPresentation = 'written' | 'guide' | 'suggestion'
 
 export function inkMatchesPresentation(ops: readonly InkOp[], presentation: InkPresentation) {
   return ops.every((op) => {

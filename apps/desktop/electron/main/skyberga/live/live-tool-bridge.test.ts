@@ -39,9 +39,11 @@ for (const tool of LIVE_TOOLS) {
         { framesSent: 0, lastBargeInMs: 0 },
       )
       let allowAct = !write
+      let annotationOnly = false
       let generation = 1
       let calls = 0
       const bridge = createLiveToolBridge({
+        annotationOnly: () => annotationOnly,
         context: () => ({
           grant: { ...grant, generation },
           allowAct,
@@ -81,6 +83,15 @@ for (const tool of LIVE_TOOLS) {
           reason: 'actions_disabled',
         })
       allowAct = true
+      if (write) {
+        annotationOnly = true
+        assert.deepEqual(await bridge(snapshot, grant, call, signal), {
+          ok: false,
+          reason: 'show_mode',
+        })
+        assert.equal(calls, 0)
+        annotationOnly = false
+      }
       assert.deepEqual(await bridge(snapshot, grant, call, signal), { ok: true })
       assert.deepEqual(await bridge(snapshot, grant, call, signal), {
         ok: false,

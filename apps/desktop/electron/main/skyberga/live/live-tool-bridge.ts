@@ -52,6 +52,7 @@ type Options = {
     signal: AbortSignal,
   ) => Promise<boolean>
   /** Free drawing over the window in front, through the ink gate. False when nothing was drawn. */
+  annotationOnly?: () => boolean
   sketch?: (
     grant: SkybergaGrant,
     shapes: readonly DrawShape[],
@@ -152,6 +153,7 @@ export function createLiveToolBridge(options: Options) {
 
     if (!config || signal.aborted) return refused('live_paused')
     if (seen.has(call.id)) return refused('already_handled')
+    if (!readTool(call.tool) && options.annotationOnly?.()) return refused('show_mode')
     if (call.tool === ASK_BOT) return askBot(grant, call, signal)
     const parsed = readCall(call.tool, call.input)
 
