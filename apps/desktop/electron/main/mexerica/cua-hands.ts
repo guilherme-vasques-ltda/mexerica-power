@@ -55,6 +55,8 @@ const NO_FILES_HERE =
 const structured = (result: CuaToolResult): Args => (result as Structured).structuredContent ?? {}
 const grantKey = (grant: AppGrant) => JSON.stringify(grant)
 
+const OUTSIDE = /outside the capability manifest/
+
 export class CuaHands {
   private host: Pick<CuaHost, 'run' | 'close'> | undefined
   private queue: Promise<unknown> = Promise.resolve()
@@ -114,7 +116,15 @@ export class CuaHands {
     await this.reach([app.grant])
     // The whole tree comes back to this computer, so every element can be judged later.
     const { since: _since, screenshot_out_file: _file, tree_format: form, ...rest } = args
-    const result = await this.send(turn, 'get_window_state', { ...rest, tree_format: 'both' })
+    const look = { ...rest, tree_format: 'both' }
+    let result = await this.send(turn, 'get_window_state', look)
+
+    // The driver may meet an app that has just opened before the system can name it, and then keeps
+    // it out for good. The app is one of those allowed, so another driver looks at it once.
+    if (result.isError && OUTSIDE.test(JSON.stringify(result.content)) && turn.allowed()) {
+      await this.close()
+      result = await this.send(turn, 'get_window_state', look)
+    }
 
     if (result.isError || args.include_accessibility_tree === false) return result
     this.doubts.delete(Number(args.pid))

@@ -13,7 +13,10 @@ const reply = (structuredContent: object, value = 'ok') =>
   ({ content: text(value), structuredContent }) as CuaToolResult
 const said = (result: CuaToolResult) => JSON.stringify(result.content)
 
-function setup(yes = true, window: { facts?: object; whole?: object; fails?: string } = {}) {
+function setup(
+  yes = true,
+  window: { facts?: object; whole?: object; fails?: string; outside?: number } = {},
+) {
   const asked: string[] = []
   const started: { env: Record<string, string>; manifest: string; calls: CuaCall[] }[] = []
   let closed = 0
@@ -40,6 +43,11 @@ function setup(yes = true, window: { facts?: object; whole?: object; fails?: str
           if (window.fails && call.tool !== 'get_window_state')
             return { content: text(window.fails), isError: true } as CuaToolResult
           if (call.tool !== 'get_window_state') return reply({}, 'did ' + String(call.tool))
+          if (started.length <= (window.outside ?? 0))
+            return {
+              content: text('protected resource is outside the capability manifest: pid 7'),
+              isError: true,
+            } as CuaToolResult
 
           return reply({
             elements: [{ element_token: `s${String(started.length)}:1`, role: 'AXTextArea' }],
@@ -134,6 +142,20 @@ test('a new app restarts the driver with both apps, and old elements must be rea
   await run('get_window_state', EDITOR)
   assert.match(said(await run('click', { ...EDITOR, element_token: 's2:1' })), /did click/)
   assert.equal(started.length, 2)
+})
+
+test('an allowed app the driver keeps out is read once more by another driver', async () => {
+  const once = setup(true, { outside: 1 })
+  const read = await once.run('get_window_state', EDITOR)
+
+  assert.equal(read.isError, undefined)
+  assert.deepEqual([once.started.length, once.closed()], [2, 1])
+  assert.equal(once.started[0]?.manifest, once.started[1]?.manifest)
+  assert.match(said(await once.run('click', { ...EDITOR, element_token: 's2:1' })), /did click/)
+  const always = setup(true, { outside: 9 })
+
+  assert.equal((await always.run('get_window_state', EDITOR)).isError, true)
+  assert.equal(always.started.length, 2)
 })
 
 test('one bad step stops the whole batch before anything is sent', async () => {

@@ -300,6 +300,8 @@ export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera 
         })
 
         await pagina.ir(`${site.base}/`)
+        await pagina.escrever('Pesquisar', 'café')
+        await pagina.clicar('button', 'Buscar')
         const nova = await atalho('t')
         const abriu = await ate(async () => {
           const agora = await abas()
