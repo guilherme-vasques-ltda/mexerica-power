@@ -110,6 +110,7 @@ export async function onAnnotation(
     sanitizeInkText(text, false) === text
       ? textMark(text, snapshot, ticket.frameSize)
       : []
+
   if (!ops.length) return cause
   const result = await core.ink.submit({ ...ticket, ops }, grant, turnId, 6000)
 
