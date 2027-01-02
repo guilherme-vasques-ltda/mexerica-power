@@ -11,6 +11,8 @@ import { skybergaEnabled } from './legacy'
 import { pausedByPerson } from './session-status'
 import { onlyAsksForWork } from './steps-request'
 import { stepActions } from './steps-tool'
+import { screenForTurn, screenNow } from './turn-screen'
+import type { ComputerRequest } from './turn-screen'
 
 const COVERED = new Set([
   'skyberga_steps',
@@ -53,8 +55,9 @@ async function openSession(turn: Turn, device?: string, closed?: Closed) {
   const { connect } = await import('./wiring')
   const { status } = await import('./session-status')
   const link = await connect({ ...turn, locale: 'en' }, device)
+  const live = link && (await status(link, undefined, closed))
 
-  return link && status(link, undefined, closed)
+  return live && { ...live, request: link.request }
 }
 
 /** No session shows while the person holds a pause: the mode it was put on. */
@@ -76,6 +79,7 @@ const defaults: Deps = { enabled: skybergaEnabled, mode: openMode }
 
 type StepSession = {
   grant: { mode: string }
+  request?: ComputerRequest
   steps: boolean
   pointer: boolean
   files?: boolean
@@ -96,11 +100,15 @@ export async function skybergaTurnLine(
   turn: { userId?: string; actorUserId?: string; teamId?: string | null } & {
     sessionId?: string
     humanTurn?: boolean
+    /** The turn the request opened: with it, the window in front is read for Skyberga's own chat. */
+    turnKey?: string
+    origin?: string
   },
   deps: {
     enabled: () => boolean
     status: (turn: Turn, device?: string, closed?: Closed) => Promise<StepSession | null>
-  } = { enabled: skybergaEnabled, status: openSession },
+    screen?: typeof screenForTurn
+  } = { enabled: skybergaEnabled, status: openSession, screen: screenForTurn },
   waitMs = 1500,
 ): Promise<string | null> {
   const { userId, teamId, sessionId, humanTurn } = turn
@@ -125,10 +133,18 @@ export async function skybergaTurnLine(
   if (!live.steps)
     return 'Skyberga is open but cannot run step lists here. Do not switch to another computer or browser control tool.'
 
+  const owner = { userId, teamId, sessionId, turnKey: turn.turnKey }
+  // Only a turn in which skyberga_steps itself would read.
+  const read =
+    turn.origin === 'user' ? ((await deps.screen?.(owner, live).catch(() => null)) ?? null) : null
+
   return (
     'Skyberga is open. For this screen use skyberga_steps now. Start with the requested target: ' +
     '{"steps":[{"action":"open_app","app":"…"}]} or {"steps":[{"action":"open_url","url":"…"}]}. ' +
-    'If the request depends on what is open, read it with {"steps":[]} instead. Do not assume which browser is open. ' +
+    (read
+      ? 'What is open is in screen_now below: when the request depends on it, work from it in your first call. '
+      : 'If the request depends on what is open, read it with {"steps":[]} instead. ') +
+    'Do not assume which browser is open. ' +
     'Do not ask again or use another computer or browser control tool. ' +
     `Only these actions: ${stepActions(live.pointer, live.files, live.settings, live.windows).join(', ')}.` +
     (live.replaceText
@@ -139,7 +155,8 @@ export async function skybergaTurnLine(
         'If the filename is not confirmed, do not click Open or Save. ' +
         'The to value on a save identifies the file to check; it does not fill File name. ' +
         'Do not send a selection shortcut first.'
-      : '')
+      : '') +
+    (read ? `\n${screenNow(read)}` : '')
   )
 }
 

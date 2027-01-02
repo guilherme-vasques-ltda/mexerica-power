@@ -1403,6 +1403,32 @@
         "ur": "Desktop پر اطلاع اب **بھیجیں** کو نہیں ڈھانپتی: یہ پیغام کے خانے کے اوپر دکھائی دیتی ہے۔ سائن اِن ناکام ہونے کی اطلاع دوبارہ کوشش کرنے پر ہٹ جاتی ہے۔",
         "gn": "Desktop-pe, peteĩ marandu ndojaho’ivéima **Omondo**: ko’ág̃a opyta ñe’ẽmondo ryru ári. Pe he’íva ndaikatúi hague reike oho reñeha’ã jeývo."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "**Skyberga** now starts sooner on a request about what is open: the Agent gets the window in front together with what you asked, instead of looking first. Passwords, codes and long numbers stay hidden as before.",
+        "pt-BR": "A **Skyberga** agora começa mais rápido um pedido sobre o que está aberto: o Agente recebe a janela da frente junto com o que você pediu, em vez de olhar primeiro. Senhas, códigos e números longos continuam escondidos como antes.",
+        "pt-PT": "A **Skyberga** começa agora mais depressa um pedido sobre o que está aberto: o Agente recebe a janela da frente juntamente com o que pediu, em vez de olhar primeiro. Palavras-passe, códigos e números longos continuam ocultos como antes.",
+        "es": "**Skyberga** ahora empieza antes una petición sobre lo que está abierto: el Agente recibe la ventana del frente junto con lo que pediste, en vez de mirar primero. Las contraseñas, los códigos y los números largos siguen ocultos como antes.",
+        "es-AR": "**Skyberga** ahora arranca antes un pedido sobre lo que está abierto: el Agente recibe la ventana del frente junto con lo que pediste, en vez de mirar primero. Las contraseñas, los códigos y los números largos siguen ocultos como antes.",
+        "fr": "**Skyberga** démarre maintenant plus vite une demande qui porte sur ce qui est ouvert : l’Agent reçoit la fenêtre au premier plan avec votre demande, au lieu de regarder d’abord. Les mots de passe, les codes et les longs numéros restent masqués comme avant.",
+        "it": "**Skyberga** ora parte prima con una richiesta su ciò che è aperto: l’Agente riceve la finestra in primo piano insieme a quello che hai chiesto, invece di guardare prima. Password, codici e numeri lunghi restano nascosti come prima.",
+        "de": "**Skyberga** beginnt eine Anfrage zu dem, was geöffnet ist, jetzt schneller: Der Agent erhält das vordere Fenster zusammen mit deiner Anfrage, statt zuerst nachzusehen. Passwörter, Codes und lange Nummern bleiben wie bisher verborgen.",
+        "pl": "**Skyberga** szybciej zaczyna teraz prośbę dotyczącą tego, co jest otwarte: Agent dostaje okno na pierwszym planie razem z Twoją prośbą, zamiast najpierw patrzeć. Hasła, kody i długie numery pozostają ukryte jak dotąd.",
+        "ru": "**Skyberga** теперь быстрее приступает к просьбе о том, что открыто: Агент получает окно на переднем плане вместе с вашей просьбой, а не смотрит сначала сам. Пароли, коды и длинные номера по-прежнему скрыты.",
+        "uk": "**Skyberga** тепер швидше береться за прохання про те, що відкрито: Агент отримує вікно на передньому плані разом із вашим проханням, а не дивиться спершу сам. Паролі, коди й довгі номери, як і раніше, приховані.",
+        "id": "**Skyberga** kini lebih cepat memulai permintaan tentang apa yang sedang terbuka: Agen menerima jendela di depan bersama permintaan Anda, tanpa perlu melihat dulu. Kata sandi, kode, dan nomor panjang tetap disembunyikan seperti sebelumnya.",
+        "ja": "**Skyberga** は、開いているものについての依頼にすぐ取りかかるようになりました。エージェントは最初に画面を見に行く代わりに、依頼と一緒に手前のウインドウを受け取ります。パスワード、コード、長い番号はこれまでどおり隠されます。",
+        "ko": "이제 **Skyberga**가 열려 있는 것에 대한 요청을 더 빨리 시작합니다. 에이전트가 먼저 화면을 살펴보는 대신 요청과 함께 맨 앞 창을 받습니다. 비밀번호, 코드, 긴 번호는 이전처럼 가려집니다.",
+        "zh-CN": "**Skyberga** 现在能更快开始处理关于已打开内容的请求：智能体会随你的请求一起收到最前面的窗口，而不必先去查看。密码、验证码和长号码仍像以前一样隐藏。",
+        "zh-TW": "**Skyberga** 現在能更快開始處理關於已開啟內容的要求：智慧體會隨你的要求一併收到最前面的視窗，而不必先去查看。密碼、驗證碼和長號碼仍像以前一樣隱藏。",
+        "th": "ตอนนี้ **Skyberga** เริ่มทำคำขอเกี่ยวกับสิ่งที่เปิดอยู่ได้เร็วขึ้น เอเจนต์จะได้รับหน้าต่างที่อยู่ด้านหน้าพร้อมกับคำขอของคุณ แทนที่จะต้องดูก่อน รหัสผ่าน รหัส และตัวเลขยาว ๆ ยังคงถูกซ่อนเหมือนเดิม",
+        "hi": "**Skyberga** अब खुली हुई चीज़ के बारे में अनुरोध जल्दी शुरू करता है: एजेंट को पहले देखने के बजाय आपके अनुरोध के साथ ही सामने वाली विंडो मिल जाती है। पासवर्ड, कोड और लंबे नंबर पहले की तरह छिपे रहते हैं।",
+        "bn": "**Skyberga** এখন খোলা থাকা জিনিস নিয়ে অনুরোধ আরও তাড়াতাড়ি শুরু করে: এজেন্ট আগে দেখে নেওয়ার বদলে আপনার অনুরোধের সঙ্গেই সামনের উইন্ডোটি পায়। পাসওয়ার্ড, কোড আর লম্বা নম্বর আগের মতোই লুকানো থাকে।",
+        "ur": "**Skyberga** اب کھلی ہوئی چیز کے بارے میں درخواست جلدی شروع کرتا ہے: ایجنٹ کو پہلے دیکھنے کے بجائے آپ کی درخواست کے ساتھ ہی سامنے والی ونڈو مل جاتی ہے۔ پاس ورڈ، کوڈ اور لمبے نمبر پہلے کی طرح چھپے رہتے ہیں۔",
+        "gn": "**Skyberga** ko’ág̃a oñepyrũ pya’eve peteĩ jerure ojepe’áva rehegua: Agente og̃uahẽ chupe ovetã oĩva tenondépe nde jerure ndive, omaña raẽ rangue. Ñe’ẽñemi, código ha papapy puku oñemo’ã gueteri yma guaréicha."
+      }
     }
   ]
 }

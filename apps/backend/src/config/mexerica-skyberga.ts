@@ -18,6 +18,7 @@ export function mexericaSkybergaConfig() {
     enabled: bool('MEXERICA_SKYBERGA_ENABLED', true),
     planningAiChoice: bool('MEXERICA_SKYBERGA_PLANNING_AI_CHOICE', false),
     live: bool('MEXERICA_SKYBERGA_LIVE', true),
+    screenWithRequest: bool('MEXERICA_SKYBERGA_SCREEN_WITH_REQUEST', true),
     voiceVaultWebRTC: bool('MEXERICA_SKYBERGA_VOICE_VAULT_WEBRTC', false),
     liveProviders: liveProvidersOf(optionalList('MEXERICA_SKYBERGA_LIVE_PROVIDERS')),
     // Only these two run through Mexerica Cloud; the others run only with the person's own key.

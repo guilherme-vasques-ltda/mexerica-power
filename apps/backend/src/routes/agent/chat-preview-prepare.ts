@@ -652,6 +652,7 @@ export async function preparePreviewTurn(
           {
             ...args,
             coordinationOnly,
+            turnKey: requestId,
             provider: args.endpoint.provider,
             restrictedEngineTopic: Boolean(
               engine?.botTopicRelay && engine.botTopicRelay.scope !== 'root',

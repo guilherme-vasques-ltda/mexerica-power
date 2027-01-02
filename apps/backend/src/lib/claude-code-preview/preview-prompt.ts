@@ -243,6 +243,8 @@ export async function withPageContext(
     userId?: string
     actorUserId?: string
     humanTurn?: boolean
+    turnKey?: string
+    origin?: string
   },
 ): Promise<string | undefined> {
   if (args.restrictedEngineTopic) return turnContext
