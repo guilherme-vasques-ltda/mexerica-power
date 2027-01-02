@@ -1555,6 +1555,7 @@ test('successive order results carry only their own reference', async () => {
     const { press } = controls[2]!
     let submitted = 0
 
+    desk.windows.Safari!.tab = TAB
     controls[2]!.press = (current) => {
       press!(current)
       const index = submitted++
