@@ -1301,6 +1301,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, the **Skyberga** pill comes up right at the click. It says **Opening** while it gets ready, and closes by itself when it cannot open.",
+        "pt-BR": "No Mac, a pílula da **Skyberga** aparece na hora do clique. Ela diz **Abrindo** enquanto se prepara e sai sozinha quando não dá para abrir.",
+        "pt-PT": "No Mac, a pílula da **Skyberga** aparece logo no clique. Diz **A abrir** enquanto se prepara e sai sozinha quando não é possível abrir.",
+        "es": "En Mac, la píldora de **Skyberga** aparece en el momento del clic. Dice **Abriendo** mientras se prepara y se va sola cuando no se puede abrir.",
+        "es-AR": "En Mac, la píldora de **Skyberga** aparece en el momento del clic. Dice **Abriendo** mientras se prepara y se va sola cuando no se puede abrir.",
+        "fr": "Sur Mac, la pastille de **Skyberga** apparaît dès le clic. Elle indique **Ouverture** pendant qu’elle se prépare et s’efface d’elle-même si l’ouverture est impossible.",
+        "it": "Su Mac, la pillola di **Skyberga** compare subito al clic. Dice **Apertura** mentre si prepara e se ne va da sola quando non è possibile aprirla.",
+        "de": "Auf dem Mac erscheint die Pille von **Skyberga** direkt beim Klick. Sie zeigt **Öffnet**, während sie sich vorbereitet, und verschwindet von selbst, wenn es nicht klappt.",
+        "pl": "Na Macu pigułka **Skyberga** pojawia się od razu po kliknięciu. Pokazuje **Otwieram**, gdy się przygotowuje, i znika sama, gdy nie da się jej otworzyć.",
+        "ru": "На Mac плашка **Skyberga** появляется сразу по щелчку. Пока она готовится, на ней написано **Открываю**, а если открыть не удалось, она исчезает сама.",
+        "uk": "На Mac плашка **Skyberga** з’являється одразу після клацання. Поки вона готується, на ній написано **Відкриваю**, а якщо відкрити не вдалося, вона зникає сама.",
+        "id": "Di Mac, pil **Skyberga** langsung muncul saat diklik. Tertulis **Membuka** selama bersiap, lalu hilang sendiri jika tidak bisa dibuka.",
+        "ja": "Mac では、クリックするとすぐに **Skyberga** のピルが表示されます。準備中は **開いています** と表示され、開けないときは自動的に消えます。",
+        "ko": "Mac에서 클릭하는 즉시 **Skyberga** 알약이 나타납니다. 준비하는 동안 **여는 중**이라고 표시되고, 열 수 없으면 저절로 사라집니다.",
+        "zh-CN": "在 Mac 上，点按后 **Skyberga** 胶囊会立即出现。准备时显示 **正在打开**，无法打开时会自动消失。",
+        "zh-TW": "在 Mac 上，按一下後 **Skyberga** 膠囊會立即出現。準備時顯示 **正在開啟**，無法開啟時會自動消失。",
+        "th": "บน Mac แคปซูลของ **Skyberga** จะปรากฏทันทีที่คลิก โดยแสดงคำว่า **กำลังเปิด** ระหว่างเตรียมพร้อม และหายไปเองเมื่อเปิดไม่ได้",
+        "hi": "Mac पर **Skyberga** की पिल क्लिक करते ही दिखाई देती है। तैयार होते समय उस पर **खोल रहा है** लिखा रहता है, और न खुल पाने पर वह अपने आप हट जाती है।",
+        "bn": "Mac-এ ক্লিক করার সঙ্গে সঙ্গেই **Skyberga**-র পিল দেখা যায়। প্রস্তুত হওয়ার সময় তাতে **খুলছে** লেখা থাকে, আর খোলা না গেলে সেটি নিজেই চলে যায়।",
+        "ur": "Mac پر **Skyberga** کی گولی کلک کرتے ہی ظاہر ہو جاتی ہے۔ تیار ہوتے وقت اس پر **کھول رہا ہے** لکھا ہوتا ہے، اور نہ کھل سکے تو وہ خود ہی ہٹ جاتی ہے۔",
+        "gn": "Mac-pe, **Skyberga** píldora ojehechauka reikutu vove. He’i **Oipe’a hína** oñembosako’i aja, ha oho ijehegui ndaikatúirõ ojepe’a."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "On Mac, what you are writing on the **Skyberga** pill stays there while it clicks in another app.",
@@ -1740,6 +1766,32 @@
         "bn": "নোট সেভ করার পর Agent এখন জানায় যে সেটি সেভ হয়েছে, আপনার সম্মতির অপেক্ষায় আছে বলে না।",
         "ur": "نوٹ محفوظ کرنے کے بعد Agent اب بتاتا ہے کہ وہ محفوظ ہو گیا ہے، یہ نہیں کہتا کہ ابھی آپ کی اجازت کا انتظار ہے۔",
         "gn": "Oñongatu rire peteĩ nota, Agent ko’ág̃a he’i oñongatuha, nde’ivéi oha’arõha gueteri ne OK."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "The first message to a Hermes Agent now waits while your computer downloads what Hermes needs, and is answered when that is done. If it can’t be installed, you’re told what to do.",
+        "pt-BR": "A primeira mensagem para um Agente no Hermes agora espera enquanto o computador baixa o que o Hermes precisa, e é respondida quando termina. Se a instalação falhar, você vê o que fazer.",
+        "pt-PT": "A primeira mensagem para um Agente no Hermes espera agora enquanto o computador transfere o que o Hermes precisa, e é respondida no fim. Se a instalação falhar, vê o que fazer.",
+        "es": "El primer mensaje a un Agente en Hermes ahora espera mientras el ordenador descarga lo que Hermes necesita, y se responde al terminar. Si la instalación falla, ves qué hacer.",
+        "es-AR": "El primer mensaje a un Agente en Hermes ahora espera mientras la computadora descarga lo que Hermes necesita, y se responde al terminar. Si la instalación falla, ves qué hacer.",
+        "fr": "Le premier message à un Agent sur Hermes attend désormais que l’ordinateur télécharge ce qu’il faut à Hermes, puis reçoit sa réponse. Si l’installation échoue, vous voyez quoi faire.",
+        "it": "Il primo messaggio a un Agente su Hermes ora aspetta mentre il computer scarica ciò che serve a Hermes, e riceve risposta alla fine. Se l’installazione fallisce, vedi cosa fare.",
+        "de": "Die erste Nachricht an einen Agenten mit Hermes wartet jetzt, während der Computer lädt, was Hermes braucht, und wird danach beantwortet. Schlägt das fehl, siehst du, was zu tun ist.",
+        "pl": "Pierwsza wiadomość do Agenta w Hermes czeka teraz, aż komputer pobierze to, czego Hermes potrzebuje, i dostaje odpowiedź po zakończeniu. Jeśli instalacja się nie uda, zobaczysz, co zrobić.",
+        "ru": "Первое сообщение Агенту на Hermes теперь ждёт, пока компьютер загружает нужное для Hermes, и получает ответ после этого. Если установка не удалась, вы увидите, что делать.",
+        "uk": "Перше повідомлення Агенту на Hermes тепер чекає, доки комп’ютер завантажує потрібне для Hermes, і отримує відповідь після цього. Якщо встановлення не вдалося, ви побачите, що робити.",
+        "id": "Pesan pertama ke Agen di Hermes kini menunggu selagi komputer mengunduh yang dibutuhkan Hermes, lalu dijawab setelah selesai. Jika pemasangan gagal, Anda diberi tahu harus berbuat apa.",
+        "ja": "Hermes の Agent への最初のメッセージは、コンピュータが Hermes に必要なものをダウンロードする間待ち、完了後に返信されるようになりました。インストールに失敗した場合は対処方法が表示されます。",
+        "ko": "Hermes의 Agent에게 보낸 첫 메시지는 이제 컴퓨터가 Hermes에 필요한 항목을 내려받는 동안 기다렸다가 완료되면 답을 받습니다. 설치에 실패하면 해야 할 일을 알려 줍니다.",
+        "zh-CN": "发给 Hermes Agent 的第一条消息现在会等电脑下载完 Hermes 所需内容后再得到回复。如果安装失败，会告诉你该怎么做。",
+        "zh-TW": "傳給 Hermes Agent 的第一則訊息現在會等電腦下載完 Hermes 所需內容後再獲得回覆。如果安裝失敗，會告訴你該怎麼做。",
+        "th": "ข้อความแรกถึง Agent บน Hermes จะรอระหว่างที่คอมพิวเตอร์ดาวน์โหลดสิ่งที่ Hermes ต้องใช้ และได้รับคำตอบเมื่อเสร็จ หากติดตั้งไม่สำเร็จ ระบบจะบอกว่าต้องทำอย่างไร",
+        "hi": "Hermes वाले Agent को भेजा पहला संदेश अब तब तक रुकता है जब तक कंप्यूटर Hermes की ज़रूरी चीज़ें डाउनलोड करता है, और फिर उसका जवाब मिलता है। इंस्टॉल न हो पाए तो बताया जाता है कि क्या करें।",
+        "bn": "Hermes-এর Agent-কে পাঠানো প্রথম বার্তা এখন কম্পিউটার প্রয়োজনীয় জিনিস ডাউনলোড করা পর্যন্ত অপেক্ষা করে, তারপর উত্তর পায়। ইনস্টল ব্যর্থ হলে কী করতে হবে তা দেখানো হয়।",
+        "ur": "Hermes والے Agent کو بھیجا گیا پہلا پیغام اب اس وقت تک انتظار کرتا ہے جب تک کمپیوٹر Hermes کی ضرورت کی چیزیں ڈاؤن لوڈ کرتا ہے، پھر اس کا جواب ملتا ہے۔ انسٹال ناکام ہو تو بتایا جاتا ہے کہ کیا کریں۔",
+        "gn": "Peteĩha ñe'ẽmondo Agente Hermes-pegua ko'ág̃a oha'ãrõ mba'epuru'i omboguejy aja Hermes oikotevẽva, ha upe rire oñembohovái. Ndaikatúiramo oñemohenda, ehecha mba'épa ejapova'erã."
       }
     },
     {
