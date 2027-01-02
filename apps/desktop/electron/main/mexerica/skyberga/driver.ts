@@ -8,6 +8,7 @@ import type { ServerConfig } from '../../local-runtime/cua-host.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
 import { sameSurface } from './surface-policy.ts'
+import { otherWindows } from './other-windows.ts'
 import { sameTab, tabOf } from './step-tab.ts'
 import type { InputTarget } from './step-tab.ts'
 import type { DraftCheck } from './step-draft.ts'
@@ -315,6 +316,7 @@ export function desktopDriver(
     snapshot,
     locate,
     metadata,
+    ...(process.platform === 'darwin' && { windows: otherWindows(executable) }),
     prepare,
     preparePaste,
     preparePutBack,

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 320] -- The tool, what it takes and how a call runs are read in one place. */
+/* eslint max-lines: ["error", 333] -- The tool, what it takes and how a call runs are read in one place. */
 import { randomUUID } from 'node:crypto'
 
 import { toolError } from '@/lib/mcp/protocol'
@@ -40,6 +40,7 @@ export const stepsToolDefinition = {
               enum: [
                 'open_app',
                 'switch_app',
+                'switch_window',
                 'open_url',
                 'click',
                 'double_click',
@@ -108,6 +109,11 @@ export const stepsToolDefinition = {
             },
             app: { type: 'string', description: 'For open_app and switch_app.' },
             ...SEEN_FIELDS,
+            window: {
+              type: 'string',
+              description:
+                'For switch_window: another open window of the app in front, by its title as screen.windows gives it.',
+            },
             url: { type: 'string', description: 'For open_url: an http or https address.' },
             direction: { type: 'string', enum: ['up', 'down'] },
             amount: { type: 'integer', minimum: 1, maximum: 10 },

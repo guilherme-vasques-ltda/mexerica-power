@@ -237,6 +237,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "If the computer or the Agent stops while an action waits for your approval, you can still answer. Your yes counts once, for that same action; if anything changed, the Agent asks again.",
+        "pt-BR": "Se o computador ou o Agente cair enquanto uma ação espera a sua aprovação, você ainda pode responder. O seu sim vale uma vez, para a mesma ação; se algo mudou, o Agente pergunta de novo.",
+        "pt-PT": "Se o computador ou o Agente parar enquanto uma ação espera a sua aprovação, ainda pode responder. O seu sim vale uma vez, para a mesma ação; se algo mudou, o Agente volta a perguntar.",
+        "es": "Si el ordenador o el Agente se detiene mientras una acción espera tu aprobación, aún puedes responder. Tu sí vale una vez, para esa misma acción; si algo cambió, el Agente vuelve a preguntar.",
+        "es-AR": "Si la computadora o el Agente se detiene mientras una acción espera tu aprobación, todavía podés responder. Tu sí vale una vez, para esa misma acción; si algo cambió, el Agente vuelve a preguntar.",
+        "fr": "Si l’ordinateur ou l’Agent s’arrête pendant qu’une action attend votre accord, vous pouvez encore répondre. Votre oui vaut une fois, pour cette même action ; si quelque chose a changé, l’Agent redemande.",
+        "it": "Se il computer o l’Agente si ferma mentre un’azione aspetta la tua approvazione, puoi ancora rispondere. Il tuo sì vale una volta, per quella stessa azione; se qualcosa è cambiato, l’Agente chiede di nuovo.",
+        "de": "Wenn der Computer oder der Agent ausfällt, während eine Aktion auf deine Freigabe wartet, kannst du noch antworten. Dein Ja gilt einmal, für genau diese Aktion; hat sich etwas geändert, fragt der Agent erneut.",
+        "pl": "Jeśli komputer lub Agent przestanie działać, gdy czynność czeka na Twoją zgodę, nadal możesz odpowiedzieć. Twoje „tak” działa raz, dla tej samej czynności; jeśli coś się zmieniło, Agent zapyta ponownie.",
+        "ru": "Если компьютер или Агент остановится, пока действие ждёт вашего одобрения, вы всё ещё сможете ответить. Ваше «да» действует один раз, для того же действия; если что-то изменилось, Агент спросит снова.",
+        "uk": "Якщо комп’ютер або Агент зупиниться, поки дія чекає на ваше схвалення, ви все одно зможете відповісти. Ваше «так» діє один раз, для тієї самої дії; якщо щось змінилося, Агент запитає знову.",
+        "id": "Jika komputer atau Agen berhenti saat suatu tindakan menunggu persetujuan Anda, Anda masih bisa menjawab. Jawaban ya berlaku sekali, untuk tindakan yang sama; jika ada yang berubah, Agen bertanya lagi.",
+        "ja": "操作があなたの承認を待っている間にコンピューターやエージェントが止まっても、あとから答えられます。「はい」が有効なのは同じ操作に一度だけで、何かが変わっていればエージェントがもう一度確認します。",
+        "ko": "작업이 승인을 기다리는 동안 컴퓨터나 에이전트가 멈춰도 답할 수 있습니다. 승인은 같은 작업에 한 번만 적용되며, 달라진 것이 있으면 에이전트가 다시 묻습니다.",
+        "zh-CN": "如果电脑或智能体在某个操作等待你批准时停止，你仍然可以回答。你的同意只对同一操作生效一次；如果有任何变化，智能体会再次询问。",
+        "zh-TW": "如果電腦或智慧體在某個操作等待你核准時停止，你仍然可以回答。你的同意只對同一操作生效一次；如果有任何變化，智慧體會再次詢問。",
+        "th": "หากคอมพิวเตอร์หรือเอเจนต์หยุดทำงานขณะที่การกระทำหนึ่งรอการอนุมัติจากคุณ คุณยังตอบได้ คำตอบว่าใช่มีผลครั้งเดียวกับการกระทำเดิมเท่านั้น หากมีอะไรเปลี่ยน เอเจนต์จะถามอีกครั้ง",
+        "hi": "अगर कोई काम आपकी मंज़ूरी का इंतज़ार कर रहा हो और कंप्यूटर या एजेंट रुक जाए, तो भी आप जवाब दे सकते हैं। आपकी हाँ उसी काम के लिए एक बार मान्य है; कुछ बदला हो तो एजेंट फिर पूछता है।",
+        "bn": "কোনো কাজ আপনার অনুমোদনের অপেক্ষায় থাকার সময় কম্পিউটার বা এজেন্ট থেমে গেলেও আপনি উত্তর দিতে পারবেন। আপনার হ্যাঁ ওই একই কাজের জন্য একবার কার্যকর; কিছু বদলালে এজেন্ট আবার জিজ্ঞাসা করে।",
+        "ur": "اگر کوئی کام آپ کی منظوری کا انتظار کر رہا ہو اور کمپیوٹر یا ایجنٹ رک جائے تو آپ پھر بھی جواب دے سکتے ہیں۔ آپ کی ہاں اسی کام کے لیے ایک بار چلتی ہے؛ کچھ بدلا ہو تو ایجنٹ دوبارہ پوچھتا ہے۔",
+        "gn": "Kompitadóra térã Agente opytárõ peteĩ tembiapo oha’arõ aja ne moneĩ, ikatu gueteri rembohovái. Ne moneĩ ovale peteĩ jey, upe tembiapo voítepe g̃uarã; oĩramo iñambuéva, Agente oporandu jey."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "On Mac, **Skyberga** now sees the window an app opens and waits on, such as the one to choose a file in LibreOffice. What macOS itself asks, such as a password or a permission, is still yours to answer.",
         "pt-BR": "No Mac, a **Skyberga** agora enxerga a janela que um app abre e fica esperando, como a de escolher um arquivo no LibreOffice. O que o próprio macOS pergunta, como senha ou permissão, continua com você.",
         "pt-PT": "No Mac, a **Skyberga** vê agora a janela que uma app abre e fica à espera, como a de escolher um ficheiro no LibreOffice. O que o próprio macOS pergunta, como uma palavra-passe ou uma permissão, continua consigo.",
@@ -284,6 +310,32 @@
         "bn": "Mac-এ আপনার চাওয়া পেজ একই শিরোনামের অন্য ট্যাবে আগে থেকেই খোলা থাকলে **Skyberga** সঙ্গে সঙ্গে এগিয়ে যায়। আগে এটি প্রায় দশ সেকেন্ড অপেক্ষা করত এবং পেজটি খুলেছে কি না জানত না।",
         "ur": "Mac پر، جب آپ کا مانگا ہوا صفحہ اسی عنوان والے دوسرے ٹیب میں پہلے سے کھلا ہو تو **Skyberga** فوراً آگے بڑھتا ہے۔ پہلے یہ تقریباً دس سیکنڈ رکتا تھا اور اسے معلوم نہیں ہوتا تھا کہ صفحہ کھلا یا نہیں۔",
         "gn": "Mac-pe, pe página rejeruréva oĩma ramo ijurujáva ambue pestáña-pe peteĩ téra ndive, **Skyberga** oho tenonde pya’e. Yma oha’arõ amo 10 segundo ha ndoikuaái ojepe’ápa pe página."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, **Skyberga** can go to another open window of the same app by its title, without guessing its name.",
+        "pt-BR": "No Mac, a **Skyberga** consegue ir para outra janela aberta do mesmo app pelo título, sem adivinhar o nome.",
+        "pt-PT": "No Mac, a **Skyberga** consegue ir para outra janela aberta da mesma aplicação pelo título, sem adivinhar o nome.",
+        "es": "En el Mac, **Skyberga** puede ir a otra ventana abierta de la misma app por su título, sin adivinar el nombre.",
+        "es-AR": "En la Mac, **Skyberga** puede ir a otra ventana abierta de la misma app por su título, sin adivinar el nombre.",
+        "fr": "Sur Mac, **Skyberga** peut passer à une autre fenêtre ouverte de la même app grâce à son titre, sans deviner son nom.",
+        "it": "Sul Mac, **Skyberga** può passare a un’altra finestra aperta della stessa app dal titolo, senza indovinarne il nome.",
+        "de": "Auf dem Mac kann **Skyberga** anhand des Titels zu einem anderen offenen Fenster derselben App wechseln, ohne den Namen zu raten.",
+        "pl": "Na Macu **Skyberga** może przejść do innego otwartego okna tej samej aplikacji po jego tytule, bez zgadywania nazwy.",
+        "ru": "На Mac **Skyberga** может перейти к другому открытому окну того же приложения по заголовку, не угадывая название.",
+        "uk": "На Mac **Skyberga** може перейти до іншого відкритого вікна тієї самої програми за заголовком, не вгадуючи назву.",
+        "id": "Di Mac, **Skyberga** bisa pindah ke jendela lain yang terbuka di aplikasi yang sama lewat judulnya, tanpa menebak namanya.",
+        "ja": "Mac で、**Skyberga** が同じアプリの開いている別のウインドウへ、名前を推測せずタイトルで移動できるようになりました。",
+        "ko": "Mac에서 **Skyberga**가 같은 앱의 열려 있는 다른 창으로 이름을 추측하지 않고 제목으로 이동할 수 있습니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 可以按标题切换到同一应用的另一个已打开窗口，无需猜测名称。",
+        "zh-TW": "在 Mac 上，**Skyberga** 可以依標題切換到同一個應用程式的另一個已開啟視窗，不必猜測名稱。",
+        "th": "บน Mac **Skyberga** ไปยังหน้าต่างอื่นที่เปิดอยู่ของแอปเดียวกันได้จากชื่อหน้าต่าง โดยไม่ต้องเดาชื่อ",
+        "hi": "Mac पर **Skyberga** उसी ऐप की दूसरी खुली विंडो पर उसके शीर्षक से जा सकता है, नाम का अंदाज़ा लगाए बिना।",
+        "bn": "Mac-এ **Skyberga** একই অ্যাপের আরেকটি খোলা উইন্ডোতে তার শিরোনাম ধরে যেতে পারে, নাম অনুমান না করেই।",
+        "ur": "Mac پر **Skyberga** اسی ایپ کی دوسری کھلی ونڈو پر اس کے عنوان سے جا سکتا ہے، نام کا اندازہ لگائے بغیر۔",
+        "gn": "Mac-pe, **Skyberga** ikatu oho ambue ovetã ojepe’áva peteĩchagua app-pegua héra rupive, oimo’ã’ỹre héra."
       }
     },
     {
@@ -497,6 +549,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "On iPhone, Android and in the Chrome extension, a request too long to show in full can no longer be approved without seeing all of it. Open it on Desktop, or deny it right there.",
+        "pt-BR": "No iPhone, no Android e na extensão do Chrome, um pedido longo demais para aparecer inteiro não pode mais ser aprovado sem você ver tudo. Abra no Desktop ou negue ali mesmo.",
+        "pt-PT": "No iPhone, no Android e na extensão do Chrome, um pedido demasiado longo para aparecer inteiro já não pode ser aprovado sem ver tudo. Abra-o no Desktop ou recuse ali mesmo.",
+        "es": "En iPhone, Android y la extensión de Chrome, una solicitud demasiado larga para mostrarse completa ya no se puede aprobar sin verla entera. Ábrela en Desktop o recházala ahí mismo.",
+        "es-AR": "En iPhone, Android y la extensión de Chrome, un pedido demasiado largo para mostrarse completo ya no se puede aprobar sin verlo entero. Abrilo en Desktop o rechazalo ahí mismo.",
+        "fr": "Sur iPhone, Android et dans l’extension Chrome, une demande trop longue pour s’afficher en entier ne peut plus être approuvée sans être vue en totalité. Ouvrez-la sur Desktop ou refusez-la sur place.",
+        "it": "Su iPhone, Android e nell’estensione di Chrome, una richiesta troppo lunga per essere mostrata per intero non si può più approvare senza vederla tutta. Aprila su Desktop o rifiutala lì.",
+        "de": "Auf iPhone, Android und in der Chrome-Erweiterung lässt sich eine Anfrage, die zu lang für die vollständige Anzeige ist, nicht mehr ungesehen genehmigen. Öffne sie in Desktop oder lehne sie direkt dort ab.",
+        "pl": "Na iPhonie, Androidzie i w rozszerzeniu Chrome prośby zbyt długiej, aby pokazać ją w całości, nie można już zatwierdzić bez zobaczenia całości. Otwórz ją na Desktopie albo odrzuć na miejscu.",
+        "ru": "На iPhone, Android и в расширении Chrome запрос, который слишком длинный для полного показа, больше нельзя одобрить, не увидев его целиком. Откройте его в Desktop или отклоните на месте.",
+        "uk": "На iPhone, Android і в розширенні Chrome запит, задовгий для повного показу, більше не можна схвалити, не побачивши його повністю. Відкрийте його в Desktop або відхиліть на місці.",
+        "id": "Di iPhone, Android, dan ekstensi Chrome, permintaan yang terlalu panjang untuk ditampilkan seluruhnya tidak bisa lagi disetujui tanpa dilihat semuanya. Buka di Desktop atau tolak langsung di sana.",
+        "ja": "iPhone、Android、Chrome拡張機能では、長すぎて全体を表示できない依頼を、全部見ないまま承認することはできなくなりました。Desktopで開くか、その場で拒否してください。",
+        "ko": "iPhone, Android, Chrome 확장 프로그램에서 너무 길어 전체를 표시할 수 없는 요청은 이제 모두 보지 않고는 승인할 수 없습니다. Desktop에서 열거나 그 자리에서 거부하세요.",
+        "zh-CN": "在 iPhone、Android 和 Chrome 扩展中，太长而无法完整显示的请求，不看完整内容就不能再批准。请在 Desktop 中打开，或直接在那里拒绝。",
+        "zh-TW": "在 iPhone、Android 和 Chrome 擴充功能中，太長而無法完整顯示的請求，未看完整內容就不能再核准。請在 Desktop 中開啟，或直接在那裡拒絕。",
+        "th": "บน iPhone, Android และส่วนขยาย Chrome คำขอที่ยาวเกินกว่าจะแสดงทั้งหมดจะอนุมัติโดยไม่เห็นครบไม่ได้อีกต่อไป เปิดบน Desktop หรือปฏิเสธที่นั่นได้เลย",
+        "hi": "iPhone, Android और Chrome एक्सटेंशन में, जो अनुरोध इतना लंबा हो कि पूरा न दिखे, उसे पूरा देखे बिना अब मंज़ूर नहीं किया जा सकता। उसे Desktop पर खोलें या वहीं अस्वीकार करें।",
+        "bn": "iPhone, Android ও Chrome এক্সটেনশনে যে অনুরোধ এত দীর্ঘ যে পুরোটা দেখানো যায় না, তা আর পুরোটা না দেখে অনুমোদন করা যাবে না। Desktop-এ খুলুন বা সেখানেই প্রত্যাখ্যান করুন।",
+        "ur": "iPhone، Android اور Chrome ایکسٹینشن میں جو درخواست اتنی لمبی ہو کہ پوری نہ دکھے، اسے پورا دیکھے بغیر اب منظور نہیں کیا جا سکتا۔ اسے Desktop پر کھولیں یا وہیں مسترد کریں۔",
+        "gn": "iPhone, Android ha Chrome extensión-pe, peteĩ mba’ejerure ipukuetereíva ojehechauka hag̃ua oĝuahẽmbáva ndaikatuvéima oñemoneĩ ojehecha’ỹre opavave. Eipe’a Desktop-pe térã embotove upépe voi."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "**Skyberga** can delete more than one thing in the same request. It asks about each one, with its own name or with what the notice says.",
         "pt-BR": "A **Skyberga** consegue apagar mais de uma coisa no mesmo pedido. Ela pergunta sobre cada uma, com o nome dela ou com o que o aviso diz.",
         "pt-PT": "A **Skyberga** consegue apagar mais do que uma coisa no mesmo pedido. Pergunta sobre cada uma, com o nome dela ou com o que o aviso diz.",
@@ -544,6 +622,32 @@
         "bn": "ডেস্কটপে Mexerica এআই-চালিত ব্যক্তিগত অটোমেশন এখন আপনার অনুমতি নিয়ে নোট, কাজ বা মানুষ পড়তে পারে এবং রিপোর্ট শুধু আপনার জন্য রাখে।",
         "ur": "ڈیسک ٹاپ پر Mexerica AI سے چلنے والی نجی آٹومیشن اب آپ کی اجازت سے آپ کے نوٹس، کام یا لوگ پڑھ سکتی ہے اور رپورٹ صرف آپ کے لیے رکھتی ہے۔",
         "gn": "Desktop-pe, peteĩ automatización ñemigua oipurúva Mexerica AI ikatúma omoñe’ẽ nde notas, tembiaporã térã Tapichakuéra reme’ẽrõ ñemoneĩ, ha oñongatu marandu ndéve g̃uarã añoite."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, a private automation can check a date saved in People and wake the Agent on that day, without showing it your contacts.",
+        "pt-BR": "No Desktop, uma automação particular pode conferir uma data salva em Pessoas e acordar o Agente nesse dia, sem mostrar a ele seus contatos.",
+        "pt-PT": "No Desktop, uma automação privada pode verificar uma data guardada em Pessoas e acordar o Agente nesse dia, sem lhe mostrar os seus contactos.",
+        "es": "En Desktop, una automatización privada puede comprobar una fecha guardada en Personas y despertar al Agente ese día, sin mostrarle tus contactos.",
+        "es-AR": "En Desktop, una automatización privada puede revisar una fecha guardada en Personas y despertar al Agente ese día, sin mostrarle tus contactos.",
+        "fr": "Sur Desktop, une automatisation privée peut vérifier une date enregistrée dans Personnes et réveiller l’Agent ce jour-là, sans lui montrer vos contacts.",
+        "it": "Su Desktop, un’automazione privata può controllare una data salvata in Persone e attivare l’Agente quel giorno, senza mostrargli i tuoi contatti.",
+        "de": "Auf dem Desktop kann eine private Automatisierung ein in Menschen gespeichertes Datum prüfen und den Agent an diesem Tag wecken, ohne ihm deine Kontakte zu zeigen.",
+        "pl": "W aplikacji na komputer prywatna automatyzacja może sprawdzić datę zapisaną w sekcji Ludzie i obudzić Agenta tego dnia, nie pokazując mu Twoich kontaktów.",
+        "ru": "В приложении для компьютера личная автоматизация может проверить дату из раздела «Люди» и разбудить Агента в этот день, не показывая ему ваши контакты.",
+        "uk": "У програмі для комп’ютера приватна автоматизація може перевірити дату з розділу «Люди» й розбудити Агента того дня, не показуючи йому ваші контакти.",
+        "id": "Di Desktop, otomatisasi pribadi bisa memeriksa tanggal yang disimpan di Orang dan membangunkan Agen pada hari itu, tanpa memperlihatkan kontak Anda.",
+        "ja": "デスクトップでは、非公開の自動化がユーザーに保存した日付を確認し、その日にエージェントを起動できます。連絡先はエージェントに渡りません。",
+        "ko": "데스크톱에서 비공개 자동화가 사용자에 저장한 날짜를 확인해 그날 에이전트를 깨울 수 있습니다. 연락처는 에이전트에게 보이지 않습니다.",
+        "zh-CN": "在桌面端，私人自动化可以检查“成员”中保存的日期，并在当天唤醒智能体，而不会把联系人给它看。",
+        "zh-TW": "在桌面版，私人自動化可以檢查「成員」中儲存的日期，並在當天喚醒智慧體，而不會把聯絡人給它看。",
+        "th": "ในแอปเดสก์ท็อป ระบบอัตโนมัติส่วนตัวตรวจวันที่ที่บันทึกไว้ในบุคคลและปลุกเอเจนต์ในวันนั้นได้ โดยไม่ให้เอเจนต์เห็นรายชื่อติดต่อของคุณ",
+        "hi": "डेस्कटॉप पर निजी ऑटोमेशन लोग में सहेजी तारीख जाँचकर उसी दिन एजेंट को जगा सकता है, आपके संपर्क उसे दिखाए बिना।",
+        "bn": "ডেস্কটপে ব্যক্তিগত অটোমেশন মানুষ-এ রাখা কোনো তারিখ দেখে সেই দিন এজেন্টকে জাগাতে পারে, আপনার পরিচিতি তাকে না দেখিয়েই।",
+        "ur": "ڈیسک ٹاپ پر نجی آٹومیشن لوگ میں محفوظ تاریخ دیکھ کر اسی دن ایجنٹ کو جگا سکتی ہے، آپ کے رابطے اسے دکھائے بغیر۔",
+        "gn": "Desktop-pe, peteĩ automatización ñemigua ikatu ohecha peteĩ arange oñeñongatúva Tapichakuéra-pe ha ombopáy Agente upe árape, ohechauka’ỹre chupe ne contacto-kuéra."
       }
     },
     {
@@ -726,6 +830,32 @@
         "bn": "Mac-এ আপনি মুখে কিছু চাইলে **Skyberga** এখন Mac-এর নিজের কণ্ঠে উত্তর দেয়। থামাতে মাইক্রোফোন চাপুন, বা Skyberga-র সেটিংসে **মুখে উত্তর দিন** বন্ধ করুন।",
         "ur": "Mac پر، جب آپ بول کر کچھ مانگتے ہیں تو **Skyberga** اب Mac ہی کی آواز میں بول کر جواب دیتا ہے۔ روکنے کے لیے مائیکروفون دبائیں، یا Skyberga کی ترتیبات میں **بول کر جواب دیں** بند کریں۔",
         "gn": "Mac-pe, rejerure jave ne ñe’ẽme, **Skyberga** ombohovái hatã ko’ág̃a Mac ñe’ẽme. Ejopy micrófono emombyta hag̃ua, térã embogue **Embohovái hatã** iñemboheko-pe."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, **Skyberga** rests while nobody talks, so waiting for its name uses much less of the processor. It also understands that you finished a little sooner.",
+        "pt-BR": "No Mac, a **Skyberga** descansa enquanto ninguém fala, então esperar pelo nome dela usa muito menos do processador. Ela também percebe um pouco antes que você terminou.",
+        "pt-PT": "No Mac, a **Skyberga** descansa enquanto ninguém fala, por isso esperar pelo nome dela usa muito menos do processador. Também percebe um pouco mais cedo que terminou.",
+        "es": "En el Mac, **Skyberga** descansa mientras nadie habla, así que esperar su nombre usa mucho menos el procesador. También nota un poco antes que has terminado.",
+        "es-AR": "En la Mac, **Skyberga** descansa mientras nadie habla, así que esperar su nombre usa mucho menos el procesador. También nota un poco antes que terminaste.",
+        "fr": "Sur Mac, **Skyberga** se repose quand personne ne parle : attendre son nom sollicite donc beaucoup moins le processeur. Elle comprend aussi un peu plus tôt que vous avez terminé.",
+        "it": "Sul Mac, **Skyberga** riposa quando nessuno parla, quindi attendere il suo nome usa molto meno il processore. Capisce anche un po’ prima che hai finito.",
+        "de": "Auf dem Mac ruht **Skyberga**, solange niemand spricht. Das Warten auf ihren Namen braucht so viel weniger Prozessorleistung. Sie merkt auch etwas früher, dass du fertig bist.",
+        "pl": "Na Macu **Skyberga** odpoczywa, gdy nikt nie mówi, więc czekanie na jej imię znacznie mniej obciąża procesor. Trochę szybciej zauważa też, że skończono mówić.",
+        "ru": "На Mac **Skyberga** отдыхает, пока никто не говорит, поэтому ожидание её имени гораздо меньше нагружает процессор. Она также чуть раньше понимает, что вы закончили.",
+        "uk": "На Mac **Skyberga** відпочиває, поки ніхто не говорить, тому очікування її імені значно менше навантажує процесор. Вона також трохи раніше розуміє, що ви закінчили.",
+        "id": "Di Mac, **Skyberga** beristirahat saat tidak ada yang berbicara, jadi menunggu namanya memakai prosesor jauh lebih sedikit. Skyberga juga sedikit lebih cepat tahu bahwa Anda sudah selesai.",
+        "ja": "Mac で、誰も話していない間は **Skyberga** が休むようになり、名前を待つ間のプロセッサの使用が大きく減りました。話し終えたことにも少し早く気づきます。",
+        "ko": "Mac에서 아무도 말하지 않는 동안 **Skyberga**가 쉬므로, 이름을 기다릴 때 프로세서를 훨씬 적게 사용합니다. 말이 끝난 것도 조금 더 빨리 알아차립니다.",
+        "zh-CN": "在 Mac 上，没有人说话时 **Skyberga** 会休息，因此等待唤它名字时占用的处理器大大减少。它也能更早一点察觉你已经说完。",
+        "zh-TW": "在 Mac 上，沒有人說話時 **Skyberga** 會休息，因此等待喚它名字時占用的處理器大幅減少。它也能更早一點察覺你已經說完。",
+        "th": "บน Mac **Skyberga** จะพักเมื่อไม่มีใครพูด การรอฟังชื่อจึงใช้หน่วยประมวลผลน้อยลงมาก และยังรู้เร็วขึ้นเล็กน้อยว่าคุณพูดจบแล้ว",
+        "hi": "Mac पर, जब कोई नहीं बोल रहा होता तो **Skyberga** आराम करता है, इसलिए अपने नाम का इंतज़ार करते समय प्रोसेसर बहुत कम इस्तेमाल होता है। आपकी बात पूरी होने का भी उसे थोड़ा जल्दी पता चलता है।",
+        "bn": "Mac-এ কেউ কথা না বললে **Skyberga** বিশ্রাম নেয়, তাই নিজের নামের জন্য অপেক্ষা করতে প্রসেসর অনেক কম ব্যবহার হয়। আপনার কথা শেষ হয়েছে, সেটাও একটু আগে বোঝে।",
+        "ur": "Mac پر، جب کوئی نہیں بول رہا ہوتا تو **Skyberga** آرام کرتا ہے، اس لیے اپنے نام کے انتظار میں پروسیسر بہت کم استعمال ہوتا ہے۔ آپ کی بات مکمل ہونے کا بھی اسے تھوڑا پہلے پتا چل جاتا ہے۔",
+        "gn": "Mac-pe, **Skyberga** opytu’u avave noñe’ẽi aja, upévare oha’arõvo héra oipuru sa’ive procesador. Oikuaa avei sa’i voive remohu’ãmaha."
       }
     },
     {
@@ -1038,6 +1168,32 @@
         "bn": "ডেস্কটপে কোনো এজেন্ট আপনার অ্যাপে কাজ করলে, Windows-এ লম্বা লেখা এবং Mac-এ সদ্য খোলা ব্রাউজারের শর্টকাট আর মাঝপথে থেমে যায় না।",
         "ur": "ڈیسک ٹاپ پر جب کوئی ایجنٹ آپ کی ایپس میں کام کرتا ہے تو Windows پر لمبی تحریریں اور Mac پر ابھی کھلے براؤزر کے شارٹ کٹ اب بیچ میں نہیں رکتے۔",
         "gn": "Desktop-pe, peteĩ Agente omba’apo jave ne app-kuérape, umi moñe’ẽrã puku Windows-pe ha umi atajo peteĩ kundahára ojepe’a ramóvape Mac-pe ndopytavéima mbytépe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, **Skyberga** no longer stops at a form in Safari whose button is far below its fields.",
+        "pt-BR": "No Mac, a **Skyberga** não para mais em um formulário do Safari cujo botão fica bem abaixo dos campos.",
+        "pt-PT": "No Mac, a **Skyberga** já não para num formulário do Safari cujo botão fica muito abaixo dos campos.",
+        "es": "En el Mac, **Skyberga** ya no se detiene en un formulario de Safari cuyo botón está muy por debajo de los campos.",
+        "es-AR": "En la Mac, **Skyberga** ya no se detiene en un formulario de Safari cuyo botón está muy por debajo de los campos.",
+        "fr": "Sur Mac, **Skyberga** ne s’arrête plus sur un formulaire de Safari dont le bouton se trouve loin sous les champs.",
+        "it": "Sul Mac, **Skyberga** non si ferma più su un modulo di Safari il cui pulsante è molto più in basso dei campi.",
+        "de": "Auf dem Mac bleibt **Skyberga** nicht mehr bei einem Formular in Safari stehen, dessen Taste weit unter den Feldern liegt.",
+        "pl": "Na Macu **Skyberga** nie zatrzymuje się już na formularzu w Safari, którego przycisk jest daleko pod polami.",
+        "ru": "На Mac **Skyberga** больше не останавливается на форме в Safari, кнопка которой находится намного ниже полей.",
+        "uk": "На Mac **Skyberga** більше не зупиняється на формі в Safari, кнопка якої розташована набагато нижче полів.",
+        "id": "Di Mac, **Skyberga** tidak lagi berhenti di formulir Safari yang tombolnya jauh di bawah kolom isian.",
+        "ja": "Mac で、**Skyberga** が、入力欄からかなり下にボタンがある Safari のフォームで止まらなくなりました。",
+        "ko": "Mac에서 **Skyberga**가 버튼이 입력란보다 훨씬 아래에 있는 Safari 양식에서 더 이상 멈추지 않습니다.",
+        "zh-CN": "在 Mac 上，当 Safari 表单的按钮远在输入框下方时，**Skyberga** 不会再停下来。",
+        "zh-TW": "在 Mac 上，當 Safari 表單的按鈕遠在輸入欄位下方時，**Skyberga** 不會再停下來。",
+        "th": "บน Mac **Skyberga** จะไม่หยุดที่แบบฟอร์มใน Safari ที่มีปุ่มอยู่ไกลใต้ช่องกรอกอีกต่อไป",
+        "hi": "Mac पर **Skyberga** अब Safari के उस फ़ॉर्म पर नहीं रुकती जिसका बटन फ़ील्ड से काफ़ी नीचे होता है।",
+        "bn": "Mac-এ Safari-র যে ফর্মে বোতামটি ঘরগুলোর অনেক নিচে থাকে, সেখানে **Skyberga** আর থেমে যায় না।",
+        "ur": "Mac پر **Skyberga** اب Safari کے ایسے فارم پر نہیں رکتا جس کا بٹن خانوں سے کافی نیچے ہو۔",
+        "gn": "Mac-pe, **Skyberga** ndopytavéima peteĩ formulario Safari-pegua-pe ivotõ opytáramo mombyry campo-kuéra guýpe."
       }
     }
   ]

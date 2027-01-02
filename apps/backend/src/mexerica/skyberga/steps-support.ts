@@ -4,6 +4,7 @@ import { replacementProblem } from './steps-request'
 const NEWER_ACTIONS = new Set<unknown>(['double_click', 'drag', 'menu'])
 const FILE_ACTIONS = new Set<unknown>(['move_file'])
 const SETTING_ACTIONS = new Set<unknown>(['mac_setting'])
+const WINDOW_ACTIONS = new Set<unknown>(['switch_window'])
 const SEEN_ACTIONS = new Set<unknown>(['see_window', 'click_seen'])
 
 /** Of click_seen alone. */
@@ -35,6 +36,7 @@ export type Support = {
   pointer?: boolean
   files?: boolean
   settings?: boolean
+  windows?: boolean
   replaceText?: boolean
   seesWindow?: boolean
 }
@@ -44,6 +46,7 @@ export const supports = (device: Support, action: string) =>
   (device.pointer || !NEWER_ACTIONS.has(action)) &&
   (device.files || !FILE_ACTIONS.has(action)) &&
   (device.settings || !SETTING_ACTIONS.has(action)) &&
+  (device.windows || !WINDOW_ACTIONS.has(action)) &&
   (device.seesWindow || !SEEN_ACTIONS.has(action))
 
 /** Why none of the list may run there. Null when all of it may. */
@@ -60,6 +63,8 @@ export function unsupported(
     return 'Nothing ran. This computer does not support move_file. Use the other actions.'
   if (!device.settings && steps.some((step) => SETTING_ACTIONS.has(step?.action)))
     return 'Nothing ran. Skyberga cannot change settings on this computer. Tell the person this one is theirs to change.'
+  if (!device.windows && steps.some((step) => WINDOW_ACTIONS.has(step?.action)))
+    return 'Nothing ran. This computer does not support switch_window. Use the other actions.'
   if (!device.seesWindow && steps.some((step) => SEEN_ACTIONS.has(step?.action)))
     return (
       'Nothing ran. This computer does not show its window. Use the names on screen, and tell the ' +

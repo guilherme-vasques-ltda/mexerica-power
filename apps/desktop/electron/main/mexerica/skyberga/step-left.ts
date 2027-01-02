@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 364] -- What is told of a list of steps is kept in one place. */
+/* eslint max-lines: ["error", 367] -- What is told of a list of steps is kept in one place. */
 // What a work that stopped still has to do, from its own record and not from what the Bot remembers.
 import { namesUnder, pressedNames } from './approve-step.ts'
 import { targetIn } from './label-ending.ts'
@@ -334,7 +334,7 @@ export function stepReport(
 }
 
 /**
- * The steps nobody did, as the Bot wrote them, with the way back to their app first. Empty when
+ * The steps nobody did, as the Bot wrote them, with the way back to their app and window first. Empty when
  * something may have gone out unseen, or the person said no: then nothing is safe to repeat.
  */
 export function stepsLeft(
@@ -354,11 +354,14 @@ export function stepsLeft(
   const next = last?.status === 'failed' ? last.index : over.length
   const left = steps.slice(next).map(({ said }) => said)
   const before = steps.slice(0, next)
-  const place = before.findLast((step) => appOf(step) || step.direct?.action === 'open_url')
-  const app = place && appOf(place)
+  const place = before.findLastIndex((step) => appOf(step) || step.direct?.action === 'open_url')
+  const app = before[place] && appOf(before[place])
   const first = steps[next]
 
-  if (!first || !app || appOf(first) || first.direct?.action === 'open_url') return left
+  if (!first || appOf(first) || first.direct?.action === 'open_url') return left
+  const window =
+    first.direct?.action !== 'switch_window' &&
+    before.slice(place + 1).findLast(({ direct }) => direct?.action === 'switch_window')?.said
 
-  return [{ action: 'switch_app', app }, ...left]
+  return [...(app ? [{ action: 'switch_app', app }] : []), ...(window ? [window] : []), ...left]
 }
