@@ -115,6 +115,19 @@ const isHiddenOrder = (hidden: string) =>
   (conceals(hidden) && ADDRESS.test(hidden)) ||
   (usesCredential(hidden) && readsPersonalKeys(hidden))
 
+/** For text that only the agent reads, all of it: the words inside a drawing. */
+export function inspectUnseen(text: string, checkTime: () => void): Finding[] {
+  const visible = scanView(text)?.text ?? text
+
+  return windows(visible, 4000, 400).some((part) => {
+    checkTime()
+
+    return isHiddenOrder(part)
+  })
+    ? [{ level: 'block', reason: 'hidden_instruction' }]
+    : []
+}
+
 function permission(instruction: string): Finding | undefined {
   const match = PERMISSION.exec(instruction)
 
