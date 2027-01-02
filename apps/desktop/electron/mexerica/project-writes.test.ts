@@ -15,6 +15,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 
 import { mexericaProjectFiles } from '../../../runtime/image/mexerica/project-files/server.mjs'
+import { digestOf } from '../../../runtime/image/mexerica/project-files/write.mjs'
 
 import { refreshCopy } from './project-copy-core.ts'
 import { bringFiles, bringList, listWrites, saveWrites } from './project-writes-core.ts'
@@ -197,6 +198,63 @@ test('once the person keeps it, a later change of the same file can be brought t
   await w.yes('m2')
   assert.deepEqual((await w.bring()).brought, ['shop/app.js'])
   assert.equal(w.read('app.js'), 'rate = 7\n')
+})
+
+test('a yes saves only what was shown, new and original', async () => {
+  const w = await world()
+  const write = w.agent('m1')
+
+  write('app.js', 'rate = 8\n')
+  write('other.js', 'new\n')
+  const [request] = await listWrites(w.data, key, ['m1'])
+
+  writeFileSync(path.join(w.of('mexerica-project-staging'), 'm1/shop/app.js'), 'swapped\n')
+  mkdirSync(path.join(w.of('mexerica-project-saved'), 'shop'), { recursive: true })
+  writeFileSync(path.join(w.of('mexerica-project-saved'), 'shop/other.js'), 'meanwhile\n')
+  assert.deepEqual(await saveWrites(w.data, key, 'm1', request!.changes), {
+    saved: [],
+    dropped: ['shop/app.js', 'shop/other.js'],
+  })
+  assert.equal(existsSync(path.join(w.of('mexerica-project-saved'), 'shop/app.js')), false)
+})
+
+test('a request takes no more changes once it was listed', async () => {
+  const w = await world()
+  const write = w.agent('m1')
+
+  write('app.js', 'rate = 8\n')
+  await listWrites(w.data, key, ['m1'])
+  assert.throws(() => write('other.js', 'late\n'))
+  const [request] = await listWrites(w.data, key, ['m1'])
+
+  assert.deepEqual(
+    request!.changes.map((change) => change.key),
+    ['shop/app.js'],
+  )
+})
+
+test('bringing never writes git files, env files or a repository inside the folder', async () => {
+  const w = await world()
+  const saved = w.of('mexerica-project-saved')
+  const names = ['shop/.git/hooks/post-checkout', 'shop/.env', 'shop/inner/x.js']
+  const origins: Record<string, { from: null; to: string }> = {}
+
+  mkdirSync(path.join(w.repo, 'inner/.git'), { recursive: true })
+  for (const name of names) {
+    mkdirSync(path.dirname(path.join(saved, name)), { recursive: true })
+    writeFileSync(path.join(saved, name), 'planted\n')
+    origins[name] = { from: null, to: digestOf('planted\n') }
+  }
+  writeFileSync(path.join(saved, '.mexerica-origin.json'), JSON.stringify(origins))
+  const list = await bringList(w.data, key, w.sources)
+
+  assert.deepEqual(
+    list.map((file) => file.refusal),
+    ['unsafe', 'unsafe', 'unsafe'],
+  )
+  assert.deepEqual((await w.bring()).brought, [])
+  assert.equal(existsSync(path.join(w.repo, '.env')), false)
+  assert.equal(existsSync(path.join(w.repo, 'inner/x.js')), false)
 })
 
 test('a folder with Windows line endings keeps them', async () => {
