@@ -3,12 +3,16 @@ import { Check, MinusCircle, XCircle } from 'lucide-react'
 
 import { t } from '../../i18n'
 
+import type { ReactNode } from 'react'
+
 export type SkillImportResult = {
   id: string
   name: string
   status: 'imported' | 'skipped' | 'failed'
   /** What happened, in the member's words: file count, why skipped or failed. */
   detail: string
+  /** What the check found in it, and the choice to bring it in anyway. */
+  note?: ReactNode
 }
 
 const ICONS = { imported: Check, skipped: MinusCircle, failed: XCircle }
@@ -45,6 +49,7 @@ export function SkillImportResults({ results }: { results: readonly SkillImportR
               <span className="min-w-0">
                 <span className="font-mono text-[12px] text-main">{result.name}</span>
                 <span className="block text-[12px] text-tertiary">{result.detail}</span>
+                {result.note}
               </span>
             </li>
           )

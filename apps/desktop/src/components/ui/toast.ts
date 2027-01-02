@@ -91,8 +91,11 @@ function emit(
 
 export const toast = {
   close: (id: string) => toastManager.close(id),
-  error: (title: ReactNode, description?: ReactNode, opts?: { action?: ToastAction }) =>
-    emit('error', title, description, opts?.action),
+  error: (
+    title: ReactNode,
+    description?: ReactNode,
+    opts?: { action?: ToastAction; timeoutMs?: number },
+  ) => emit('error', title, description, opts?.action, { timeoutMs: opts?.timeoutMs }),
   // Whitelist-gated error toast for a caught API failure. Pass the raw caught
   // value — never a pre-formatted message. Backend-authored business errors
   // (structured code via the atlas sentinel) surface as a normal error toast;

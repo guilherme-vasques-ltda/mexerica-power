@@ -1,0 +1,8 @@
+/* Notices sit above the message box, so none covers Send; with no message box, in the corner. */
+.composer-surface {
+  anchor-name: --message-box;
+}
+
+.app-notices {
+  bottom: calc(anchor(--message-box top, 0.5rem) + 0.5rem);
+}

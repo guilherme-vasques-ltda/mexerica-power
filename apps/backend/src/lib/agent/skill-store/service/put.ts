@@ -9,6 +9,7 @@ import {
   sameSkillEtags,
   skillSnapshotChanged,
 } from '@/mexerica/skill-validation/store-snapshot'
+import { recordAccepted } from '@/mexerica/skill-alerts/store'
 import {
   gateSkillMutation,
   gateSkillReplay,
@@ -118,6 +119,10 @@ export async function putSkillObjects(
   const writesByKey = new Map(normalizedWrites.map(({ key, body }) => [key, body]))
   const removeKeys = new Set(options.removeKeys)
   const keyPrefix = `skills/${skillName}/`
+  const checking = {
+    allowMissingEntry: options.stageAttachment,
+    acceptsRemoteCode: context.acceptsRemoteCode?.includes(skillName),
+  }
 
   if ([...removeKeys].some((key) => !key.startsWith(keyPrefix) || writesByKey.has(key)))
     throw new AppError(400, 'invalid_input', 'Invalid skill replacement')
@@ -148,7 +153,7 @@ export async function putSkillObjects(
       new Map(),
       s3.getObjectBody.bind(s3),
       removeKeys,
-      options.stageAttachment,
+      checking,
     )
 
     options.onReadiness?.(replayScan.warnings)
@@ -186,7 +191,7 @@ export async function putSkillObjects(
     writesByKey,
     s3.getObjectBody.bind(s3),
     removeKeys,
-    options.stageAttachment,
+    checking,
   )
 
   options.onReadiness?.(scan.warnings)
@@ -288,6 +293,7 @@ export async function putSkillObjects(
     afterEtags,
     scan: scan.hasEntry ? { digest: scan.digest, policy: scan.policy } : null,
   })
+  if (scan.hasEntry) await recordAccepted(normalized, skillName, scan, context.actor.userId)
   await refreshScopeAfterMutation(normalized)
 
   return saved

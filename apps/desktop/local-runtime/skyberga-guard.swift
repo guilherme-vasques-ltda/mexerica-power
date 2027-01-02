@@ -1644,6 +1644,64 @@ if arguments.first == "--focus" {
     guard AXIsProcessTrusted() else { try failed(.apiDisabled) }
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
+    /// The item marked in an open menu of the app, by the names on the way to it: "File > Move to >
+    /// Trash". Nil with no menu open, and empty when nothing is marked or it cannot be read. A menu that
+    /// does not hang from the bar starts with an empty name. Mirrors `markedInMenu` in
+    /// skyberga-executor.swift.
+    func markedInMenu() -> String? {
+        let level = Int(CGWindowLevelForKey(.popUpMenuWindow))
+        let above = (CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? [])
+            .filter { $0[kCGWindowOwnerPID as String] as? Int32 == pid && $0[kCGWindowLayer as String] as? Int == level }
+        guard !above.isEmpty else { return nil }
+        var isOpen = false
+        var longest: [String] = []
+        var fromBar = false
+        for menuWindow in above {
+            guard let info = menuWindow[kCGWindowBounds as String] as? [String: Any],
+                  let area = CGRect(dictionaryRepresentation: info as CFDictionary) else { return "" }
+            var hit: AXUIElement?
+            guard AXUIElementCopyElementAtPosition(app, Float(area.midX), Float(area.minY + min(6, area.height / 2)),
+                                                   &hit) == .success, var menu = hit else { return "" }
+            // Up to the menu, or to a window: a list of suggestions is drawn as high as a menu and is none,
+            // and a Return there goes to its field. Anything that cannot be read is taken as a menu.
+            let outside: Set<String> = ["AXWindow", "AXSheet", "AXDrawer", "AXPopover", "AXApplication"]
+            var role = read(menu, kAXRoleAttribute) as? String
+            for _ in 0..<12 where role != "AXMenu" && !outside.contains(role ?? "") {
+                guard role != nil, let parent = element(read(menu, kAXParentAttribute)) else { return "" }
+                menu = parent
+                role = read(menu, kAXRoleAttribute) as? String
+            }
+            guard role == "AXMenu" else {
+                if outside.contains(role ?? "") { continue }
+                return ""
+            }
+            isOpen = true
+            // A menu inside another has nothing marked until the mark goes into it.
+            guard let chosen = (read(menu, kAXSelectedChildrenAttribute) as? [AXUIElement])?.first else { continue }
+            var names: [String] = []
+            var bar = false
+            var item: AXUIElement? = chosen
+            for _ in 0..<12 {
+                guard let now = item, let role = read(now, kAXRoleAttribute) as? String, role.hasPrefix("AXMenu") else { break }
+                if role == "AXMenuItem" || role == "AXMenuBarItem" {
+                    guard let name = read(now, kAXTitleAttribute) as? String, !name.isEmpty else { return "" }
+                    names.insert(name, at: 0)
+                }
+                // The first menu of the bar is the system's: Restart, Log Out and Force Quit stay out.
+                if role == "AXMenuBarItem" {
+                    guard let menuBar = element(read(now, kAXParentAttribute)),
+                          let system = (read(menuBar, kAXChildrenAttribute) as? [AXUIElement])?.first,
+                          !CFEqual(system, now) else { return "" }
+                }
+                bar = bar || role == "AXMenuBarItem"
+                item = element(read(now, kAXParentAttribute))
+            }
+            if names.count > longest.count { (longest, fromBar) = (names, bar) }
+        }
+        guard isOpen else { return nil }
+        return longest.isEmpty ? "" : ((fromBar ? [] : [""]) + longest).joined(separator: " > ")
+    }
+    let menu = markedInMenu()
     let (windowStatus, windowValue) = copy(app, kAXFocusedWindowAttribute)
     /// The field where Finder edits a name, or nil.
     func nameField() -> AXUIElement? {
@@ -1718,6 +1776,8 @@ if arguments.first == "--focus" {
             result["main"] = name
         }
     }
+    // An open menu takes the keys, whichever control has the cursor under it.
+    if let menu { result["menu"] = String(menu.prefix(512)) }
     try answer(result)
 }
 
