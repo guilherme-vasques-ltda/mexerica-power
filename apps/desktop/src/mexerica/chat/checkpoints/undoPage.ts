@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { subscribeTo } from '../../../../shared/mexerica/subscribe-to.ts'
 
 import type { RemoteHistory } from '../../../../shared/mexerica/turn-undo-screen'
 // The undo page of a conversation, open in its place (MEP-1305).
@@ -19,11 +20,7 @@ export const openUndoPage = (sessionId: string, checkpointIds?: string[], remote
 
 export const closeUndoPage = () => set(null)
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-
-  return () => listeners.delete(listener)
-}
+const subscribe = subscribeTo(listeners)
 
 /** The page open for this conversation, if any. */
 export function useUndoPage(sessionId: string | undefined): UndoPageState | null {

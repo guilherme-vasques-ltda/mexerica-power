@@ -1,5 +1,6 @@
 // Original clean-room implementation for Mexerica (MEP-1572).
 import { useSyncExternalStore } from 'react'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { InboxResolution, InboxTarget } from './inboxResolve.ts'
 
@@ -16,13 +17,7 @@ export type PendingInboxTarget = {
 let pending: PendingInboxTarget | null = null
 const listeners = new Set<() => void>()
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 export function setPendingInboxTarget(next: PendingInboxTarget | null) {
   pending = next

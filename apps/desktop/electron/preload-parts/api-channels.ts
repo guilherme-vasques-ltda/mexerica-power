@@ -7,6 +7,7 @@ import type {
   BotImportSelection,
   BotImportStart,
   BotImportTarget,
+  BotTemplateChoice,
 } from '../../src/api/bot-import-types'
 import type { MigrationPick } from '../../shared/mexerica/bot-migration'
 import type { EntityRef } from '../../src/api/entity-ref-types'
@@ -34,7 +35,7 @@ export const channelsApi = {
   agentChooseBotImport: (
     target: BotImportStart,
     newCopy?: boolean | string,
-    template?: { id: string; version: string },
+    template?: BotTemplateChoice,
   ) => ipcRenderer.invoke('agent:chooseBotImport', target, newCopy, template),
   agentListBotTemplates: () => ipcRenderer.invoke('agent:listBotTemplates'),
   agentApplyBotImport: (target: BotImportTarget, id: string, selection: BotImportSelection) =>

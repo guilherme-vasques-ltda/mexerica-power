@@ -3,6 +3,7 @@
 import { PERMISSION_MODE_KEY } from '../../lib/permissionMode.ts'
 
 import { noticeRecorded } from './mode.ts'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { WindowAgentApi } from '../../api/window-agent'
 import type { PanelCtx } from '../../components/agent/panel/ctx'
@@ -14,13 +15,7 @@ type ModeStorage = Pick<Storage, 'getItem' | 'setItem'>
 
 const revalidated = new Set<(guarded: boolean) => void>()
 
-export function onCatastropheGuardRevalidated(listener: (guarded: boolean) => void): () => void {
-  revalidated.add(listener)
-
-  return () => {
-    revalidated.delete(listener)
-  }
-}
+export const onCatastropheGuardRevalidated = subscribeTo(revalidated)
 
 /** Asks the server again; no answer counts as no check. */
 export async function revalidateCatastropheGuard(): Promise<boolean> {

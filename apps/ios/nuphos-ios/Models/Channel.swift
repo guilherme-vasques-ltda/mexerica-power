@@ -269,6 +269,8 @@ enum ChannelItem: Equatable, Sendable {
     case answeredInInbox(ChannelPost)
     /// A Bot that could not reply, under the post it left unanswered.
     case replyFailed(MexericaReplyFailure.Reason)
+    /// The latest message waits for memory on the Bot's computer, and starts by itself.
+    case memoryWait
     /// Agents in a turn right now, or a 1:1 Bot's compact fallback working line.
     case typing([ChannelAgent], fallback: Bool = false)
     /// In a Bot's chat: a question the Bot or an agent under it waits on (#1848).
@@ -291,7 +293,7 @@ extension ChannelPost {
                       typing: [ChannelAgent], questions: [BotQuestion] = [],
                       cards: [(at: Date, card: ToolCard)] = [],
                       fallback: ChannelAgent? = nil, replyFailures: Bool = false,
-                      approvals: [ChatApproval] = []) -> [(id: String, item: ChannelItem)] {
+                      approvals: [ChatApproval] = [], waitsForMemory: Bool = false) -> [(id: String, item: ChannelItem)] {
         var rows: [(at: Date, id: String, item: ChannelItem)] = []
         var previous: Date?
         for (index, post) in posts.enumerated() {
@@ -336,6 +338,8 @@ extension ChannelPost {
         }.map { (id: $0.element.id, item: $0.element.item) }
         if !typing.isEmpty { sorted.append((id: "typing", item: ChannelItem.typing(typing))) }
         else if let fallback { sorted.append((id: "typing", item: ChannelItem.typing([fallback], fallback: true))) }
+        // Under the message left without an answer, or in a new Bot's chat still without any.
+        else if waitsForMemory, posts.last?.isAgent != true { sorted.append((id: "memory-wait", item: ChannelItem.memoryWait)) }
         return sorted
     }
 }

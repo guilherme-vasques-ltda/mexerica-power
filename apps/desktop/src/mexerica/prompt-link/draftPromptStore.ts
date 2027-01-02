@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
+
 export type DraftChoice = 'new' | 'replace' | 'cancel'
 
 type Pending = { resolve: (choice: DraftChoice) => void }
@@ -31,11 +33,7 @@ export function answerDraftChoice(choice: DraftChoice) {
   current.resolve(choice)
 }
 
-export function subscribeDraftPrompt(listener: () => void) {
-  listeners.add(listener)
-
-  return () => listeners.delete(listener)
-}
+export const subscribeDraftPrompt = subscribeTo(listeners)
 
 export function hasDraftPrompt(): boolean {
   return pending !== null
