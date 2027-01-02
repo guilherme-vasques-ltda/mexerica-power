@@ -9,6 +9,7 @@ import { errorHandler } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import {
   awaitPreviewDecision,
+  previewToolCall,
   registerPreviewWait,
   resetLocalPreviewWaits,
   resolvePreviewDecision,
@@ -17,6 +18,7 @@ import { useConversationComputer } from '@/lib/test/doubles/conversation-compute
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { ERROR_COPY } from '@/mexerica/error-copy'
 
 import { resolvePreviewWaitFromChat } from './chat-preview-resume'
 import { agent } from './router'
@@ -194,6 +196,46 @@ test('the call of an agent’s own request is not told: its stream still shows i
   expect((await fetchSummary(wait.waitId)).status).toBe(404)
 })
 
+test('a request shown cut takes a yes only from Desktop, which offers none for it, and a no from any app', async () => {
+  const written = { file_path: 'notes.md', content: 'x'.repeat(9_000) }
+  const ask = (input: unknown) =>
+    registerPreviewWait({
+      userId: OWNER,
+      sessionId: 'bot',
+      kind: 'agent-permission',
+      ref: 'tool-1',
+      toolCall: previewToolCall('write', input),
+    })
+  const from = (client: string, decision: string, waitId: string, language = 'pt-BR') =>
+    app.request(approvalPath('tool-1'), {
+      method: 'POST',
+      headers: {
+        authorization: 'Bearer test-token',
+        'content-type': 'application/json',
+        'x-atlas-client': client,
+        'accept-language': language,
+      },
+      body: JSON.stringify({ decision, waitId }),
+    })
+
+  for (const client of ['nuphos-ios/1.0', 'nuphos-android/1.0', 'mexerica-chrome-extension', '']) {
+    const long = await ask(written)
+    const refused = await from(client, 'allow', long.waitId)
+
+    expect(refused.status).toBe(422)
+    expect(await refused.json()).toMatchObject({
+      error: { code: 'request_not_whole', message: ERROR_COPY.request_not_whole!['pt-BR'] },
+    })
+    expect((await from(client, 'reject', long.waitId)).status).toBe(200)
+    const short = await ask({ command: 'ls' })
+
+    expect((await from(client, 'allow', short.waitId)).status).toBe(200)
+  }
+  const long = await ask(written)
+
+  expect((await from('nuphos-desktop/0.188.0', 'allow', long.waitId)).status).toBe(200)
+})
+
 test('an unread native approval can always be rejected', async () => {
   const wait = await nativeWait()
 
@@ -276,6 +318,28 @@ test('the same yes again is taken, after the computer forgot the request', async
   expect((await decide({ ...same, decision: 'allow' })).status).toBe(200)
   for (const other of [{ decision: 'reject' }, { resolutionId: crypto.randomUUID() }])
     expect((await decide({ ...same, decision: 'allow', ...other })).status).not.toBe(200)
+})
+
+test('a request whose computer is away is told from the record, so the app can still allow it', async () => {
+  const card = {
+    waitId: 'away',
+    toolCallId: 'tool-1',
+    actorUserId: OWNER,
+    toolName: 'Bash',
+    askedAt: new Date(),
+    status: 'waiting' as const,
+    chatClosable: true,
+    action: { title: 'bash', command: 'ls' },
+  }
+
+  conversation.approvalCards = [card]
+  expect((await fetchSummary('away')).status).toBe(404)
+  conversation.approvalCards = [{ ...card, call: 'mark' }]
+  expect(await (await fetchSummary('away')).json()).toEqual({
+    call: { title: 'bash', input: { command: 'ls' } },
+  })
+  viewer = TEAMMATE
+  expect((await fetchSummary('away')).status).toBe(404)
 })
 
 test('retrying one recorded choice returns its receipt while the other request stays open', async () => {

@@ -14,9 +14,12 @@ import { logEvent } from '@/lib/observability'
 import { explainApproval } from '@/mexerica/approval-explain/request'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
 import { isAgentCaller } from '@/mexerica/berga/guard'
+import { ERROR_COPY } from '@/mexerica/error-copy'
 import { localeOf } from '@/mexerica/chat-settings/outcome'
+import { cutIfGone } from '@/mexerica/decision-cards/gone-approvals'
 import { answerLateApproval } from '@/mexerica/decision-cards/late-answer'
 import { setApprovalAside } from '@/mexerica/decision-cards/set-aside'
+import { cutCall } from '@/mexerica/decision-cards/shown-cut'
 import { finishApprovalWait } from '@/mexerica/decision-cards/store'
 
 import { agent } from './router'
@@ -51,7 +54,22 @@ agent.get('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => {
     throw new AppError(404, 'not_found', 'Conversation not found')
   if (!waitId || waitId.length > 200)
     throw new AppError(400, 'invalid_request', 'A tool call id is required')
-  const wait = await findPendingPreviewWait({ userId, sessionId, waitId })
+  const conversation = await getReadableConversation(sessionId, userId, teamId)
+  const kept = (away?: boolean) =>
+    isAgentCaller(c) ? undefined : cutCall(conversation?.approvalCards, userId, waitId, away)
+  const cut = kept()
+
+  c.header('Cache-Control', 'no-store')
+  if (cut) return c.json({ call: cut })
+  const wait = await findPendingPreviewWait({ userId, sessionId, waitId }).catch(
+    (error: unknown) => {
+      if (kept(true)) return null
+      throw error
+    },
+  )
+  const left = wait ? undefined : kept(true)
+
+  if (left) return c.json({ call: left })
 
   const summary = wait?.nativeCuaSummary
   const call =
@@ -62,7 +80,6 @@ agent.get('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => {
   if (!wait || (!summary && !call))
     throw new AppError(404, 'not_found', 'No pending approval summary')
   if (summary) await recordNativeCuaSummaryRead(wait)
-  c.header('Cache-Control', 'no-store')
 
   return c.json({ summary, call })
 })
@@ -165,7 +182,11 @@ agent.post('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => 
     resolutionId,
     decision,
     appClick: appClick(c.var, conversation, duration),
+    readsWhole: c.req.header('X-Atlas-Client')?.startsWith('nuphos-desktop/'),
   })
+
+  if (result === 'cut')
+    throw new AppError(422, 'request_not_whole', ERROR_COPY.request_not_whole!.en)
 
   if (result === 'forbidden')
     throw new AppError(403, 'wrong_principal', 'This request waits for someone else')
@@ -199,6 +220,7 @@ agent.post('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => 
       )
         return c.json({ ok: true })
     }
+    if (card && !settled) await cutIfGone({ userId, sessionId, waitId: card.waitId })
     const reply = card && (!settled || settled.timedOut) ? await late() : null
 
     if (reply) return c.json(reply)

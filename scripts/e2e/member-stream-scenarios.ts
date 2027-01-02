@@ -22,7 +22,7 @@ function makeTeamBox(stack: Stack, deviceId: string, ownerId: string) {
     const [uri, deviceId, teamId, createdBy] = process.argv.slice(1)
     const client = await new MongoClient(uri).connect()
     await client.db('nuphos_e2e').collection('agent_devices')
-      .updateOne({ deviceId }, { $set: { box: { provider: 'instabox', teamId, createdBy } } })
+      .updateOne({ deviceId }, { $set: { box: { provider: 'instabox', sandboxId: 'e2e-' + deviceId, teamId, createdBy } } })
     await client.close()`
 
   execFileSync('bun', ['-e', script, stack.mongoUri, deviceId, stack.teamId, ownerId], {

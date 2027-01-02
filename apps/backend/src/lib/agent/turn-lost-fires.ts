@@ -2,6 +2,7 @@
 import { ObjectId } from 'mongodb'
 
 import { logError } from '@/lib/observability'
+import { cutGoneApprovals } from '@/mexerica/decision-cards/gone-approvals'
 import { tellTurnLost } from '@/mexerica/local-turn-disconnect'
 
 import { channelIdOf } from './channel-wake'
@@ -91,6 +92,8 @@ export async function reportIfRestarted(
     if (fate === 'unknown') return
     const undelivered = fate === 'undelivered'
 
+    await cutGoneApprovals(data.targetSessionId)
+
     // What the turn drained from the queue into the same prompt waits again too.
     if (undelivered) await lost?.putBack()
     // The agent never had these, so a person's send goes again as a wake or a fire does.
@@ -132,7 +135,10 @@ export async function sendAgainIfUndelivered(
   try {
     const fate = await lostTurnFate({ ...data, ...(sends ? { lost } : {}) })
 
-    if (fate === 'restarted') await tellTurnLost(data, lost.id)
+    if (fate === 'restarted') {
+      await cutGoneApprovals(data.targetSessionId)
+      await tellTurnLost(data, lost.id)
+    }
     if (fate !== 'undelivered') return
     await lost.putBack()
     const [head, ...rest] = (await unmarkRead?.(messages)) ?? messages
