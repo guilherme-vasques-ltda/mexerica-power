@@ -5,7 +5,8 @@
 import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
 import { paysNow } from './pay-labels.ts'
 import { oneField, strayed } from './one-field.ts'
-import { hasBody, isBody, isDraft, recipientOf } from './recipient.ts'
+import { bodyAfter, messageOn, onlyText } from './page-message.ts'
+import { isBody, isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
 import {
@@ -34,6 +35,11 @@ export type Place = {
   content: string | null
   draft?: DraftCheck | null
   tab?: string
+  /**
+   * The text about to go is in a field that does not say it is for a message, so it has to be read.
+   * `quiet`: it may be another thing of the message, such as its subject, and is not shown as its text.
+   */
+  reads?: 'shown' | 'quiet'
 }
 
 const atWindow = (window: StepWindow | null) => window && { window, content: null }
@@ -60,23 +66,6 @@ const onlyLoaded = ({ step, ends }: WorkStep, sight: Sight, place: Shown) =>
   Math.abs(place.beside.buttons - sight.beside.buttons) < 2 &&
   !!sight.tab &&
   sight.tab === place.tab
-
-/** The text of the message waiting on a page, after another step typed there. */
-const bodyAfter = (step: WorkStep, confirmed: boolean, earlier?: PendingDraft) =>
-  isBody(step)
-    ? { body: confirmed ? step : null }
-    : { body: earlier?.body, ...(earlier?.mark && { mark: earlier.mark }) }
-
-/**
- * The person wrote something else in the message while it was asked about, and nothing else changed:
- * its text is read again after this, and another one is asked about again.
- */
-const onlyText = ({ ends }: WorkStep, sight: Sight, place: Shown, body?: WorkStep | null) =>
-  ends === 'send' &&
-  !!body &&
-  !!place.besideText &&
-  place.besideText === sight.besideText?.(body) &&
-  !otherTab(place.tab, sight.tab)
 
 type Deps = {
   steps: readonly WorkStep[]
@@ -273,7 +262,7 @@ export function createStepPlace({
         (paused ||
           !(
             onlyLoaded(step, sight, place) ||
-            onlyText(step, sight, place, pending.get(app(sight.window))?.body)
+            onlyText(step, sight, place, pending.get(app(sight.window)))
           ))
       ) {
         sight = paused ? null : await refreshedForm(retrying && firstForm, sight, look, step, place)
@@ -307,28 +296,19 @@ export function createStepPlace({
         if (earlier.content && earlier.content !== sight.content) return 'changed'
         place.draft = earlier.draft
       }
-      // The text of a message an earlier call wrote on a page: the question shows what it holds now.
+      delete place.reads
       if (
         step.ends === 'send' &&
         step.step?.action === 'click' &&
         sight.page &&
         !edge(sight.window) &&
         !pays &&
-        !recipient?.form &&
-        (hasBody(drafts) || earlier?.body !== undefined) &&
-        !(steps[index - 1]?.step?.action === 'type_text' && isBody(steps[index - 1]!))
+        !recipient?.form
       ) {
-        const same =
-          earlier?.body &&
-          sameWindow(earlier.window, sight.window) &&
-          earlier.window.site === sight.window.site &&
-          !otherTab(earlier.tab, sight.tab)
+        const message = messageOn(sight, step, steps[index - 1], { drafts, earlier })
 
-        const draft = same && sight.draft?.(earlier.body!)
-
-        if (!draft) return 'changed'
-        place.draft = { ...draft, text: earlier.mark ?? draft.text }
-        place.besideText = sight.besideText?.(earlier.body!)
+        if (!message) return 'changed'
+        Object.assign(place, message)
       }
       if (isDraft(step) && !sight.page) place.draft = sight.draft?.(step) ?? null
       if (writing) place.draft = sight.tab ? (sight.draft?.(step, true) ?? null) : null
@@ -389,7 +369,8 @@ export function createStepPlace({
       const earlier = pending.get(app(place.window))
 
       if (earlier?.draft) pending.set(app(place.window), { ...earlier, draft: place.draft })
-      else if (earlier?.body) pending.set(app(place.window), { ...earlier, mark: text })
+      else if (earlier?.body || earlier?.line)
+        pending.set(app(place.window), { ...earlier, mark: text })
     },
     written(step: WorkStep, confirmed: boolean, tab?: string) {
       // Something was done on the page: from here on it may change its own address.
@@ -444,7 +425,13 @@ export function createStepPlace({
         const gone = pending.get(app(place.window))
 
         // What is written there from here on is another message.
-        if (gone) pending.set(app(place.window), { ...gone, body: undefined, mark: undefined })
+        if (gone)
+          pending.set(app(place.window), {
+            ...gone,
+            body: undefined,
+            line: undefined,
+            mark: undefined,
+          })
       }
       unsettled = moves(step) && !editsDraft(step)
       if (opens(step)) place = atWindow(here())
