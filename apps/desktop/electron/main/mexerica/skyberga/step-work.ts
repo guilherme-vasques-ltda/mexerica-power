@@ -457,7 +457,7 @@ export function createStepWork(deps: Deps) {
           if (said.mark !== null && process.platform === 'win32' && typeof now.message !== 'string')
             return fail('target_changed')
 
-          if (!sameShown(now, said)) {
+          if (now.partial || !sameShown(now, said)) {
             const after = await deps.work.checkpoint(current.grant, signal)
 
             if (!after) return 'stopped'

@@ -73,3 +73,39 @@ test('the picture is taken inside the window, and a holder hides nothing in it',
   assert.deepEqual(bounds, { x: 20, y: 301, width: 900, height: 399 })
   assert.equal(known.length, 1 + one.items.filter(({ role }) => role !== 'AXGroup').length)
 })
+
+const place = (x: number, y: number, width: number, height: number) => ({ x, y, width, height })
+const near = { level: 1, before: true }
+const field = place(100, 600, 600, 28)
+
+/** Files one under the other, `away` from the field. */
+function files(remover: string | null, count = 2, away = 10) {
+  const top = 600 - away - count * 50
+  const list = { ...near, role: 'AXGroup', ...place(100, top, 600, count * 50) }
+  const rows = Array.from({ length: count }, (_, at) => {
+    const y = top + at * 50
+    const row = { ...near, parent: 0, role: 'AXGroup', ...place(100, y, 600, 44) }
+    const parent = 1 + at * (remover === null ? 2 : 3)
+    const name = { ...near, parent, role: 'AXStaticText', text: `nota ${at + 1}.pdf` }
+    const button = { ...near, parent, role: 'AXButton', name: remover ?? '' }
+
+    return [
+      row,
+      { ...name, ...place(110, y + 10, 90, 18) },
+      ...(remover === null ? [] : [{ ...button, ...place(660, y + 10, 24, 24) }]),
+    ]
+  })
+
+  return { field, whole: true, drawn: [], items: [list, ...rows.flat()] }
+}
+
+test('files one under the other are not taken for the conversation', () => {
+  for (const remover of [null, '', 'Fechar', 'Remover'])
+    for (const count of [1, 2, 3])
+      assert.equal(besideOf(files(remover, count)).names?.length, count, `${remover} ${count}`)
+})
+
+test('a file that can be taken away is never passed over for being far', () => {
+  for (const away of [10, 48, 49, 80, 200])
+    assert.notDeepEqual(besideOf(files('Remover', 1, away)).names, [], String(away))
+})

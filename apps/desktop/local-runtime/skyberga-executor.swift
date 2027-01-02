@@ -275,9 +275,23 @@ private struct Around: Encodable {
             guard let at = all.firstIndex(where: { CFEqual($0, inner) }) else { whole = false; return }
             add(all[..<at].reversed(), level, true, near, deadline)
             add(Array(all[(at + 1)...]), level, false, near, deadline)
-            if ["AXWebArea", "AXWindow", "AXSheet", "AXApplication"].contains(role) { return }
+            if ["AXWindow", "AXSheet", "AXApplication"].contains(role) || (role == "AXWebArea" && !Self.framed(outer)) { return }
             inner = outer
         }
+        whole = false
+    }
+
+    /// A page inside another: what goes with its message may be in the one around it.
+    private static func framed(_ page: AXUIElement) -> Bool {
+        var above = element(attr(page, kAXParentAttribute))
+        for _ in 0..<40 {
+            guard let place = above else { return false }
+            let role = attr(place, kAXRoleAttribute) as? String
+            if role == "AXWebArea" { return true }
+            if role == "AXWindow" { return false }
+            above = element(attr(place, kAXParentAttribute))
+        }
+        return true
     }
 
     private mutating func add<S: Sequence>(_ side: S, _ level: Int, _ before: Bool, _ near: CGRect, _ deadline: UInt64)

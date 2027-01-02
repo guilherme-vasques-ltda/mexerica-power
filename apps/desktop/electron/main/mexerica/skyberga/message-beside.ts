@@ -116,9 +116,26 @@ const isRow = (part: Part | undefined): part is Part =>
   says(part) &&
   !flat(part).some((one) => removes(one) === 'named')
 
+/** Nothing but files and pictures: in a list of messages somebody also says something. */
+function onlyFiles(part: Part) {
+  const shown = flat(part).filter((one) => isText(one) || isImage(one))
+  const file = (one: Part) => !!fileAfter(wordsOf(one))
+
+  return (
+    shown.some(file) && shown.every((one) => isImage(one) || file(one) || SIZE.test(wordsOf(one)))
+  )
+}
+/** Something there can be taken away, and it is a picture or a file. */
+const takesAway = (part: Part) =>
+  flat(part).some(
+    ({ inside }) =>
+      inside.some((one) => removes(one) === 'named') &&
+      inside.some((one) => isImage(one) || (isText(one) && !!fileAfter(wordsOf(one)))),
+  )
+
 /** The messages already there, one under the other, and not what is about to go. */
 function isHistory(part: Part, next: Part | undefined) {
-  if (!HOLDERS.test(part.role)) return false
+  if (!HOLDERS.test(part.role) || onlyFiles(part)) return false
   const rows = (one: Part) => one.inside.filter((row) => says(row))
   const piled = (one: Part): boolean => {
     const all = rows(one)
@@ -142,6 +159,7 @@ function zone(pieces: Part[], start: Box) {
   const kept: Part[] = []
   let box = start
   let stop: Part | null = null
+  let far = false
 
   for (const [at, piece] of pieces.entries()) {
     if (piece.width <= 0 || piece.height <= 0) continue
@@ -151,13 +169,14 @@ function zone(pieces: Part[], start: Box) {
     }
     if (apartDown(piece, box) > GAP || apartAcross(piece, box) > GAP) {
       stop = piece
+      far = takesAway(piece)
       break
     }
     kept.push(piece)
     box = join(box, piece)
   }
 
-  return { kept, box, stop }
+  return { kept, box, stop, far }
 }
 
 /** On the line of the field there are its tools, and maybe the picture of who writes. */
@@ -177,7 +196,7 @@ export function besideOf({ field, items, whole, drawn }: Around & Drawn): Beside
     .filter((part) => part.role !== 'AXStaticText' || isText(part))
   const names: string[] = []
   const used = new Set<Part>()
-  let unknown = !whole
+  let unknown = !whole || sides.some(({ far }) => far)
 
   for (const remover of parts) {
     const how = removes(remover)

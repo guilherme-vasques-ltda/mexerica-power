@@ -119,12 +119,9 @@ export function messageReader(
       (windows && (there.behind || there.bundle !== 'msedge' || there.tab !== from.tab))
     )
       return null
-    const read = await readNativeMessage(
-      executor,
-      { ...there.at, behind: there.behind },
-      from,
-      signal,
-    )
+    const readText = () =>
+      readNativeMessage(executor, { ...there.at, behind: there.behind }, from, signal)
+    const read = await readText()
 
     if (!read) return null
     const { text, around } = read
@@ -138,9 +135,11 @@ export function messageReader(
     if (!told.names) return { text, beside: told }
     const drawn = await readDrawn(pictures, there, around, signal)
 
-    return {
-      text,
-      beside: drawn ? besideOf({ ...around, drawn }) : { names: null, mark: told.mark },
-    }
+    // Taking the picture leaves time to type or attach: what goes is what is there after it.
+    const now = drawn && (await readText())
+
+    if (!now?.around) return { text, beside: { names: null, mark: told.mark } }
+
+    return { text: now.text, beside: besideOf({ ...now.around, drawn }) }
   }
 }

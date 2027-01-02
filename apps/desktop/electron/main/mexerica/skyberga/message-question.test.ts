@@ -268,3 +268,28 @@ test('Live asks the same way: by name, again when it changed, and never in doubt
     assert.deepEqual(await ask([photo], sure), ['changed', [['praia.jpg']]])
   }
 })
+
+test('when it is no longer sure after the yes, with the same mark, nothing goes', async () => {
+  const sure = beside([], 'Oi', 'same')
+  const unsure = beside(null, 'Oi', 'same')
+  let now: MessageRead = sure
+  const { asked, mac, report } = await send(
+    () => now,
+    (hold, { id }) => {
+      now = unsure
+      hold.accept(id)
+    },
+  )
+
+  assert.equal(asked.length, 1)
+  assert.equal(mac.sent.length, 0)
+  assert.equal(report?.steps.at(-1)?.reason, 'locked')
+  const reads = [messageShown('Oi'), { ...messageShown('Oi'), partial: true as const }]
+  const held = await askShowing(
+    { kind: 'send', what: 'message', to: 'Bia' },
+    async () => reads.shift()!,
+    async () => ({ grant: 1 }),
+  )
+
+  assert.equal(held, 'partial')
+})

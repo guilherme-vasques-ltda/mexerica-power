@@ -142,7 +142,7 @@ export async function askShowing<Held>(
     if (!held || typeof held !== 'object') return held
     const now = await read()
 
-    if (sameShown(now, shown)) return held
+    if (!now.partial && sameShown(now, shown)) return held
     if (lostSight(now, shown)) return 'changed'
     shown = now
   }
