@@ -55,7 +55,10 @@ async function setup(
     'd1',
     {
       send: (frame) => {
-        if (frame.t === 'open') tunnel.receive(JSON.stringify({ t: 'opened', s: frame.s }))
+        if (frame.t === 'open') {
+          if (options.device) expect(frame.internalExec).toBe(true)
+          tunnel.receive(JSON.stringify({ t: 'opened', s: frame.s }))
+        }
         if (frame.t === 'data') {
           commands.push(frame.d)
           if (options.reply !== false)

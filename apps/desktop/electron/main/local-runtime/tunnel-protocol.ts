@@ -33,6 +33,7 @@ export type OpenFrame = {
   purpose: StreamPurpose
   provider?: LocalAgentProvider
   instanceId?: string
+  internalExec?: true
   /** The backend takes this stream's bytes in binary frames; an older one never says so. */
   binary?: boolean
 }
