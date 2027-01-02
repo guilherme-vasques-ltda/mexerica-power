@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react'
 import { queryKeys } from '../../lib/query/keys'
 
 import { capyReason } from './personal-capy-failure'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { Reason } from './personal-capy-failure'
 import type { ReadOp, Scope } from './personal-capy-queries'
@@ -37,11 +38,7 @@ const local = ['capabilities', 'capy-tree']
 
 const changed = () => listeners.forEach((listener) => listener())
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => listeners.delete(listener)
-}
+const subscribe = subscribeTo(listeners)
 
 export function trackCapyRead(scope: Scope, op: ReadOp) {
   const connection = hashKey(root(scope))

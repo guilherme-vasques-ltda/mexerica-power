@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 import { readLocalStorage, writeLocalStorage } from '../../../app/localStorage'
+import { subscribeTo } from '../../../../shared/mexerica/subscribe-to.ts'
 
 const KEY = 'mexerica.berga.towerColumn'
 
@@ -66,13 +67,7 @@ export function setTowerColumnContext(context: { narrow?: boolean; summary?: boo
   emit()
 }
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 export function useTowerColumn() {
   return useSyncExternalStore(subscribe, current, current)

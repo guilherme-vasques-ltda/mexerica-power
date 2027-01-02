@@ -6,6 +6,7 @@ import {
   createCitationItem,
   sanitizeCitationComment,
 } from './citationModel.ts'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { CitationInput, CitationItem } from './citationModel.ts'
 
@@ -18,13 +19,7 @@ function emit() {
   for (const listener of listeners) listener()
 }
 
-export function subscribeCitations(listener: () => void): () => void {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+export const subscribeCitations = subscribeTo(listeners)
 
 export function getCitations(draftKey: string | undefined): readonly CitationItem[] {
   if (!draftKey) return EMPTY

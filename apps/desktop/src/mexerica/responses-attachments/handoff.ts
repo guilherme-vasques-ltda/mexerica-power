@@ -1,7 +1,8 @@
-import { videoPath } from '../../../shared/mexerica/video-attachments.ts'
+import { asksForVideo, videoPath } from '../../../shared/mexerica/video-attachments.ts'
 
 import { record } from './contract.ts'
 import { parseCoverage, parseVideoCoverage } from './coverage.ts'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { Coverage, SendMeta } from './contract.ts'
 
@@ -80,11 +81,15 @@ export function takeChannelVideo(conversationId: string, paths: readonly string[
 }
 
 /** A turn with a receipt sends only its text: no upload, attachment scope or draft replay. */
-export function receiptTurn(conversationId: string | undefined, filePaths: string[]) {
+export function receiptTurn(
+  conversationId: string | undefined,
+  filePaths: string[],
+  provider?: string | null,
+) {
   const fields = takeResponsesAttachments(conversationId, filePaths)
   const receipt = Boolean(fields.responsesAttachments)
 
-  if (!receipt && filePaths.some(videoPath))
+  if (!receipt && !asksForVideo(provider) && filePaths.some(videoPath))
     return { fields, receipt, sentPaths: [], blocked: true, videoMessageId: undefined }
 
   return {
@@ -121,13 +126,7 @@ export function dismissResponsesCoverage(conversationId: string) {
   if (shown.delete(conversationId)) emit()
 }
 
-export function subscribeResponsesCoverage(listener: () => void) {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+export const subscribeResponsesCoverage = subscribeTo(listeners)
 
 export const responsesCoverageOf = (conversationId: string | undefined) =>
   (conversationId && shown.get(conversationId)) || null

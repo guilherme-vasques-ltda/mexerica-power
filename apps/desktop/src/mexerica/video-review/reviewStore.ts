@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 import { accountScoped } from '../../app/accountStorage'
 import { t } from '../../i18n'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { Edit } from './ReviewEditor'
 import type { Note } from './reviewNotes'
@@ -35,13 +36,7 @@ export function changeReview(key: string, change: (review: Review) => Review) {
   for (const listener of listeners) listener()
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 export const useReview = (key: string) => useSyncExternalStore(subscribe, () => readReview(key))
 

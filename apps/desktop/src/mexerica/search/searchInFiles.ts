@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 import { readLocalStorage, writeLocalStorage } from '../../app/localStorage.ts'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 export const SEARCH_IN_FILES_KEY = 'mexerica.searchInFiles'
 
@@ -33,13 +34,7 @@ export function setSearchInFilesOffered(next: boolean): void {
 
 export const readSearchInFiles = () => current
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 /** Whether the search also looks inside files: off until the person turns it on, on this device. */
 export const useSearchInFiles = () => useSyncExternalStore(subscribe, readSearchInFiles)

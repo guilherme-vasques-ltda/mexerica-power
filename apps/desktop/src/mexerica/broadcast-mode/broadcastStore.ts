@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 import { coverPrivateMedia } from './privateMediaStore.ts'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 export const BROADCAST_MODE_STORAGE_KEY = 'mexerica.broadcast-mode.v1'
 
@@ -25,13 +26,7 @@ function notify() {
   for (const listener of listeners) listener()
 }
 
-export function subscribeBroadcastMode(listener: () => void): () => void {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+export const subscribeBroadcastMode = subscribeTo(listeners)
 
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
   window.addEventListener('storage', (event) => {
