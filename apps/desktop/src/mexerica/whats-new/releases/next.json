@@ -703,6 +703,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, **Skyberga** rests while nobody talks, so waiting for its name uses much less of the processor. It also understands that you finished a little sooner.",
+        "pt-BR": "No Mac, a **Skyberga** descansa enquanto ninguém fala, então esperar pelo nome dela usa muito menos do processador. Ela também percebe um pouco antes que você terminou.",
+        "pt-PT": "No Mac, a **Skyberga** descansa enquanto ninguém fala, por isso esperar pelo nome dela usa muito menos do processador. Também percebe um pouco mais cedo que terminou.",
+        "es": "En el Mac, **Skyberga** descansa mientras nadie habla, así que esperar su nombre usa mucho menos el procesador. También nota un poco antes que has terminado.",
+        "es-AR": "En la Mac, **Skyberga** descansa mientras nadie habla, así que esperar su nombre usa mucho menos el procesador. También nota un poco antes que terminaste.",
+        "fr": "Sur Mac, **Skyberga** se repose quand personne ne parle : attendre son nom sollicite donc beaucoup moins le processeur. Elle comprend aussi un peu plus tôt que vous avez terminé.",
+        "it": "Sul Mac, **Skyberga** riposa quando nessuno parla, quindi attendere il suo nome usa molto meno il processore. Capisce anche un po’ prima che hai finito.",
+        "de": "Auf dem Mac ruht **Skyberga**, solange niemand spricht. Das Warten auf ihren Namen braucht so viel weniger Prozessorleistung. Sie merkt auch etwas früher, dass du fertig bist.",
+        "pl": "Na Macu **Skyberga** odpoczywa, gdy nikt nie mówi, więc czekanie na jej imię znacznie mniej obciąża procesor. Trochę szybciej zauważa też, że skończono mówić.",
+        "ru": "На Mac **Skyberga** отдыхает, пока никто не говорит, поэтому ожидание её имени гораздо меньше нагружает процессор. Она также чуть раньше понимает, что вы закончили.",
+        "uk": "На Mac **Skyberga** відпочиває, поки ніхто не говорить, тому очікування її імені значно менше навантажує процесор. Вона також трохи раніше розуміє, що ви закінчили.",
+        "id": "Di Mac, **Skyberga** beristirahat saat tidak ada yang berbicara, jadi menunggu namanya memakai prosesor jauh lebih sedikit. Skyberga juga sedikit lebih cepat tahu bahwa Anda sudah selesai.",
+        "ja": "Mac で、誰も話していない間は **Skyberga** が休むようになり、名前を待つ間のプロセッサの使用が大きく減りました。話し終えたことにも少し早く気づきます。",
+        "ko": "Mac에서 아무도 말하지 않는 동안 **Skyberga**가 쉬므로, 이름을 기다릴 때 프로세서를 훨씬 적게 사용합니다. 말이 끝난 것도 조금 더 빨리 알아차립니다.",
+        "zh-CN": "在 Mac 上，没有人说话时 **Skyberga** 会休息，因此等待唤它名字时占用的处理器大大减少。它也能更早一点察觉你已经说完。",
+        "zh-TW": "在 Mac 上，沒有人說話時 **Skyberga** 會休息，因此等待喚它名字時占用的處理器大幅減少。它也能更早一點察覺你已經說完。",
+        "th": "บน Mac **Skyberga** จะพักเมื่อไม่มีใครพูด การรอฟังชื่อจึงใช้หน่วยประมวลผลน้อยลงมาก และยังรู้เร็วขึ้นเล็กน้อยว่าคุณพูดจบแล้ว",
+        "hi": "Mac पर, जब कोई नहीं बोल रहा होता तो **Skyberga** आराम करता है, इसलिए अपने नाम का इंतज़ार करते समय प्रोसेसर बहुत कम इस्तेमाल होता है। आपकी बात पूरी होने का भी उसे थोड़ा जल्दी पता चलता है।",
+        "bn": "Mac-এ কেউ কথা না বললে **Skyberga** বিশ্রাম নেয়, তাই নিজের নামের জন্য অপেক্ষা করতে প্রসেসর অনেক কম ব্যবহার হয়। আপনার কথা শেষ হয়েছে, সেটাও একটু আগে বোঝে।",
+        "ur": "Mac پر، جب کوئی نہیں بول رہا ہوتا تو **Skyberga** آرام کرتا ہے، اس لیے اپنے نام کے انتظار میں پروسیسر بہت کم استعمال ہوتا ہے۔ آپ کی بات مکمل ہونے کا بھی اسے تھوڑا پہلے پتا چل جاتا ہے۔",
+        "gn": "Mac-pe, **Skyberga** opytu’u avave noñe’ẽi aja, upévare oha’arõvo héra oipuru sa’ive procesador. Oikuaa avei sa’i voive remohu’ãmaha."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "While you work in another app, Mexerica uses less of your computer. The little tangerine beside the Agent stops moving, and the text keeps going.",
