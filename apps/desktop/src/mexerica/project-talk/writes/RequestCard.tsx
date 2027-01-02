@@ -109,7 +109,11 @@ export function RequestCard({
           {t('Refuse')}
         </Button>
         <Button size="sm" disabled={busy || !chosen.length} onClick={() => onSave(chosen)}>
-          {chosen.length === 1 ? t('Save 1 file') : t('Save {n} files', { n: chosen.length })}
+          {chosen.length === 0
+            ? t('Save')
+            : chosen.length === 1
+              ? t('Save 1 file')
+              : t('Save {n} files', { n: chosen.length })}
         </Button>
       </div>
       {viewing && <ChangeModal file={viewing} onClose={() => setViewing(null)} />}

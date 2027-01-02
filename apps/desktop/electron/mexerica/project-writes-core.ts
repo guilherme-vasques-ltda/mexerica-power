@@ -53,7 +53,11 @@ export async function listWrites(data: string, key: CopyKey, messageIds: string[
   for (const messageId of messageIds.filter((id) => REQUEST.test(id))) {
     const folders = await requestFolders(data, key, messageId)
 
-    if (!Object.keys(readBases(folders.staging)).length) continue
+    // A turn that prepared nothing leaves only its empty folder behind.
+    if (!Object.keys(readBases(folders.staging)).length) {
+      await rm(folders.staging, { recursive: true, force: true })
+      continue
+    }
     const changes = stagedChanges(folders).map(({ ticked: _, ...change }) => change)
 
     found.push({ messageId, changes })

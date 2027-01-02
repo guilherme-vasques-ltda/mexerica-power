@@ -61,7 +61,11 @@ export function BringModal({
             {t('Cancel')}
           </Button>
           <Button size="sm" disabled={busy || !chosen.length} onClick={() => onBring(chosen)}>
-            {chosen.length === 1 ? t('Bring 1 file') : t('Bring {n} files', { n: chosen.length })}
+            {chosen.length === 0
+              ? t('Bring into my folder')
+              : chosen.length === 1
+                ? t('Bring 1 file')
+                : t('Bring {n} files', { n: chosen.length })}
           </Button>
         </div>
       }

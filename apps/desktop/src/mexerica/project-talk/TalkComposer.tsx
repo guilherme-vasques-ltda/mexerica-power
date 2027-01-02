@@ -3,6 +3,7 @@
 import { ArrowUp, AtSign } from 'lucide-react'
 import { useRef, useState } from 'react'
 
+import { PROJECT_SEAT } from '../../../shared/mexerica/project-talk'
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { IconButton } from '../../components/ui/icon-button'
 import { InputGroup, inputGroupControlClass } from '../../components/ui/input-group'
@@ -12,14 +13,13 @@ import { ComposerCard } from '../chat/ComposerCard'
 import { SpeakerFace } from '../chat/speaker'
 import { ProjectError } from '../projects/client'
 
-import { PROJECT_SEAT } from '../../../shared/mexerica/project-talk'
-
-import { useCodeNotice } from './writes/useCodeNotice'
 
 import { citedIn, typedAt } from './mentions'
+import { useCodeNotice } from './writes/useCodeNotice'
 
-import type { TalkAgent } from './agents'
+
 import type { TalkSend } from '../../../shared/mexerica/project-talk'
+import type { TalkAgent } from './agents'
 
 const MAX_CHARS = 20_000
 
@@ -122,7 +122,7 @@ export function TalkComposer({
     })
   }
   const [before, after] = t('Who answers: {name}', { name: '\0' }).split('\0')
-  const first = answering[0]!
+  const first = answering[0]
   const dialogNames = namesOf(confirming)
   const one = confirming.length < 2
 
@@ -176,7 +176,7 @@ export function TalkComposer({
                   setActive((chosen + move + offered.length) % offered.length)
                 } else if (offered.length && (event.key === 'Enter' || event.key === 'Tab')) {
                   event.preventDefault()
-                  pick(offered[chosen]!)
+                  pick(offered[chosen])
                 } else if (offered.length && event.key === 'Escape') {
                   event.preventDefault()
                   setClosed(true)

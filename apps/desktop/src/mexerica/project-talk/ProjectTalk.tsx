@@ -2,6 +2,7 @@
 import { ArrowLeft, ListTree, SlidersHorizontal } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 
+import { PROJECT_SEAT } from '../../../shared/mexerica/project-talk'
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
@@ -11,8 +12,6 @@ import { memberDisplayName, useTeamMembers } from '../../lib/bindingAccess'
 import { CitedStatus } from '../project-agents/CitedStatus'
 import { ProjectGomo } from '../projects/sidebar-section/ProjectGomo'
 import { visibilityLabel } from '../projects/sidebar-section/works'
-
-import { PROJECT_SEAT } from '../../../shared/mexerica/project-talk'
 
 import { projectSeat, useTalkAgents } from './agents'
 import { latestRuns } from './notices'
@@ -39,6 +38,20 @@ function useAtEnd(count: number) {
 
     if (box && follow.current) box.scrollTop = box.scrollHeight
   }, [count])
+  // The cards of an Agent's changes arrive after the answer: they are followed as they appear.
+  useLayoutEffect(() => {
+    const box = log.current
+    const column = box?.firstElementChild
+
+    if (!box || !column || typeof ResizeObserver === 'undefined') return
+    const grown = new ResizeObserver(() => {
+      if (follow.current) box.scrollTop = box.scrollHeight
+    })
+
+    grown.observe(column)
+
+    return () => grown.disconnect()
+  }, [])
 
   return {
     ref: log,
@@ -136,7 +149,7 @@ export function ProjectTalk({
               </Button>
             </div>
           )}
-          {talk && talk.messages.length === 0 && (
+          {talk?.messages.length === 0 && (
             <div className="project-talk-empty">
               <ProjectGomo projectId={project.id} className="size-16" />
               <h2>{t('What do you want to do first?')}</h2>
