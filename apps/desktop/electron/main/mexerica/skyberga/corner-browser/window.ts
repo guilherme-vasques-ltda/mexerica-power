@@ -13,6 +13,7 @@ import type {
 const SMALL = { width: 350, body: 185 }
 const LARGE = { width: 560, body: 325 }
 const MARGIN = 16
+const RETURN_FOCUS_MS = 1000
 const BUTTONS = new Set([
   'pause',
   'resume',
@@ -76,6 +77,7 @@ export function createCornerWindow(
   let header = 48
   let askedAt = 0
   let focusRequestedFor: string | undefined
+  let returnFocus: { id: string; until: number } | undefined
   const appActive = () => {
     if (process.platform !== 'darwin' || !app.isActive()) return false
     try {
@@ -85,11 +87,11 @@ export function createCornerWindow(
     }
   }
 
-  const focusQuestion = () => {
+  const focusQuestion = (id: string | undefined) => {
     if (
-      !focusRequestedFor ||
+      !id ||
       state?.state.mode !== 'asking' ||
-      state.state.question.id !== focusRequestedFor ||
+      state.state.question.id !== id ||
       !appActive() ||
       win.isDestroyed() ||
       !win.isVisible()
@@ -100,11 +102,36 @@ export function createCornerWindow(
     win.webContents.focus()
   }
 
-  app.on('browser-window-focus', focusQuestion)
-  app.on('did-become-active', focusQuestion)
+  const activate = () => {
+    if (state?.state.mode !== 'asking' || !appActive()) return
+    const { id } = state.state.question
+
+    returnFocus = { id, until: performance.now() + RETURN_FOCUS_MS }
+    focusQuestion(focusRequestedFor)
+  }
+  const windowFocused = (_event: Electron.Event, focused: BrowserWindow) => {
+    if (focused === win) return
+    if (!returnFocus) {
+      focusQuestion(focusRequestedFor)
+
+      return
+    }
+    const { id, until } = returnFocus
+
+    returnFocus = undefined
+    if (performance.now() <= until && !win.isFocused()) focusQuestion(id)
+  }
+  const deactivate = () => {
+    returnFocus = undefined
+  }
+
+  app.on('browser-window-focus', windowFocused)
+  app.on('did-become-active', activate)
+  app.on('did-resign-active', deactivate)
   win.once('closed', () => {
-    app.off('browser-window-focus', focusQuestion)
-    app.off('did-become-active', focusQuestion)
+    app.off('browser-window-focus', windowFocused)
+    app.off('did-become-active', activate)
+    app.off('did-resign-active', deactivate)
   })
 
   staysBehind(win)
@@ -183,7 +210,7 @@ export function createCornerWindow(
 
     if (permission === 'focus-required' && action.type === 'answer') {
       focusRequestedFor = action.id
-      focusQuestion()
+      focusQuestion(focusRequestedFor)
 
       return permission
     }
@@ -210,10 +237,18 @@ export function createCornerWindow(
       const asking =
         next.state.mode === 'asking' &&
         (state?.state.mode !== 'asking' || state.state.question.id !== next.state.question.id)
-      const askingInActiveApp = asking && appActive() && Boolean(BrowserWindow.getFocusedWindow())
+      const appWasActive = asking && appActive()
+      const askingInActiveApp = appWasActive && Boolean(BrowserWindow.getFocusedWindow())
 
-      if (asking || next.state.mode !== 'asking') focusRequestedFor = undefined
-      if (asking) askedAt = performance.now()
+      if (asking || next.state.mode !== 'asking') {
+        focusRequestedFor = undefined
+        returnFocus = undefined
+      }
+      if (asking) {
+        askedAt = performance.now()
+        if (next.state.mode === 'asking' && !appWasActive)
+          focusRequestedFor = next.state.question.id
+      }
       state = next
       layout()
       win.webContents.send(`${CORNER_PAGE_IPC}:view`, next)

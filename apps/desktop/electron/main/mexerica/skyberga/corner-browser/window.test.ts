@@ -94,7 +94,7 @@ function card(t: import('node:test').TestContext) {
       { type: 'answer', id, yes: true },
     )
 
-  return { acted, yes, win }
+  return { acted, yes, win, display: corner.display }
 }
 
 test('a focused panel cannot approve behind another app, and returning does not send', async (t) => {
@@ -121,5 +121,53 @@ test('a failed native lookup cannot approve', async (t) => {
 
   win.keyed = true
   assert.equal(await yes(), 'focus-required')
+  assert.deepEqual(acted, [])
+})
+
+test('returning gives the same question its focus back once, without answering', async (t) => {
+  front = () => false
+  const { acted, yes, win } = card(t)
+
+  front = () => true
+  app.emit('did-become-active')
+  const initial = win.focusCalls
+  const other = new Win()
+
+  win.keyed = false
+  now += 100
+  app.emit('browser-window-focus', {}, other)
+  assert.equal(win.focusCalls, initial + 1)
+  assert.deepEqual(acted, [])
+  await yes()
+  assert.deepEqual(acted, [{ type: 'answer', id, yes: true }])
+
+  win.keyed = false
+  app.emit('browser-window-focus', {}, other)
+  assert.equal(win.focusCalls, initial + 1)
+})
+
+test('focus recovery never follows a late window, a new question or another app', async (t) => {
+  front = () => false
+  const { acted, display, win } = card(t)
+  const other = new Win()
+
+  front = () => true
+  app.emit('did-become-active')
+  const initial = win.focusCalls
+
+  now += 1001
+  win.keyed = false
+  app.emit('browser-window-focus', {}, other)
+  assert.equal(win.focusCalls, initial)
+
+  app.emit('did-become-active')
+  app.emit('did-resign-active')
+  app.emit('browser-window-focus', {}, other)
+  assert.equal(win.focusCalls, initial)
+
+  app.emit('did-become-active')
+  display({ state: { mode: 'asking', question: { id: '1'.repeat(36) } } } as never)
+  app.emit('browser-window-focus', {}, other)
+  assert.equal(win.focusCalls, initial)
   assert.deepEqual(acted, [])
 })
