@@ -29,6 +29,7 @@ async function press(
   title?: string,
   around?: FakeControl[],
   step: object | object[] = { action: 'click', role: 'AXButton', label },
+  cut?: true,
 ) {
   const mac = fakeMac()
   const safari = mac.windows.Safari!
@@ -40,6 +41,7 @@ async function press(
   ] as FakeControl[]
   if (around) safari.controls = [...around, { ...safari.controls[2]!, inside: undefined }]
   if (title) safari.title = title
+  if (cut) safari.cut = cut
   mac.front = 'Safari'
   // Only a key goes to what has the cursor.
   if (!Array.isArray(step) && 'keys' in step) mac.focusOf = () => ({ role: 'AXButton', label })
@@ -140,6 +142,19 @@ test('what sends the form of a page that asks for a card asks to pay', async () 
 
     assert.deepEqual(plain.asked, [['send', 'lab.test']], label)
   }
+})
+
+test('a form that pays is not sent from a page that was not read to its end', async () => {
+  const send = { action: 'click', role: 'AXButton', label: 'Enviar', ends: 'send', what: 'form' }
+  const run = (field: string) =>
+    press('Enviar', 'compra o livro', undefined, card(field), send, true)
+  const pays = await run('Número do cartão')
+
+  assert.deepEqual([pays.asked, pays.sent, pays.reason], [[], [], 'target_changed'])
+  // One that does not pay goes on, with its question.
+  const plain = await run('Nome')
+
+  assert.deepEqual([plain.asked, plain.sent], [[['send', 'lab.test']], ['Enviar']])
 })
 
 test('on a page that asks for a card, what is not its form stays what it is', async () => {

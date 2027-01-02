@@ -26,10 +26,15 @@ export type CloudMachine = {
   joinTokenRef?: string
   /** Set once its end began; from then on no computer may join through it. */
   endingAt?: Date
-  /** Its work's files are kept, so it ends alone: the computer waits for the next machine. */
+  /** It ends alone: its work goes on, and the computer waits for the next machine. */
   delivered?: true
+  /** When its work's files could not be kept, and the Tasks named when the person was
+   * told so, the one it was said in first. */
+  unkept?: { at: Date; told?: string[] }
+  /** Told of `tasks`, in the first, that it goes at `until`; holds while `used` is when it was last on. */
+  notice?: { used: Date; until: Date; tasks: string[] }
   /** The server taking its files, which says so again and again until it is through. */
-  delivering?: { by: string; until: Date }
+  delivering?: { by: string; until: Date; ending?: true }
   /** The size it was ordered or resized to; unknown keeps an account's dollar cap asking. */
   size?: string
   ephemeral: boolean
@@ -39,6 +44,12 @@ export type CloudMachine = {
   tasks?: string[]
   createdAt: Date
 }
+
+/** Whether the machine, with its disk, is going or gone. */
+export const goes = (row: CloudMachine | null) =>
+  !row ||
+  row.endingAt !== undefined ||
+  (row.delivering?.ending === true && row.delivering.until.getTime() > Date.now())
 
 export type CloudMachineStore = {
   insert: (machine: CloudMachine) => Promise<void>
@@ -61,17 +72,24 @@ export type CloudMachineStore = {
   /** Moves the expiry of a machine that is not ending; false when it is ending or gone. */
   setExpiresAt: (id: string, expiresAt: Date) => Promise<boolean>
   addTasks: (id: string, sessionIds: string[]) => Promise<void>
-  /** One server at a time takes its files; null while another does, or when it is ending. */
-  claimDelivery: (id: string) => Promise<string | null>
+  /**
+   * One server at a time takes its files, or, with `ending`, its disk, and then no start begins; null
+   * while another does, or when it is ending.
+   */
+  claimDelivery: (id: string, ending?: true) => Promise<string | null>
   /** False once the claim, or the machine, is no longer this server's. */
   holdDelivery: (id: string, by: string) => Promise<boolean>
   releaseDelivery: (id: string, by: string) => Promise<void>
-  /** Only whoever holds the claim. */
+  /** Only whoever holds the claim. It is ending from then on, so the sweep finishes what stops here. */
   markDelivered: (id: string, by: string) => Promise<boolean>
+  setUnkept: (id: string, unkept: { at: Date; told?: string[] }) => Promise<boolean>
+  setNotice: (id: string, notice: { used: Date; until: Date; tasks: string[] }) => Promise<boolean>
+  /** Nothing its person was told still holds. */
+  clearTold: (id: string) => Promise<void>
   /** It lasts again. */
   clearExpiresAt: (id: string) => Promise<void>
   setSize: (id: string, size: string) => Promise<void>
-  /** Expired or ending machines, by id, after `afterId`. */
+  /** Expired or ending machines, by id, after `afterId`. The time of one with work is its sweep's to judge. */
   listDue: (now: Date, limit: number, afterId?: string) => Promise<CloudMachine[]>
   remove: (id: string) => Promise<void>
 }
@@ -122,14 +140,16 @@ async function setWhileKept(
 export function mongoCloudMachineStore(): CloudMachineStore {
   return {
     setMachine: (id, machineId) => setWhileKept(id, { machineId }),
-    claimDelivery: async (id) => {
+    claimDelivery: async (id, ending) => {
       const by = randomUUID()
       const free = [
         { delivering: { $exists: false } },
         { 'delivering.until': { $lte: new Date() } },
       ]
 
-      return (await setWhileKept(id, { delivering: claimOf(by) }, { $or: free })) ? by : null
+      const delivering = { ...claimOf(by), ...(ending ? { ending } : {}) }
+
+      return (await setWhileKept(id, { delivering }, { $or: free })) ? by : null
     },
     holdDelivery: (id, by) =>
       setWhileKept(id, { delivering: claimOf(by) }, { 'delivering.by': by }),
@@ -139,7 +159,8 @@ export function mongoCloudMachineStore(): CloudMachineStore {
         { $unset: { delivering: '' } },
       )
     },
-    markDelivered: (id, by) => setWhileKept(id, { delivered: true }, { 'delivering.by': by }),
+    markDelivered: (id, by) =>
+      setWhileKept(id, { delivered: true, endingAt: new Date() }, { 'delivering.by': by }),
     setJoinToken: (id, joinTokenRef) => setWhileKept(id, { joinTokenRef }),
     find: (id) => cloudMachines().findOne({ _id: id }),
     findByWork: (workId) => cloudMachines().findOne({ workId }),
@@ -174,6 +195,11 @@ export function mongoCloudMachineStore(): CloudMachineStore {
     addTasks: async (id, sessionIds) => {
       await cloudMachines().updateOne({ _id: id }, { $addToSet: { tasks: { $each: sessionIds } } })
     },
+    setUnkept: (id, unkept) => setWhileKept(id, { unkept }),
+    setNotice: (id, notice) => setWhileKept(id, { notice }),
+    clearTold: async (id) => {
+      await cloudMachines().updateOne({ _id: id }, { $unset: { notice: '', unkept: '' } })
+    },
     clearExpiresAt: async (id) => {
       await cloudMachines().updateOne({ _id: id }, { $unset: { expiresAt: '' } })
     },
@@ -185,7 +211,10 @@ export function mongoCloudMachineStore(): CloudMachineStore {
     listDue: (now, limit, afterId) =>
       cloudMachines()
         .find({
-          $or: [{ expiresAt: { $lte: now } }, { endingAt: { $exists: true } }],
+          $or: [
+            { expiresAt: { $lte: now }, workId: { $exists: false } },
+            { endingAt: { $exists: true } },
+          ],
           ...(afterId ? { _id: { $gt: afterId } } : {}),
         })
         .sort({ _id: 1 })

@@ -270,26 +270,25 @@ export async function fileBytes(scope: MailScope, file: DraftFile): Promise<Buff
   return bytes
 }
 
-export async function dropDraft(row: DraftRow, only: Filter<DraftRow> = {}): Promise<void> {
-  const { deletedCount } = await mailDrafts().deleteOne({
-    _id: row._id,
-    ownerUserId: row.ownerUserId,
-    ...only,
-  })
+export async function dropDraft(row: DraftRow, state: DraftState): Promise<boolean> {
+  const owner = { teamId: row.teamId, ownerUserId: row.ownerUserId }
+  const { _id, revision } = row
+  const { deletedCount } = await mailDrafts().deleteOne({ ...owner, _id, revision, state })
 
-  if (deletedCount || !Object.keys(only).length)
-    await mailDraftFiles().deleteMany({ draftId: row._id, ownerUserId: row.ownerUserId })
+  if (!deletedCount) return false
+  await mailDraftFiles().deleteMany({ ...owner, draftId: _id })
+
+  return true
 }
 
 /** Only as it was left here: one edited or sent from another window meanwhile stays. */
-export const dropUntouched = (row: DraftRow) =>
-  dropDraft(row, { revision: row.revision, state: 'draft' })
+export const dropUntouched = (row: DraftRow) => dropDraft(row, 'draft')
 
 export async function removeDraft(scope: MailScope, id: string): Promise<void> {
   const row = await getDraft(scope, id)
 
   if (stateOf(row) === 'sending') throw mailErrors.changed()
-  await dropDraft(row)
+  if (!(await dropDraft(row, row.state))) throw mailErrors.changed()
 }
 
 export const eraseMailDrafts = (scope: MailScope) =>

@@ -5,6 +5,7 @@ import { driverFrame } from './geometry.ts'
 import { readDisplayMessage } from './step-draft.ts'
 import { documentText } from './document-text.ts'
 import { showsPage } from './recipient.ts'
+import { isOn } from './option-state.ts'
 import { numbersShown } from './step-evidence.ts'
 import { tabOf } from './step-tab.ts'
 import { windowsPagePresentation } from './windows-ax.ts'
@@ -92,6 +93,7 @@ export function decodeDriverAx(
     }
 
     const text = readFields && !secure && documentText(node, entry, metadata)
+    const on = isOn(node.role, node)
 
     nodes.push(
       secure
@@ -99,6 +101,7 @@ export function decodeDriverAx(
         : {
             ...entry,
             ...(text && { text }),
+            ...(on !== undefined && { on }),
             // Keep the full private semantic fields for B4. Display and export apply their own limits.
             label: str(node.label),
             title: str(node.title),

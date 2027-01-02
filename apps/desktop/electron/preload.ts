@@ -53,6 +53,7 @@ import { lockSubFrame } from './preload-parts/subframe-lock'
 import { mobileSimulatorApi } from './mexerica/mobile-simulator-preload.ts'
 
 import type { CopyTransferSource } from '../shared/mexerica/copy-transfer.ts'
+import type { AppearanceDocument } from './mexerica/skyberga/appearance-document.ts'
 
 const api = {
   metaPdf: metaPdfApi,
@@ -122,10 +123,26 @@ if (process.isMainFrame) {
     if (bridge) contextBridge.exposeInMainWorld('mexericaSkyberga', bridge)
   }
   if (hud) {
-    // The panel keeps its own storage, so main tells it the language picked in the app.
     const language = process.argv.find((arg) => arg.startsWith('--mexerica-locale='))
+    const dark = process.argv.find((arg) => /^--mexerica-dark=[01]$/.test(arg))
 
     if (language) localStorage.setItem('nuphos.locale', language.split('=')[1])
+    if (dark) {
+      const { document } = globalThis as unknown as { document: AppearanceDocument }
+      let useDark = dark.endsWith('1')
+      const apply = () =>
+        document.documentElement?.setAttribute(
+          'data-skyberga-app-theme',
+          useDark ? 'dark' : 'light',
+        )
+
+      if (document.documentElement) apply()
+      else document.addEventListener('DOMContentLoaded', apply, { once: true })
+      api.onNativeThemeUpdated(({ shouldUseDarkColors }) => {
+        useDark = shouldUseDarkColors
+        apply()
+      })
+    }
   }
 } else lockSubFrame()
 

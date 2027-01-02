@@ -1,6 +1,6 @@
 import { BrowserWindow, screen } from 'electron'
 import { CORNER_PAGE_IPC } from '../../../../../shared/mexerica/skyberga-corner.ts'
-import { activeLocaleCode } from '../../../i18n.ts'
+import { appearanceArgs } from '../window-appearance.ts'
 import type { WebContentsView } from 'electron'
 import type {
   CornerBrowserAction,
@@ -61,7 +61,7 @@ export function createCornerWindow(
     webPreferences: {
       preload,
       partition,
-      additionalArguments: [`--mexerica-locale=${activeLocaleCode()}`],
+      additionalArguments: appearanceArgs(),
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
