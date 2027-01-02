@@ -1,30 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 333] -- What a step is and what it does are read in one place. */
+/* eslint max-lines: ["error", 337] -- What a step is and what it does are read in one place. */
 // Who a message goes to. The Bot says who it is for, and only the window can say who is open: how
 // its title begins, or the heading above where the message is written. A name anywhere else, such as
 // in a list of conversations, inside a message or after the first part of the title, proves nothing.
 import { BROWSER_APPS } from '../../../mexerica/own-desktop.ts'
 import { namesOf } from './beside.ts'
+import { handsOver } from './form-names.ts'
 import { paysNow } from './pay-labels.ts'
+import { ADDRESS, ADDRESSEE, MESSAGE } from './recipient-labels.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { WorkStep } from './work-step.ts'
 
 const anyOf = (...words: string[]) => new RegExp(words.join('|'), 'iu')
-const TO =
-  'to|para|pour|à|a|an|aan|till|til|do|kime|кому|宛先|收件人|收件者|받는 ?사람|ถึง|kepada|đến|إلى|بنام|প্রতি|प्रति'
-const NAMES =
-  `(?:${TO}|recipients?|destinat(?:[áa]ri[oa]s?|aires?|ari)|empfänger|odbiorc[ay]|` +
-  'получател[ьи]|одержувачі?|alıcı(?:lar)?|penerima|người nhận|ผู้รับ)'
-/** What only links such words, as in "Destinatários em Para" or "Add recipients". */
-const LINKS = '(?:em|en|in|add)'
-/** A field whose whole name is who it is for. "Recipient name", in an order, is not one. */
-const ADDRESSEE = anyOf(`^(?:${LINKS} )*${NAMES}(?: (?:${LINKS}|${NAMES}))*[\\s:：]*$`)
-/** Where a message is addressed, in the languages of the app. A search box is not one. */
-const ADDRESS = anyOf(
-  `^(?:${TO})[\\s:：]*$`,
-  'recipient|destinat|empfänger|odbiorc|получател|одержувач|alıcı|penerima|người nhận|ผู้รับ',
-)
 const SEARCH = anyOf(
   '\\bsearch\\b|\\bfind\\b|busca|pesquis|procur|recherch|such|cerca|zoek|szuk|поиск|пошук|\\bara\\b|検索|搜索|搜尋|검색',
   'ค้นหา|\\bcari\\b|tìm|खोज|খুঁজ|অনুসন্ধান|تلاش|بحث|\\burl\\b',
@@ -36,8 +24,6 @@ const SEARCH_WORD = anyOf(
     'खोज|খুঁজুন|অনুসন্ধান|تلاش|بحث|ابحث)(?![\\p{L}\\p{M}])',
   '検索|搜索|搜尋|검색|ค้นหา',
 )
-/** A field of its own for the text of a message. */
-const MESSAGE = /\b(?:message|mensagem|mensaje|reply|resposta|chat)\b/u
 
 export const plain = (text: string) =>
   text
@@ -111,7 +97,7 @@ export const newRequest = (drafts: Drafts): Drafts => ({
 const PAGE = 'url:'
 
 const opensPlace = ({ direct }: WorkStep) =>
-  direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
+  /^(?:open_app|switch_app|switch_window|open_url)$/u.test(direct?.action ?? '')
 
 export const addresses = (label: string) => ADDRESS.test(plain(label))
 
@@ -302,7 +288,9 @@ export function recipientOf(
   const site = sight?.window.site
   const led = !!then.reopened && !!site && !!then.typed?.has(site)
   const draft = hasDraft(then) || (then.at === PAGE && (!!then.emptied || led))
-  const calledForm = mark?.what === 'form' && !hasMessage(then)
+  // A button that invites, shares or lets someone in goes by who it is for, whatever was typed.
+  const calledForm =
+    mark?.what === 'form' && !hasMessage(then) && !namesOf(next.step).some(handsOver)
   // What was typed before a purchase is its form, and the question names what is paid.
   const pays = draft && ends === 'send' && namesOf(next.step).some((name) => paysNow(name, false))
   // A key on a button of a page that was read: the question names it.

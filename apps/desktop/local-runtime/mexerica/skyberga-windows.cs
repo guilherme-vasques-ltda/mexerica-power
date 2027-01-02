@@ -427,6 +427,7 @@ static class Windows {
       var titles = new List<string>();
       var names = new List<KeyValuePair<string, Rect>>();
       var fields = new List<KeyValuePair<string, Rect>>();
+      var captions = new List<Fields>();
       var viewport = page.Current.BoundingRectangle;
       var checkedNodes = 0;
       queue.Enqueue(page);
@@ -447,6 +448,10 @@ static class Windows {
             var name = info.Name;
             var label = role == ControlType.Edit && info.IsEnabled && visible && name != null && name.Length <= 512 ? name : "";
             fields.Add(new KeyValuePair<string, Rect>(label, frame));
+            if (writable && !string.IsNullOrWhiteSpace(label)) {
+              var caption = LinkedCaption(info, (ValuePattern)pattern, label, runtime, viewport, until);
+              if (caption != null) captions.Add(caption);
+            }
             continue;
           }
           if (role == ControlType.Document ||
@@ -487,11 +492,40 @@ static class Windows {
       var current = HeadingPage(window);
       if (current == null || Tools.Now() > until || Front() != window || PidOf(window) != pid ||
           !runtime.SequenceEqual(current.GetRuntimeId()) || address != HeadingAddress(current) ||
-          title != current.Current.Name || titles.Count != 1 || !SameHeading(titles[0], title)) return null;
-      var result = new Fields { { "origin", Origin(url) }, { "title", title }, { "stepTab", PageTab(runtime, url) } };
-      if (recipient != null) result["recipient"] = recipient;
+          title != current.Current.Name) return null;
+      var result = new Fields { { "origin", Origin(url) }, { "stepTab", PageTab(runtime, url) } };
+      if (titles.Count == 1 && SameHeading(titles[0], title)) {
+        result["title"] = title;
+        if (recipient != null) result["recipient"] = recipient;
+      }
+      if (captions.Count != 0) result["captions"] = captions;
+      if (result.Count == 2) return null;
       return result;
     } catch (Exception) { return null; }
+  }
+
+  static Fields LinkedCaption(AutomationElement.AutomationElementInformation field, ValuePattern value, string name, int[] page, Rect viewport, long until) {
+    try {
+      var id = field.AutomationId;
+      if (string.IsNullOrWhiteSpace(id) || id.Length > 512) return null;
+      var label = field.LabeledBy;
+      if (label == null || value.Current.Value == name) return null;
+      var info = label.Current;
+      var frame = info.BoundingRectangle;
+      if (info.ControlType != ControlType.Text || info.IsPassword || info.IsOffscreen ||
+          frame.IsEmpty || !frame.IntersectsWith(viewport) || info.Name != name) return null;
+      var parent = label;
+      while (parent != null && Tools.Now() <= until) {
+        parent = TreeWalker.ControlViewWalker.GetParent(parent);
+        if (parent == null) return null;
+        var runtime = parent.GetRuntimeId();
+        if (runtime != null && page.SequenceEqual(runtime))
+          return new Fields { { "id", id }, { "label", name } };
+        var role = parent.Current.ControlType;
+        if (role == ControlType.Edit || role == ControlType.Document) return null;
+      }
+    } catch (Exception) { return null; }
+    return null;
   }
 
   static int HeadingCount(AutomationElement page, AutomationProperty level, long until) {
@@ -1384,7 +1418,8 @@ sealed class Executor {
     return focused != null && Automation.Compare(focused, field) && field.Current.HasKeyboardFocus;
   }
   Fields ReplaceText(AutomationElement item, string text) {
-    if (mode != "act" || action != "type_text" || (role != "AXTextArea" && text.Contains("\n"))) return Refused;
+    if (mode != "act" || action != "type_text" || (role != "AXTextArea" && text.Contains("\n")) ||
+        text.IndexOf("[redacted]", StringComparison.OrdinalIgnoreCase) >= 0) return Refused;
     var field = ReplaceField(item);
     if (field == null || !SameField(item, field)) return Refused;
     var before = WholeValue(field);
@@ -1406,11 +1441,13 @@ sealed class Executor {
     return ReplaceUsingSelection(item, field, before, text);
   }
   Fields ReplaceUsingSelection(AutomationElement item, AutomationElement field, string before, string text) {
-    if (text.Contains("\n")) return Refused;
     var pattern = Control.As<TextPattern>(field, TextPattern.Pattern);
     if (pattern == null || !SameField(item, field) || WholeValue(field) != before) return Refused;
+    var typed = text;
     try {
       var range = pattern.DocumentRange;
+      if (text.Contains("\n")) range = ChangedLine(range, Lines(before), text, out typed);
+      if (range == null || string.IsNullOrEmpty(typed)) return Refused;
       field.SetFocus();
       if (!SameField(item, field) || WholeValue(field) != before || !HasFocus(field)) return Refused;
       range.Select();
@@ -1420,8 +1457,32 @@ sealed class Executor {
           selection[0].CompareEndpoints(TextPatternRangeEndpoint.End, range, TextPatternRangeEndpoint.End) != 0 ||
           !SameField(item, field) || WholeValue(field) != before || !HasFocus(field)) return Refused;
     } catch (Exception) { return Refused; }
-    if (!Send.Text(text, tag)) return Told("pid-events", "unconfirmed");
+    if (!Send.Text(typed, tag)) return Told("pid-events", "unconfirmed");
     return ReadReplacement(item, field, text, "pid-events");
+  }
+  static TextPatternRange ChangedLine(TextPatternRange document, string before, string after, out string typed) {
+    typed = null;
+    var oldLines = before.Split('\n');
+    var newLines = after.Split('\n');
+    if (oldLines.Length != newLines.Length) return null;
+    var changed = -1;
+    for (var i = 0; i < oldLines.Length; i++) {
+      if (oldLines[i] == newLines[i]) continue;
+      if (changed >= 0) return null;
+      changed = i;
+    }
+    if (changed < 0 || string.IsNullOrEmpty(oldLines[changed])) return null;
+    var line = document.FindText(oldLines[changed], false, false);
+    if (line == null || line.GetText(4097) != oldLines[changed]) return null;
+    var prefix = document.Clone();
+    var suffix = document.Clone();
+    prefix.MoveEndpointByRange(TextPatternRangeEndpoint.End, line, TextPatternRangeEndpoint.Start);
+    suffix.MoveEndpointByRange(TextPatternRangeEndpoint.Start, line, TextPatternRangeEndpoint.End);
+    var earlier = changed == 0 ? "" : string.Join("\n", oldLines.Take(changed)) + "\n";
+    var later = changed + 1 == oldLines.Length ? "" : "\n" + string.Join("\n", oldLines.Skip(changed + 1));
+    if (Lines(prefix.GetText(4097)) != earlier || Lines(suffix.GetText(4097)) != later) return null;
+    typed = newLines[changed];
+    return line;
   }
   Fields ReadReplacement(AutomationElement item, AutomationElement field, string text, string via) {
     for (var i = 0; i < 15 && InTime(1200); i++) {
@@ -1483,15 +1544,59 @@ sealed class Executor {
 }
 
 static class Draft {
+  static AutomationElement Field(IntPtr window, Fields draft, AutomationElement focused, bool keys) {
+    var place = Tools.Bounds(Tools.Get<Fields>(draft, "bounds", null));
+    var role = Tools.Text(draft, "role");
+    if (place == null || !Control.IsText(role) || Tools.Hash(Windows.Title(window)) != Tools.Text(draft, "title")) return null;
+    var field = keys ? focused : Control.Inside(window, place.Value, role, Tools.NowNs() + 400000000L);
+    return field != null && Control.Fits(field, role) && Tools.Near(Control.Frame(field) ?? Rect.Empty, place.Value) &&
+      Control.Matches(field, Tools.Get<Fields>(draft, "identity", null)) ? field : null;
+  }
   public static bool Matches(IntPtr window, Fields draft, AutomationElement focused, bool keys) {
     try {
-      var place = Tools.Bounds(Tools.Get<Fields>(draft, "bounds", null));
-      var role = Tools.Text(draft, "role");
-      if (place == null || !Control.IsText(role) || Tools.Hash(Windows.Title(window)) != Tools.Text(draft, "title")) return false;
-      var field = keys ? focused : Control.Inside(window, place.Value, role, Tools.NowNs() + 400000000L);
-      if (field == null || !Control.Fits(field, role) || !Tools.Near(Control.Frame(field) ?? Rect.Empty, place.Value)) return false;
-      return Control.Matches(field, Tools.Get<Fields>(draft, "identity", null)) && Tools.Hash(Control.Value(field)) == Tools.Text(draft, "text");
+      var field = Field(window, draft, focused, keys);
+      if (field == null || Tools.Hash(Control.Value(field)) != Tools.Text(draft, "text")) return false;
+      return !Tools.Get(draft, "plainMessage", false) || OnlyText(field);
     } catch (Exception) { return false; }
+  }
+  public static string Message(IntPtr window, Fields draft, int pid) {
+    var field = Field(window, draft, null, false);
+    if (field == null || !Plain(field, pid)) return null;
+    var desktop = AutomationElement.FromHandle(window);
+    var page = TreeWalker.RawViewWalker.GetParent(field);
+    for (int n = 0; page != null && n < 32 && !Automation.Compare(page, desktop); n++) {
+      if (page.Current.ControlType == ControlType.Document) {
+        if (page.Current.IsOffscreen || page.Current.IsPassword) return null;
+        var region = Control.Frame(page);
+        var bounds = Control.Frame(field);
+        if (region == null || bounds == null || !region.Value.Contains(bounds.Value)) return null;
+        var value = Control.As<ValuePattern>(field, ValuePattern.Pattern);
+        var pattern = value == null ? Control.As<TextPattern>(field, TextPattern.Pattern) : null;
+        var text = value != null ? value.Current.Value : pattern == null ? null : pattern.DocumentRange.GetText(20001);
+        return text != null && text.Length <= 20000 && Plain(field, pid) && OnlyText(field) &&
+          Control.Matches(field, Tools.Get<Fields>(draft, "identity", null)) ? text : null;
+      }
+      page = TreeWalker.RawViewWalker.GetParent(page);
+    }
+    return null;
+  }
+  static bool Plain(AutomationElement field, int pid) {
+    var info = field.Current;
+    return info.ProcessId == pid && !info.IsPassword && !info.IsOffscreen && info.IsEnabled &&
+      (info.ControlType == ControlType.Edit || info.ControlType == ControlType.Document);
+  }
+  static bool OnlyText(AutomationElement field) {
+    var walk = TreeWalker.RawViewWalker;
+    var children = walk.GetFirstChild(field);
+    for (var count = 0; children != null; count++) {
+      if (count >= 64 || children.Current.ControlType != ControlType.Text ||
+          children.Current.IsPassword || walk.GetFirstChild(children) != null) return false;
+      children = walk.GetNextSibling(children);
+    }
+    var pattern = Control.As<TextPattern>(field, TextPattern.Pattern);
+    return pattern == null || pattern.DocumentRange.GetChildren().All(child =>
+      child.Current.ControlType == ControlType.Text && !child.Current.IsPassword &&
+      walk.GetFirstChild(child) == null);
   }
 }
 
@@ -1725,6 +1830,34 @@ static class Skyberga {
     Console.Out.Write("match\n");
     return 0;
   }
+  static int ReadMessage() {
+    try {
+      var input = Console.In.ReadLine() ?? "";
+      if (input.Length == 0 || input.Length > 4096) return 1;
+      var probe = Tools.Json.Deserialize<Fields>(input);
+      var draft = Tools.Get<Fields>(probe, "draft", null);
+      var pid = Tools.Get(probe, "pid", 0);
+      var window = new IntPtr(Tools.Get(probe, "windowId", 0L));
+      var tab = Tools.Text(probe, "tab");
+      if (draft == null || string.IsNullOrEmpty(tab) || Tools.Get(probe, "behind", true)) return 1;
+      using (var app = Program.Find(pid)) {
+        if (app == null || app.StartTime != Tools.Text(probe, "startTime")) return 1;
+        Func<bool> samePage = () => {
+          if (!app.Alive || Guard.Away() || Windows.Front() != window || Windows.PidOf(window) != pid) return false;
+          var active = Windows.Surface(pid, window.ToInt64(), "^msedge$");
+          var stepTab = Tools.Text(active, "stepTab");
+          return stepTab != null && Tools.Text(active, "bundleId") == "msedge" &&
+            app.StartTime + "/" + stepTab == tab &&
+            Tools.Hash(Tools.Text(active, "windowTitle")) == Tools.Text(draft, "title");
+        };
+        if (!samePage()) return 1;
+        var message = Draft.Message(window, draft, pid);
+        if (message == null || !samePage()) return 1;
+        Tools.Print(new Fields { { "text", message } });
+        return 0;
+      }
+    } catch (Exception) { return 1; }
+  }
 
   [MTAThread]
   static int Main(string[] args) {
@@ -1756,6 +1889,7 @@ static class Skyberga {
       case "--open": return args.Length == 4 ? Shell(() => Open(args[1], args[2], args[3])) : 1;
       case "--running": return args.Length == 3 && Windows.Of(args[1], args[2]) != IntPtr.Zero ? 0 : 1;
       case "--check-draft": return Done(CheckDraft());
+      case "--read-message": return Done(ReadMessage());
     }
     if (!Path.IsPathRooted(args[0])) return 64;
     new Guard().Run();

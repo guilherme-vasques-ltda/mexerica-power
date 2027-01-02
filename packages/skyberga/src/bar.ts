@@ -47,8 +47,6 @@ export type Activity = {
 export const workInCourse = ({ step, job }: Pick<Activity, 'step' | 'job'>) =>
   step !== null || job?.over === false
 export type BarMove = 'start' | 'move' | 'end' | 'home'
-/** What the page draws around: the camera, and whether the bar hangs from the top edge. */
-export type BarFrame = { notch: { width: number; height: number } | null; home: boolean }
 export const WORK_KINDS = ['form', 'message', 'note', 'file', 'other'] as const
 export const isBarDestination = (value: unknown): value is string =>
   typeof value === 'string' &&
@@ -59,16 +57,27 @@ export type BarEnding = {
   id: string
   check: string
   /** `approve`: a control that answers for the person. `to` is its name on the screen. */
-  kind: 'send' | 'delete' | 'pay' | 'approve'
+  kind: 'send' | 'delete' | 'pay' | 'approve' | (typeof SEEN_KINDS)[number]
   what: (typeof WORK_KINDS)[number]
   to: string | null
   /**
    * The message about to go, as its field has it now. Null when it holds a password or a code, which
-   * is never shown. Left out when it was not read. It stays on this computer. For `approve`, the
-   * words of the question that the button answers.
+   * is never shown. Left out when it was not read. It stays on this computer. For `approve` and
+   * `delete`, the words of the question that the button answers.
    */
   message?: string | null
+  /** For `picture`: the service that gets it. */
+  service?: string
+  /** For `press` and `point`: what is around the place, which is in the middle. */
+  crop?: string
 }
+/** About a place with no name: its picture goes to the AI, or it is pressed. */
+export const SEEN_KINDS = ['picture', 'press', 'point'] as const
+/** A small JPEG, made on this computer. */
+export const isBarCrop = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.length <= 400_000 &&
+  /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/u.test(value)
 /** More than anyone reads in the bar: a longer one is not shown in part. */
 export const MESSAGE_MAX = 20_000
 /** What could make a message look like another one: marks that turn the text or cannot be seen. */
@@ -135,18 +144,17 @@ export type BarSaved = {
   /** The person types a password. `leave`: the cursor has to leave the field first. */
   yours?: 'type' | 'leave'
 }
-export type BarUpdate = Activity &
-  BarFrame & {
-    ending: BarEnding | null
-    halt: Halt
-    live: LiveNow | null
-    /** "Stop" said alone pauses right now, with the microphone of this Mac already open. */
-    hearsStop: boolean
-    /** The one state every screen shows. */
-    voice?: VoiceState
-    point?: PointHelp
-    saved?: BarSaved
-    /** Absent where numbers are not offered. */
-    numbers?: BarNumbers | null
-    watch?: import('./watch.ts').WatchFrame
-  }
+export type BarUpdate = Activity & {
+  ending: BarEnding | null
+  halt: Halt
+  live: LiveNow | null
+  /** "Stop" said alone pauses right now, with the microphone of this Mac already open. */
+  hearsStop: boolean
+  /** The one state every screen shows. */
+  voice?: VoiceState
+  point?: PointHelp
+  saved?: BarSaved
+  /** Absent where numbers are not offered. */
+  numbers?: BarNumbers | null
+  watch?: import('./watch.ts').WatchFrame
+}

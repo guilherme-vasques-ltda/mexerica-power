@@ -1,9 +1,9 @@
 // Read, dismissed and snoozed live here only and hold up to one version of an item: new activity
 // brings the row back. The mark sent replaces one on another version, newer or older, since a source
 // may take activity back.
-import { MongoServerError } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { accountNotFound, ownedAccount } from './accounts'
 import { inboxMarks } from './store'
@@ -63,7 +63,7 @@ export async function setMark(owner: Owner, input: MarkInput, now = Date.now()):
 
   await write().catch((error: unknown) => {
     // Another mark on the same item was written in between: this one goes over it.
-    if (!(error instanceof MongoServerError && error.code === 11_000)) throw error
+    if (!isDuplicateKey(error)) throw error
 
     return write()
   })

@@ -64,7 +64,7 @@ export const ADAPTERS = {
     // Mexerica: a project conversation's turn reads the project's own copy here, and nothing else.
     projectFiles: 'mexerica/project-files/turn.mjs',
     version:
-      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-guest-turn.2+mexerica-toolless-turn.1+mexerica-voice-turn.1+mexerica-plan-first.1+mexerica-project-files.1',
+      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-guest-turn.2+mexerica-toolless-turn.1+mexerica-voice-turn.1+mexerica-plan-first.1+mexerica-project-files.1+mexerica-project-files.2',
   },
   codex: {
     dir: 'codex-acp',
@@ -76,7 +76,11 @@ export const ADAPTERS = {
   // computer's own CLI.
   grok: { shim: true, entry: 'index.mjs', version: 'grok@acp-shim' },
   antigravity: { shim: true, entry: 'index.mjs', version: 'antigravity-cli@acp-shim' },
-  opencode: { shim: true, entry: 'index.mjs', version: 'opencode@acp-shim+mexerica-plan-first.1' },
+  opencode: {
+    shim: true,
+    entry: 'index.mjs',
+    version: 'opencode@acp-shim+mexerica-plan-first.1+mexerica-own-folder.1',
+  },
   dsh: { shim: true, entry: 'index.mjs', version: 'dsh@acp-shim' },
   hermes: { shim: true, entry: 'index.mjs', version: 'hermes@acp-shim' },
   // Pi speaks its own RPC: the shim runs it through the pi-acp adapter, installed beside it with
@@ -89,7 +93,8 @@ export const ADAPTERS = {
     shim: true,
     dir: 'pi-acp',
     entry: 'index.mjs',
-    version: 'pi-acp@0.0.34+mexerica-toolless-turn.1+mexerica-plan-first.1',
+    version:
+      'pi-acp@0.0.34+mexerica-toolless-turn.1+mexerica-plan-first.1+mexerica-project-files.1+mexerica-project-files.2+mexerica-own-folder.1',
   },
 }
 /** The shim and the modules it imports, as the image ships them. */
@@ -107,6 +112,7 @@ export const SHIM_SOURCES = [
   'mexerica/opencode-model-choice.mjs',
   'mexerica/opencode-v2-config.mjs',
   'mexerica/opencode-shell.mjs',
+  'mexerica/own-folder.mjs',
   'mexerica/opencode-always.mjs',
   'mexerica/opencode-call-first.mjs',
   'mexerica/search-asks.mjs',
@@ -205,6 +211,12 @@ function buildShim(provider, out) {
   if (provider === 'pi') {
     patch('node_modules/pi-acp/dist/index.js', (source) => namePiKeyModels(markPiNotices(source)))
     stagePi(join(RUNTIME_DIR, 'pi'), join(cache, 'adapter-work-pi'), out, install)
+    // Mexerica: the project files of a shared conversation, which only a Desktop carries.
+    const files = join(out, 'mexerica/project-files')
+
+    stageSecretRule(files)
+    for (const name of ['pi.mjs', 'server.mjs', 'names.mjs', 'write.mjs', 'turn.mjs'])
+      cpSync(join(RUNTIME_DIR, 'mexerica/project-files', name), join(files, name))
   }
   writeFileSync(join(out, '.complete'), '')
 
@@ -253,7 +265,7 @@ async function buildAdapter(provider) {
     const files = join(out, 'mexerica-project-files')
 
     stageSecretRule(files)
-    for (const name of ['server.mjs', 'names.mjs'])
+    for (const name of ['server.mjs', 'write.mjs', 'names.mjs'])
       cpSync(join(work, 'mexerica/project-files', name), join(files, name))
   }
   writeFileSync(join(out, '.complete'), '')

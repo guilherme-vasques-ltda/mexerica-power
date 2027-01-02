@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { config } from '@/config'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { isBot } from '@/lib/agent/db/read-state'
@@ -7,6 +9,7 @@ import {
   authorizeThreadDelivery,
   assertTargetCanRun,
 } from '@/lib/agent/thread-bridge'
+import { fallBackBeforeTurn } from '@/lib/claude-code-preview/runtime-fallback'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { isBerga } from '@/mexerica/berga/marker'
@@ -59,7 +62,7 @@ async function classify(actor: ThreadActor, targetId: string, shareApproved?: tr
   }
 
   const targetBotId = targetBot.sessionId
-  const step = nextPass(source.mexericaBotPass, botOwner.sessionId, targetBot.sessionId)
+  const step = nextPass(source.mexericaBotPass, botOwner.sessionId, targetBotId, targetId)
 
   if (!step) throw await refuse(source, targetId, 'passes', { targetBotId, limit: MAX_PASSES })
 
@@ -87,7 +90,11 @@ export async function planQuestion(actor: ThreadActor, targetId: string) {
   if (plan.step.question && (await atQuestionLimit(plan.bot, plan.limit, plan.now)))
     throw await dailyRefusal(plan, targetId)
   try {
-    await assertTargetCanRun(plan.target, false)
+    const target = await fallBackBeforeTurn(plan.target, plan.target.userId, false, {
+      preview: true,
+    })
+
+    await assertTargetCanRun(target, false)
   } catch (error) {
     if (error instanceof AppError && error.code === 'thread_target_unavailable')
       throw await refuse(plan.source, targetId, 'unavailable', {
@@ -99,12 +106,12 @@ export async function planQuestion(actor: ThreadActor, targetId: string) {
 }
 
 /** Spend the reply at its source, so concurrent sends cannot answer the same question twice. */
-async function reserveReply({ source, targetBotId }: Plan) {
+async function reserveReply({ source, step }: Plan) {
   const pass = source.mexericaBotPass
 
-  if (!pass) return undefined
+  if (!pass || step.question) return undefined
   const waiting = pass.waiting ?? []
-  const replies = waiting.filter((stack) => stack.at(-1) === targetBotId)
+  const { replies } = step
   const scope = { sessionId: source.sessionId, teamId: source.teamId }
   const { matchedCount } = await agentConversations().updateOne(
     {
@@ -113,6 +120,7 @@ async function reserveReply({ source, targetBotId }: Plan) {
         $exists: false,
       },
       'mexericaBotPass.passes': pass.passes,
+      'mexericaBotPass.turnKey': pass.turnKey ?? { $exists: false },
       'mexericaBotPass.waiting': waiting,
     },
     { $pullAll: { 'mexericaBotPass.waiting': replies } },
@@ -126,23 +134,27 @@ async function reserveReply({ source, targetBotId }: Plan) {
       {
         $set: {
           mexericaBotPass: {
-            passes: { $ifNull: ['$mexericaBotPass.passes', pass.passes] },
-            waiting: {
-              $slice: [
-                {
-                  $concatArrays: [
-                    refunded,
+            $mergeObjects: [
+              { $ifNull: ['$mexericaBotPass', { $literal: pass }] },
+              {
+                waiting: {
+                  $slice: [
                     {
-                      $filter: {
-                        input: { $ifNull: ['$mexericaBotPass.waiting', []] },
-                        cond: { $not: [{ $in: ['$$this', refunded] }] },
-                      },
+                      $concatArrays: [
+                        refunded,
+                        {
+                          $filter: {
+                            input: { $ifNull: ['$mexericaBotPass.waiting', []] },
+                            cond: { $not: [{ $in: ['$$this', refunded] }] },
+                          },
+                        },
+                      ],
                     },
+                    MAX_WAITING,
                   ],
                 },
-                MAX_WAITING,
-              ],
-            },
+              },
+            ],
           },
         },
       },
@@ -179,7 +191,24 @@ export async function askBot<T>(
     throw await dailyRefusal(plan, targetId)
 
   try {
-    return await send(step.pass)
+    const { passes } = step.pass
+
+    return await send(
+      step.question
+        ? {
+            passes,
+            waiting: [
+              {
+                asker: bot.sessionId,
+                passes,
+                questionId: randomUUID(),
+                conversationId: actor.sessionId,
+                askedAt: now.getTime(),
+              },
+            ],
+          }
+        : step.pass,
+    )
   } catch (error) {
     if (step.question)
       await returnQuestion(bot, now).catch((err: unknown) =>

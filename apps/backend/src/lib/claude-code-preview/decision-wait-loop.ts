@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isHandedOff } from '@/lib/lifecycle'
 import { claimYes, closeUnanswered } from '@/mexerica/decision-cards/claimed-yes'
+import { RUNTIME_CANCELLED, cutApproval } from '@/mexerica/decision-cards/kept-yes'
 import {
   markApprovalRuntimeReleased,
   persistApprovalDecision,
@@ -124,6 +125,8 @@ async function pollForDecision(args: PreviewDecisionWait, deps: WaitDeps): Promi
           : { timedOut: true, reason: 'timeout' }
       }
       if (wait) announceDecision(wait, decision)
+      // The agent ended under it, and a Stop closes the card itself: nobody answered.
+      if (card && decision.payload.reason === RUNTIME_CANCELLED) await cutApproval(args)
       if (card) await persistApprovalDecision(args, decision, wait.toolCall)
       await release(card)
       if (decision.timedOut) return { timedOut: true, reason: 'timeout' }
@@ -132,6 +135,7 @@ async function pollForDecision(args: PreviewDecisionWait, deps: WaitDeps): Promi
     }
     // A restarted runtime has no request to answer.
     if (!current.wait) {
+      await cutApproval(args).catch(() => false)
       await closeUnanswered(args).catch(() => undefined)
       await markApprovalRuntimeReleased(args).catch(() => undefined)
       if (await wasApprovalTimedOut(args).catch(() => false))

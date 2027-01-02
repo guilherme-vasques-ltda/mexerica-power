@@ -1,9 +1,9 @@
 // The computer a piece of work has in the cloud, which exists before its machine and outlives one
 // that failed to start, so the conversation placed on it never loses its place.
-import { createHash } from 'node:crypto'
 
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { agentDevices } from '@/lib/agent/devices/store'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { joinDriverMachine } from '../box-drivers/join'
 import { mongoCloudMachineStore } from '../box-drivers/machines'
@@ -16,9 +16,7 @@ const LABEL = 'Mexerica Cloud'
 
 /** One per piece of work, the same whoever asks and however many times. */
 export function cloudDeviceId({ workId, teamId, userId }: CloudWorkOwner): string {
-  const hex = createHash('sha256')
-    .update(['cloud-work', teamId, userId, workId].join('\0'))
-    .digest('hex')
+  const hex = sha256Hex(['cloud-work', teamId, userId, workId].join('\0'))
 
   return [
     hex.slice(0, 8),
@@ -60,7 +58,7 @@ export async function plantNamed(
         platform: 'linux',
         allowLocalExec: true,
         agents: [{ provider: 'pi', signedIn: false, neverSignedIn: true }],
-        cloudWork: { workId, teamId },
+        cloudWork: { workId, teamId, agentOnly: true },
         createdAt: now,
         updatedAt: now,
       },

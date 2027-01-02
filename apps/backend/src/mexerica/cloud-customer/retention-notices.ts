@@ -1,23 +1,24 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
-import type { Filter } from 'mongodb'
 import { z } from 'zod'
 
 import { EmailRateLimitError, escapeHtml, InvalidRecipientError, sendEmail } from '@/lib/email'
 import { logEvent } from '@/lib/observability'
 import { normalizeLanguage } from '@/mexerica/error-copy'
 import { WEB_APP_URL } from '@/mexerica/product-urls'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
-import { validateCloudRetentionReminders } from '../cloud-commerce/retention'
 import { cloudCheckouts } from '../cloud-checkout/store'
+import { validateCloudRetentionReminders } from '../cloud-commerce/retention'
 
 import { currentAdministrators } from './administrators'
 import emailCopyJson from './email-copy.json'
 
 import type { Administrator } from './administrators'
-import type { SendEmailInput } from '@/lib/email'
-import type { CheckoutRecord } from '../cloud-checkout/store'
 import type { SalePorts } from '../cloud-checkout/ports'
+import type { CheckoutRecord } from '../cloud-checkout/store'
+import type { SendEmailInput } from '@/lib/email'
+import type { Filter } from 'mongodb'
 
 const LEASE_MS = 60_000
 const RETRY_MS = 120_000
@@ -35,7 +36,7 @@ const emailCopy = emailCopyJson as Record<
 /** One per person, deadline and time. The sale keeps a digest, not who was written to. */
 function eventKey(keepUntil: Date, remindBeforeMs: number | null, userId: string) {
   const reminder = remindBeforeMs === null ? 'start' : `before_${String(remindBeforeMs)}`
-  const person = createHash('sha256').update(userId).digest('hex').slice(0, 16)
+  const person = sha256Hex(userId).slice(0, 16)
 
   return `k${String(keepUntil.getTime())}_${reminder}_${person}`
 }

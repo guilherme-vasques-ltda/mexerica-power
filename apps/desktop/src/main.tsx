@@ -10,6 +10,7 @@ import './index.css'
 import './mexerica/theme/classic.css'
 import './mexerica/theme/rtl.css'
 import './mexerica/chat/composer-emphasis.css'
+import './mexerica/chat/notice-placement.css'
 import './mexerica/broadcast-mode/privateMedia.css'
 import App from './App.tsx'
 import { AppErrorBoundary } from './components/AppErrorBoundary'
@@ -19,6 +20,7 @@ import { locale } from './i18n'
 import { initAnalytics } from './lib/analytics'
 import { isMac } from './lib/platform'
 import { queryClient } from './lib/query/client'
+import { syncStepAnimations } from './lib/syncStepAnimations'
 import { BroadcastModeHost } from './mexerica/broadcast-mode/BroadcastModeHost'
 import { markWindowAway } from './mexerica/chat/windowAway'
 import { startClockPreference } from './mexerica/clock-format/preference'
@@ -60,6 +62,7 @@ const offFullScreen = window.api.onWindowFullScreenChanged?.((fullScreen) => {
 const offChunkRecovery = installChunkPreloadRecovery()
 const offClockPreference = startClockPreference(locale)
 const offWindowAway = markWindowAway()
+const offStepAnimations = syncStepAnimations()
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
@@ -67,6 +70,7 @@ if (import.meta.hot) {
     offChunkRecovery()
     offClockPreference()
     offWindowAway()
+    offStepAnimations()
   })
 }
 

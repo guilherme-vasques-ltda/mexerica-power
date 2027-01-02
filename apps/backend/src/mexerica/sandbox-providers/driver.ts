@@ -1,6 +1,6 @@
 import { AppError } from '@/lib/errors'
 
-import { boxAccountKey, findBoxAccount } from '../box-accounts/store'
+import { boxAccountKey, findBoxAccount, markBoxAccountKeyRejected } from '../box-accounts/store'
 
 import { controlState, verifyAccount } from './control'
 import { createSdkMachine, missing, recoverSdkOrder, sdkError } from './order'
@@ -15,19 +15,24 @@ type DriverDeps = {
   key: (teamId: string, accountId: string, provider: string) => Promise<string>
   state?: typeof controlState
   sdk: (provider: string, key: string) => Provider
+  rejected?: typeof markBoxAccountKeyRejected
 }
 
-const live: DriverDeps = {
+export const live: DriverDeps = {
   key: async (teamId, id, provider) => {
     const account = await findBoxAccount(teamId, id)
 
     if (account?.provider !== provider) throw unavailable()
 
-    return boxAccountKey(teamId, id, account)
+    // A marked key is still tried: ending a machine that bills matters more than the mark.
+    return boxAccountKey(teamId, id)
   },
   state: controlState,
   sdk: providerFor,
+  rejected: markBoxAccountKeyRejected,
 }
+
+const KEY_REJECTED = 'box_account_key_rejected'
 
 function unavailable() {
   return new AppError(404, 'box_account_not_found', 'No such account in this team.')
@@ -78,6 +83,17 @@ const canPause = new Set<SdkName>([
 ])
 
 export function sdkDriver(name: SdkName, deps: DriverDeps = live): BoxDriver {
+  /** One machine may be out of the key's reach: only a refused account lookup condemns the key. */
+  async function refusesKey(key: string) {
+    try {
+      await verifyAccount(deps.sdk(name, key), key)
+
+      return false
+    } catch (error) {
+      return (error instanceof AppError ? error : sdkError(error)).code === KEY_REJECTED
+    }
+  }
+
   async function withAccount<T>(
     scope: Scope,
     action: (provider: Provider, key: string) => Promise<T>,
@@ -90,8 +106,11 @@ export function sdkDriver(name: SdkName, deps: DriverDeps = live): BoxDriver {
     try {
       return await action(deps.sdk(name, key), key)
     } catch (error) {
-      if (error instanceof AppError) throw error
-      throw sdkError(error)
+      const failure = error instanceof AppError ? error : sdkError(error)
+
+      if (failure.code === KEY_REJECTED && (await refusesKey(key)))
+        await deps.rejected?.(teamId, accountId, key).catch(() => undefined)
+      throw failure
     }
   }
 

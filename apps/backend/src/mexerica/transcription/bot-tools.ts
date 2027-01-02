@@ -3,11 +3,10 @@
 // read only while the bot is still the same owner's: a bot handed to someone else starts off.
 import { randomUUID } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
-
 import { agentConversations } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 
 import type { AreaView, SavedArea } from '@/mexerica/voice/bot-voice-areas'
@@ -118,7 +117,7 @@ export async function saveBotToolArea(
       { upsert: found === null, returnDocument: 'after' },
     )
     .catch((error: unknown) => {
-      if (error instanceof MongoServerError && error.code === 11000) return null
+      if (isDuplicateKey(error)) return null
       throw error
     })
 

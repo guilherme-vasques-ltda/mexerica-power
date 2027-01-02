@@ -1,5 +1,4 @@
 // Test the coordinator and the actual destination program without a paid computer or object store.
-import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -10,6 +9,7 @@ import * as runtime from '@/lib/claude-code-preview/runtime-file'
 import { RUNTIME_FILE_PROGRAM } from '@/lib/claude-code-preview/runtime-file-program'
 import * as transfers from '@/lib/file-transfer/service'
 import { mongoProjectStore } from '@/mexerica/projects/store'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { carryProjectChanges } from './project-changes'
 
@@ -35,7 +35,7 @@ test('a selected project file arrives intact beside a deletion note, failures do
   const runtimeId = 'local_owner_source'
   const sessionId = 'conversation'
   const text = 'selected'
-  const sha256 = createHash('sha256').update(text).digest('hex')
+  const sha256 = sha256Hex(text)
   const file = { path: 'draft.txt', size: text.length, status: 'modified' as const, sha256 }
   const removed = { path: 'old.txt', size: 0, status: 'deleted' as const }
   const input = {

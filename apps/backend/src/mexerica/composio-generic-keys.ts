@@ -1,6 +1,7 @@
 import { config } from '@/config'
 import { db } from '@/lib/db'
 import { logEvent } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { activeComposioAccount } from './composio-connections'
 import {
@@ -60,8 +61,6 @@ export const genericKeyConfigs = () =>
 export async function storedGenericKeyConfigId(toolkit: string) {
   return (await genericKeyConfigs().findOne({ _id: toolkit }))?.authConfigId
 }
-
-const isDuplicateKey = (error: unknown) => (error as { code?: unknown } | null)?.code === 11000
 
 async function createGenericKeyConfig(request: Request, toolkit: string) {
   const created = await request<{

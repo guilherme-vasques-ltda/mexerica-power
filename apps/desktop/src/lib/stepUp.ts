@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { parseAtlasError } from '../api/errors.ts'
 
 /**
@@ -7,8 +8,14 @@ import { parseAtlasError } from '../api/errors.ts'
  * asks for a code (the dialog registered with `onStepUp`) and, once it is
  * accepted, runs the call again. Calls that need it at the same time share one
  * prompt.
+ * An account without two-factor authentication signs in again instead, where the
+ * server asks for it (connecting another AI from the web).
  */
-type Ask = () => Promise<boolean>
+export type StepUpKind = 'mfa' | 'sign_in'
+type Ask = (kind: StepUpKind) => Promise<boolean>
+
+/** Their window says why first, and asks from its own button. */
+const ASKS_ITSELF = new Set(['atlasStartRuntimeLogin'])
 
 let ask: Ask | null = null
 let pending: Promise<boolean> | null = null
@@ -17,12 +24,15 @@ export function onStepUp(handler: Ask | null): void {
   ask = handler
 }
 
-export function needsStepUp(error: unknown): boolean {
+export function stepUpKind(error: unknown): StepUpKind | null {
   const { code, details } = parseAtlasError(error)
 
-  return (
-    code === 'reauth_required' && (details as { method?: unknown } | undefined)?.method === 'mfa'
-  )
+  if (code === 'web_ai_confirmation_required') return 'sign_in'
+
+  return code === 'reauth_required' &&
+    (details as { method?: unknown } | undefined)?.method === 'mfa'
+    ? 'mfa'
+    : null
 }
 
 /** The challenge a sign-in answered with when the account has two-factor authentication on. */
@@ -33,9 +43,9 @@ export function mfaChallenge(error: unknown): string | null {
   return code === 'mfa_required' && typeof token === 'string' ? token : null
 }
 
-function askOnce(): Promise<boolean> {
+export function askStepUp(kind: StepUpKind): Promise<boolean> {
   if (!ask) return Promise.resolve(false)
-  pending ??= ask().finally(() => {
+  pending ??= ask(kind).finally(() => {
     pending = null
   })
 
@@ -45,7 +55,7 @@ function askOnce(): Promise<boolean> {
 export function withStepUp<T extends Record<string, unknown>>(methods: T): T {
   return Object.fromEntries(
     Object.entries(methods).map(([name, value]) => {
-      if (typeof value !== 'function') return [name, value]
+      if (typeof value !== 'function' || ASKS_ITSELF.has(name)) return [name, value]
       const method = value as (...args: unknown[]) => unknown
 
       return [
@@ -56,7 +66,9 @@ export function withStepUp<T extends Record<string, unknown>>(methods: T): T {
           if (typeof (result as PromiseLike<unknown> | null)?.then !== 'function') return result
 
           return Promise.resolve(result).catch(async (error: unknown) => {
-            if (!needsStepUp(error) || !(await askOnce())) throw error
+            const kind = stepUpKind(error)
+
+            if (!kind || !(await askStepUp(kind))) throw error
 
             return method(...args)
           })

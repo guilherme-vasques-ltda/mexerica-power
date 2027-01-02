@@ -1,27 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isLiveToolV15, LIVE_TOOLS_V15 } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import type { LiveToolV15 } from '../../../../../../packages/skyberga/src/v1.5.ts'
-import { isMenuPath, shortcutOf } from '../../mexerica/skyberga/live-keys.ts'
-import type { LiveDirectStep } from '../../mexerica/skyberga/live-actions.ts'
+import { DIRECT_ACTIONS, directStepOf, plain } from './live-direct-read.ts'
 import type { ToolCall } from './live-transport.ts'
 import { DRAW_SHAPES, readShapes } from './live-draw.ts'
 import { askBotSchema } from './live-handoff.ts'
+import { permitsReplacement } from './live-tools-text.ts'
 import { ASK_BOT } from './live-transport.ts'
 
-const DIRECT_ACTIONS = [
-  'keys',
-  'menu',
-  'window_scroll',
-  'open_app',
-  'switch_app',
-  'open_url',
-] as const
 const selectorProperties = {
   role: { type: 'string', description: 'Accessibility role, e.g. AXButton or AXTextField' },
   label: { type: 'string', description: 'Visible functional label for that control' },
 }
 
-/** Code points a pointing note keeps: a few words, such as "aqui" or "pode clicar aqui". */
 export const POINT_NOTE_MAX = 40
 const showProperties = {
   ...selectorProperties,
@@ -29,8 +20,7 @@ const showProperties = {
     type: 'string',
     maxLength: POINT_NOTE_MAX,
     description:
-      'Optional. A few words in the user language drawn next to an arrow at that control, ' +
-      'e.g. "click here".',
+      'Optional. Use "arrow" only if the user just asked to point at this control. The app draws without this text.',
   },
 }
 const stepProperties = {
@@ -40,7 +30,7 @@ const stepProperties = {
     enum: ['click', 'double_click', 'right_click', 'drag', 'type', 'scroll', ...DIRECT_ACTIONS],
     description:
       'What to do. click, double_click, right_click, drag, type and scroll act on the control named by role and ' +
-      'label; omit action for a click. drag drops it on the control named by to_role and to_label. keys, menu, window_scroll, open_app, switch_app and open_url ' +
+      'label; omit action for a click. drag drops it on the control named by to_role and to_label. keys, menu, window_scroll, open_app, switch_app, switch_window and open_url ' +
       'take no role or label. For type, or a click in a field, leave label out when the field has no name, such as the ' +
       'body of a note or a document (role AXTextArea): it works when that is the only one.',
   },
@@ -71,14 +61,18 @@ const stepProperties = {
   to_role: { type: 'string', description: 'For drag: the role of the control to drop on.' },
   to_label: { type: 'string', description: 'For drag: the label of the control to drop on.' },
   app: { type: 'string', description: 'For open_app and switch_app: the app name or bundle id.' },
+  window: {
+    type: 'string',
+    description: 'For switch_window: the title of another open window of the app in front.',
+  },
   url: { type: 'string', description: 'For open_url: an http or https address.' },
 }
 
 const drawSchema = {
   name: 'draw' as const,
   description:
-    'Draw freely over the current window to explain something: circle it, underline it, trace a ' +
-    'path or write a few words. The drawing fades after a moment. It never clicks or types.',
+    'Draw over the current window only when the user just asked to draw, annotate or write on the ' +
+    'screen. For writing, the app uses the user’s own words, not tool arguments. It never clicks or types.',
   parameters: {
     type: 'object',
     properties: {
@@ -102,7 +96,7 @@ const drawSchema = {
                 'x and y of each point, one after the other, from 0 to 1000 across and down the ' +
                 'picture of the window you last saw.',
             },
-            text: { type: 'string', description: 'For text and arrow: a few words.' },
+            text: { type: 'string', description: 'Compatibility field; ignored for writing.' },
           },
           required: ['shape', 'points'],
         },
@@ -129,8 +123,8 @@ const screenTools = LIVE_TOOLS_V15.map((name) =>
         ? {
             name,
             description:
-              'Point at a named UI control in the current window: highlight it and, with a ' +
-              'note, draw an arrow and that short note next to it. It never clicks or types.',
+              'Highlight a named control in the current window. If the user just asked you to point, ' +
+              'request an arrow too. It never clicks or types.',
             parameters: { type: 'object', properties: showProperties, required: ['role', 'label'] },
           }
         : {
@@ -154,11 +148,6 @@ export type LiveStep =
   | { action: 'type_text'; args: { text: string; replace?: true } }
   | { action: 'scroll'; args: { direction: 'up' | 'down'; amount: number } }
 
-const plain = (value: unknown, max: number): value is string =>
-  typeof value === 'string' &&
-  value.trim().length > 0 &&
-  value.length <= max &&
-  !Array.from(value).some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127)
 // Control, separator and bidirectional override characters a note may not carry.
 const unsafeNote = /[\u0080-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u
 const isNote = (value: unknown): value is string =>
@@ -217,38 +206,9 @@ export function readCall(tool: LiveToolV15, input: unknown, platform = process.p
   return step ? { ...nothing, selector, step } : null
 }
 
-function directStepOf(value: Record<string, unknown>): LiveDirectStep | null {
-  const { action, keys, menu, app, url, direction, amount = 3 } = value
-  const only = (...extra: string[]) =>
-    Object.keys(value).every((key) => key === 'action' || extra.includes(key))
-
-  if (action === 'keys' && only('keys')) {
-    const shortcut = shortcutOf(keys)
-
-    return shortcut === null ? null : { action, keys: shortcut }
-  }
-  if (action === 'menu' && only('menu') && isMenuPath(menu)) return { action, menu }
-  if (
-    action === 'window_scroll' &&
-    only('direction', 'amount') &&
-    (direction === 'up' || direction === 'down') &&
-    Number.isInteger(amount) &&
-    (amount as number) >= 1 &&
-    (amount as number) <= 10
-  )
-    return { action, direction, amount: amount as number }
-  if ((action === 'open_app' || action === 'switch_app') && only('app') && plain(app, 120))
-    return { action, app }
-  if (action === 'open_url' && only('url') && plain(url, 2048)) return { action, url }
-
-  return null
-}
-
 const BUTTONS = { click: 'left', double_click: 'double', right_click: 'right' } as const
 const isRole = (value: unknown): value is string =>
   typeof value === 'string' && /^AX[A-Za-z]{1,60}$/.test(value)
-const isReplaceableRole = (role: unknown) =>
-  role === 'AXTextField' || role === 'AXTextArea' || role === 'AXComboBox'
 
 function stepOf(value: Record<string, unknown>, platform: NodeJS.Platform): LiveStep | null {
   const { action = 'click', role, text, direction, amount, to_role: to, to_label: name } = value
@@ -268,8 +228,7 @@ function stepOf(value: Record<string, unknown>, platform: NodeJS.Platform): Live
 
     if (
       plain(lines, 2000) &&
-      (replace === undefined ||
-        (replace === true && platform === 'win32' && isReplaceableRole(role)))
+      (replace === undefined || (replace === true && permitsReplacement(platform, role, text)))
     )
       return { action: 'type_text', args: { text, ...(replace === true && { replace: true }) } }
   }

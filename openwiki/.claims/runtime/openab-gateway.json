@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1d7d32f1bbdeb88b99cd26f96bfa6fde6f6c6d9f67472a09cd1ffa79b4c40456",
+  "pageVersion": "sha256:6cbd57dcc70d59bbd133ea1ed0e8c13caf5dcd2d92ad3f99925de96e6ac64919",
   "claims": [
     {
       "id": "claim_e300b7c1f1574143be43aaebb17e51c1",
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/openab/Cargo.toml",
-          "version": "repo-file-v1:sha256:f8fc5d8fbc48e8ccf6e1bcbc0d6b2e87a2fb9b68cb33c3143909612aa864a240"
+          "version": "repo-file-v1:sha256:b4e403ac2c45935e51e7cf70fe9ebc75425e559682892c7f9693640d85386588"
         }
       ]
     },
@@ -37,7 +37,7 @@
       "statement": "The ACP server accepts a bearer token offered as the `openab.bearer.<token>` WebSocket subprotocol alongside `acp.v1`, echoing acp.v1, because browsers cannot set an Authorization header on a WebSocket handshake.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/adapters/acp_server.rs#L185-L194",
+          "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/adapters/acp_server.rs#L188-L197",
           "version": "repo-lines-v1:sha256:ff2973d028f83bcd05582b85fee932679d7eaf315b7104fd7a665354bb05f1bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlY2NhNmFlMjI3OGVjNTRhMTdhOWRjYTkzNjc2YzE3MWYwY2MxZTFhNDdlZjEzZDczZTZhY2ViMDgyNzc2OGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyNjFiY2U4M2I1ZWJlNWM0MjNmNmY4MDM1ZTZlMGExNzhkNzYzNTgwODNiZmU2YzI2NjFlMWZkNDI4ZTY4NTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1MTQ5ZTNiZjNlODE2OTQ2MTIzNDU5YWExZTY4YzNkYjllYWJmNzM1MWE4ZGM0OTE3MGY2YWIxMGE4NTQxMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiMjU4Y2EzMTczZjk1ZmRmOWZjMjk3YjAxNGJhZjVjZDNiOTc3OWFiZDEyMWMyNGJjMjZhN2I3YzYyNTgzM2QifQ"
         }
       ]
@@ -47,7 +47,7 @@
       "statement": "The session pool tracks suspended and persisted resumable sessions so a restarted process recovers live threads via session/load, serialises create/resume per thread, and keeps process-group ids for hung-session eviction.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/openab/crates/openab-core/src/acp/pool.rs#L78-L98",
+          "resource": "repo://apps/runtime/openab/crates/openab-core/src/acp/pool.rs#L81-L101",
           "version": "repo-lines-v1:sha256:2d65de7781222aabcaa07c445fe1e17ffee5e7ae18a4dd79e76c531d3d0a9c5c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmMDRiNTE4OGE3NWViZTdjNWEwNTIwOWMwMmY5MGE3YmQ2NGI1ODI0MDBmZGJkOWYyY2M4NTAyMThkODgwN2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1NzJhODlkMjU5MjQwOTMzMDhkYmYxZDQ0ZTk0YzMxYzNjODM0NWMyYTE3NzNmZDMyYzgxMjM2ZmRkNTkzZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3Y2E4OGU4ZDUyOGFmZTUwNjNmMTAyY2ZmZTNlM2RjMmY4Yjc3NDY1YjM1MDk1N2JhZjBmMzE1YzdmYzVhYTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlMWNhNWQxYTk0YjdiNmFiZDVlMzFjMDhiNDI5NzJkZmM4YWQ0NzMwMTVmNTE3ZTgwMjU4MDhmYmJlZjIwOTkifQ"
         }
       ]
@@ -57,11 +57,11 @@
       "statement": "A prompt without agent activity is abandoned after prompt_hard_timeout_secs (default 30 minutes) plus hung_grace_secs (default 120 seconds), with a 30-second liveness check.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/openab/crates/openab-core/src/config.rs#L1726-L1745",
+          "resource": "repo://apps/runtime/openab/crates/openab-core/src/config.rs#L1614-L1633",
           "version": "repo-lines-v1:sha256:7985e36cf693cd8d346aba76bb010d631f7ec3d7047dca0246f719d74edff207:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0YTdjNmYwODdlOThlZjlkZjQzMWMzYzgwZGRmZjExNTM3MDhjYzY4ODVhYzNlZWJlODdjNDdmM2Y3N2JlNTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0M2YwYWM2ODQ1NWQxMjgxZmI4MGY5NTVjOWQxNjJiYzMzNzdlZTM2ZDFhNTkxNTU3ZmJmMmNkMjhlMTBjNGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0MTA4MjE1ZDc2MWJiNDYyNTU1ODNlZjI2NTI5Njg3MGNlMDBlYjE1ZWI4N2ZhMmY0ZDdkMzhiMjU4NGVhMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYzZDFlZjI1Y2VkMGY2NzE3Mzk4NGVkM2FmMzk2Yjg4NWYyNTdkNDhmY2NmMTY4OTlhZjZkNTU1MjI3MTVhMTgifQ"
         },
         {
-          "resource": "repo://apps/runtime/openab/crates/openab-core/src/config.rs#L1940-L1948",
+          "resource": "repo://apps/runtime/openab/crates/openab-core/src/config.rs#L1828-L1836",
           "version": "repo-lines-v1:sha256:3ef2ddb569508879f2a9b774d207c551f4771cf11dccbed4c68eeb83d17769b0:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2E5MGExZDM5ZDVlODcyOTY1YzI1NDMxYTNlZWJmYWUzODE1NjUwNjAyNDQxNGMyZjI0YmMzM2EwNGJlZTIxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2Y5ZThiMDhlZGRhMWMyMzJjYmI4NTAzZTRjZThjZDc4ODZkMTc2MzAwNDRhNmIyOWRjOWM3ZmFlODU3NzRjNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTU2Zjc5NTY4MTI0YjVlYTliMzMxYjU0ZDQ1MDBkNGM2YmUwM2EwM2Q2M2MwYWQwNjU3YzM2YThjMjU4NGEyYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTZmOTk3ZjU0ODk1NDU0MTQyMDczNjgzMGJjYjU0Mzc3NDMwZWE5OTAxZDU1MjE5NmE2NGUxYTdmMTIyNWQwNyJ9"
         }
       ]
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/adapters/runtime_console.rs",
-          "version": "repo-file-v1:sha256:8f49c3d60b48cd1097408666fb3c988aeb1439ec3408443ffbbd8eccf63e6e29"
+          "version": "repo-file-v1:sha256:8fd9b435fbe04970c486f5c279d73771742b425f495c8bbe8eb9ded602e630ed"
         }
       ]
     },
@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:e4389b7fdce8f2d519bf7ce916cc2fb0737b2766fde3c44070b1ac217f3efbd9"
+          "version": "repo-file-v1:sha256:1bde64296f7c5f19c8b7d59946c9613f65e032bd23c35e282c58938fdedca5f4"
         }
       ]
     },
@@ -101,22 +101,22 @@
       "statement": "openab-mcp provides an outbound MCP client to downstream servers and an inbound facade exposing exactly search_capabilities and execute_capability over loopback Streamable HTTP.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/openab/crates/openab-mcp/src/lib.rs#L1-L20",
-          "version": "repo-lines-v1:sha256:7d5184a047872d53928a180a4026bae519785f13675d3c33c2ecaea47a138b61:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZGVmOGI2OTgzYjdhNDFhZjQ2OGRjMDg1MGVhZDdkYzJkMjFmZDE3YmMwZTk2YjNmZmM5NTZjZWY0YTk0NzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlNDU5ZWUwY2UyMmU0MDEyNmQxMzkzZTk2MGI4NmY4NzJmN2U5NjRlNzQwNDk0NjI4NDVmMDk1ZDkyNWI4ZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIwNTc2NzVjMTFmZDJiOTQ3MGZhZDE5OWM0Y2U2OGU2M2QyMjQ4YTMxMTQxZTlkMWMzMzMxZjg3M2E2ZDQ0ODQifQ"
+          "resource": "repo://apps/runtime/openab/crates/openab-mcp/src/lib.rs#L1-L10",
+          "version": "repo-lines-v1:sha256:6f39a3cd810f620917f133180c7df96652cc2fdcc222d9e60540403f65f086dd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZGVmOGI2OTgzYjdhNDFhZjQ2OGRjMDg1MGVhZDdkYzJkMjFmZDE3YmMwZTk2YjNmZmM5NTZjZWY0YTk0NzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1OGFlZTIxYTgxMmNmMGU5NDJkNDg2ODBmZWNjMTBjYTRmZDU2Yzg0ZjI3NDk4ODc3ZTRjZGU2OWUwY2NkNmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4N2YwMTA1Zjk3MTIxMjQ2MDM5ODMzZDNkZDIzZmVhZjg1OTRiNmJmOWY1NTQ0MTBlYjEzYTY2YTg4ODZhNDYifQ"
+        },
+        {
+          "resource": "repo://apps/runtime/openab/crates/openab-mcp/src/mcp/facade.rs#L1-L6",
+          "version": "repo-lines-v1:sha256:a0da3fdd0a7771486fea67e3cee2dfd23ca776162b3d4faee8f3a30af4750eeb:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTYzN2EzOTRiYzdjOWYzNWY0NjI2ZDMzMTBmMzA2M2EyYTExMjUyZWU4NTg3M2IxNGE3NDEzNjQxY2ZlNGRlMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTBlNDgzM2Q3Mjg1ZWQ3MTM0OGZiNzkzYjFmM2FjOTljZDg1ODQ3MzkwZWIzZWMxOTEzNDViM2NjMTNjZGI4MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGRjYjBlZDk5MGZjMDc0YjlmYzlkM2EwYjM2MDU4YWM5N2VlN2I0YWI1ZmQ0Y2FjYWZhYTA3YjZkYzBkM2EyNyJ9"
         }
       ]
     },
     {
       "id": "claim_6820d63c2708affb76fe2a2eab14cba1",
-      "statement": "The client search_tools action finds tools by matching every query term case-insensitively, optionally scoped to a server.",
+      "statement": "The facade's search_capabilities action matches the query as one case-insensitive substring over each capability's name and description; an empty query lists the whole catalog.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/openab/crates/openab-mcp/src/mcp/meta_tool.rs",
-          "version": "repo-file-v1:sha256:96c31a648ce3542be97535158f3b59494dda92434446f8edaf188f9c0c76611b"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/antigravity-dispatcher.test.ts",
-          "version": "repo-file-v1:sha256:51402e54fed53b630deff5844efa1a0ebff79ab8088119b8e0ee4f87bc7c0c00"
+          "resource": "repo://apps/runtime/openab/crates/openab-mcp/src/mcp/facade.rs#L126-L134",
+          "version": "repo-lines-v1:sha256:c4034c88f9b226c5386dc55317d15cb416af5e53de6ac54823dbbcc10edd2f68:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Q2OGVhMWY4OWEwMzkyZDJhZThiY2FlYWNlYTZlZjQ2OWU1NWVlZmNmNDEyZDQ4MjdjODJmMTU0MjhlNmFmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWRhMzE4NTJjMjYwZTJkZDRjMTI4YmE2OTA4ZWY4MGI3ZmUxMzZmZTc4Mjk2NDVmN2ZkYzg2Njk3OWFmOTIzZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTllNzYzNTVjZjExOTk0ODBjM2Y5OTgzNmIxNDg2Yzg0MWQ4OTFmYWFkOTA0YzYwOGUwOTMwMjJkMzc1N2FlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmIyMWM5ZTdmOGY0ZmEwODJiZGFkYzdjMDdhYzk4ZjNhOTQ0ODM4OTM1MmY5NDdhYWY2YzdmNmVjNjgxMDQ3MCJ9"
         }
       ]
     },
@@ -144,7 +144,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/openab/crates/openab-mcp/src/mcp/facade.rs",
-          "version": "repo-file-v1:sha256:d537d5f76d863448d270e205a80c383284a0d7ee0be6e5717ebd6ca496790318"
+          "version": "repo-file-v1:sha256:f01110f516bb7d6760c043f0fcbd1b6e8772eb37b6005cbc1e82298179b7ec98"
         },
         {
           "resource": "repo://apps/runtime/openab/crates/openab-mcp/src/mcp/output_cap.rs",
@@ -155,6 +155,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2027-01-02T05:16:42.322Z"
   }
 }

@@ -3,11 +3,14 @@ import {
   takePreviewDecision,
 } from '@/lib/claude-code-preview/decision-waiter'
 
+import { agentConversations } from '@/lib/agent/db/shared'
+
+import { cutIfGone } from './gone-approvals'
 import { answerLateApproval } from './late-answer'
-import { dismissTimedOutApproval, finishApprovalWait } from './store'
+import { finishApprovalWait } from './store'
 
 import type { AgentConversation } from '@/lib/agent/db'
-import type { ApprovalCard } from './store'
+import type { ApprovalCard, CardScope } from './store'
 
 /**
  * The two answers that allow nothing: `again` has the Bot ask once more, and `dismiss` closes an
@@ -31,7 +34,8 @@ export async function setApprovalAside(
     const address = { sessionId, userId: actorUserId, waitId }
     const ended =
       (await settlePreviewDecision({ ...address, payload: {} }, true)) ||
-      (await takePreviewDecision(actorUserId, sessionId, waitId))?.timedOut === true
+      (await takePreviewDecision(actorUserId, sessionId, waitId))?.timedOut === true ||
+      (await cutIfGone(address))
 
     if (!ended) return null
     await finishApprovalWait(address, 'timed_out')
@@ -44,4 +48,21 @@ export async function setApprovalAside(
     choice: 'again',
     resolutionId,
   })
+}
+
+/** The person sets an expired card aside: nothing runs and the Bot is not told. */
+async function dismissTimedOutApproval(
+  scope: CardScope,
+  card: Pick<ApprovalCard, 'waitId' | 'actorUserId'>,
+) {
+  const { waitId, actorUserId } = card
+  const result = await agentConversations().updateOne(
+    { ...scope, approvalCards: { $elemMatch: { waitId, actorUserId, status: 'timed_out' } } },
+    {
+      $set: { 'approvalCards.$.status': 'finished', 'approvalCards.$.resolvedAt': new Date() },
+      $unset: { 'approvalCards.$.action': '' },
+    },
+  )
+
+  return result.matchedCount > 0
 }

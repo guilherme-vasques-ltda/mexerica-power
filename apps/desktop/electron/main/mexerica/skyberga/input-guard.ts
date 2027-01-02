@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 372] -- Keep the transport handshake, heartbeat, and guard lifecycle in one owner. */
+/* eslint max-lines: ["error", 392] -- Keep the transport handshake, heartbeat, and guard lifecycle in one owner. */
 import { spawn } from 'node:child_process'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { isAbsolute } from 'node:path'
@@ -45,7 +45,7 @@ export class InputGuard {
   readonly press = createPersonPress()
   private readonly pipe: Pipe
   private readonly options: InputGuardOptions
-  private readonly heartbeat: ReturnType<typeof setInterval>
+  private heartbeat: ReturnType<typeof setInterval> | undefined
   private readonly replies = new Map<number, (ok: boolean) => void>()
   private buffer = ''
   private healthState: GuardHealth = unavailable()
@@ -59,14 +59,26 @@ export class InputGuard {
   constructor(pipe: Pipe, options: InputGuardOptions) {
     this.pipe = pipe
     this.options = options
-    this.heartbeat = setInterval(() => this.send({ op: 'heartbeat' }), 150)
-    this.heartbeat.unref()
+    // Only the helper of the Mac rests: the others may count on it all the time.
+    if (process.platform !== 'darwin') this.beat(() => true)
     pipe.stdout.setEncoding('utf8').on('data', (data: string) => this.read(data))
     pipe.stdout.once('end', () => this.fault())
     pipe.stdout.once('error', () => this.fault())
     pipe.stdin.once('error', () => this.fault())
     pipe.once('error', () => this.fault())
     pipe.once('exit', () => this.fault())
+  }
+
+  /** Tells the helper that main is alive, for as long as something counts on it. */
+  private beat(needed: () => boolean): void {
+    clearInterval(this.heartbeat)
+    const beating = setInterval(() => {
+      if (needed()) this.send({ op: 'heartbeat' })
+      else clearInterval(beating)
+    }, 150)
+
+    beating.unref()
+    this.heartbeat = beating
   }
 
   isAvailable(): boolean {
@@ -126,6 +138,11 @@ export class InputGuard {
     return this.send({ op: 'hud', hud: scope })
   }
 
+  /** Whether a step of Skyberga just took the keyboard from the panel, and not the person. */
+  tookKeyboard(): Promise<boolean> {
+    return this.request({ op: 'tookKeyboard', ...this.scope })
+  }
+
   hudAt(x: number, y: number): Promise<boolean> {
     return this.request({ op: 'hudAt', ...this.scope, x, y })
   }
@@ -154,6 +171,9 @@ export class InputGuard {
       child.signalCode !== null
     )
       return false
+    // The helper stops what is being done when main goes silent.
+    if (process.platform === 'darwin')
+      this.beat(() => child.exitCode === null && child.signalCode === null)
     const accepted = await this.request({
       op: 'arm',
       ...scope,

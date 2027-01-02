@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 export type BotInterviewRequest = { teamId: string; sessionId: string; name: string }
 
@@ -10,11 +11,7 @@ function publish(next: BotInterviewRequest | null) {
   for (const listener of listeners) listener()
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => listeners.delete(listener)
-}
+const subscribe = subscribeTo(listeners)
 
 /** Opens a Bot's interview (BotInterviewHost), from any menu, card or notice. */
 export const openBotInterview = (next: BotInterviewRequest) => publish(next)

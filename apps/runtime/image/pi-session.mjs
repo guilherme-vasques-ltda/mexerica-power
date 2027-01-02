@@ -7,7 +7,10 @@
 //
 // It signs in with the root's login (~/.pi/agent/auth.json) and starts on the model the
 // sign-in chose, which is copied from the root's settings.
+import { randomUUID } from 'node:crypto'
 import {
+  constants,
+  existsSync,
   copyFileSync,
   mkdirSync,
   readdirSync,
@@ -26,6 +29,8 @@ import { withoutSavedKeys } from './mexerica/pi-key-redaction.mjs'
 
 // By its path: Desktop builds this module into the app, without the packages that one reads with.
 const PI_FILES = join(dirname(PI_APPROVALS), 'pi-files.mjs')
+// The same way: a `new URL` of it would put the whole file, as data, into the app.
+const PI_PROJECT_FILES = join(dirname(PI_APPROVALS), 'project-files/pi.mjs')
 
 /** The settings a sign-in writes: the model every conversation starts on. */
 export const MODEL_SETTINGS = ['defaultProvider', 'defaultModel']
@@ -60,18 +65,32 @@ export function piReportedConfiguration(result, confirmed) {
   }
 }
 
-export function readJson(file) {
+export function readJson(file, read = readFileSync) {
   try {
-    return JSON.parse(readFileSync(file, 'utf8'))
+    return JSON.parse(read(file, 'utf8'))
   } catch {
     return {}
   }
 }
 
-export function writeJson(file, value) {
-  const temporary = `${file}.${String(process.pid)}.tmp`
-  writeFileSync(temporary, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 })
+/** Puts a file in place through a new one (`wx`), so nothing is written where a link there leads. */
+function putFile(file, text) {
+  const temporary = `${file}.${randomUUID()}.tmp`
+  writeFileSync(temporary, text, { mode: 0o600, flag: 'wx' })
   renameSync(temporary, file)
+}
+
+export const writeJson = (file, value) => putFile(file, `${JSON.stringify(value, null, 2)}\n`)
+
+/**
+ * Leaves only the sessions in a conversation's agent directory. Pi also loads programs from there,
+ * so an agent held to its folder starts each time with what this program gives it and no more.
+ */
+export function clearPiAgentDir(sessionHome) {
+  const dir = join(sessionHome, '.pi', 'agent')
+  if (!existsSync(dir)) return
+  for (const name of readdirSync(dir))
+    if (name !== 'sessions') rmSync(join(dir, name), { recursive: true, force: true })
 }
 
 /** Prepares the agent directory for `sessionHome` and returns it (PI_CODING_AGENT_DIR). */
@@ -86,7 +105,7 @@ export function piAgentDir(runtimeHome, sessionHome, workspace = process.cwd()) 
     for (const name of ['auth.json', 'models.json']) {
       rmSync(join(dir, name), { force: true })
       try {
-        copyFileSync(join(root, name), join(dir, name))
+        copyFileSync(join(root, name), join(dir, name), constants.COPYFILE_EXCL)
       } catch {
         // None yet.
       }
@@ -116,7 +135,15 @@ export function piAgentDir(runtimeHome, sessionHome, workspace = process.cwd()) 
     // and video the person attached (mexerica/pi-files.mjs), and reports a summary of the
     // conversation (mexerica/pi-notices.mjs). Before them all, what the session may not use at all
     // (mexerica/pi-turn-profile.mjs).
-    extensions: [PI_TURN_PROFILE, PI_APPROVALS, PI_KNOWN_MODELS, PI_FILES, PI_NOTICES],
+    // A Desktop also carries the project files of a shared conversation.
+    extensions: [
+      PI_TURN_PROFILE,
+      PI_APPROVALS,
+      PI_KNOWN_MODELS,
+      PI_FILES,
+      PI_NOTICES,
+      ...(existsSync(PI_PROJECT_FILES) ? [PI_PROJECT_FILES] : []),
+    ],
   })
   return dir
 }
@@ -129,7 +156,7 @@ export function piAgentDir(runtimeHome, sessionHome, workspace = process.cwd()) 
 export function writePiInstructions(env, text) {
   if (!env.NUPHOS_SESSION_HOME && !piToolless(env)) return false
   const file = join(env.PI_CODING_AGENT_DIR, 'APPEND_SYSTEM.md')
-  if (text) writeFileSync(file, text, { mode: 0o600 })
+  if (text) putFile(file, text)
   else rmSync(file, { force: true })
   return true
 }
@@ -190,10 +217,10 @@ export function piSessionFile(agentDir, sessionId) {
 }
 
 /** Whether Pi still holds what was said in a session: opened without its file, one is empty. */
-export function piSessionHasMessages(agentDir, sessionId) {
+export function piSessionHasMessages(agentDir, sessionId, read = readFileSync) {
   const file = piSessionFile(agentDir, sessionId)
   try {
-    return Boolean(file) && readFileSync(file, 'utf8').includes('"role":"user"')
+    return Boolean(file) && read(file, 'utf8').includes('"role":"user"')
   } catch {
     return false
   }
@@ -204,12 +231,12 @@ export function piSessionHasMessages(agentDir, sessionId) {
  * error a provider answered with (a rejected key, a spent quota) and ends the turn as if
  * it had replied, so the answer is read from the session file Pi keeps.
  */
-export function piTurnError(agentDir, sessionId) {
+export function piTurnError(agentDir, sessionId, read = readFileSync) {
   const file = piSessionFile(agentDir, sessionId)
   if (!file) return undefined
   let lines
   try {
-    lines = readFileSync(file, 'utf8').trimEnd().split('\n')
+    lines = read(file, 'utf8').trimEnd().split('\n')
   } catch {
     return undefined
   }
@@ -230,6 +257,7 @@ export function piTurnError(agentDir, sessionId) {
           withoutSavedKeys(
             agentDir,
             String(message.errorMessage || 'The model provider returned an error.'),
+            read,
           ),
         )
       : undefined

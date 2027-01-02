@@ -7,6 +7,7 @@ import { useAgentDevices } from '../../views/settings/useAgentDevices'
 
 import { memoryPollMs } from './memoryPace'
 import { machineMemory } from './presentation'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { AgentDevice, AgentDeviceList, DeviceMetrics } from '../../api/device-types'
 import type { RuntimeControl } from '../../components/agent/panel/RuntimeSelector'
@@ -42,11 +43,7 @@ export function recordReading(deviceId: string, metrics: DeviceMetrics | null | 
 export const readingHistory = (deviceId: string): MetricHistoryPoint[] =>
   histories.get(deviceId) ?? []
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-
-  return () => listeners.delete(listener)
-}
+const subscribe = subscribeTo(listeners)
 
 export function useReadingHistory(deviceId: string | undefined): MetricHistoryPoint[] {
   useSyncExternalStore(subscribe, () => revision)

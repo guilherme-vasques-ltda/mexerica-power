@@ -112,7 +112,10 @@ export async function checkStoredSkill(
   writes: ReadonlyMap<string, Buffer>,
   read: Read,
   removals: ReadonlySet<string> = new Set(),
-  allowMissingEntry = false,
+  {
+    allowMissingEntry = false,
+    acceptsRemoteCode = false,
+  }: { allowMissingEntry?: boolean; acceptsRemoteCode?: boolean } = {},
 ) {
   const unchanged = before.filter((object) => {
     const key = object.key.slice(scope.length + 1)
@@ -138,7 +141,7 @@ export async function checkStoredSkill(
   }
   const scan = await scanSkill(content, { allowMissingEntry, sourcePath: keyPrefix.split('/')[1] })
 
-  requireSkillPass(scan)
+  requireSkillPass(scan, acceptsRemoteCode)
 
   return { ...scan, hasEntry: content.has('SKILL.md') }
 }

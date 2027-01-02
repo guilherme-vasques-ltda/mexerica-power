@@ -10,6 +10,10 @@ type NativeGestures = {
   start(callback: (phase: 'begin' | 'end') => void): void
   haptic(): void
   clipboardChangeCount: () => number
+  keepOthersActive: (handle: Buffer) => boolean
+  giveKeyboardBack: (handle: Buffer) => void
+  slideIn: (handle: Buffer) => void
+  isFrontmostApp: () => boolean
 }
 
 let initialized = false

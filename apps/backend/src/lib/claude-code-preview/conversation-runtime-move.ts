@@ -2,10 +2,14 @@
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 
-import { conversationSettings, updateConversationSettings } from '@/lib/agent/db/settings-history'
+import {
+  conversationSettings,
+  savedPick,
+  updateConversationSettings,
+} from '@/lib/agent/db/settings-history'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { deliverWaitingAnswers, wakeWhereReplyFailed } from '@/lib/agent/deliver-waiting-answers'
-import { claimAgentRunForSession } from '@/lib/agent/run-admission'
+import { canClaimAgentRun, claimAgentRunForSession } from '@/lib/agent/run-admission'
 import { AppError } from '@/lib/errors'
 import { fallbackModelPick } from '@/mexerica/ai-fallback/equivalent-models'
 import { assertGeneralRuntime } from '@/mexerica/engine/placement'
@@ -20,7 +24,6 @@ import { runtimeModelCatalog } from './runtime-models'
 import { runtimeProvider } from './runtime-provider'
 import { reclaimSessionHome } from './runtime-session-home'
 import { offeredSessionConfig } from './session-config-catalog'
-import { storedPick } from './session-config-options'
 
 import type { FailedPrompt } from './failed-turn-retry'
 import type { SettingsChangeBy } from '@/lib/agent/db/settings-history'
@@ -37,6 +40,8 @@ export async function moveConversationRuntime(
   options: {
     reason?: RuntimeFallbackReason
     claimed?: boolean
+    /** Check whether a fallback can move here without reserving or writing anything. */
+    preview?: true
     by?: SettingsChangeBy
     equivalentModel?: { from: string; to: string }
     /** Mexerica (MEP-1018): the project folder, when the destination has it too. */
@@ -80,29 +85,56 @@ export async function moveConversationRuntime(
 
   if (!endpoint)
     throw new AppError(409, 'runtime_starting', 'The destination agent is not ready yet.')
-  const token = randomUUID()
-  // A group chat runs on no agent (its Bots run on their own), so it never moves onto one.
-  const locked = await agentConversations().updateOne(
-    {
-      sessionId: conversation.sessionId,
-      teamId,
-      userId: ownerId,
-      kind: { $ne: 'channel' },
-      runtimeId: conversation.runtimeId ?? { $exists: false },
-      $or: [
-        { runtimeOperation: { $exists: false } },
-        { 'runtimeOperation.expiresAt': { $lte: new Date() } },
-      ],
-    },
-    { $set: { runtimeOperation: { token, expiresAt: new Date(Date.now() + 10 * 60_000) } } },
-  )
-
-  if (!locked.matchedCount)
-    throw new AppError(
+  const scope = {
+    sessionId: conversation.sessionId,
+    teamId,
+    userId: ownerId,
+    // A group chat has no runtime of its own.
+    kind: { $ne: 'channel' as const },
+    runtimeId: conversation.runtimeId ?? { $exists: false },
+    $or: [
+      { runtimeOperation: { $exists: false } },
+      { 'runtimeOperation.expiresAt': { $lte: new Date() } },
+    ],
+  }
+  const moving = () =>
+    new AppError(
       409,
       'runtime_moving',
       'This conversation changed or is already being moved. Refresh and try again.',
     )
+  const placement = {
+    runtimeId: target.id,
+    runtimeLabel: target.label,
+    agentRuntime: target.provider,
+  }
+  const catalog = (model?: string) => runtimeModelCatalog(teamId, target.id, model, userId)
+
+  if (options.preview) {
+    const latest = await agentConversations().findOne(scope)
+
+    if (!latest) throw moving()
+    if (
+      !options.claimed &&
+      !(await canClaimAgentRun(ownerId, conversation.sessionId, true, { readOnly: true }))
+    )
+      throw busyMove()
+    if (options.equivalentModel) {
+      assertEquivalentModel(latest, options.equivalentModel.from)
+      await fallbackModelPick(options.equivalentModel.to, {}, (pick) =>
+        offeredSessionConfig(catalog, pick),
+      )
+    }
+
+    return placement
+  }
+
+  const token = randomUUID()
+  const locked = await agentConversations().updateOne(scope, {
+    $set: { runtimeOperation: { token, expiresAt: new Date(Date.now() + 10 * 60_000) } },
+  })
+
+  if (!locked.matchedCount) throw moving()
   let release: (() => void) | null = null
   let retry: FailedPrompt | null | undefined
 
@@ -110,12 +142,7 @@ export async function moveConversationRuntime(
     const stopTurn = !options.reason && !options.whenIdle
 
     release = options.claimed ? () => {} : await claimSession(conversation, stopTurn)
-    if (!release)
-      throw new AppError(
-        409,
-        'conversation_busy',
-        'The current response has not stopped yet. Try the move again.',
-      )
+    if (!release) throw busyMove()
     await requireRuntimeInstance(teamId, target.id, userId)
     const latest = await agentConversations().findOne({
       sessionId: conversation.sessionId,
@@ -126,24 +153,17 @@ export async function moveConversationRuntime(
     const equivalent = options.equivalentModel
     const settingsRevision = latest?.settingsRevision ?? { $exists: false }
 
-    if (equivalent && (!latest || conversationSettings(latest).model?.value !== equivalent.from))
-      throw new AppError(
-        409,
-        'runtime_move_conflict',
-        'The conversation changed. Refresh and retry.',
-      )
+    if (equivalent) assertEquivalentModel(latest, equivalent.from)
 
     // A person's move, likely off a runtime that just failed a turn: it runs again there.
     retry = options.reason ? null : await lastFailedPrompt(conversation.sessionId, ownerId)
-    const saved = latest?.claudeCodePreview
-      ? storedPick(latest.claudeCodePreview)
-      : latest?.initialSessionConfig
+    const saved =
+      latest?.claudeCodePreview || latest?.initialSessionConfig ? savedPick(latest) : undefined
     // The choices the destination still offers, and its own effort and fast
     // where none is, so the moved Task never runs on a level nobody sees.
     // Another provider's ids mean nothing there: its choices start over.
     const sameProvider = target.provider === provider
     const preferred = sameProvider ? (saved ?? {}) : {}
-    const catalog = (model?: string) => runtimeModelCatalog(teamId, target.id, model, userId)
     const pick = equivalent
       ? await fallbackModelPick(equivalent.to, preferred, (selection) =>
           offeredSessionConfig(catalog, selection),
@@ -216,7 +236,19 @@ export async function moveConversationRuntime(
   if (!options.reason) void wakeWhereReplyFailed(conversation.sessionId)
   void deliverWaitingAnswers(conversation.sessionId)
 
-  return { runtimeId: target.id, runtimeLabel: target.label, agentRuntime: target.provider }
+  return placement
+}
+
+const busyMove = () =>
+  new AppError(
+    409,
+    'conversation_busy',
+    'The current response has not stopped yet. Try the move again.',
+  )
+
+function assertEquivalentModel(latest: AgentConversation | null, model: string) {
+  if (!latest || conversationSettings(latest).model?.value !== model)
+    throw new AppError(409, 'runtime_move_conflict', 'The conversation changed. Refresh and retry.')
 }
 
 /** How long a person's move waits for the turn it stopped to end. */

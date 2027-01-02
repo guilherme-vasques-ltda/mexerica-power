@@ -318,7 +318,6 @@ test('on Windows the bar gives the keyboard back to the app under it, once each 
         cursor: () => ({ x: 0, y: 0 }),
         spots: {} as never,
         platform: 'win32',
-        moved: () => {},
         giveKeyboardBack: () => given++,
       },
     })
@@ -336,6 +335,115 @@ test('on Windows the bar gives the keyboard back to the app under it, once each 
     assert.equal(given, 2)
     assert.equal(panel.focusable, false)
     hud.win.destroy()
+  } finally {
+    Object.defineProperty(process, 'platform', platform)
+  }
+})
+
+test('on the Mac the bar lets the keyboard go without leaving the screen with its question', () => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+  let given = 0
+  let lost = 0
+
+  try {
+    Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' })
+    const hud = createSkybergaHudWindow(HudPanelFixture as unknown as typeof BrowserWindow, {
+      document: '/app/hud.html',
+      preload: '/app/preload.js',
+      onInputScope() {},
+      onUnavailable: () => lost++,
+      cursor: () => ({ x: 2, y: 3 }),
+      bar: {
+        screens: () => assert.fail('no size came from the page yet'),
+        cursor: () => ({ x: 0, y: 0 }),
+        spots: {} as never,
+        platform: 'darwin',
+        giveKeyboardBack: () => {
+          given++
+          panel.focused = false
+        },
+      },
+    })
+    const panel = hud.win as unknown as HudPanelFixture
+
+    // What Electron does on the Mac: the window goes for an instant.
+    panel.blur = () => void panel.emit('hide')
+    hud.show()
+    assert.equal(given, 0, 'a bar that never had it gives nothing back')
+    hud.setFocus('composer')
+    hud.setFocus('passive')
+    panel.emit('blur')
+    assert.equal(given, 1)
+    assert.equal(lost, 0)
+    assert.equal(panel.focusable, false)
+    hud.win.destroy()
+  } finally {
+    Object.defineProperty(process, 'platform', platform)
+  }
+})
+
+test('the keyboard comes back to who was writing when a step of Skyberga took it, and not when they left', async () => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+
+  try {
+    Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' })
+    for (const { hers, gives } of [
+      { hers: true, gives: true },
+      { hers: true, gives: false },
+      { hers: false, gives: true },
+      { hers: null, gives: true },
+    ]) {
+      let asked = 0
+      let told: boolean | undefined
+      const hud = createSkybergaHudWindow(HudPanelFixture as unknown as typeof BrowserWindow, {
+        document: '/app/hud.html',
+        preload: '/app/preload.js',
+        onInputScope(scope) {
+          told = scope?.keyboard
+        },
+        tookKeyboard: () => {
+          asked++
+
+          return hers === null ? null : Promise.resolve(hers)
+        },
+        cursor: () => ({ x: 2, y: 3 }),
+        bar: {
+          screens: () => assert.fail('no size came from the page yet'),
+          cursor: () => ({ x: 0, y: 0 }),
+          spots: {} as never,
+          platform: 'darwin',
+          giveKeyboardBack: () => {
+            panel.focused = false
+          },
+        },
+      })
+      const panel = hud.win as unknown as HudPanelFixture
+      const lose = async () => {
+        panel.focused = false
+        panel.emit('blur')
+        back = panel.focused
+        await setImmediate()
+      }
+      let back = false
+
+      hud.show()
+      await lose()
+      assert.equal(asked, 0, 'nobody was writing')
+      hud.setFocus('composer')
+      assert.equal(told, true)
+      if (!gives) panel.focus = () => {}
+      await lose()
+      assert.equal(asked, 1)
+      assert.equal(back, hers !== null && gives, 'back before anybody answers who took it')
+      assert.equal(panel.focused, hers === true && gives)
+      assert.equal(panel.focusable, hers === true && gives)
+      assert.equal(told, panel.focused, 'the guard knows who has the keyboard')
+      if (gives) hud.setFocus('composer')
+      hud.setFocus('passive')
+      await lose()
+      assert.equal(asked, 1, 'the person was done with the box')
+      hud.win.destroy()
+    }
   } finally {
     Object.defineProperty(process, 'platform', platform)
   }
@@ -393,7 +501,6 @@ test('a bar that broke or stopped answering no longer counts as seen, and a brok
       cursor: () => ({ x: 2, y: 3 }),
       spots: { get: () => null, set: () => {} } as never,
       platform: 'darwin',
-      moved: () => {},
       giveKeyboardBack: () => {},
     },
   })
@@ -427,7 +534,6 @@ for (const sized of [true, false])
         cursor: () => ({ x: 2, y: 3 }),
         spots: { get: () => null, set: () => {} },
         platform: 'darwin',
-        moved: () => {},
         giveKeyboardBack: () => {},
       },
     })
@@ -442,13 +548,39 @@ for (const sized of [true, false])
     })
     await setImmediate()
     assert.equal(ready, false, 'still where the window was born')
-    if (sized) hud.resizeContent({ width: 440, height: 232 })
+    if (sized) hud.resizeContent({ width: 195, height: 36 })
     await hud.ready
     assert.deepEqual(
       panel.bounds,
-      sized ? { x: 500, y: 0, width: 440, height: 232 } : { ...middle, y: 0 },
+      sized ? { x: 520, y: 6, width: 400, height: 54 } : { ...middle, y: 6 },
     )
   })
+
+test('the guard hears where the pill is, not of the empty part of its window', async (t) => {
+  const bounds = { x: 0, y: 0, width: 1440, height: 900 }
+  const scopes: { bounds: Rectangle }[] = []
+  const hud = createSkybergaHudWindow(HudPanelFixture as unknown as typeof BrowserWindow, {
+    document: '/app/hud.html',
+    preload: '/app/preload.js',
+    onInputScope: (scope) => scope && scopes.push(scope),
+    bar: {
+      screens: () => [{ bounds, workArea: bounds, internal: false, label: '' }],
+      cursor: () => ({ x: 2, y: 3 }),
+      spots: { get: () => null, set: () => {} },
+      platform: 'darwin',
+      giveKeyboardBack: () => {},
+    },
+  })
+
+  t.after(() => hud.win.destroy())
+  hud.resizeContent({ width: 200, height: 36 })
+  await hud.ready
+  hud.show()
+  assert.deepEqual(hud.win.getBounds(), { x: 520, y: 6, width: 400, height: 54 })
+  assert.deepEqual(scopes.at(-1)?.bounds, { x: 620, y: 6, width: 200, height: 36 })
+  hud.resizeContent({ width: 120, height: 36 })
+  assert.deepEqual(scopes.at(-1)?.bounds, { x: 660, y: 6, width: 120, height: 36 })
+})
 
 test('HUD expands for content inside the current work area without taking focus', async () => {
   const scopes: unknown[] = []

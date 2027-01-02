@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
+import { after, decodeCursor, encodeCursor } from './conversations-cursor'
 import { agentConversations, agentMessages, escapeRegExp } from './shared'
 
 import type { AgentConversation, AgentMessage } from './shared'
@@ -79,7 +81,6 @@ export async function getAdminConversations(options?: {
   const query: Record<string, unknown> = { botTopicOf: { $exists: false } }
   const clauses: Record<string, unknown>[] = []
 
-  if (options?.cursor) clauses.push({ lastActiveAt: { $lt: new Date(options.cursor) } })
   if (options?.userId) {
     clauses.push({ userId: options.userOp === 'not' ? { $ne: options.userId } : options.userId })
   }
@@ -99,10 +100,12 @@ export async function getAdminConversations(options?: {
   if (clauses.length === 1) Object.assign(query, clauses[0])
   if (clauses.length > 1) query.$and = clauses
 
+  const paged = options?.cursor ? after(query, 'lastActiveAt', decodeCursor(options.cursor)) : query
+
   // Project down to what the admin list renders — full docs carry fat fields
   // (compactionSummary, tokenUsage, credentialAccess) that triple the payload.
   const conversations = await agentConversations()
-    .find(query, {
+    .find(paged, {
       projection: {
         sessionId: 1,
         userId: 1,
@@ -114,7 +117,7 @@ export async function getAdminConversations(options?: {
         lastActiveAt: 1,
       },
     })
-    .sort({ lastActiveAt: -1 })
+    .sort({ lastActiveAt: -1, _id: -1 })
     .limit(limit + 1)
     .toArray()
 
@@ -126,7 +129,7 @@ export async function getAdminConversations(options?: {
 
   return {
     conversations,
-    nextCursor: hasMore && last ? last.lastActiveAt.toISOString() : null,
+    nextCursor: hasMore && last ? encodeCursor(last.lastActiveAt, last._id) : null,
     hasMore,
   }
 }

@@ -13,10 +13,8 @@ import { sweepQueuedSessions } from '@/lib/agent/session-released'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { withRedis } from '@/lib/redis'
-import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { markResumedTurn } from '@/mexerica/act-alone/outside'
-import * as admission from '@/mexerica/handoff-admission'
-import * as fence from '@/mexerica/handoff-turn-fence'
+import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import {
   forgetCarriedTurns,
   recordCarriedTurns,
@@ -24,6 +22,9 @@ import {
 } from '@/mexerica/calm-shutdown/carried'
 import { detachSessions } from '@/mexerica/calm-shutdown/detach'
 import { sessionsToHandOff } from '@/mexerica/calm-shutdown/still-carried'
+import { endLostTurn, tellIfAgentGone } from '@/mexerica/calm-shutdown/turn-lost'
+import * as admission from '@/mexerica/handoff-admission'
+import * as fence from '@/mexerica/handoff-turn-fence'
 
 import { sessionsByConversation } from './agent-chat-registry'
 import { resolveConversationChatRuntime } from './conversation-chat-route'
@@ -106,6 +107,7 @@ export async function adoptRuntimeHandoff(
   if (!initialCheck.ok) return skipStaleHandoff(handoff)
   const activeTurnMatches = initialCheck.mode === 'active'
   const activeTurnOrigin = initialCheck.activeTurnOrigin
+  const serverDied = Boolean(handoff.abandonedStreamId ?? handoff.carrierDied)
 
   if (handoff.abandonedStreamId) {
     // A new turn or a runtime move supersedes this stale lease. Never create a
@@ -130,6 +132,7 @@ export async function adoptRuntimeHandoff(
     handoff.actorUserId,
     handoff.ownerUserId,
     {
+      runtimeId: endpoint.runtimeId,
       external: endpoint.external,
       backendUrl: endpoint.backendUrl,
       humanTurn: handoff.humanTurn,
@@ -182,7 +185,8 @@ export async function adoptRuntimeHandoff(
   }
   try {
     await markResumedTurn(handoff, conversation)
-    await fence.withHandoffAdoptionRenewal(
+    let fresh = false
+    const session = await fence.withHandoffAdoptionRenewal(
       input,
       (renewal) =>
         openConversationSession(
@@ -194,13 +198,15 @@ export async function adoptRuntimeHandoff(
           access.mcpServers,
           undefined,
           { provider: endpoint.provider ?? 'claude-code', env: access.runtimeEnv },
-          undefined,
+          () => {
+            fresh = true
+          },
           handoff.ownerUserId,
           {
             turnKey: handoff.turnKey,
             turnOrigin: handoff.turnOrigin,
             handoffAdoptionId: adoptionId,
-            serverDied: Boolean(handoff.abandonedStreamId ?? handoff.carrierDied),
+            serverDied,
             confirmBeforeLoad: () =>
               admission.confirmHandoffBeforeLoad({
                 handoff,
@@ -216,6 +222,9 @@ export async function adoptRuntimeHandoff(
         ),
       agentDb.confirmConversationHandoffAdoption,
     )
+
+    // An Agent that opens its chat again after a restart does not take the turn up with it.
+    if (fresh || serverDied) await tellIfAgentGone(session, handoff)
   } catch (error) {
     await agentDb
       .releaseConversationHandoffAdoption(handoff.conversationId, handoff.teamId, adoptionId)
@@ -244,6 +253,7 @@ export async function adoptRuntimeHandoffs(
       maxAgeMs: HANDOFF_MAX_AGE_MS,
       offlineRetryDelayMs: OFFLINE_RETRY_DELAY_MS,
       enqueue: (next) => requeueRuntimeHandoff(handoff, next),
+      gaveUp: endLostTurn,
       // Recorded first: a server that dies between the two leaves the turn to another one (MEP-2656).
       ack: async (taken) => {
         await recordCarriedTurns()

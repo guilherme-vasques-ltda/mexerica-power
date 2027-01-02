@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 392] -- Where a step belongs is one decision, read in one place. */
+/* eslint max-lines: ["error", 476] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
 import { paysNow } from './pay-labels.ts'
-import { isDraft, recipientOf } from './recipient.ts'
+import { oneField, strayed } from './one-field.ts'
+import { hasBody, isBody, isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
 import {
@@ -28,16 +29,22 @@ import type { WorkStep } from './work-step.ts'
 import type { DraftCheck, PendingDraft, Sending } from './step-draft.ts'
 
 /** The window the steps are in. `content` is what it has to show still, when that matters. */
-export type Place = { window: StepWindow; content: string | null; draft?: DraftCheck | null }
+export type Place = {
+  window: StepWindow
+  content: string | null
+  draft?: DraftCheck | null
+  tab?: string
+}
 
 const atWindow = (window: StepWindow | null) => window && { window, content: null }
 
 export type Shown = Place & {
   form?: string | null
-  tab?: string
   exact?: boolean
   /** The same content without the buttons of Safari itself, and how many they were. */
   beside?: Sight['beside']
+  /** The same content without the text of the message about to go, which is asked about by itself. */
+  besideText?: string | null
 }
 
 /**
@@ -53,6 +60,23 @@ const onlyLoaded = ({ step, ends }: WorkStep, sight: Sight, place: Shown) =>
   Math.abs(place.beside.buttons - sight.beside.buttons) < 2 &&
   !!sight.tab &&
   sight.tab === place.tab
+
+/** The text of the message waiting on a page, after another step typed there. */
+const bodyAfter = (step: WorkStep, confirmed: boolean, earlier?: PendingDraft) =>
+  isBody(step)
+    ? { body: confirmed ? step : null }
+    : { body: earlier?.body, ...(earlier?.mark && { mark: earlier.mark }) }
+
+/**
+ * The person wrote something else in the message while it was asked about, and nothing else changed:
+ * its text is read again after this, and another one is asked about again.
+ */
+const onlyText = ({ ends }: WorkStep, sight: Sight, place: Shown, body?: WorkStep | null) =>
+  ends === 'send' &&
+  !!body &&
+  !!place.besideText &&
+  place.besideText === sight.besideText?.(body) &&
+  !otherTab(place.tab, sight.tab)
 
 type Deps = {
   steps: readonly WorkStep[]
@@ -93,9 +117,12 @@ export function createStepPlace({
   let sending: Sending | null = null
   /** What a send was checked against, to tell what its page showed only afterwards. */
   let checked: Sight | null = null
+  /** The form of one field the send at hand takes, for its question to show. */
+  let form: Awaited<ReturnType<typeof oneField>> = null
   /** How far the control of a step was from view when the page was last scrolled for it. */
   let away: { index: number; gap: number } | null = null
   const app = (window: StepWindow) => window.bundleId || String(window.appPid)
+  const edge = (window: StepWindow) => process.platform === 'win32' && window.bundleId === 'msedge'
   const afterTyping = (index: number) => steps.slice(index).find(moves)
 
   /** Whether this step sends, or types what is about to be sent. */
@@ -122,6 +149,7 @@ export function createStepPlace({
     ): Promise<'here' | 'changed' | 'unreadable' | 'recipient' | 'up' | 'down'> {
       const step = steps[index]!
 
+      form = null
       if (offScreen(step)) return 'here'
       if (opens(step)) {
         place = null
@@ -189,12 +217,17 @@ export function createStepPlace({
         if (own || (opening && !place.content)) place.window = front
       }
       place ??= atWindow(front)
-      if (!paused && !feeds(index)) return retrying ? stillInTab(place, look) : 'here'
+      const writing =
+        place && edge(place.window) && step.step?.action === 'type_text' && isBody(step)
+
+      if (!paused && !feeds(index) && !writing) return retrying ? stillInTab(place, look) : 'here'
       // A page still loading is not another place.
       if (!place?.content && step.selector) await appears(step)
+      // A tab pressed after the text may have put another conversation under the button.
+      const isForm = (sight: Sight) => sight.page && !strayed(shown, sight, steps, index)
       const isOpen = (sight: Sight, asked = recipientOf(steps, index, drafts, sight)) =>
         !asked ||
-        (asked.form && sight.page && (!asked.pair || asked.pair === sight.pair)) ||
+        (asked.form && isForm(sight) && (!asked.pair || asked.pair === sight.pair)) ||
         (asked.name !== null && sight.names.includes(asked.name))
       let sight = await read((seen) => !recipient?.name || !!place?.content || isOpen(seen))
 
@@ -237,12 +270,22 @@ export function createStepPlace({
       if (
         place.content &&
         sight.content !== place.content &&
-        (paused || !onlyLoaded(step, sight, place))
+        (paused ||
+          !(
+            onlyLoaded(step, sight, place) ||
+            onlyText(step, sight, place, pending.get(app(sight.window))?.body)
+          ))
       ) {
         sight = paused ? null : await refreshedForm(retrying && firstForm, sight, look, step, place)
         if (!sight) return 'changed'
       }
-      if (!isOpen(sight) && !(await filled(shown, sight, steps, index, drafts))) return 'recipient'
+      if (
+        !isOpen(sight) &&
+        !(isForm(sight) && (await filled(shown, sight, steps, index, drafts)))
+      ) {
+        form = await oneField(shown, sight, steps, index, drafts)
+        if (!form) return 'recipient'
+      }
       const earlier = pending.get(app(sight.window))
       // Text left in another page of the browser does not go with a payment, whose question says it.
       const pays =
@@ -264,7 +307,39 @@ export function createStepPlace({
         if (earlier.content && earlier.content !== sight.content) return 'changed'
         place.draft = earlier.draft
       }
+      // The text of a message an earlier call wrote on a page: the question shows what it holds now.
+      if (
+        step.ends === 'send' &&
+        step.step?.action === 'click' &&
+        sight.page &&
+        !edge(sight.window) &&
+        !pays &&
+        !recipient?.form &&
+        (hasBody(drafts) || earlier?.body !== undefined) &&
+        !(steps[index - 1]?.step?.action === 'type_text' && isBody(steps[index - 1]!))
+      ) {
+        const same =
+          earlier?.body &&
+          sameWindow(earlier.window, sight.window) &&
+          earlier.window.site === sight.window.site &&
+          !otherTab(earlier.tab, sight.tab)
+
+        const draft = same && sight.draft?.(earlier.body!)
+
+        if (!draft) return 'changed'
+        place.draft = { ...draft, text: earlier.mark ?? draft.text }
+        place.besideText = sight.besideText?.(earlier.body!)
+      }
       if (isDraft(step) && !sight.page) place.draft = sight.draft?.(step) ?? null
+      if (writing) place.draft = sight.tab ? (sight.draft?.(step, true) ?? null) : null
+      if (step.ends === 'send' && edge(sight.window) && !pays && step.mark?.what !== 'form')
+        place.draft =
+          earlier &&
+          sameSurface(earlier.window, sight.window) &&
+          !!earlier.tab &&
+          earlier.tab === sight.tab
+            ? earlier.draft
+            : null
       const whole = await wholeFor(sight, step, read, readWhole, !shown?.wrote)
 
       if (typeof whole === 'string') return whole
@@ -290,6 +365,7 @@ export function createStepPlace({
       return to.way
     },
     checked: () => checked,
+    form: () => form,
     /** How far from view the control of the step is, when the page has to be scrolled for it. */
     gap: () => away?.gap ?? 0,
     /** The only place where this step may land. */
@@ -313,6 +389,7 @@ export function createStepPlace({
       const earlier = pending.get(app(place.window))
 
       if (earlier?.draft) pending.set(app(place.window), { ...earlier, draft: place.draft })
+      else if (earlier?.body) pending.set(app(place.window), { ...earlier, mark: text })
     },
     written(step: WorkStep, confirmed: boolean, tab?: string) {
       // Something was done on the page: from here on it may change its own address.
@@ -322,6 +399,7 @@ export function createStepPlace({
           ...place,
           content: null,
           draft: confirmed ? place.draft : null,
+          ...bodyAfter(step, confirmed, pending.get(app(place.window))),
           turnId,
         })
     },
@@ -362,6 +440,12 @@ export function createStepPlace({
       firstForm = null
       unread = null
 
+      if (step.ends === 'send' && confirmed && place) {
+        const gone = pending.get(app(place.window))
+
+        // What is written there from here on is another message.
+        if (gone) pending.set(app(place.window), { ...gone, body: undefined, mark: undefined })
+      }
       unsettled = moves(step) && !editsDraft(step)
       if (opens(step)) place = atWindow(here())
       else if (place) {
@@ -374,7 +458,7 @@ export function createStepPlace({
           read: linked ? () => read() : look,
           around: linked ? around : undefined,
           drafted: () => {
-            pending.set(app(at.window), { ...at, turnId })
+            pending.set(app(at.window), { ...pending.get(app(at.window)), ...at, turnId })
           },
         })
 

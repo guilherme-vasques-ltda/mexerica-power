@@ -1,5 +1,7 @@
 import { fail, ok, toolResult } from '@/lib/mcp/protocol-rpc'
+import { isRecord } from '@/mexerica/is-record'
 import { checkedMcpFailure } from '@/mexerica/mcp-call-diagnostic'
+import { answersCall, cutCallReply } from '@/mexerica/mcp-cut-reply'
 
 import {
   extractUrlElicitationsFrom32042,
@@ -40,10 +42,6 @@ export type SseInterceptContext = {
   ) => Promise<void>
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 export function buildPostBackHeaders(requestHeaders: Headers, upstream: Response): Headers {
   const headers = new Headers(requestHeaders)
   const upstreamSession = upstream.headers.get('mcp-session-id')
@@ -75,12 +73,31 @@ export async function postUpstreamRpc(
   }
 }
 
+function isWholeEvent(event: string): boolean {
+  const data = event
+    .split(/\r?\n/u)
+    .filter((line) => line.startsWith('data:'))
+    .map((line) => line.slice(5))
+    .join('\n')
+
+  try {
+    JSON.parse(data)
+
+    return true
+  } catch {
+    return !event.trim()
+  }
+}
+
 export function buildElicitationSseStream(ctx: SseInterceptContext): ReadableStream<Uint8Array> {
   const upstreamBody = ctx.upstream.body!
   const encoder = new TextEncoder()
   const decoder = new TextDecoder()
   const inFlight = new Set<Promise<void>>()
   let elicitationCount = 0
+  let answered = false
+  // A server that numbers its events may close early for the client to come back for the rest.
+  let resumable = false
 
   return new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -93,9 +110,17 @@ export function buildElicitationSseStream(ctx: SseInterceptContext): ReadableStr
       }
       const failFrame = () => {
         if (ctx.callId === undefined) return
+        answered = true
         enqueueRaw(
           `data: ${JSON.stringify(checkedMcpFailure(ctx.callId, ctx.server, ctx.locale, ctx.upstream.status))}\n\n`,
         )
+      }
+      // The connection ended and the call's answer never arrived whole.
+      const cutFrame = () => {
+        if (ctx.callId === undefined || answered) return
+        const app = { appName: ctx.server.name, connectionId: ctx.server._id.toHexString() }
+
+        enqueueRaw(`data: ${JSON.stringify(cutCallReply(ctx.callId, app, ctx.locale))}\n\n`)
       }
       const handleEvent = async (event: string) => {
         if (encoder.encode(event).byteLength > MAX_CALL_REPLY_BYTES) {
@@ -104,6 +129,8 @@ export function buildElicitationSseStream(ctx: SseInterceptContext): ReadableStr
           return
         }
         const lines = event.split(/\r?\n/u)
+
+        resumable ||= lines.some((line) => line.startsWith('id:'))
         const data = lines
           .filter((line) => line.startsWith('data:'))
           .map((line) => line.slice(5).replace(/^ /u, ''))
@@ -174,6 +201,7 @@ export function buildElicitationSseStream(ctx: SseInterceptContext): ReadableStr
           return
         }
         if (ctx.callId !== undefined && parsed.id === ctx.callId) {
+          answered ||= answersCall(parsed, ctx.callId)
           const items = extractUrlElicitationsFrom32042(parsed.error)
 
           if (items.length > 0 && (await ctx.isInteractiveHumanTurn(ctx.agent, ctx.teamId))) {
@@ -237,12 +265,16 @@ export function buildElicitationSseStream(ctx: SseInterceptContext): ReadableStr
           }
         }
         pending += decoder.decode()
-        if (pending.trim()) await handleEvent(pending)
+        // A last event with no blank line after it counts only if it is whole JSON.
+        const whole = ctx.callId === undefined || isWholeEvent(pending)
+
+        if (pending.trim() && whole) await handleEvent(pending)
         await Promise.allSettled([...inFlight])
+        if (!whole || !resumable) cutFrame()
         controller.close()
       } catch {
         await Promise.allSettled([...inFlight])
-        failFrame()
+        cutFrame()
         controller.close()
       }
     },

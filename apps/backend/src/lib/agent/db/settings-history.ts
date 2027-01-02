@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 
 import { agentConversations, liveAttachment } from './shared'
 
 import type { AgentConversation } from './shared'
 import type { RuntimeFallbackReason } from './timeline-events'
+import type { RuntimeDefaults } from '@/lib/claude-code-preview/openab-acp-session'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import type { ClientSession, Filter, UpdateFilter } from 'mongodb'
 
@@ -33,6 +35,10 @@ export type SettingsChangeVia =
   | 'runtime_reported'
   /** The agent lost the session; the next one starts from its settings. */
   | 'session_lost'
+  /** Mexerica: the model a new Agent starts on, which nobody chose (mexerica/first-model). */
+  | 'first_model'
+  /** Mexerica: the next one, as the provider does not serve that model to this account. */
+  | 'model_closed'
 
 /** Who changed the settings, and how. `actorId` is a user id, or 'system'. */
 export type SettingsChangeBy = {
@@ -104,6 +110,34 @@ export function conversationSettings(doc: SettingsDoc): Settings {
   }
 
   return settings
+}
+
+/**
+ * What was picked for the conversation. A model the agent switched to on its own, as Claude Code
+ * does after a refusal, does not replace the pick; nor does an effort level that went with it.
+ */
+export function savedPick(
+  doc: Partial<
+    Pick<AgentConversation, 'claudeCodePreview' | 'initialSessionConfig' | 'settingsHistory'>
+  >,
+  provider?: OpenAbProvider,
+): RuntimeDefaults {
+  const attachment = liveAttachment(doc)
+  const pick = attachment ? storedPick(attachment, provider) : (doc.initialSessionConfig ?? {})
+  let { model, effort } = pick
+  let effortPickedSince = false
+
+  for (const change of (doc.settingsHistory ?? []).toReversed()) {
+    const reported = change.via === 'runtime_reported'
+
+    if (!reported && change.effort) effortPickedSince = true
+    if (!change.model) continue
+    if (!reported || !change.model.from) break
+    model = change.model.from.value
+    if (!effortPickedSince && change.effort?.from) effort = change.effort.from.value
+  }
+
+  return { ...pick, ...(model ? { model } : {}), ...(effort ? { effort } : {}) }
 }
 
 /** The fields whose value differs; null when none does. Names alone are no change. */

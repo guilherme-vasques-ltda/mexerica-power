@@ -53,7 +53,7 @@ export type HudVoice = {
  * leaving, the panel hidden, the pointer taken away, voice turned off, the panel closing) throws
  * it away.
  */
-function MicButton({
+export function MicButton({
   voice,
   now,
   taken = false,
@@ -171,7 +171,7 @@ function MicButton({
 }
 
 /** Where quick decisions come from, always in sight. A click opens its settings. */
-function JevChip({ jev, onOpen }: { jev: HudJev; onOpen: () => void }) {
+export function JevChip({ jev, onOpen }: { jev: HudJev; onOpen: () => void }) {
   const Icon = JEV_ICONS[jev.icon]
 
   return (

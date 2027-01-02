@@ -2,7 +2,7 @@
 // Where the Skyberga bar sits: the top centre of the screen Skyberga works on, or the place the
 // person dragged it to on that screen. Main moves the window; the page only reports the gesture.
 import type { Point, Rectangle } from 'electron'
-import type { BarFrame, BarMove } from '../../../../../../packages/skyberga/src/bar.ts'
+import type { BarMove } from '../../../../../../packages/skyberga/src/bar.ts'
 
 export type BarScreen = {
   bounds: Rectangle
@@ -14,22 +14,12 @@ export type BarScreen = {
 export type BarSpot = { x: number; y: number }
 
 const MARGIN = 8
+/** The bar hangs this far under the menu bar, or under the top of the screen where there is none. */
+const GAP = 6
 /** Letting go this close to the top centre puts the bar back there. */
 const SNAP = 28
 
 type Size = { width: number; height: number }
-
-/**
- * MacBook panels are 16:10, and the ones with a camera housing add a strip above that. The extra
- * height is the housing. A resolution that hides it is 16:10 again, so it has none to avoid.
- */
-export function notchOf({ bounds, internal }: BarScreen, platform: NodeJS.Platform) {
-  const height = Math.round(bounds.height - (bounds.width * 10) / 16)
-
-  return platform === 'darwin' && internal && height >= 20 && height <= 60
-    ? { width: Math.ceil(bounds.width * 0.135), height }
-    : null
-}
 
 /** Names a screen across restarts: the system may give the same monitor a new id. */
 export const screenKey = ({ bounds, internal, label }: BarScreen) =>
@@ -38,26 +28,20 @@ export const screenKey = ({ bounds, internal, label }: BarScreen) =>
 const clamp = (value: number, low: number, high: number) =>
   Math.round(Math.max(low, Math.min(value, Math.max(low, high))))
 
-/** On the Mac the bar lies over the menu bar. Elsewhere it starts where the work area does. */
-const topOf = ({ bounds, workArea }: BarScreen, platform: NodeJS.Platform) =>
-  platform === 'darwin' ? bounds.y : workArea.y
-
 export function placeBar(
   size: Size,
-  screen: BarScreen,
+  { bounds, workArea }: BarScreen,
   spot: BarSpot | null,
-  platform: NodeJS.Platform,
 ): Rectangle {
-  const { bounds, workArea } = screen
-  const top = topOf(screen, platform)
+  const top = workArea.y
   const bottom = workArea.y + workArea.height
   const width = Math.min(Math.ceil(size.width), workArea.width - MARGIN * 2)
-  const height = Math.min(Math.ceil(size.height), bottom - top - MARGIN)
+  const height = Math.min(Math.ceil(size.height), bottom - top - GAP - MARGIN)
   const middle = bounds.x + bounds.width * (spot?.x ?? 0.5)
 
   return {
     x: clamp(middle - width / 2, workArea.x, workArea.x + workArea.width - width),
-    y: spot ? clamp(bounds.y + bounds.height * spot.y, top, bottom - height) : top,
+    y: spot ? clamp(bounds.y + bounds.height * spot.y, top, bottom - height) : top + GAP,
     width,
     height,
   }
@@ -82,8 +66,7 @@ export function clearOf(bar: Rectangle, points: Point[], { workArea }: BarScreen
   const fits = (next: Rectangle) =>
     next.x >= workArea.x &&
     next.x + next.width <= workArea.x + workArea.width &&
-    // On the Mac the bar lies over the menu bar, above the work area.
-    (next.y === bar.y || next.y >= workArea.y) &&
+    next.y >= workArea.y &&
     next.y + next.height <= workArea.y + workArea.height &&
     !points.some((point) => holds(next, point))
   const beside = points.flatMap(({ x }) => [x + CLEAR, x - CLEAR - bar.width])
@@ -100,12 +83,11 @@ export type BarPlaceOptions = {
   screens: () => BarScreen[]
   cursor: () => Point
   spots: { get: (key: string) => BarSpot | null; set: (key: string, spot: BarSpot | null) => void }
-  platform: NodeJS.Platform
 }
 
 export function createBarPlace(
   win: { getBounds: () => Rectangle; setBounds: (bounds: Rectangle) => void },
-  { screens, cursor, spots, platform }: BarPlaceOptions,
+  { screens, cursor, spots }: BarPlaceOptions,
 ) {
   let key: string | null = null
   let size: Size | null = null
@@ -148,7 +130,7 @@ export function createBarPlace(
     const screen = current()
 
     if (!screen || !size || grip) return false
-    const own = placeBar(size, screen, spots.get(screenKey(screen)), platform)
+    const own = placeBar(size, screen, spots.get(screenKey(screen)))
 
     const points = [aim, end].filter((point) => point !== null)
 
@@ -163,7 +145,7 @@ export function createBarPlace(
     const middle = now.x + now.width / 2
     const home =
       Math.abs(middle - (bounds.x + bounds.width / 2)) <= SNAP &&
-      now.y - topOf(screen, platform) <= SNAP
+      now.y - screen.workArea.y - GAP <= SNAP
 
     key = screenKey(screen)
     spots.set(
@@ -210,6 +192,12 @@ export function createBarPlace(
     },
     /** A monitor came, went or changed. */
     refresh: place,
+    /** Comes up on the screen in use now, which may be another since it was made. */
+    comesUp() {
+      key = null
+
+      return place()
+    },
     move(step: BarMove) {
       const screen = current()
 
@@ -236,12 +224,6 @@ export function createBarPlace(
       drop(screens().find(({ bounds }) => holds(bounds, point)) ?? screen)
 
       return place() || moved
-    },
-    frame(): BarFrame {
-      const screen = current()
-      const home = screen !== null && !aside && spots.get(screenKey(screen)) === null
-
-      return { notch: home ? notchOf(screen, platform) : null, home }
     },
   }
 }

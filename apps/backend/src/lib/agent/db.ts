@@ -41,6 +41,7 @@ export {
   stampConversationRuntimeInstance,
   setConversationInstructionsDigest,
 } from './db/conversations-runtime'
+export { restartOnSavedPick } from './db/restart-on-saved-pick'
 export { listAgentEvents, recordAgentEvent, setupAgentIndexes } from './db/events'
 export {
   getCompactionSummary,
@@ -71,7 +72,11 @@ export {
   liveTurnTranscriptLine,
 } from './db/transcript-read'
 export { recordMessageEditedInFork } from './db/message-edit'
-export { retractTrailingUserMessage, unstoreRequeuedMessages } from './db/transcript-retract'
+export {
+  retractTrailingUserMessage,
+  unstoreFailedReply,
+  unstoreRequeuedMessages,
+} from './db/transcript-retract'
 export {
   appendTranscriptMessages,
   getConversationMessagesHead,

@@ -25,13 +25,18 @@ export function giveKeyboardBack(helper: string) {
   }
 }
 
-/** The bar stops taking the keyboard. */
-export function letKeyboardGo(win: BrowserWindow, giveBack?: () => void) {
-  if (process.platform !== 'win32') return win.setFocusable(false)
-  // Asking again would take the keyboard from the app that has it now.
-  if (!win.isFocusable()) return
-  win.setFocusable(false)
-  giveBack?.()
+export type GiveBack = (win: BrowserWindow) => void
+
+/** The bar stops taking the keyboard, and stays on the screen with the question it may have. */
+export function letKeyboardGo(win: BrowserWindow, giveBack?: GiveBack) {
+  // Asking Windows again would take the keyboard from the app that has it now.
+  const has =
+    process.platform === 'win32'
+      ? win.isFocusable()
+      : process.platform === 'darwin' && win.isFocused()
+
+  if (process.platform !== 'win32' || has) win.setFocusable(false)
+  if (has) giveBack?.(win)
 }
 
 /** The driver of this computer, with the helper letting go of what a cut step left down. */

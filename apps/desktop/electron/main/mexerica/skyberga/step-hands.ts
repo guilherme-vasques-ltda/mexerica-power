@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 367] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 394] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
@@ -10,13 +10,17 @@ import { actionOutcome } from '../../skyberga/live/live-tool-bridge.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { windowSelector } from './driver-window.ts'
 import { pauseFor, savesWith, watchFor } from './step-evidence.ts'
+import { ordinaryOrigin } from './browser-page.ts'
 import { sameSurface } from './safety-gate.ts'
-import { inTab } from './step-tab.ts'
+import { fitsDate } from './named-alike.ts'
+import { hasTabs, inTab } from './step-tab.ts'
 import type { InTab } from './step-tab.ts'
-import { placeOf, sightOf } from './window-view.ts'
+import { placeOf, sameWindow, sightOf } from './window-view.ts'
 import { finishSave, nameAsked } from './save-sheet.ts'
 import type { fileMark } from './save-sheet.ts'
-import { comes, waitForOpenedOrigin } from './live-open-url.ts'
+import { waitForOpenedOrigin } from './live-open-url.ts'
+import { openedPage } from './opened-page.ts'
+import type { AskPage } from './opened-page.ts'
 import { directOf, nameFieldOf } from './step-name.ts'
 import { createReadBack } from './step-read-back.ts'
 import { aimKey } from './aim.ts'
@@ -48,12 +52,14 @@ type StepResult = Awaited<ReturnType<typeof finishSave>> & {
   tab?: string
   another?: true
   askedName?: true
+  /** What came to the front is a page that nobody has seen. */
+  unseen?: true
 }
 type Deps = ReadBackDeps & {
   /** Whether this computer's helper can read a field back. */
   readsBack: boolean
   written?: ReturnType<typeof fileMark>
-  knownWindow?: (target: WindowAddress) => StepWindow | null
+  knownWindow?: (target: WindowAddress) => (StepWindow & { pages?: unknown }) | null
   /** The control that takes the next key, as the fixed lock reads it. */
   focus: (target: WindowAddress) => AxFacts | null
   /** The same, also of a window that is behind. */
@@ -87,13 +93,17 @@ type Deps = ReadBackDeps & {
   finishTurn: (grant: SkybergaGrant, turnId: string) => void
   /** Whether the browser that opens addresses is closed right now. */
   browserClosed?: () => Promise<boolean>
+  /** What is known of the page in front while an address opens. Asked once before it is opened. */
+  pageOpened?: AskPage
   coldOpenProof?: boolean
 }
 
 /** A page or an app may take this long to show what the next step needs. */
 const APPEAR = { watchMs: 8000, pollMs: 250 }
+/** Each look at a page that is loading takes a while by itself. */
+const PAGE = { ...APPEAR, pollMs: 100 }
 /** A browser that was closed first starts, then loads the page. */
-const BROWSER_STARTS = { ...APPEAR, watchMs: 40_000 }
+const BROWSER_STARTS = { ...PAGE, watchMs: 40_000 }
 const plain = (text: string | undefined) =>
   (text ?? '').normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim()
 
@@ -112,7 +122,7 @@ export function createStepHands(deps: Deps) {
       url,
       AbortSignal.any([signal, live]),
       (active) => read(grant, active),
-      starting ? BROWSER_STARTS : APPEAR,
+      starting ? BROWSER_STARTS : PAGE,
     )
   }
 
@@ -155,7 +165,7 @@ export function createStepHands(deps: Deps) {
       target: { ...target, semantic: { ...target.semantic, ...selector } },
     }
 
-    if (!isActionIntent(intent)) return nothing('invalid_request')
+    if (!isActionIntent(intent) || !fitsDate(selector.role, step)) return nothing('invalid_request')
     // A formula that may take the sheet elsewhere is for the person to type.
     if (leavesSheet(intent, metadata.bundleId)) return nothing('locked')
     if (await pastesOut({ names: [selector.redactedLabel] }, metadata.bundleId, deps.copied))
@@ -227,10 +237,17 @@ export function createStepHands(deps: Deps) {
     if (planned.action !== 'window_scroll') there.moved = place?.binding?.moved
     there.asks = (window, focus) =>
       pressesAnswer(step, focus) || returnThatSends(step, window, () => focus) !== null
+    there.inList = true
+    const look = () => read(grant, either).catch(() => null)
+    let page: Awaited<ReturnType<typeof openedPage>> | undefined
+
     if (planned.action === 'open_url') {
       starting = (await deps.browserClosed?.()) === true
       if (starting && deps.coldOpenProof) there.cold = true
-      else there.came = await comes(planned.url, () => read(grant, either).catch(() => null))
+      else {
+        page = await openedPage(planned.url, look, deps.pageOpened, either)
+        there.came = page.came
+      }
     }
     const outcome = await deps.direct(action, grant, either, there)
 
@@ -238,7 +255,10 @@ export function createStepHands(deps: Deps) {
       return { outcome: refused('cancelled'), sent: true }
     if (planned.action === 'open_url' && (outcome.ok || outcome.reason === 'unconfirmed')) {
       if (there.cold) return { outcome, sent: true }
-      const opened = await arrives(planned.url, grant, signal)
+      // With a page of that site there already, something has to say that another took its place.
+      const opened = outcome.ok
+        ? await page?.settles(starting ? BROWSER_STARTS : PAGE)
+        : !page?.hadSite && (await arrives(planned.url, grant, signal))
 
       return { outcome: opened ? toolDone : refused('unconfirmed'), sent: true }
     }
@@ -252,6 +272,7 @@ export function createStepHands(deps: Deps) {
     return {
       outcome,
       sent: outcome.ok || outcome.reason === 'unconfirmed' || outcome.reason === 'failed',
+      ...(there.unseen && { unseen: true }),
     }
   }
 
@@ -293,6 +314,12 @@ export function createStepHands(deps: Deps) {
       const state = await read(grant, signal)
 
       return state && !signal.aborted ? sightOf(state) : null
+    },
+    /** The site this window shows, as the browser itself reports it. */
+    siteIn(window: StepWindow) {
+      const known = hasTabs(window) ? deps.knownWindow?.(window) : null
+
+      return known && sameWindow(known, window) ? ordinaryOrigin(known.pages) : null
     },
     readWhole: (window: WindowAddress | null) => deps.snapshot.readWhole(window),
     nameField: (grant: SkybergaGrant) => nameFieldOf(deps.checkCapture(grant), deps.focus),

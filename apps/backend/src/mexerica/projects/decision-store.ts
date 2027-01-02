@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
-
 import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity/teams'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { entries, indexes, terms } from '@/mexerica/notebooks/store'
 
 import { canEditProject, canSeeProject } from './access'
@@ -215,7 +214,7 @@ export async function saveDecision(input: Save) {
       if (!input.writes()) return unavailableDecision()
     })
   } catch (error) {
-    if (!(error instanceof MongoServerError && error.code === 11000)) throw error
+    if (!isDuplicateKey(error)) throw error
   }
   await decisionAccess(actor, project._id, true)
   if (saved) await markWikiDueQuietly(actor.teamId, project._id, 'decision')

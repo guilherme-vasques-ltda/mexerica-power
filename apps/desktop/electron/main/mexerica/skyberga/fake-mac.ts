@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 595] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 654] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -6,6 +6,7 @@ import { createPointed } from './click-here.ts'
 import { createBehind } from './behind.ts'
 import { createLiveDirect } from './live-actions.ts'
 import { createHold } from './hold.ts'
+import { isBarQuestion } from './host-wire.ts'
 import { longReads } from './driver-read.ts'
 import { display, fakeRead } from './fake-reading.ts'
 import { createPurchase } from './purchase.ts'
@@ -22,6 +23,7 @@ import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { AxFacts } from './confirm-policy.ts'
+import type { MessageFrom } from './execution-adapter.ts'
 import type { Deps as DirectDeps } from './live-actions.ts'
 import type { MacSettingResult } from './mac-settings.ts'
 import type { CaptureAdmission, Surface, WindowAddress } from './safety-gate.ts'
@@ -35,6 +37,10 @@ export type FakeControl = AxFacts & {
   notice?: true
   /** What was typed into it. */
   value?: string
+  /** Whether an option is chosen, the kind the driver gives its role, and whether it says it is selected. */
+  on?: boolean
+  subrole?: string
+  selected?: boolean
   /** The control that holds it, by position in the window. */
   inside?: number
   frame?: AxSnapshot['windowFrame']
@@ -48,9 +54,15 @@ export type FakeWindow = {
   app: string
   bundle: string
   title: string
+  /** A private window of a browser. */
+  private?: true
   site?: string
   /** The number the Mac helper gives the tab in front. */
   tab?: string
+  /** The address of its page, known once it was opened here. */
+  address?: string
+  /** Whether the browser went to its tab and is about to load the page again. */
+  stale?: boolean
   controls: FakeControl[]
   /** How many times the file open here was written, when there is one. */
   file?: number
@@ -67,7 +79,7 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow' 
   displayed?: () => object[]
   checkDraft?: (draft: DraftCheck) => boolean
   /** What the field about to be sent holds, when it can be read. */
-  message?: () => string | null
+  message?: (from: MessageFrom) => string | null
   /** As a computer whose helper has no way to read a field back: it answers that none matches. */
   readsNoFields?: boolean
   /** As on the preview of Windows: sending, paying and deleting are left to the person. */
@@ -80,6 +92,8 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow' 
   browserClosed?: boolean
   /** Called when an address was handed to the browser. */
   opened?: () => void
+  /** Called when another window of the app was brought to the front. */
+  raised?: () => void
   focusRole?: () => string
   /** All it says about the control with the cursor, or null while it says nothing. */
   focusOf?: () => AxFacts | null
@@ -213,6 +227,8 @@ export async function fakeSession(
   let reads = 0
   /** The field written last, which has the cursor while its window is in front. */
   let cursor: FakeControl | null = null
+  /** The page that was in front when an address was about to be opened. */
+  let shown: FakeControl[] | undefined
   const readings = new Map<string, FakeWindow>()
   const surface = (): Surface | null => {
     if (mac.empty > 0) {
@@ -412,8 +428,21 @@ export async function fakeSession(
         ? { role: written.role, ...(written.label && { label: written.label }) }
         : { role: mac.focusRole?.() ?? 'AXTextArea' }
   }
+  const windows: NonNullable<DirectDeps['windows']> = {
+    list: async ({ appPid, windowId }, browser) =>
+      Object.values(mac.windows)
+        .filter((one) => one.pid === appPid && one.id !== windowId && !(browser && one.private))
+        .map(({ id, title }) => ({ appPid, windowId: id, title })),
+    raise: async ({ windowId }) => {
+      mac.front = Object.keys(mac.windows).find((name) => mac.windows[name]?.id === windowId)!
+      mac.raised?.()
+
+      return true
+    },
+  }
   const liveDeps: DirectDeps = {
     locked,
+    windows,
     platform: 'darwin',
     current: (grant) => controller.signalFor(grant) !== null,
     checkCapture,
@@ -467,9 +496,17 @@ export async function fakeSession(
       return 'done'
     },
     copied: mac.copied,
-    openExternal: async () => {
+    openExternal: async (url) => {
       await open('com.apple.Safari')
-      mac.opened?.()
+      const { Safari } = mac.windows
+      const { href } = new URL(url)
+
+      if (mac.opened) return mac.opened()
+      if (!Safari) return
+      // The address in front loads again, and the page that comes has another number.
+      if (Safari.address === href) Safari.tab = Safari.tab?.replace(/:(?=\d+$)/u, '0:')
+      Safari.address = href
+      shown = undefined
     },
   }
   const direct = createLiveDirect(liveDeps)
@@ -521,7 +558,12 @@ export async function fakeSession(
   }
 
   const work = createWork(controller)
-  const hold = createHold(controller, work)
+  const held = createHold(controller, work)
+  // The real bar never gets a question it does not take.
+  const hold: typeof held = {
+    ...held,
+    subscribe: (listener) => held.subscribe((value) => isBarQuestion(value) && listener(value)),
+  }
 
   // The person reads the question for `holdMs` and says yes, unless the test answers first.
   if (bar)
@@ -535,8 +577,24 @@ export async function fakeSession(
     copied: mac.copied,
     focus,
     browserClosed: async () => mac.browserClosed === true,
+    pageOpened: async ({ url, opened }) => {
+      const page = mac.front === null ? undefined : mac.windows[mac.front]
+
+      if (!opened) shown = page?.controls
+      if (!page?.address) return null
+
+      return { at: page.address === url, isNew: opened && !page.stale && page.controls !== shown }
+    },
     readsBack: !mac.readsNoFields,
-    readMessage: async () => mac.message?.() ?? null,
+    readMessage: async (_target, from) =>
+      process.platform === 'win32' && (!from.draft || !from.tab)
+        ? null
+        : (mac.message?.(from) ?? null),
+    readFields: async (_target, drafts) => {
+      const texts = drafts.map((draft) => mac.message?.({ byCursor: false, draft }))
+
+      return texts.every((text) => typeof text === 'string') ? texts : null
+    },
     checkDraft: async (_, draft) => !mac.readsNoFields && mac.checkDraft?.(draft) !== false,
     allowAct: () => true,
     appsAllowed: () => true,
@@ -568,6 +626,7 @@ export async function fakeSession(
     mayPay: purchase.mayPay,
     declined: purchase.declined,
     downloadAsk: async () => mac.downloadAsk?.() ?? null,
+    windows,
     mayAnswer: (grant) => checkCapture(grant).kind === 'allowed',
     paid: purchase.settled,
     ...hands,

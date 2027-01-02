@@ -55,11 +55,22 @@ const HISTORY_BEYOND_COMPACTION = /too large to compact/iu
 const MODEL_UNAVAILABLE =
   /Invalid model name passed in model=|not_found_error[^}]*"model: |model_not_found|The model `[^`]+` does not exist|\bThis model is not available in your country\b|\bunknown model '[^'\n]+'|\bModel \S+ isn['’]t included in\b/iu
 /**
- * The agent's CLI could not connect to its provider's API: Claude Code's `Unable to connect to
- * API (<code>)` for a TLS failure, a reset or a timeout, which the computer's own network,
- * proxy or VPN causes.
+ * The same, for a model closed to this account: Google's (`models/gemini-… is no longer available
+ * to new users`, `… is not found for API version`) and OpenAI's (`does not have access to model`).
  */
-const PROVIDER_UNREACHABLE = /\bUnable to connect to API \((?:EPROTO|ECONNRESET|ETIMEDOUT)\)/u
+const MODEL_CLOSED =
+  /\bmodels\/\S+ is (?:no longer available|not found for API version)\b|\bdoes not have access to model\b/iu
+/**
+ * The agent's CLI could not connect to its provider's API: Claude Code's `Unable to connect to
+ * API (<code>)`, its `Connection refused — … (ECONNREFUSED)`, or OpenCode's
+ * `Cannot connect to API: <code>: …` for a TLS failure, a refusal, a reset or a timeout (2.x words
+ * a refusal `ECONNREFUSED: Unable to connect. Is the computer able to access the url?`, or
+ * `ConnectionRefused: …` with the same words), which the computer's own network, proxy, VPN or base
+ * URL causes. DeepSeek Harness says `DeepSeek Messages transport failed` when a request fails
+ * without an answer from the API.
+ */
+const PROVIDER_UNREACHABLE =
+  /\b(?:(?:Unable to connect to API \(|Cannot connect to API: )(?:EPROTO|ECONNREFUSED|ECONNRESET|ETIMEDOUT)|API Error: Connection refused\b[^\n]{0,200}\(ECONNREFUSED|(?:ECONNREFUSED|ConnectionRefused|Cannot connect to API): Unable to connect\. Is the computer able|DeepSeek Messages transport failed)\b/u
 /**
  * Node's refusal to start the agent's CLI: missing, not executable, not a program (npm's
  * placeholder claude.exe before its postinstall ran, which Windows reports as UNKNOWN), or a
@@ -110,7 +121,7 @@ export const codexAccountLookupFailed = (error: unknown) =>
  */
 export function userSetupFailure(error: unknown): keyof typeof USER_SETUP_MESSAGE | undefined {
   if (said(error, CONTEXT_TOO_LONG)) return 'context_too_long'
-  if (said(error, MODEL_UNAVAILABLE)) return 'model_unavailable'
+  if (said(error, MODEL_UNAVAILABLE) || said(error, MODEL_CLOSED)) return 'model_unavailable'
   if (said(error, AGENT_CLI_UNSTARTABLE)) return 'agent_cli_unstartable'
   if (said(error, PROVIDER_UNREACHABLE)) return 'provider_unreachable'
 
@@ -135,7 +146,7 @@ export function plainTurnFailure(error: unknown): string | undefined {
 
   // These messages already say what to change.
   return error instanceof AppError &&
-    (error.code === 'attachment_failed' || error.code === 'plan_first_unavailable')
+    ['attachment_failed', 'plan_first_unavailable', 'own_folder_unavailable'].includes(error.code)
     ? error.message
     : runtimeProductStateMessage(error)
 }

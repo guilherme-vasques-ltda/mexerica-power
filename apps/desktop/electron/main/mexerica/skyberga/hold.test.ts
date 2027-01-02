@@ -142,8 +142,6 @@ test('the bar wire takes the question and its answers, and no other text', () =>
     hold: false,
     missed: false,
     job: null,
-    notch: null,
-    home: true,
     ending,
     halt: 'stopped',
     live: null,
@@ -183,15 +181,13 @@ test('the bar wire takes the question and its answers, and no other text', () =>
     ['A\tB', false],
   ] as const)
     assert.equal(isBarUpdate({ ...frame, ending: { ...ending, message } }), fits)
-  assert.equal(
-    isBarUpdate({ ...frame, ending: { ...ending, kind: 'delete', message: 'a' } }),
-    false,
-  )
-  for (const [message, fits] of [
-    ['Allow downloads on “lab.test”?', true],
-    [null, false],
-  ] as const)
-    assert.equal(isBarUpdate({ ...frame, ending: { ...ending, kind: 'approve', message } }), fits)
+  assert.equal(isBarUpdate({ ...frame, ending: { ...ending, kind: 'pay', message: 'a' } }), false)
+  for (const kind of ['approve', 'delete'])
+    for (const [message, fits] of [
+      ['Allow downloads on “lab.test”?', true],
+      [null, false],
+    ] as const)
+      assert.equal(isBarUpdate({ ...frame, ending: { ...ending, kind, message } }), fits)
   for (const type of ['holdYes', 'holdCancel', 'holdHidden'])
     assert.equal(isPanelRequest({ type, id }), true)
   assert.equal(isPanelRequest(proof), true)
@@ -234,4 +230,22 @@ test('undo said while a send is asked ends the question as a no, and the next se
   assert.equal(again.now.kind, 'send')
   r.hold.cancel(again.now.id)
   assert.equal(await again.answer, 'cancelled')
+})
+
+test('only a plain no to the picture is a no that is kept', async (context) => {
+  const picture: HoldFor = { kind: 'picture', what: 'other', to: 'Maps', service: 'Claude' }
+  const { hold, ask } = rig()
+  const other = await ask(picture)
+
+  hold.answer('open the settings')
+  assert.equal(await other.answer, 'notice_unavailable')
+  const no = await ask(picture)
+
+  hold.answer('no')
+  assert.equal(await no.answer, 'cancelled')
+  context.mock.timers.enable({ apis: ['setTimeout'] })
+  const silent = await ask(picture)
+
+  context.mock.timers.tick(ANSWER_MS)
+  assert.equal(await silent.answer, 'notice_unavailable')
 })

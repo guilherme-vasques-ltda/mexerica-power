@@ -23,6 +23,8 @@ export type QueueHeld = { reason: 'usage_limit'; until?: string }
 export type ConversationQueue = {
   messages: QueuedConversationMessage[]
   held?: QueueHeld
+  /** The agent's computer has no free memory for the next one (MEP-2978). */
+  memoryHeld?: true
   /** This person's held sends that did not run, to take back as drafts (MEP-796). */
   computerWaitRecovery?: ComputerWaitRecovery[]
   /** The server's clock, which decides when a held send expires. */

@@ -54,12 +54,27 @@ enum AgentChatAPI {
     /// Sends one message from outside the chat screen: a notification reply.
     /// The server reads the history itself, queues behind a running turn, and
     /// keeps the turn going after this returns, so only the headers are awaited.
-    static func reply(token: String, teamId: String, sessionId: String, text: String) async throws {
+    /// iOS ends the app 30 seconds after a notification action, so the whole send
+    /// gets less: the caller still has time to say the reply was not sent.
+    static func reply(
+        token: String, teamId: String, sessionId: String, text: String, within limit: Duration = .seconds(25)
+    ) async throws {
         let message = ChatMessage(role: .user, parts: [.text(.init(text: text, state: .done))])
         let request = try chatRequest(token: token, body: .init(
             id: sessionId, teamId: teamId, messages: [message], streamId: UUID().uuidString.lowercased()))
-        let (bytes, response) = try await URLSession.shared.bytes(for: request)
-        bytes.task.cancel()
+        let response = try await withThrowingTaskGroup(of: URLResponse?.self) { group in
+            group.addTask {
+                let (bytes, response) = try await URLSession.shared.bytes(for: request)
+                bytes.task.cancel()
+                return response
+            }
+            group.addTask {
+                try await Task.sleep(for: limit)
+                throw URLError(.timedOut)
+            }
+            defer { group.cancelAll() }
+            return try await group.next() ?? nil
+        }
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw NuphosAPI.Failure.invalidResponse
         }
@@ -366,9 +381,14 @@ enum AgentChatAPI {
     /// usage resets, at `until` when the reset is known (#4573).
     struct QueueHold: Equatable, Sendable {
         let until: Date?
+        /// Not usage: the agent's computer has no free memory now.
+        var memory = false
 
         /// The queued strip's status line while the hold lasts, as on Desktop.
         func notice(now: Date = .now) -> String {
+            if memory {
+                return String(localized: "The Agent's computer has no free memory right now. These start by themselves when there is room.")
+            }
             if let time = RuntimeQuota.resetsDuration(until, now: now) {
                 return String(localized: "Out of usage. These run when usage resets in \(time).")
             }
@@ -396,12 +416,14 @@ enum AgentChatAPI {
             struct Held: Decodable { let reason: String?; let until: String? }
             let messages: [QueuedMessage]
             let held: Held?
+            let memoryHeld: Bool?
         }
         let wire = try JSONDecoder().decode(Wire.self, from: data)
         let held = wire.held.flatMap { held in
             held.reason == "usage_limit" ? QueueHold(until: held.until.flatMap(instant)) : nil
         }
-        return Queue(messages: wire.messages, held: held)
+        let memory = wire.memoryHeld == true ? QueueHold(until: nil, memory: true) : nil
+        return Queue(messages: wire.messages, held: held ?? memory)
     }
 
     private static let instantFractional: ISO8601DateFormatter = {

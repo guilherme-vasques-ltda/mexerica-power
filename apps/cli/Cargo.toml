@@ -60,6 +60,7 @@ windows-native-keyring-store = "1"
 # Pure Rust D-Bus, so the static musl build needs no libdbus.
 [target.'cfg(target_os = "linux")'.dependencies]
 keyring-core = "1"
+landlock = "0.4"
 zbus-secret-service-keyring-store = { version = "1", features = ["rt-async-io-crypto-rust"] }
 
 [profile.dev.package.argon2]

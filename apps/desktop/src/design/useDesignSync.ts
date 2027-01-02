@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useRef, useState } from 'react'
 
 import { api } from '../api'
@@ -22,6 +23,9 @@ type Args = {
   shownName?: string | null
   /** True while a drag or draw is live: a merge then would move things under the cursor. */
   busyRef: RefObject<boolean>
+  /** Called when a change the undo history does not have (a teammate's, the
+   * agent's) takes the design from `from` to `to`. */
+  onRemote: (from: Design, to: Design) => void
 }
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'error'
@@ -44,6 +48,7 @@ export function useDesignSync({
   onRenameRef,
   shownName,
   busyRef,
+  onRemote,
 }: Args) {
   const [saveState, setSaveState] = useState<SaveState>('idle')
   // Bumped when a save lands, so edits made while it was in flight get their own
@@ -89,6 +94,7 @@ export function useDesignSync({
         .designsApplyOps(teamId, sent.id, pending)
         .then((saved) => {
           baselineRef.current = saved
+          onRemote(sent, saved)
           // The server's copy may carry a teammate's edits too; replay what
           // moved here since the send on top of it, and flush that next.
           setDesign((local) => (local === sent ? saved : mergeDesign(sent, local, saved)))
@@ -122,7 +128,7 @@ export function useDesignSync({
       clearTimeout(timer)
       waitingRef.current = undefined
     }
-  }, [design, settled, teamId, designRef, setDesign])
+  }, [design, settled, teamId, designRef, setDesign, onRemote])
 
   // A link to an open design resets the breadcrumb to a placeholder without
   // remounting the canvas, so compare on every change rather than on mount.
@@ -156,8 +162,11 @@ export function useDesignSync({
           )
             return
           const local = designRef.current
-          const merged = mergeDesign(baselineRef.current, local, remote)
+          const merged = mergeDesign(base, local, remote)
 
+          // What changes on the canvas, not on the server: an edit of ours that
+          // the server has and the baseline lacks is not someone else's.
+          onRemote(local, merged)
           baselineRef.current = remote
           setDesign(merged)
           if (merged.name !== local.name) onRenameRef.current?.(merged.name)
@@ -166,7 +175,7 @@ export function useDesignSync({
     }
 
     return pollWhileVisible(poll, POLL_MS)
-  }, [teamId, initial.id, designRef, busyRef, onRenameRef, setDesign])
+  }, [teamId, initial.id, designRef, busyRef, onRenameRef, setDesign, onRemote])
 
   // Direct text edits use a conditional PUT; adopting its response must not
   // enqueue a second, unconditional upsert of the same screen.
@@ -179,6 +188,7 @@ export function useDesignSync({
       diffDesignOps(base, designRef.current).length
     )
       return
+    onRemote(designRef.current, saved)
     baselineRef.current = saved
     setDesign(saved)
     setSaveState('saved')

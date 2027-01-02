@@ -221,6 +221,11 @@ private final class SkybergaGuard {
     var tapHealthy = false
     var secure = IsSecureEventInputEnabled()
     var humanUntil: UInt64 = 0
+    /// The person's last press was a shortcut or outside the panel. The app they go to may take the
+    /// keyboard much later: when Command comes up, or when it has finished opening.
+    var personLeft = false
+    /// When a step last let go of the app it worked in, which may take the keyboard a little later.
+    var stepEnded: UInt64 = 0
     var hud: Hud?
     var chord: CGEventFlags = [.maskControl, .maskShift]
     var pointing = PointingChord()
@@ -233,7 +238,6 @@ private final class SkybergaGuard {
     var live = true
     var timer: Timer?
     var settling = false
-    var tapCheck: UInt64 = 0
     var armed: (scope: Scope, process: ProcessIdentity, eventTag: Int64?, target: Destination?)?
     var shared: (target: Destination, until: UInt64)?
     /// The executor a shared key or click cut and the helper that lets its keys go. What they had
@@ -347,6 +351,7 @@ private final class SkybergaGuard {
         armed = nil
         stopping = driver.process
         if driver.process.alive { _ = kill(driver.process.pid, SIGKILL) }
+        pace()
     }
 
     func finishCleanup(_ ok: Bool) {
@@ -385,6 +390,7 @@ private final class SkybergaGuard {
         if shutdown { return }
         shutdown = true
         stopExecutor()
+        pace()
     }
 
     /// Nothing is under way that a password field or a lost tap would have to stop at once.
@@ -393,10 +399,18 @@ private final class SkybergaGuard {
             releasing == nil && acknowledgements.isEmpty && !shutdown && !pointing.on && pointing.started == nil
     }
 
+    /// At rest there is no clock: keys, clicks, commands and the tap itself wake this helper, and who
+    /// reads a window asks about the password field then. macOS does not say when such a field closes,
+    /// so one that is open is looked at again until it does.
     func pace() {
-        let every = resting ? 0.05 : 0.01
+        let every = !resting ? 0.01 : secure ? 0.05 : nil
         if timer?.timeInterval == every { return }
         timer?.invalidate()
+        timer = nil
+        guard let every else {
+            settle() // The last look may have said that the person is busy.
+            return
+        }
         let next = Timer(timeInterval: every, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(next, forMode: .common)
         timer = next
@@ -426,11 +440,7 @@ private final class SkybergaGuard {
         defer { pace() }
         let time = monotonicNow()
         checkSecure()
-        // macOS says so itself when it turns the tap off. This only finds what it did not say.
-        if tapHealthy, let tap, !resting || time >= tapCheck {
-            tapCheck = time + 200 * milliseconds
-            if !CGEvent.tapIsEnabled(tap: tap) { tapLost() }
-        }
+        checkTap()
         if let driver = armed, time - lastHeartbeat > 750 * milliseconds || !driver.process.alive {
             tapHealthy = false
             event("tapLost", "watchdog")
@@ -452,6 +462,11 @@ private final class SkybergaGuard {
         if shutdown && stopping == nil && releasing == nil { exit(cleanupFailed ? 1 : 0) }
     }
 
+    /// macOS says so itself when it turns the tap off. This only finds what it did not say.
+    func checkTap() {
+        if tapHealthy, let tap, !CGEvent.tapIsEnabled(tap: tap) { tapLost() }
+    }
+
     func tapLost() {
         tapHealthy = false
         _ = pointing.reset()
@@ -462,8 +477,9 @@ private final class SkybergaGuard {
 
     func targetsHud(_ input: CGEvent, keyboard: Bool) -> Bool {
         guard let hud else { return false }
+        // Here a key always names the app in front, also when it goes to the panel over that app.
+        if keyboard { return hud.keyboard }
         let target = input.getIntegerValueField(.eventTargetUnixProcessID)
-        if keyboard { return hud.keyboard && target == Int64(owner) }
         return (target == 0 || target == Int64(owner)) && hudAt(input.location)
     }
 
@@ -507,6 +523,7 @@ private final class SkybergaGuard {
 
     /// True keeps the event from the app under it.
     func onInput(_ type: CGEventType, _ input: CGEvent) -> Bool {
+        defer { pace() }
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             tapLost()
             return false
@@ -531,7 +548,15 @@ private final class SkybergaGuard {
         let physical = pid == 0 && input.getIntegerValueField(.eventSourceStateID) ==
             Int64(CGEventSourceStateID.hidSystemState.rawValue)
         let time = monotonicNow()
+        let pressed = [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(type)
 
+        if physical && (pressed || type == .keyDown) {
+            let onPanel = targetsHud(input, keyboard: keyboard)
+            let shortcut = keyboard && !input.flags.isDisjoint(with: [.maskCommand, .maskControl])
+
+            if shortcut || (pressed && !onPanel) { personLeft = true }
+            else if onPanel { personLeft = false }
+        }
         if let cut = shared {
             if time >= cut.until {
                 shared = nil
@@ -654,7 +679,12 @@ private final class SkybergaGuard {
                 return
             }
             armed = nil
+            stepEnded = monotonicNow()
             acknowledge(id, true)
+        case "tookKeyboard":
+            let now = monotonicNow()
+            acknowledge(id, Scope(value) == scope && personStarted && (armed != nil || now - stepEnded < 500 * milliseconds) &&
+                !personLeft)
         case "revoke":
             stopExecutor()
             if stopping == nil && releasing == nil { acknowledge(id, !cleanupFailed) }
@@ -722,8 +752,10 @@ private final class SkybergaGuard {
                 disconnect()
                 return
             }
+            let beat = message["op"] as? String == "heartbeat"
+            if !beat { checkTap() } // No clock may have looked at it since the last one.
             command(message)
-            if message["op"] as? String != "heartbeat" {
+            if !beat {
                 checkSecure()
                 pace()
             }
@@ -790,6 +822,52 @@ private func rowFrame(_ row: [String: Any]) -> CGRect? {
     (row[kCGWindowBounds as String] as? NSDictionary).flatMap { CGRect(dictionaryRepresentation: $0) }
 }
 
+private let askNumber = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "_AXUIElementGetWindow").map {
+    unsafeBitCast($0, to: (@convention(c) (AXUIElement, UnsafeMutablePointer<CGWindowID>) -> AXError).self)
+}
+
+/// The number of the window of an app, by which the list of what is drawn on the screen knows it.
+private func windowNumber(_ window: AXUIElement) -> Int? {
+    var id = CGWindowID(0)
+    return askNumber?(window, &id) == .success ? Int(id) : nil
+}
+
+/// Of the windows in the same place, such as two that fill the screen, the one with this number, when it
+/// is also the one that takes the keys. Where nobody tells it, all of them, as it may be any.
+func onlyOne<Window>(_ there: [Window], _ id: Int, keys: () -> Window?, number: (Window) -> Int?) -> [Window] {
+    guard there.count > 1, keys().flatMap(number) == id,
+          let own = there.first(where: { number($0) == id }) else { return there }
+    return [own]
+}
+
+/// The windows of an app by their numbers, and none when it does not answer.
+private func numberedWindows(_ pid: pid_t) -> [Int: AXUIElement] {
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.3)
+    var value: AnyObject?
+    guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value) == .success else { return [:] }
+    return (value as? [AXUIElement] ?? []).reduce(into: [:]) { found, window in
+        if let id = windowNumber(window) { found[id] = window }
+    }
+}
+
+private func visible(_ text: String) -> String {
+    String(String.UnicodeScalarView(text.unicodeScalars.filter { $0.properties.generalCategory != .format }))
+}
+
+/// Whether a window of a browser is surely not a private one. Only the title it gives to assistive
+/// apps says it, in any language: Safari adds to the title drawn on the screen, and Chrome and Edge
+/// close in parentheses what they add, or name it InPrivate. Of any other browser nobody knows.
+func surelyNotPrivate(_ bundle: String, drawn: String, told: String) -> Bool {
+    // Where one reads from right to left, what is drawn has marks of direction that nobody sees.
+    let (drawn, told) = (visible(drawn), visible(told))
+    if bundle == "com.apple.Safari" { return told == drawn }
+    guard ["com.google.Chrome", "com.microsoft.edgemac"].contains(bundle), told.hasPrefix(drawn) else { return false }
+    let added = told.dropFirst(drawn.count)
+    return !added.isEmpty && !added.contains { "(（[［【".contains($0) }
+        && added.range(of: "InPrivate", options: .caseInsensitive) == nil
+}
+
 /// The frame of the window an app says has the focus.
 private func focusedFrame(_ pid: pid_t) -> CGRect? {
     let app = AXUIElementCreateApplication(pid)
@@ -801,6 +879,13 @@ private func focusedFrame(_ pid: pid_t) -> CGRect? {
     // The app's timeout does not pass on to its window.
     AXUIElementSetMessagingTimeout(window, 0.05)
     return axFrame(window)
+}
+
+/// The app of a process. macOS finds no app for an instant, now and then, when asked by the number of one
+/// that is open; the one in front it has already.
+private func appOf(_ pid: pid_t) -> NSRunningApplication? {
+    let front = NSWorkspace.shared.frontmostApplication
+    return front?.processIdentifier == pid ? front : NSRunningApplication(processIdentifier: pid)
 }
 
 /// The process of an app a person opens, one with a place in the Dock. What macOS asks by itself, such as a
@@ -946,6 +1031,101 @@ private final class TabTrack {
 }
 private var tabTrack: TabTrack?
 
+/// The address a question ends with, in base64: "open:" when it is about to be opened, "at:" after that.
+private func wantedAddress(_ part: Substring) -> (address: String, opens: Bool)? {
+    let halves = part.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+    guard halves.count == 2, ["open", "at"].contains(halves[0]), let data = Data(base64Encoded: String(halves[1])),
+          let address = String(data: data, encoding: .utf8) else { return nil }
+    return (address, halves[0] == "open")
+}
+
+/// Tells whether the page in front loaded after its address was opened. Safari goes to a tab that had the
+/// address already, and only then loads it again: what is done on the page before that is lost.
+private final class PageLoads {
+    private var asked: String?
+    private var browser: String?
+    private var listening: (pid: pid_t, observer: AXObserver)?
+    private var loaded: [AXUIElement] = []
+    /// The page that was in front before, and the first one seen at the address.
+    private var shown: AXUIElement?
+    private var first: AXUIElement?
+    private var startedEmpty = false
+
+    func opens(_ address: String) {
+        asked = address
+        browser = URL(string: address).flatMap { NSWorkspace.shared.urlForApplication(toOpen: $0) }
+            .flatMap { Bundle(url: $0)?.bundleIdentifier }
+        // Whatever a browser that was closed shows comes after this.
+        (loaded, shown, first, startedEmpty) = ([], nil, nil, browser != nil && running == nil)
+        listen()
+    }
+
+    private var running: pid_t? {
+        browser.flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0).first?.processIdentifier }
+    }
+
+    private func listen() {
+        guard let pid = running, pid != listening?.pid else { return }
+        stop()
+        var made: AXObserver?
+        guard AXObserverCreate(pid, { _, item, _, me in
+            guard let me, let page = PageLoads.page(in: item) else { return }
+            Unmanaged<PageLoads>.fromOpaque(me).takeUnretainedValue().loaded.append(page)
+        }, &made) == .success, let made,
+            AXObserverAddNotification(made, AXUIElementCreateApplication(pid), "AXLoadComplete" as CFString,
+                                      Unmanaged.passUnretained(self).toOpaque()) == .success else { return }
+        CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(made), .commonModes)
+        listening = (pid, made)
+    }
+
+    private func stop() {
+        if let listening {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(listening.observer), .commonModes)
+        }
+        listening = nil
+    }
+
+    /// The notice comes from what holds the page, a little before the page is in the window.
+    private static func page(in item: AXUIElement, _ depth: Int = 0) -> AXUIElement? {
+        AXUIElementSetMessagingTimeout(item, 0.1)
+        var value: AnyObject?
+        if AXUIElementCopyAttributeValue(item, kAXRoleAttribute as CFString, &value) == .success,
+           value as? String == "AXWebArea" { return item }
+        guard depth < 4, AXUIElementCopyAttributeValue(item, kAXChildrenAttribute as CFString, &value) == .success
+        else { return nil }
+        for child in value as? [AXUIElement] ?? [] {
+            if let found = page(in: child, depth + 1) { return found }
+        }
+        return nil
+    }
+
+    /// `there`: whether the page is at the address. `empty`: the one in front had no address yet, which only
+    /// a new one goes through.
+    func isNew(_ page: AXUIElement?, _ address: String, there: Bool, empty: Bool, opens: Bool) -> Bool {
+        guard address == asked else { return false }
+        listen()
+        let known = first
+        if there && first == nil { first = page }
+        if opens {
+            shown = page
+            return false
+        }
+        if empty { startedEmpty = true }
+        guard let page, shown.map({ CFEqual($0, page) }) != true,
+              startedEmpty || loaded.contains(where: { CFEqual($0, page) })
+                || (there && known.map { !CFEqual($0, page) } == true) else { return false }
+        browser = nil
+        stop()
+        return true
+    }
+}
+private var pageLoads: PageLoads?
+
+/// Whether the one page of a window is at this address: only the yes or no leaves this process.
+private func showsOnly(_ wanted: String, _ areas: [(AXUIElement, String)]) -> Bool {
+    areas.count == 1 && areas[0].1 == wanted
+}
+
 private let executionPath =
     #"^/(?:terminals/[0-9]+/?|(?:notebooks|lab/(?:workspaces/[\s\S]+?/)?tree)/[\s\S]+\.ipynb/?)\z"#
 
@@ -1001,8 +1181,8 @@ func pageTakesExecution(_ url: URL) -> Bool {
 // The pages a browser window shows, as origins only: never a path, a query, a title or any page text.
 // The address comes from the browser itself (the window's document and each web area's URL). Nil when
 // it cannot be read, and the caller refuses the window.
-func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, String)],
-                  _ takesExecution: inout Bool) -> [String]? {
+func browserPages(_ pid: pid_t, _ id: Int, _ bounds: CGRect, _ areas: inout [(AXUIElement, String)],
+                  _ takesExecution: inout Bool, _ empty: inout Bool) -> [String]? {
     var met: [(AXUIElement, String)] = []
     var execution = false
     func read(_ item: AXUIElement, _ name: String) -> AnyObject? {
@@ -1038,7 +1218,8 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, 
                   let values = results as? [AnyObject], values.count == 3,
                   let role = values[0] as? String else { return nil }
             if role == "AXWebArea" {
-                let address = read(item, kAXURLAttribute)
+                var address: AnyObject?
+                if AXUIElementCopyAttributeValue(item, kAXURLAttribute as CFString, &address) == .noValue { empty = true }
                 guard let page = origin(address) else { return nil }
                 found.append(page)
                 met.append((item, (address as? URL)?.absoluteString ?? address as? String ?? ""))
@@ -1065,15 +1246,19 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, 
     // The first question to a browser may only wake its accessibility tree, so ask a second time.
     for attempt in 0..<2 {
         if attempt > 0 { usleep(60_000) }
-        // Two windows in the same place cannot be told apart, so both have to answer.
-        let windows = (read(app, kAXWindowsAttribute) as? [AXUIElement] ?? []).filter {
+        let there = (read(app, kAXWindowsAttribute) as? [AXUIElement] ?? []).filter {
             axFrame($0).map { sameFrame($0, bounds) } == true
         }
+        let windows = onlyOne(there, id, keys: {
+            read(app, kAXFocusedWindowAttribute).flatMap {
+                CFGetTypeID($0) == AXUIElementGetTypeID() ? unsafeBitCast($0, to: AXUIElement.self) : nil
+            }
+        }, number: windowNumber)
         met = []
         execution = false
         let answers = windows.map { pages($0, until: deadline) ?? [] }
         if !answers.isEmpty, answers.allSatisfy({ !$0.isEmpty }) {
-            // Windows are found by their place, so with two of them there it is not known which it is.
+            // With two of them there and no number, it is not known which it is.
             areas = windows.count == 1 ? met : []
             takesExecution = execution
             return Array(Set(answers.flatMap { $0 })).sorted()
@@ -1125,9 +1310,63 @@ func windowOf(app bundle: String) -> (Int32, Int)? {
     return (row?[kCGWindowNumber as String] as? Int).map { (pid, $0) }
 }
 
+/// The frames of the windows of an app that this sheet hangs from, also through another sheet. Empty when
+/// it is no sheet: the app has none. Nil when nobody can tell: a part did not answer, or the app has a
+/// sheet and it is not in this place.
+private func windowsUnder(_ pid: pid_t, _ sheet: CGRect) -> [CGRect]? {
+    guard AXIsProcessTrusted() else { return nil }
+    var known = true
+    var sheets = false
+    func read(_ item: AXUIElement, _ name: String) -> AnyObject? {
+        AXUIElementSetMessagingTimeout(item, 0.05)
+        var value: AnyObject?
+        let status = AXUIElementCopyAttributeValue(item, name as CFString, &value)
+        if ![.success, .noValue, .attributeUnsupported].contains(status) { known = false }
+        return status == .success ? value : nil
+    }
+    func holds(_ item: AXUIElement, _ depth: Int) -> Bool {
+        var found = false
+        for child in known ? read(item, kAXChildrenAttribute) as? [AXUIElement] ?? [] : [] {
+            guard known, read(child, kAXRoleAttribute) as? String == kAXSheetRole else { continue }
+            sheets = true
+            guard depth < 3, let place = axFrame(child) else {
+                known = false
+                continue
+            }
+            if sameFrame(place, sheet) || holds(child, depth + 1) { found = true }
+        }
+        return found
+    }
+    let app = AXUIElementCreateApplication(pid)
+    if let front = read(app, kAXFocusedWindowAttribute), CFGetTypeID(front) == AXUIElementGetTypeID() {
+        sheets = read(unsafeBitCast(front, to: AXUIElement.self), kAXRoleAttribute) as? String == kAXSheetRole
+    }
+    let under = (read(app, kAXWindowsAttribute) as? [AXUIElement] ?? []).filter { holds($0, 0) }.map(axFrame)
+    guard known, !under.contains(nil), !sheets || !under.isEmpty else { return nil }
+    return under.compactMap { $0 }
+}
+
+/// The title of a window. A notice over a window often comes as a sheet with none, missing or empty, and
+/// stands for the window it hangs from, so the rules about a title see that one.
+func titleOf(_ row: [String: Any], in list: [[String: Any]],
+             under: (pid_t, CGRect) -> [CGRect]? = windowsUnder) -> String? {
+    let own = row[kCGWindowName as String] as? String
+    if let own, !own.isEmpty { return own }
+    guard let pid = row[kCGWindowOwnerPID as String] as? pid_t, let frame = rowFrame(row),
+          let windows = under(pid, frame) else { return nil }
+    guard let window = windows.first else { return own }
+    let rows = list.filter { other in
+        other[kCGWindowOwnerPID as String] as? pid_t == pid && rowFrame(other).map { sameFrame($0, window) } == true
+    }
+    guard windows.count == 1, rows.count == 1,
+          let title = rows[0][kCGWindowName as String] as? String, !title.isEmpty else { return nil }
+    return title
+}
+
 // Native metadata only. An explicit background window is sampled by both PID and CGWindowID.
 // `pageApps` also reports the pages of an app whose bundle or name matches it.
-func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
+func surface(_ target: (Int32, Int)?, _ pageApps: String?,
+             _ wanted: (address: String, opens: Bool)? = nil) -> [String: Any]? {
     guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
               kCGNullWindowID) as? [[String: Any]],
           let window = (target == nil && pageApps != nil ? keyWindow(list) : nil) ?? workWindows(list).first(where: { row in
@@ -1136,11 +1375,11 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
                      row[kCGWindowNumber as String] as? Int == target.1
           }),
           let pid = window[kCGWindowOwnerPID as String] as? Int32,
-          let app = NSRunningApplication(processIdentifier: pid), target != nil || app.isActive,
+          let app = appOf(pid), target != nil || app.isActive,
           let bundle = app.bundleIdentifier, let name = app.localizedName,
           let process = ProcessIdentity.find(pid)?.identity,
           let id = window[kCGWindowNumber as String] as? Int,
-          let title = window[kCGWindowName as String] as? String,
+          let title = titleOf(window, in: list),
           let bounds = window[kCGWindowBounds as String] as? [String: Double],
           let x = bounds["X"], let y = bounds["Y"], let w = bounds["Width"], let h = bounds["Height"],
           w > 0, h > 0 else { return nil }
@@ -1158,12 +1397,19 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
     }) {
         let started = ProcessInfo.processInfo.systemUptime
         var areas: [(AXUIElement, String)] = []
-        var takesExecution = false
-        let pages = browserPages(pid, CGRect(x: x, y: y, width: w, height: h), &areas, &takesExecution)
+        var (takesExecution, empty) = (false, false)
+        let pages = browserPages(pid, id, CGRect(x: x, y: y, width: w, height: h), &areas, &takesExecution, &empty)
         let read = TabTrack.browsers.contains(bundle) ? areas : []
         let spot = "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id)"
         if let tab = tabTrack?.number(read, in: spot) { result["tab"] = tab }
         if let page = tabTrack?.page(read, in: spot) { result["stepTab"] = page }
+        // A window with more than one page, or one that is not told from another, tells nothing.
+        if let wanted, pages == nil || areas.count == 1 {
+            let there = showsOnly(wanted.address, areas)
+            result["atAddress"] = there
+            result["newPage"] = pageLoads?.isNew(areas.first?.0, wanted.address, there: there, empty: empty,
+                                                 opens: wanted.opens)
+        }
         if let pages {
             result["pages"] = pages
             if takesExecution { result["pageTakesExecution"] = true }
@@ -1204,15 +1450,19 @@ private final class SurfaceWatch {
 
     func probe() {
         tabTrack = TabTrack()
+        pageLoads = PageLoads()
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             while let line = readLine() {
-                let asked = line.split(separator: " ").compactMap { Int($0) }
+                let parts = line.split(separator: " ")
+                let wanted = parts.last.flatMap(wantedAddress)
+                let asked = (wanted == nil ? parts : parts.dropLast()).compactMap { Int($0) }
                 guard asked.count == 1 || asked.count == 3, asked.allSatisfy({ $0 > 0 }) else { break }
                 let target = asked.count == 3 ? Int32(exactly: asked[1]).map { ($0, asked[2]) } : nil
                 guard asked.count == 1 || target != nil else { break }
                 DispatchQueue.main.sync {
                     guard getppid() == self.owner else { exit(0) }
-                    self.send(asked[0], surface(target, self.pageApps))
+                    if let wanted, wanted.opens { pageLoads?.opens(wanted.address) }
+                    self.send(asked[0], surface(target, self.pageApps, wanted))
                 }
             }
             exit(0)
@@ -1269,6 +1519,36 @@ if arguments.count == 4, arguments[0] == "--watch-window",
     }
     let present = started == arguments[3] && row.map { !retiredWatchWindow($0, pid) } == true
     print(present ? "present" : "closed")
+    exit(0)
+}
+// Another window of the app in front, by its number: the app itself brings it to the front.
+if arguments.first == "--raise" {
+    guard arguments.count == 3, let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0,
+          NSWorkspace.shared.frontmostApplication?.processIdentifier == pid, AXIsProcessTrusted(),
+          let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                                kCGNullWindowID) as? [[String: Any]],
+          let row = list.first(where: { $0[kCGWindowNumber as String] as? Int == id }),
+          row[kCGWindowOwnerPID as String] as? Int32 == pid, let window = numberedWindows(pid)[id] else { exit(1) }
+    AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
+    exit(AXUIElementPerformAction(window, kAXRaiseAction as CFString) == .success ? 0 : 1)
+}
+// The windows of a browser from front to back, without those that may be private.
+if arguments.first == "--browser-windows" {
+    guard arguments.count == 2, let pid = Int32(arguments[1]), pid > 1, AXIsProcessTrusted(),
+          let bundle = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier,
+          let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                                kCGNullWindowID) as? [[String: Any]] else { exit(1) }
+    let windows = numberedWindows(pid)
+    let rows = list.compactMap { row -> [String: Any]? in
+        guard row[kCGWindowOwnerPID as String] as? Int32 == pid, row[kCGWindowLayer as String] as? Int == 0,
+              let id = row[kCGWindowNumber as String] as? Int, let window = windows[id],
+              let drawn = row[kCGWindowName as String] as? String, !drawn.isEmpty else { return nil }
+        var value: AnyObject?
+        AXUIElementCopyAttributeValue(window, kAXTitleAttribute as CFString, &value)
+        guard let told = value as? String, surelyNotPrivate(bundle, drawn: drawn, told: told) else { return nil }
+        return ["appPid": pid, "windowId": id, "windowTitle": String(drawn.prefix(160))]
+    }
+    FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: rows))
     exit(0)
 }
 if arguments == ["--watch-windows"] {
@@ -1393,6 +1673,64 @@ if arguments.first == "--focus" {
     guard AXIsProcessTrusted() else { try failed(.apiDisabled) }
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
+    /// The item marked in an open menu of the app, by the names on the way to it: "File > Move to >
+    /// Trash". Nil with no menu open, and empty when nothing is marked or it cannot be read. A menu that
+    /// does not hang from the bar starts with an empty name. Mirrors `markedInMenu` in
+    /// skyberga-executor.swift.
+    func markedInMenu() -> String? {
+        let level = Int(CGWindowLevelForKey(.popUpMenuWindow))
+        let above = (CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? [])
+            .filter { $0[kCGWindowOwnerPID as String] as? Int32 == pid && $0[kCGWindowLayer as String] as? Int == level }
+        guard !above.isEmpty else { return nil }
+        var isOpen = false
+        var longest: [String] = []
+        var fromBar = false
+        for menuWindow in above {
+            guard let info = menuWindow[kCGWindowBounds as String] as? [String: Any],
+                  let area = CGRect(dictionaryRepresentation: info as CFDictionary) else { return "" }
+            var hit: AXUIElement?
+            guard AXUIElementCopyElementAtPosition(app, Float(area.midX), Float(area.minY + min(6, area.height / 2)),
+                                                   &hit) == .success, var menu = hit else { return "" }
+            // Up to the menu, or to a window: a list of suggestions is drawn as high as a menu and is none,
+            // and a Return there goes to its field. Anything that cannot be read is taken as a menu.
+            let outside: Set<String> = ["AXWindow", "AXSheet", "AXDrawer", "AXPopover", "AXApplication"]
+            var role = read(menu, kAXRoleAttribute) as? String
+            for _ in 0..<12 where role != "AXMenu" && !outside.contains(role ?? "") {
+                guard role != nil, let parent = element(read(menu, kAXParentAttribute)) else { return "" }
+                menu = parent
+                role = read(menu, kAXRoleAttribute) as? String
+            }
+            guard role == "AXMenu" else {
+                if outside.contains(role ?? "") { continue }
+                return ""
+            }
+            isOpen = true
+            // A menu inside another has nothing marked until the mark goes into it.
+            guard let chosen = (read(menu, kAXSelectedChildrenAttribute) as? [AXUIElement])?.first else { continue }
+            var names: [String] = []
+            var bar = false
+            var item: AXUIElement? = chosen
+            for _ in 0..<12 {
+                guard let now = item, let role = read(now, kAXRoleAttribute) as? String, role.hasPrefix("AXMenu") else { break }
+                if role == "AXMenuItem" || role == "AXMenuBarItem" {
+                    guard let name = read(now, kAXTitleAttribute) as? String, !name.isEmpty else { return "" }
+                    names.insert(name, at: 0)
+                }
+                // The first menu of the bar is the system's: Restart, Log Out and Force Quit stay out.
+                if role == "AXMenuBarItem" {
+                    guard let menuBar = element(read(now, kAXParentAttribute)),
+                          let system = (read(menuBar, kAXChildrenAttribute) as? [AXUIElement])?.first,
+                          !CFEqual(system, now) else { return "" }
+                }
+                bar = bar || role == "AXMenuBarItem"
+                item = element(read(now, kAXParentAttribute))
+            }
+            if names.count > longest.count { (longest, fromBar) = (names, bar) }
+        }
+        guard isOpen else { return nil }
+        return longest.isEmpty ? "" : ((fromBar ? [] : [""]) + longest).joined(separator: " > ")
+    }
+    let menu = markedInMenu()
     let (windowStatus, windowValue) = copy(app, kAXFocusedWindowAttribute)
     /// The field where Finder edits a name, or nil.
     func nameField() -> AXUIElement? {
@@ -1430,8 +1768,10 @@ if arguments.first == "--focus" {
     guard let item = control ?? focusedWindow else { exit(1) }
     let kind = control == nil ? "none" : "control"
     var owner: pid_t = 0
-    guard AXUIElementGetPid(item, &owner) == .success, owner == pid,
-          named != nil || control == nil || near(frame(container(item)), window) else { exit(1) }
+    // A control in a plain alert names the window under it, and the alert only as what is on top.
+    let place = control == nil ? item : [container(item), element(read(item, kAXTopLevelUIElementAttribute))]
+        .compactMap { $0 }.first { near(frame($0), window) }
+    guard AXUIElementGetPid(item, &owner) == .success, owner == pid, named != nil || place != nil else { exit(1) }
     let (roleStatus, roleValue) = copy(item, kAXRoleAttribute)
     guard roleStatus == .success else { try failed(roleStatus) }
     guard let role = roleValue as? String, !role.isEmpty else { try failed(.failure) }
@@ -1460,12 +1800,13 @@ if arguments.first == "--focus" {
         if let title = text(read(item, kAXTitleAttribute)) { result["title"] = title }
         if let description = text(read(item, kAXDescriptionAttribute)) { result["description"] = description }
         // The button a Return presses in this sheet or dialog, whichever one has the cursor.
-        if let place = ["AXSheet", "AXWindow"].contains(role) ? item : container(item),
-           let main = element(read(place, kAXDefaultButtonAttribute)),
+        if let place, let main = element(read(place, kAXDefaultButtonAttribute)),
            let name = text(read(main, kAXTitleAttribute)) ?? text(read(main, kAXDescriptionAttribute)) {
             result["main"] = name
         }
     }
+    // An open menu takes the keys, whichever control has the cursor under it.
+    if let menu { result["menu"] = String(menu.prefix(512)) }
     try answer(result)
 }
 
@@ -1517,8 +1858,26 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(!names(role: "AXSecureTextField") && !names(role: "AXTextArea") && !names(role: nil))
     precondition(!names(plain: false) && !names(secureInput: true) && !names(field: nil))
     precondition(!names(field: inside.offsetBy(dx: 200, dy: 0)) && !names(field: editor.insetBy(dx: -4, dy: 0)))
+    let order = "https://a.example/?order=2#top"
+    for (word, opens) in [("at:", false), ("open:", true)] {
+        let question = wantedAddress(Substring(word + Data(order.utf8).base64EncodedString()))
+        precondition(question?.address == order && question?.opens == opens)
+    }
+    precondition(["12", "at:?", "at", order].allSatisfy { wantedAddress(Substring($0)) == nil })
     let tabs = TabTrack()
     let (one, two) = (AXUIElementCreateApplication(101), AXUIElementCreateApplication(102))
+    precondition(showsOnly(order, [(one, order)]) && !showsOnly(order, []))
+    precondition(!showsOnly(order, [(one, "https://a.example/?order=1#top")]))
+    precondition(!showsOnly(order, [(one, order), (two, "https://a.example/")]))
+    let (loads, unopened) = (PageLoads(), "no-app-opens:this")
+    func new(_ page: AXUIElement?, there: Bool = true, empty: Bool = false, opens: Bool = false) -> Bool {
+        loads.isNew(page, unopened, there: there, empty: empty, opens: opens)
+    }
+    loads.opens(unopened)
+    precondition(!new(one, empty: true, opens: true) && !new(one))
+    precondition(new(two) && !new(two, there: false))
+    precondition(!loads.isNew(two, order, there: true, empty: false, opens: false))
+    precondition(!new(nil, there: false, empty: true) && new(two, there: false) && !new(one))
     let first = tabs.number([(one, "https://a.example/#1")], in: "w")
     precondition(first != nil && first == tabs.number([(AXUIElementCreateApplication(101), "https://a.example/#1")], in: "w"))
     var past = [first]
@@ -1584,6 +1943,49 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(work(held, front: 5) == [2] && work(held, front: nil) == [2]) // It is not the app in front.
     reads = 0
     precondition(work([drawn(3, 9, 8), drawn(2, 7, 0)]) == [2] && reads == 0) // Another process never counts.
+    func named(_ row: [String: Any], _ title: String) -> [String: Any] {
+        row.merging([kCGWindowName as String: title]) { $1 }
+    }
+    // A sheet (1) over its window (2), one more of the same app (3) and another app's (4).
+    let sheets = [named(drawn(2, 7, 0, 300), "Bank"), named(drawn(3, 7, 0, 600), "Notes"), named(drawn(4, 8, 0, 300), "Mail")]
+    func title(_ row: [String: Any], _ list: [[String: Any]]? = nil, over: [CGFloat]? = [300]) -> String? {
+        titleOf(row, in: [row] + (list ?? sheets)) { _, _ in
+            reads += 1
+            return over?.map { CGRect(x: $0, y: 0, width: 90, height: 90) }
+        }
+    }
+    reads = 0
+    precondition(title(named(drawn(1, 7, 0, 10), "Notes")) == "Notes" && reads == 0) // It has its own.
+    for alert in [drawn(1, 7, 0, 10), named(drawn(1, 7, 0, 10), "")] { // Its title is missing, or empty.
+        precondition(title(alert) == "Bank")
+        precondition(title(alert, over: nil) == nil && title(alert, over: [300, 600]) == nil) // Nobody can tell.
+        precondition(title(alert, over: []) == alert[kCGWindowName as String] as? String) // It is no sheet.
+        // Its window has no title either, is not on the screen, or is one of two in the same place.
+        for list in [[drawn(2, 7, 0, 300)], [named(drawn(2, 7, 0, 300), "")], [sheets[2]],
+                     [drawn(2, 7, 0, 300), named(drawn(3, 7, 0, 300), "Notes")]] {
+            precondition(title(alert, list) == nil)
+        }
+    }
+    for (there, keys, left) in [([7, 8], 8, [8]), ([7, 8], 7, [7, 8]), ([7, 8], nil, [7, 8]), ([7, 9], 8, [7, 9]),
+                                ([7], 8, [7]), ([], 8, [])] as [([Int], Int?, [Int])] {
+        precondition(onlyOne(there, 8, keys: { keys }) { $0 } == left)
+    }
+    precondition(onlyOne([7, 8], 8, keys: { 8 }) { _ in nil } == [7, 8])
+    for (told, plain) in [("Recibo", true), ("Recibo, Private Browsing", false), ("", false)] {
+        precondition(surelyNotPrivate("com.apple.Safari", drawn: "Recibo", told: told) == plain)
+    }
+    for bundle in ["com.google.Chrome", "com.microsoft.edgemac"] {
+        for (added, plain) in [(" - Google Chrome", true), (" – Microsoft Edge – Ana", true),
+                               (" - Google Chrome (Incognito)", false), (" - Google Chrome（无痕）", false), (" - [InPrivate] - Microsoft Edge", false),
+                               (" - Microsoft Edge InPrivate", false), ("", false)] {
+            precondition(surelyNotPrivate(bundle, drawn: "Recibo (2)", told: "Recibo (2)" + added) == plain)
+        }
+        precondition(!surelyNotPrivate(bundle, drawn: "Recibo", told: "„Recibo“ (Inkognito)"))
+        let marked = "\u{200F}\u{202B}إيصال\u{202C}\u{200F}"
+        precondition(surelyNotPrivate(bundle, drawn: marked, told: "إيصال - Google Chrome"))
+        precondition(!surelyNotPrivate(bundle, drawn: marked, told: "إيصال - Google Chrome (التصفح المتخفي)"))
+    }
+    precondition(!surelyNotPrivate("org.mozilla.firefox", drawn: "Recibo", told: "Recibo"))
     for (bundle, counts) in [("com.apple.finder", true), ("com.apple.dock", false)] {
         let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first
         precondition((personApp(app) != nil) == (counts && app != nil))

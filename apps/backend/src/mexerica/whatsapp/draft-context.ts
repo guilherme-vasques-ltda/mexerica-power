@@ -1,17 +1,17 @@
-import { createHash } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 
 import { users } from '@/lib/identity/shared'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { inboxMessages } from './inbox-docs'
 import { readSettings } from './settings'
 
+import type { ReadScope } from './inbox-history'
 import type { ReplyTarget } from './inbox-reply'
 import type { WhatsappNumber } from './numbers'
-import type { ReadScope } from './inbox-history'
 
 export function groupCode(contactId: string) {
-  return createHash('sha256').update(contactId).digest('hex').slice(0, 10).toUpperCase()
+  return sha256Hex(contactId).slice(0, 10).toUpperCase()
 }
 
 export async function latestMessage(contactId: ObjectId, scope: ReadScope) {
@@ -24,40 +24,36 @@ export async function latestMessage(contactId: ObjectId, scope: ReadScope) {
 }
 
 export function destination(n: WhatsappNumber, t: ReplyTarget) {
-  return createHash('sha256')
-    .update(
-      JSON.stringify([
-        n.botId,
-        n.ownerId,
-        n.teamId,
-        n.generation,
-        n.pairedAt,
-        n.maskedNumber,
-        t.contactId,
-        t.chatKey,
-        t.chat,
-        t.group,
-        t.quote,
-      ]),
-    )
-    .digest('hex')
+  return sha256Hex(
+    JSON.stringify([
+      n.botId,
+      n.ownerId,
+      n.teamId,
+      n.generation,
+      n.pairedAt,
+      n.maskedNumber,
+      t.contactId,
+      t.chatKey,
+      t.chat,
+      t.group,
+      t.quote,
+    ]),
+  )
 }
 
 export function binding(n: WhatsappNumber, t: ReplyTarget) {
-  return createHash('sha256')
-    .update(
-      JSON.stringify([
-        destination(n, t),
-        n.policyRev,
-        readSettings(n.settings),
-        n.botReadsHistory,
-        n.replyLimits,
-        t.marked,
-        t.latest,
-        t.lastIn,
-      ]),
-    )
-    .digest('hex')
+  return sha256Hex(
+    JSON.stringify([
+      destination(n, t),
+      n.policyRev,
+      readSettings(n.settings),
+      n.botReadsHistory,
+      n.replyLimits,
+      t.marked,
+      t.latest,
+      t.lastIn,
+    ]),
+  )
 }
 
 export async function activeOwner(ownerId: string, since: Date) {

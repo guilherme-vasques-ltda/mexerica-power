@@ -39,12 +39,14 @@ export function tunnelStatusOf(
         loggedIn: agent.cli.loggedIn,
         ...(agent.cli.apiKey ? { apiKey: true } : {}),
         ...(agent.cli.bundled ? { bundled: true } : {}),
+        ...(agent.preparation ? { preparation: agent.preparation } : {}),
       },
       // An account's usage says nothing about a custom provider: unknown, not a stale figure.
       ...(agent.usage !== undefined && agent.usageAt && !agent.cli.customProvider
         ? { usage: agent.usage, usageAt: agent.usageAt }
         : {}),
       ...(agent.cli.accountKey ? { accountKey: agent.cli.accountKey } : {}),
+      ...(agent.cli.loggedIn && !agent.cli.customProvider ? { makersService: true } : {}),
       ...(agent.cli.version ? { version: `${provider} ${agent.cli.version}` } : {}),
       ...(agent.models ? { models: agent.models } : {}),
     }

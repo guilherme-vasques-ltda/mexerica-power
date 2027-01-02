@@ -5,10 +5,10 @@
 // failed and again a day before the provider's days run out. Turned on again, all of it counts anew. A
 // deleted Agent's computer speaks through a Task that is there, and its day begins once its person
 // archived them all.
-import { createHash } from 'node:crypto'
 
 import { agentConversations } from '@/lib/agent/db/shared'
 import { logError, logEvent } from '@/lib/observability'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { botDeletions } from '../bot-deletion/store'
 
@@ -19,10 +19,10 @@ import { isKept, readsBack } from './kept'
 import { finished, leftTasks } from './left-behind'
 import { lastSpans, openSpanOf } from './spans'
 
-import type { CloudMachine } from '../box-drivers/machines'
 import type { CloudWorkDeps } from './deps'
 import type { EndingKind } from './ending-card'
 import type { CloudWorkSpan } from './spans'
+import type { CloudMachine } from '../box-drivers/machines'
 
 /** Two hours short of the provider's 14 days. */
 export const ASLEEP_MS = (14 * 24 - 2) * 60 * 60_000
@@ -112,7 +112,7 @@ async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Pr
     const rows = await agentConversations()
       .find({ sessionId: { $in: tasks } }, { projection: { sessionId: 1, title: 1 } })
       .toArray()
-    const all = createHash('sha256').update(tasks.join()).digest('hex').slice(0, 8)
+    const all = sha256Hex(tasks.join()).slice(0, 8)
 
     // One told before, and archived since, no longer holds the question.
     if (before && before !== sessionId) await closeEndingCards(before)

@@ -1,12 +1,13 @@
 import { ok, toolResult } from '@/lib/mcp/protocol-rpc'
+import { isRecord } from '@/mexerica/is-record'
 
 import { parseElicitationMessage, validateElicitationUrl } from './elicitation-schema'
 import { ELICITATION_TTL_MS } from './elicitation-store'
 import { pauseConversationTurnTimeout } from './turn-timeout-pause'
 
 import type { ElicitationStore } from './elicitation-store'
-import type { TeamMcpServer } from '@/lib/mcp/team-servers'
 import type { AgentRef } from '@/lib/agents/identity'
+import type { TeamMcpServer } from '@/lib/mcp/team-servers'
 
 export const MAX_URL_ELICITATIONS_32042 = 3
 export const DEFAULT_KEEP_ALIVE_MS = 15_000
@@ -35,10 +36,6 @@ export type PresentUrlContext = {
   signal: AbortSignal
   store: ElicitationStore
   pauseTurn: typeof pauseConversationTurnTimeout
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 export function extractUrlElicitationsFrom32042(errorObj: unknown): Parsed32042Item[] {

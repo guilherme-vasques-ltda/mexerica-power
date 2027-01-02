@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:92d50e805982ae095889cab3cece4df76b713e7ef80f17ae663b67c51f0b02a9",
+  "claims": [
+    {
+      "id": "claim_539d902520e843858c39eb4c3d6d60fb",
+      "statement": "Pages are on only when the gateway address is https and a key is set, and MEXERICA_PAGES is not false.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-pages.ts#L8-L15",
+          "version": "repo-lines-v1:sha256:e81268a23cb8f5035dfe4756410968a8fb7c79e2c6fbeb3ed2a0c97e4727fbce:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2JlYmIxYTc0OWQyYzMyMDRjOWExMGRmMGZiNDIyNzIxZjQxNmM0ZmM0MjFhMDcxMGE0NjU1MDRjZmQyYmFkOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDQ5NGQ5ODg5M2E4OTIzNjk3MTk1MWNmMjQ5NWZmYWRmMjc4Y2RkOTlhMzBhMmY5OTdlMThiN2E0YTYwNGI3OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDYyOWU5OTI5OTc1ODhlNjkzNGI0YWMyZjhlMjgzN2M1ODBmMTkxYTdmMjk0NDgzNWJmZTlkNzA2MjAyYTI2ZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6b75cfebdab949da9c55747525236bdf",
+      "statement": "The server calls the page gateway with a bearer key, the owner and a 30 second timeout.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/pages/gateway.ts#L117-L122",
+          "version": "repo-lines-v1:sha256:1077d55d74b45a089ba0834a374998ca71f2048d86166b98ce91614759bfb15e:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjY1YzVlZDFlMmE2YWEzMDBlNGYwMzkwMWM1MDJiNjk5YzQ5NDE4MTM3Y2UyMmUwZGZjMzUyZWMzNDRhYjU3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWEyZmQwMWFlNTFkMGY3NTU1M2U5ZjVlNzBhNjU5M2FmZWQ1MWVlOGE3MDM5ZTZhNmYzNWJhZDdhZjhkODQ3ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGJlYTJlODI3MmIwZDBjYjJkNWY3ODM4MmQzODYxYmUxYmQzNzAxZTcwNDYxM2VlYmQ1YWI0YWQ0NDFjMTEzYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2VkMjhmMjhjMTYxNTcyY2MxZmE2YWZhYjY5NGE5YmFmMDAzYTZhZTY2ZGQ2Mjk3NjQ0M2QwNzI2Zjg4MGMzNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_53de290dcc2a400d99e62b1442a69f78",
+      "statement": "Pages are stored on the Bot's page record in the mexerica_prototypes collection.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/prototypes/store.ts#L38-L38",
+          "version": "repo-lines-v1:sha256:fe7470b3c512b7f7744daeaf914a1607978ecc32953dd65f9daf18e34324db47:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmU3NDcwYjNjNTEyYjdmNzc0NGRhZWFmOTE0YTE2MDc5NzhlY2MzMjk1M2RkNjVmOWRhZjE4ZTM0MzI0ZGI0NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmU3NDcwYjNjNTEyYjdmNzc0NGRhZWFmOTE0YTE2MDc5NzhlY2MzMjk1M2RkNjVmOWRhZjE4ZTM0MzI0ZGI0NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWFhNTIyYzdiZWZhMzZkMDlhMjgyYjliZmE2MTRjMjIxNWIxODJhNWJlYTBmNGYzZWViNzZkNmFlMmU5MjBkZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTU0M2NiNzk5MDQ2ZmVjNzU1OWEwZGZkNmE3M2M2ZjcyOWNiODEwYjc0MjQwNjVhZmQzYmQzODFjMzZjOWJhOCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_874080ddf11e40199165ac1650931bab",
+      "statement": "The page routes refuse agent tokens and take the owner from the person's sign-in.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/pages/routes.ts#L73-L81",
+          "version": "repo-lines-v1:sha256:5341e6270c7948623b83c669fc91e0044156107bcf0c6bca775e452d1a35e23f:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjU2OTRmOTA5M2FjYTQwNzM2YjE4YzUzYWEwYTMzOWNhM2YwY2M5ZWQ5Njc4OGMzNGJhNmU1YjQ5YzQwNTRlZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDVhZjI3N2U3NDI3MGNiNWM2ZDlkNDdkYmRhOTEyYzAyNTYwNTFkODM4ZDE2NWRjMDk5MjY1ZTk3ZDVkNjY5YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGQyMjgyNzY1MjQ2MTFkNWE4M2MxZTI4MjBjNWU3NTI1OTA1ZWExNWI4ZGU1MjRmNmFmN2Y3MWU0NTQ0YmFhYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c387b82ee210491b89b72768b8498c05",
+      "statement": "Publishing takes a version number and a request id, and the server builds the file when the app sends no HTML.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/pages/routes.ts#L139-L149",
+          "version": "repo-lines-v1:sha256:0f4a3016422c9277fe3881b981debd837988edd253cf5280796da45540271ee5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxMDBmMjBiN2Q3OTY5NDNkY2NjN2M3NWNjMDNkOGM3NjZhNGJjYzAzMWUzZGUyMjdlOWY4NDRhNDU1YWYxM2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzY2E3MzQyYTMwMjFkMTYwMzhiZDZlODM1NmQyYjU2ZDkzNmQxNjU3MjljZGNhMzRhMTc3NGEzMmVlZGFmYWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwNGEyYWU0ZDQ2MWM0NjZjYWFjMDcwM2IyYzA1MDc3NWEyMGYyZmJkNjkwMTg5MWZmOGRiOWJlZGVmYmFmY2UifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/pages/assemble.ts#L66-L80",
+          "version": "repo-lines-v1:sha256:52f13e9f94e3f71b51db71955241614a108761f83601487d6ccd49f51f031595:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5Mzg5YmYyNTAyYjg4ZTBjYjhiNGNhZWJkM2U2NGY1ZWUzYzFkMmQ1ZWJiZWFlNDU5OGQwNzg5NmY5Njk5NzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5c640709d2cb4d5cbcefbe1883f73df4",
+      "statement": "The exported page carries a Content-Security-Policy that blocks every load at run time.",
+      "evidence": [
+        {
+          "resource": "repo://packages/page-export/src/assemble.ts#L21-L34",
+          "version": "repo-lines-v1:sha256:2951e78b500c362272ba9362290628efc2e4fe8fe15df9da98a5b97f93e0595f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5OWVjNmNjZjc3ODhlMjY2MzM4NTIxOTdmMTNjM2QzYWM2OTYyY2U5YjRmNTE0ZTM1MzQ1MjRiZTZlMDg0MDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiZWM0MGI1ZjRlNTZmN2M2NmUyMTMxMzIzODM1MTVkNWFlNWM2ZjhmOWYyYWI4NzA2MDg5YTFjZWUxODJjZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY0YjRjMGY0ZTllNjZjYmI3YzJkMWY4NTE0YTlmYjZlNWEzMmI1OWY3NTYwMWYxMjBiOTJjZDU0MWEyOGRhOTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRlYzhhZGEzM2VmNGRlYzRkYjAyMDIwM2EyNWEzY2FjM2FjODVjNjAwMmM2OGU2YjA4ZDdhNDljMGM2NGRhZTIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ea7292e2c0294d849f77a3bdb2e6ec64",
+      "statement": "Files for a page are fetched only from three CDN origins.",
+      "evidence": [
+        {
+          "resource": "repo://packages/page-export/src/cdns.ts#L8-L12",
+          "version": "repo-lines-v1:sha256:6ec95e151324f701c2b46a3801d61481668b7bed074e3448812baad2c7f62a04:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2Y0OGNlNmM1YTc5ZmQ2MDI0NmJhOGIyOWJiZjcwZDdlYzE0NDFlZjkwMGIwZDAzN2FkZTFhNWFjOTg3Njc4ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDUxZTkxOTUzMDIyZmIyMGU1MDRlODUyMWY5YmJmYmE1MThjZWZlM2Y1NjA4MDQ3NTllZjUyNzNhNjU1OThlZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTkwNGRlMjZmMjQwNDFjMDFlNTJkNzk0MGM1ODUxMTVhNmU4YmU5YWQ2OGI1MmI1MzVlMTFjNzkwMTg3NGYyYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_471636ebe77e400da0df5df7bc2faaa5",
+      "statement": "One page may load at most 2 MB, 60 files and four redirects, and credentials in a URL are refused.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/pages/cdn-files.ts#L8-L13",
+          "version": "repo-lines-v1:sha256:a4b74ef4e27197adfe505b69c9a12cbe3cc1b229cba41b03dde03073a6bdc484:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzEwODE4MmE3Y2FhMGY0ZTYxOTY0M2RmODNhNWI3NjE3NmM4YzE1N2NkN2JjY2NhYmNmYzI4MjcwZTcxODA4YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODBjZWE0MTczMzQ1N2EyNzVmZmY1Mjc3ODg5YTkzYWQ0YzA0ODQ2MmQxZGQ3YmVjNDE0ZTQ2MmQ3M2I3YjQwNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2Y4MzlmNGM1MTFhYmZlZWQwZGJmNTczNTA1ODc4N2VhYzJjZTU4YjUzYTk5ZTAxMTdkZmFhYzc5ZTA1NDNhMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWY4MTgwYzU3NDkxMzk1NDFhNzQ1NzI5OGZiMmUyMWFiNWM3Nzc3MGMyZTQxZjU1OGNlYjNkNzBkMDQ2NGY2OSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/pages/cdn-files.ts#L17-L27",
+          "version": "repo-lines-v1:sha256:9b071f92db4136257f9faaf48480b3d0c02d2491fdf43bff2636739af0769e91:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzNDU2OWQzNmY1ZTZhY2U4NTFlN2Q1OTZlMzJlYTJhOTIyMGU4ZDc0NTA1YjgwY2JmMjEyZjUyMjY4YjE1YzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmODE4MGM1NzQ5MTM5NTQxYTc0NTcyOThmYjJlMjFhYjVjNzc3NzBjMmU0MWY1NThjZWIzZDcwZDA0NjRmNjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNjNzgwNTQ5MjNkYTdjZDFhYTQwNjUzYWEyOGRjM2QyNWM4ZjAyZDNlN2ViMDhmNmY1MThmNTU3YThmOWU5YjkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a85d3fd93a854b9eafeb7c40ea2447c8",
+      "statement": "Public changes are held for review only when MEXERICA_PUBLICATION_REVIEW is true, which is false by default.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-moderation.ts#L6-L6",
+          "version": "repo-lines-v1:sha256:fb4790efd9c113244073da55e830a3e965923d7788f42d8e19292e1f05963266:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmI0NzkwZWZkOWMxMTMyNDQwNzNkYTU1ZTgzMGEzZTk2NTkyM2Q3Nzg4ZjQyZDhlMTkyOTJlMWYwNTk2MzI2NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmI0NzkwZWZkOWMxMTMyNDQwNzNkYTU1ZTgzMGEzZTk2NTkyM2Q3Nzg4ZjQyZDhlMTkyOTJlMWYwNTk2MzI2NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTVlNzQ5MDgzZTI3MWNjNTkwZjJkY2MwYjY3MTJhZmVhNzdiNjZiNWQ4ZmU3NzUyODFmNmViNjU5NjA5MmZmMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyZWIzMGRmMmE5ZTI4YjlhZWU1NDViMzA5YjYzMTIzMjM2ZDlkNWIyY2Q3OTM0MTkyNmI4M2IwOGY3ZWMwMSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/pages/publish.ts#L189-L189",
+          "version": "repo-lines-v1:sha256:9cb6c5156b64eae9c56f77173c29e6e370d837f5bd1f0d63cb2517de2f0d575a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNiNmM1MTU2YjY0ZWFlOWM1NmY3NzE3M2MyOWU2ZTM3MGQ4MzdmNWJkMWYwZDYzY2IyNTE3ZGUyZjBkNTc1YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNiNmM1MTU2YjY0ZWFlOWM1NmY3NzE3M2MyOWU2ZTM3MGQ4MzdmNWJkMWYwZDYzY2IyNTE3ZGUyZjBkNTc1YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGI0ZmZmODJlZTA4NDkyMDVhM2QzZTllMTgxODA1YzBiZWI2ODQzZWExNGU5ZTQ2NzhhOTI2NmZiMmU3MmQ4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmE0MGMyM2Q2ZTU4NDE3ZmNlYjZkMDZjMDUzZDQyNDIwOGMyOGFjYjNhMjM3MTBmODgxNWY0NDkyYzliNTBkYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f53526eae6a04a8c80ba94e11274f7e7",
+      "statement": "A repeated publish with the same request id returns the same review, and a different body with that id is refused.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/pages/review.ts#L53-L65",
+          "version": "repo-lines-v1:sha256:d4ee65a801da54d97924707674c4abf19a5b66bdf86cd62066fe7e5ba53aac11:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3ZjAwNmM0ODMwMmQ2NTg2OTdjMDc0NmQ0YjQxYWJhZjI0MDIzMjI4ZjAzNWRkMGE3ZDI1NmZmY2MzYmRlYjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxYjg5MTE5NzY4M2RiYWU1ZDJhYWRiMTBjYTBmZDg0MGQ1NGM5NjM0YjAxZjc3YWJlYjg5MmFmNjY3M2MwN2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMyZmY4Nzg2ZThkNjNmMzQ5YWE4YjA1MDQ5NGExMWJiOTJiYTYzNTk0MDM2MmZiNTk0NjI1YzY5ZDgzNzY1MzMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_187e3660b3794b83a0d9d91d4a59011a",
+      "statement": "Deleting a page is refused when the gateway cannot purge it, and it keeps a deletingPage marker until the files are gone.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/pages/delete.ts#L74-L81",
+          "version": "repo-lines-v1:sha256:8a39fd98fca2faeea5269e3ebaef936456c19239f2b567ea8a5039b1ce9f0bde:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQzNjBiNTA0OTEwNzdjMmRjYWM1NWQ1ZGUyYTAxNGExMGEwNTYyM2YwMjU4MDA0MjVhYmVlMzJlN2ExMTY2NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBjMWYxODhmMTQyZWQ3YTgyNDY4MGIyMDcxNzJjNTUxOWJjNjE0YTQ4ZmRhN2NmMTY3ZWRiOGRkZjc5OTU2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDQ4ZDJhNTEwYzkxMWUzMDk4MjhjZTk5MmZjNjVlMzkwZjg2ZjlkMjY1NmMzNzZkNTc3YjNiM2U5ZmY5MDQxYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGE3Zjk1OGIzNmI3MmQ2OWE0ODM5ZDQ5ZDFiZWFhZThiZWU4OTA2NzU4MjY3ODlkZWQzZmJiM2QxMzc5MzNkZCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/pages/delete.ts#L94-L116",
+          "version": "repo-lines-v1:sha256:4dd0adef4827330da36db43076578224b62674ac1ed4d082dee221ba4cfd2ee6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyMmE1YjVmMjAxOTVjNzY5MWUzODhhNjYzNWRmNzU3OWNlZjJmMmJhNDYxYjEyNjkwNmVjNDljN2VmZDg5MDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyMzUyNTg5YzM0ZDNjNjA2ODU5MzFiNmVjYzRkNTA5OTFhN2M1NmM4ZmJhMjg5NDExNDY1NzY5MDI3MmNhYzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhiNWJmYWE0NWYxZmIwNzEwOGY1NWFhZGM0ZDBmYzNjODYyZTI0YzQ4OWM5NWExZTQ0ZjM0YWU0MzZmMjhkMzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e13a1e39f5fd434880ca6d95cc061ac6",
+      "statement": "Outcome notes are stored in the mexerica_page_outcomes collection and switched by MEXERICA_PAGE_OUTCOMES, which is true by default.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/pages/outcomes/store.ts#L66-L66",
+          "version": "repo-lines-v1:sha256:31fe06a2ca7d5b1299af67db3daacf7c906af427260c51678dda6dc4ac9e0684:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzFmZTA2YTJjYTdkNWIxMjk5YWY2N2RiM2RhYWNmN2M5MDZhZjQyNzI2MGM1MTY3OGRkYTZkYzRhYzllMDY4NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzFmZTA2YTJjYTdkNWIxMjk5YWY2N2RiM2RhYWNmN2M5MDZhZjQyNzI2MGM1MTY3OGRkYTZkYzRhYzllMDY4NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjdmODAyN2ZkNTJlZTExZWQ2ZGFkNDFlZDM4MDc4MDQ0OWM2YTA1ZTFiMzA1ODYyZWQ0ZmU4OGM2YzE1ZTc1ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzJlYjJkMjUxYzZmY2ZiYzlmNGM4MGJmYTE4YTc5ZTQyMjUyM2MwYjFmM2NlZjRiOTdiM2MxOTljMzlmYTQ5ZiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/config.ts#L171-L171",
+          "version": "repo-lines-v1:sha256:9bf48fca84be47de7eff1d3c90fb8b6c4ed134aab148f6b04ec616eda65a513a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWJmNDhmY2E4NGJlNDdkZTdlZmYxZDNjOTBmYjhiNmM0ZWQxMzRhYWIxNDhmNmIwNGVjNjE2ZWRhNjVhNTEzYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWJmNDhmY2E4NGJlNDdkZTdlZmYxZDNjOTBmYjhiNmM0ZWQxMzRhYWIxNDhmNmIwNGVjNjE2ZWRhNjVhNTEzYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjMxYWZmOGY0ZDg0OTZhZWEyOWIyYTFiMzc4YWVmNzk2NTM1MDU4YjA2MDMyMWNlYzNmYzQzODAzMGM4ZmNjYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGUwOGE3Y2UwNjBmZGI0MWQ2Y2ZjOGE1NzRjZDgyYWUyNWExOTE4ZWEzNWJjNDk5MDE3YjY1NGJmMjVmYzQwNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c0ee312b25984921a589a14db66647b7",
+      "statement": "The page opener reads its ticket from the URL fragment, which the browser does not send to a server.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/pages/opener.ts#L7-L9",
+          "version": "repo-lines-v1:sha256:85b1f0d018257b8fd7f75a87fd5d2fa90f8db21fddb531e0e54143c4213bb2de:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGYyNjU5ZjM4MzY0ODcxZTE1ZDAxOWYxMDhhMzgwZDQzMzU4ZGI4ZmYzZWE0NjQ1MDk3OGY0ZmI2ZTg1Nzk1ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjFlMTllZWZiZGUxYjgxZjA2MmFkMTdhNDc0M2Y5MjIyMjc0N2Y5MWEyOWQwNjhmNWU5YjliMGU3Njk1ODI3MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTAxZjM0MTkwNjBlNzE0NmUwZDhmYTM4Mzg5ZTA1YWVmNjBmZjYzYzQ0Yjc3ZDZhZmE2NjRmYjk0YTBmODc3NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTQ0MGZkMzc5NzUwMmUxYzFmNjA3MDY2YTM4MGQzY2VjMmNhNmQ0Y2Y5NDQ5Y2Y2NWY1ZWM4ZjM2YTk3NGZjMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_fae1eccf04914a2496e26b8c896674f7",
+      "statement": "The monthly count restarts at midnight in São Paulo.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/pages/publish.ts#L101-L106",
+          "version": "repo-lines-v1:sha256:00402e59a08054b038fcdec3763e19bd8a344714be651c751dc5e520663a9400:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWQ4ZWYwZmU3ZTYxNDljZTljNjhlODQ5OWQ5ODg4ZTQ3YTQxZGYyZTUxNDg0NDY4MTc0MmY2NmI4NWYyOTA2YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWEwNTA1MjlhZjBhNTYzMTQwNTBiNDc5YjliMmZhYzc3NTgwYmZjODk5ZDA0OTNiMDFjNWE5ZjZmNDY1MDVjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGFmMmFkMjljOTg3YmJjNDEzYzE3NWMyNzNmNjMzNDViZGNhNmNlN2IxZTJlODFkYTNmODFmYzA4Nzc1NzRkOCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2027-01-02T05:16:41.941Z"
+  }
+}

@@ -58,7 +58,12 @@ export type TeamRuntimeEndpoint = {
   /** Where the runtime reaches this backend, when its host reported it. */
   backendUrl?: string
   /** The owner's own computer, reached through its tunnel; `authKey` then names the purpose. */
-  local?: { userId: string; deviceId: string }
+  local?: {
+    userId: string
+    deviceId: string
+    /** Only whoever acts this turn owns and uses it. */
+    alone?: true
+  }
   /** A hosted runtime that joined as a device is dialled here, not at `url`. */
   tunnelUrl?: string
 }
@@ -91,6 +96,8 @@ export type TeamSession = {
   /** ACP async-task id → the existing command card it belongs to. */
   asyncTaskToolCalls?: Map<string, string>
   stopObserving?: () => void
+  /** Called as the runtime takes a prompt: what it said before belongs to the turn before. */
+  endTurnBeforePrompt?: () => void
   /** A resume outside a turn found the inner agent gone; reported on the next prompt. */
   innerSessionLost?: boolean
   /** The lost transport a background re-attach is currently replacing. */
@@ -105,6 +112,7 @@ export type TeamSession = {
     /** When the computer accepted the message. */
     acceptedAt?: number
     client?: TeamPreviewClient
+    modelPickedBy?: string
     turnKey?: string
     turnOrigin?: AgentSessionOrigin
   }

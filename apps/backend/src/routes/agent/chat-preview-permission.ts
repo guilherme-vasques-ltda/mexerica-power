@@ -1,6 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { privateRun, readPermissions } from '@/mexerica/berga/autonomy-read'
+import { permissionCall } from '@/mexerica/dispatched-tool/permission-name'
+import { keepTaskYes } from '@/mexerica/personal-areas-tools/task-yes'
 import { planStatusPermissions } from '@/mexerica/plan-status-approval/permission'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
 import { skybergaAnswer } from '@/mexerica/skyberga/session-permission'
@@ -17,6 +20,17 @@ import type {
 } from '@/lib/claude-code-preview/openab-acp-session'
 
 type Bridge = Parameters<typeof permissionAfterPluginRead>[0]
+
+// The local catalog leaves provider unset for Claude Code.
+const permissionProvider = ({ endpoint: { provider, local, runtimeId } }: PreviewChatTurnArgs) =>
+  provider ?? (local && runtimeId ? parseLocalRuntimeId(runtimeId)?.provider : undefined)
+
+/**
+ * Whether the person's own reads and tasks may go without a card here, whatever the AI: on a
+ * computer, only on one that is theirs and that nobody else can use.
+ */
+const onOwnComputer = ({ endpoint: { local, runtimeId }, userId }: PreviewChatTurnArgs) =>
+  !local || Boolean(local.alone && runtimeId && parseLocalRuntimeId(runtimeId)?.userId === userId)
 
 function directOwnerMessage(args: PreviewChatTurnArgs) {
   return (
@@ -56,17 +70,19 @@ export function ownerReadTurn(
 ) {
   const { teamId, sessionId, userId, run } = args
   const last = args.messages.at(-1)
-  const codex = args.endpoint.provider === 'codex' && log !== undefined
+  const provider = permissionProvider(args)
+  const codex = provider === 'codex' && log !== undefined
 
   if (
     !args.signedIn ||
     !directOwnerMessage(args) ||
+    !onOwnComputer(args) ||
     last?.role !== 'user' ||
     typeof last.id !== 'string' ||
     !last.id ||
     !teamId ||
     !turnKey ||
-    (args.endpoint.provider !== 'claude-code' && !codex)
+    (provider !== 'claude-code' && !codex)
   )
     return
   const execution = toolsExecution(servers, args)
@@ -130,6 +146,26 @@ function toolsExecution(
   }
 }
 
+function keepAnswer(
+  { sessionId, endpoint: { runtimeId } }: PreviewChatTurnArgs,
+  turnKey: string,
+  { request, knownTool }: Pick<Bridge, 'request' | 'knownTool'>,
+  { outcome }: Awaited<ReturnType<OpenAbPermissionHandler>>,
+) {
+  const option =
+    outcome.outcome === 'selected' &&
+    request.options.find(({ optionId }) => optionId === outcome.optionId)
+
+  if (!option || !['allow_once', 'allow_always'].includes(option.kind)) return Promise.resolve()
+  const { name, input } = permissionCall(request.toolCall, knownTool)
+
+  return keepTaskYes(
+    { sessionId, turnKey },
+    { id: request.toolCall.toolCallId, name, input },
+    option.kind === 'allow_always' && runtimeId ? { runtimeId } : undefined,
+  )
+}
+
 export function turnPermissions(
   args: PreviewChatTurnArgs,
   state: PreviewRunState,
@@ -149,22 +185,27 @@ export function turnPermissions(
   const turn = ownerReadTurn(args, servers, state, turnKey, toolLog)
   const { teamId, sessionId, userId } = args
   const ownerReads = turn && readPermissions(turn)
+  const provider = permissionProvider(args)
   const planReads =
-    teamId && args.endpoint.provider === 'claude-code'
+    teamId && provider === 'claude-code' && onOwnComputer(args)
       ? planStatusPermissions({ teamId, sessionId, userId })
       : undefined
   const reads: ReadPermissions = async (...input) =>
     (await ownerReads?.(...input)) ?? (await planReads?.(...input))
 
   // Mexerica: after a plugin read, every native or MCP call asks the person (MEP-593).
-  return (request) =>
-    permissionAfterPluginRead({
+  return async (request) => {
+    const heard = asked({
+      request,
+      knownTool: toolLog.states.get(request.toolCall.toolCallId),
+    })
+    const answer = await permissionAfterPluginRead({
       userId: args.actorUserId ?? args.userId,
       conversationOwnerUserId: args.userId,
       conversationId: args.sessionId,
-      provider: args.endpoint.provider,
-      ...asked({ request, knownTool: toolLog.states.get(request.toolCall.toolCallId) }),
-      ...(args.endpoint.provider === 'codex' && request.mcpApproval
+      provider,
+      ...heard,
+      ...(provider === 'codex' && request.mcpApproval
         ? { otherCalls: openBeside(toolLog, request.toolCall.toolCallId) }
         : {}),
       emit: state.emit,
@@ -179,4 +220,10 @@ export function turnPermissions(
         : {}),
       ...callbacks,
     })
+
+    // On a computer others use the server asks about My tasks by itself, unless this was the yes.
+    if (!onOwnComputer(args)) await keepAnswer(args, turnKey, heard, answer).catch(() => undefined)
+
+    return answer
+  }
 }

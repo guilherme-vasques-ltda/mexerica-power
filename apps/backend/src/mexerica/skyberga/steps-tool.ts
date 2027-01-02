@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 320] -- The tool, what it takes and how a call runs are read in one place. */
+/* eslint max-lines: ["error", 333] -- The tool, what it takes and how a call runs are read in one place. */
 import { randomUUID } from 'node:crypto'
 
 import { toolError } from '@/lib/mcp/protocol'
@@ -7,6 +7,8 @@ import { endOf, missingReport, noSession, reportOf, stepResult } from './step-re
 import type { Closed } from './session-status'
 import { STEPS_DESCRIPTION } from './steps-tool-description'
 import { isWorkId } from './steps-request'
+import { SEEN_FIELDS, supports, unsupported } from './steps-support'
+import type { Support } from './steps-support'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
@@ -17,9 +19,6 @@ const MAX_STEPS = 20
 const ANSWER_MS = 40_000
 const AGAIN_MS = 1500
 const TRIES = 8
-const NEWER_ACTIONS = new Set<unknown>(['double_click', 'drag', 'menu'])
-const FILE_ACTIONS = new Set<unknown>(['move_file'])
-const SETTING_ACTIONS = new Set<unknown>(['mac_setting'])
 
 export const stepsToolDefinition = {
   name: 'skyberga_steps',
@@ -41,6 +40,7 @@ export const stepsToolDefinition = {
               enum: [
                 'open_app',
                 'switch_app',
+                'switch_window',
                 'open_url',
                 'click',
                 'double_click',
@@ -53,6 +53,8 @@ export const stepsToolDefinition = {
                 'window_scroll',
                 'move_file',
                 'mac_setting',
+                'see_window',
+                'click_seen',
               ],
               description:
                 'click, double_click, right_click, drag, type and scroll act on the control named by role ' +
@@ -106,6 +108,12 @@ export const stepsToolDefinition = {
                 'For mac_setting: on or off. For volume: up, down or a number from 0 to 100.',
             },
             app: { type: 'string', description: 'For open_app and switch_app.' },
+            ...SEEN_FIELDS,
+            window: {
+              type: 'string',
+              description:
+                'For switch_window: another open window of the app in front, by its title, or its place in a browser, as screen.windows gives it.',
+            },
             url: { type: 'string', description: 'For open_url: an http or https address.' },
             direction: { type: 'string', enum: ['up', 'down'] },
             amount: { type: 'integer', minimum: 1, maximum: 10 },
@@ -147,25 +155,16 @@ export const stepsToolDefinition = {
   },
 }
 
-export function stepActions(pointer: boolean, files = false, settings = false) {
-  const actions = stepsToolDefinition.inputSchema.properties.steps.items.properties.action.enum
-
-  return actions.filter(
-    (action) =>
-      (pointer || !NEWER_ACTIONS.has(action)) &&
-      (files || !FILE_ACTIONS.has(action)) &&
-      (settings || !SETTING_ACTIONS.has(action)),
+/** What this computer can do, as the Agent is told at the start of a request. */
+export const stepActions = (device: Support) =>
+  stepsToolDefinition.inputSchema.properties.steps.items.properties.action.enum.filter((action) =>
+    supports(device, action),
   )
-}
 
-type Device = {
+type Device = Support & {
   grant?: SkybergaGrant
   steps: boolean
   stepResult?: boolean
-  pointer?: boolean
-  files?: boolean
-  settings?: boolean
-  replaceText?: boolean
   request: (op: string, fields?: Record<string, unknown>) => Promise<unknown>
 }
 type Params = {
@@ -236,27 +235,9 @@ export async function handleSkybergaSteps(params: Params) {
     if (!link) return work ? missingReport() : noSession(shut)
     if (!link.steps)
       return toolError('This computer needs a newer Mexerica to do several steps at once.')
-    if (!link.pointer && steps.some((step) => NEWER_ACTIONS.has(step?.action)))
-      return toolError(
-        'Nothing ran. This computer does not support double_click, drag or menu. Use the other actions.',
-      )
-    if (
-      steps.some(
-        (step) =>
-          step &&
-          Object.hasOwn(step, 'replace') &&
-          (!link.replaceText || step.action !== 'type' || step.replace !== true),
-      )
-    )
-      return toolError('Nothing ran. Only a type on Windows takes replace. Leave it out here.')
-    if (!link.files && steps.some((step) => FILE_ACTIONS.has(step?.action)))
-      return toolError(
-        'Nothing ran. This computer does not support move_file. Use the other actions.',
-      )
-    if (!link.settings && steps.some((step) => SETTING_ACTIONS.has(step?.action)))
-      return toolError(
-        'Nothing ran. Skyberga cannot change settings on this computer. Tell the person this one is theirs to change.',
-      )
+    const unfit = unsupported(link, steps)
+
+    if (unfit) return toolError(unfit)
     await mark(ctx, turnId)
     if (id === undefined) {
       const workId = randomUUID()

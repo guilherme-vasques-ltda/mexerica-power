@@ -1,6 +1,5 @@
-import { createHash } from 'node:crypto'
-
 import { AppError } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { BOAT_PROVIDER } from '../box-drivers/boat/driver'
 import { mongoCloudMachineStore } from '../box-drivers/machines'
@@ -8,9 +7,9 @@ import { cloudWorkAvailabilityDeps } from '../cloud-work/deps'
 import { cloudDeviceId } from '../cloud-work/device'
 import { openSpanOf } from '../cloud-work/spans'
 
-import type { AgentDevice } from '@/lib/agent/devices/store'
 import type { CloudMachine } from '../box-drivers/machines'
 import type { CloudWorkSpan } from '../cloud-work/spans'
+import type { AgentDevice } from '@/lib/agent/devices/store'
 
 const live = () => ({
   machine: (workId: string) => mongoCloudMachineStore().findByWork(workId),
@@ -97,7 +96,5 @@ export async function boatBinding(
   const spanId = activeSpan(span, row, now)
 
   // A renewal keeps the span. A fresh start requires a new session, even on the same disk.
-  return createHash('sha256')
-    .update(JSON.stringify([deviceId, row._id, row.machineId, spanId]))
-    .digest('hex')
+  return sha256Hex(JSON.stringify([deviceId, row._id, row.machineId, spanId]))
 }

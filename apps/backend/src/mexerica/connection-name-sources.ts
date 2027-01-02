@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto'
-
 import { config } from '@/config'
 import { bindingOwner, canEditAccess, canUseBinding, isPrivateAccess } from '@/lib/byos/access'
 import { canAccessDatabaseConnection } from '@/lib/database-connections'
@@ -8,6 +6,7 @@ import { getMyTeams } from '@/lib/identity'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { parseObjectId } from '@/lib/objectid'
 import { NAMES } from '@/lib/personal-credentials/exchange'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 import { databaseConnections, personalCredentials, teamByosBindings } from '@/models'
 
 import type { DatabaseEngine, PersonalCredentialProvider } from '@/models'
@@ -93,7 +92,7 @@ export function personalNameSource(service: string, userId: string) {
           ? { initial: gmailInitialName(mexericaGmailName) }
           : {}),
         ...(composioAccountId && (!login || login === 'Google account')
-          ? { identity: createHash('sha256').update(composioAccountId).digest('hex') }
+          ? { identity: sha256Hex(composioAccountId) }
           : {}),
         visible: true,
         editable: true,

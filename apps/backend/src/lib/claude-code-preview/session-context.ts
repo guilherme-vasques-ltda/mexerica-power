@@ -5,6 +5,7 @@ import { getConversationPreviewAttachment } from '@/lib/agent/db'
 
 import { storedPick } from './session-config-options'
 
+import { inOwnFolder } from '@/mexerica/computer-access/own-folder-env'
 import { NEXT_PROMPT_ENV } from '@/mexerica/next-prompt/policy'
 
 import type { TeamSession } from './team-openab-runtime'
@@ -32,6 +33,7 @@ export function previewSessionPrincipalChanged(
     session.userId !== nextUserId ||
     (nextRuntime !== undefined &&
       (session.runtime?.env?.NUPHOS_SESSION_ACTOR !== nextRuntime.env?.NUPHOS_SESSION_ACTOR ||
+        inOwnFolder(session.runtime?.env) !== inOwnFolder(nextRuntime.env) ||
         session.runtime?.env?.[NEXT_PROMPT_ENV] !== nextRuntime.env?.[NEXT_PROMPT_ENV] ||
         (session.runtime?.env?.NUPHOS_SESSION_HOME_EPOCH ?? '0') !==
           (nextRuntime.env?.NUPHOS_SESSION_HOME_EPOCH ?? '0')))

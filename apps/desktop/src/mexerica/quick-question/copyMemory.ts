@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 import { accountScoped, subscribeStorageAccount } from '../../app/accountStorage.ts'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 /** What this app knows about the personal copy of one exact content. */
 export type Copy = {
@@ -41,12 +42,6 @@ export function writeCopy(id: string, copy: Copy): void {
   changed()
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 export const useCopy = (id: string) => useSyncExternalStore(subscribe, () => readCopy(id))

@@ -3,10 +3,9 @@
 // in Methods, where the three confirmations and the approval still decide.
 import { randomBytes } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
-
 import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { canonicalReviewText } from '@/mexerica/memory-control/review-policy'
 import {
   allows,
@@ -47,8 +46,6 @@ const ATTEMPTS = 5
 
 export const methodProposals = () => db().collection<MethodProposal>('mexerica_method_proposals')
 export const methodText = (rules: string[]) => rules.join('\n')
-
-const duplicateKey = (error: unknown) => error instanceof MongoServerError && error.code === 11000
 
 export async function indexMethodProposals() {
   await Promise.all([
@@ -134,7 +131,7 @@ export async function proposeMethod(
 
       return 'SHOWN'
     } catch (error) {
-      if (!duplicateKey(error)) throw error
+      if (!isDuplicateKey(error)) throw error
     }
   }
 

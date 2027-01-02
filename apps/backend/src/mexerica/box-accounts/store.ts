@@ -143,10 +143,18 @@ export async function updateBoxAccount(
   )
 }
 
-export async function markBoxAccountKeyRejected(account: Owner, now: Date) {
+/** Marks the refused key only, never one pasted since. */
+export async function markBoxAccountKeyRejected(teamId: string, id: string, apiKey: string) {
+  const row = await boxAccountsCollection().findOne({
+    _id: id,
+    teamId,
+    keyRejectedAt: { $exists: false },
+  })
+
+  if (!row || open(row) !== apiKey) return
   await boxAccountsCollection().updateOne(
-    { _id: account._id, teamId: account.teamId, keyRejectedAt: { $exists: false } },
-    { $set: { keyRejectedAt: now } },
+    { _id: id, teamId, secret: row.secret },
+    { $set: { keyRejectedAt: new Date() } },
   )
 }
 

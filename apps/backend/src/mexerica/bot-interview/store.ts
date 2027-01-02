@@ -1,8 +1,9 @@
 // A person tries a Bot with sample cases before trusting it (MEP-1793). Kept apart from every chat,
 // memory and search: only the Bot's owner reads a case or its answer.
-import { createHash } from 'node:crypto'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 export const MAX_INTERVIEWS = 50
 /** Past this, a case still marked as running was left behind by a server that stopped. */
@@ -29,10 +30,7 @@ export type InterviewDoc = InterviewCase & {
 
 export const interviews = () => db().collection<InterviewDoc>('mexerica_bot_interviews')
 
-export const instructionsHash = (instructions: string | undefined) =>
-  createHash('sha256')
-    .update(instructions ?? '')
-    .digest('hex')
+export const instructionsHash = (instructions: string | undefined) => sha256Hex(instructions ?? '')
 
 let indexes: Promise<unknown> | undefined
 
@@ -80,7 +78,7 @@ export async function openInterview(
   try {
     await interviews().insertOne(opened)
   } catch (error) {
-    if ((error as { code?: unknown }).code !== 11000) throw error
+    if (!isDuplicateKey(error)) throw error
     const before = await readInterview(row, row._id)
 
     return before && { row: before, created: false }

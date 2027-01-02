@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
 import { GroupQuestionsButton } from '../../mexerica/group-questions/GroupQuestionsButton'
-import { videoPath } from '../../../shared/mexerica/video-attachments'
+import { asksForVideo, videoPath } from '../../../shared/mexerica/video-attachments'
 import { api } from '../../api'
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
@@ -214,6 +214,8 @@ export function ChannelPane({
   const canKeepVideo = Boolean(bot && botOwned && detail && !detail.readOnly && !externalDirect)
   const lent = { manage: onOpenAgentSettings, agents, id: channelId }
   const controls = useBotComposerControls([teamId, bot, botOwned, user, refresh, lent], openBot)
+  const holdsVideo = (paths: string[]) =>
+    paths.some(videoPath) && !asksForVideo(controls.runtime?.value?.provider)
   // An agent's visualizations and follow-up chips seed this chat's composer.
   // So does a page that opens this chat to ask something, such as a dashboard panel.
   // And a message that failed comes back to it, also after the chat was left.
@@ -362,7 +364,7 @@ export function ChannelPane({
     )
     let accepted: ReturnType<ComposerSend> = false
 
-    if (filePaths.some(videoPath)) {
+    if (holdsVideo(filePaths)) {
       accepted =
         canKeepVideo && !destination.refused && !destination.link
           ? sendVideo(text, filePaths, mentions)
@@ -432,7 +434,7 @@ export function ChannelPane({
   }
 
   async function postDraft(...[text, paths, mentions, options]: Parameters<ComposerSend>) {
-    if (paths.some(videoPath)) {
+    if (holdsVideo(paths)) {
       refuseVideo()
 
       return false

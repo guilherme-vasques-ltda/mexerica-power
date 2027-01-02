@@ -9,6 +9,7 @@ import { letGoHeld } from '@/mexerica/queue-delivery/holds'
 
 import {
   getActiveAgentRunForSession,
+  isAgentRunReservationFree,
   readRunChannels,
   reserveActiveAgentRunForSession,
 } from './run-store'
@@ -85,11 +86,15 @@ export async function runChannels(run: {
  * The backend turn holding this session's claim. A turn the runtime started on
  * its own holds none: the runtime's status says whether it can take a message.
  */
-export async function activeRunForSession(userId: string, sessionId: string) {
+export async function activeRunForSession(
+  userId: string,
+  sessionId: string,
+  options?: { readOnly?: boolean },
+) {
   const local = getLocalActiveAgentRun(userId, sessionId, { claimsOnly: true })
 
   if (local) return local
-  const shared = await getActiveAgentRunForSession(userId, sessionId)
+  const shared = await getActiveAgentRunForSession(userId, sessionId, options)
 
   return shared?.runtimeOwned ? null : shared
 }
@@ -101,6 +106,15 @@ export async function hasActiveAgentRunForSession(
   return (await activeRunForSession(userId, sessionId)) !== null
 }
 
+/** A turn holds the session, on any replica, from its claim on: before it has a run too. */
+export async function sessionClaimed(userId: string, sessionId: string): Promise<boolean> {
+  return (
+    agentRunSessionReservations.has(agentRunSessionReservationKey(userId, sessionId)) ||
+    (await hasActiveAgentRunForSession(userId, sessionId)) ||
+    !(await isAgentRunReservationFree(userId, sessionId))
+  )
+}
+
 export type SessionRunClaim = (() => void) & {
   readonly token?: string
   readonly signal?: AbortSignal
@@ -108,11 +122,13 @@ export type SessionRunClaim = (() => void) & {
   readonly verify?: () => Promise<boolean>
 }
 
-export async function claimAgentRunForSession(
+/** Eligibility check. A preview reads the existing leases without reserving or sweeping them. */
+export async function canClaimAgentRun(
   userId: string,
   sessionId: string,
-  runtimeOperation = false,
-): Promise<SessionRunClaim | null> {
+  runtimeOperation: boolean,
+  { readOnly = false } = {},
+) {
   // Redis is what keeps two backend replicas from moving or deleting the same
   // conversation at once. Development runs a single replica — and the local dev
   // stack has no Redis at all — so the in-process reservation below is already
@@ -124,7 +140,20 @@ export async function claimAgentRunForSession(
       'Agent moves and deletion require shared run coordination. Please contact your administrator.',
     )
   }
-  if (await hasActiveAgentRunForSession(userId, sessionId)) return null
+
+  return (
+    !(await activeRunForSession(userId, sessionId, { readOnly })) &&
+    !agentRunSessionReservations.has(agentRunSessionReservationKey(userId, sessionId)) &&
+    (!readOnly || (await isAgentRunReservationFree(userId, sessionId)))
+  )
+}
+
+export async function claimAgentRunForSession(
+  userId: string,
+  sessionId: string,
+  runtimeOperation = false,
+): Promise<SessionRunClaim | null> {
+  if (!(await canClaimAgentRun(userId, sessionId, runtimeOperation))) return null
 
   const key = agentRunSessionReservationKey(userId, sessionId)
 

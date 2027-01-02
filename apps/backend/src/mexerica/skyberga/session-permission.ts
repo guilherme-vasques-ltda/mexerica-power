@@ -80,7 +80,9 @@ type StepSession = {
   pointer: boolean
   files?: boolean
   settings?: boolean
+  windows?: boolean
   replaceText?: boolean
+  seesWindow?: boolean
 }
 
 /** Nothing was called yet, and the request may have nothing to do with the screen. */
@@ -129,7 +131,7 @@ export async function skybergaTurnLine(
     '{"steps":[{"action":"open_app","app":"…"}]} or {"steps":[{"action":"open_url","url":"…"}]}. ' +
     'If the request depends on what is open, read it with {"steps":[]} instead. Do not assume which browser is open. ' +
     'Do not ask again or use another computer or browser control tool. ' +
-    `Only these actions: ${stepActions(live.pointer, live.files, live.settings).join(', ')}.` +
+    `Only these actions: ${stepActions(live).join(', ')}.` +
     (live.replaceText
       ? ' Use type with replace:true only to replace the whole value as requested, not to add text. ' +
         'In a Windows file dialog, fill File name before clicking Open or Save. ' +

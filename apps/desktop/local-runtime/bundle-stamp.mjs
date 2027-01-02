@@ -64,6 +64,7 @@ export const RUNTIME_SOURCES = [
   'mexerica/opencode-model-choice.mjs',
   'mexerica/opencode-v2-config.mjs',
   'mexerica/opencode-shell.mjs',
+  'mexerica/own-folder.mjs',
   'mexerica/opencode-always.mjs',
   'mexerica/opencode-call-first.mjs',
   'mexerica/search-asks.mjs',
@@ -97,6 +98,8 @@ export const RUNTIME_SOURCES = [
   'mexerica/voice-turn-profile.mjs',
   'mexerica/project-files/turn.mjs',
   'mexerica/project-files/server.mjs',
+  'mexerica/project-files/write.mjs',
+  'mexerica/project-files/pi.mjs',
   'mexerica/project-files/names.mjs',
   ...[
     'lib/secrets/nuphos-rule.ts',

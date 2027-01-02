@@ -71,7 +71,16 @@ test('without the preload switch, in a subframe or with an incomplete bridge not
 })
 test('real preload mounts Settings and the isolated panel; dictation fills the composer and never sends', async () => {
   const invoked: unknown[][] = []
-  const listeners = new Map<string, (event: unknown, value: unknown) => void>()
+
+  type Listener = (event: unknown, value: unknown) => void
+
+  const heard = new Map<string, Set<Listener>>()
+  // As in Electron, each part of the page that listens hears it.
+  const listeners = {
+    get: (ch: string) => (event: unknown, value: unknown) => {
+      for (const listener of [...(heard.get(ch) ?? [])]) listener(event, value)
+    },
+  }
   const ipc = {
     invoke: async (channel: string, ...args: unknown[]) => {
       invoked.push([channel, ...args])
@@ -85,8 +94,8 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
 
       return null
     },
-    on: (ch: string, fn: (event: unknown, value: unknown) => void) => listeners.set(ch, fn),
-    removeListener: (ch: string) => listeners.delete(ch),
+    on: (ch: string, fn: Listener) => heard.set(ch, (heard.get(ch) ?? new Set()).add(fn)),
+    removeListener: (ch: string, fn: Listener) => heard.get(ch)?.delete(fn),
   }
 
   Object.assign(dom, { mexericaSkyberga: createSkybergaPreloadApi(ipc, true) })
@@ -122,17 +131,25 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
 
   assert.match(bar()?.textContent ?? '', /Ready/)
   await act(() => {
-    listeners.get(HOST_IPC)?.({}, { type: 'phase', phase: 'recording' })
+    listeners.get(HOST_IPC)({}, { type: 'phase', phase: 'recording' })
   })
   assert.match(bar()?.textContent ?? '', /Listening/)
   await act(() => {
-    listeners.get(HOST_IPC)?.({}, { type: 'phase', phase: 'idle' })
+    listeners.get(HOST_IPC)({}, { type: 'phase', phase: 'idle' })
   })
   assert.match(bar()?.textContent ?? '', /Ready/)
   assert.equal(hud.querySelector('input'), null, 'the box is there only while the bar is open')
+  await act(() => hud.querySelector<HTMLElement>('[data-bar-say]')?.click())
+  assert.deepEqual(invoked.pop(), [HOST_IPC, { type: 'takeFocus' }])
+  assert.ok(hud.querySelector('input'))
+  assert.equal(
+    dom.document.activeElement,
+    hud.querySelector('input'),
+    'a click on the words is to write',
+  )
   assert.equal(Reflect.get(dom, 'api'), undefined)
   await act(() => {
-    listeners.get(HOST_IPC)?.({}, { type: 'transcript', text: 'Question' })
+    listeners.get(HOST_IPC)({}, { type: 'transcript', text: 'Question' })
   })
   assert.equal(hud.querySelector('input')?.value, 'Question')
   assert.ok(
@@ -141,17 +158,23 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
         ch !== HOST_IPC || ['context', 'barState'].includes((value as { type: string }).type),
     ),
   )
+  await act(() => hud.querySelector('input')?.click())
+  assert.deepEqual(
+    invoked.at(-1),
+    [HOST_IPC, { type: 'takeFocus' }],
+    'a click on the box is to write',
+  )
   const clear = () =>
     [...hud.querySelectorAll('button')].find((button) => button.textContent === 'Clear drawings')
 
   assert.equal(clear(), undefined)
   await act(() => {
-    listeners.get(INK_STATE_IPC)?.({}, { type: 'inkState', visible: true })
+    listeners.get(INK_STATE_IPC)({}, { type: 'inkState', visible: true })
   })
   assert.ok(clear())
   await act(() => {
     clear()?.click()
-    listeners.get(INK_STATE_IPC)?.({}, { type: 'inkState', visible: false })
+    listeners.get(INK_STATE_IPC)({}, { type: 'inkState', visible: false })
   })
   assert.deepEqual(invoked.at(-1), [HOST_IPC, { type: 'clearInk' }])
   assert.equal(clear(), undefined)
@@ -166,6 +189,34 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
   )
 })
 
+test('loaded before the click, the page shows that it opens and becomes the bar of the session', async () => {
+  let open!: (id: string) => void
+  const invoked: string[] = []
+  const ipc = {
+    invoke: (channel: string, value: unknown) => {
+      invoked.push(channel)
+      if (channel === HOST_IPC && (value as { type: string }).type === 'context')
+        return new Promise((resolve) => {
+          open = resolve
+        })
+
+      return Promise.resolve(channel === SKYBERGA_IPC.getSnapshot ? skybergaFixtures.idle : null)
+    },
+    on: () => undefined,
+    removeListener: () => undefined,
+  }
+
+  Object.assign(dom, { mexericaSkyberga: createSkybergaPreloadApi(ipc, true) })
+  const hud = await mount(DesktopHud)
+
+  assert.ok(hud.querySelector('[data-skyberga-bar="opening"] .skyberga-pill'))
+  assert.match(hud.textContent ?? '', /^Opening$/)
+  assert.equal(hud.querySelector('button, input'), null, 'nothing to press yet')
+  assert.equal(invoked.includes(SKYBERGA_IPC.getSnapshot), false, 'and nothing asked of a session')
+  await act(async () => open('conversation'))
+  assert.equal(hud.querySelector('[data-skyberga-bar="opening"]'), null)
+  assert.match(hud.textContent ?? '', /Ready/)
+})
 test('a pause is not called one until main says that everything stopped', async () => {
   let answer = (_: unknown) => {}
   const bar = new Promise((resolve) => {
@@ -236,17 +287,24 @@ test('a request that was cut or never came is said in the panel until the name i
   assert.ok(says('Skyberga heard its name but no request.'))
   await tell({ type: 'notice', code: 'request_unsure' })
   assert.ok(says('Skyberga may not have heard all of it'))
+  await tell({ type: 'notice', code: 'yes_unconfirmed' })
+  assert.ok(says('To confirm, click the button or write “yes”.'))
   await tell({ type: 'notice', code: 'request_missed' })
   await tell({ type: 'notice', code: 'anything_else' })
   assert.ok(says('Skyberga heard its name but no request.'))
 })
 
 test('a command that was not done returns to the box, unless something else was typed', async () => {
-  let refusal: string | null = null
+  let answer: (code: string | null) => void = () => {}
   const listeners = new Set<(event: unknown, value: unknown) => void>()
   const ipc = {
     invoke: async (channel: string, value?: { type: string }) => {
-      if (channel === HOST_IPC) return value?.type === 'send' ? refusal : 'conversation'
+      if (channel === HOST_IPC)
+        return value?.type === 'send'
+          ? new Promise<string | null>((done) => {
+              answer = done
+            })
+          : 'conversation'
 
       return channel === SKYBERGA_IPC.getSnapshot ? skybergaFixtures.idle : null
     },
@@ -264,24 +322,31 @@ test('a command that was not done returns to the box, unless something else was 
   await act(() => {
     for (const listener of [...listeners]) listener({}, { type: 'transcript', text: 'oi' })
   })
-  const box = () => hud.querySelector('input') as unknown as HTMLInputElement
+  const box = () => hud.querySelector('input') as unknown as HTMLInputElement | null
+  const open = () =>
+    act(() => void hud.querySelector<HTMLButtonElement>('[data-bar-say]' as never)?.click())
   const type = (text: string) => {
     const set = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set
 
     set?.call(box(), text)
-    box().dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+    box()!.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
   }
   const send = async (text: string, code: string | null, meanwhile?: string) => {
-    refusal = code
+    await open()
     await act(() => type(text))
-    await act(async () => {
-      box().dispatchEvent(
+    await act(() => {
+      box()!.dispatchEvent(
         new dom.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }) as unknown as Event,
       )
-      if (meanwhile) type(meanwhile)
     })
+    assert.equal(box(), null, 'sent, the pill goes back to saying what it does')
+    if (meanwhile) {
+      await open()
+      await act(() => type(meanwhile))
+    }
+    await act(async () => answer(code))
 
-    return box().value
+    return box()?.value ?? ''
   }
 
   assert.equal(await send('rola para baixo', 'quick_paused'), 'rola para baixo')
@@ -304,12 +369,13 @@ test('a command that was not done returns to the box, unless something else was 
   assert.equal(await send('resume esta página', null), '')
 
   // What the conversation refused comes back the same way, after anything typed since.
+  await open()
   await act(() => type('outra coisa'))
   await act(() => {
     for (const listener of [...listeners])
       listener({}, { type: 'transcript', text: 'um pedido longo' })
   })
-  assert.equal(box().value, 'outra coisa um pedido longo')
+  assert.equal(box()?.value, 'outra coisa um pedido longo')
 })
 
 test('the app opens Skyberga in its own conversation and lends it Settings and the voice', async () => {

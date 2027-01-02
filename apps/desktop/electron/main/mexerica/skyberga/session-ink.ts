@@ -16,15 +16,27 @@ type Deps = {
   /** The window in front, without holding the process. */
   look: (signal: AbortSignal) => Promise<Sample | null>
   current: (grant: SkybergaGrant) => boolean
+  blocked: () => boolean
   values: () => Parameters<typeof effectiveQuickSettings>[0]
 }
 
 /** The drawings of one session, over the window in front while it may be captured. */
-export function createSessionInk({ overlay, runtime, driver, look, current, values }: Deps) {
+export function createSessionInk({
+  overlay,
+  runtime,
+  driver,
+  look,
+  current,
+  blocked,
+  values,
+}: Deps) {
   const inkEnabled = (grant: SkybergaGrant) =>
-    grant.mode !== 'background' && current(grant) && effectiveQuickSettings(values()).ink
+    grant.mode !== 'background' &&
+    !blocked() &&
+    current(grant) &&
+    effectiveQuickSettings(values()).ink
 
-  return createBotInk({
+  const ink = createBotInk({
     overlay,
     enabled: inkEnabled,
     surface: async (grant) => {
@@ -45,4 +57,23 @@ export function createSessionInk({ overlay, runtime, driver, look, current, valu
         : null
     },
   })
+  const off = runtime.controller.subscribe(({ state }) => {
+    if (
+      state === 'awaiting_approval' ||
+      state === 'paused_human' ||
+      state === 'confirming_crop' ||
+      state === 'pointing' ||
+      state === 'stopped'
+    )
+      void ink.clear('session')
+  })
+
+  return {
+    ...ink,
+    dispose() {
+      off()
+
+      return ink.dispose()
+    },
+  }
 }

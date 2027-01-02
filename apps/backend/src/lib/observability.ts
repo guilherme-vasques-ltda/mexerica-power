@@ -66,8 +66,13 @@ export function logError(
   properties?: ObservabilityProperties & { context?: Context },
   level: 'warn' | 'error' = 'error',
 ): void {
-  // An agent out of usage is an expected condition the user resolves, not a failure to page on.
-  logEvent(runtimeUsageExhaustedMessage(error) ? 'warn' : level, event, {
+  // An agent out of usage, or a user's own model endpoint being down (`promptFailure` marks it), is
+  // an expected condition the user resolves, not a failure to page on.
+  const forAPerson =
+    runtimeUsageExhaustedMessage(error) ||
+    (error as { ownEndpointDown?: boolean } | null | undefined)?.ownEndpointDown
+
+  logEvent(forAPerson ? 'warn' : level, event, {
     ...normalizeError(error),
     ...requestContext(properties?.context),
     ...properties,

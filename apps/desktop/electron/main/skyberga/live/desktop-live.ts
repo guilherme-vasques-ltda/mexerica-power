@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 440] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 454] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -27,6 +27,7 @@ import { installLiveIndicator } from './live-indicator-tray.ts'
 import { registerLiveIpc } from './live-ipc.ts'
 import { createLiveQuestion } from './live-question.ts'
 import { readShown } from '../../mexerica/skyberga/message-text.ts'
+import { liveAnnotations } from './live-annotations.ts'
 import { createLiveHandoff } from './live-handoff.ts'
 import { createLiveMacSettings } from './live-mac-settings.ts'
 import { createLivePoint } from './live-point.ts'
@@ -43,6 +44,7 @@ import { createStepHands } from '../../mexerica/skyberga/step-hands.ts'
 import { createStepWork } from '../../mexerica/skyberga/step-work.ts'
 import { keepTabs } from '../../mexerica/skyberga/step-tab-kept.ts'
 import { createUntoldNote } from '../../mexerica/skyberga/notes/told.ts'
+import { wireSeen } from '../../mexerica/skyberga/seen/wire.ts'
 import { permitsLive } from './live-preferences.ts'
 import { besideOwnApp, linkLost, sightPause } from './live-surface.ts'
 import { createScreenPermission } from './live-screen-permission.ts'
@@ -151,6 +153,7 @@ export function registerDesktopLive(
     { look: (grant, signal) => hands.look(grant, signal), mayPay: core.purchase.mayPay },
   )
   const direct = question.guard(liveDirectFor(core))
+  const seen = wireSeen(core)
   const liveDeps = liveDirectDeps(core)
   const behind = createBehind(core, liveDeps)
   const hands = createStepHands({
@@ -164,7 +167,16 @@ export function registerDesktopLive(
     snapshot: driver.snapshot,
     seen: core.seen,
     ...behind,
-    submit: (intent, turnId, only) => runtime.submit(intent, turnId, only),
+    direct: seen.guard((...step) => behind.direct(...step)),
+    turn(turnId) {
+      behind.turn(turnId)
+      seen.turn(turnId)
+    },
+    submit(intent, turnId, only) {
+      seen.drop()
+
+      return runtime.submit(intent, turnId, only)
+    },
     finishTurn: (grant, turnId) => runtime.finishTurn(grant, turnId),
     signalFor: controller.signalFor.bind(controller),
     browserClosed: defaultBrowserClosed,
@@ -176,6 +188,7 @@ export function registerDesktopLive(
     mayPay: core.purchase.mayPay,
     declined: core.purchase.declined,
     downloadAsk: driver.downloadAsk,
+    windows: driver.windows,
     mayAnswer: (grant, site) => runtime.checkPrompt(grant, site).kind === 'allowed',
     over: done?.job,
     paid: core.purchase.settled,
@@ -234,8 +247,7 @@ export function registerDesktopLive(
       }
     },
     step: (grant, line) => live.caption.step(grant, liveStepText(line, activeLocaleCode())),
-    point: pointer.draw,
-    sketch: pointer.sketch,
+    ...liveAnnotations(core, handoff, pointer),
   })
   const consent = (config: unknown) => permitsLive(config, core.values())
   const voice = desktopVoiceVault(core, () => live)
@@ -323,10 +335,10 @@ export function registerDesktopLive(
   })
   const offIndicator = installLiveIndicator(live, undefined, barShown)
   const offPhase = live.subscribe((snapshot) => {
+    if (!snapshot.broadcast.active) handoff.forget()
     if (snapshot.broadcast.state === 'live_connecting' && phase !== 'live_connecting') {
       streamId = randomUUID()
       claimed = false
-      handoff.forget()
     }
     if (phase && phase !== 'live_off' && snapshot.broadcast.state === 'live_off')
       void runtime.guard?.live(false)
@@ -400,6 +412,7 @@ export function registerDesktopLive(
     onPhase: (listener: Parameters<typeof live.subscribe>[0]) => live.subscribe(listener),
     request: desktopRequest({
       ...device,
+      seen,
       steps: keepTabs(steps, controller, driver.holdProbe),
       pointer: process.platform !== 'linux',
       showResult,
@@ -433,6 +446,7 @@ export function registerDesktopLive(
       handoff.dispose()
       question.dispose()
       pointer.dispose()
+      seen.dispose()
       offIpc()
       voice.dispose()
     },

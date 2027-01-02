@@ -15,9 +15,13 @@ await import('@fontsource-variable/nunito')
 await import('../../src/index.css')
 await import('../../src/mexerica/skyberga/hud-window.css')
 document.body.style.overflow = 'auto'
+// The window of the bar is as tall as the bar. This page is not.
+document.getElementById('root')!.style.cssText = 'display: block; height: auto'
+const { OpeningPill } = await import('../../src/mexerica/skyberga/OpeningPill')
 const { SkybergaBar } = await import('../../src/mexerica/skyberga/SkybergaBar')
 const { SkybergaHudApp } = await import('../../src/mexerica/skyberga/SkybergaHudApp')
-const { barView, NO_ACTIVITY } = await import('../../src/mexerica/skyberga/bar-view')
+const { NO_ACTIVITY } = await import('../../src/mexerica/skyberga/bar-view')
+const { savedBarView } = await import('../../src/mexerica/skyberga/bar-saved')
 const { sky } = await import('../../src/mexerica/skyberga/copy')
 const { COMES_BACK } = await import('../../src/mexerica/skyberga/live-view')
 const { createMemoryBridge } = await import('../../src/mexerica/skyberga/memory-bridge')
@@ -29,30 +33,15 @@ const { skybergaFixtures: f, v14Fixtures } =
 
 const { POINT_PROBLEMS } = await import('../../../../packages/skyberga/src/bar')
 
-type Snapshot = NonNullable<Parameters<typeof barView>[0]['snapshot']>
+type Snapshot = NonNullable<Parameters<typeof savedBarView>[0]['snapshot']>
 type Update = Partial<Omit<typeof NO_ACTIVITY, 'live'>>
 const none = () => {}
-const notch = { width: 205, height: 37 }
 
-function Screen({
-  name,
-  camera,
-  children,
-}: {
-  name: string
-  camera?: boolean
-  children: ReactNode
-}) {
+function Screen({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div>
       <p className="mb-2 text-[13px] font-semibold text-main">{name}</p>
-      <div className="relative flex min-h-[150px] items-start justify-center overflow-hidden rounded-xl bg-surface-sunken">
-        {camera && (
-          <span
-            className="absolute top-0 z-10 rounded-b-xl bg-black"
-            style={{ width: 186, height: 37 }}
-          />
-        )}
+      <div className="relative flex min-h-[150px] items-start justify-center overflow-hidden rounded-xl bg-surface-sunken pt-2">
         {children}
       </div>
     </div>
@@ -64,17 +53,19 @@ function Bar({
   small = false,
   onAir = false,
   back = null,
-  onPoint,
+  thinking,
+  recording,
   ...update
 }: {
   of: unknown
   small?: boolean
   onAir?: boolean
   back?: string | null
-  onPoint?: () => void
+  thinking?: boolean
+  recording?: boolean
 } & Update) {
   const now = { ...NO_ACTIVITY, ...update }
-  const base = barView({ snapshot: of as Snapshot, update: now })
+  const base = savedBarView({ snapshot: of as Snapshot, update: now, thinking, recording })
   const view = { ...base, back, detail: back ? null : base.detail }
 
   return (
@@ -82,14 +73,13 @@ function Bar({
       view={onAir ? { ...view, onAir: { mic: true, screen: true } } : view}
       small={small}
       open={false}
-      frame={now}
       resuming={false}
       onPause={none}
       onResume={none}
       onEnd={none}
       onOpen={none}
       onMove={none}
-      onPoint={onPoint}
+      input={{ draft: '', onDraftChange: none, onSend: none, onLeave: none }}
     />
   )
 }
@@ -113,7 +103,7 @@ function Panel({ of, live, ...update }: { of: unknown; live?: object } & Update)
       onClose={none}
       onOpenSettings={none}
       theme="inherit"
-      bar={{ update: { ...NO_ACTIVITY, ...update }, onMove: none, onPoint: none }}
+      bar={{ update: { ...NO_ACTIVITY, ...update }, onMove: none, onPoint: none, onProof: none }}
     />
   )
 }
@@ -140,16 +130,31 @@ const atTheCap = {
     pausedReason: 'cost_cap',
   },
 }
+const saved = {
+  name: 'Recado da manhã',
+  at: 2,
+  total: 4,
+  step: 'Escrever no campo Mensagem',
+  state: 'running',
+} as const
+const ending = { id: crypto.randomUUID(), check: crypto.randomUUID() }
+const message =
+  'Oi, pessoal! Chego às 15h. Dá para reservar a sala 2? Obrigada! Levo também a planilha com os números do mês e a lista do que ainda falta decidir antes da reunião de sexta.'
 const root = document.getElementById('root')
 
 if (!root) throw new Error('Missing preview mount point')
 createRoot(root).render(
   <div className="grid w-[1040px] grid-cols-2 gap-6 bg-appBg p-8">
+    <Screen name="Opening">
+      <OpeningPill onContentSize={none} />
+    </Screen>
     <Screen name="Ready">
       <Bar of={f.idle} />
     </Screen>
     <Screen name="How to point, the first time">
-      <Panel of={f.idle} point={{ problem: null, lesson: true }} />
+      <div data-open>
+        <Panel of={f.idle} point={{ problem: null, lesson: true }} />
+      </div>
     </Screen>
     <Screen name="How to point, later">
       <Panel of={f.idle} />
@@ -218,22 +223,34 @@ createRoot(root).render(
       />
     </Screen>
     <Screen name="Small and ready">
-      <Bar of={f.idle} small onPoint={none} />
+      <Bar of={f.idle} small />
     </Screen>
-    <Screen name="Small, ready, around the camera" camera>
-      <Bar of={f.idle} small notch={notch} onPoint={none} />
+    <Screen name="Sending the microphone and the screen">
+      <Bar of={acting('scroll')} onAir />
     </Screen>
-    <Screen name="Small">
-      <Bar of={acting('scroll')} small onAir />
+    <Screen name="Listening">
+      <Bar of={f.idle} recording />
     </Screen>
-    <Screen name="Small and paused, moved">
-      <Bar of={paused('escape')} small home={false} />
+    <Screen name="Understanding">
+      <Bar of={f.idle} thinking />
     </Screen>
-    <Screen name="Around the camera" camera>
-      <Bar of={paused('escape')} notch={notch} />
+    <Screen name="A saved request">
+      <Bar of={f.idle} saved={saved} />
     </Screen>
-    <Screen name="Small, around the camera" camera>
-      <Bar of={acting('click')} small notch={notch} />
+    <Screen name="Stopped">
+      <Bar of={f.stopped} />
+    </Screen>
+    <Screen name="Before it sends">
+      <Panel
+        of={f.idle}
+        ending={{ ...ending, kind: 'send', what: 'message', to: 'Equipe', message }}
+      />
+    </Screen>
+    <Screen name="Before it deletes">
+      <Panel
+        of={f.idle}
+        ending={{ ...ending, kind: 'delete', what: 'file', to: 'Orçamento 2026.pdf' }}
+      />
     </Screen>
     <div className="flex justify-center">
       <Panel of={f.awaiting_approval} />
@@ -259,5 +276,6 @@ createRoot(root).render(
   </div>,
 )
 setTimeout(() => {
-  document.querySelector<HTMLButtonElement>('[data-open] [aria-expanded]')?.click()
+  for (const say of document.querySelectorAll<HTMLButtonElement>('[data-open] [aria-expanded]'))
+    say.click()
 }, 300)

@@ -29,8 +29,8 @@ type Options = {
   abort: (streamId: string) => Promise<unknown>
   locale: () => string
   publish: (reply: PanelReply | null) => void
-  /** The whole answer to something asked out loud. */
-  aloud?: (answer: string) => void
+  /** The answer to something asked out loud, as it is written. `done`: nothing more will come. */
+  aloud?: (id: string, answer: string, done: boolean) => void
   /** Nothing of it reached the server: the words go back to the box. */
   giveBack: (text: string) => void
   /** A crop waits this long for the question about it. */
@@ -109,6 +109,7 @@ export function createPanelChat(options: Options) {
       if (!delta || quiet) return
       answer = fresh ? delta : answer + delta
       fresh = false
+      if (request.spoken) options.aloud?.(streamId, answer, false)
       show({ id: streamId, status: 'working', text: answer })
     }
     const messages = [
@@ -151,7 +152,7 @@ export function createPanelChat(options: Options) {
       }
       if (failed && !reached && text) giveBack(text)
       // Its voice is asked for first, so no screen shows it idle in between.
-      if (request.spoken && !failed && answer) options.aloud?.(answer)
+      if (request.spoken) options.aloud?.(streamId, answer, true)
       show({ id: streamId, status: failed ? 'failed' : 'done', text: answer })
       next()
     })
@@ -188,7 +189,7 @@ export function createPanelChat(options: Options) {
       setTimeout(resolve, stopWaitMs).unref()
     })
 
-    void abort(stopped.streamId).catch(() => undefined)
+    void abort(stopped.streamId).catch(() => {})
     leaving = Promise.race([stopped.ended, limit])
   }
 
@@ -203,6 +204,23 @@ export function createPanelChat(options: Options) {
   }
 
   return {
+    localAnswer(text: string, signal: AbortSignal) {
+      if (signal.aborted || running || waiting.length) return false
+      const id = randomUUID()
+
+      show({ id, text, status: 'done' })
+      signal.addEventListener(
+        'abort',
+        () => {
+          if (last?.id !== id) return
+          last = null
+          publish(null)
+        },
+        { once: true },
+      )
+
+      return true
+    },
     ask(place: ChatPlace, text: string, spoken = false) {
       add({ place, text, crops: takeCrops(), spoken })
     },

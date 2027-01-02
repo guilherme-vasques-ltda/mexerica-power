@@ -100,6 +100,12 @@ type Deps = {
   area?: (owner: Owner, area: PersonalArea) => boolean | Promise<boolean>
   autosave?: (owner: Owner) => Promise<boolean>
   hidden?: typeof hiddenAreasOf
+  /** Why a call may not run now, asked last. `personalAreas` (task-consent.ts) is how agents get it. */
+  refusal?: (
+    ctx: PreviewToolContext,
+    name: string,
+    args: Record<string, unknown>,
+  ) => Promise<string | undefined>
   alone?: {
     asks: typeof asksFirst
     actor: (ctx: PreviewToolContext) => Promise<Actor | undefined>
@@ -120,8 +126,11 @@ export async function personalAreasToolModule(
   deps: Deps = {},
 ): Promise<PreviewToolModule> {
   const { turn = areaTurn, area = areaOn, services: open = services, autosave = autosaveOn } = deps
-  const { alone = { asks: asksFirst, actor: actorOf, may: mayActAlone }, hidden = hiddenAreasOf } =
-    deps
+  const {
+    alone = { asks: asksFirst, actor: actorOf, may: mayActAlone },
+    hidden = hiddenAreasOf,
+    refusal,
+  } = deps
   // A preference changes the tool list once for this owner. The turn still gates each call.
   const owner = ownerOf(ctx)
   const all = Object.keys(PERSONAL_AREA_TOOLS) as PersonalAreaTool[]
@@ -202,6 +211,9 @@ export async function personalAreasToolModule(
                 )
             }
             try {
+              const refused = await refusal?.(current, name, args)
+
+              if (refused) return toolError(refused)
               const write = WRITES.has(name)
               const from = write ? await savesAlone(current, name) : { autosave: false }
 

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 383] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 387] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
 import { aimFor, checkoutIn, deletesIn } from './aim.ts'
@@ -9,12 +9,15 @@ import { calledIn, redactedBeside, speaksOfBirth, toldApart, withBeside } from '
 import { redactAxLabel } from './decision-client.ts'
 import { redactKeepingDates } from './readable-dates.ts'
 import { ordinaryOrigin } from './browser-page.ts'
+import { DATES, optionTwins } from './named-alike.ts'
 import { openNames } from './window-names.ts'
+import { provenFieldLabels } from './windows-headings.ts'
 import { asksPassword, withoutBrowserChanges } from './browser-content.ts'
 import { asksCard } from './confirm-policy.ts'
 import { causeIn } from './step-cause.ts'
 import { showsPage } from './recipient.ts'
-import { FIELDS, singleField } from './single-field.ts'
+import { FIELDS, insideField, singleField, withoutText } from './single-field.ts'
+import { pageForm } from './page-form.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
 import { expectedDraft, messageItems } from './step-draft.ts'
 import { isTextEditSaveSheet } from './save-desktop.ts'
@@ -34,6 +37,8 @@ export type WindowView = {
   controls: { role: string; label: string; on?: boolean; text?: string }[]
   pageText?: string[]
   pageTextMore?: true
+  /** The titles of the other windows this app has open. */
+  windows?: string[]
   /** More controls than fit here. */
   more: boolean
   /** The window is too long to be read whole. */
@@ -59,6 +64,10 @@ export type Sight = {
   tabNames?: string[]
   scrollTo?: (step: WorkStep) => { way: 'up' | 'down'; gap: number } | undefined
   pair?: string
+  /** Whether a control is an option of the page, and chosen. `tab`: it only shows something else. */
+  option?: ReturnType<typeof pageForm>['option']
+  /** The form of one field, as the page itself proves it. Never sent. */
+  oneField?: ReturnType<typeof pageForm>['oneField']
   /** Every control of a role by its name, also past what `screen` holds. Never sent. */
   named?: (role: string) => string[]
   /** The name of this control itself, without what the app added to it. Null when in doubt. */
@@ -87,12 +96,14 @@ export type Sight = {
   tabs?: string
   /** The helper's number for the tab and address in front. Compared here, never sent. */
   tab?: string
-  /** Whether fields still show what was typed, read under the grant that wrote them. */
-  holds?: (fields: readonly WorkStep[], generation: number) => Promise<boolean>
+  /** Whether fields still show what was typed, read under the grant that wrote them, or this one. */
+  holds?: (fields: readonly WorkStep[], generation?: number) => Promise<boolean>
   /** Who or what is open, as the window itself says. Compared here, never sent. */
   names: string[]
   sentItems: ReturnType<typeof messageItems>
-  draft?: (action: Parameters<typeof expectedDraft>[1]) => ReturnType<typeof expectedDraft>
+  draft?: (action: WorkStep, privateMessage?: boolean) => ReturnType<typeof expectedDraft>
+  /** `content` without what the field of this step holds, which the person may change. */
+  besideText?: (step: WorkStep) => string | null
   /** A page of a browser is open, not a program. */
   page: boolean
 }
@@ -117,24 +128,6 @@ export const stillThere = (
 
 const TAB = /^AX(?:RadioButton|TabButton)$/
 const FOLLOWS_TYPING = /Button$|^AXImage$|^AXMenuItem$/
-
-/** Whether a node is inside a field: what was typed shows there too. */
-function insideField({ nodes }: AxSnapshot, editing?: AxSnapshot['windowsEditing']) {
-  const byIndex = new Map(nodes.map((node) => [node.index, node]))
-
-  return (parent: number | null, visible?: number) => {
-    for (let at = parent, depth = 0; at !== null && depth < 64; depth++) {
-      const node = byIndex.get(at)
-
-      if (!node) return false
-      if (FIELDS.has(node.role) || node.role === 'AXSecureTextField') return true
-      if (editing?.writable.has(at) && !editing.namedChoices.has(visible ?? -1)) return true
-      at = node.parent_index
-    }
-
-    return false
-  }
-}
 
 /** A page that grows past its window gets a scroll bar, which says nothing when it has no text. */
 function withoutScrollBars(nodes: AxSnapshot['nodes']) {
@@ -242,6 +235,7 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
       ? contentOf({ ...snapshot, nodes })
       : null,
     pair: snapshot.site ? singleField(nodes, snapshot.windowTitle) : undefined,
+    ...pageForm(snapshot, area, called),
   }
 }
 
@@ -320,8 +314,13 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
       site: snapshot.site,
     },
     content: placeOf(snapshot, saveSheet),
+    besideText: (step) => {
+      const beside = withoutText(snapshot, step)
+
+      return beside && placeOf(beside)
+    },
     ...(saveSheet && { saveSheet: true }),
-    draft: (action) => expectedDraft(snapshot, action),
+    draft: (action, privateMessage) => expectedDraft(snapshot, action, privateMessage),
     ...pageContent(snapshot, typed),
     // Cut short, its end was never seen: it matches no other reading.
     around: snapshot.cut === true ? snapshot.snapshot_id : contentOf({ ...snapshot, nodes }),
@@ -341,21 +340,26 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
 
 export function windowView(snapshot: AxSnapshot): WindowView {
   const typed = insideField(snapshot, snapshot.windowsEditing)
+  const captions = provenFieldLabels(snapshot)
   let above = ''
   const birth = speaksOfBirth(snapshot)
+  const twins = optionTwins(snapshot.nodes)
   const controls = snapshot.nodes.flatMap((node) => {
     const { role, label, title, description, enabled, parent_index, index } = node
 
     if (role === 'AXSecureTextField' || enabled === false || typed(parent_index, index)) return []
+    if (twins.has(index)) return []
     if (snapshot.windowsEditing?.hideLabel.has(index)) return []
-    const fixedLabel = FIELDS.has(role) ? snapshot.windowsEditing?.fileNames.get(index) : label
+    const fixedLabel = FIELDS.has(role)
+      ? (snapshot.windowsEditing?.fileNames.get(index) ?? captions.get(index))
+      : label
     const text = fixedLabel || title || description || ''
     const own = redactKeepingReceipt(text, above, birth)
     const name = own && withBeside(own, redactedBeside(snapshot.nodes, node, birth))
 
     above = text
 
-    return name || FIELDS.has(role)
+    return name || FIELDS.has(role) || DATES.has(role)
       ? [
           {
             role,

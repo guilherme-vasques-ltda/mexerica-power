@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 347] -- Both ways a request leaves the panel stay side by side. */
+/* eslint max-lines: ["error", 374] -- Both ways a request leaves the panel stay side by side. */
 import { ipcMain } from 'electron'
 
 import { raiseWindow } from '../../../window-raise.ts'
@@ -88,8 +88,27 @@ export function registerPanelHost(
       hud.webContents.mainFrame.send(INK_STATE_IPC, { type: 'inkState', visible })
   })
 
+  const offUnconfirmed = hold.onUnconfirmed(() => {
+    const hud = state.hud?.win
+
+    if (hud && !hud.isDestroyed())
+      hud.webContents.mainFrame.send(HOST_IPC, { type: 'notice', code: 'yes_unconfirmed' })
+  })
+  /** The question in view when the microphone button was last pressed, for the voice of the account. */
+  let pressing: string | null = null
+  /**
+   * The same, once the chat is recording that press. Until then, what comes is the text of an
+   * earlier one. After it, the chat drops the earlier ones.
+   */
+  let pressed: string | null = null
+
   /** What the person wrote or said: done here when it is an instant command, or else sent on. */
-  async function deliver({ sender, senderFrame }: IpcMainInvokeEvent, text: string) {
+  async function deliver(
+    { sender, senderFrame }: IpcMainInvokeEvent,
+    text: string,
+    /** The question a yes in these words is for. */
+    about: string | null,
+  ) {
     const { source } = state
     const panel = state.hud?.win
     const context = active()
@@ -97,7 +116,7 @@ export function registerPanelHost(
 
     if (!source || !panel || !context || !grant) return null
     // Something else than yes or no is a new request, and the question ended as a no.
-    const said = hold.answer(text)
+    const said = hold.hear(text, about)
 
     if (said === 'answered') return null
     if (await hooks?.watch?.text(text)) return null
@@ -140,7 +159,6 @@ export function registerPanelHost(
       ...(hooks?.pointing && { point: hooks.pointing.help() }),
       live: liveHere(),
       ...(hooks?.voice && { voice: hooks.voice(liveHere()) }),
-      ...(state.hud?.frame() ?? { notch: null, home: true }),
     }
   }
   /** For the icon in the app: how it goes, with no countdown to answer and no result to close. */
@@ -177,6 +195,7 @@ export function registerPanelHost(
   ipcMain.handle(HOST_IPC, async (event, request: unknown, sessionId?: unknown) => {
     const { sender, senderFrame } = event
 
+    if (state.ready?.of(event)) return state.ready.answer(request)
     if (!state.hud || !state.source || !frameOf(sender, senderFrame, trusted(sender))) return null
     const context = active()
     const grant = controller.grant()
@@ -193,12 +212,13 @@ export function registerPanelHost(
 
       if (sessionId !== grant.sessionId || !isVoiceUpdate(request) || panel.isDestroyed())
         return null
+      if (request.type === 'phase' && request.phase === 'recording') pressed = pressing
       if (request.type !== 'transcript' || !request.send) {
         panel.webContents.mainFrame.send(HOST_IPC, request)
 
         return null
       }
-      const code = await deliver(event, request.text)
+      const code = await deliver(event, request.text, pressed)
 
       if (code && !panel.isDestroyed())
         panel.webContents.mainFrame.send(HOST_IPC, { type: 'notice', code })
@@ -289,13 +309,15 @@ export function registerPanelHost(
       if (process.platform === 'win32') state.hud.setFocus('passive')
       if (process.platform === 'linux') runtime?.guard?.giveBackX11()
 
-      return deliver(event, request.text)
+      return deliver(event, request.text, request.about ?? null)
     }
-    // A click alone never gives this window the keyboard on Windows.
+    // A click alone never gives this window the keyboard.
     if (request.type === 'takeFocus')
-      return process.platform !== 'darwin' && !state.hud.win.isFocused()
-        ? state.hud.setFocus('composer')
-        : null
+      return state.hud.win.isFocused() ? null : state.hud.setFocus('composer')
+    if (request.type === 'startVoice') {
+      pressing = hold.inView()
+      pressed = null
+    }
     if (
       (request.type === 'startVoice' ||
         request.type === 'stopVoice' ||
@@ -317,22 +339,31 @@ export function registerPanelHost(
     return null
   })
   ipcMain.handle(SETTINGS_IPC.resize, (event, size: unknown) => {
+    const { sender, senderFrame } = event
+    const waits = state.ready?.of(event)
+    const panel =
+      waits ??
+      (state.hud?.win.webContents === sender && frameOf(sender, senderFrame, trusted(sender))
+        ? state.hud
+        : undefined)
+
     if (
-      state.hud?.win.webContents !== event.sender ||
-      !frameOf(event.sender, event.senderFrame, trusted(event.sender)) ||
+      !panel ||
       !fields(size, ['width', 'height']) ||
       typeof size.width !== 'number' ||
       typeof size.height !== 'number'
     )
       return
     if (![size.width, size.height].every((n) => Number.isFinite(n) && n > 0)) return
-    state.hud.resizeContent({ width: size.width, height: size.height })
+    panel.resizeContent({ width: size.width, height: size.height })
+    if (waits) return
     state.measured = true
-    if (state.binding) state.hud.setClickThrough(false)
+    if (state.binding) panel.setClickThrough(false)
   })
 
   return () => {
     offInk()
+    offUnconfirmed()
     offWork()
     offHalt()
     offLive?.()

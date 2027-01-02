@@ -85,7 +85,17 @@ const KEYS: Record<string, string> = {
   googleNew: ['AQ', '.Ab', 'cD1_eF2-'.repeat(6)].join(''),
   jwt: ['eyJhbGciOiJub25l', 'eyJzdWIiOiJ0ZXN0', 'c2lnbmF0dXJl'].join('.'),
 }
-const BEFORE = ['', 'saída:\n', 'saída:\r\n', 'nome\t', 'saída: ', '\u001B[32m', '\u001B[1;31m']
+const BEFORE = [
+  '',
+  'saída:\n',
+  'saída:\r\n',
+  'nome\t',
+  'saída: ',
+  '\u001B[32m',
+  '\u001B[1;31m',
+  'NOME_',
+  'NOME_'.repeat(20),
+]
 const ORDINARY =
   'Olá 👩‍💻 task-list, risk-free as "skills"\n\tghost gh.\r\nmenus = nu; sk- e AKIA, eyJ? session token = ok\n日本語sk-テキスト fim'
 

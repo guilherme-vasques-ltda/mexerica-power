@@ -1,3 +1,5 @@
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
+
 import type { CapyTarget } from '../../../shared/mexerica/personal-capy-contract'
 import type { Scope } from './personal-capy-queries'
 
@@ -212,11 +214,7 @@ export function openCaptain(scope: string, id: string) {
 
 export const capyConnectionState = () => current
 
-export function subscribeCapyConnection(listener: () => void) {
-  listeners.add(listener)
-
-  return () => listeners.delete(listener)
-}
+export const subscribeCapyConnection = subscribeTo(listeners)
 
 function change(pending: number) {
   current = { version: current.version + 1, pending: current.pending + pending }

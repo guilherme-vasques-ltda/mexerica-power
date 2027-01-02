@@ -60,7 +60,7 @@
     <string name="composer_switching_runtime">Cambio motore IA…</string>
     <string name="composer_runtime_view_only">Puoi vedere il motore IA di questo lavoro, ma non spostarlo.</string>
     <string name="composer_runtime_wait">Attendi la fine del messaggio o del caricamento, poi cambia motore IA.</string>
-    <string name="composer_loading_runtimes">Caricamento tempi di esecuzione...</string>
+    <string name="composer_loading_runtimes">Caricamento dei motori IA…</string>
     <string name="composer_no_runtimes">Nessun motore IA disponibile.</string>
     <string name="composer_no_runtimes_body">Apri Nuphos sul computer per aggiungere una Box o collegare il tuo computer.</string>
     <string name="composer_manage_runtimes">Gestire computer e strumento AI</string>
@@ -82,6 +82,7 @@
     <string name="composer_opening_draft">Apertura della nuova bozza. Non è stato inviato nulla.</string>
     <string name="composer_cancel_share">Annulla condivisione</string>
     <string name="composer_queued_messages">Messaggi in coda · eseguiti dopo il turno corrente</string>
+    <string name="composer_queue_memory_held">Il computer dell’Agente al momento non ha memoria libera. Questi messaggi partono da soli quando c’è spazio.</string>
     <string name="composer_queue_usage_held">Fuori uso. Questi vengono eseguiti quando l\'utilizzo viene ripristinato.</string>
     <string name="composer_queue_usage_held_days">Quota esaurita. Verranno eseguiti al ripristino tra %1$dg %2$dh.</string>
     <string name="composer_queue_usage_held_hours">Quota esaurita. Verranno eseguiti al ripristino tra %1$dh %2$dm.</string>

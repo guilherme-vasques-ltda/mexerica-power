@@ -1,16 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 319] -- One window, with every way it is shown and placed. */
 import { createRequire } from 'node:module'
 import { isAbsolute } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 
-import { appearanceArgs } from './window-appearance.ts'
-
 import { createBarPlace } from './bar-place.ts'
+import { createBarRoom } from './bar-room.ts'
 import { fitPanel, hasSize } from './panel-fit.ts'
 import { createPointerForwardingGate } from './pointer-forwarding-gate.ts'
+import { appearanceArgs } from './window-appearance.ts'
 import { letKeyboardGo } from './windows.ts'
 
 import type { BarPlaceOptions } from './bar-place.ts'
+import type { GiveBack } from './windows.ts'
 import type { BarMove } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { BrowserWindow, BrowserWindowConstructorOptions, Point, Rectangle } from 'electron'
 
@@ -29,11 +31,13 @@ type HudOptions = {
   partition?: string
   onInputScope: (scope: HudInputScope) => void
   onUnavailable?: (win: BrowserWindow) => void
+  /** Whether a step of Skyberga took the keyboard just now, and not the person. Null with no work in course. */
+  tookKeyboard?: () => Promise<boolean> | null
   /** Main obtains cursor positions in Electron screen coordinates (DIP). */
   cursor?: () => Point
   workArea?: (bounds: Rectangle) => Rectangle | undefined
   /** Hangs the panel from the top of the screen, where the person can drag it. */
-  bar?: BarPlaceOptions & { moved: () => void; giveKeyboardBack: () => void }
+  bar?: BarPlaceOptions & { platform: NodeJS.Platform; giveKeyboardBack: GiveBack }
 }
 
 export function createSkybergaHudWindow(
@@ -59,8 +63,6 @@ export function createSkybergaHudWindow(
     skipTaskbar: true,
     resizable: false,
     fullscreenable: false,
-    // Without it macOS keeps a window below the menu bar.
-    ...(options.bar ? { enableLargerThanScreen: true } : {}),
     webPreferences: {
       preload: options.preload,
       partition: options.partition,
@@ -99,10 +101,16 @@ export function createSkybergaHudWindow(
       },
     })
 
+  const room =
+    options.bar?.platform === 'darwin'
+      ? createBarRoom(win, options.bar.cursor, () => clickThrough)
+      : undefined
+
   function setClickThrough(next: boolean) {
     if (win.isDestroyed() || next === clickThrough) return
-    pointer?.stop()
     clickThrough = next
+    if (room) return updateInputScope()
+    pointer?.stop()
     win.setIgnoreMouseEvents(next, { forward: false })
     pointer?.update(win.isVisible(), next)
     updateInputScope()
@@ -120,7 +128,6 @@ export function createSkybergaHudWindow(
     if (!moved) return
     pointer?.stop()
     updateInputScope()
-    options.bar?.moved()
   }
 
   function captureExclusion(): number | null {
@@ -131,7 +138,8 @@ export function createSkybergaHudWindow(
   }
 
   function updateInputScope() {
-    pointer?.update(!win.isDestroyed() && win.isVisible(), clickThrough)
+    if (room) room.changed()
+    else pointer?.update(!win.isDestroyed() && win.isVisible(), clickThrough)
     const windowId = !win.isDestroyed() && win.isVisible() ? captureExclusion() : null
 
     options.onInputScope(
@@ -139,7 +147,7 @@ export function createSkybergaHudWindow(
         ? null
         : {
             windowId,
-            bounds: win.getBounds(),
+            bounds: room?.seen() ?? win.getBounds(),
             keyboard: focus !== 'passive' && win.isFocused(),
           },
     )
@@ -149,8 +157,9 @@ export function createSkybergaHudWindow(
     if (!hasSize(size) || win.isDestroyed()) return
     if (bar) {
       sized.abort()
+      bar.resize(room?.around(size) ?? size)
 
-      return placed(bar.resize(size))
+      return placed(true)
     }
     const bounds = win.getBounds()
     let area: Rectangle | undefined
@@ -200,6 +209,20 @@ export function createSkybergaHudWindow(
   win.on('resize', updateInputScope)
   win.on('focus', updateInputScope)
   win.on('blur', () => {
+    const took = focus === 'composer' ? options.tookKeyboard?.() : null
+
+    // The keyboard comes back first: a letter typed while asking would go to the other app.
+    if (took) {
+      win.focus()
+      updateInputScope()
+      void took.then((hers) => {
+        if (focus !== 'composer' || win.isDestroyed()) return
+        // Without the keyboard the pill has to say so, or a key typed elsewhere would count as its own.
+        if (!hers || !win.isFocused()) setFocus('passive')
+      })
+
+      return
+    }
     focus = 'passive'
     focusedTicket = null
     if (!x11 && !win.isDestroyed()) letKeyboardGo(win, options.bar?.giveKeyboardBack)
@@ -272,11 +295,9 @@ export function createSkybergaHudWindow(
         ? point
         : null
     },
-    frame: () => bar?.frame() ?? { notch: null, home: false },
     moveBar(step: BarMove) {
       if (win.isDestroyed() || clickThrough) return
       placed(bar?.move(step) ?? false)
-      options.bar?.moved()
     },
     /** Goes to the screen where the work is, and never stays over the target. */
     follow(target: Rectangle | null) {
@@ -288,6 +309,8 @@ export function createSkybergaHudWindow(
     screensChanged() {
       if (!win.isDestroyed()) placed(bar?.refresh() ?? false)
     },
+    /** To the screen in use, right before it is shown. */
+    comesUp: () => placed(bar?.comesUp() ?? false),
     // ScreenCaptureKit adapters must exclude this CGWindowID from their capture filter.
     captureExclusion,
     approvalFocused: (ticketId: string) =>

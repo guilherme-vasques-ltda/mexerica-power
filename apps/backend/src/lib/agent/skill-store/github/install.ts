@@ -2,20 +2,16 @@ import { readBoundedBody } from '@/lib/agent/inbound-files'
 import {
   getSkillManifest,
   listBuiltinSkillNames,
-  MAX_SKILL_UPLOAD_BYTES,
   putSkillObjects,
   skillObjectKeyForName,
   skillPackageExists,
-  validateSkillName,
-  validateSkillRelativePath,
 } from '@/lib/agent/skill-store/service'
 import { AppError } from '@/lib/errors'
 import { mapPool } from '@/lib/concurrency'
 import { pinnedFetch } from '@/lib/net/safe-outbound'
-import { findEmbeddedSecret } from '@/lib/secrets/scan'
-import { scanProblem, scanProblemError } from '@/mexerica/skill-validation/problem'
-import { scanSkill, SKILL_SCAN_LIMITS } from '@/mexerica/skill-validation/scan'
+import { scanProblemError } from '@/mexerica/skill-validation/problem'
 
+import { assess, GITHUB_SKILL_LIMITS, safePreviewLabels, validPreviewName } from './assess'
 import { claimSkillNames, completedBefore } from './claims'
 import { discoverSkills } from './discover'
 import { recordSkillOrigin, skillContentHash, skillFileHashes } from './origin'
@@ -26,12 +22,8 @@ import type { DiscoveredSkill } from './discover'
 import type { GithubSkillSource } from './source'
 import type { RepoArchive } from './tarball'
 import type { SkillMutationContext } from '@/lib/agent/skill-store/service'
+import type { SkillNote } from '@/mexerica/skill-validation/notes'
 import type { SkillReadinessWarning } from '@/mexerica/skill-validation/readiness'
-
-// `files` is half of what one runtime bundle carries (MAX_RUNTIME_SKILL_FILES, 2,000
-// for the built-in skills and all of a team's together). Past the bundle's limit the
-// sync fails for the whole team, so one skill may not fill it on its own.
-export const GITHUB_SKILL_LIMITS = { ...SKILL_SCAN_LIMITS, listed: 100 }
 
 export type GithubSkillCandidate = {
   name: string
@@ -41,8 +33,12 @@ export type GithubSkillCandidate = {
   totalBytes: number
   /** Links and other entries in the folder that are not installed. */
   skipped: string[]
-  problem: { code: string; message: string } | null
+  problem: { code: string; message: string; reason?: string } | null
   warnings?: SkillReadinessWarning[]
+  /** What the person should know before installing, and where it is in the skill. */
+  notes?: SkillNote[]
+  /** The problem is one a person may accept in the app. */
+  askable?: boolean
 }
 
 export type GithubSkillPreview = {
@@ -85,80 +81,6 @@ function sourceUnavailable(): never {
   throw new AppError(502, 'source_unavailable', 'The skill source is unavailable')
 }
 
-async function safePreviewLabels(labels: string[]): Promise<boolean> {
-  if (labels.length === 0) return true
-  const text = labels.join('\n')
-
-  if (text.length > 32_000) return false
-  try {
-    return !(await findEmbeddedSecret(text, AbortSignal.timeout(250)))
-  } catch {
-    return false
-  }
-}
-
-const fail = (code: string, message: string) => ({ code, message })
-
-export type Taken = { builtin: Set<string>; existing: Set<string> }
-
-function validPreviewName(name: string): boolean {
-  if (name.length > 1024) return false
-
-  try {
-    return validateSkillName(name) === name
-  } catch {
-    return false
-  }
-}
-
-export async function assess(
-  skill: DiscoveredSkill,
-  taken: Taken,
-  onReadiness?: (warnings: SkillReadinessWarning[]) => void,
-): Promise<GithubSkillCandidate['problem']> {
-  const sizes = [...skill.files.values()].map((data) => data.byteLength)
-
-  if (skill.malformed) return fail('malformed', 'SKILL.md needs a name and a description')
-  if (!validPreviewName(skill.name)) return fail('invalid_name', 'Skill name is not valid')
-  if (sizes.length > GITHUB_SKILL_LIMITS.files)
-    return fail(
-      'too_many_files',
-      `Has ${sizes.length.toLocaleString('en-US')} files; a skill can have at most ${GITHUB_SKILL_LIMITS.files.toLocaleString('en-US')}`,
-    )
-  if (
-    sizes.some((size) => size > MAX_SKILL_UPLOAD_BYTES) ||
-    sizes.reduce((a, b) => a + b, 0) > GITHUB_SKILL_LIMITS.bytes
-  )
-    return fail('too_large', 'Skill is too large')
-  for (const path of skill.files.keys()) {
-    try {
-      validateSkillRelativePath(path)
-    } catch {
-      return fail('unsafe_path', 'Skill has an unsupported file path')
-    }
-  }
-  const result = await scanSkill(
-    new Map([...skill.files].map(([path, data]) => [path, Buffer.from(data)])),
-    { sourcePath: skill.path, readinessName: skill.name },
-  )
-
-  if (result.outcome === 'pass') {
-    if (!(await safePreviewLabels([skill.name]))) return scanProblem('incomplete')
-    if (taken.builtin.has(skill.name))
-      return fail('reserved_name', 'A built-in skill uses this name')
-    if (taken.existing.has(skill.name))
-      return fail('exists', 'A skill with this name already exists')
-    onReadiness?.(result.warnings)
-
-    return null
-  }
-  if (result.reason === 'secret') return fail('secret', 'Skill appears to contain a secret')
-  if (result.reason === 'unsafe_path')
-    return fail('unsafe_path', 'Skill has an unsupported file path')
-
-  return scanProblem(result.outcome)
-}
-
 async function candidates(scope: string, archive: RepoArchive, subpath: string | null) {
   const [builtin, manifest] = await Promise.all([listBuiltinSkillNames(), getSkillManifest(scope)])
   const found = discoverSkills(archive.files, subpath)
@@ -173,26 +95,25 @@ async function candidates(scope: string, archive: RepoArchive, subpath: string |
 
   await mapPool([...listed.entries()], 4, async ([index, skill]) => {
     const prefix = skill.path ? `${skill.path}/` : ''
-    let warnings: SkillReadinessWarning[] = []
-    const problem = await assess(skill, taken, (readinessWarnings) => {
-      warnings = readinessWarnings
-    })
-    const skipped = problem
+    const { problem, warnings = [], ...told } = await assess(skill, taken)
+    const withheld = problem && !told.askable
+    const skipped = withheld
       ? []
       : archive.skipped
           .filter((path) => path.startsWith(prefix))
           .map((path) => path.slice(prefix.length))
     const showName =
-      !problem || (validPreviewName(skill.name) && (await safePreviewLabels([skill.name])))
+      !withheld || (validPreviewName(skill.name) && (await safePreviewLabels([skill.name])))
     const candidate: GithubSkillCandidate = {
       name: showName ? skill.name : `#${String(index + 1)}`,
-      description: problem ? null : skill.description,
-      path: problem ? '' : skill.path,
+      description: withheld ? null : skill.description,
+      path: withheld ? '' : skill.path,
       fileCount: skill.files.size,
       totalBytes: [...skill.files.values()].reduce((sum, data) => sum + data.byteLength, 0),
       skipped: (await safePreviewLabels(skipped)) ? skipped : [],
       problem,
       warnings,
+      ...told,
     }
 
     assessed[index] = { skill, candidate }
@@ -274,9 +195,11 @@ export async function installGithubSkills(
 
     if (!entry) throw new AppError(404, 'skill_not_found', 'The skill is not in this source')
     const replay = await completedBefore(mutationOf(name))
-    const { problem } = entry.candidate
+    const { problem, askable } = entry.candidate
+    const accepted = askable && context.acceptsRemoteCode?.includes(name)
 
-    if (problem && !(replay && problem.code === 'exists')) throw scanProblemError(problem)
+    if (problem && !(replay && problem.code === 'exists') && !accepted)
+      throw scanProblemError(problem)
     chosen.push({ ...entry, replay })
   }
   const release = await claimSkillNames(scope, input.names, mutationOf)

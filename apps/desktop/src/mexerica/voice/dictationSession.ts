@@ -11,6 +11,7 @@ import { t } from '../../i18n'
 import { finalizeDictationRecording, notifyActiveElsewhere } from './dictationDelivery'
 import { NO_METER, meterStream, microphoneHelp, tryStop } from './dictationSessionHelpers'
 import { openClaimedMicrophone } from './micClaim'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type {
   DictationAudioMode,
@@ -101,11 +102,7 @@ function ensureWindowListeners(): void {
   window.addEventListener('pagehide', handleWindowUnload)
 }
 
-export function subscribeDictationSession(listener: Listener): () => void {
-  listeners.add(listener)
-
-  return () => listeners.delete(listener)
-}
+export const subscribeDictationSession = subscribeTo(listeners)
 
 export function getDictationSessionSnapshot(): DictationSessionSnapshot {
   return snapshot

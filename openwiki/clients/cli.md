@@ -5,12 +5,14 @@ description: The Rust `mexerica` terminal client — full-screen TUI and scripta
 tags: [cli, rust, tui, local-runtime, vault]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2027-01-02T03:56:21.177Z
 sources:
   - id: openwiki-source-83b24dee0a9d9d60cd6e8fc3
     resource: repo://apps/cli/README.md
   - id: openwiki-source-844a005bc163ff3c58387858
     resource: repo://apps/cli/src/api.rs
+  - id: openwiki-source-14a09de82abc6323b6a72074
+    resource: repo://apps/cli/src/cli.rs
   - id: openwiki-source-baee66008cd0f76c2b37f676
     resource: repo://apps/cli/src/config.rs
   - id: openwiki-source-ba6ddab36397fdf97d2bd39e
@@ -23,10 +25,14 @@ sources:
     resource: repo://apps/cli/src/mexerica/vault_restart.rs
   - id: openwiki-source-430b64bffadde9227a0d74f2
     resource: repo://apps/cli/src/mexerica/vault_trust.rs
-  - id: openwiki-source-6476a1c8ab3ab6ed22020223
-    resource: repo://apps/cli/src/mexerica/vps_tests.rs
+  - id: openwiki-source-68beb10f941c9e6045d90719
+    resource: repo://apps/cli/src/secret.rs
+  - id: openwiki-source-d664ae5fbf75f8deec26ef0e
+    resource: repo://apps/cli/src/service.rs
   - id: openwiki-source-478436e2b70499e237c5aac9
     resource: repo://apps/cli/src/vault.rs
+  - id: openwiki-source-4beca3fbf4fac270ec458672
+    resource: repo://brand/local-paths.rs
   - id: openwiki-source-c1f096ce20d76084096af459
     resource: repo://docs/mexerica/engine-vps.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -41,9 +47,11 @@ bodies as untyped JSON, reading only the fields it needs.
 
 ## Install and update
 
-Build the Rust client from `apps/cli` following [the CLI guide](../../apps/cli/README.md).
-Install `mexerica` in the user-local directory described there. The old command
-is a compatibility alias. Automatic updates are off; do not run an upstream installer.
+The CLI is not distributed yet. For development, build it from `apps/cli` with
+`cargo build --release --locked` and install it in `~/.local/share/mexerica/bin`,
+as the [CLI guide](../../apps/cli/README.md) describes. `mexerica` and the old
+`nuphos` name are both installed there. Automatic updates are off; do not run an
+upstream installer.
 
 ## Source map
 
@@ -77,7 +85,7 @@ command needing approval is denied unless `--approve` is given.
   the verification address printed by the client and approved there as yourself or as a named agent (see
   [Authentication](../backend/auth-and-identity.md#device-login-for-terminals)).
 - `mexerica bots NAME --token` creates an agent token for the named Bot.
-  `mexerica login --token -` accepts it on standard input; `NUPHOS_CLI_TOKEN` uses
+  `mexerica login --token -` accepts it on standard input; `MEXERICA_CLI_TOKEN` uses
   one without saving it. `mexerica token list | revoke` manages them.
 
 The CLI's sign-in file is `~/.config/mexerica/cli.yaml` (`NUPHOS_CLI_CONFIG`
@@ -121,8 +129,8 @@ can describe a reported installation, but the Bot editor binds it. For
 a private Linux host, use the same account for joining and running the
 service. It needs Node.js 22 or later, glibc 2.36 or later and an unlocked
 Secret Service, including after restart. A file-backed store is not supported.
-Provision the intended computer separately through the Vault; Desktop
-connection cards are not copied. Follow the [Linux guide](../../docs/mexerica/engine-vps.md)
+In Desktop, add the computer and verify its fingerprint in Vault before approving
+it, then share a Vault item named `mexerica-engine` only with that computer. Follow the [Linux guide](../../docs/mexerica/engine-vps.md)
 for enrollment, rotation and recovery.
 
 ## Vault
@@ -137,8 +145,8 @@ on compatible servers. Removal feedback distinguishes the removed device's
 session ending from a session that still needs separate sign-out. It does
 not imply that the account signed out everywhere.
 
-The CLI compatibility test opens an item sealed by an earlier release;
-upgrading the client does not require recreating those items.
+The CLI's tests open an item that Desktop wrapped, using fixed test vectors
+(`opens_what_desktop_wrapped_and_sealed` in `src/vault.rs`).
 
 Use `mexerica vault confirm <device>` after comparing the fingerprint of
 an enrolled device. The CLI derives this computer's code from its own key.

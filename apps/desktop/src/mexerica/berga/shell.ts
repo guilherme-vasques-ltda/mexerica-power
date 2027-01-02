@@ -1,9 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
+import { NOW, queryClient } from '../../lib/query/client'
+import { runtimeInstancesQuery } from '../../lib/query/runtime'
 
 import { BergaError, openBergaChat } from './client'
 
@@ -23,13 +26,7 @@ function changed() {
   for (const listener of listeners) listener()
 }
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 const useVersion = () => useSyncExternalStore(subscribe, () => version)
 
@@ -80,6 +77,52 @@ export function rememberBergaSession(teamId: string, userId: string, sessionId: 
 
 export type ChatOutcome = 'opened' | 'needs-computer' | 'failed' | 'stale'
 
+const runtimeRequired = (error: unknown): error is BergaError =>
+  error instanceof BergaError && error.status === 409
+
+async function retryWhileComputerConnects(
+  teamId: string,
+  userId: string,
+  refused: BergaError,
+  live: () => boolean,
+): Promise<string | undefined> {
+  if (refused.code !== 'berga_runtime_required') throw refused
+  const instances = await queryClient.fetchQuery({ ...runtimeInstancesQuery(teamId), ...NOW })
+
+  if (!live()) return
+  const eligible = instances.filter(
+    ({ status, provider, local }) =>
+      status === 'active' &&
+      provider !== 'mexerica-engine' &&
+      local !== undefined &&
+      local.signedIn !== false &&
+      !local.modelOff &&
+      (!local.shared || (local.addedBy?.userId ?? local.ownerUserId) === userId),
+  )
+
+  // A computer can come back between the refusal and the team catalog read.
+  if (eligible.some(({ local }) => local?.online === true)) return openBergaChat(teamId, locale)
+  if (!eligible.some(({ local }) => local?.online === false)) throw refused
+  markNeedsComputer(teamId, userId, false)
+  const notice = toast.info(t('Waiting for the computer to come back online'))
+
+  try {
+    // The server can still be catching up to the computer's presence on the first retry.
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 1_000))
+      if (!live()) return
+      try {
+        return await openBergaChat(teamId, locale)
+      } catch (error) {
+        if (!runtimeRequired(error)) throw error
+      }
+    }
+    if (live()) toast.info(t('Computer is offline.'), t('Try again.'))
+  } finally {
+    toast.close(notice)
+  }
+}
+
 /**
  * Opens the person's BERGA conversation. A reply that arrives after the team or account changed,
  * or after the control that asked went away, is dropped: it would open someone else's chat.
@@ -106,9 +149,15 @@ export function useOpenBergaChat(
 
     setPending(true)
     try {
-      const sessionId = await openBergaChat(teamId, locale)
+      const sessionId = await openBergaChat(teamId, locale).catch((error: unknown) => {
+        if (!live()) return
+        if (!runtimeRequired(error)) throw error
+
+        return retryWhileComputerConnects(teamId, userId, error, live)
+      })
 
       if (!live()) return 'stale'
+      if (!sessionId) return 'failed'
       markNeedsComputer(teamId, userId, false)
       rememberBergaSession(teamId, userId, sessionId)
       // BERGA's chat is a Bot's: the list shows Bots with it selected, not the Inbox or Tasks.
@@ -118,7 +167,7 @@ export function useOpenBergaChat(
       return 'opened'
     } catch (error) {
       if (!live()) return 'stale'
-      if (error instanceof BergaError && error.status === 409) {
+      if (runtimeRequired(error)) {
         markNeedsComputer(teamId, userId, true)
 
         return 'needs-computer'

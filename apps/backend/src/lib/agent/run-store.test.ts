@@ -173,6 +173,12 @@ class FakeRedis {
     return Promise.resolve(e.expireAt - this.now)
   }
 
+  copy(from: string, to: string): Promise<number> {
+    this.store.set(to, { type: 'hash', value: new Map(this.hash(from)), expireAt: null })
+
+    return Promise.resolve(1)
+  }
+
   expire(key: string, ttlSec: number): Promise<number> {
     const e = this.live(key)
 
@@ -210,6 +216,18 @@ class FakeRedis {
     const key = keys[0]!
     // A guard deleted by a script leaves the index in the same script.
     const unindex = () => void this.srem(keys.at(-1)!, argv.at(-1)!)
+
+    // The mirror's batch append.
+    if (script.includes("redis.call('XADD'")) {
+      const [batch, , , ...pairs] = argv
+
+      if (Number(this.live(keys[1]!)?.value ?? 0) >= Number(batch)) return Promise.resolve(0)
+      for (let i = 0; i < pairs.length; i += 2)
+        void this.xadd(key, '*', 'f', pairs[i]!, 's', pairs[i + 1]!)
+      this.store.set(keys[1]!, { type: 'string', value: String(batch), expireAt: null })
+
+      return this.expire(key, Number(argv[2]))
+    }
 
     if (script.startsWith("if redis.call('EXISTS'")) {
       return this.live(key) ? Promise.resolve(0) : this.srem(keys[1]!, argv[0]!)
@@ -301,6 +319,7 @@ class FakeRedis {
       'hset',
       'hsetnx',
       'expire',
+      'copy',
       'del',
       'xadd',
       'exists',

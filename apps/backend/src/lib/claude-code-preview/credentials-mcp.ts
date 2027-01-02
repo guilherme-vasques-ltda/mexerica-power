@@ -12,6 +12,7 @@ import { packageBlock } from '@/mexerica/bot-packages/context'
 import { botPacksForTurn } from '@/mexerica/bot-packs/context'
 import { selectedConversationMcpServers } from '@/mexerica/mcp-discovery/selected-servers'
 import { nextPromptRuntimeEnv } from '@/mexerica/next-prompt/store'
+import { ownFolderEnv } from '@/mexerica/computer-access/own-folder'
 import { planFirstEnv } from '@/mexerica/plan-first/runtime'
 import { RESENDS_HISTORY_ENV } from '@/mexerica/session-history'
 
@@ -139,6 +140,7 @@ export type PreviewSessionAccessOptions = {
   sessionHomeEpoch?: number
   /** A Bot's own session, which it resumes for weeks. */
   bot?: boolean
+  runtimeId?: string
   agentRuntime?: string // Antigravity is held to the tool-declaration budget
   includeCustomMcp?: boolean
   catalog?: { turn: Parameters<typeof runtimeMcpCatalog.prepare>[2]; coreBytes: number }
@@ -151,7 +153,10 @@ export async function previewSessionAccess(
   conversationOwnerUserId = userId,
   options?: PreviewSessionAccessOptions,
 ): Promise<PreviewSessionAccess> {
-  const planEnv = await planFirstEnv(conversationId)
+  const planEnv = {
+    ...(await planFirstEnv(conversationId)),
+    ...(await ownFolderEnv(conversationId, options?.runtimeId)),
+  }
   const baseEnv = { NUPHOS_TEAM_ID: teamId, NUPHOS_SESSION_ID: conversationId, ...planEnv }
   const routineConnections = options?.routineConnections
 

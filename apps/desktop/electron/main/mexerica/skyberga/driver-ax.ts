@@ -6,6 +6,7 @@ import { readDisplayMessage } from './step-draft.ts'
 import { documentText } from './document-text.ts'
 import { showsPage } from './recipient.ts'
 import { isOn } from './option-state.ts'
+import { FIELDS } from './single-field.ts'
 import { numbersShown } from './step-evidence.ts'
 import { tabOf } from './step-tab.ts'
 import { windowsPagePresentation } from './windows-ax.ts'
@@ -94,6 +95,10 @@ export function decodeDriverAx(
 
     const text = readFields && !secure && documentText(node, entry, metadata)
     const on = isOn(node.role, node)
+    // Also when it holds the very words of its example: one left empty says no value.
+    const { value: held } = node
+    const filled =
+      FIELDS.has(node.role) && (typeof held === 'string' ? !!held.trim() : typeof held === 'number')
     const notice = node.role === 'AXSheet' || /^AX(?:System)?Dialog$/u.test(str(node.subrole) ?? '')
 
     nodes.push(
@@ -103,6 +108,10 @@ export function decodeDriverAx(
             ...entry,
             ...(text && { text }),
             ...(on !== undefined && { on }),
+            ...(on !== undefined &&
+              typeof node.selected === 'boolean' && { selected: node.selected }),
+            ...(filled && { filled }),
+            subrole: str(node.subrole),
             ...(notice && { notice }),
             // Keep the full private semantic fields for B4. Display and export apply their own limits.
             label: str(node.label),

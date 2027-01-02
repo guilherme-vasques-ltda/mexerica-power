@@ -51,6 +51,7 @@ export async function requeueContendedHandoff(
     now?: number
     enqueue: (next: RuntimeHandoff) => Promise<boolean>
     ack?: (handoff: RuntimeHandoff) => Promise<unknown>
+    gaveUp?: (handoff: RuntimeHandoff) => Promise<unknown>
   },
 ): Promise<boolean> {
   const { teamId: team_id, conversationId: session_id } = handoff
@@ -65,6 +66,7 @@ export async function requeueContendedHandoff(
       age_ms: now - handoff.at,
     })
     await options.ack?.(handoff)
+    await options.gaveUp?.(handoff)
 
     return false
   }
@@ -103,6 +105,8 @@ export async function runHandoffAdoption(
     offlineRetryDelayMs: number
     enqueue: (next: RuntimeHandoff) => Promise<boolean>
     ack: (handoff: RuntimeHandoff) => Promise<unknown>
+    /** No server tries this one again. */
+    gaveUp?: (handoff: RuntimeHandoff) => Promise<unknown>
   },
 ): Promise<void> {
   const outcome = await adopt(handoff).catch(async (error: unknown) => {
@@ -131,7 +135,10 @@ export async function runHandoffAdoption(
           attempts,
         })
       }
-    } else await options.ack(handoff)
+    } else {
+      await options.ack(handoff)
+      await options.gaveUp?.(handoff)
+    }
 
     return 'failed' as const
   })

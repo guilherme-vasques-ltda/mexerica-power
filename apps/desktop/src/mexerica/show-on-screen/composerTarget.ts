@@ -1,3 +1,5 @@
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
+
 import type { AskResult, Destination } from './session'
 
 export type ComposerTarget = {
@@ -10,13 +12,7 @@ export type ComposerTarget = {
 
 const targets = new Set<ComposerTarget>()
 
-export function registerComposerTarget(target: ComposerTarget): () => void {
-  targets.add(target)
-
-  return () => {
-    targets.delete(target)
-  }
-}
+export const registerComposerTarget = subscribeTo(targets)
 
 /** The composer on screen in the app's window, even while another app is in front. */
 export function openComposer(): ComposerTarget | undefined {

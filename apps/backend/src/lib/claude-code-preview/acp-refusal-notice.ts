@@ -15,6 +15,8 @@ export class OpenAbRpcError extends Error {
      * v0.1.123 send none: delete the text matches that back it up once they are unsupported.
      */
     readonly kind?: string,
+    /** Mexerica (MEP-2978): `error.data.reason`, why a runtime that took nothing refused. */
+    readonly reason?: string,
   ) {
     super(message)
     this.name = 'OpenAbRpcError'
@@ -86,9 +88,9 @@ const CLAUDE_AUTH_FAILED =
   /^(?:Failed to authenticate\b|Invalid API key\b|unexpected status 401 Unauthorized\b|.*Please run \/login\b|workspace routing discovery unauthorized\b|Your access token could not be refreshed\b|(?:The model provider refused the request: )?403 Forbidden, Authorization failed\b|(?:turn failed: )?(?:[\w-]+: )?no API key for provider route\b)/u
 const BALANCE_EXHAUSTED =
   /^(?:turn failed: )?Insufficient Balance(?: \(request_id: [^)\n]+\))?\.?$/u
-/** Credits run out: Codex's workspace, or its API account out of quota, OpenCode and OpenRouter. */
+/** Credits run out: Codex's workspace, an API account out of quota or credit, OpenCode and OpenRouter. */
 const CREDITS_EXHAUSTED =
-  /^(?:Your workspace is out of credits|Quota exceeded\. Check your plan and billing details|You exceeded your current quota|(?:The model provider refused the request: )?(?:Free usage exceeded|This request requires more credits))\b/u
+  /^(?:Your workspace is out of credits|Quota exceeded\. Check your plan and billing details|You exceeded your current quota|Credit balance is too low|(?:The model provider refused the request: )?(?:Free usage exceeded|This request requires more credits))\b/u
 /**
  * Claude Code signed in with a Claude subscription it can no longer use (plan ended, payment past
  * due). Adapters that send it also add `errorKind` on a `> ` line, read first; the wording is the

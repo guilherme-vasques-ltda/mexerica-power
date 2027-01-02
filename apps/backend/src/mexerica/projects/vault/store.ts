@@ -1,13 +1,14 @@
 // Which of their own Vault items each person lets a project use (MEP-2945): ids of `vault_items`, never
 // a name, a value or a key. No row means none. A row with no list is someone who was already in the
 // project when this began: their items go on as before until they choose.
-import { createHash } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { canSeeProject } from '../access'
 import { projects } from '../store'
@@ -53,7 +54,7 @@ const NEVER = new Date(0)
 const OPENED = { items: [] as string[], opened: true as const }
 
 const idOf = ({ teamId, projectId, userId }: VaultOwner) =>
-  createHash('sha256').update([teamId, projectId, userId].join('\0')).digest('hex')
+  sha256Hex([teamId, projectId, userId].join('\0'))
 
 export async function joinedAt(teamId: string): Promise<Map<string, Date>> {
   const team = await teams().findOne({ _id: new ObjectId(teamId), deletedAt: { $exists: false } })
@@ -116,7 +117,7 @@ export async function changeChoice(
 
       if (matchedCount + upsertedCount > 0) return
     } catch (error) {
-      if ((error as { code?: unknown }).code !== 11000) throw error
+      if (!isDuplicateKey(error)) throw error
     }
     if (tried === TRIES) throw new AppError(409, 'vault_choice_changed', 'It changed; try again')
   }

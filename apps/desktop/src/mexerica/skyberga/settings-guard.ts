@@ -16,6 +16,7 @@ import {
   readSettings,
   reuseFields,
 } from './settings-shape.ts'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { ConnectionTest, SkybergaSettingsBridge, SkybergaSettingsState } from './bridge.ts'
 
@@ -29,13 +30,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 const savedHere = new Set<(settings: SkybergaSettingsState) => void>()
 
 /** Hears each settings change saved from this window, by any part of it. */
-export function onSettingsSaved(listener: (settings: SkybergaSettingsState) => void) {
-  savedHere.add(listener)
-
-  return () => {
-    savedHere.delete(listener)
-  }
-}
+export const onSettingsSaved = subscribeTo(savedHere)
 
 /** Whether a patch asks to start using a key Mexerica already holds. */
 const asksReuse = (patch: unknown) =>

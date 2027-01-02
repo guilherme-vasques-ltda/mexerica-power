@@ -3,6 +3,8 @@ import { db } from '@/lib/db'
 
 import { sweepSkillNotices } from '../live-teams'
 import { eraseAccountHeldEdits, eraseTeamHeldFiles } from '../skill-approval/erase'
+import { SKILL_ALERTS_COLLECTION } from '../skill-alerts/store'
+import { SKILL_TRIALS_COLLECTION } from '../skill-trial/store'
 import { HELD_COLLECTION, POLICY_COLLECTION } from '../skill-approval/store'
 
 import { escape, sameTeam } from './sign-in-erasure'
@@ -72,6 +74,35 @@ export const SKILLS_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'A record of this server, not of a team',
     keptBecause: PUBLIC_PACK,
+  },
+  {
+    collection: SKILL_ALERTS_COLLECTION,
+    holds:
+      'Installed skills the check no longer passes, why, who was told and who decided what to do',
+    exported: false,
+    why: 'A notice of this server; the skills are checked again where they are imported',
+    eraseTeam: (teamId) =>
+      collection(SKILL_ALERTS_COLLECTION).deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: async (userId) => {
+      await collection(SKILL_ALERTS_COLLECTION).deleteMany({ userId })
+      await collection(SKILL_ALERTS_COLLECTION).updateMany({ seenBy: userId }, {
+        $pull: { seenBy: userId },
+      } as never)
+      await collection(SKILL_ALERTS_COLLECTION).updateMany(
+        { decidedBy: userId },
+        { $set: { decidedBy: null } },
+      )
+    },
+  },
+  {
+    collection: SKILL_TRIALS_COLLECTION,
+    holds:
+      'The newest test of each skill by a person: their three requests, the answers with and without the skill, which ones they marked right and how much of the plan was used',
+    exported: false,
+    why: 'A private test of one person, which they can run again',
+    eraseTeam: (teamId) =>
+      collection(SKILL_TRIALS_COLLECTION).deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => collection(SKILL_TRIALS_COLLECTION).deleteMany({ userId }),
   },
   {
     collection: 'mexerica_skill_links',

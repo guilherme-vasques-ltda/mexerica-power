@@ -435,6 +435,62 @@ test('the guard focus answer decides the lock: an AX error or a strange answer s
   })
 })
 
+test('with the cursor on an item of a menu, no key chooses it: the way to it is not known', async () => {
+  for (const title of ['Trash', 'Lixo', 'Open', 'compras.txt']) {
+    const r = rig({ focus: { role: 'AXMenuItem', title } })
+
+    for (const keys of ['return', 'enter', 'space', 'down'])
+      assert.equal(await r.run({ action: 'keys', keys }), 'locked', title + ' ' + keys)
+    assert.equal(r.sent.length, 0)
+  }
+})
+
+test('with a menu open, no key chooses the marked item: it is pressed by the names on the way to it', async () => {
+  for (const menu of ['File > Move to > Trash', 'Ficha > Exportar Como > PDF', ' > Duplicar', '']) {
+    const r = rig({ focus: { role: 'AXTextArea', title: 'Note', menu } })
+
+    for (const keys of ['return', 'enter', 'space', 'shift+return', 'opt+return', 'cmd+return'])
+      assert.equal(await r.run({ action: 'keys', keys }), 'locked', `${menu} ${keys}`)
+    // A letter may be the one underlined in an item, and a shortcut acts on what is selected.
+    for (const keys of ['a', 'tab', 'cmd+c', 'cmd+delete'])
+      assert.equal(await r.run({ action: 'keys', keys }), 'locked', `${menu} ${keys}`)
+    assert.equal(r.sent.length, 0)
+    for (const keys of ['down', 'up', 'left', 'right', 'escape'])
+      assert.notEqual(await r.run({ action: 'keys', keys }), 'locked', `${menu} ${keys}`)
+    assert.equal(r.sent.length, 5)
+  }
+})
+
+test('with a menu open, an item is pressed by its names: the marked one while marked, or any of the bar', async () => {
+  const marked = rig({ focus: { role: 'AXTextArea', menu: ' > Duplicar' } })
+  const choice = { action: 'menu', menu: ' > Duplicar', marked: true } as const
+
+  assert.notEqual(await marked.run(choice), 'target_changed')
+  assert.deepEqual(
+    marked.sent.map((one) => (one as { input: unknown }).input),
+    [choice],
+  )
+  // Another item is marked by now, or the menu closed: what was looked at is not what is there.
+  for (const menu of [' > Mover para o Lixo', ' > Duplicar > Duplicar', '', undefined])
+    for (const way of [' > Duplicar', 'File > Print']) {
+      const r = rig({ focus: { role: 'AXTextArea', ...(menu !== undefined && { menu }) } })
+
+      assert.equal(await r.run({ action: 'menu', menu: way, marked: true }), 'target_changed', menu)
+      assert.equal(r.sent.length, 0, String(menu))
+    }
+  // The helper looks once more, and an item it does not press is not looked for in the bar.
+  const late = rig({ focus: { role: 'AXTextArea', menu: ' > Duplicar' }, executor: 'refused' })
+
+  assert.equal(await late.run(choice), 'target_changed')
+  const bar = rig({ focus: { role: 'AXTextArea', menu: 'File > Print' } })
+
+  assert.notEqual(await bar.run({ action: 'menu', menu: 'File > Export as > PDF' }), 'locked')
+  assert.equal(bar.sent.length, 1)
+  // Only a key in a menu becomes the marked item: no step names one.
+  for (const menu of [' > Duplicar', '> Duplicar', ' > '])
+    assert.equal(await bar.run({ action: 'menu', menu }), 'invalid_request', menu)
+})
+
 test('a window that has just opened may take a moment to say where the cursor is', async () => {
   let asked = 0
   const r = rig({
@@ -533,6 +589,29 @@ test('a key that only moves the cursor is confirmed by the cursor, and one that 
   assert.equal(await pressed('right', ['40:0:40', '40:0:40']), 'unconfirmed')
   for (const keys of ['return', 'space', 'cmd+v', 'cmd+delete', 'cmd+backspace'])
     assert.equal(await pressed(keys, ['4:0:40', '5:0:40']), 'unconfirmed', keys)
+})
+
+test('a key that only moves the focus is confirmed by the control that has it', async () => {
+  const name = { role: 'AXTextField', title: 'Name', cursor: '4:0:4' }
+  const day = { role: 'AXRadioButton', title: 'Thursday' }
+  const pressed = async (keys: string, after: typeof name | typeof day | null) => {
+    const r: ReturnType<typeof rig> = rig({
+      nothingSeen: true,
+      focus: () => (r.sent.length ? after : name),
+    })
+
+    return r.run({ action: 'keys', keys })
+  }
+
+  for (const keys of ['tab', 'shift+tab']) {
+    assert.equal(await pressed(keys, day), 'done', keys)
+    // Still in the same control, or in none that says what it is: nothing is claimed.
+    assert.equal(await pressed(keys, name), 'unconfirmed', keys)
+    assert.equal(await pressed(keys, null), 'unconfirmed', keys)
+  }
+  // A key that may send is not confirmed by where the focus went.
+  for (const keys of ['return', 'space', 'cmd+v'])
+    assert.equal(await pressed(keys, day), 'unconfirmed', keys)
 })
 
 test('the cursor of the helper is numbers only', () => {

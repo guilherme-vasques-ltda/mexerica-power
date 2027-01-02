@@ -66,12 +66,16 @@ useDb({
     }),
   }),
 })
-useIdentity({ authenticateToken: async () => ({ user: { id: caller } }) })
+useIdentity({
+  authenticateToken: async () => ({ user: { id: caller } }),
+  getTeamMembership: async () => ({ role: 'MEMBER' }) as never,
+})
 let boxOffline = true
 const woken: (string | undefined)[] = []
 const stamped: string[] = []
 
 const installAgentDb = useAgentDb({
+  unstoreFailedReply: async () => {},
   getReadableConversation: async () => conversation,
   // The open card a queued reply answers, read back when the queue is listed.
   getConversationBySessionId: async () => asked('open'),
@@ -658,6 +662,16 @@ test('the queue says it is held by the usage limit, with the reset only when kno
   expect(await held({ until })).toEqual({ reason: 'usage_limit', until })
   expect(await held({})).toEqual({ reason: 'usage_limit' })
   expect(await held({ until: new Date(0).toISOString() })).toBeUndefined()
+})
+
+test('the queue says its computer has no free memory, apart from the usage hold older apps read', async () => {
+  const head = buildPendingUserMessage({ renderedText: 'later', source: 'app', actorUserId: OWNER })
+
+  await enqueuePendingUserMessage(OWNER, SESSION, { ...head, memoryHold: true })
+  const listed = (await (await request(`/conversations/${SESSION}/queue`)).json()) as object
+
+  expect(listed).toMatchObject({ memoryHeld: true })
+  expect(listed).not.toHaveProperty('held')
 })
 
 // A phone send that lands while an agent.thread turn holds the session waits in
