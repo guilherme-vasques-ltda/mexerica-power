@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:851f1dbc0958e98a7fcefbd7bef05f3bf0e5cefbb3d0446c74f9832a54df6aab",
+  "pageVersion": "sha256:dd641c21175d8a1b597e2275d43568dafa051b9294518b5b8e35cf66221d5929",
   "claims": [
     {
       "id": "claim_a223af2d5c0443e2a982a5dfb2443bcd",
@@ -21,8 +21,8 @@
       "statement": "An AgentDevice records its owner, device id, label, platform, model, whether local exec is allowed, optional Box details, per-team access grants and the hash of a join-token credential.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/store.ts#L61-L85",
-          "version": "repo-lines-v1:sha256:6f04928fda5c6b7bb3107191ae30072bbce84618902c8a6c8a20bb385fb3ee71:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwOTI2NTA3YjE1M2RhZjc3NGQ1MGViN2ZmOWUzNDFiMGVhYzk3MmZhOWY2MDQyZDE2NDBmNmJkMGY0YzI3YWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkMTUxM2VlZWE1NzVmZjQ4NmQwMDBiZjgzMzdhZGFkNGFkZTk5OTY0ZTIzMWQzZTBlOWFiMWI4NTViZTA3MjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwZGJiMjViZGQ1YTllYjg5ZDk5MzE1ZmUzYzdhZGFmNWQyNDQxNzRmYzgzMjRmOTVhZTA1NmE0M2VmMDFjNjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3YTYyYjAyOTAwZWNiNWQ2OWU5MjNiOTM0MDA0YzFjYzc2M2M3ZmY0NWM2ZTRkODgzOGQyYTk0NTY0ZWFjN2MifQ"
+          "resource": "repo://apps/backend/src/lib/agent/devices/store.ts#L63-L87",
+          "version": "repo-lines-v1:sha256:8453c78613183e4f2300cb462c7c747b8aaa6a56b91d80f6e437545ff1bfdd92:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwOTI2NTA3YjE1M2RhZjc3NGQ1MGViN2ZmOWUzNDFiMGVhYzk3MmZhOWY2MDQyZDE2NDBmNmJkMGY0YzI3YWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkMTUxM2VlZWE1NzVmZjQ4NmQwMDBiZjgzMzdhZGFkNGFkZTk5OTY0ZTIzMWQzZTBlOWFiMWI4NTViZTA3MjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwZGJiMjViZGQ1YTllYjg5ZDk5MzE1ZmUzYzdhZGFmNWQyNDQxNzRmYzgzMjRmOTVhZTA1NmE0M2VmMDFjNjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3YTYyYjAyOTAwZWNiNWQ2OWU5MjNiOTM0MDA0YzFjYzc2M2M3ZmY0NWM2ZTRkODgzOGQyYTk0NTY0ZWFjN2MifQ"
         }
       ]
     },
@@ -223,7 +223,7 @@
           "version": "repo-lines-v1:sha256:02b97a6fc78c5d063e85e97b210526e6e57d1f5ac663773109cf15d6dea00aff:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDJiOTdhNmZjNzhjNWQwNjNlODVlOTdiMjEwNTI2ZTZlNTdkMWY1YWM2NjM3NzMxMDljZjE1ZDZkZWEwMGFmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDJiOTdhNmZjNzhjNWQwNjNlODVlOTdiMjEwNTI2ZTZlNTdkMWY1YWM2NjM3NzMxMDljZjE1ZDZkZWEwMGFmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTMyMjM2MmY5YWQyMzQzNjllYjUwYzRjMjA5YTA3YWNjMmQ1ZjZkZDEyM2E5MjNiMDE0OThkN2NhNGRjMzAzZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzgxNGY0YjlhMmJkNjNmMDU3MWZiM2QwMmEwMGE1Mzc5MzY3MTg4ZWY0NDc5NmEwYTIyZDdmMTEwYmRiZWY3NCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/protocol.ts#L317-L318",
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/protocol.ts#L321-L322",
           "version": "repo-lines-v1:sha256:8fab0bf2e3ecb810840c5444c338bec1a33c1409f3c6ae241b174ec33f668a1b:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGI1YjQ4MjFiNmQwZjc1MmRjYmQ4M2FhZWJmYWYwZGJlZDNmNTQxOGI1YjUyMWY0MjM1ZTQ0MjZjZWRhYzY0MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGU1ZGI2N2RkZjM3NzFlN2M1OThkZjg4ZDE1OTc4ZGIwODM3M2ExZTg5MjRjMmM5MDRmMzRiYmExZmMwZmFhZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzU0ZmQ5N2U0Mjg1MTY3MGMwZjgxMWMzMGZiYmE2Mjg1NmVlNmVhMzNmNDFmNzg2NDYwYjg1YzEwYTg5ZGU0YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjEwOTU4ZDBmMTc1NzJlNmJlMTU2ODA3NTY2M2U3ZDhlZThhZGZkN2Q2ODY4NWJlMDkzZTY5OTVmZDU2NWUzNyJ9"
         },
         {
@@ -237,7 +237,7 @@
       "statement": "A personal CLI host reports a newer CLI as a manual update hint (`cliUpdate`, mode `manual`) in its status, and the server reports a host that is out of date.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/protocol.ts#L195-L200",
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/protocol.ts#L199-L204",
           "version": "repo-lines-v1:sha256:514a4887605d092adefd7e6c2f64619f9733f6ce379ee3f801b97e1b4e282b0a:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTM2NDRhZWI4M2UwODAyMmQ3N2IwMjliZGM2ZmYxODMyNGQyY2Y5YThmMzVmNDZiZThkM2U2M2U0MjMyNTkxZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjc3MzAxZTJlMmYxMGY5NmJiZWQ3MDY5M2RjODZiZmEzMTQ0NmNmN2ZiYTEwOWQyMzYxZDA3OGM2NmE4NTI4ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzljOTMwMGY2ZjgwOWM5MjllOTQzYjkyMzdkZGQ5MGYxMDU3MmNiOWY1MTY3NGVmMWI3MTA0ODQwY2MxNDliZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGE1NWExOWYwMmZjM2EzOGI4OGJkZGQ3MzY3ZGFkMDEyNmRlMGE5ODQ4MGE3YjliYjk4MmYyNjMzOTBkMjNiOSJ9"
         },
         {
@@ -287,6 +287,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T04:05:49.362Z"
+    "at": "2027-01-02T17:03:10.369Z"
   }
 }

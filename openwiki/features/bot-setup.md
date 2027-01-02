@@ -41,7 +41,7 @@ sources:
     resource: repo://apps/backend/src/mexerica/specialists/store.ts
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T05:26:41.431Z
+    at: 2027-01-02T17:03:12.393Z
 ---
 
 # Bot setup

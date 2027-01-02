@@ -5,7 +5,7 @@ description: How the Mexerica monorepo is organized, which toolchain each app us
 tags: [monorepo, tooling, ci, lint, formatting]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T05:16:20.764Z
+    at: 2027-01-02T17:03:09.502Z
 sources:
   - id: openwiki-source-fe8daedf3ab4f3ac98603a3d
     resource: repo://.bun-version
@@ -110,9 +110,10 @@ a commit hook.
 The local `nuphos` ESLint plugin (`eslint-rules/index.js`) adds comment-hygiene
 and test-safety rules (`no-large-comment-block`, `no-duplicate-comment`,
 `no-history-reference-comment`, `no-orphaned-doc-comment` and
-`no-unawaited-async-assertion`) and two that require a shared helper:
-`no-local-record-guard` for `isRecord` and `no-raw-duplicate-key` for
-`isDuplicateKey`.
+`no-unawaited-async-assertion`) and four that require a shared helper:
+`no-local-record-guard` for `isRecord`, `no-raw-duplicate-key` for
+`isDuplicateKey`, `no-raw-sha256` for `sha256Hex` and `no-raw-subscribe` for
+`subscribeTo`.
 
 `scripts/check-lint-config-integrity.mjs` guards the configs themselves: it
 fails when a hand-written config block enables a rule that cannot report (turned

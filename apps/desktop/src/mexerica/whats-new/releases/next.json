@@ -1875,6 +1875,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "On Desktop, choosing an Antigravity AI in **Subscription usage** now shows its week in the chart. Before, the chart stayed on another AI.",
+        "pt-BR": "No Desktop, escolher uma IA do Antigravity em **Uso da assinatura** agora mostra a semana dela no gráfico. Antes, o gráfico continuava em outra IA.",
+        "pt-PT": "No Desktop, escolher uma IA do Antigravity em **Uso da assinatura** mostra agora a semana dela no gráfico. Antes, o gráfico ficava noutra IA.",
+        "es": "En Desktop, al elegir una IA de Antigravity en **Uso de la suscripción**, el gráfico ahora muestra su semana. Antes se quedaba en otra IA.",
+        "es-AR": "En Desktop, al elegir una IA de Antigravity en **Uso de la suscripción**, el gráfico ahora muestra su semana. Antes quedaba en otra IA.",
+        "fr": "Sur Desktop, choisir une IA Antigravity dans **Utilisation de l’abonnement** affiche maintenant sa semaine dans le graphique. Avant, il restait sur une autre IA.",
+        "it": "Su Desktop, scegliendo un’IA di Antigravity in **Utilizzo dell'abbonamento**, il grafico ora mostra la sua settimana. Prima restava su un’altra IA.",
+        "de": "Wenn du am Desktop unter **Abonnementnutzung** eine Antigravity-KI auswählst, zeigt das Diagramm jetzt ihre Woche. Vorher blieb es bei einer anderen KI.",
+        "pl": "W aplikacji na komputer po wybraniu AI z Antigravity w **Wykorzystanie subskrypcji** wykres pokazuje teraz jej tydzień. Wcześniej zostawał na innej AI.",
+        "ru": "В приложении для компьютера при выборе ИИ Antigravity в разделе **Использование подписки** график теперь показывает его неделю. Раньше он оставался на другом ИИ.",
+        "uk": "У застосунку для комп’ютера, коли вибрати ШІ Antigravity в розділі **Використання підписки**, графік тепер показує його тиждень. Раніше він лишався на іншому ШІ.",
+        "id": "Di Desktop, memilih AI Antigravity di **Penggunaan langganan** kini menampilkan minggunya di grafik. Sebelumnya, grafik tetap pada AI lain.",
+        "ja": "Desktop の **サブスクリプションの使用量** で Antigravity の AI を選ぶと、その週の使用量がグラフに表示されるようになりました。以前は別の AI のままでした。",
+        "ko": "Desktop의 **구독 사용량**에서 Antigravity AI를 선택하면 이제 그래프에 해당 AI의 한 주가 표시됩니다. 이전에는 그래프가 다른 AI에 머물렀습니다.",
+        "zh-CN": "在 Desktop 的**订阅用量**中选择 Antigravity 的 AI 时，图表现在会显示它这一周的用量。以前图表会停在另一个 AI 上。",
+        "zh-TW": "在 Desktop 的**訂閱用量**中選擇 Antigravity 的 AI 時，圖表現在會顯示它這一週的用量。以前圖表會停在另一個 AI 上。",
+        "th": "บน Desktop เมื่อเลือก AI ของ Antigravity ใน **การใช้งานการสมัครสมาชิก** กราฟจะแสดงสัปดาห์ของ AI นั้นแล้ว ก่อนหน้านี้กราฟค้างอยู่ที่ AI อื่น",
+        "hi": "Desktop पर **सदस्यता का उपयोग** में Antigravity का AI चुनने पर चार्ट अब उसका सप्ताह दिखाता है। पहले चार्ट किसी दूसरे AI पर ही रहता था।",
+        "bn": "Desktop-এ **সদস্যতা ব্যবহার**-এ Antigravity-এর AI বেছে নিলে চার্ট এখন তার সপ্তাহ দেখায়। আগে চার্ট অন্য AI-তেই থেকে যেত।",
+        "ur": "Desktop پر **سبسکرپشن کا استعمال** میں Antigravity کا AI چننے پر چارٹ اب اس کا ہفتہ دکھاتا ہے۔ پہلے چارٹ کسی اور AI پر ہی رہتا تھا۔",
+        "gn": "Desktop-pe, eiporavóvo peteĩ IA Antigravity mba’éva **Suscripción jeporu**-pe, gráfico ohechauka ko’ág̃a isemána. Yma, gráfico opyta ambue IA-pe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "After reopening the app, **Go back to the built-in AI** is offered again.",
         "pt-BR": "Depois de reabrir o app, **Voltar para a IA do Mexerica** volta a aparecer.",
         "pt-PT": "Depois de reabrir a aplicação, **Voltar à IA do Mexerica** volta a aparecer.",
@@ -1948,6 +1974,32 @@
         "bn": "Windows-এ ডেস্কটপ অ্যাপ এখন আপনার ব্যবহারকারী ফোল্ডারে fnm, mise, nvm-windows বা Scoop দিয়ে ইনস্টল করা AI প্রোগ্রাম খুঁজে পায়, সেগুলো ইনস্টল করা বাকি আছে বলে আর জানায় না।",
         "ur": "Windows پر ڈیسک ٹاپ ایپ اب آپ کے یوزر فولڈر میں fnm، mise، nvm-windows یا Scoop سے انسٹال کیے گئے AI پروگرام ڈھونڈ لیتی ہے، اور یہ نہیں کہتی کہ انہیں انسٹال کرنا باقی ہے۔",
         "gn": "Windows-pe, Desktop ko’ág̃a ojuhu umi programa IA oñemohendáva fnm, mise, nvm-windows térã Scoop rupive nde carpeta de usuario-pe, ha nde’ivéima oñemohenda va’erãha."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On Desktop, when you start a workflow run you can reuse the instructions from its last run and edit them before sending.",
+        "pt-BR": "No Desktop, ao iniciar a execução de um fluxo, você pode reusar as instruções da última execução e editar antes de enviar.",
+        "pt-PT": "No Desktop, ao iniciar a execução de um fluxo, pode reutilizar as instruções da última execução e editá-las antes de enviar.",
+        "es": "En Desktop, al iniciar la ejecución de un flujo puedes reutilizar las instrucciones de la última y editarlas antes de enviar.",
+        "es-AR": "En Desktop, al iniciar la ejecución de un flujo podés reutilizar las instrucciones de la última y editarlas antes de enviar.",
+        "fr": "Sur Desktop, en lançant un flux, vous pouvez reprendre les consignes de la dernière exécution et les modifier avant l’envoi.",
+        "it": "Su Desktop, quando avvii un flusso puoi riusare le istruzioni dell’ultima esecuzione e modificarle prima di inviarle.",
+        "de": "Wenn du am Desktop einen Ablauf startest, kannst du die Anweisungen des letzten Durchlaufs übernehmen und vor dem Senden bearbeiten.",
+        "pl": "W aplikacji na komputer przy uruchamianiu przepływu możesz użyć instrukcji z ostatniego uruchomienia i zmienić je przed wysłaniem.",
+        "ru": "В приложении для компьютера при запуске процесса можно взять инструкции из последнего запуска и изменить их перед отправкой.",
+        "uk": "У програмі для комп’ютера під час запуску процесу можна взяти інструкції з останнього запуску й змінити їх перед надсиланням.",
+        "id": "Di Desktop, saat memulai alur kerja Anda bisa memakai lagi instruksi dari jalankan terakhir dan mengeditnya sebelum dikirim.",
+        "ja": "デスクトップでは、ワークフローの実行を開始するときに前回の指示を再利用し、送信前に編集できます。",
+        "ko": "데스크톱에서 워크플로를 실행할 때 지난 실행의 지침을 다시 가져와 보내기 전에 고칠 수 있습니다.",
+        "zh-CN": "在桌面端启动工作流时，可以沿用上次运行的说明，并在发送前修改。",
+        "zh-TW": "在桌面版啟動工作流程時，可以沿用上次執行的指示，並在傳送前修改。",
+        "th": "ในแอปเดสก์ท็อป เมื่อเริ่มเวิร์กโฟลว์ คุณใช้คำสั่งจากการทำงานครั้งล่าสุดซ้ำได้ และแก้ไขก่อนส่ง",
+        "hi": "डेस्कटॉप पर वर्कफ़्लो चलाते समय आप पिछली बार के निर्देश दोबारा ले सकते हैं और भेजने से पहले बदल सकते हैं।",
+        "bn": "ডেস্কটপে ওয়ার্কফ্লো চালু করার সময় শেষবারের নির্দেশনা আবার ব্যবহার করে পাঠানোর আগে বদলাতে পারবেন।",
+        "ur": "ڈیسک ٹاپ پر ورک فلو چلاتے وقت آپ پچھلی بار کی ہدایات دوبارہ لے کر بھیجنے سے پہلے بدل سکتے ہیں۔",
+        "gn": "Desktop-pe, emoñepyrũvo peteĩ flujo, ikatu eiporujey umi ñe’ẽmondo ipahague ha emoambue emondo mboyve."
       }
     }
   ]

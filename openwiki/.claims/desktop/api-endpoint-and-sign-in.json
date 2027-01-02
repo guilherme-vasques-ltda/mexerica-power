@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9666e4e0512fa664fcfd8028c40b1b7dc14d27809676d04a6a0cab1eee1394de",
+  "pageVersion": "sha256:6585c1dc1fc6fe4d3421b286394a401f6eae1f29e7d041a4ad1a49a3a8f565e7",
   "claims": [
     {
       "id": "claim_5639d1e52b1947158cb66996c081f246",
@@ -253,12 +253,12 @@
       "statement": "Desktop keeps sidebar page state per account, and the first load after an account change opens Bots.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/components/sidebar/sidebarModeStore.ts#L5-L10",
-          "version": "repo-lines-v1:sha256:8c144c2a9b9614e735047841bbf3474e463e6036a9bc97d0efae060229c2ebdd:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBkOWY5NjQwZGNiZDgwM2YyZTI3NzVlNjhhNjc4NTNlNzUzMTRiMzNkMWRiODE4NTg5YTcxNGZkNDcyZTliZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWMwYjZkYTQ3NDRhNTFlNDM4N2E4ZDJlZmU1Zjk2OGNlMGNiZTg2N2E0YThkMzc3YjI0YTM4MmY5OTI1OGU0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmYxMjllZWRlMzQ3OTY1ZmU2ODQ3NjAyMmQwODM3MDAzZjcyNmZkNzM0ZDA3NmZiNjlmYjk5ZWY1NzE3ZTAyNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmI2OGNhMDAyN2RkM2M4MWQ3MzY5MWEzNWIxNTljMjNhNWNmOGJmYTdhODQyZjkyYzY2MGJiYWZhNDA3MTVmOSJ9"
+          "resource": "repo://apps/desktop/src/components/sidebar/sidebarModeStore.ts#L6-L13",
+          "version": "repo-lines-v1:sha256:dd1e212b30639f852393c10dd8ba0cdda4f21a183ceb314fdb6e8e32ad3ce117:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBkOWY5NjQwZGNiZDgwM2YyZTI3NzVlNjhhNjc4NTNlNzUzMTRiMzNkMWRiODE4NTg5YTcxNGZkNDcyZTliZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWMwYjZkYTQ3NDRhNTFlNDM4N2E4ZDJlZmU1Zjk2OGNlMGNiZTg2N2E0YThkMzc3YjI0YTM4MmY5OTI1OGU0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmYxMjllZWRlMzQ3OTY1ZmU2ODQ3NjAyMmQwODM3MDAzZjcyNmZkNzM0ZDA3NmZiNjlmYjk5ZWY1NzE3ZTAyNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmI2OGNhMDAyN2RkM2M4MWQ3MzY5MWEzNWIxNTljMjNhNWNmOGJmYTdhODQyZjkyYzY2MGJiYWZhNDA3MTVmOSJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/components/sidebar/sidebarModeStore.ts#L14-L38",
-          "version": "repo-lines-v1:sha256:550d3297e5b9cd48f4c071216dda983b351a4dde0fcddd57d79b6b0d5c76713c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4NTI2NDU4YTM0NWRkNzk0YjIxNjJjNmUxYzk0NDMxMmFkMjIzYTQ3NmFhMWM4NzNhMDgzZjk2NDcyYzhkZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZiNjhjYTAwMjdkZDNjODFkNzM2OTFhMzViMTU5YzIzYTVjZjhiZmE3YTg0MmY5MmM2NjBiYmFmYTQwNzE1ZjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwYjBmYTNhOGJiNjk0MjkzNzE4ZjcyYjRmNThhNzMxZGUwN2ZiMWE2YzEzZmExZmE3MjhiNDRkNmMxMWYzMGIifQ"
+          "resource": "repo://apps/desktop/src/components/sidebar/sidebarModeStore.ts#L17-L42",
+          "version": "repo-lines-v1:sha256:5e412c51bbd1b81a96c6273cdb0fa8cbd087dcccdfd1416de2b09edda3fc06bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4NTI2NDU4YTM0NWRkNzk0YjIxNjJjNmUxYzk0NDMxMmFkMjIzYTQ3NmFhMWM4NzNhMDgzZjk2NDcyYzhkZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZiNjhjYTAwMjdkZDNjODFkNzM2OTFhMzViMTU5YzIzYTVjZjhiZmE3YTg0MmY5MmM2NjBiYmFmYTQwNzE1ZjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwYjBmYTNhOGJiNjk0MjkzNzE4ZjcyYjRmNThhNzMxZGUwN2ZiMWE2YzEzZmExZmE3MjhiNDRkNmMxMWYzMGIifQ"
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/swipe-gesture.ts#L1-L3",
@@ -301,6 +301,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T03:52:41.325Z"
+    "at": "2027-01-02T17:03:12.105Z"
   }
 }

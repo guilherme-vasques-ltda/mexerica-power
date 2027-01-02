@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b1cc0825934f5db14b2c4fbc962fd677db67a96abfc7310af6eb6288f7b309e2",
+  "pageVersion": "sha256:576bf32ab57203677818ebb49a310a0cf5269122b068f875899628042348893a",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -451,7 +451,7 @@
           "version": "repo-lines-v1:sha256:60e42df251b20b5e742a68b8d15e7917c8e59954477eb97758e9553010d5dd59:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2NjY5YTQ3ZGZkNDlhYWRmYzliYzFiYTMzMzEyMmQ1YjQ3NTE3ZjI3MzAzMTM1MmUyMWU1NzhlNjljYTZjNDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY0NWVmOTcxNGYyNGMzNzI4ZTVkMzdjYzg0ZGE4YmFkNzY5OTZjZjMxZjMxYjgyZjY1OTgwNmE3MTMwMTY5NDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0OWExYWEyNzQ5ODE4YTIyZWUwMjgzOTI3MTlmOTRkYTkzODgxNTdhY2FiZmI2NDRlNDdjMzI1OTY4ZGM2ZjcifQ"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-restart/challenge.ts#L16-L18",
+          "resource": "repo://apps/backend/src/mexerica/vault-restart/challenge.ts#L17-L19",
           "version": "repo-lines-v1:sha256:b21188e29e45855236d03a63835780f51428495206e71f5613b2cc89a0ad519a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGZiM2NmZWQ0MWUyNzQ2OTljZTEzMWNkYWRlZDZmNWI4MTliN2RjOTllY2U4ZWZlOGRiNjc1YjZjZWUxOTE2ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzAxMDRiNjhjYTllYjA2YWI1ZDNjNmNjMTUwZDBiN2I4NDFlMzczNWFhYTk1NTIxMDVkMzdhOWNkZjE0ZDRhNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmYyNmIyYmQyNTA3NDQ5OTRiOWFmZjYwYTJiNmE1M2ViNmJkMzIwZWI0NjgxZTIwMzQ2N2ZhNTM3NmNiMWRlMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWJkOWY3ODgyMDI3ZjYzMzVjZTRiMWUxMmRiNTkyZDA0OTM5ZDE3MmYyZjVkOTBjZWQ1YjRmZWZhOWQ5YjliMCJ9"
         },
         {
@@ -685,7 +685,7 @@
       "statement": "Without Redis outside development, runtime moves and deletion answer 503; the Bot dispatch queue refuses to enqueue without Redis.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/run-admission.ts#L123-L133",
+          "resource": "repo://apps/backend/src/lib/agent/run-admission.ts#L132-L142",
           "version": "repo-lines-v1:sha256:6aa4055f85b638dfa88ffdaeb73a82fe1ff3de6b3bcecc5b4d2e0455d3406284:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyZTRjOWVlMmQxYWI3ODBjODhjNTE2MDVmYWFmNTM0OTdjNzBjZTRiYTM0YzUwYzQ3MjhiNDNmYjI2MzZkZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMyMTA3ZGYyMGE0NzkyMDg5MTJhMzgyODllNzdjYzg0NDcwYTI4NzMzMzczZjMxOTRmYjZhNjFhMjQ1ZGYzYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5NmMxYzJhNzlhNTZlZDQ5ZTVmNWFkZTU0MzBjMjkyOThmNGI1MzRlN2U2YmU1ZmFiMGUxYmJiYmMxYzI3ZmEifQ"
         },
         {
@@ -697,6 +697,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T05:17:24.908Z"
+    "at": "2027-01-02T17:03:45.883Z"
   }
 }

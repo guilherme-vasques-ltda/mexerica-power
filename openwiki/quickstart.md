@@ -5,7 +5,7 @@ description: Orientation to the Mexerica monorepo and a task-to-page routing map
 tags: [quickstart, overview, navigation]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T05:30:42.861Z
+    at: 2027-01-02T17:03:12.955Z
 sources:
   - id: openwiki-source-18ea51f591fdac987766ed92
     resource: repo://apps/backend/src/config/mexerica-personal-areas.test.ts

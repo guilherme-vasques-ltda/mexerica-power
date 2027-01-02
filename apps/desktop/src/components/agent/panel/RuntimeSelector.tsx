@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
-import { Plus, Settings2 } from 'lucide-react'
+import { Settings2 } from 'lucide-react'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -67,8 +67,6 @@ export type RuntimeControl = {
   loading?: boolean
   error?: string | null
   onSettings?: () => void
-  /** New conversation: add a team agent in place, without leaving the conversation. */
-  onAddAgent?: () => void
   /** New conversation, and the team has no agent to run: sending sets one up, the draft waits. */
   onConnectAgent?: () => void
   /** A pick that needs the user's go-ahead before it takes effect. */
@@ -101,7 +99,6 @@ export function RuntimeSelector({
   error,
   onSettings,
   sessionId,
-  onAddAgent,
   confirm,
   emptyLabel,
   onClear,
@@ -252,18 +249,12 @@ export function RuntimeSelector({
               />
             ))}
           </div>
-          {(onAddAgent ?? onSettings) && (
+          {onSettings && (
             <>
               {groups.length > 0 && <MenuSeparator />}
-              {onAddAgent ? (
-                <MenuItem icon={<Plus className="h-3.5 w-3.5" />} onClick={onAddAgent}>
-                  {t('Add new runtime')}
-                </MenuItem>
-              ) : (
-                <MenuItem icon={<Settings2 className="h-3.5 w-3.5" />} onClick={onSettings}>
-                  {t('Manage computers and runtimes')}
-                </MenuItem>
-              )}
+              <MenuItem icon={<Settings2 className="h-3.5 w-3.5" />} onClick={onSettings}>
+                {t('Manage computers and runtimes')}
+              </MenuItem>
             </>
           )}
         </MenuContent>

@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:096842d7e80c8d37eb2ec562c294a9b76f5cf3db643f3f753d0eb98e63f24de2",
+  "pageVersion": "sha256:0b14d7b5d8d517d655d0ebaccf5f91a54cd932b99c979a7f7159fce4cdc3d07d",
   "claims": [
     {
       "id": "claim_48a377994cf847899805f0a0a07397f4",
       "statement": "Projects are mounted once at /teams/:teamId/mexerica-projects.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/teams.ts#L424-L424",
+          "resource": "repo://apps/backend/src/routes/teams.ts#L429-L429",
           "version": "repo-lines-v1:sha256:d481d629c634246dcfd6a69dce19849b99589babab6b5820b2de1e8464a8441c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQ4MWQ2MjljNjM0MjQ2ZGNmZDZhNjlkY2UxOTg0OWI5OTU4OWJhYmFiNmI1ODIwYjJkZTFlODQ2NGE4NDQxYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQ4MWQ2MjljNjM0MjQ2ZGNmZDZhNjlkY2UxOTg0OWI5OTU4OWJhYmFiNmI1ODIwYjJkZTFlODQ2NGE4NDQxYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjk5ODU1YWI0MmJjZGQxOTY2ODA4ZjY5ZDk1NmZkMTMzOTgxNWJlNzIwN2QyMTZhYjgyYTVjNTlkNTYzYWVmNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmNkMjE2ZGZiYjExYTliYjM4NjJiOTA4MDVjNmZlMmE1OTdlOTczNmJjMDJlZjA5OGI2YjkzNDg1M2I5NTcyMiJ9"
         },
         {
@@ -191,7 +191,7 @@
           "version": "repo-lines-v1:sha256:6c1d6933740eff95b8624c5f09f39097bcbd8d34c2060f6d31c5ccf571e21089:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGM5MTZhYzExZTUyNmY3M2VlZmU4N2FhOGNjOGE3ZDk5MzMzZTdkNDYzYzliNWVjNmU4OTAxMzliMjNhMGEyYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGJmM2M2ZGJhZGEwYTUxMTMyNDg4ZGQ2YmViNGU1OTY2ZGVjYWMzYzUxN2M3Y2VjZmQ4MWY1NmNiMGJmMTU0YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzBhMTc4YzZmNjc2ODRhNjRiMGQ3YWY1MjJkYTBlYzJlYzM0ZjM3OTA5ODg1YTViNTZiZDBkYTk2MzhlMTQxZCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/projects/area.ts#L30-L31",
+          "resource": "repo://apps/backend/src/mexerica/projects/area.ts#L31-L32",
           "version": "repo-lines-v1:sha256:607fff9fe1fa20844d7e7653587433dcee507c34a53f70fe3b22d78a9ed74582:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjRiNGEzYzVmYmIxNWM4YTNmNzdhN2RkNDU4NjMxODZlZTMyODc5NzdlZDUwNGQxY2ZhYWIwODBhYTJkYTQzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTg1NTZhNTUyOGRhNzA0ZTdjMThmMWY0Y2RkZWY4OTk0ZGMxNWZiYTYyZDk5ZTMxYjM3YTM1ZmRlMTA5OWU2NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTA2YTFhZTUyN2YxMjBiYzYyOTcyODhhOGU5N2JlOTA0ZTdkZjI0MzUxY2UyZWIyMWUyZmIzZTI0NGY2YjQ2MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjM4ZTVhZDgyNDcyZDU5ODFlOTliNTQ3YWNiMTBmNmFlNmUzOTkyMDM0ZDNjNjllNDEzYjU1YTg5MWEwMzE4NiJ9"
         }
       ]
@@ -209,6 +209,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T05:33:46.880Z"
+    "at": "2027-01-02T17:03:46.370Z"
   }
 }

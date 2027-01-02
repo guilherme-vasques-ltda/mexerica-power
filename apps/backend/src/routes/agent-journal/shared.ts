@@ -5,6 +5,7 @@ import { ACCESS_PROJECTION, readsConversation } from '@/lib/agent/db/access'
 import { AppError } from '@/lib/errors'
 import { canonicalize, sha256Hex } from '@/lib/journal'
 import { normalizeComplianceTimestamp } from '@/lib/journal/compliance-export'
+import { inTeamOf } from '@/mexerica/team-access/current-teams'
 
 import type { AgentConversation } from '@/lib/agent/db'
 
@@ -85,9 +86,11 @@ export async function unreadableSessionIds(sessionIds: string[], viewerId: strin
     .find({ sessionId: { $in: sessionIds } }, { projection: JOURNAL_CONVERSATION_PROJECTION })
     .toArray()
 
-  return new Set(
-    docs.filter((doc) => !readsConversation(doc, viewerId)).map((doc) => doc.sessionId),
+  const readable = await Promise.all(
+    docs.map(async (doc) => readsConversation(doc, viewerId) && (await inTeamOf(viewerId, doc))),
   )
+
+  return new Set(docs.filter((_, index) => !readable[index]).map((doc) => doc.sessionId))
 }
 
 /** An explicitly requested session answers like the transcript route: not found. */

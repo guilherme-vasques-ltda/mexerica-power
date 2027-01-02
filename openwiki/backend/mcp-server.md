@@ -5,7 +5,7 @@ description: The Model Context Protocol surfaces of the Mexerica backend — the
 tags: [backend, mcp, oauth, security, tools]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T04:35:30.778Z
+    at: 2027-01-02T17:08:41.733Z
 sources:
   - id: openwiki-source-f55cc782ceddd0cce4b86f1c
     resource: repo://apps/backend/src/lib/mcp/declaration-budget.ts
@@ -37,6 +37,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/composio-team-reconnect.ts
   - id: openwiki-source-9405e124b7ea0eceea3f95ac
     resource: repo://apps/backend/src/mexerica/mcp-call-diagnostic.ts
+  - id: openwiki-source-23944fb6ab4b41a74d434670
+    resource: repo://apps/backend/src/mexerica/mcp-cut-copy.ts
+  - id: openwiki-source-259fd92ef6eef2c0c2466847
+    resource: repo://apps/backend/src/mexerica/mcp-cut-reply.ts
   - id: openwiki-source-234566d976ce4dae557fb8f2
     resource: repo://apps/backend/src/mexerica/mcp-discovery/approval-arguments.ts
   - id: openwiki-source-b0d341d04ae6a750a671480c
@@ -49,10 +53,14 @@ sources:
     resource: repo://apps/backend/src/mexerica/mcp-discovery/client-capability.ts
   - id: openwiki-source-8fb4788df0f0060de6487d90
     resource: repo://apps/backend/src/mexerica/mcp-discovery/ordinary-reply.ts
+  - id: openwiki-source-1d1eeb52fd10c62c0ebe5e17
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/owner-dispatch.ts
   - id: openwiki-source-5190e02e731d047dd7ec791d
     resource: repo://apps/backend/src/mexerica/mcp-discovery/runtime-catalog.ts
   - id: openwiki-source-77f15ca4a2abdde1fd3e8733
     resource: repo://apps/backend/src/mexerica/mcp-discovery/tool-search.ts
+  - id: openwiki-source-80e53e95aeb8d299feb2812e
+    resource: repo://apps/backend/src/mexerica/mcp-extras/elicitation-sse-stream.ts
   - id: openwiki-source-cfad39702079482998861f31
     resource: repo://apps/backend/src/mexerica/mcp-query-response.ts
   - id: openwiki-source-e1950a9fe2a31ef3e1e567cc
@@ -262,7 +270,11 @@ revocation. Search descriptions are limited to 180 characters and up to 32
 argument names per tool, not full schemas. The discovery request body is limited
 to 16 KiB. An ordinary approval must show the complete arguments within 4 KiB,
 eight levels and 128 values; over-limit inputs are refused rather than
-truncated. The ordinary reply reader accepts up to 512 KiB. See the
+truncated. The ordinary reply reader accepts up to 512 KiB. When a reply ends
+before it is whole, the call ends with a tool error that says the outcome is
+unknown and tells the agent not to repeat an action that writes or sends. In the
+directly attached proxy, an event stream that numbers its events and closes
+cleanly is left alone, because the client may come back for the rest. See the
 [external MCP guide](../../docs/mcp.md).
 
 By default, successful external reads and query replies start with a note

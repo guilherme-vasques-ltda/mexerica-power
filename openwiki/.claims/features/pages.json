@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:92d50e805982ae095889cab3cece4df76b713e7ef80f17ae663b67c51f0b02a9",
+  "pageVersion": "sha256:86ef6aef1f4054b093a46d8f1357b80cbfe696f4447a22f7370af8904296b28b",
   "claims": [
     {
       "id": "claim_539d902520e843858c39eb4c3d6d60fb",
@@ -51,7 +51,7 @@
           "version": "repo-lines-v1:sha256:0f4a3016422c9277fe3881b981debd837988edd253cf5280796da45540271ee5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxMDBmMjBiN2Q3OTY5NDNkY2NjN2M3NWNjMDNkOGM3NjZhNGJjYzAzMWUzZGUyMjdlOWY4NDRhNDU1YWYxM2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzY2E3MzQyYTMwMjFkMTYwMzhiZDZlODM1NmQyYjU2ZDkzNmQxNjU3MjljZGNhMzRhMTc3NGEzMmVlZGFmYWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwNGEyYWU0ZDQ2MWM0NjZjYWFjMDcwM2IyYzA1MDc3NWEyMGYyZmJkNjkwMTg5MWZmOGRiOWJlZGVmYmFmY2UifQ"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/pages/assemble.ts#L66-L80",
+          "resource": "repo://apps/backend/src/mexerica/pages/assemble.ts#L65-L79",
           "version": "repo-lines-v1:sha256:52f13e9f94e3f71b51db71955241614a108761f83601487d6ccd49f51f031595:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5Mzg5YmYyNTAyYjg4ZTBjYjhiNGNhZWJkM2U2NGY1ZWUzYzFkMmQ1ZWJiZWFlNDU5OGQwNzg5NmY5Njk5NzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -99,7 +99,7 @@
           "version": "repo-lines-v1:sha256:fb4790efd9c113244073da55e830a3e965923d7788f42d8e19292e1f05963266:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmI0NzkwZWZkOWMxMTMyNDQwNzNkYTU1ZTgzMGEzZTk2NTkyM2Q3Nzg4ZjQyZDhlMTkyOTJlMWYwNTk2MzI2NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmI0NzkwZWZkOWMxMTMyNDQwNzNkYTU1ZTgzMGEzZTk2NTkyM2Q3Nzg4ZjQyZDhlMTkyOTJlMWYwNTk2MzI2NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTVlNzQ5MDgzZTI3MWNjNTkwZjJkY2MwYjY3MTJhZmVhNzdiNjZiNWQ4ZmU3NzUyODFmNmViNjU5NjA5MmZmMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyZWIzMGRmMmE5ZTI4YjlhZWU1NDViMzA5YjYzMTIzMjM2ZDlkNWIyY2Q3OTM0MTkyNmI4M2IwOGY3ZWMwMSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/pages/publish.ts#L189-L189",
+          "resource": "repo://apps/backend/src/mexerica/pages/publish.ts#L188-L188",
           "version": "repo-lines-v1:sha256:9cb6c5156b64eae9c56f77173c29e6e370d837f5bd1f0d63cb2517de2f0d575a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNiNmM1MTU2YjY0ZWFlOWM1NmY3NzE3M2MyOWU2ZTM3MGQ4MzdmNWJkMWYwZDYzY2IyNTE3ZGUyZjBkNTc1YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNiNmM1MTU2YjY0ZWFlOWM1NmY3NzE3M2MyOWU2ZTM3MGQ4MzdmNWJkMWYwZDYzY2IyNTE3ZGUyZjBkNTc1YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGI0ZmZmODJlZTA4NDkyMDVhM2QzZTllMTgxODA1YzBiZWI2ODQzZWExNGU5ZTQ2NzhhOTI2NmZiMmU3MmQ4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmE0MGMyM2Q2ZTU4NDE3ZmNlYjZkMDZjMDUzZDQyNDIwOGMyOGFjYjNhMjM3MTBmODgxNWY0NDkyYzliNTBkYyJ9"
         }
       ]
@@ -109,7 +109,7 @@
       "statement": "A repeated publish with the same request id returns the same review, and a different body with that id is refused.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/pages/review.ts#L53-L65",
+          "resource": "repo://apps/backend/src/mexerica/pages/review.ts#L50-L62",
           "version": "repo-lines-v1:sha256:d4ee65a801da54d97924707674c4abf19a5b66bdf86cd62066fe7e5ba53aac11:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3ZjAwNmM0ODMwMmQ2NTg2OTdjMDc0NmQ0YjQxYWJhZjI0MDIzMjI4ZjAzNWRkMGE3ZDI1NmZmY2MzYmRlYjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxYjg5MTE5NzY4M2RiYWU1ZDJhYWRiMTBjYTBmZDg0MGQ1NGM5NjM0YjAxZjc3YWJlYjg5MmFmNjY3M2MwN2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMyZmY4Nzg2ZThkNjNmMzQ5YWE4YjA1MDQ5NGExMWJiOTJiYTYzNTk0MDM2MmZiNTk0NjI1YzY5ZDgzNzY1MzMifQ"
         }
       ]
@@ -133,11 +133,11 @@
       "statement": "Outcome notes are stored in the mexerica_page_outcomes collection and switched by MEXERICA_PAGE_OUTCOMES, which is true by default.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/pages/outcomes/store.ts#L66-L66",
+          "resource": "repo://apps/backend/src/mexerica/pages/outcomes/store.ts#L67-L67",
           "version": "repo-lines-v1:sha256:31fe06a2ca7d5b1299af67db3daacf7c906af427260c51678dda6dc4ac9e0684:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzFmZTA2YTJjYTdkNWIxMjk5YWY2N2RiM2RhYWNmN2M5MDZhZjQyNzI2MGM1MTY3OGRkYTZkYzRhYzllMDY4NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzFmZTA2YTJjYTdkNWIxMjk5YWY2N2RiM2RhYWNmN2M5MDZhZjQyNzI2MGM1MTY3OGRkYTZkYzRhYzllMDY4NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjdmODAyN2ZkNTJlZTExZWQ2ZGFkNDFlZDM4MDc4MDQ0OWM2YTA1ZTFiMzA1ODYyZWQ0ZmU4OGM2YzE1ZTc1ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzJlYjJkMjUxYzZmY2ZiYzlmNGM4MGJmYTE4YTc5ZTQyMjUyM2MwYjFmM2NlZjRiOTdiM2MxOTljMzlmYTQ5ZiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/config.ts#L171-L171",
+          "resource": "repo://apps/backend/src/config.ts#L172-L172",
           "version": "repo-lines-v1:sha256:9bf48fca84be47de7eff1d3c90fb8b6c4ed134aab148f6b04ec616eda65a513a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWJmNDhmY2E4NGJlNDdkZTdlZmYxZDNjOTBmYjhiNmM0ZWQxMzRhYWIxNDhmNmIwNGVjNjE2ZWRhNjVhNTEzYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWJmNDhmY2E4NGJlNDdkZTdlZmYxZDNjOTBmYjhiNmM0ZWQxMzRhYWIxNDhmNmIwNGVjNjE2ZWRhNjVhNTEzYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjMxYWZmOGY0ZDg0OTZhZWEyOWIyYTFiMzc4YWVmNzk2NTM1MDU4YjA2MDMyMWNlYzNmYzQzODAzMGM4ZmNjYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGUwOGE3Y2UwNjBmZGI0MWQ2Y2ZjOGE1NzRjZDgyYWUyNWExOTE4ZWEzNWJjNDk5MDE3YjY1NGJmMjVmYzQwNyJ9"
         }
       ]
@@ -157,7 +157,7 @@
       "statement": "The monthly count restarts at midnight in São Paulo.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/pages/publish.ts#L101-L106",
+          "resource": "repo://apps/backend/src/mexerica/pages/publish.ts#L100-L105",
           "version": "repo-lines-v1:sha256:00402e59a08054b038fcdec3763e19bd8a344714be651c751dc5e520663a9400:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWQ4ZWYwZmU3ZTYxNDljZTljNjhlODQ5OWQ5ODg4ZTQ3YTQxZGYyZTUxNDg0NDY4MTc0MmY2NmI4NWYyOTA2YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWEwNTA1MjlhZjBhNTYzMTQwNTBiNDc5YjliMmZhYzc3NTgwYmZjODk5ZDA0OTNiMDFjNWE5ZjZmNDY1MDVjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGFmMmFkMjljOTg3YmJjNDEzYzE3NWMyNzNmNjMzNDViZGNhNmNlN2IxZTJlODFkYTNmODFmYzA4Nzc1NzRkOCJ9"
         }
       ]
@@ -165,6 +165,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T05:16:41.941Z"
+    "at": "2027-01-02T17:03:45.530Z"
   }
 }

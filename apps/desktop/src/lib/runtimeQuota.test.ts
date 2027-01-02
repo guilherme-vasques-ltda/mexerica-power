@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -7,6 +8,7 @@ import {
   formatResetsDuration,
   formatResetsIn,
   quotaNote,
+  quotaRows,
   quotaSignedOut,
   quotaSummary,
   quotaWindowLabel,
@@ -165,4 +167,33 @@ test('a Vault token keeps its own note and counts as a sign-in Claude does not r
 test('in English a window keeps the name the server gave it', () => {
   for (const label of ['5-hour', 'Weekly', 'Weekly · Opus', 'Monthly', 'Rolling window'])
     assert.equal(quotaWindowLabel({ id: label, label, usedPercent: 0, resetsAt: null }), label)
+})
+
+test('a server with and one without `hours` and `scope` give the same lines', () => {
+  const sent = [
+    { id: 'gemini-5h', label: 'Gemini · 5-hour', hours: 5, scope: 'Gemini', usedPercent: 13 },
+    {
+      id: '3p-5h',
+      label: 'Claude & GPT · 5-hour',
+      hours: 5,
+      scope: 'Claude & GPT',
+      usedPercent: 9,
+    },
+    { id: 'seven_day', label: 'Weekly', hours: 168, usedPercent: 40 },
+    { id: 'seven_day_opus', label: 'Weekly · Opus', hours: 168, scope: 'Opus', usedPercent: 88 },
+    { id: 'monthly', label: 'Monthly', hours: 720, usedPercent: 95 },
+  ].map((window) => ({ ...window, resetsAt: null }))
+  const old = sent.map(({ hours: _hours, scope: _scope, ...window }) => window)
+  const lines = (windows: RuntimeQuota['windows']) =>
+    quotaRows(quota(windows)).map(({ name, scope, window }) => [name, scope, window.id])
+
+  assert.deepEqual(lines(sent), [
+    ['5h Gemini', 'Gemini', 'gemini-5h'],
+    ['Week', undefined, 'seven_day'],
+  ])
+  assert.deepEqual(lines(old), lines(sent))
+
+  const rolling = { id: 'rolling', label: 'Rolling window', usedPercent: 20, resetsAt: null }
+
+  assert.deepEqual(lines([rolling]), [['Roll', undefined, 'rolling']])
 })

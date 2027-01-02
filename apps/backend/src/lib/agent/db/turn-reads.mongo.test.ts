@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { removeTestTeam, seedActiveTeam } from '@/lib/test/team-membership-fixture'
 import { closeDb, connectDb, db } from '@/lib/db'
 
 import { storedTranscriptTail } from '@/routes/agent/transcript-tail'
@@ -39,6 +40,7 @@ const text = (value: string) => [{ type: 'text', text: value }]
 describe.skipIf(!process.env.TEST_MONGODB_URI)('a turn on a long session', () => {
   beforeAll(async () => {
     await connectDb()
+    await seedActiveTeam(TEAM, OWNER)
     await setupAgentIndexes()
     await agentConversations().insertOne({
       sessionId: SESSION,
@@ -71,6 +73,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a turn on a long session', () =>
   afterAll(async () => {
     await agentMessages().deleteMany({ sessionId: SESSION })
     await agentConversations().deleteMany({ sessionId: SESSION })
+    await removeTestTeam(TEAM)
     await closeDb()
   })
 

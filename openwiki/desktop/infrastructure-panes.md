@@ -5,7 +5,7 @@ description: The professional GUI panes beside the chat in Mexerica Desktop — 
 tags: [desktop, kubernetes, grafana, dashboards, cloud, browser]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T04:01:05.527Z
+    at: 2027-01-02T17:03:46.575Z
 sources:
   - id: openwiki-source-4e1e4f1760e9cb336c9c0564
     resource: repo://apps/backend/src/lib/dashboards/refresh-cadence.ts
