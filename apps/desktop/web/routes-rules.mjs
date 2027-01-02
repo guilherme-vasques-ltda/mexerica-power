@@ -62,7 +62,8 @@ export const FAMILIES = [
 
 /**
  * Never passed on, whatever the code asks, by the reason. The rule: what makes access that
- * outlives the web session, or what the page cannot use today, stays closed.
+ * outlives the web session, or what the page cannot use today, stays closed. Connecting an AI on a
+ * computer is the exception: the API asks for a new confirmation after a computer's first one.
  */
 export const REFUSED = {
   'The operator’s area, which the page does not have': [/ \/admin\//u],
@@ -83,8 +84,8 @@ export const REFUSED = {
   'Adding a passkey needs the local return of the Desktop app': [
     /^POST \/auth\/mfa\/(?:passkeys(?:\/options)?|passkey-options)$/u,
   ],
-  'Signing an AI in on a computer belongs to a later part of the web client': [
-    /\/agent-runtimes\/:[^/]+\/(?:login(?:\/code)?|sign-in-requests)$/u,
+  'Asking for, or removing, an AI’s sign-in belongs to a later part of the web client': [
+    /\/agent-runtimes\/:[^/]+\/sign-in-requests$/u,
     /\/agents\/:[^/]+\/sign-in$/u,
   ],
   'Takes all of a team’s data out, or brings a team in': [/\/migration(?:\/|$)/u],

@@ -1,0 +1,194 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:efa8b9efc0949472480bc36eabd4b8cc0ac6dc3e952a953a700a97ed6c24c471",
+  "claims": [
+    {
+      "id": "claim_3820297e02424487859bd995e4224833",
+      "statement": "The personal inbox is on by default and turns off with MEXERICA_PERSONAL_INBOX set to 0, false, no or off.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-personal-inbox.ts#L3-L10",
+          "version": "repo-lines-v1:sha256:66e1966c22b61dbe7a86ddc6e1bcd926d0fe1cbd010099fce33bdef8f0d1507a:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGYzNGNlN2EzZDIzZWYzN2QyNTMwNzFmNmY5MmY5MWMyZmYxN2M3YmY5MTI0NDUxOWViNzM5ZjA3OTlkZjk3MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGMzMjc5YmUzMTNiODk5NmFjYmFkMGUxZDVmOWFjZGFmZDNkNThhNmJjNWVjOTI1NTMzYWUxZmFjYzBlMzJiYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTdkMDE1NzJiYzlmY2I0MjQ0OWJlNGZkZGI1ZDk3MzZhM2MyYTJjNWY4Yjg3NzJiMWY2YmFlMTk4ODIzNWIwNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_eec7dfd102134c359d9324e0171de4a4",
+      "statement": "The inbox is available only when the switch is on, the sealing key exists and the callback address is set.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/personal-inbox/availability.ts#L14-L16",
+          "version": "repo-lines-v1:sha256:13d0666bd67e2bed76ab25fb5d1292485920ce44f198a15195d548d3e6862ef0:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWY4M2ZjOTgwNTRjODQwNzVjOWE5M2RmZTg5YTYzZThiODQ4OTBiOGJlYTY3YzQ4MDQxYmNkZTAzYjExN2UwZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDc1YzkzZmFlNTZlMTk5ZjE0ZTYwOTUwY2Q3OTdlOTIzMjJlNWYzZDA0YjhlYTYwOWM0M2M2NjE2MGJkMzQwNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzdmNzEwMzRiNGQwODFjYzVkMzBkYjA2YWFkYmYwMzA0NmRmYWQ1NGQ3ZGQ2N2M0YzQ0YjQzYjhjMGEzODBlYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_77eed1e4e9a84d1291e942ae7cf33db1",
+      "statement": "A second reply send with the same operation id and text returns the first result, and the same id with different content gets a conflict.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/personal-inbox/replies.ts#L61-L69",
+          "version": "repo-lines-v1:sha256:a07aeb3d5bec26596b65cbd62a8ff86138b3eaae0b5b8ee983a21b456499a7bb:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWJlN2NhNmNhMzk4YmYyMGZiZDQ2ZWNiODE4YjY5Mzc0MGQzMTRjMThmMWFiYjQxNzE4OTkyYmI5ZmExZWNkYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzEzNzZjMTNkY2JhYzVlMDRhZmUyYTI3YzM4MDM3M2JiMTlmYzhmOTQ4YjMwNzljNzIyMmNhZDg5M2M5NjhmOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzNiNTdjYTJkMTk1OTU4MzRhMTRlZWNjZTQxMzAyM2M0ZmViMzZkNWM5NzI3ZDU2OGY1ZWJlNWZmZDBjODRkMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODNmMjVkNWI3NzE5MGY5NTJiNTA3ZjRhZWM5MjFhMDg5OTA1NDEzMTYyMWE2MzIyODg1NjZkYWNjZDJmZDA3YSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_efcfd3d574944a588c0ad41c3fab76af",
+      "statement": "Only the signed-in app can call the kept answer routes, and any other caller gets 403.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/saved-answers/routes.ts#L47-L53",
+          "version": "repo-lines-v1:sha256:8994fe1690ca25691eb3cc295454c37104eaa32ae31ec076213e30f30eb90feb:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2JiNzBmNzc4MmNiOGEzNGU3MWJhMWJhYjE0YzhmNTZkZWEyMzk4YjU5MTc1MGFkNzUyMGRkYzZmOTVhMjkzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjIzNTI1ODljMzRkM2M2MDY4NTkzMWI2ZWNjNGQ1MDk5MWE3YzU2YzhmYmEyODk0MTE0NjU3NjkwMjcyY2FjMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTY4NDc4NDQ4Y2Y0YTAxNWQ4NTEwNTAxNmQxYmQ4ZjAzMjViMzBiODFiOWZiYzBmN2YyYmE3ZDBmOWQ2NzY5ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWY3ZWU3ZjkwMmIxNmMzMGFlM2RlMTI5OGVhYjFhZmI3Mzg1NjZlZDcyNGRkYzRkMDk2MjJmYjIwMzRkMTUzZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_297583f5bfdb4912974d12236d655ea3",
+      "statement": "A question that came from a cited Agent's side conversation, or whose conversation read the browser, is not kept.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/saved-answers/service.ts#L102-L105",
+          "version": "repo-lines-v1:sha256:1bab6c8352a603cda85a195377d4697bed05b30de7400499062febbcec17c1bd:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGUwNjU3Yjc5ZTYwZGU3ODQwNzU3ZWQ3ZTUwYjhhZjJkMGM1ZGViOTU0NTNjYWZiMWFiM2MyOGQzZjJmYzlhZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzZlNzE2YThjNGEwYjExZjI0Mjg5Mzk1ZTZiOTU4MmM5NjM4YThmZTIzZmMwOWFmNDBjZjRlODliMjcxYmIyNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTZiZTY3MjJhOWMzMDAxNzBjNjA5NGEyMjgyMGMwOTFiYTlkYTQ0MjNhMWQzY2Y1MTQwNjE1NDhiMzFmYzcyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTUwZTk5MmEzY2E5NzFlMWE1YzAyOTFjYmUyNTcyMDBmY2YzNmFlMjk0YzdhMjgwMmQwN2ZjOGEwZDk0MmQ3ZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_3748af92e9264a4d9b1d8843899e6bfd",
+      "statement": "A list of kept answers returns at most 500 answers, newest first.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/saved-answers/service.ts#L184-L184",
+          "version": "repo-lines-v1:sha256:90bcca25e464ab669237c3542a83054c8d78994357031af17d92635cf91bcb47:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTBiY2NhMjVlNDY0YWI2NjkyMzdjMzU0MmE4MzA1NGM4ZDc4OTk0MzU3MDMxYWYxN2Q5MjYzNWNmOTFiY2I0NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTBiY2NhMjVlNDY0YWI2NjkyMzdjMzU0MmE4MzA1NGM4ZDc4OTk0MzU3MDMxYWYxN2Q5MjYzNWNmOTFiY2I0NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTJhM2ZkMzQwZDZhZGFiN2I0NWI2ZGNmM2Y2MDIyOWYxNThlNzgyM2NkYmExZTQ1MTQ1Y2ZlYmZiZjI5YTJiNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWRhMWQzM2VhNzZmOTQ4M2RlMDg0YWY1ZjQ2NDE0YWZiZTE5YjNmN2I1Mzg4MjQ0NDk5YjU1ZTdmZTBhZGRmMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a3d558fb54004b7587c0f949eaa47fc2",
+      "statement": "The quick question route answers 404 to an agent run, a command-line token, or a request with no session.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/quick-question/routes.ts#L65-L70",
+          "version": "repo-lines-v1:sha256:bd9503c321f7a227e806529652ab64a16390c240d3a9f0c656a91ab5e7876e54:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2JiNzBmNzc4MmNiOGEzNGU3MWJhMWJhYjE0YzhmNTZkZWEyMzk4YjU5MTc1MGFkNzUyMGRkYzZmOTVhMjkzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjIzNTI1ODljMzRkM2M2MDY4NTkzMWI2ZWNjNGQ1MDk5MWE3YzU2YzhmYmEyODk0MTE0NjU3NjkwMjcyY2FjMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTQwNmRjYThiYzg5YzMyNTBlYmFlZjg4MWEyMDBkODFjMjliNDkxMzUxNWUwMzYwNDM1YTk1ZGY2OWExZTMxYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmJhNWJkYzcxNzI3Y2RlNDI2YWIwZjU2MWJhMWVkMDQ1NzIzOTkxOTMxZDI0NTdkOWVjMGUyNTVlMzczOTU3MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1e124a6880074138897a6943ccc48715",
+      "statement": "A group question text is limited to 2,000 characters.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/group-questions/schedule.ts#L38-L42",
+          "version": "repo-lines-v1:sha256:44b3030e9b967a9f6f7935090f95870d2a2ae9112617141eb911d17b4768a654:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTk5ZTExZjQ0NDk3OTVkZGQ5ODNhNDc0Y2ExMjIxMzM2MDZkMDY5MGRlYTA4YTNjY2UwMDFkYzZkZjg5NTg3NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjBhNmE1OTZmZTNkYzUyOTg5ZjcwNjc4MmU4OWI4MGE1ZjVhMThjMWRlNmZkYzU0Y2VhYTA2MzBhMjYwOWYyNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTcwNGU0ZDEyNWVjNjQ0ZGUzMDY3Mjc4NGJlOGQyNzQwODM3NzkyNTM5MzUzMTc5NmQ1MTU4ZWJiNzQxMjVkMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_4cd248461379451794a474975ca942cd",
+      "statement": "scheduleQuestion refuses a time that is not in the future or a time zone that is not valid.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/group-questions/schedule.ts#L164-L167",
+          "version": "repo-lines-v1:sha256:4dd3ba83f43f0573a3b2bf7df1c5b3f41ce10a05c3832f251b34769e5154c9eb:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2YxNjNmNzc4NmM0MmNhODg5MjcwZjc1M2E3ODA2MjY0MjZjMDNmOTczYTA1YWRlYWVkZDRmYTRkMjcwZjBkNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzkzMDJiOGY4ZjJjN2ExNzU2YmJmMmI1OGFlNzE4NGU5YzIwZGRiNGFjMmNkMGRjMjUxYzFiNzY0NGY1ZjllZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTJhM2Y5ZWIyNmIyM2MzODA2Zjk0NDJmMzExZmVmYjU2YzNhYWFiYzI1ZjUwNzM1ZDE1MmI3ZGIxMzAwYzEwNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTU0YmRmYTBkNWU2MzExMWQ3M2FlY2U3MjZiY2FjOThhNGRiMTQwMjMxYmFjNjQ3YTViMDYyY2Q5OTRkZjJlMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e37a3f1dd62d4a1fa6e08fefc958576b",
+      "statement": "deliverGroupQuestions moves the reminder's retry time forward while it works, then marks the reminder delivered or failed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/group-questions/delivery.ts#L72-L88",
+          "version": "repo-lines-v1:sha256:b0f19ae38a5865c45dacaadbc1fc12209f0eac5f72e91b442b5b96e2559a0f30:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5MTFlMGZlNzZhNTI4NTAxZTUwN2RjYjc4NDg4OWZhNTU3M2E5Y2YyZThjMWM5YjY2Y2MzZDQ2NzM4MGQyNDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyODI4YzlkYmFhNDRmM2JjNmM2MWU2ZTZhMmZjMWRkNWU1ZjFkMzBmNmEyOTI3Yzk1MzNiMjdmZjk5OTRjYzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFlNjRjMWU4ZTZiMWY4MmNjMGY3OWJkN2Y4ZjJjMTQ3NDYwYWNlNjQyM2E4MjkwNTEyYTUxYWM1ZDQwYjc2MTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2NmJhZDFkODlhNmU4NzljZjdmYmE2ZDZmMWM0MWE0YjY5MWZhMDFiOGYzNTJjZDg0NjFjM2FlMWM5MzhkNWYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7e3d4bc1123a407487b89afeef3952fb",
+      "statement": "An excerpt answer is limited to 2,200 characters, and each person may ask six times a minute.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/excerpt-question/service.ts#L26-L26",
+          "version": "repo-lines-v1:sha256:f20589cc1515c5568fc29f28f16791fd8eb47ca9b8e2d376f57b74882b74ecaf:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjIwNTg5Y2MxNTE1YzU1NjhmYzI5ZjI4ZjE2NzkxZmQ4ZWI0N2NhOWI4ZTJkMzc2ZjU3Yjc0ODgyYjc0ZWNhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjIwNTg5Y2MxNTE1YzU1NjhmYzI5ZjI4ZjE2NzkxZmQ4ZWI0N2NhOWI4ZTJkMzc2ZjU3Yjc0ODgyYjc0ZWNhZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmVhNWUxNjkzMTVkZGI5ODczMWQ2ZWZhOGFlNjA2MTgwOWUxYWQ1YmMxNGU0MTU0YmYwZjYyN2Q5MGVkNzdjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2EzNDVmYzhlNWM5NDk1MDAwNWRmMGNiYjZlOGJhNjFiNTE1YmY2NDE0OWNiMmFhYmM1ODA2ZjgzNDdhY2QyZSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/excerpt-question/service.ts#L51-L51",
+          "version": "repo-lines-v1:sha256:151f9698757a07e93c1cd0075f17b4e88a91d9d03c1a224fa49d7a06081eae93:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTUxZjk2OTg3NTdhMDdlOTNjMWNkMDA3NWYxN2I0ZTg4YTkxZDlkMDNjMWEyMjRmYTQ5ZDdhMDYwODFlYWU5MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTUxZjk2OTg3NTdhMDdlOTNjMWNkMDA3NWYxN2I0ZTg4YTkxZDlkMDNjMWEyMjRmYTQ5ZDdhMDYwODFlYWU5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDY3YTA2OTE1MjczNTViNzBlMWI5YmQxYzMwMDA2NmIzOGM4MWUwN2M4YTkyOWZlMTQ2N2VmNzE2YTU1MDY0NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODRkOGI1ZmQwOWI3MmEzMGZhOGMwMjljNGZkMzRkMDExODI0YTc0OTY4MjIyYjk0ZmJmOTg5N2UyMmY0ZmFjNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2b7e119764b04a978d2983873b50b254",
+      "statement": "A question can carry files only when MEXERICA_DECISION_FILES is on, and the default is off.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-decision-files.ts#L3-L8",
+          "version": "repo-lines-v1:sha256:f2d554ea9b215d2ebfbf906b27edbe1ee4c1b0422f0d5b3829af1b0d67aa80e9:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2VmOTY2ODk1ODU0M2ViOWUzMDkwNGY3Zjg5OTdhZDk0ODhiNTYwMzc0OTk2YWM2ODZmOGVhN2U0NTljYjYyMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDlhYTUzMDA2OTdmNjBlZGQxMDc2YmJmNzQwMzZiNDg0ZGIwZDYyNDdkNTIwZTFkNDcxYWQzYmIyMGE3MDJjZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_63bd785c8afe4b5eb3843aa7f627140d",
+      "statement": "A free-answer card accepts files only in a private conversation with one owner, no channel, no public access, no external source and no guest Agent.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/decision-answer-files/scope.ts#L5-L20",
+          "version": "repo-lines-v1:sha256:802594bd4b585c5f417d285921347799d2673a71605b3b0342d05a4d425b4baf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkMGQwZGQxZDQ0ZWFiYjMxNzk3MTI1YjNmNzdlMTBlM2FkNzZlYTU0YmQxMjU3ZTg4OTIyNTQ3NzM0ZDYwMzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQyMTBkYjhiYmVjY2UzYTUxNTY2Zjc3NzBiYTMyZTQ5N2UwOTJmZjdiMjAwYzBkZDQwNGJmZmQ4NGVjMDc5NjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0MGM1ZDNkYzNhNzczMDc5M2M4OTI3OTQ4YjU1OTY2NDIwN2Y3OWJhODc3NzNjMjE1MDA0NDMxOTYyZmQ0ODgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d097b729048a474a9fc639e4c631c434",
+      "statement": "An answer that has neither a file nor a text or choice is refused.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/decision-answer-files/validate.ts#L66-L72",
+          "version": "repo-lines-v1:sha256:3df48ccc75997d030b569f407344099d59f47f205afd85cd08bdd1b2567ef9ac:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFiNDNkZmU3NTU1YTlhM2E0OTJlNjE0NTBhNjFlOWYwMjAyZTY0YTUxNDU1N2EzNjAxODY3YzY1ODZiYzJlMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjYzNmExMmRiMWFlYzQ5ODAwODI1NWZhMjAyYWUyYzc5MmEzOGNmOGVjOTBiM2Y3ZjRlYWY0YjNkMWZjOWY4YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTg0MTU3ZTg1YThjOTYzNmY1ODI5YjhjYTUzZjI3YTBmOWE5ODIxYmJhMjFlNGFhNzdjZTAxNDQxYTcwMWY2ZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f1758a27822741feb6eb97f83f1ff03e",
+      "statement": "The plan-first request is allowed for the providers claude-code, codex, opencode and pi.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/plan-first/runtime.ts#L14-L16",
+          "version": "repo-lines-v1:sha256:7f4a1992167b7e6bde9dee651a06dc922b8ac57d5955e5804a6a7feb1feced22:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWI2MDMxYmViMWRjMTBhNTk4ZDJjYWEwZGQwNjQ5ZjVmNzMxM2ZjNjU5NjZkMDk1MmRmNzdhMDA2MTJlMmY2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTQwOGViYWJkYWY0NjNlOWIxOTRiNzYzNTk4M2E2Mzg1OWE0OWRiYzAzMzQ1Nzc1N2UyYzZiMjgwMGQ1Y2UyMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmE1OTg1MmE0MzljNjQ0MTNlMmQzOWZkODkwMjdhOThmZjRlOGQ5YzlkYzM4NmQ0YjAwM2EwN2JhY2Y4ODY3NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTkwYzNmMTFjZTQzYjUxNGE2MmNiYzNiNDcwY2M5OTUzOWVhMjQ4MmI0OGI3MzgwNjAzZWU1YTE4ZjRiN2FmZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_885994d97b8a4ec99ac506fe4f65d54b",
+      "statement": "startPlanFirst moves the conversation to a copy of the project folder and sets the stage to planning.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/plan-first/stages.ts#L20-L31",
+          "version": "repo-lines-v1:sha256:7925d935c7e755cc2849ab6c5e622efd35d8b3e1b44d04ee8600299feed6062f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0ZjdmZGU4NmE4N2E2OWYxMThmNDk1NmQ5ODRlZmUzNGM5ZThlN2ZmZTAwYWZmMDE2NDc3NmE3Y2M2YjJhNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI5OTBjM2ZkYTljNDljNzM5ZWQyOTg5OGNmNjFmMGYxNzg1YmY4YjM3NTMwZjY2NzRhZGY5ZjA1MGFhOWVmMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMzODI2NTZhZWExYzhhMjM5MDJiYzI2NWI1M2NkY2E0MGFmODc1YjQ1M2Y4ODBjMmE0OWY1NjcwODc5MzlkYjcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_83839bcfba814f73b834ee29c98bf43b",
+      "statement": "approvePlan sets the plan to approved with one conditional write, so a second approval cannot apply again.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/plan-first/stages.ts#L80-L104",
+          "version": "repo-lines-v1:sha256:3ca240e9c9578656a34989038268d904efd5ba2d4fe2cb2c5521569b65f280a2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyMWIzYmY1NzFmNjI3MmE2OGRjY2U3OGM3Njc2OGMyZGMxNGUwMjQ2NDNlMTA0YTBmY2Q5OTc3MDU2OTQwY2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0NjQ4M2QzZDI2MTY5NjRjY2FhZjFmMTZlNjU0YTU3OTY1YWQyOWJlMWFhMzI3ZjNmZGJkNjcyY2FlNmEwOTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2Yjg1ZDU0YzlkNTE2Y2Q5NTMyZjBjNTY5NTY1MGU3NzYwMTg5MjJjOWJlYmYwYWY2MDk2OWE4ZWUwY2FkNjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzNzQ5YmY1MDljYmFjNTU4ZmJjYzljZTQzYTYyNTkzYTA5ZDhkNzg5ZGRmOTg2NzIwOTBmYWNlYWEwYWI0ZjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_174b718b88e24afd8fd122845c665276",
+      "statement": "While a plan waits, every call that is not a read is refused, and a request for a token or credentials is not a read.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/plan-first/gate.ts#L26-L36",
+          "version": "repo-lines-v1:sha256:8122c5a8b3a3d77d1d04f60ba2c8b5d49f4e1fcd2e5d6d99e6ec76801b88abb8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3YjQ5MDhiMWZjZmEzODkwODdhY2YyNWY4YmNhOTA3ODVkMzQwOGVkMWQ0MmIyMjg0ZjBiZjJmOTg3ZmQxOWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2027-01-02T05:24:43.852Z"
+  }
+}

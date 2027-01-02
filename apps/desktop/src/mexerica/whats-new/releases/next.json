@@ -289,6 +289,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "On Mac, **Skyberga** says that a page opened only when it is the one asked for. When nothing shows that it took the place of another from the same site, it says that it could not confirm.",
+        "pt-BR": "No Mac, a **Skyberga** só diz que uma página abriu quando é a que foi pedida. Se nada mostra que ela tomou o lugar de outra do mesmo site, ela diz que não conseguiu confirmar.",
+        "pt-PT": "No Mac, a **Skyberga** só diz que uma página abriu quando é a que foi pedida. Se nada mostra que ela tomou o lugar de outra do mesmo site, diz que não conseguiu confirmar.",
+        "es": "En el Mac, **Skyberga** solo dice que una página se abrió cuando es la que se pidió. Si nada muestra que reemplazó a otra del mismo sitio, dice que no pudo confirmarlo.",
+        "es-AR": "En la Mac, **Skyberga** solo dice que una página se abrió cuando es la que se pidió. Si nada muestra que reemplazó a otra del mismo sitio, dice que no pudo confirmarlo.",
+        "fr": "Sur Mac, **Skyberga** dit qu’une page s’est ouverte seulement quand c’est celle demandée. Si rien ne montre qu’elle a remplacé une autre du même site, il dit qu’il n’a pas pu le confirmer.",
+        "it": "Sul Mac, **Skyberga** dice che una pagina si è aperta solo quando è quella richiesta. Se niente mostra che ha preso il posto di un’altra dello stesso sito, dice che non ha potuto confermarlo.",
+        "de": "Auf dem Mac sagt **Skyberga** nur dann, dass eine Seite geöffnet ist, wenn es die gewünschte ist. Wenn nichts zeigt, dass sie eine andere derselben Website ersetzt hat, sagt es, dass es das nicht bestätigen konnte.",
+        "pl": "Na Macu **Skyberga** mówi, że strona się otworzyła, tylko wtedy, gdy to ta, o którą prosisz. Gdy nic nie wskazuje, że zastąpiła inną z tej samej witryny, mówi, że nie udało się tego potwierdzić.",
+        "ru": "На Mac **Skyberga** говорит, что страница открылась, только если это нужная страница. Если ничто не показывает, что она сменила другую с того же сайта, она говорит, что не удалось это подтвердить.",
+        "uk": "На Mac **Skyberga** каже, що сторінка відкрилася, лише якщо це потрібна сторінка. Якщо ніщо не показує, що вона замінила іншу з того самого сайту, вона каже, що не вдалося це підтвердити.",
+        "id": "Di Mac, **Skyberga** mengatakan halaman terbuka hanya jika itu halaman yang diminta. Jika tidak ada tanda bahwa halaman itu menggantikan halaman lain dari situs yang sama, ia mengatakan tidak dapat memastikannya.",
+        "ja": "Mac で、**Skyberga** は頼まれたページが開いたときだけ、開いたと伝えます。同じサイトの別のページから切り替わったと確認できないときは、確認できなかったと伝えます。",
+        "ko": "Mac에서 **Skyberga**는 요청한 페이지일 때만 열렸다고 말합니다. 같은 사이트의 다른 페이지가 새 페이지로 바뀌었다는 표시가 없으면 확인하지 못했다고 말합니다.",
+        "zh-CN": "在 Mac 上，只有打开的是你要的页面时，**Skyberga** 才会说页面已打开。如果没有迹象表明它取代了同一网站的另一个页面，它会说无法确认。",
+        "zh-TW": "在 Mac 上，只有開啟的是你要的頁面時，**Skyberga** 才會說頁面已開啟。如果沒有跡象顯示它取代了同一網站的另一個頁面，它會說無法確認。",
+        "th": "บน Mac **Skyberga** จะบอกว่าหน้าเปิดแล้วเฉพาะเมื่อเป็นหน้าที่ขอเท่านั้น หากไม่มีสิ่งใดแสดงว่าหน้านั้นมาแทนหน้าอื่นของเว็บไซต์เดียวกัน จะบอกว่ายืนยันไม่ได้",
+        "hi": "Mac पर, **Skyberga** तभी कहता है कि पेज खुल गया जब वह वही पेज हो जो माँगा गया था। अगर कुछ भी न दिखाए कि उसने उसी साइट के दूसरे पेज की जगह ली है, तो वह कहता है कि पुष्टि नहीं हो सकी।",
+        "bn": "Mac-এ **Skyberga** তখনই বলে যে পেজ খুলেছে, যখন সেটি চাওয়া পেজটিই হয়। এটি একই সাইটের অন্য পেজের জায়গা নিয়েছে এমন কিছু দেখা না গেলে বলে যে নিশ্চিত করা যায়নি।",
+        "ur": "Mac پر، **Skyberga** تبھی کہتا ہے کہ صفحہ کھل گیا جب وہ وہی صفحہ ہو جو مانگا گیا تھا۔ اگر کچھ ظاہر نہ کرے کہ اس نے اسی سائٹ کے دوسرے صفحے کی جگہ لی ہے تو یہ کہتا ہے کہ تصدیق نہیں ہو سکی۔",
+        "gn": "Mac-pe, **Skyberga** he’i ojepe’aha peteĩ página ha’éramo añoite pe ojejeruréva. Ndaipóriramo mba’eve ohechaukáva omyengoviaha ambue upe sitio-gua, he’i ndikatuiha omoañete."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "On Mac, when a button closes its own notice, **Skyberga** sees that it worked and goes on, without saying that it is not confirmed.",
         "pt-BR": "No Mac, quando um botão fecha o próprio aviso, a **Skyberga** vê que funcionou e segue, sem dizer que não está confirmado.",
         "pt-PT": "No Mac, quando um botão fecha o próprio aviso, a **Skyberga** vê que funcionou e continua, sem dizer que não está confirmado.",
@@ -752,6 +778,32 @@
         "bn": "স্কিল ইনস্টল করার আগে, যাচাই এখন আপনার কাছ থেকে লুকানো নির্দেশ এবং আপনার কী অন্য কাউকে পাঠানো স্ক্রিপ্ট খুঁজে বের করে এবং সেই স্কিল প্রত্যাখ্যান করে। ছবি, ফন্ট বা শব্দ থাকা স্কিল এখন ইনস্টল করা যায়।",
         "ur": "اسکل انسٹال ہونے سے پہلے، جانچ اب آپ سے چھپائے گئے احکامات اور آپ کی کلیدیں کسی اور کو بھیجنے والی اسکرپٹس ڈھونڈ لیتی ہے اور اس اسکل کو مسترد کر دیتی ہے۔ تصاویر، فونٹس یا آوازوں والی اسکلز اب انسٹال ہو سکتی ہیں۔",
         "gn": "Remohenda mboyve peteĩ katupyry, pe jehecha ko'ág̃a ojuhu umi tembiapoukapy oñeñomíva ndehegui ha umi script omondóva ne clave ambuépe, ha omboyke upe katupyry. Ikatúma oñemohenda umi katupyry orekóva ta'ãnga, tipografía térã mba'epu."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "When a skill you already use no longer passes the check, it keeps working and Mexerica asks you what to do. Only a skill that steals keys or hides orders stops by itself, and you are told.",
+        "pt-BR": "Quando uma skill que você já usa deixa de passar na checagem, ela continua funcionando e o Mexerica pergunta o que fazer. Só uma skill que rouba chaves ou esconde ordens para sozinha, e você é avisado.",
+        "pt-PT": "Quando uma skill que já usas deixa de passar na verificação, continua a funcionar e o Mexerica pergunta o que fazer. Só uma skill que rouba chaves ou esconde ordens para sozinha, e és avisado.",
+        "es": "Cuando una skill que ya usas deja de pasar la revisión, sigue funcionando y Mexerica te pregunta qué hacer. Solo una skill que roba claves u oculta órdenes se detiene sola, y recibes un aviso.",
+        "es-AR": "Cuando una skill que ya usás deja de pasar la revisión, sigue funcionando y Mexerica te pregunta qué hacer. Solo una skill que roba claves u oculta órdenes se detiene sola, y recibís un aviso.",
+        "fr": "Quand une compétence que vous utilisez déjà ne passe plus la vérification, elle continue de fonctionner et Mexerica vous demande quoi faire. Seule une compétence qui vole des clés ou cache des ordres s’arrête d’elle-même, et vous êtes prévenu.",
+        "it": "Quando un’abilità che usi già non supera più il controllo, continua a funzionare e Mexerica ti chiede cosa fare. Solo un’abilità che ruba chiavi o nasconde ordini si ferma da sola, e vieni avvisato.",
+        "de": "Besteht eine Fertigkeit, die du schon nutzt, die Prüfung nicht mehr, funktioniert sie weiter und Mexerica fragt dich, was geschehen soll. Nur eine Fertigkeit, die Schlüssel stiehlt oder Anweisungen versteckt, stoppt von selbst, und du wirst benachrichtigt.",
+        "pl": "Gdy umiejętność, której już używasz, przestaje przechodzić kontrolę, działa dalej, a Mexerica pyta, co zrobić. Tylko umiejętność, która kradnie klucze lub ukrywa polecenia, zatrzymuje się sama, a ty dostajesz powiadomienie.",
+        "ru": "Если навык, которым вы уже пользуетесь, перестаёт проходить проверку, он продолжает работать, а Mexerica спрашивает, что делать. Сам останавливается только навык, который крадёт ключи или прячет команды, и вы получаете уведомление.",
+        "uk": "Якщо навичка, якою ви вже користуєтеся, перестає проходити перевірку, вона працює далі, а Mexerica питає, що робити. Сама зупиняється лише навичка, яка краде ключі або приховує команди, і ви отримуєте сповіщення.",
+        "id": "Jika skill yang sudah Anda pakai tidak lagi lolos pemeriksaan, skill itu tetap berfungsi dan Mexerica menanyakan apa yang harus dilakukan. Hanya skill yang mencuri kunci atau menyembunyikan perintah yang berhenti sendiri, dan Anda diberi tahu.",
+        "ja": "使用中のスキルが確認を通らなくなっても動作は続き、どうするかを Mexerica が尋ねます。自動で停止するのは、キーを盗むスキルや指示を隠すスキルだけで、その場合も通知が届きます。",
+        "ko": "이미 사용 중인 스킬이 검사를 통과하지 못하게 되어도 계속 작동하며, Mexerica가 어떻게 할지 묻습니다. 키를 훔치거나 지시를 숨기는 스킬만 자동으로 중지되고 알림이 표시됩니다.",
+        "zh-CN": "如果你已在使用的技能不再通过检查，它会继续工作，Mexerica 会询问你如何处理。只有窃取密钥或隐藏指令的技能会自动停用，并且你会收到通知。",
+        "zh-TW": "如果你已在使用的技能不再通過檢查，它會繼續運作，Mexerica 會詢問你如何處理。只有竊取金鑰或隱藏指令的技能會自動停用，而且你會收到通知。",
+        "th": "เมื่อสกิลที่คุณใช้อยู่ไม่ผ่านการตรวจสอบอีกต่อไป สกิลจะยังทำงานต่อและ Mexerica จะถามว่าต้องทำอย่างไร เฉพาะสกิลที่ขโมยคีย์หรือซ่อนคำสั่งเท่านั้นที่จะหยุดเอง และคุณจะได้รับแจ้ง",
+        "hi": "जब आपकी पहले से उपयोग की जा रही स्किल जाँच में पास नहीं होती, तो वह काम करती रहती है और Mexerica पूछता है कि क्या करना है। केवल कुंजियाँ चुराने या निर्देश छिपाने वाली स्किल अपने आप रुकती है, और आपको सूचना मिलती है।",
+        "bn": "আপনি যে স্কিল আগে থেকেই ব্যবহার করেন তা যাচাইয়ে আর উত্তীর্ণ না হলেও কাজ চালিয়ে যায়, আর কী করতে হবে তা Mexerica জিজ্ঞেস করে। শুধু কী চুরি করা বা নির্দেশ লুকানো স্কিল নিজে থেকে বন্ধ হয়, এবং আপনাকে জানানো হয়।",
+        "ur": "جب آپ کی پہلے سے استعمال شدہ اسکل جانچ میں کامیاب نہ رہے تو وہ کام کرتی رہتی ہے اور Mexerica پوچھتا ہے کہ کیا کرنا ہے۔ صرف کلیدیں چرانے یا احکامات چھپانے والی اسکل خود رکتی ہے، اور آپ کو اطلاع ملتی ہے۔",
+        "gn": "Peteĩ katupyry reipurúmava ndohasavéirõ pe jehecha, omba’apo gueteri ha Mexerica oporandu mba’épa rejapota. Katupyry omondáva clave térã oñomíva tembiapoukapy añoite opyta ijehegui, ha oñemomarandu ndéve."
       }
     },
     {

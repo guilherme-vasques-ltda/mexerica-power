@@ -89,6 +89,8 @@ export type AgentDevice = DeviceAgentRecords & {
    */
   lastSeenAt?: Date
   lastSeen?: RequestOrigin
+  /** Since when it has had an AI a person connected, kept after that AI is removed. */
+  aiConnectedAt?: Date
   createdAt: Date
   updatedAt: Date
 }

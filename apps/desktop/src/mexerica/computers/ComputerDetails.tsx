@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react'
 import { t } from '../../i18n'
 import { deskReadings } from '../../views/settings/boxMetricsPresentation'
 import { AgentTile, LiveDot, NewAgentMenu } from '../../views/settings/BoxParts'
+import { isConnectedAi } from '../cloud-customer/connected-ai'
 
 import type { AgentDevice, LocalAgentProvider } from '../../api/device-types'
 import type { RuntimeInstance } from '../../types/runtime'
@@ -149,7 +150,11 @@ export function ComputerRuntimes({
         {t('Starting runtimes…')}
       </p>
     )
-  const visible = agents.filter((agent) => agent.provider !== 'opencode')
+  // A bought computer's OpenCode is listed once a person connects it, so they can remove it too.
+  const visible = agents.filter(
+    (agent) =>
+      agent.provider !== 'opencode' || (device.box?.provider === 'stock' && isConnectedAi(agent)),
+  )
 
   if (visible.length === 0 && (dim || (!canAdd && !ask))) return null
 

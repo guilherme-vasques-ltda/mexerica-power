@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:44bf879b18397f8a898c6290ef04b760c0b68d78b1076fd0f222b52258688da7",
+  "claims": [
+    {
+      "id": "claim_430c500b84f5456cac5db913165ab872",
+      "statement": "The interview keeps at most 50 cases per Bot.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/bot-interview/store.ts#L8-L8",
+          "version": "repo-lines-v1:sha256:f9ba72e966663078cd4ec3a1ddd1643159671e4650219fbda08bbb674f496be5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjliYTcyZTk2NjY2MzA3OGNkNGVjM2ExZGRkMTY0MzE1OTY3MWU0NjUwMjE5ZmJkYTA4YmJiNjc0ZjQ5NmJlNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjliYTcyZTk2NjY2MzA3OGNkNGVjM2ExZGRkMTY0MzE1OTY3MWU0NjUwMjE5ZmJkYTA4YmJiNjc0ZjQ5NmJlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzI3ZmZjMTNmOTlmNzRmMmI5NmRhMDZhNzQ1NTk3MTAwZGQ4MTM1YzM5MTYyMzhmMGE4ZDRjZjJhNjFhMzI5YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmI0YmE2Y2ZkNzhmMmVlNTA0YzNjNWUxMWQ4OWUyZTE4YTJlNzg5N2U2ZDIwOWQ1ZGRhNDEyNGZlYzU0ZWY4MSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/bot-interview/store.ts#L92-L92",
+          "version": "repo-lines-v1:sha256:06f82334a254e70bf098593443208cba7b471434745baa0e15a7920e7a9d2309:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDZmODIzMzRhMjU0ZTcwYmYwOTg1OTM0NDMyMDhjYmE3YjQ3MTQzNDc0NWJhYTBlMTVhNzkyMGU3YTlkMjMwOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDZmODIzMzRhMjU0ZTcwYmYwOTg1OTM0NDMyMDhjYmE3YjQ3MTQzNDc0NWJhYTBlMTVhNzkyMGU3YTlkMjMwOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzIzN2M2YmUwNTllOTQ5YTRkNWZjNTlkM2YyMmYyZDE5OTZjMmZjMzc3MWRlNzc0ZjM5ZDhiNzMxYzhhYThlNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDQ3YjA3YzU1NWYwOWI4YjdlNGU0MDEyYzJlOTJlNjBiN2E3M2E0NjRiMjZiY2Q1ZDQ5NjBiN2MxZGM3MTRlNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1be713b1057d402ab2115c6cd31471fa",
+      "statement": "A case still running after 150 seconds is marked failed with a timeout.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/bot-interview/store.ts#L62-L71",
+          "version": "repo-lines-v1:sha256:a8cdcf40b516e27a4024beee7bc0a6b5481c6caaf6f1bdc62445a263f3d10c71:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2MjY3OTM1ZmM2MzM0NjVkODQ4YjQwYTRlZDY5NjdlN2I3YTMyM2Y4MWNkNTNjMTEwYWUyMTAyOTY4N2FhMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjMzQ0MDY0ZWZmOGM4MzE1YWZkZTIxYTQ2NzQ0OGE4YjIyZmJmMGVlNDI2MjZlNWUyY2E4ZjMyYWQyODkzNDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg2OTQyZTg0MmU2ZTgyMjExNDIxNWIwYmQwNzRjNmQyNWM2OTYzM2NjMWM2MzQ5MDJhYTUyZGQxMmJmMThjZWUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ac61d343e144462c956f345cec032bbb",
+      "statement": "Each interview question runs in a session that cannot use tools and stops after 120 seconds.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/bot-interview/ask.ts#L15-L15",
+          "version": "repo-lines-v1:sha256:233dfdc37cd3bda650ab42970f4cd816669f72d86b4eaf0f90422c4991605035:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjMzZGZkYzM3Y2QzYmRhNjUwYWI0Mjk3MGY0Y2Q4MTY2NjlmNzJkODZiNGVhZjBmOTA0MjJjNDk5MTYwNTAzNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjMzZGZkYzM3Y2QzYmRhNjUwYWI0Mjk3MGY0Y2Q4MTY2NjlmNzJkODZiNGVhZjBmOTA0MjJjNDk5MTYwNTAzNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTFiOWFhMjBiNjYyYjQyNDczZjc1ZWY1OGY5NWE2ZWYxYjM4N2EwMjgxZmNkZWEyYTVmZjFmZTY3YjM4NTI3MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjhmYWM1MDM2NTBiNjM0ODAyODAzMWM5N2FmN2E3MjU2YjJmNDI4MmFiMjRiNWViYzE4YjBmYTcyN2IxZjY2NSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/bot-interview/ask.ts#L22-L24",
+          "version": "repo-lines-v1:sha256:a01559b492c7ae96ad64aa8910312ef0d2ad76ba7266275c0c7ba7bf6beba6db:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGM2MmY0ZjFlYzliZmI2M2UyNGVhMmRjMmU1MjcyODY1NTQ2MmY0YTRlZWJjMmQ1ZTQ5NmYwN2NlNGJjMjM3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWU5MTQ5NjFiMTE0MTRlZDE1MzIxN2MyMThmODcyODY4OWI2NzFkMTdkOTgwNzg4ZTgzYTdkODI0MWZiMWRmZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmVmZmQxODY5NTk4ZTY3YzRhYTRjNGZlYjFkMDJmYzVkYTU3ZjA3YTNjMmM4MDYyMzE0M2RjYWVhNTNhZjgzMyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/bot-interview/ask.ts#L47-L47",
+          "version": "repo-lines-v1:sha256:b5d5ee52c03f6afc9422b714b1cd2eeeec1e17f431f03073648b1383c7205c69:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjVkNWVlNTJjMDNmNmFmYzk0MjJiNzE0YjFjZDJlZWVlYzFlMTdmNDMxZjAzMDczNjQ4YjEzODNjNzIwNWM2OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjVkNWVlNTJjMDNmNmFmYzk0MjJiNzE0YjFjZDJlZWVlYzFlMTdmNDMxZjAzMDczNjQ4YjEzODNjNzIwNWM2OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTM0MWI0MDQ5ODk3MGMyZWE5YjA1MDU5MWI3YzY0Zjc2N2U0ZTlhNDBkMDQxNzY3MmNiYzZhNGUxYzE2ODBmMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTdkY2MwZmY0NzViNDAyYjc0ZTI4M2QwNzc2NjBmNDY1MGYwYmFiMDdiYTU4OGQ5MmQ2OGU2MDk0NGM2MGYzNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a68b153653aa4ef6887ed36cf361cb17",
+      "statement": "drawSide draws the side of each comparison case at random.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/instruction-compare/run.ts#L22-L22",
+          "version": "repo-lines-v1:sha256:9a2f04b0a997247c73e5c97ec86228adb4c958d8175139f8f03217bfc4b999b0:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWEyZjA0YjBhOTk3MjQ3YzczZTVjOTdlYzg2MjI4YWRiNGM5NThkODE3NTEzOWY4ZjAzMjE3YmZjNGI5OTliMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWEyZjA0YjBhOTk3MjQ3YzczZTVjOTdlYzg2MjI4YWRiNGM5NThkODE3NTEzOWY4ZjAzMjE3YmZjNGI5OTliMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmIzMjA1MWZhNjVmNzk1MGRiNzc4MWFhMzUwZTk3OWUwNDlkZWVhNDJkMzM2MzIwNGUxNTZjOGU2MTExMzFlMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzcxZWRhOTJjZmE2MmFkYzdjNTIyMTU5MTllMmU5MTExYmQzOGRjMWNiYjUzN2YwYTZhZTUxOGFlYjdlNjY5NyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_3e54d50dad6e4b4d9da7832bb4e5f290",
+      "statement": "The instruction comparison is on by default, and its routes answer 404 when it is off.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-instruction-compare.ts#L3-L6",
+          "version": "repo-lines-v1:sha256:4c8345cd813877aa1bcbd73410f7b4da7007fcad9a1710bae34051634e197961:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTk4MDcwYzM0NWFjZDJhNTk5ZmU2NTJiMDFkYTM0ZGM0ZDJjY2RkMmZkMzY4ZWVlYWU5YjNhZjM1ZmExZmZlYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDlhYTUzMDA2OTdmNjBlZGQxMDc2YmJmNzQwMzZiNDg0ZGIwZDYyNDdkNTIwZTFkNDcxYWQzYmIyMGE3MDJjZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/instruction-compare/routes.ts#L65-L68",
+          "version": "repo-lines-v1:sha256:e12de29c54dc9ad2c2ba7a5339d62434cadab78f944f94b7b09bf8a6e863f6ad:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTk1N2YzMDZmYmQ2NjU1NTBmMGE4MTZlZmFiNDhhYzg5ZDIzNzZlYWIwYjc2MmJmNjdiMmI1YWM4NjRkYTE1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODU4MGI3NjUxOGRhZTk3OWZhZWJkMDIzNjdhMjkyOTJhNTBkOTc2MDkyMjUxYTM4YTZjZTMwODgwYmE0MjgyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmFhNDBhMzU5YjRjNWE3ZmU5ODY4Y2RlNzZiNzhmMTlkOGM1MTc4N2M1MGQ3Y2E5M2FiNmQwYTBmZDFlNThmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWMzYmFhZWMyMmQ2MGU5NzcwNmUxMTIxM2ZkZjlkYTAwNmExYjFhN2I3NzEyMGY5MzYzZjEyNTVmZThiNzYwYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_fe7ad8a7f32c4bf3850b09d9929e526b",
+      "statement": "A comparison uses between 3 and 5 approved cases.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/instruction-compare/offer.ts#L14-L15",
+          "version": "repo-lines-v1:sha256:1266cb7f09ff1b19abe126884bc98d0c069e6b1043e3a18b98f319a9d0a865e2:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTgxMmQ3ZmYwZGU0MDk3OTA0YjBkZjVhNTE3MTdlYjlkNTZiNzY4YTI3OTBhY2NmZmJjNmQ5ODlkNmY4MWQ5NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg4MDVmMzNlYmUwMjQ2MTgzZDU3MDg3YTEyY2FlOWY5NGQ4YTQ1OTRiNDgwZTUxNDE1ZmY4MDA5YWQ3Y2FiZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2Y2ODdhZWI4YjAwNGEzY2I5MmM3NDlhMjgwZjc0YmI1MTNkOWI4ZGYxMGRlYjExMTliYzYyYzRkMDY3NzUyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTc4ODllOGYwM2YyZmNiZDU4OGFjN2YzYTJjNzM5ZTI0MjdlZGE2MDhhM2U1OGM3MzE4MjgwNTQzZjM0ZmUwZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_165ff9e3ddcc475e854cb63a032b3fd2",
+      "statement": "The comparison list keeps the 20 most recent comparisons.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/instruction-compare/store.ts#L10-L10",
+          "version": "repo-lines-v1:sha256:69c93a8485eba63d3ef29348dd5d7c48aa4df3d62e389b16a19f42a6a9dc5359:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjljOTNhODQ4NWViYTYzZDNlZjI5MzQ4ZGQ1ZDdjNDhhYTRkZjNkNjJlMzg5YjE2YTE5ZjQyYTZhOWRjNTM1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjljOTNhODQ4NWViYTYzZDNlZjI5MzQ4ZGQ1ZDdjNDhhYTRkZjNkNjJlMzg5YjE2YTE5ZjQyYTZhOWRjNTM1OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGQ5ZTBhMDhkZmMzYTM5NzAwNjFlNDY0NjEwNGU5Y2E5NGFiOTM0MWI5ZmM4YTY2Yjc4NzI3YTdhNWEzYTA2ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzgxNWYzNzZjMDdiYmEzOWI3MzM2OTY2NDA2ZmE1MGM2NWQ4OWEwNzVjYjQ1ZmYzYzg3ZTJhNDNiMzk1NTFmZCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/instruction-compare/store.ts#L116-L116",
+          "version": "repo-lines-v1:sha256:e15bb0e6b96f91dc7fa5b9bc315bcecc3f6ec6404a0325569e04206429cf75de:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTE1YmIwZTZiOTZmOTFkYzdmYTViOWJjMzE1YmNlY2MzZjZlYzY0MDRhMDMyNTU2OWUwNDIwNjQyOWNmNzVkZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTE1YmIwZTZiOTZmOTFkYzdmYTViOWJjMzE1YmNlY2MzZjZlYzY0MDRhMDMyNTU2OWUwNDIwNjQyOWNmNzVkZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjdmYThmYzhkZWUwZmY1ZGE1NmNlMDllNWZkN2ZjNzY4NDBiZmFjZWQwY2I4Yzk5M2RjMzQ3YzEzYmE4NjM3MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2Y3MDcxOWEwYTNmMTI3NTNmZTU4MGMyNTI0MDVkZDgxY2U1YmQ3ODc3OWQ4ZjVlYTEwMWM2NjRkMWVkNTJkNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2ed4d07b36a343a1b85077452a5927cd",
+      "statement": "Instruction versions are kept in mexerica_bot_instruction_versions, at most 50 per Bot, and the oldest are removed as new ones arrive.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/instruction-versions/store.ts#L15-L15",
+          "version": "repo-lines-v1:sha256:208ff583af18cbc4bdad23647ce4e5a691d0196cf1e2f5e7df297bc9e0f9a36c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjA4ZmY1ODNhZjE4Y2JjNGJkYWQyMzY0N2NlNGU1YTY5MWQwMTk2Y2YxZTJmNWU3ZGYyOTdiYzllMGY5YTM2YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjA4ZmY1ODNhZjE4Y2JjNGJkYWQyMzY0N2NlNGU1YTY5MWQwMTk2Y2YxZTJmNWU3ZGYyOTdiYzllMGY5YTM2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGRmNjkwNDFmYWNjZjZmZGM1YzE4MmQ3YzEzY2FjYjFlNGY3YTg4OGNkYTAxYmI1YzFjOTk4NTJhZDIxNGViMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmEyNDFiMGNiN2IyYzIwYTI0ODJhNzc2MmZkMGM1OWU2ODNkMTE0YWY3NTQwMTQ3MmQ5ZWM2ZjlmNTJlY2NlMiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/instruction-versions/store.ts#L48-L49",
+          "version": "repo-lines-v1:sha256:40afee978218b2112f6ec1d759e8bdd0992c5fab2f856a275eba4f2a2fe11104:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjNmZWY3OWI2NzVmNTA5ZDZlMTA1NDQwZmE3MWE3YzcwMjc2N2NiNWJkZDU4NzVmYTE1ODI2ZWI5OTEyN2NiNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmRlZDZkNDlmOTZhMWQyZjcyMjhiYTM3ZmU4ZjZkNWMzMGM1ZmE5NDE4MjIxYzNhYWU4M2JlZDRhOGNiNThiZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTZkMTVmNTI2MTZiZjdmODZlMGYzODI1ZDM5NTU2MWU0NTI2N2FjNzUxOTQ1NTJiOWRjNThmN2JhYjgzMTE3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTU0M2NiNzk5MDQ2ZmVjNzU1OWEwZGZkNmE3M2M2ZjcyOWNiODEwYjc0MjQwNjVhZmQzYmQzODFjMzZjOWJhOCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/instruction-versions/store.ts#L109-L109",
+          "version": "repo-lines-v1:sha256:48a2f42b52b2b128f09cae2ae51f1fd808a8a8fe782e9bedcf13e152a8ec9338:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDhhMmY0MmI1MmIyYjEyOGYwOWNhZTJhZTUxZjFmZDgwOGE4YThmZTc4MmU5YmVkY2YxM2UxNTJhOGVjOTMzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDhhMmY0MmI1MmIyYjEyOGYwOWNhZTJhZTUxZjFmZDgwOGE4YThmZTc4MmU5YmVkY2YxM2UxNTJhOGVjOTMzOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTFmOTU5MTA5MGJjMWYyODY3ZWMwMGE2NWMxY2RjMDc3ZDI2NzhlMGU1MDBmZDYzOTE4YjEwYTJmMDdjYWUzNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWE5MDY5N2NmMDgyMjg5MDhmZDQxNmE2ZmE3NmI2YmYyZWZiMzc5ZDY1MjUyZTY5NjEwNDY0YWI2ZDRiYTkzOSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8134a33dfcfb4bc59fb5eebfad0875ec",
+      "statement": "A restore makes the saved text the Bot's current instructions, unless that text is already in use.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/instruction-versions/routes.ts#L98-L110",
+          "version": "repo-lines-v1:sha256:6379c09bc3bb342f313c00dbc6a4b8d67c4e607f6bc266477c03ed6f1f64d1c3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjZDQyODJiY2ZhNDY5YTc3NWUzMDE3NjlhZTg0MjhhMzI1ZDY2ZDEzOWYwMTE3NTg3ZGJjMWQwZWRiNmNkYjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyOTJkYjMzNTkwNGM1MzhkMzU4ZmI1OWZhM2I0OWRjZTgxOTg3NWNmOWJlZmIxMGRlNTg1YWZkMzk1NTU2YzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk0ZmQ4Nzc5ZmE0YzM2Yjg5ZTc2MzE2MjZjNTQzMmQyYWU0ZjE1OTRhZmY4MTY5N2I5ODU4NWIyMmRkNjM5MjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNkN2ZlY2Y2NmYxZjExM2Q2ZTUyYWI5NTIwODk5YzU2NThiNzlmNzNkY2I4OGFlMmNmMDU5N2VjMjUxZDAzYjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9af3ad3a7d2d4675b5169608e8aa6b11",
+      "statement": "requireMigrationAccess refuses the import with 403 unless the migration switch is on and the person is signed in.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/bot-migration/admission.ts#L14-L17",
+          "version": "repo-lines-v1:sha256:a4707d3c5dc02dddbfa7811930822e53aa8c16997091c3c511aea343b02ccd21:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTYxNjBiMzM1NGJlZGFkODBmOTA2ZWE3YzczMWFlNTQ2NmY2MzdkYjRhOTMyNTk5ZTcwNzE5YWRmZWMwYjIyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDcxNmU2ZTdkYWE3NDBhMjlmMjQ0MWU4ZjEzNjdkN2U5OGMwZGFhY2NiNTE0MzZkMGYxYjE5NjdkYjY0OWE0MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzQxZDNhN2RkOTkwZDYyM2RlZTYzNjVlYzZlZTZhNDM5MTEwOTgyNjEyNDU3MTQxM2NjNTZmZjBhNWY3Y2RhYSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/config/agent.ts#L28-L28",
+          "version": "repo-lines-v1:sha256:ea01239d30d0de2ec4192de5b3bc87d74f0d613e029d6b6f56041e877ff3ecc1:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWEwMTIzOWQzMGQwZGUyZWM0MTkyZGU1YjNiYzg3ZDc0ZjBkNjEzZTAyOWQ2YjZmNTYwNDFlODc3ZmYzZWNjMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWEwMTIzOWQzMGQwZGUyZWM0MTkyZGU1YjNiYzg3ZDc0ZjBkNjEzZTAyOWQ2YjZmNTYwNDFlODc3ZmYzZWNjMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWI4MzM0ZWM1NjY5MjgzNDZiMzZiNWVmZjBhOTMwNTg3ZmJhOWNmNTI5Y2Y2YTdiM2RmNjJkYzc0MTk5MzI5OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzc3OWU0ODlmYTdlMGY2NGNhNTk2OGQxZjdkY2RkMDkyYTk1NTdlNjY5ZDljOWMyMWYyOGE5NDliNzZlODEzNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_427f1aea9aa24d3692157b29a00bd7ef",
+      "statement": "The Maintenance specialist and its cleanup offer are on by default.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-specialists.ts#L15-L16",
+          "version": "repo-lines-v1:sha256:95f0f61416c16193c14afcb2080a0c0d504433d1f35f40ac42627711811a9f71:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODJjZjgyNjAxNTY0NmYyMzRlM2RlNTQ4ZDVkNzVhYTYxNmFkM2ViZjE3YTMyNjYxYzUwNDI1NTBjZmIyYzJlMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGI1MjQwNWI4YjA5Mjg0OGQ0MmMwMzIyNWVlN2Q1MTYwNjY3MzNjOTcyYmY0YTczM2RkM2YxNjllOWI2YmVjMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWQ1MDFmNzkzZjFlZDBkNWIwNDhhNzAwNTlmNzk3NzJiODk1NmI3ZjZiNjQ1YzU4MGVhOTAyNjE5ODNhMDM1NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY3MzlhMDZjMWNiYjEyNDRlMzM2M2QzOGJjZjlmYTUwY2U4NGZlZDM5OWMyMTkzYTNjN2YwOGQ1OTkxOGIyYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a122f51c0c594a44b01348e3f7f5fd51",
+      "statement": "analyzeSpace answers 404 when the Maintenance specialist is off.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/specialists/maintenance.ts#L50-L59",
+          "version": "repo-lines-v1:sha256:96dc6a88a82e4e106014b6c0b194661c658fdabe6502a5e871049c1b6a793dee:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1MjA2ZDE5NjA5ZTNkMGY0YWE0ZjE1M2ZkMGUwMDQ4MTRiY2RkYTUyYzA0ZTI2YzY0MDQwZTk1NDRkZThiOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzOGNhZWE2ZmFhOWEwYzkzMmViZmQ0MzA4NGU2YTZiOTE2MDYwODA2OTQxYjNlMGI3NzU4OGM0NmZkN2E2ZDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU1M2I2YzMzNDQyYzEzZmFkZWU3OWM3MjkxMDljMTAzMjRlMTZkNjA4OGZlOTlkNmYzN2ZjMDY5Nzg2OGY5MDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5YzhjZmI0ZTA2MWQ0YWQwMmVlZmEzMzhjZjVkMjRiY2I5MWRiZmUyN2E5MGZlNWViODJkYmJlODIyOTBiYTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c08e3ea40fb5442ca393f0777a35da4b",
+      "statement": "diskReport accepts only disk areas from a closed list.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/specialists/report.ts#L5-L8",
+          "version": "repo-lines-v1:sha256:efdbaa87fe889a4d3654b2cfae9f7403a617242622188f4780d4afacb1771c1d:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTFkZGE1ZjdhZjM3MTZjMTZkMmQwYWM2OTk1NThkODBhMGFmYjBiZDc5OTkxYzdkMDk0MjE2ZTJiMTkwYTAyZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjU2MDY3YWI0YTc5NDVmZjJhN2RmNDc0YjE0ZWY1NjAwMDlmZGJhMTAwM2E4MDI2NTVhNDRlZTA0ZjE0NDNkNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDNlMDlmNTRhNzVjMDNmYjI1YjIzNWNhMjI1YjhhMzJmYjZlNzg4YzFjZTc3M2IyYjc0ZTIyODE1M2Q0ZmRhZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjZlMjQzOThlMmNiZmZmYjI4NTEyMTVhMmM0NmQyNWMxOGZiM2VkY2RlNmM5MjBjOWI5NzkxZjI2NGY1YjcwNSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/specialists/report.ts#L75-L75",
+          "version": "repo-lines-v1:sha256:353b23ecd5315443b31127558ecdced748a9e09d142acee6a5ffdde5cdd0481b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzUzYjIzZWNkNTMxNTQ0M2IzMTEyNzU1OGVjZGNlZDc0OGE5ZTA5ZDE0MmFjZWU2YTVmZmRkZTVjZGQwNDgxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzUzYjIzZWNkNTMxNTQ0M2IzMTEyNzU1OGVjZGNlZDc0OGE5ZTA5ZDE0MmFjZWU2YTVmZmRkZTVjZGQwNDgxYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTc2MWIyM2M2NWM2NDlmZDZjNzM1YzI2NzI4YjEzYjAwZDBmNzI2ZjdmZmE4NjJkMjE3MGUyOGFkM2RkNzk0OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDliMzNmMmE1NDRjNjczZDBhMmIxMDdhNGIzODUxZGFkNDFiNGNiOWYzNTZiYzk3YTM3NDJjMDVjMjkxYzkyZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_116a0ec17c04424fa1adb47da0faa5f5",
+      "statement": "keepCleanup accepts a cleanup only for one of the person's own Macs.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/specialists/maintenance.ts#L102-L110",
+          "version": "repo-lines-v1:sha256:81249136badde7eddb136510ff634ca1c40de6a80bf093f24bf91c98bfff9d9d:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTlkZGZmOWRkMmFkNjhjNmMyYTFjZTNkZWRiYjcyNzFjMjBjZDY4ZjJmZmJmOWIxN2I1ZTQxNzUwMDcwNWViOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzdlYTdkMGNjNTM2NmZmMDkzMGNlMGQ5YjI0YWNjMWRlMDE4NzY4ZTVjZjk1YzZkOTBmNmJkNDJhOTE5YzRmZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2Q2OWFhMDAzN2MzZmU3NTIzOGZkMjMwZTA1NWZmYTJlYzMyZDlkZDljN2IzYzIxZTRiOWQwZWE1OWFjNDk5MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjkyM2E5ZDliODI3ODBlNzhmYzU0MmZmM2JkMzhmZGQ2NzNlNmYyYmZhYjkyYWU5NDRlZDQ1OGRjZDRjMjUzMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0bf9e51220d54dafbe6511c9333b7f9d",
+      "statement": "Specialist runs are kept for 90 days.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/specialists/store.ts#L31-L31",
+          "version": "repo-lines-v1:sha256:108b095e69c6b1592d8281324fe914613f21900d991a420baaa9de84a20f4376:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTA4YjA5NWU2OWM2YjE1OTJkODI4MTMyNGZlOTE0NjEzZjIxOTAwZDk5MWE0MjBiYWFhOWRlODRhMjBmNDM3NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTA4YjA5NWU2OWM2YjE1OTJkODI4MTMyNGZlOTE0NjEzZjIxOTAwZDk5MWE0MjBiYWFhOWRlODRhMjBmNDM3NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTkwY2VjMzVhYzlhY2NlNmQyNmY1ZjJiMDFlNzA4YWQ2NjRiMzM0MzI0YTRjZGFhM2M4MjFiMGEwNzFhNWE4YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWQ2ZGUxYzdlOGVjOTYzNzZiZWQxYjliOGE3YjgzMjljN2Y1M2U4NjAxOTE1MDUxZTlkM2M2ZmI0Y2NhMzM5MCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/specialists/store.ts#L42-L42",
+          "version": "repo-lines-v1:sha256:bd0b946a39e006ead8e295571298775cd6826b673bee39dbad9a0b01f535ec7c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQwYjk0NmEzOWUwMDZlYWQ4ZTI5NTU3MTI5ODc3NWNkNjgyNmI2NzNiZWUzOWRiYWQ5YTBiMDFmNTM1ZWM3YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQwYjk0NmEzOWUwMDZlYWQ4ZTI5NTU3MTI5ODc3NWNkNjgyNmI2NzNiZWUzOWRiYWQ5YTBiMDFmNTM1ZWM3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzZlYmExMmVhMmM4MTg3OGMzZTI4YTM1NWEwZmE5NWI3MjA4OTkzN2Y3MWRlOWEyODZmZGFhYTdiMjMwMWMyOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmNiNzFjNDcwM2ZhNzUyZjYxOGE1OTcxMGJmYjZlMjQ2OGI0NGFiOWRmOTUzMmU4YjI1ODYzMmMxZjJlYjY4NyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_dbf04df380684cd7bc750ae8d07c2416",
+      "statement": "A Bot question chain stops after 3 passes, and at most 20 replies can wait at one time.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/bot-questions/pass.ts#L1-L2",
+          "version": "repo-lines-v1:sha256:42fd3c2318f7f4d1af92149932875e88396f354bb9951dcdc638b794feb1656f:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWQwOTFkMDM5MWE3MzcwMmQ4NjQwYWFhMDVkMzE5N2U0MmE0YWI2ODhmODg2YTk4YWJlMzI2ZjgzMGI0MTcxYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTljNTUyMTgxYzFjMTcxNDc1YTI1NmJiZjFiZGZlMTM4MmRjMTQ4NmMyZmM4ZTQ1ZTQ3NWZkNTYyZWI3NjYzYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWUzZWI3Mzg3Y2I3ZTAwM2ExMTJkZGNiMmMyOWMzODVjZTAxM2Q5NDIzYWZhN2IwYThiOTJlMTUwYmI1ZTQ4YyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/bot-questions/pass.ts#L58-L58",
+          "version": "repo-lines-v1:sha256:376f925e496ac02e9db64652644c6fbfb0652c3e3edc0a11e1f3abe6fa37f64f:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc2ZjkyNWU0OTZhYzAyZTlkYjY0NjUyNjQ0YzZmYmZiMDY1MmMzZTNlZGMwYTExZTFmM2FiZTZmYTM3ZjY0ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc2ZjkyNWU0OTZhYzAyZTlkYjY0NjUyNjQ0YzZmYmZiMDY1MmMzZTNlZGMwYTExZTFmM2FiZTZmYTM3ZjY0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGMzZWFhM2RiZTg3Y2ZjZjljYjI3YTgwNDhkNGQ2YjFlMzdjMGE3NzQ5YWZiYzE5ZTI1NmEyNTBiOWYwZmIwNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzQwOGM5NGExMWRkYzVjM2RjZDE4NGUwZGQ1NWFkOGZlNGE1ZWNlOTI5MmM5ZWMzMzJjMmEwNWUyNjQwZDIwMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f6aee83f1a4d45449b1f4f26dbbfede4",
+      "statement": "The per-day Bot question cap defaults to 200 and must be between 1 and 10,000.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-bot-questions.ts#L5-L6",
+          "version": "repo-lines-v1:sha256:0fc1d8a23445cc43ceb4d50369a08c68f94abb801c7bbbe28fe3167fbdbf63b5:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWEyZjc4NzMxOTg5MTcwYWVlZDZlOWFjM2M1YzAwZmZkZmI1ODUyYjVjZDFlMTEwYmJhNjNjZjEyMmMyMmUwMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2ZmOWVjMzg0OGQ1YmRkNGMyNDZlOTU4Mjg3MWJlYWZlMmY4OWNmMmQyYzQ2OTgyOTNlYjE3OGMwMjU3MGRiOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGVhZDhiOGQxNDdhZjFlN2JlMmE5MmMzODlhZjJmNjUyYjJkYTNlNDQ0MTBiNjg3YzZmNjY4MzVlYmFjZmQ0MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY3MzlhMDZjMWNiYjEyNDRlMzM2M2QzOGJjZjlmYTUwY2U4NGZlZDM5OWMyMTkzYTNjN2YwOGQ1OTkxOGIyYSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2027-01-02T05:26:41.431Z"
+  }
+}
