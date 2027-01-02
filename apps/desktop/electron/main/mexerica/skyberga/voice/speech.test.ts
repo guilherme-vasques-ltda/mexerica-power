@@ -97,3 +97,36 @@ test('more parts go on after the ones before, and not after the speech is over o
     ],
   )
 })
+
+test('somebody talking over the voice ends it, and it listens only with the microphone open', async () => {
+  const child = Object.assign(new EventEmitter(), {
+    stdin: new PassThrough(),
+    stdout: new PassThrough(),
+    kill: () => true,
+  })
+  const state = { open: false }
+  const heard: string[] = []
+  const speech = createSpeech({
+    platform: 'darwin',
+    executable: '/opt/skyberga-voice',
+    launch: (() => child) as never,
+    hears: () => state.open,
+  })
+  const listens = () =>
+    (JSON.parse(String(child.stdin.read()).trim().split('\n').at(-1)!) as { listen: boolean })
+      .listen
+
+  speech.onEvent((e) => heard.push(`${e.event} ${e.part}`))
+  speech.say(['Um.'], 'pt-BR')
+  assert.equal(listens(), false)
+  speech.stop()
+  state.open = true
+  const speechId = speech.say(['Um.', 'Dois.'], 'pt-BR')
+
+  assert.equal(listens(), true)
+  heard.length = 0
+  child.stdout.write(JSON.stringify({ type: 'over', speechId }) + '\n')
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual(heard, ['cancelled 0', 'cancelled 1'])
+  assert.equal(speech.saying(), null)
+})

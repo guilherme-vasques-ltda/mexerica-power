@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 639] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 646] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -36,6 +36,10 @@ export type FakeControl = AxFacts & {
   notice?: true
   /** What was typed into it. */
   value?: string
+  /** Whether an option is chosen, the kind the driver gives its role, and whether it says it is selected. */
+  on?: boolean
+  subrole?: string
+  selected?: boolean
   /** The control that holds it, by position in the window. */
   inside?: number
   frame?: AxSnapshot['windowFrame']
@@ -49,6 +53,8 @@ export type FakeWindow = {
   app: string
   bundle: string
   title: string
+  /** A private window of a browser. */
+  private?: true
   site?: string
   /** The number the Mac helper gives the tab in front. */
   tab?: string
@@ -422,9 +428,9 @@ export async function fakeSession(
         : { role: mac.focusRole?.() ?? 'AXTextArea' }
   }
   const windows: NonNullable<DirectDeps['windows']> = {
-    list: async ({ appPid, windowId }) =>
+    list: async ({ appPid, windowId }, browser) =>
       Object.values(mac.windows)
-        .filter(({ pid, id }) => pid === appPid && id !== windowId)
+        .filter((one) => one.pid === appPid && one.id !== windowId && !(browser && one.private))
         .map(({ id, title }) => ({ appPid, windowId: id, title })),
     raise: async ({ windowId }) => {
       mac.front = Object.keys(mac.windows).find((name) => mac.windows[name]?.id === windowId)!
@@ -579,7 +585,8 @@ export async function fakeSession(
       return { at: page.address === url, isNew: opened && !page.stale && page.controls !== shown }
     },
     readsBack: !mac.readsNoFields,
-    readMessage: async () => mac.message?.() ?? null,
+    readMessage: async (_target, from) =>
+      process.platform === 'win32' && (!from.draft || !from.tab) ? null : (mac.message?.() ?? null),
     checkDraft: async (_, draft) => !mac.readsNoFields && mac.checkDraft?.(draft) !== false,
     allowAct: () => true,
     appsAllowed: () => true,

@@ -1,9 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
+
 import { retryQueuedTurn, sessionReleased } from '@/lib/agent/session-released'
 import { RUNTIME_HANDOFFS_KEY } from '@/lib/claude-code-preview/runtime-handoff-store'
 import { logError, logEvent } from '@/lib/observability'
 import { redisEnabled, replicaId, withRedis } from '@/lib/redis'
+import { keepRunCopy, leftRunKey, OFFER_TURN } from '@/mexerica/calm-shutdown/left-runs'
 
 import { trackGuardWrite } from './guards'
 import {
@@ -57,8 +58,8 @@ export function startAgentRunOwnership(
   const setField = options.runtimeOwned ? 'hsetnx' : 'hset'
   const member = activeRunMember(userId, sessionId)
   const write = () =>
-    withRedis((c) =>
-      c
+    withRedis((c) => {
+      const guard = c
         .multi()
         .set(oKey, replicaId, 'EX', OWNER_TTL_SEC)
         [setField](aKey, 'streamId', streamId)
@@ -71,11 +72,15 @@ export function startAgentRunOwnership(
         // The hash rides the heartbeat, so a live run keeps refreshing it; only
         // an unreleased run lets it lapse (self-healing the lock).
         .expire(aKey, ACTIVE_RUN_TTL_SEC)
-        .sadd(ACTIVE_RUNS_KEY, member)
-        // The resumable SSE buffer stays attachable for the full 2h window.
-        .expire(key, RUN_KEY_TTL_SEC)
-        .exec(),
-    )
+
+      return (
+        keepRunCopy(guard, aKey, leftRunKey(userId, sessionId))
+          .sadd(ACTIVE_RUNS_KEY, member)
+          // The resumable SSE buffer stays attachable for the full 2h window.
+          .expire(key, RUN_KEY_TTL_SEC)
+          .exec()
+      )
+    })
 
   const heartbeat = async () => {
     await write()
@@ -119,15 +124,17 @@ export function startAgentRunOwnership(
           redis.call('DEL', KEYS[2])
           if redis.call('HGET', KEYS[3], 'streamId') == ARGV[2] then
             redis.call('SREM', KEYS[4], ARGV[3])
+            redis.call('DEL', KEYS[5])
             return redis.call('DEL', KEYS[3])
           end
           return 0
         `,
-        4,
+        5,
         oKey,
         cKey,
         aKey,
         ACTIVE_RUNS_KEY,
+        leftRunKey(userId, sessionId),
         replicaId,
         streamId,
         member,
@@ -224,27 +231,19 @@ async function sweepAbandonedGuard(
           if redis.call('EXISTS', KEYS[2]) == 1 then return 0 end
           local ttl = redis.call('PTTL', KEYS[1])
           if ttl < 0 or ttl > tonumber(ARGV[2]) then return 0 end
-          local team = redis.call('HGET', KEYS[1], 'teamId')
-          if team and team ~= '' then
-            local actor = redis.call('HGET', KEYS[1], 'actorUserId')
-            local turnKey = redis.call('HGET', KEYS[1], 'turnKey')
-            local human = redis.call('HGET', KEYS[1], 'humanTurn')
-            redis.call('HSETNX', KEYS[3], team .. ':' .. ARGV[4], cjson.encode({
-              teamId = team, conversationId = ARGV[4], ownerUserId = ARGV[3],
-              actorUserId = actor or ARGV[3], locale = 'en-US',
-              turnKey = (turnKey and turnKey ~= '') and turnKey or nil,
-              humanTurn = ({ ['true'] = true, ['false'] = false })[human],
-              at = tonumber(ARGV[5]), abandonedStreamId = ARGV[1]
-            }))
-          end
+          local run, handoffs, owner, session = KEYS[1], KEYS[3], ARGV[3], ARGV[4]
+          local at = tonumber(ARGV[5])
+          ${OFFER_TURN}
+          redis.call('DEL', KEYS[5])
           redis.call('SREM', KEYS[4], ARGV[6])
           return redis.call('DEL', KEYS[1])
         `,
-        4,
+        5,
         aKey,
         ownerKey(userId, streamId),
         RUNTIME_HANDOFFS_KEY,
         ACTIVE_RUNS_KEY,
+        leftRunKey(userId, sessionId),
         streamId,
         ACTIVE_RUN_TTL_SEC * 1_000 - ABANDONED_GUARD_GRACE_MS,
         userId,

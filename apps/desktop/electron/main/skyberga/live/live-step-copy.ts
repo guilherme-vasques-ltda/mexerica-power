@@ -74,7 +74,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       unconfirmed: 'I could not confirm it worked.',
       failed: 'It did not work.',
       act_only: 'Keys and scrolling only in Act mode.',
-      locked: 'I stopped: this is a payment or Vault screen. This part is yours.',
+      locked:
+        'I stopped: this is a payment, the Vault or a message with something I can’t show you. This part is yours.',
     },
   },
   'pt-BR': {
@@ -116,7 +117,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       unconfirmed: 'Não consegui confirmar se deu certo.',
       failed: 'Não deu certo.',
       act_only: 'Teclas e rolagem só no modo Agir.',
-      locked: 'Parei: é uma tela de pagamento ou do Cofre. Essa parte é com você.',
+      locked:
+        'Parei: é um pagamento, o Cofre ou uma mensagem com algo que não consigo mostrar. Essa parte é com você.',
     },
   },
   es: {
@@ -159,7 +161,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       unconfirmed: 'No pude confirmar que funcionara.',
       failed: 'No funcionó.',
       act_only: 'Teclas y desplazamiento solo en el modo Actuar.',
-      locked: 'Me detuve: es una pantalla de pago o del Cofre. Esta parte es tuya.',
+      locked:
+        'Me detuve: es un pago, el Cofre o un mensaje con algo que no puedo mostrarte. Esta parte es tuya.',
     },
   },
   fr: {
@@ -204,7 +207,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       failed: 'Cela n’a pas fonctionné.',
       act_only: 'Touches et défilement seulement en mode Agir.',
       locked:
-        'Je me suis arrêté : c’est un écran de paiement ou du Coffre. Cette partie est pour vous.',
+        'Je me suis arrêté : c’est un paiement, le Coffre ou un message avec un élément que je ne peux pas vous montrer. Cette partie est pour vous.',
     },
   },
   'zh-TW': {
@@ -246,7 +249,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       unconfirmed: '我無法確認是否成功。',
       failed: '沒有成功。',
       act_only: '按鍵和捲動只能在「執行」模式使用。',
-      locked: '我停下來了：這是付款或保險箱畫面。這部分請你來。',
+      locked: '我停下來了：這是付款、保險箱，或訊息中有我無法顯示的內容。這部分請你來。',
     },
   },
   'zh-CN': {
@@ -288,7 +291,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       unconfirmed: '我无法确认是否成功。',
       failed: '没有成功。',
       act_only: '按键和滚动只能在“执行”模式使用。',
-      locked: '我停下来了：这是付款或保险箱页面。这部分请你来。',
+      locked: '我停下来了：这是付款、保险箱，或消息中有我无法显示的内容。这部分请你来。',
     },
   },
   ja: {
@@ -331,7 +334,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       unconfirmed: 'うまくいったか確認できませんでした。',
       failed: 'うまくいきませんでした。',
       act_only: 'キー操作とスクロールは実行モードでのみ使えます。',
-      locked: '停止しました：支払いまたは保管庫の画面です。ここはあなたが操作してください。',
+      locked:
+        '停止しました：支払い、保管庫、または表示できない内容を含むメッセージです。ここはあなたが操作してください。',
     },
   },
   ko: {
@@ -373,7 +377,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       unconfirmed: '잘 되었는지 확인하지 못했습니다.',
       failed: '잘 되지 않았습니다.',
       act_only: '키 입력과 스크롤은 실행 모드에서만 됩니다.',
-      locked: '멈췄습니다: 결제 또는 금고 화면입니다. 이 부분은 직접 해 주세요.',
+      locked:
+        '멈췄습니다: 결제나 금고 화면이거나, 보여 드릴 수 없는 내용이 든 메시지입니다. 이 부분은 직접 해 주세요.',
     },
   },
   th: {
@@ -415,7 +420,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       unconfirmed: 'ยืนยันไม่ได้ว่าสำเร็จหรือไม่',
       failed: 'ไม่สำเร็จ',
       act_only: 'กดปุ่มและเลื่อนได้เฉพาะในโหมดลงมือทำ',
-      locked: 'หยุดแล้ว: นี่คือหน้าชำระเงินหรือหน้าตู้นิรภัย ส่วนนี้คุณต้องทำเอง',
+      locked:
+        'หยุดแล้ว: นี่คือการชำระเงิน ตู้นิรภัย หรือข้อความที่มีสิ่งที่แสดงให้คุณดูไม่ได้ ส่วนนี้คุณต้องทำเอง',
     },
   },
   id: {
@@ -457,7 +463,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       unconfirmed: 'Saya tidak bisa memastikan hasilnya.',
       failed: 'Tidak berhasil.',
       act_only: 'Tombol dan gulir hanya di mode Bertindak.',
-      locked: 'Saya berhenti: ini layar pembayaran atau Brankas. Bagian ini untuk Anda.',
+      locked:
+        'Saya berhenti: ini pembayaran, Brankas, atau pesan berisi sesuatu yang tidak bisa saya tampilkan. Bagian ini untuk Anda.',
     },
   },
   'es-AR': {
@@ -500,7 +507,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       unconfirmed: 'No pude confirmar si funcionó.',
       failed: 'No funcionó.',
       act_only: 'Teclas y desplazamiento solo en el modo Actuar.',
-      locked: 'Frené: es una pantalla de pago o de la Bóveda. Esta parte es tuya.',
+      locked:
+        'Frené: es un pago, la Bóveda o un mensaje con algo que no puedo mostrarte. Esta parte es tuya.',
     },
   },
   'pt-PT': {
@@ -542,7 +550,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       unconfirmed: 'Não consegui confirmar se resultou.',
       failed: 'Não funcionou.',
       act_only: 'Teclas e deslocamento apenas no modo Agir.',
-      locked: 'Parei: é um ecrã de pagamento ou do Cofre. Esta parte é consigo.',
+      locked:
+        'Parei: é um pagamento, o Cofre ou uma mensagem com algo que não consigo mostrar. Esta parte é consigo.',
     },
   },
   hi: {
@@ -584,7 +593,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       unconfirmed: 'मैं पक्का नहीं कर पाया कि यह हुआ या नहीं।',
       failed: 'यह काम नहीं किया।',
       act_only: 'कुंजियाँ और स्क्रॉल केवल काम करें मोड में।',
-      locked: 'मैं रुक गया: यह भुगतान या वॉल्ट स्क्रीन है। यह हिस्सा आपका है।',
+      locked:
+        'मैं रुक गया: यह भुगतान, वॉल्ट या ऐसा संदेश है जिसमें कुछ है जो मैं आपको दिखा नहीं सकता। यह हिस्सा आपका है।',
     },
   },
   it: {
@@ -626,7 +636,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       unconfirmed: 'Non ho potuto confermare il risultato.',
       failed: 'Non ha funzionato.',
       act_only: 'Tasti e scorrimento solo in modalità Agisci.',
-      locked: 'Mi sono fermato: è una schermata di pagamento o della Cassaforte. Tocca a te.',
+      locked:
+        'Mi sono fermato: è un pagamento, la Cassaforte o un messaggio con qualcosa che non posso mostrarti. Tocca a te.',
     },
   },
   bn: {
@@ -668,7 +679,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       unconfirmed: 'কাজটি হয়েছে কি না নিশ্চিত করতে পারিনি।',
       failed: 'এটি কাজ করেনি।',
       act_only: 'কী ও স্ক্রল শুধু কাজ করুন মোডে।',
-      locked: 'আমি থেমে গেছি: এটি পেমেন্ট বা ভল্টের স্ক্রিন। এই অংশটুকু আপনার।',
+      locked:
+        'আমি থেমে গেছি: এটি পেমেন্ট, ভল্ট বা এমন একটি বার্তা যাতে এমন কিছু আছে যা আমি দেখাতে পারি না। এই অংশটুকু আপনার।',
     },
   },
   ru: {
@@ -711,7 +723,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       unconfirmed: 'Не удалось подтвердить результат.',
       failed: 'Не сработало.',
       act_only: 'Клавиши и прокрутка доступны только в режиме «Действовать».',
-      locked: 'Я остановился: это экран оплаты или Хранилища. Дальше — вы.',
+      locked:
+        'Я остановился: это оплата, Хранилище или сообщение с тем, что я не могу показать. Дальше — вы.',
     },
   },
   ur: {
@@ -753,7 +766,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       unconfirmed: 'میں تصدیق نہیں کر سکا کہ یہ کام ہوا یا نہیں۔',
       failed: 'یہ کام نہیں کیا۔',
       act_only: 'بٹن اور اسکرول صرف عمل کریں موڈ میں۔',
-      locked: 'میں رک گیا: یہ ادائیگی یا والٹ اسکرین ہے۔ یہ حصہ آپ کا ہے۔',
+      locked:
+        'میں رک گیا: یہ ادائیگی، والٹ یا ایسا پیغام ہے جس میں کچھ ایسا ہے جو میں آپ کو دکھا نہیں سکتا۔ یہ حصہ آپ کا ہے۔',
     },
   },
   gn: {
@@ -795,7 +809,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       unconfirmed: 'Ndaikatúi amoañete osẽporãpa.',
       failed: 'Ndoikói.',
       act_only: 'Tekla ha ñemongu’e Ejapo módope añoite.',
-      locked: 'Apyta: kóva ñehepýre térã Ryru pantálla. Ko vore ne mba’e.',
+      locked:
+        'Apyta: kóva ñehepyme’ẽ, Ryru térã marandu oguerekóva mba’e ndaikatúiva ahechauka ndéve. Ko vore ne mba’e.',
     },
   },
   de: {
@@ -839,7 +854,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       unconfirmed: 'Ich konnte nicht bestätigen, ob es geklappt hat.',
       failed: 'Hat nicht geklappt.',
       act_only: 'Tasten und Scrollen nur im Modus Handeln.',
-      locked: 'Ich habe gestoppt: Das ist ein Zahlungs- oder Tresorbildschirm. Das übernimmst du.',
+      locked:
+        'Ich habe gestoppt: Das ist eine Zahlung, der Tresor oder eine Nachricht mit etwas, das ich dir nicht zeigen kann. Das übernimmst du.',
     },
   },
   pl: {
@@ -881,7 +897,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       unconfirmed: 'Nie udało mi się potwierdzić, czy zadziałało.',
       failed: 'Nie udało się.',
       act_only: 'Klawisze i przewijanie tylko w trybie Działaj.',
-      locked: 'Zatrzymałem się: to ekran płatności lub Sejfu. Ta część należy do ciebie.',
+      locked:
+        'Zatrzymałem się: to płatność, Sejf albo wiadomość z czymś, czego nie mogę ci pokazać. Ta część należy do ciebie.',
     },
   },
   uk: {
@@ -924,7 +941,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       unconfirmed: 'Не вдалося підтвердити результат.',
       failed: 'Не спрацювало.',
       act_only: 'Клавіші та прокручування лише в режимі «Діяти».',
-      locked: 'Я зупинився: це екран оплати або Сховища. Ця частина за вами.',
+      locked:
+        'Я зупинився: це оплата, Сховище або повідомлення з тим, що я не можу показати. Ця частина за вами.',
     },
   },
 }

@@ -6,6 +6,7 @@ export const STEPS_DESCRIPTION =
   'In Background on Mac, switch_app may leave that app behind the window in front: go on, the next steps go to it. ' +
   'screen.windows lists the other open windows of the app in front. switch_window brings one of them to the front by that title, and the next steps in the same list go to it. ' +
   'There, not_found means no open window has that title, and target_changed that more than one has it. ' +
+  'In a browser they have no title, only their place: window 2 is the one right behind. There switch_window ends the list, as nobody has seen the page that comes: what follows it is refused with target_changed. Look at screen, then go on, by the places it gives now. ' +
   'Prefer to type the fields of a page form and click its button in one call, with what: form and ends: send ' +
   'on the button that sends it, whatever it is called. what: form is never for a message: writing in a To and a Message field is ' +
   'a message, and its button needs `to` with the name of the person or group. ' +
@@ -84,5 +85,7 @@ export const STEPS_DESCRIPTION =
   'stopped: the person stopped it or wrote something new; do not resume on your own. ' +
   'If access ends with policy_denied while waiting for a result, stop. You cannot tell what ran; do not retry. ' +
   'approval_expired: do not retry. Ask the person for a new request. ' +
-  'locked is a password, Vault or payment place or, in the Windows preview, a step that sends, pays or deletes: ' +
+  'locked is a password, Vault or payment place, a message whose text holds an image, a file or anything else ' +
+  'the question cannot show, the button of a page form with one field whose text looks like a code or is too ' +
+  'long to show whole in the question or, in the Windows preview, a step that sends, pays or deletes: ' +
   "that part is the person's. Say where you stopped and what is left for them to press. Do not try another way."
