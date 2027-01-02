@@ -55,7 +55,7 @@ export function createReadBack(deps: ReadBackDeps) {
 
   /**
    * What a send takes, for its question. A form has many fields, so none of them is shown, unless
-   * it is the form of one field (`form`): then its field is read, and the question shows all of it.
+   * only one was written (`form`): then each is read, and the question shows all of it.
    */
   async function message(
     step: WorkStep,
@@ -73,12 +73,21 @@ export function createReadBack(deps: ReadBackDeps) {
       return NOT_READ
     const key = step.direct?.action === 'keys' && step.under === undefined
     const wrote = before?.step?.action === 'type_text' && isBody(before)
-    const from = form
-      ? { byCursor: false, tab: place.tab, draft: form.draft, alone: true as const }
-      : { byCursor: key || wrote, tab: place.tab, ...(place.draft && { draft: place.draft }) }
-    const shown = await readShown(deps, grant, place.window, from, AbortSignal.any([live, signal]))
+    const read = (byCursor: boolean, draft?: DraftCheck | null) => {
+      const from = {
+        byCursor,
+        tab: place.tab,
+        ...(draft && { draft }),
+        ...(form && { alone: true as const }),
+      }
 
-    return form ? formMessage(form.shown, shown) : shown
+      return readShown(deps, grant, place.window, from, AbortSignal.any([live, signal]))
+    }
+
+    if (!form) return read(key || wrote, place.draft)
+    const drafts = [form.draft, ...form.shown.others.map(({ draft }) => draft)]
+
+    return formMessage(form.shown, await Promise.all(drafts.map((draft) => read(false, draft))))
   }
 
   return {

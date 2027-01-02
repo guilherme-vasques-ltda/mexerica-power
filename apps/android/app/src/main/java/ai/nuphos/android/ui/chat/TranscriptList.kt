@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ai.nuphos.android.mexerica.nuphosClearOfTopBar
 import ai.nuphos.android.model.ChatRow
+import ai.nuphos.android.model.TaskQuestionRow
 import ai.nuphos.android.R
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -65,6 +66,7 @@ private fun messageRowSpacing(row: ChatRow): Dp = when (row) {
     is ChatRow.Memory, is ChatRow.MemoryRecall, is ChatRow.OutsideSignals, is ChatRow.Downloads -> 14.dp
     is ChatRow.Activity, is ChatRow.Hint, is ChatRow.Event -> 18.dp
     is ChatRow.Answered -> 6.dp
+    is TaskQuestionRow -> 14.dp
     // Under the emoji, the space its message would have had: a person's message 22, an answer 28.
     is ChatRow.Reactions -> if (row.mine) 22.dp else 28.dp
     is ChatRow.Rewound -> 22.dp
