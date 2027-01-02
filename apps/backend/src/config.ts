@@ -189,6 +189,8 @@ export const config = {
   mexericaEngineConcentrate: bool('MEXERICA_ENGINE_CONCENTRATE', true),
   mexericaGestao: mexericaGestaoConfig(),
   mexericaCloudSale: mexericaCloudSaleConfig(core.nodeEnv),
+  mexericaSandboxRouting: bool('MEXERICA_SANDBOX_ROUTING', true),
+  mexericaSandboxStockDevices: new Set(optionalList('MEXERICA_SANDBOX_STOCK_DEVICES')),
   mexericaCloudWork: mexericaCloudWorkConfig(),
   mexericaModeration: mexericaModerationConfig(),
   ...mexericaMemoryConfig(),

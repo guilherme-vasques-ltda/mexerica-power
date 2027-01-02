@@ -56,10 +56,10 @@ function requireDriver(deps: CloudMachineLifecycleDeps, machine: CloudMachine): 
   return driver
 }
 
-export function ref({ machineId, accountId }: CloudMachine): CloudMachineRef {
+export function ref({ machineId, accountId, teamId }: CloudMachine): CloudMachineRef {
   if (!machineId) throw new AppError(409, 'box_state', 'The computer is still being created')
 
-  return { machineId, ...(accountId ? { accountId } : {}) }
+  return { machineId, ...(accountId ? { accountId, teamId } : {}) }
 }
 
 /** The machine to remove: an order whose answer never came back is looked for by its own id. */
@@ -68,6 +68,18 @@ async function orderedMachine(
   machine: CloudMachine,
 ): Promise<CloudMachineRef | null> {
   if (machine.machineId) return ref(machine)
+  if (machine.accountId && driver.recoverOrder) {
+    const machineId = await driver.recoverOrder({
+      teamId: machine.teamId,
+      accountId: machine.accountId,
+      requestId: machine._id,
+    })
+
+    if (!machineId && Date.now() - machine.createdAt.getTime() < 12 * 60_000)
+      throw new AppError(503, 'box_unavailable', 'The provider order is still being reconciled.')
+
+    return machineId ? ref({ ...machine, machineId }) : null
+  }
   const found = (await driver.listOwn?.())?.find(({ requestId }) => requestId === machine._id)
 
   return found ? ref({ ...machine, machineId: found.machineId }) : null
@@ -198,7 +210,15 @@ export async function resumeCloudMachine(
 
   if (!driver.resume)
     throw new AppError(409, 'box_action_unsupported', 'This computer cannot be started again.')
-  await driver.resume(ref(machine), hostStartFor(driver, deps.hostEnv()))
+  const host = hostStartFor(driver, deps.hostEnv())
+
+  if (machine.accountId && machine.expiresAt)
+    await driver.resume(
+      ref(machine),
+      host,
+      Math.ceil((machine.expiresAt.getTime() - now.getTime()) / 1000),
+    )
+  else await driver.resume(ref(machine), host)
 }
 
 /** The same environment a resumed Box's host gets: this server's URL and where the CLI comes from. */
