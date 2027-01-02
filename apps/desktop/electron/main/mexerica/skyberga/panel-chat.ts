@@ -178,7 +178,7 @@ export function createPanelChat(options: Options) {
       setTimeout(resolve, stopWaitMs).unref()
     })
 
-    void abort(stopped.streamId).catch(() => undefined)
+    void abort(stopped.streamId).catch(() => {})
     leaving = Promise.race([stopped.ended, limit])
   }
 
@@ -193,6 +193,21 @@ export function createPanelChat(options: Options) {
   }
 
   return {
+    localAnswer(text: string, signal: AbortSignal) {
+      if (signal.aborted || running || waiting.length) return
+      const id = randomUUID()
+
+      show({ id, text, status: 'done' })
+      signal.addEventListener(
+        'abort',
+        () => {
+          if (last?.id !== id) return
+          last = null
+          publish(null)
+        },
+        { once: true },
+      )
+    },
     ask(place: ChatPlace, text: string) {
       add({ place, text, crops: takeCrops() })
     },

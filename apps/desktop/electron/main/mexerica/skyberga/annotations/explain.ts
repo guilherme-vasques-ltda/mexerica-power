@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isWatchLine } from '../../../../../../../packages/skyberga/src/watch.ts'
+
 import { narrateInk } from './narration.ts'
 
 import type { InkOp, SkybergaGrant } from '../../../../../../../packages/skyberga/src/v1.5.ts'
@@ -31,6 +32,9 @@ export function spokenSteps(steps: readonly ExplanationStep[], english: boolean)
   })
 }
 
+export const explanationInEnglish = (text: string) =>
+  /^explain\b/iu.test(text.trim().normalize('NFKC'))
+
 type Ink = ReturnType<typeof createBotInk>
 
 export async function explainOnScreen({
@@ -43,6 +47,7 @@ export async function explainOnScreen({
   ticket,
   allowed,
   signal,
+  reply,
 }: {
   ink: Ink
   speech?: Speech
@@ -53,9 +58,10 @@ export async function explainOnScreen({
   ticket: NonNullable<Awaited<ReturnType<Ink['issue']>>>
   allowed: () => boolean
   signal: AbortSignal
+  reply?: (text: string, signal: AbortSignal) => void
 }) {
   const frameSignal = ink.signalForFrame(ticket.frameId)
-  const english = /^explain\b/iu.test(input.trim().normalize('NFKC'))
+  const english = explanationInEnglish(input)
 
   if (!frameSignal) return false
   if (!steps.length) {
@@ -64,11 +70,13 @@ export async function explainOnScreen({
     return false
   }
 
-  return narrateInk({
+  const lifetime = AbortSignal.any([signal, frameSignal])
+  const parts = spokenSteps(steps, english)
+  const drawn = await narrateInk({
     speech,
     locale: english ? 'en-US' : 'pt-BR',
-    parts: spokenSteps(steps, english),
-    signal: AbortSignal.any([signal, frameSignal]),
+    parts,
+    signal: lifetime,
     cancel: () => void ink.clear('session', ticket.frameId),
     paint: async (part) => {
       if (!allowed() || frameSignal.aborted) return false
@@ -83,4 +91,8 @@ export async function explainOnScreen({
       return result.ok && result.drawnIds.length === ops.length
     },
   })
+
+  if (drawn && !lifetime.aborted) reply?.(parts.join('\n\n'), lifetime)
+
+  return drawn
 }

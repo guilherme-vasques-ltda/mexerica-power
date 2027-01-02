@@ -7,7 +7,7 @@ import { pointAtText } from '../point-text.ts'
 import { sameSurface } from '../safety-gate.ts'
 import { effectiveQuickSettings } from '../settings-wire.ts'
 
-import { explainOnScreen } from './explain.ts'
+import { explanationInEnglish, explainOnScreen, spokenSteps } from './explain.ts'
 import { annotationIntent, whereMayContinue } from './intent.ts'
 import { explanationSteps, pointLabels, textMark } from './layout.ts'
 
@@ -34,7 +34,9 @@ export async function onAnnotation(
   const intent = annotationIntent(input)
 
   if (!intent) return null
-  const miss = intent.kind === 'point' && whereMayContinue(input) ? null : cause
+  const failure =
+    intent.kind === 'explain' ? ({ ...cause, error: 'quick_screen_unreadable' } as const) : cause
+  const miss = intent.kind === 'point' && whereMayContinue(input) ? null : failure
 
   if (cancellation?.aborted) return cause
   before?.()
@@ -52,7 +54,7 @@ export async function onAnnotation(
       grant &&
       grant.mode !== 'background' &&
       quick.enabled &&
-      quick.ink &&
+      (quick.ink || intent.kind === 'explain') &&
       !cancellation?.aborted &&
       !core.hold.current() &&
       core.current(grant)
@@ -98,10 +100,20 @@ export async function onAnnotation(
       ? drawn
       : miss
   }
+  if (intent.kind === 'explain' && !effectiveQuickSettings(core.values()).ink) {
+    if (cancellation) return cause
+    const steps = explanationSteps(snapshot, snapshot.windowFrame)
+    const answer = spokenSteps(steps, explanationInEnglish(input)).join('\n\n')
+
+    if (!answer) return failure
+    core.chat.localAnswer(answer, AbortSignal.any([signal, AbortSignal.timeout(6000)]))
+
+    return drawn
+  }
   const turnId = randomUUID()
   const ticket = await core.ink.issue(grant, turnId, intent.kind === 'write' ? 'written' : 'guide')
 
-  if (ticket?.windowId !== target.windowId || !allowed()) return cause
+  if (ticket?.windowId !== target.windowId || !allowed()) return failure
   const hud = core.annotationHudBounds()
 
   if (intent.kind === 'explain') {
@@ -115,9 +127,10 @@ export async function onAnnotation(
       ticket,
       allowed: () => Boolean(allowed()),
       signal,
+      reply: cancellation ? undefined : (text, lifetime) => core.chat.localAnswer(text, lifetime),
     })
 
-    return explained ? drawn : cause
+    return explained ? drawn : failure
   }
   if (!('text' in intent)) return cause
   const { text } = intent
