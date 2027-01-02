@@ -193,3 +193,23 @@ test('with the switch off, the briefs and the notice behave as before', () => {
     config.mexericaBergaOutcomes = switches
   }
 })
+
+test('only a late step that is done may end without an answer', () => {
+  const switches = config.mexericaBergaOutcomes
+  const names = new Map([['bot-1', 'Agenda']])
+
+  try {
+    for (const on of [true, false]) {
+      config.mexericaBergaOutcomes = on
+      const done = outcomeStep('Book', 'done')
+      const blocked = outcomeStep('Pay', 'blocked')
+      const request = { ...doc, status: 'done' as const, steps: [done as never] }
+
+      expect(resultText(request, names, done as never)).toContain('answer exactly (no response)')
+      expect(resultText(request, names, blocked as never)).not.toContain('(no response)')
+      expect(resultText(request, names)).not.toContain('(no response)')
+    }
+  } finally {
+    config.mexericaBergaOutcomes = switches
+  }
+})
