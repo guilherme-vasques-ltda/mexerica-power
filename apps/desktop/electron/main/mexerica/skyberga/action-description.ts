@@ -1,11 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { redactAxLabel } from './decision-redaction.ts'
+import { DATES } from './named-alike.ts'
 import type { ActionIntent } from '../../../../../../packages/skyberga/src/v1.2.ts'
 
 export type TextEffect = { role: string; characters: number; multiline: boolean }
 
 export function describeSensitiveAction({ role, characters, multiline }: TextEffect) {
-  if (!['AXTextField', 'AXTextArea', 'AXComboBox'].includes(role)) return undefined
+  if (!['AXTextField', 'AXTextArea', 'AXComboBox'].includes(role) && !DATES.has(role))
+    return undefined
   const size = characters === 1 ? '1 caractere' : String(characters) + ' caracteres'
   const lines = multiline ? ' em várias linhas' : ''
 

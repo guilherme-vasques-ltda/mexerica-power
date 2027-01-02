@@ -9,6 +9,7 @@ import { useThisComputer } from '../../../hooks/useThisComputer'
 import { t } from '../../../i18n'
 import { agentName } from '../../../lib/agentName'
 import { useConnectAiCard } from '../../../mexerica/connect-ai/state'
+import { useAsksAlone } from '../../../mexerica/conversation-move/useAsksAlone'
 import { useSteadyOrder } from '../../../mexerica/steady-order/useSteadyOrder'
 import { agentProvider } from '../../../types/runtime'
 import { useAgentDevices } from '../../../views/settings/useAgentDevices'
@@ -72,6 +73,8 @@ export type RuntimeControl = {
   onConnectAgent?: () => void
   /** A pick that needs the user's go-ahead before it takes effect. */
   confirm?: {
+    /** Names the question, which several pickers of one conversation are handed at once. */
+    id: string
     title: string
     description: string
     details?: ReactNode
@@ -126,6 +129,7 @@ export function RuntimeSelector({
   anchor?: RefObject<HTMLElement | null>
 }) {
   const owner = useThisComputer()
+  const asks = useAsksAlone(confirm?.id)
   const selected = value?.id ? options.find((instance) => instance.id === value.id) : undefined
   const [internalOpen, setInternalOpen] = useState(false)
   const open = menuOpen ?? internalOpen
@@ -159,7 +163,7 @@ export function RuntimeSelector({
   return (
     <>
       {dialogs}
-      {confirm && (
+      {confirm && asks && (
         <ConfirmDialog
           open
           title={confirm.title}

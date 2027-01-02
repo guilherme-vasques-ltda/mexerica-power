@@ -156,7 +156,10 @@ export async function drop(page: Page, file: string) {
       ...at,
       data: { items: [], files: [file], dragOperationsMask: 1 },
     })
-  await page.getByText(file.split(/[\\/]/).at(-1)!).first().waitFor()
+  const name = file.split(/[\\/]/).at(-1)!
+  const shown = page.getByText(name).or(page.getByRole('button', { name, exact: true }))
+
+  await shown.first().waitFor()
 }
 
 /** The Agent answers in its channel, as its instructions tell it to. */

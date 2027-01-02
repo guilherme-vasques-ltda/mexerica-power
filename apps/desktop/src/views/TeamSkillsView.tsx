@@ -22,6 +22,7 @@ import { useSkillLinkParts } from '../mexerica/skill-links/skillLinkParts'
 import { skillScopeFor } from '../mexerica/skill-scope'
 import { useSkillAlerts } from '../mexerica/skill-alerts/useSkillAlerts'
 import { useSkillCheckup } from '../mexerica/skill-checkup/useSkillCheckup'
+import { SkillTrialSection } from '../mexerica/skill-trial/SkillTrialSection'
 import { useSkillApproval } from '../mexerica/skill-approval/useSkillApproval'
 
 import type { SkillScope, TeamSkillSummary } from '../api'
@@ -329,6 +330,12 @@ export function TeamSkillsView({
             <>
               {alerts.pane(selectedSkill.name)}
               {linkParts.pane(selectedSkill.name)}
+              <SkillTrialSection
+                key={`${scope} ${selectedSkill.name}`}
+                teamId={teamId}
+                scope={scope}
+                name={selectedSkill.name}
+              />
             </>
           }
           onClose={() => {
