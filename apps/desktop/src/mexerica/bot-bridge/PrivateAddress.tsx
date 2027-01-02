@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { hasComputer } from '../computer/here'
 
 import { privateConnectorUrl } from './connectionState'
 import { keepFreshCredential } from './freshCredential'
@@ -58,9 +59,15 @@ export function PrivateAddress({
               { service },
             )}
           </p>
-          <Button type="button" variant="secondary" size="sm" onClick={() => setAsking(true)}>
-            {t('Make a new address')}
-          </Button>
+          {hasComputer() ? (
+            <Button type="button" variant="secondary" size="sm" onClick={() => setAsking(true)}>
+              {t('Make a new address')}
+            </Button>
+          ) : (
+            <p className="text-[13px] text-main">
+              {t('To make a new address, use the Mexerica app on your computer.')}
+            </p>
+          )}
         </>
       )}
       <ConfirmDialog

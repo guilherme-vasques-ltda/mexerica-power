@@ -31,6 +31,7 @@ function fixture(signedIn = true, ownsProject = false) {
 
       return []
     },
+    giveKeys: async () => undefined,
     control: async ({ userId, teamId, projectId }, sessionId, action) => {
       calls.push(`control:${teamId}:${userId}:${projectId}:${sessionId}:${action}`)
     },
