@@ -12,9 +12,9 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { setTimeout as sleep } from 'node:timers/promises'
 
-const candidate = '4fba081d08496e24602cb813c9131e384acd852a'
-const archiveDigest = 'be66a9de8ef7030603169edbd503b53ec2b0b8446f0cf3db891b958ad80394b7'
-const installerDigest = '3b2c01603625f9653f29f46fcb3589c2d2fb36ea243329256b0d943321351b01'
+const candidate = '55f06fd1da944a978a2fd6ae00b4025efd0699f4'
+const archiveDigest = '878e3d5bf27cfffde9eadc39c2fb848f08c7de54e2e36dcae7289896abaa099e'
+const installerDigest = '02a1555c4513e2ac76102af970c3498b9f02737972f0e4078ca45b78919ecd2e'
 const installerName = 'Mexerica-Windows-x64.exe'
 
 export function openChoiceOffer(message, privateKey, pins) {
