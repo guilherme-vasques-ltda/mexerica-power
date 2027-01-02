@@ -15,7 +15,7 @@ import { chromePageServer } from './chrome-page-server.ts'
 test('only the separately paired browser receives or answers the page command', async (t) => {
   const app = await pageKeyPair()
   const browser = await pageKeyPair()
-  const server = await chromePageServer(app)
+  const server = await chromePageServer(app, () => {}, 15)
 
   t.after(() => server.close())
   const code = server.invite(async () => true)
@@ -144,10 +144,11 @@ test('the extension link verifies and answers each opted-in command at most once
   const exchange = server.begin(scope, () => true, notify)
 
   assert.ok(exchange)
+  const waiting = link.poll(signal)
   const answer = exchange.call({ kind: 'read' }, signal)
 
   await ready
-  const wire = await link.poll(signal)
+  const wire = await waiting
   const command = await link.verifier(scope)(wire)
 
   assert.ok(command)
