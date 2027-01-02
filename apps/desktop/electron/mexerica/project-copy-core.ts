@@ -23,7 +23,7 @@ const ID = /^[\w-]{1,64}$/u
 const copyFolder = (data: string, { owner, teamId, projectId }: CopyKey) =>
   path.join(data, COPIES_DIR, owner, teamId, projectId)
 
-async function git(root: string, args: string[], input?: string): Promise<Buffer> {
+export async function git(root: string, args: string[], input?: string): Promise<Buffer> {
   const full = await gitArgs(root, args)
 
   return new Promise((resolve, reject) => {

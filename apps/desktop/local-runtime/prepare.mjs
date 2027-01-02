@@ -64,7 +64,7 @@ export const ADAPTERS = {
     // Mexerica: a project conversation's turn reads the project's own copy here, and nothing else.
     projectFiles: 'mexerica/project-files/turn.mjs',
     version:
-      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-guest-turn.2+mexerica-toolless-turn.1+mexerica-voice-turn.1+mexerica-plan-first.1+mexerica-project-files.1',
+      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-guest-turn.2+mexerica-toolless-turn.1+mexerica-voice-turn.1+mexerica-plan-first.1+mexerica-project-files.1+mexerica-project-files.2',
   },
   codex: {
     dir: 'codex-acp',
@@ -89,7 +89,8 @@ export const ADAPTERS = {
     shim: true,
     dir: 'pi-acp',
     entry: 'index.mjs',
-    version: 'pi-acp@0.0.34+mexerica-toolless-turn.1+mexerica-plan-first.1',
+    version:
+      'pi-acp@0.0.34+mexerica-toolless-turn.1+mexerica-plan-first.1+mexerica-project-files.1+mexerica-project-files.2',
   },
 }
 /** The shim and the modules it imports, as the image ships them. */
@@ -205,6 +206,12 @@ function buildShim(provider, out) {
   if (provider === 'pi') {
     patch('node_modules/pi-acp/dist/index.js', (source) => namePiKeyModels(markPiNotices(source)))
     stagePi(join(RUNTIME_DIR, 'pi'), join(cache, 'adapter-work-pi'), out, install)
+    // Mexerica: the project files of a shared conversation, which only a Desktop carries.
+    const files = join(out, 'mexerica/project-files')
+
+    stageSecretRule(files)
+    for (const name of ['pi.mjs', 'server.mjs', 'names.mjs', 'write.mjs', 'turn.mjs'])
+      cpSync(join(RUNTIME_DIR, 'mexerica/project-files', name), join(files, name))
   }
   writeFileSync(join(out, '.complete'), '')
 
@@ -253,7 +260,7 @@ async function buildAdapter(provider) {
     const files = join(out, 'mexerica-project-files')
 
     stageSecretRule(files)
-    for (const name of ['server.mjs', 'names.mjs'])
+    for (const name of ['server.mjs', 'write.mjs', 'names.mjs'])
       cpSync(join(work, 'mexerica/project-files', name), join(files, name))
   }
   writeFileSync(join(out, '.complete'), '')

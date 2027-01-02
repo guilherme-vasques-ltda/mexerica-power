@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import type { Collection } from 'mongodb'
 
@@ -142,7 +143,7 @@ export async function appendPacket(
     try {
       await privatePackets().insertOne(doc)
     } catch (error) {
-      if ((error as { code?: number }).code !== 11000 || attempt === 7) throw error
+      if (!isDuplicateKey(error) || attempt === 7) throw error
       continue
     }
     // Checked after the write, not before it: two writers can both read the

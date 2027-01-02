@@ -3,6 +3,7 @@ import { randomInt, randomUUID } from 'node:crypto'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import {
   isTransientMongoError,
@@ -34,9 +35,6 @@ const LOCK_INITIAL_BACKOFF_MS = 25
 const LOCK_MAX_BACKOFF_MS = 200
 
 const cardLocks = () => db().collection<LockDoc>('mexerica_slack_decision_card_locks')
-
-const isDuplicateKeyError = (error: unknown): boolean =>
-  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
 
 const sleep = (ms: number): Promise<void> =>
   new Promise((resolve) => {
@@ -112,7 +110,7 @@ async function acquireCardLock(
       if (isTransientMongoError(error)) {
         throw toReconcileDbError(`Transient DB error acquiring Slack card lock (${key})`, error)
       }
-      if (!isDuplicateKeyError(error)) throw error
+      if (!isDuplicateKey(error)) throw error
       const remaining = deadline - Date.now()
 
       if (remaining <= 0) return null

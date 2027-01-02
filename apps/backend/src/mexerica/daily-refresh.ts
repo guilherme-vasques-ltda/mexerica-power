@@ -1,4 +1,5 @@
 import { logError } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import type { Collection } from 'mongodb'
 
@@ -76,7 +77,7 @@ export function mongoLease<T extends LeaseDoc>(collection: () => Collection<T>) 
         return true
       } catch (error) {
         // Another instance holds the lease: the upsert hits the existing document's id.
-        if ((error as { code?: number }).code === 11000) return false
+        if (isDuplicateKey(error)) return false
         throw error
       }
     },

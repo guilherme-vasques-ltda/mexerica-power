@@ -1,9 +1,10 @@
 // Knowing when nothing was being received. While this server runs and an account can be read, a
 // sign of life is written for it every few seconds. A longer silence, a lost authorization or a
 // delivery that failed here is an interval to recover, with its cursors. Ids and times only.
-import { MongoBulkWriteError, ObjectId } from 'mongodb'
+import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { inboxAccounts } from '../store'
 
@@ -94,7 +95,7 @@ async function watch(accounts: Watched[]) {
     .insertMany(rows, { ordered: false })
     .catch((error: unknown) => {
       // Another process made it first.
-      if (!(error instanceof MongoBulkWriteError && error.code === 11_000)) throw error
+      if (!isDuplicateKey(error)) throw error
     })
 }
 

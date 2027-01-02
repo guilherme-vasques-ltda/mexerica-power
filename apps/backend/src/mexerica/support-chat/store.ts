@@ -2,16 +2,17 @@
 // the person wrote it in the support chat or sent it from a Bot's report card; what they and the
 // team write after it is kept here, one row per message. Every write names its message with an id
 // made by whoever writes, so sending the same one again changes nothing.
-import { MongoServerError, ObjectId } from 'mongodb'
+import { ObjectId } from 'mongodb'
 
 import { db, withTransaction } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { TICKET_STATUSES } from '../support-tickets/store'
 
 import { takeTicket } from './allowance'
 
-import type { TicketStatus } from '../support-tickets/store'
 import type { SupportedLanguage } from '../error-copy'
+import type { TicketStatus } from '../support-tickets/store'
 import type { Filter } from 'mongodb'
 
 export type SupportTicket = {
@@ -96,7 +97,6 @@ function ensureIndexes(): Promise<unknown> {
   return indexed
 }
 
-const isDuplicate = (error: unknown) => error instanceof MongoServerError && error.code === 11000
 const objectId = (id: string) => (/^[0-9a-f]{24}$/u.test(id) ? new ObjectId(id) : null)
 /** A report nobody sent yet is not a ticket. */
 const SENT = { status: { $in: [...TICKET_STATUSES] } }
@@ -132,7 +132,7 @@ export async function openTicket(
   try {
     await supportTickets().insertOne(row, { writeConcern: { w: 'majority', wtimeoutMS: 5_000 } })
   } catch (error) {
-    const winner = isDuplicate(error) ? await supportTickets().findOne(same) : null
+    const winner = isDuplicateKey(error) ? await supportTickets().findOne(same) : null
 
     if (!winner) throw error
 
@@ -234,7 +234,7 @@ export async function addMessage(
       if (kept) await supportMessages().insertOne(row, { session })
     })
   } catch (error) {
-    const existing = isDuplicate(error)
+    const existing = isDuplicateKey(error)
       ? await findMessage(ticket._id, input.from, input.clientId)
       : null
 

@@ -1,10 +1,9 @@
 // Keeps every interactive page a Bot shows in the Bot's Drive, one file per version (MEP-2206).
 import { createHash, randomUUID } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
-
 import { config } from '@/config'
 import { logEvent } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { botOfConversation } from '../bot-storage/bots'
 import { storageContext } from '../bot-storage/context'
@@ -16,9 +15,9 @@ import { previousProposal } from './proposal'
 import { ensurePrototypeIndexes, prototypes } from './store'
 import { writePrototype } from './write'
 
+import type { Prototype, PrototypeVersion } from './store'
 import type { StorageBot } from '../bot-storage/bots'
 import type { BotStorageContext } from '../bot-storage/files'
-import type { Prototype, PrototypeVersion } from './store'
 import type { KeptPage } from '@/lib/agent/tools-skilled/artifact-tool'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
@@ -70,7 +69,7 @@ async function lineOf(bot: StorageBot, input: PrototypeInput): Promise<Prototype
       return line
     } catch (error) {
       // Another save made this line, or another page has this folder: look again.
-      if (!(error instanceof MongoServerError && error.code === 11000) || n > 200) throw error
+      if (!isDuplicateKey(error) || n > 200) throw error
     }
   }
 }

@@ -2,12 +2,11 @@
 // answer to its send posts the same message id again, and this row decides which of the two runs.
 import { createHash } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
-
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { hasPendingUserMessage } from '@/lib/agent/pending-messages'
-import { AppError } from '@/lib/errors'
 import { db } from '@/lib/db'
+import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 export type ReceiptScope = {
   teamId: string
@@ -112,7 +111,7 @@ export async function takeDelivery(scope: ReceiptScope, now = new Date()) {
     try {
       await chatReceipts().insertOne({ _id, ...scope, state: 'receiving', at: now, expiresAt })
     } catch (error) {
-      if (!(error instanceof MongoServerError && error.code === 11000)) throw error
+      if (!isDuplicateKey(error)) throw error
 
       return 'busy' as const
     }

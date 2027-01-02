@@ -10,6 +10,7 @@ type NativeGestures = {
   start(callback: (phase: 'begin' | 'end') => void): void
   haptic(): void
   clipboardChangeCount: () => number
+  keepOthersActive: (handle: Buffer) => boolean
 }
 
 let initialized = false

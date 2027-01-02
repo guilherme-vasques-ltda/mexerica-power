@@ -183,16 +183,15 @@ export function DesktopHud() {
     }
   }, [bridge])
   useEffect(() => bridge?.host.onReply?.(setReply), [bridge])
-  // A click may leave the keyboard with the app under the bar.
+  // A click leaves the keyboard with the app under the bar.
   useEffect(() => {
-    if (!pcPanel) return
     const ask = ({ target }: Event) => {
       if (target instanceof HTMLInputElement) bridge?.host.request({ type: 'takeFocus' })
     }
 
-    document.addEventListener('pointerup', ask)
+    document.addEventListener('click', ask)
 
-    return () => document.removeEventListener('pointerup', ask)
+    return () => document.removeEventListener('click', ask)
   }, [bridge])
   useEffect(() => bridge?.host.onInk?.(({ visible }) => setInkVisible(visible)), [bridge])
 

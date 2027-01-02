@@ -181,6 +181,24 @@ test('another name of the button does not make it another thing', async () => {
   assert.deepEqual([asked.asked, asked.sent.length], [1, 1])
 })
 
+test('the same thing keeps its answer when the Agent calls it something else', async () => {
+  const called = (to: string) => click('Apagar', { ends: 'delete', to })
+
+  for (const [answer, goes] of [
+    ['yes', 1],
+    ['no', 0],
+    ['none', 0],
+  ] as const) {
+    const { asked, sent } = await deletes(
+      [{ card: 'Pedido 410' }],
+      [APAGAR, called('tudo'), called('outro')],
+      { answers: [answer] },
+    )
+
+    assert.deepEqual([asked, sent.length], [1, goes], answer)
+  }
+})
+
 test('what the name of the button deletes does', async () => {
   const card = 'Pedido 410'
   const { asked, sent } = await deletes(

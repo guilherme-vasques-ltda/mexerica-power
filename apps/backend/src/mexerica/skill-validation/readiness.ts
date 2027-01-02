@@ -15,6 +15,18 @@ export type SkillReadinessWarningCode =
   | 'name_mismatch'
   | 'description_too_long'
   | 'missing_script'
+  | 'overrides_instructions'
+  | 'hides_from_user'
+  | 'skips_approval'
+  | 'remote_instructions'
+  | 'runs_remote_code'
+  | 'encoded_code'
+  | 'sends_credentials'
+  | 'erases_files'
+  | 'stays_active'
+  | 'invisible_characters'
+  | 'lookalike_link'
+  | 'restricted_licence'
 
 export type SkillReadinessWarning = {
   code: SkillReadinessWarningCode

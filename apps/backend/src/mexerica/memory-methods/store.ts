@@ -1,9 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
-
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { stale } from '@/mexerica/memory-control/settings'
 
 import type { Owner } from '@/mexerica/memory-control/settings'
@@ -37,7 +36,7 @@ export async function save(next: Decision) {
 
     if (!result.matchedCount && !result.upsertedCount) stale()
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) stale()
+    if (isDuplicateKey(error)) stale()
     throw error
   }
 

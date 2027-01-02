@@ -270,7 +270,14 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     startSkybergaInputGuard: () => {},
   })
   let resized = 0
+  const behind: unknown[] = []
 
+  stub('./mexerica/skyberga/stays-behind.ts', {
+    staysBehind: (win: unknown) => {
+      assert.equal(shows, behind.length, 'macOS has to know before the bar is seen')
+      behind.push(win)
+    },
+  })
   stub('./mexerica/skyberga/hud-window.ts', {
     HUD_URL,
     createSkybergaHudWindow: (
@@ -744,6 +751,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     assert.equal(reopened.ok, true)
     assert.equal(reopened.snapshot.mode, 'act')
     assert.equal(shows, 2)
+    assert.deepEqual(behind, [panel, panel])
     assert.equal(shortcut, true)
     await handlers.get(SKYBERGA_IPC.command)!(event, {
       type: 'stop',

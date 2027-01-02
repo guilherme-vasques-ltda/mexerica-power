@@ -10,6 +10,7 @@ import { noConversationCredentials } from '@/lib/agent/db/credential-access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { setupProjectBotIndex } from './bot-marker'
 import { readProject } from './service'
@@ -18,8 +19,6 @@ import type { ProjectDoc } from './schema'
 import type { ProjectActor, ProjectDeps } from './service'
 import type { AgentCredentialAccess } from '@/lib/agent/db/credential-access'
 import type { AgentConversation } from '@/lib/agent/db/shared'
-
-const DUPLICATE_KEY = 11000
 
 /** The Bot's name until its person gives it another: the project's, which the app shows beside it. */
 const botName = (projectName: string) => projectName
@@ -79,7 +78,7 @@ async function make(project: ProjectDoc, locale: string | undefined, deps: Proje
       ...(locale ? { locale } : {}),
     })
   } catch (error) {
-    if ((error as { code?: unknown }).code === DUPLICATE_KEY) return
+    if (isDuplicateKey(error)) return
     if (error instanceof AppError && error.code.endsWith('_setup_required'))
       throw runtimeRequired(error)
     throw error

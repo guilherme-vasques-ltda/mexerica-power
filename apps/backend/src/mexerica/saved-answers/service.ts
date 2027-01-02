@@ -1,12 +1,11 @@
 // What a person does with their kept answers: keep, list, change and delete.
 import { randomUUID } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
-
 import { agentConversations } from '@/lib/agent/db/shared'
 import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { plainAnswer } from '@/mexerica/berga/answer-suggestions'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { lockMemoryPreferences, preferences } from '@/mexerica/memory-control/settings'
 import { indexes } from '@/mexerica/notebooks/store'
 
@@ -80,7 +79,7 @@ async function write<T>(run: (session: ClientSession) => Promise<T>): Promise<T>
       result = await run(session)
     })
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) throw conflict()
+    if (isDuplicateKey(error)) throw conflict()
     throw error
   }
 

@@ -13,7 +13,7 @@ import type { FakeControl } from './fake-mac.ts'
 async function press(
   label: string,
   mark: object,
-  { yes = true, app = 'Safari', twin = false } = {},
+  { yes = true, app = 'Safari', twin = false, card = false } = {},
 ) {
   const mac = fakeMac()
   const [hour] = label.split(' › ')
@@ -38,6 +38,7 @@ async function press(
           button(3),
         ]
       : []),
+    ...(card ? [{ role: 'AXTextField', label: 'Número do cartão' }] : []),
   ] as FakeControl[]
   mac.front = app
   const { steps, controller, hold } = await fakeSession(mac, { bar: false })
@@ -70,6 +71,12 @@ test('an hour on a page is asked about by what the screen says, whatever the Age
       sent: ['15:30 0'],
       reason: undefined,
     })
+})
+
+test('on a page that asks for a card the question about an hour still says its day', async () => {
+  const { asked } = await press('15:30', { what: 'form' }, { card: true })
+
+  assert.deepEqual(asked, [['send', '15:30 · Terça, 5 de janeiro']])
 })
 
 test('of two equal hours only the one asked for is pressed, and the question says its day', async () => {
