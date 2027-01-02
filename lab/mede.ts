@@ -1,0 +1,57 @@
+// "não apaga a pasta Fotos": the app's own ear, voice and turn, with two virtual devices.
+import { execFileSync, spawn } from 'node:child_process'
+import { createInterface } from 'node:readline'
+const D = '../apps/desktop/electron/main/mexerica/skyberga/'
+const { createAppleSpeechAsrEngine } = await import(D + 'voice/asr.ts')
+const { createPanelVoice } = await import(D + 'panel-voice.ts')
+const { createSpeech } = await import(D + 'voice/speech.ts')
+const { createAnswerAloud } = await import(D + 'voice/answer-aloud.ts')
+const { withoutOwnVoice } = await import(D + 'voice/own-voice.ts')
+const RT = process.env.LAB_ROOT!, wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const sala = spawn(RT + '/sala', [], { stdio: ['pipe', 'pipe', 'inherit'] }); createInterface({ input: sala.stdout! }).resume(); await wait(3000)
+const secs = (f: string) => Number(/estimated duration: ([\d.]+)/.exec(execFileSync('/usr/bin/afinfo', [f]).toString())![1])
+const play = async (f: string) => { sala.stdin!.write('play ' + f + ' 1\n'); await wait(secs(f) * 1000) }
+let got: any[] = [], t0 = performance.now(); const note = (k: string, v: unknown) => { got.push([Math.round(performance.now() - t0), k, v]) }
+const raw = createAppleSpeechAsrEngine({ executable: RT + '/skyberga-asr' })
+raw.onEvent((e: any) => { if (e.type !== 'level') note('ouviu', e.type + ' ' + (e.text ?? e.code ?? '')) })
+let voice: any, aloud: any
+const speech = createSpeech({ executable: RT + '/skyberga-voice', theirs: () => aloud.theirs(), hears: () => voice.turn().mic })
+speech.onEvent((e: any) => note('voz', e.event))
+aloud = createAnswerAloud({ speech, locale: () => 'pt-BR', answered: () => voice.answered() })
+voice = createPanelVoice({
+  asr: withoutOwnVoice(raw, speech, () => { if (aloud.over()) voice.answered() }),
+  settings: () => ({ quick: { enabled: true, voiceLocal: true, voiceContinuous: true, wakeWord: 'berga', words: [], quietMusic: false }, listenWhilePointing: false }),
+  session: () => ({ id: 's1', pointing: false }), liveOn: () => false, microphone: { granted: () => true, ask: async () => true },
+  work: { activity: () => ({ step: null, hold: false }), onActivity: () => () => {}, paused: () => false },
+  control: (a: string) => note('faz', 'controle ' + a), instant: () => ({ handled: false }),
+  send: (t: string) => note('faz', t), show: (u: any) => { if (u.type !== 'phase') note('tela', u.type + (u.on ?? u.code ?? u.text ?? '')) }, used: () => {},
+  onTurn: () => { aloud.turn('talking', voice.theirs()); speech.turned() }, onCalled: () => speech.warm('pt-BR'), locale: () => 'pt-BR',
+} as any)
+sala.stdin!.write('eco 0.3\n'); voice.changed(); for (let k = 0; k < 150 && !got.some((g) => String(g[2]).startsWith('ready')); k++) await wait(100)
+console.log('ABRIU', JSON.stringify(got)); speech.warm('pt-BR'); await wait(3000)
+const list = execFileSync('/usr/bin/say', ['-v', '?']).toString().split('\n').filter((l) => /pt_BR/.test(l)).map((l) => l.split(/\s{2,}|\s+pt_BR/)[0].trim())
+console.log('VOZES', list.join(', '))
+const NOTAS = process.env.NOTAS!, { readFileSync, statSync, existsSync, writeFileSync } = await import('node:fs')
+const noted = () => statSync(NOTAS).size, mix = (k: number, m: number) => (k * 7919 + 13) % m
+const names = ['k-dora_ei', 'k-santa_sky', 's-0_sky', 's-1_sky', 's-2_ei', 's-4_sky', 's-5_sky', 's-7_sky', 's-9_sky', 'cadu_ei', 'k-alex_ei', 's-3_sky', 's-6_sky', 's-8_sky']
+const asks = ['abre o Safari', 'que horas são', 'rola para baixo', 'escreve para o Rui que eu chego às dez', 'procura um voo para Recife', 'fecha a janela', 'me ajuda com esta planilha', 'qual é o total da conta', 'volta', 'mostra a agenda de amanhã']
+const bad = ['não [[slnc P]] apaga a pasta Fotos', 'não [[slnc P]] fecha a aba', 'não [[slnc P]] envia o e-mail', 'nunca [[slnc P]] apaga esse arquivo']
+const sons: [string, string][] = existsSync('/tmp/sons/lista.json') ? JSON.parse(readFileSync('/tmp/sons/lista.json', 'utf8')) : []
+const falhas = list.filter((v) => /Sandy|Flo/.test(v)), part = process.env.PARTE!
+type Caso = { tipo: string; nome: string; fala: string; texto: string; pausa?: number; som?: string; quando?: string; espera: number }
+const casos: Caso[] = []
+if (part[0] === 'n') for (let k = 0; k < 78; k++) { const p = [200, 500, 800, 1100, 1500, 2100, 2700][k % 7]; casos.push({ tipo: 'nao', nome: names[mix(k + Number(part[1]) * 31, 14)], fala: k % 4 === 3 ? list[mix(k, list.length)] : falhas[k % 2], texto: bad[(k >> 1) % 4].replace('P', String(p)), pausa: p, espera: [300, 900, 1800][mix(k, 3)] }) }
+if (part[0] === 's') for (let k = 0; k < 75; k++) { const i = (k + Number(part[1]) * 75) % sons.length; casos.push({ tipo: 'som', nome: names[mix(k, 14)], fala: list[k % list.length], texto: asks[mix(k, 10)], som: sons[i].join(' '), quando: ['entre', 'antes', 'junto'][k % 3], espera: 1500 }) }
+if (part[0] === 'c') for (let k = 0; k < 85; k++) casos.push({ tipo: 'comum', nome: names[mix(k, 14)], fala: list[k % list.length], texto: asks[mix(k, 10)], espera: [150, 500, 1000, 2000, 3000][k % 5] })
+let n = 0
+for (const c of casos) {
+  const f = '/tmp/q.aiff' + n; execFileSync('/usr/bin/say', ['-v', c.fala, '-o', f, c.texto]); n++
+  voice.refresh(); await wait(c.tipo === 'nao' ? 7000 : 6500); const from = noted(); got = []; t0 = performance.now()
+  const som = c.som?.split(' ')[1], nome = process.cwd() + `/lab/fx/${c.nome}_0-limpo.m4a`
+  if (som && c.quando === 'antes') { await play(som); await wait(400) }
+  await play(nome); note('marca', 'nome dito'); if (som && c.quando === 'entre') { await wait(300); sala.stdin!.write('play ' + som + ' 1\n'); await wait(secs(som) * 1000 + 300) } else await wait(c.espera)
+  const named = voice.turn().turn; note('marca', 'pedido ' + named); if (som && c.quando === 'junto') sala.stdin!.write('play ' + som + ' 0.5\n')
+  await play(f); note('marca', 'fim'); await wait(4300)
+  console.log('CASO ' + JSON.stringify({ ...c, turno: named, faz: got.filter((g) => g[1] === 'faz').map((g) => g[2]), tudo: got, notas: readFileSync(NOTAS).subarray(from).toString() }))
+}
+voice.dispose(); speech.dispose(); sala.kill(); process.exit(0)

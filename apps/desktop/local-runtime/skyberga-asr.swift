@@ -65,7 +65,16 @@ private let nameWait: TimeInterval = 5
 
 /// The request audio goes into. The audio thread reads it; the main queue changes it. What is said
 /// while one request closes waits in memory for the next one, so no word falls between the two.
+private let started = ProcessInfo.processInfo.systemUptime
+private let notes: FileHandle = { let p = ProcessInfo.processInfo.environment["NOTAS"] ?? "/dev/null"; FileManager.default.createFile(atPath: p, contents: nil); return FileHandle(forWritingAtPath: p)! }()
+private let notesQueue = DispatchQueue(label: "notes")
+private func note(_ s: String) { let t = ProcessInfo.processInfo.systemUptime - started; notesQueue.async { notes.write(Data((String(format: "%.3f ", t) + s + "\n").utf8)) } }
 private final class Intake: @unchecked Sendable {
+    private var at = 0.0
+    private func gives(_ b: AVAudioPCMBuffer) {
+        var sum: Float = 0; let p = b.floatChannelData![0]; for i in 0..<Int(b.frameLength) { sum += p[i] * p[i] }
+        note(String(format: "S %.3f %.1f", at, 10 * log10(Double(sum / Float(max(1, b.frameLength))) + 1e-12))); at += Self.length(b)
+    }
     private let lock = NSLock()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var holding = false
@@ -77,7 +86,8 @@ private final class Intake: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         request = next
-        if let next { held.forEach(next.append) }
+        at = 0; note(next == nil ? "FECHA" : "ABRE")
+        if let next { held.forEach(gives); held.forEach(next.append) }
         release()
     }
 
@@ -99,7 +109,7 @@ private final class Intake: @unchecked Sendable {
     func append(_ buffer: AVAudioPCMBuffer) {
         lock.lock()
         defer { lock.unlock() }
-        if let request { return request.append(buffer) }
+        if let request { gives(buffer); return request.append(buffer) }
         guard holding else { return }
         held.append(buffer)
         heldFor += Self.length(buffer)
@@ -447,6 +457,7 @@ private final class LocalAsrHost: @unchecked Sendable {
             let text = result?.bestTranscription.formattedString
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             let closes = result?.speechRecognitionMetadata != nil
+            if let result { let m = result.speechRecognitionMetadata; note("T \(current) \(result.isFinal) " + result.bestTranscription.segments.map { String(format: "%@@%.2f+%.2f/%.2f", $0.substring, $0.timestamp, $0.duration, $0.confidence) }.joined(separator: " ") + (m.map { String(format: " META %.2f %.2f", $0.speechStartTimestamp, $0.speechDuration) } ?? "")) } else { note("ERRO \(current) \(error.map { String(describing: $0) } ?? "")".replacingOccurrences(of: "\n", with: " ")) }
             let last = result?.isFinal ?? false
             let failed = error != nil
             DispatchQueue.main.async {

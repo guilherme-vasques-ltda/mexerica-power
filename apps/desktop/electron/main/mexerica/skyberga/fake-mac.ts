@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 640] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 644] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -36,6 +36,10 @@ export type FakeControl = AxFacts & {
   notice?: true
   /** What was typed into it. */
   value?: string
+  /** Whether an option is chosen, the kind the driver gives its role, and whether it says it is selected. */
+  on?: boolean
+  subrole?: string
+  selected?: boolean
   /** The control that holds it, by position in the window. */
   inside?: number
   frame?: AxSnapshot['windowFrame']

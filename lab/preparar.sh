@@ -13,7 +13,7 @@ xcrun swiftc -O -target arm64-apple-macosx14.0 $R/lab/ouvido.swift -o $RT/ouvido
 xcrun swiftc -O -target arm64-apple-macosx14.0 $R/lab/vpio.swift -o $RT/vpio || exit 1
 xcrun swiftc $R/lab/idiomas.swift -o $RT/idiomas
 xcrun swiftc -parse-as-library -target arm64-apple-macosx26.0 $R/lab/instalar.swift -o $RT/instalar
-cd $R; $RT/skyberga-asr --self-test
+cd $R; $RT/skyberga-asr --self-test; bash $R/lab/sons.sh
 A=/Applications/Prova.app/Contents; sudo mkdir -p $A/MacOS; sudo chown -R $USER /Applications/Prova.app; xcrun swiftc lab/app.swift -o $A/MacOS/Prova
 cat > $A/Info.plist <<P
 <?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>computer.mexerica.prova</string><key>CFBundleExecutable</key><string>Prova</string><key>CFBundleName</key><string>Prova</string><key>CFBundlePackageType</key><string>APPL</string><key>LSUIElement</key><true/><key>NSMicrophoneUsageDescription</key><string>prova</string><key>NSSpeechRecognitionUsageDescription</key><string>prova</string></dict></plist>
