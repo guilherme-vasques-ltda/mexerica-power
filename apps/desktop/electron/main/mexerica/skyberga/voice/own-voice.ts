@@ -24,7 +24,7 @@ const isOwn = (word: string, own: ReadonlySet<string>) =>
 
 export function withoutOwnVoice(
   asr: AsrEngine,
-  speech: Pick<Speech, 'saying' | 'stop' | 'onEvent'> & Partial<Pick<Speech, 'overSince'>>,
+  speech: Pick<Speech, 'saying' | 'stop' | 'onEvent'> & Partial<Pick<Speech, 'takeOver'>>,
   /** It said everything, and the microphone is the person's again. */
   answered: () => void = () => {},
   tailMs = TAIL_MS,
@@ -47,10 +47,11 @@ export function withoutOwnVoice(
       echoed = false
       saying = new Set(voiceWords(text))
     } else if (deaf) {
-      const since = event === 'cancelled' ? speech.overSince?.() : undefined
+      const over = event === 'cancelled' ? speech.takeOver?.() : undefined
 
-      if (since !== undefined) {
-        if (!echoed) asr.forget?.(since)
+      if (over) asr.forget?.(over)
+      // Every part left tells its own end.
+      if (over || echoed) {
         echoed = true
         tail = setTimeout(() => {
           endBegun()
@@ -70,6 +71,7 @@ export function withoutOwnVoice(
       }, tailMs)
     }
   }
+
   /** What the person had begun to say was forgotten with its voice, so that turn is over. */
   function endBegun() {
     if (begun) for (const listener of listeners) listener({ type: 'final', text: '' })

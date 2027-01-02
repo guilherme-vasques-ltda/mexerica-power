@@ -4,7 +4,7 @@ import { test } from 'node:test'
 
 import { withoutOwnVoice } from './own-voice.ts'
 
-import type { AsrEngine, AsrEvent } from './asr.ts'
+import type { AsrEngine, AsrEvent, HeardOver } from './asr.ts'
 import type { SpeechEvent } from './speech.ts'
 
 function rig(text: string) {
@@ -14,22 +14,22 @@ function rig(text: string) {
     saying: null as string | null,
     stopped: 0,
     forgot: 0,
-    since: undefined as number | undefined,
+    over: undefined as HeardOver | undefined,
     answered: 0,
   }
   const tell = (event: SpeechEvent['event'], saying: string | null) => {
     state.saying = saying
     follow({ speechId: 's', part: 0, event })
   }
-  const again: (number | undefined)[] = []
+  const again: (HeardOver | undefined)[] = []
   const asr: AsrEngine = {
     id: 'fake',
     start: async () => true,
     stop: async () => {},
     cancel() {},
-    forget(since) {
+    forget(over) {
       state.forgot++
-      again.push(since)
+      again.push(over)
     },
     onEvent(listener) {
       hear = listener
@@ -41,7 +41,13 @@ function rig(text: string) {
     asr,
     {
       saying: () => state.saying,
-      overSince: () => state.since,
+      takeOver() {
+        const over = state.over
+
+        state.over = undefined
+
+        return over
+      },
       stop() {
         state.stopped++
         tell('cancelled', null)
@@ -129,7 +135,7 @@ test('whoever talks over its voice is heard from there on, without the words it 
   const over = async () => {
     r.start()
     r.say('a primeira é às nove com')
-    r.state.since = 41.5
+    r.state.over = { sound: 'AAAA', since: 41.5 }
     r.cancel()
     r.cancel()
     r.say('a primeira é às nove com Skyberga')
@@ -137,7 +143,7 @@ test('whoever talks over its voice is heard from there on, without the words it 
   }
 
   await over()
-  assert.deepEqual(r.again, [41.5], 'once, however many parts were left')
+  assert.deepEqual(r.again, [{ sound: 'AAAA', since: 41.5 }], 'once, however many parts were left')
   assert.deepEqual(r.heard, [], 'what was written while it talked is thrown away')
   r.say('equipe')
   r.say('Equipe de Skyberga que horas')
@@ -158,7 +164,7 @@ test('its own words never count as its name, even written a little differently',
     const r = rig(saying)
 
     r.start()
-    r.state.since = 3
+    r.state.over = { sound: 'AAAA', since: 3 }
     r.cancel()
     await tail()
     r.say(`${echo} abre o Safari`)

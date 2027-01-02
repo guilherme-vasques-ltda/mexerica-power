@@ -58,7 +58,9 @@ private final class Echo {
     private var left = [Float](repeating: 1, count: 12)
     private var rest: [Float]?, echo: [Float]?, floor: [Float]?
     private var lastOut = [Float](repeating: 0, count: block), lastRest = [Float](repeating: 0, count: block)
-    private(set) var run = 0
+    private var run = 0
+    /// The last block heard, without the voice.
+    private(set) var clean = [Float](repeating: 0, count: block)
     private var age = 0
     private var heardLately = [Float](repeating: 0, count: kept), echoLately = [Float](repeating: 0, count: kept)
     /// Blocks left to find the room again, and then to fill the past of the filter.
@@ -150,6 +152,7 @@ private final class Echo {
         // No room is this silent: the Mac lost a piece of the sound, or the microphone is off.
         guard heard.filter({ $0 == 0 }).count <= 32 else {
             lastRest = [Float](repeating: 0, count: block)
+            clean = lastRest
             run = 0
             return false
         }
@@ -162,6 +165,7 @@ private final class Echo {
         }
         let back = wave(guess)
         let remains = (0..<block).map { heard[$0] - back[block + $0] }
+        clean = remains
         let plays = out.reduce(0) { $0 + $1 * $1 } / Float(block) > 1e-5
         heardLately = Array(heardLately.dropFirst(block) + heard)
         echoLately = Array(echoLately.dropFirst(block) + back[block...])
@@ -265,7 +269,7 @@ private struct Tape {
     mutating func clear() { (samples, due) = ([], nil) }
 }
 
-/// Hears whether somebody talks over the voice. The sound stays in memory, for a second at most.
+/// Hears whether somebody talks over the voice. The sound stays in memory, for two seconds at most.
 private final class Listener: @unchecked Sendable {
     private let queue = DispatchQueue(label: "mexerica.skyberga.voice.listener")
     private let echo = Echo()
@@ -274,11 +278,11 @@ private final class Listener: @unchecked Sendable {
     private var at = 0
     private var on = false
     private var speechId = ""
-    /// The last moment with nobody over the voice, in samples of the clock of the Mac.
-    private var clear = 0
-    private let found: (String, TimeInterval) -> Void
+    /// The last sounds without the voice: whoever talks over it is only told after a word or two.
+    private var clean: [Float] = []
+    private let found: (String, TimeInterval, Data) -> Void
 
-    init(found: @escaping (String, TimeInterval) -> Void) { self.found = found }
+    init(found: @escaping (String, TimeInterval, Data) -> Void) { self.found = found }
 
     func start(_ speechId: String) {
         guard engine == nil, AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
@@ -298,7 +302,7 @@ private final class Listener: @unchecked Sendable {
         queue.sync {
             self.speechId = speechId
             at = 0
-            clear = 0
+            clean = []
             on = true
         }
     }
@@ -309,6 +313,7 @@ private final class Listener: @unchecked Sendable {
         engine = nil
         queue.sync {
             on = false
+            clean = []
             echo.begin()
             out.clear()
             heard.clear()
@@ -339,10 +344,11 @@ private final class Listener: @unchecked Sendable {
             guard let back = heard.cut(at), let voice = out.cut(at + shift) else { return }
             at += block
             let over = echo.over(out: voice, heard: back)
-            if echo.run == 0 { clear = at }
+            clean = (clean + echo.clean).suffix(Int(2 * rate))
             guard over else { continue }
             on = false
-            DispatchQueue.main.async { [self, id = speechId, since = Double(clear) / rate] in found(id, since) }
+            let sound = clean.map { Int16(max(-1, min(1, $0)) * 32767).littleEndian }.withUnsafeBytes { Data($0) }
+            DispatchQueue.main.async { [self, id = speechId, since = Double(at) / rate] in found(id, since, sound) }
         }
     }
 }
@@ -368,11 +374,11 @@ private final class Voice: NSObject {
     private var listens = false
     /// The last part told as begun, so one that is said again is not told twice.
     private var begunPart = -1
-    private lazy var listener = Listener { [weak self] id, since in
+    private lazy var listener = Listener { [weak self] id, since, sound in
         // Told late, it may be about a speech already over, or after the microphone was closed.
         guard let self, self.listens, self.waiting.first?.speechId == id else { return }
         self.stop()
-        emit(["type": "over", "speechId": id, "since": since])
+        emit(["type": "over", "speechId": id, "since": since, "sound": sound.base64EncodedString()])
     }
 
     override init() {

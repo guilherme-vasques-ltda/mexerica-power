@@ -3,8 +3,8 @@
 // Audio stays strictly in memory (`requiresOnDeviceRecognition = true`); never writes to disk.
 //
 // One line of JSON per message. In: start, hurry (`text` is already a whole command),
-// forget (throw away what was heard, with the microphone left open; with `since`, a time of the clock of
-// this Mac, hear again from there), level (`on`: tell the volume), stop
+// forget (throw away what was heard, with the microphone left open; with `sound`, 16-bit samples at 16 kHz
+// in base64, hear that and then what came after `since`, a time of the clock of this Mac), level (`on`: tell the volume), stop
 // (keep what was said) and cancel. Out: ready (the
 // microphone is open), partial, final (`cut` when it went past the longest request or its last words
 // may be missing; `alone` has how many words came before each short voice followed by a pause, whether
@@ -65,8 +65,6 @@ private let finishWait: TimeInterval = 2
 private let heldAtMost: TimeInterval = 4
 /// The sound that stays in memory to be heard again from the moment somebody talked over Skyberga.
 private let recentAtMost: TimeInterval = 2
-/// The start of a word is soft, and was told a little late.
-private let beforeVoice: TimeInterval = 0.25
 /// Without the taught name by then, the microphone opens with the name only as a hint.
 private let nameWait: TimeInterval = 5
 
@@ -110,12 +108,13 @@ private final class Intake: @unchecked Sendable {
         append(buffer)
     }
 
-    /// Throws away what was heard, except from `since` on, which waits for the next request.
-    func holdAgain(since: TimeInterval) {
+    /// Throws away what was heard: `sound`, and what came after `since`, wait for the next request.
+    func holdAgain(_ sound: Data, since: TimeInterval) {
         lock.lock()
         defer { lock.unlock() }
         (request, holding, keep) = (nil, true, heldAtMost)
         held = recent.filter { $0.end > since }.map(\.buffer)
+        if let format = recent.last?.buffer.format, let first = Self.sound(sound, as: format) { held.insert(first, at: 0) }
         heldFor = held.reduce(0) { $0 + Self.length($1) }
     }
 
@@ -178,6 +177,26 @@ private final class Intake: @unchecked Sendable {
         holding = false
         held = []
         heldFor = 0
+    }
+
+    private static func sound(_ data: Data, as format: AVAudioFormat) -> AVAudioPCMBuffer? {
+        let samples = data.withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }
+        let rate = 16_000.0, count = AVAudioFrameCount(samples.count)
+        guard count > 0, let mono = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1),
+            let from = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: count),
+            let converter = AVAudioConverter(from: mono, to: format),
+            let to = AVAudioPCMBuffer(
+                pcmFormat: format, frameCapacity: AVAudioFrameCount(Double(count) * format.sampleRate / rate) + 64)
+        else { return nil }
+        from.frameLength = count
+        for (at, sample) in samples.enumerated() { from.floatChannelData![0][at] = Float(Int16(littleEndian: sample)) / 32768 }
+        var given = false
+        converter.convert(to: to, error: nil) { _, status in
+            status.pointee = given ? .endOfStream : .haveData
+            defer { given = true }
+            return given ? nil : from
+        }
+        return to.frameLength > 0 ? to : nil
     }
 
     private static func length(_ buffer: AVAudioPCMBuffer) -> TimeInterval {
@@ -759,11 +778,11 @@ private final class LocalAsrHost: @unchecked Sendable {
 
     /// What was heard was not the person: the next request begins from nothing. A request already
     /// closed may still be writing its last words, so its task ends here too. Somebody who talked over
-    /// Skyberga is heard again from `since`.
-    func forget(since: TimeInterval?) {
+    /// Skyberga is heard again.
+    func forget(again: (sound: Data, since: TimeInterval)?) {
         guard open, continuous else { return }
         gap?.cancel()
-        if let since { intake.holdAgain(since: since - beforeVoice) } else { intake.set(nil) }
+        if let again { intake.holdAgain(again.sound, since: again.since) } else { intake.set(nil) }
         _ = ear.settleSound()
         task?.cancel()
         next()
@@ -994,7 +1013,8 @@ private func run(_ json: [String: Any], on host: LocalAsrHost) {
     case "level":
         host.follow(json["on"] as? Bool ?? false)
     case "forget":
-        host.forget(since: json["since"] as? Double)
+        let sound = (json["sound"] as? String).flatMap { Data(base64Encoded: $0) }
+        host.forget(again: sound.flatMap { sound in (json["since"] as? Double).map { (sound, $0) } })
     case "stop":
         host.stop()
     case "cancel":
@@ -1017,7 +1037,7 @@ case []:
     // Speech answers on the main queue, so the main thread runs it and another one reads.
     let reader = Thread {
         while let line = readLine() {
-            guard line.utf8.count <= 4096,
+            guard line.utf8.count <= 100_000,
                 let data = line.data(using: .utf8),
                 let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
             else { continue }
