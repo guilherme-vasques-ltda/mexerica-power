@@ -1,8 +1,10 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
+import Redis from 'ioredis'
 import { Collection, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { startTriggerOrConversationTurn } from '@/lib/agent/conversation-turn'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { answerDecision } from '@/lib/agent/decision-answer'
 import { authenticateCliToken, cliTokens, mintCliToken } from '@/lib/identity/cli-tokens'
@@ -12,6 +14,7 @@ import {
   drainPendingUserMessages,
   enqueuePendingUserMessage,
 } from '@/lib/agent/pending-messages'
+import { activeRunKey, activeRunReservationKey } from '@/lib/agent/run-store/shared'
 import { dispatchTask } from '@/lib/agent/reminder-task'
 import { startQuestionChain } from '@/lib/agent/question-chain-start'
 import { attributionHeader, parseMessageMetadata, systemSender } from '@/lib/agent/message-metadata'
@@ -21,23 +24,27 @@ import { sendAgentThreadMessage, startThreadTurn } from '@/lib/agent/thread-brid
 import { lastFailedPrompt, resendFailedPrompt } from '@/lib/claude-code-preview/failed-turn-retry'
 import { threadToolModule } from '@/lib/claude-code-preview/preview-tools/threads'
 import { closeDb, connectDb, db } from '@/lib/db'
-import { errorHandler } from '@/lib/errors'
+import { AppError, errorHandler } from '@/lib/errors'
 import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { teams, users } from '@/lib/identity/shared'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { useConversationTurn } from '@/lib/test/doubles/conversation-turn'
+import { useFileTransferService } from '@/lib/test/doubles/file-transfer-service'
+import { useRedis } from '@/lib/test/doubles/redis'
+import { useRuntimeModels } from '@/lib/test/doubles/runtime-models'
 import { useThreadQueue } from '@/lib/test/doubles/thread-queue'
 import { BERGA_SOURCE } from '@/mexerica/berga/marker'
 import { confirmBotDeletion } from '@/mexerica/bot-deletion/request'
 import { botDeletions } from '@/mexerica/bot-deletion/store'
 import { followSteer } from '@/mexerica/chrome-extension/request-trace'
 import { threadShareGate } from '@/mexerica/reserved-bots/threads'
+import { teamRuntimeFallbacks } from '@/models'
 import { agent } from '@/routes/agent'
 import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
 import { acceptClientTail } from '@/routes/agent/chat-validate'
-import { createAgentRun } from '@/routes/agent/run-registry'
+import { agentRuns, createAgentRun, registerAgentRun } from '@/routes/agent/run-registry'
 
-import { askBot } from './ask'
+import { askBot, planQuestion } from './ask'
 import { eraseQuestionStarts, stampBotPass } from './stamp'
 import { eraseQuestionUsage, QUESTION_USAGE_COLLECTION } from './usage'
 
@@ -70,14 +77,18 @@ const usage = () =>
 const row = (sessionId: string) => agentConversations().findOne({ sessionId })
 const send = (from: string, to: string) => sendAgentThreadMessage(actor(from), to, 'Can you help?')
 
-useConversationChatRoute({
+useRuntimeModels({ runtimeModelCatalog: async () => ({ models: [] }) })
+const useTransfers = useFileTransferService({})
+const useRedisClient = useRedis({})
+const useChatRuntime = useConversationChatRoute({
   resolveConversationChatRuntime: async () => {
     if (offline) throw new Error('Sign in to AI')
 
     return { runtime: 'claude-code' }
   },
 })
-useConversationTurn({
+
+const useDelivery = useConversationTurn({
   startConversationTurn: async (_data, target, _text, _source, mark) => {
     delivered.push(mark)
     metadata.set(target.sessionId, mark)
@@ -90,22 +101,43 @@ useConversationTurn({
     metadata.set(target.sessionId, mark)
   },
 })
+
 useThreadQueue({
   enqueueTaskReport: async (id) => {
     reports.push(id)
   },
 })
 
-async function open(sessionId: string, mark = metadata.get(sessionId)) {
+async function openInputs(sessionId: string, messages: Parameters<typeof stampBotPass>[1]) {
   const turnKey = crypto.randomUUID()
 
   await agentConversations().updateOne(
     { sessionId },
     { $set: { 'claudeCodePreviewContext.activeTurnKey': turnKey } },
   )
-  await stampBotPass({ sessionId, teamId, turnKey }, [{ metadata: mark }])
+  await stampBotPass({ sessionId, teamId, turnKey }, messages)
 
   return turnKey
+}
+
+const openTurn = (sessionId: string, marks: (MessageMetadata | undefined)[]) =>
+  openInputs(
+    sessionId,
+    marks.map((metadata) => ({ id: crypto.randomUUID(), metadata })),
+  )
+const open = (sessionId: string, mark = metadata.get(sessionId)) => openTurn(sessionId, [mark])
+const human = (id: string) => startQuestionChain(systemSender('nuphos', 'App'), id)
+
+async function queueDelivery(target: string) {
+  const item = buildPendingUserMessage({
+    source: 'agent.thread',
+    renderedText: 'Can you help?',
+    metadata: metadata.get(target),
+  })
+
+  expect(await enqueuePendingUserMessage(userId, target, item)).toBe(true)
+
+  return item.id
 }
 
 const input = (metadata?: MessageMetadata): UIMessage => ({
@@ -136,7 +168,7 @@ async function prepare(
   )
 }
 
-async function finishOnAnotherProcess(mode: 'restart' | 'replica') {
+async function finishOnAnotherProcess(mode: 'restart' | 'replica' | 'replay', replay?: unknown) {
   const result = Bun.spawn(
     [
       process.execPath,
@@ -146,12 +178,16 @@ async function finishOnAnotherProcess(mode: 'restart' | 'replica') {
       `
     import assert from 'node:assert/strict'
     import { config } from '@/config'
+import { startTriggerOrConversationTurn } from '@/lib/agent/conversation-turn'
+    import { agentConversations } from '@/lib/agent/db/shared'
     import { sendAgentThreadMessage } from '@/lib/agent/thread-bridge'
     import { closeDb, connectDb } from '@/lib/db'
     import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
-    import { createAgentRun } from '@/routes/agent/run-registry'
+    import { agentRuns, createAgentRun, registerAgentRun } from '@/routes/agent/run-registry'
 
-    const [mode, sessionId, targetId, userId, teamId] = process.argv.slice(1)
+    import { stampBotPass } from '@/mexerica/bot-questions/stamp'
+
+    const [mode, sessionId, targetId, userId, teamId, payload] = process.argv.slice(1)
     config.mexericaBotQuestions.enabled = true
     await connectDb()
     try {
@@ -161,6 +197,12 @@ async function finishOnAnotherProcess(mode: 'restart' | 'replica') {
           origin: 'user', messages: [], firstMessage: '', locale: 'en', resume: {},
           endpoint: { provider: 'claude-code', url: '', authKey: 'test' },
         }, crypto.randomUUID())
+      }
+      if (mode === 'replay') {
+        const { turnKey, message } = JSON.parse(payload)
+        await stampBotPass({ sessionId, teamId, turnKey }, [message])
+        const stored = await agentConversations().findOne({ sessionId, teamId })
+        assert.deepEqual(stored?.mexericaBotPass, { turnKey, passes: 3, waiting: [] })
       }
       // A replica attaching to the same turn does not send the input a second time.
       await assert.rejects(
@@ -173,9 +215,10 @@ async function finishOnAnotherProcess(mode: 'restart' | 'replica') {
   `,
       mode,
       d,
-      e,
+      mode === 'replay' ? c : e,
       userId,
       teamId,
+      JSON.stringify(replay ?? null),
     ],
     { stdout: 'ignore', stderr: 'pipe' },
   )
@@ -336,7 +379,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await agentConversations().updateOne({ sessionId: d }, { $set: { messageCount: 1 } })
       await send(d, c)
       expect(delivered).toHaveLength(4)
-      expect(metadata.get(c)?.botPass).toEqual({ passes: 3, waiting: [[a, b]] })
+      expect(metadata.get(c)?.botPass).toEqual({ passes: 3, waiting: [] })
       const detail = await view(d)
 
       expect(detail.timelineEvents).toContainEqual({
@@ -352,6 +395,400 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(detail.messages[0]).not.toHaveProperty('metadata.botPass')
       expect(detail.messages[0]).not.toHaveProperty('metadata.startsQuestionChain')
     })
+
+    test('a three-pass question returning to A keeps its count after A starts another request', async () => {
+      await open(a, human('first'))
+      await send(a, b)
+      await open(b)
+      await send(b, c)
+      await open(c)
+      await open(a, human('second'))
+      await send(c, a)
+      await open(a)
+      await expectRefusal(a, d, 'passes')
+      await send(a, c)
+      expect(metadata.get(c)?.botPass?.passes).toBe(3)
+    })
+
+    test('a new direct question replaces the previous turn at its limit and keeps its pending reply', async () => {
+      await open(a, human('first'))
+      await chain()
+      await expectRefusal(d, e, 'passes')
+      await open(a, human('second'))
+      await send(a, d)
+      await queueDelivery(d)
+      const [queued] = await drainPendingUserMessages(userId, d)
+
+      await open(d, queued!.metadata)
+      expect((await row(d))?.mexericaBotPass).toMatchObject({
+        passes: 1,
+        waiting: [
+          { asker: a, passes: 1 },
+          { asker: c, passes: 3 },
+        ],
+      })
+      await send(d, e)
+      expect(metadata.get(e)?.botPass?.passes).toBe(2)
+    })
+
+    test('two crossed queues still stop at three, with free replies between questions', async () => {
+      config.mexericaBotQuestions.perDay = 100
+      await open(a, human('first'))
+      await open(b, human('second'))
+      const cross = async () => {
+        await send(a, b)
+        await queueDelivery(b)
+        await send(b, a)
+        await queueDelivery(a)
+        for (const id of [a, b]) {
+          const items = await drainPendingUserMessages(userId, id)
+
+          expect(items).toHaveLength(1)
+          await open(id, items[0]!.metadata)
+        }
+      }
+
+      for (const passes of [1, 2, 3]) {
+        await cross() // Ask in both directions before either Bot sees a question.
+        await cross() // Answer in both directions before either Bot sees the reply.
+        expect((await row(a))?.mexericaBotPass?.passes).toBe(passes)
+        expect((await row(b))?.mexericaBotPass?.passes).toBe(passes)
+      }
+      await expectRefusal(a, b, 'passes')
+      await expectRefusal(b, a, 'passes')
+      expect(delivered).toHaveLength(12)
+    })
+
+    test.each([2763, 3999, 182])(
+      'four Bots with helpers drain a seeded schedule (%s)',
+      async (seed) => {
+        config.mexericaBotQuestions.perDay = 100
+        const bots = [a, b, c, d]
+        const helpers = new Map(bots.map((id) => [id, id === d ? helper : crypto.randomUUID()]))
+        const pending = new Map<string, { target: string; depth: number; asker?: string }>()
+        let forked = false
+        let refunded = false
+        let earlyReplies = 0
+        let lateReplies = 0
+        let replayed = 0
+        const choose = (size: number) => {
+          seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
+
+          return Math.floor((seed / 2 ** 32) * size)
+        }
+
+        await agentConversations().insertMany(
+          [a, b, c].map((id) => ({
+            ...owner,
+            sessionId: helpers.get(id)!,
+            title: 'Helper',
+            firstMessage: '',
+            messageCount: 0,
+            createdAt: new Date(),
+            lastActiveAt: new Date(),
+            parentSessionId: id,
+          })),
+        )
+
+        const emit = async (
+          from: string,
+          to: string,
+          depth: number,
+          reply: boolean,
+          askingBot = from,
+        ) => {
+          const next = reply ? depth : depth + 1
+
+          if (next > 3) {
+            await expectRefusal(from, to, 'passes')
+
+            return
+          }
+
+          await send(from, to)
+          expect(metadata.get(to)?.botPass).toMatchObject({
+            passes: next,
+            waiting: reply ? [] : [{ asker: askingBot, conversationId: from, passes: next }],
+          })
+          pending.set(await queueDelivery(to), {
+            target: to,
+            depth: next,
+            ...(reply ? {} : { asker: from }),
+          })
+        }
+
+        await open(a, human('first'))
+        await open(b, human('second'))
+        await emit(a, b, 0, false)
+        await emit(b, a, 0, false)
+        // Two paths of three questions, plus two extra questions and one helper at the fork.
+        while (pending.size && delivered.length <= 30) {
+          const targets = [...new Set([...pending.values()].map(({ target }) => target))]
+          const target = targets[choose(targets.length)]!
+          const batch = await drainPendingUserMessages(userId, target)
+          const events = batch.map(({ id }) => pending.get(id)!)
+          const depth = Math.max(...events.map((event) => event.depth))
+          const askers = events.flatMap(({ asker }) => asker ?? [])
+
+          if (choose(2) === 0) askers.reverse()
+
+          for (const item of batch) pending.delete(item.id)
+          await openInputs(target, batch)
+
+          if (!askers.length) continue
+          if (askers.length >= 3 && !refunded) {
+            refunded = true
+            const failure = new Error('Delivery failed')
+            const before = (await row(target))?.mexericaBotPass?.waiting ?? []
+
+            await expect(
+              askBot(actor(target), askers[0]!, () => Promise.reject(failure)),
+            ).rejects.toBe(failure)
+            const after = (await row(target))?.mexericaBotPass?.waiting
+
+            expect(after).toHaveLength(before.length)
+            expect(after).toEqual(expect.arrayContaining(before))
+          }
+          const child = helpers.get(target)!
+          const early = earlyReplies === 0 || (lateReplies > 0 && choose(2) === 0)
+
+          await send(target, child)
+          expect(metadata.get(child)?.botPass).toEqual({ passes: depth, waiting: [] })
+          await open(child)
+
+          if (early) {
+            earlyReplies += askers.length
+            await Promise.all(askers.map((asker) => emit(target, asker, depth, true)))
+          }
+          await reportTask(userId, teamId, child, {
+            reportId: crypto.randomUUID(),
+            status: 'done',
+            summary: 'Done.',
+          })
+          await deliverTaskReport(reports.at(-1)!)
+          expect(metadata.get(target)?.botPass).toEqual({ passes: depth, waiting: [] })
+          const turnKey = await open(target)
+
+          if (!early) {
+            lateReplies += askers.length
+            await Promise.all(askers.map((asker) => emit(target, asker, depth, true)))
+          }
+          await stampBotPass({ sessionId: target, teamId, turnKey }, [...batch, ...batch])
+          replayed += batch.length * 2
+          expect((await row(target))?.mexericaBotPass).toMatchObject({ passes: depth, waiting: [] })
+          const others = bots.filter((id) => id !== target)
+          const recipient = others[choose(others.length)]!
+
+          if (depth === 2 && !forked) {
+            forked = true
+            const nested = crypto.randomUUID()
+            const now = new Date()
+
+            await agentConversations().insertOne({
+              ...owner,
+              sessionId: nested,
+              title: 'Helper',
+              parentSessionId: child,
+              firstMessage: '',
+              messageCount: 0,
+              createdAt: now,
+              lastActiveAt: now,
+            })
+            await send(child, nested)
+            await open(nested)
+            await emit(child, recipient, depth, false, target)
+            await emit(nested, recipient, depth, false, target)
+            await emit(child, recipient, depth, false, target)
+          } else await emit(target, recipient, depth, false)
+        }
+        expect(pending.size).toBe(0)
+        expect(forked).toBe(true)
+        expect(refunded).toBe(true)
+        expect(delivered.length).toBeLessThanOrEqual(30)
+        expect(delivered.some((mark) => mark.botPass?.passes === 3)).toBe(true)
+        expect(earlyReplies).toBeGreaterThan(0)
+        expect(lateReplies).toBeGreaterThan(0)
+        expect(replayed).toBeGreaterThanOrEqual(4)
+      },
+      15_000,
+    )
+
+    test('additional messages and repeated receipts on the same turn only raise its agent count', async () => {
+      const request = human('first')
+
+      await open(a, request)
+      await send(a, d)
+      const firstPass = metadata.get(d)!
+
+      await chain()
+      const lastPass = metadata.get(d)!
+      const fresh = human('third')
+      const turnKey = await openTurn(d, [fresh, firstPass])
+      const stamp = (message: UIMessage) =>
+        stampBotPass({ sessionId: d, teamId, turnKey }, [message])
+      const first = input(firstPass)
+      const last = input(lastPass)
+
+      await Promise.all([stamp(last), stamp(first)])
+      await stamp(first)
+      await stamp(input(fresh))
+      await finishOnAnotherProcess('replica')
+      await expectRefusal(d, e, 'passes')
+      await open(d, firstPass)
+      await send(d, e)
+      expect(metadata.get(e)?.botPass?.passes).toBe(2)
+    })
+
+    const attachmentParts: [string, UIMessage['parts'][number]][] = [
+      ['PDF', { type: 'file', mediaType: 'application/pdf', url: 'data:,' }],
+      ['image', { type: 'file', mediaType: 'image/png', url: 'data:,' }],
+      [
+        'transfer',
+        {
+          type: 'data-attachment',
+          data: { type: 'transfer-upload', groupId: new ObjectId().toHexString(), status: 'ready' },
+        },
+      ],
+    ]
+
+    test.each(attachmentParts)(
+      'a signed-in app send with only a %s attachment starts a chain',
+      async (_name, attachment) => {
+        useTransfers({ resolveDownloads: async () => ({ files: [] }) })
+        await chain()
+        const message = input()
+
+        message.parts = [attachment]
+        const accepted = await acceptClientTail(
+          { id: d, messages: [message] },
+          d,
+          userId,
+          await row(d),
+          userId,
+          undefined,
+          undefined,
+          teamId,
+          true,
+        )
+
+        await prepare(d, accepted, { humanTurn: true, signedIn: true })
+        await send(d, e)
+        expect(metadata.get(e)?.botPass?.passes).toBe(1)
+      },
+    )
+
+    async function withFallback(check: () => Promise<void>) {
+      const { nodeEnv } = config
+      const preview = { ...config.claudeCodePreview }
+      const current = 'offline-runtime'
+      const backup = 'development-claude-code'
+      const team = new ObjectId(teamId)
+
+      config.nodeEnv = 'development'
+      config.claudeCodePreview.developmentRuntimeEndpoint = {
+        url: '',
+        authKey: 'test',
+      }
+      useChatRuntime({
+        resolveConversationChatRuntime: async (_teamId, target) => {
+          if (target?.runtimeId === current)
+            throw new AppError(409, 'runtime_offline', 'Computer is offline')
+
+          return { runtime: 'claude-code' }
+        },
+      })
+      try {
+        await agentConversations().updateOne(
+          { sessionId: b },
+          {
+            $set: { runtimeId: current, agentRuntime: 'claude-code' },
+          },
+        )
+        await teamRuntimeFallbacks().insertOne({
+          _id: new ObjectId(),
+          teamId: team,
+          runtimeId: current,
+          fallbackRuntimeId: backup,
+          updatedAt: new Date(),
+          updatedBy: userId,
+        })
+        await check()
+      } finally {
+        config.nodeEnv = nodeEnv
+        Object.assign(config.claudeCodePreview, preview)
+        await teamRuntimeFallbacks().deleteMany({ teamId: team })
+      }
+    }
+
+    test('approval checks the available fallback without moving or sending to the Bot', async () => {
+      await withFallback(async () => {
+        const before = await row(b)
+
+        await planQuestion(actor(a), b)
+        expect(await row(b)).toEqual(before)
+        expect(delivered).toHaveLength(0)
+        expect(await usage().countDocuments({ teamId })).toBe(0)
+
+        await send(a, b)
+        expect((await row(b))?.runtimeId).toBe('development-claude-code')
+        expect(delivered).toHaveLength(1)
+      })
+    })
+
+    test.skipIf(!process.env.TEST_REDIS_URL)(
+      'a reservation held by another replica blocks approval without changing the Redis lease',
+      async () => {
+        const client = new Redis(process.env.TEST_REDIS_URL!)
+        const key = activeRunReservationKey(userId, b)
+        const guard = activeRunKey(userId, b)
+
+        useRedisClient({
+          redisEnabled: () => true,
+          withRedis: async (op) => op(client),
+        })
+        try {
+          await withFallback(async () => {
+            await agentConversations().updateOne(
+              { sessionId: a },
+              { $set: { reservedFromBots: true } },
+            )
+            await client.set(key, 'another-replica', 'EX', 15)
+            const ends = await client.pexpiretime(key)
+            const before = await row(b)
+            const result = await threadShareGate(actor(a), b, 'Can you help?', {
+              ask: () => {
+                throw new Error('Unexpected approval card')
+              },
+              language: async () => 'pt-BR',
+            })
+
+            expect(result).toHaveProperty(
+              'refusal',
+              expect.stringContaining('Question refused (unavailable):'),
+            )
+            expect(await client.get(key)).toBe('another-replica')
+            expect(await client.pexpiretime(key)).toBe(ends)
+            expect(await row(b)).toEqual(before)
+            expect(delivered).toHaveLength(0)
+
+            // A preview can recognise an abandoned run without sweeping its guard.
+            await client.del(key)
+            await client.hset(guard, 'streamId', 'abandoned')
+            await client.expire(guard, 30)
+            const guardEnds = await client.pexpiretime(guard)
+
+            await planQuestion(actor(a), b)
+            expect(await client.hget(guard, 'streamId')).toBe('abandoned')
+            expect(await client.pexpiretime(guard)).toBe(guardEnds)
+            expect(await client.exists(key)).toBe(0)
+          })
+        } finally {
+          await client.del(key, guard)
+          client.disconnect()
+          useRedisClient()
+        }
+      },
+    )
 
     test('the client queue never serializes the stored chain metadata', async () => {
       await chain()
@@ -532,6 +969,173 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(delivered).toHaveLength(6)
     })
 
+    test.each([true, false])(
+      'a helper report preserves only the parent’s unused reply (early reply: %s)',
+      async (early) => {
+        await chain()
+        await send(d, helper)
+        await open(helper)
+        if (early) await send(d, c)
+        await reportTask(userId, teamId, helper, {
+          reportId: 'done',
+          status: 'done',
+          summary: 'Done.',
+        })
+        await deliverTaskReport(reports[0]!)
+        await open(d)
+
+        if (!early) await send(d, c)
+        await expectRefusal(d, c, 'passes')
+        await expectRefusal(helper, c, 'passes')
+        expect(await usage().countDocuments({ teamId })).toBe(3)
+      },
+    )
+
+    test('a helper pays for a direct question and the parent can still answer after its report', async () => {
+      await send(a, d)
+      await open(d)
+      await send(d, helper)
+      await open(helper)
+      await send(helper, a)
+      expect(metadata.get(a)?.botPass).toMatchObject({
+        passes: 2,
+        waiting: [{ asker: d, conversationId: helper, passes: 2 }],
+      })
+      await reportTask(userId, teamId, helper, {
+        reportId: 'done',
+        status: 'done',
+        summary: 'Done.',
+      })
+      const reportId = reports[0]!
+
+      // A report saved before the change may still contain an old copy.
+      await taskReports().updateOne(
+        { _id: reportId },
+        { $set: { botPass: { passes: 1, waiting: [[a]] } } },
+      )
+      await deliverTaskReport(reportId)
+      expect(metadata.get(d)?.botPass).toEqual({ passes: 1, waiting: [] })
+      await open(d)
+      await send(d, a)
+      expect(metadata.get(a)?.botPass).toEqual({ passes: 1, waiting: [] })
+      expect(await usage().findOne({ teamId, botId: d })).toHaveProperty('count', 1)
+    })
+
+    async function sendTwoQuestions(helpers: boolean) {
+      await send(a, b)
+      await open(b)
+      await send(b, c)
+      await open(c)
+      const askers = helpers ? [crypto.randomUUID(), crypto.randomUUID()] : [c, c]
+
+      for (const asker of helpers ? askers : []) {
+        const now = new Date()
+
+        await agentConversations().insertOne({
+          ...owner,
+          sessionId: asker,
+          title: 'Helper',
+          parentSessionId: c,
+          firstMessage: '',
+          messageCount: 0,
+          createdAt: now,
+          lastActiveAt: now,
+        })
+        await send(c, asker)
+        await open(asker)
+      }
+
+      const marks = []
+
+      for (const asker of askers) {
+        await send(asker, d)
+        marks.push(metadata.get(d))
+      }
+      await openTurn(d, marks)
+
+      return askers as [string, string]
+    }
+
+    test.each([
+      [true, false],
+      [true, true],
+      [false, false],
+      [false, true],
+    ])(
+      'each question at three gets a free reply (helpers: %s, concurrent: %s)',
+      async (helpers, concurrent) => {
+        const [first, second] = await sendTwoQuestions(helpers)
+
+        if (concurrent) await Promise.all([send(d, first), send(d, second)])
+        else {
+          await send(d, second)
+          expect((await row(d))?.mexericaBotPass?.waiting).toHaveLength(1)
+          await send(d, first)
+        }
+        await expectRefusal(d, first, 'passes')
+        expect(await usage().findOne({ teamId, botId: d })).toBeNull()
+      },
+    )
+
+    test('a reply to the parent uses the oldest question when no question came from the parent', async () => {
+      const [, second] = await sendTwoQuestions(true)
+      const waiting = (await row(d))?.mexericaBotPass?.waiting ?? []
+
+      await send(d, c)
+      expect((await row(d))?.mexericaBotPass?.waiting).toEqual([waiting[1]!])
+      await send(d, second)
+      await expectRefusal(d, c, 'passes')
+    })
+
+    test('a failed reply restores just the question it reserved', async () => {
+      const [first, second] = await sendTwoQuestions(true)
+      const failed = new Error('Delivery failed')
+      const waiting = (await row(d))?.mexericaBotPass?.waiting ?? []
+
+      expect(waiting).toHaveLength(2)
+      await expect(
+        askBot(actor(d), second, async () => {
+          expect((await row(d))?.mexericaBotPass?.waiting).toEqual([waiting[0]!])
+          await send(d, first)
+          throw failed
+        }),
+      ).rejects.toBe(failed)
+      expect((await row(d))?.mexericaBotPass?.waiting).toEqual([waiting[1]!])
+      await send(d, second)
+      await expectRefusal(d, first, 'passes')
+    })
+
+    test('replaying a question on the same turn on another replica cannot restore a spent reply', async () => {
+      await chain()
+      const mark = metadata.get(d)!
+      const message = { id: await queueDelivery(d), metadata: mark }
+      const turnKey = await openInputs(d, [message])
+
+      await send(d, c)
+      await finishOnAnotherProcess('replay', { turnKey, message })
+      expect((await row(d))?.mexericaBotPass).toMatchObject({ passes: 3, waiting: [] })
+    })
+
+    test('an answer to a forwarded question cannot restore an earlier spent reply', async () => {
+      await send(a, b)
+      await open(b)
+      await send(b, c)
+      await open(c)
+      await send(b, a)
+      await send(c, b)
+      await open(b)
+      await send(b, a)
+      expect(metadata.get(a)?.botPass?.passes).toBe(3)
+    })
+
+    test('a late free reply carries at least the pass count of the question it answers', async () => {
+      await chain()
+      await send(a, d)
+      await open(d)
+      await send(d, c)
+      expect(metadata.get(c)?.botPass?.passes).toBe(3)
+    })
+
     test("a helper job does not restart its Bot's count", async () => {
       await chain()
       await send(d, helper)
@@ -592,7 +1196,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(signed[0]?.metadata).toHaveProperty('startsQuestionChain', [expect.any(String)])
       expect(signed[0]?.metadata).not.toHaveProperty('botPass')
       await prepare(d, signed, { humanTurn: true, signedIn: true })
-      expect((await row(d))?.mexericaBotPass).toEqual({ passes: 0, waiting: [[a, b, c]] })
+      expect((await row(d))?.mexericaBotPass).toMatchObject({
+        passes: 0,
+        turnKey: expect.any(String),
+        waiting: [{ asker: c, passes: 3 }],
+      })
       await send(d, e)
       expect(metadata.get(e)?.botPass?.passes).toBe(1)
     })
@@ -762,24 +1370,33 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
       await followSteer(d, turnKey)
       await expectRefusal(d, e, 'passes')
-      const steer = startQuestionChain(systemSender('nuphos', 'App'), 'steer')
+      const steer = input(startQuestionChain(systemSender('nuphos', 'App'), 'steer'))
 
-      await stampBotPass({ sessionId: d, teamId, turnKey }, [{ metadata: steer }])
-      expect((await row(d))?.mexericaBotPass).toEqual({ passes: 0, waiting: [[a, b, c]] })
+      await stampBotPass({ sessionId: d, teamId, turnKey }, [steer])
+      expect((await row(d))?.mexericaBotPass).toMatchObject({
+        passes: 0,
+        turnKey: expect.any(String),
+        waiting: [{ asker: c, passes: 3 }],
+      })
       await agentConversations().updateOne(
         { sessionId: d },
         { $set: { mexericaBotPass: { passes: 3, waiting: [] } } },
       )
-      await stampBotPass({ sessionId: d, teamId, turnKey }, [{ metadata: steer }])
+      await stampBotPass({ sessionId: d, teamId, turnKey }, [steer])
       await expectRefusal(d, e, 'passes')
     })
 
-    test('a new request starts its count when delivered with a question that can still be answered', async () => {
+    test('a fresh request batched with an Agent question can still answer but uses the higher count', async () => {
       await chain()
       const automation = startQuestionChain(systemSender('trigger:example', 'Automation'), 'fire')
 
       await prepare(d, [input(metadata.get(d)), input(automation)])
-      expect((await row(d))?.mexericaBotPass).toEqual({ passes: 0, waiting: [[a, b, c]] })
+      expect((await row(d))?.mexericaBotPass).toMatchObject({
+        passes: 3,
+        turnKey: expect.any(String),
+        waiting: [{ asker: c, passes: 3 }],
+      })
+      await expectRefusal(d, e, 'passes')
       await send(d, c)
       expect(await usage().countDocuments({ teamId })).toBe(3)
     })
@@ -818,22 +1435,84 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           await prepare(d, [input(queued?.metadata)])
         } else await prepare(d, accepted)
 
-        expect((await row(d))?.mexericaBotPass).toEqual({ passes: 0, waiting: [[a, b, c]] })
+        expect((await row(d))?.mexericaBotPass).toMatchObject({
+          passes: 0,
+          turnKey: expect.any(String),
+          waiting: [{ asker: c, passes: 3 }],
+        })
         await expectRefusal(d, e, 'daily')
         offline = true
         await expectRefusal(d, c, 'unavailable')
         offline = false
-        expect((await row(d))?.mexericaBotPass?.waiting).toEqual([[a, b, c]])
+        expect((await row(d))?.mexericaBotPass?.waiting).toMatchObject([{ asker: c, passes: 3 }])
         const results = await Promise.allSettled([send(d, c), send(d, c)])
 
         expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)
         expect(results.find(({ status }) => status === 'rejected')).toMatchObject({
           reason: { code: 'bot_question_daily' },
         })
-        expect(metadata.get(c)?.botPass).toEqual({ passes: 0, waiting: [[a, b]] })
+        expect(metadata.get(c)?.botPass).toEqual({ passes: 3, waiting: [] })
         expect((await row(d))?.mexericaBotPass?.waiting).toEqual([])
         await expectRefusal(d, c, 'daily')
         expect(await usage().findOne({ teamId, botId: d })).toHaveProperty('count', 2)
+      },
+    )
+
+    test.each(['question', 'reply'])(
+      'a destination moving to another machine refuses before enqueue and refunds the %s',
+      async (kind) => {
+        const isReply = kind === 'reply'
+        const from = isReply ? d : a
+        const to = isReply ? c : d
+
+        if (isReply) await chain()
+        const waiting = (await row(from))?.mexericaBotPass?.waiting
+        const messages = threadToolModule({ publish: () => Promise.resolve() }).handlers(
+          actor(from),
+        )
+        const sendWithTool = () =>
+          messages.send_message_to_thread!({ label: 'Send', threadId: to, prompt: 'Details' })
+        const quota = async () => (await usage().findOne({ teamId, botId: from }))?.count ?? 0
+
+        await agentConversations().updateOne(
+          { sessionId: to },
+          {
+            $set: {
+              runtimeOperation: {
+                token: crypto.randomUUID(),
+                expiresAt: new Date(Date.now() + 60_000),
+              },
+            },
+          },
+        )
+        useDelivery({ startConversationTurn: startTriggerOrConversationTurn })
+        const busy = createAgentRun(userId, to, crypto.randomUUID())
+
+        try {
+          expect(await sendWithTool()).toMatchObject({
+            isError: true,
+            content: [expect.objectContaining({ text: expect.stringContaining('being moved') })],
+          })
+          expect(await drainPendingUserMessages(userId, to)).toEqual([])
+          expect((await row(from))?.mexericaBotPass?.waiting).toEqual(waiting)
+          expect(await quota()).toBe(0)
+
+          await agentConversations().updateOne(
+            { sessionId: to },
+            { $unset: { runtimeOperation: '' } },
+          )
+          registerAgentRun(busy)
+          expect(await sendWithTool()).toMatchObject({ structuredContent: { status: 'queued' } })
+          expect(await drainPendingUserMessages(userId, to)).toHaveLength(1)
+          expect(await quota()).toBe(isReply ? 0 : 1)
+          if (isReply) expect((await row(from))?.mexericaBotPass?.waiting).toEqual([])
+        } finally {
+          busy.done = true
+          busy.releaseOwnership()
+          agentRuns.delete(busy.key)
+          await clearPendingUserMessages(userId, to)
+          useDelivery()
+        }
       },
     )
 
@@ -864,9 +1543,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         const conversation = await row(d)
 
         expect(conversation?.claudeCodePreviewContext?.activeTurnKey).toBe(nextTurn)
-        expect(conversation?.mexericaBotPass).toEqual({
+        expect(conversation?.mexericaBotPass).toMatchObject({
           passes: change === 'replaced' ? 1 : 3,
-          waiting: change === 'replaced' ? [[a, b, c], [e]] : [[a, b, c]],
+          waiting:
+            change === 'replaced' ? [{ asker: c, passes: 3 }, [e]] : [{ asker: c, passes: 3 }],
         })
         await send(d, c)
         expect(await usage().countDocuments({ teamId, botId: d })).toBe(0)
@@ -878,7 +1558,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       let attempts = 0
       const conflict = spyOn(Collection.prototype, 'updateOne').mockImplementation(
         async (_filter, update) => {
-          expect(update).toMatchObject({ $pullAll: { 'mexericaBotPass.waiting': [[a, b, c]] } })
+          expect(update).toMatchObject({
+            $pullAll: { 'mexericaBotPass.waiting': [{ asker: c, passes: 3 }] },
+          })
           if (++attempts > 5) throw new Error('Reply reservation ran too many times')
 
           return {
@@ -902,7 +1584,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(attempts).toBe(5)
       expect(delivered).toHaveLength(3)
       expect(await usage().countDocuments({ teamId, botId: d })).toBe(0)
-      expect((await row(d))?.mexericaBotPass).toEqual({ passes: 3, waiting: [[a, b, c]] })
+      expect((await row(d))?.mexericaBotPass).toMatchObject({
+        passes: 3,
+        waiting: [{ asker: c, passes: 3 }],
+      })
       await send(d, c)
       expect(delivered).toHaveLength(4)
       expect(await usage().countDocuments({ teamId, botId: d })).toBe(0)
@@ -920,7 +1605,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const automation = startQuestionChain(systemSender('trigger:example', 'Automation'), 'fire')
 
       await prepare(d, [input(incoming), input(automation)])
-      expect((await row(d))?.mexericaBotPass).toEqual({ passes: 0, waiting })
+      expect((await row(d))?.mexericaBotPass).toMatchObject({
+        passes: 3,
+        turnKey: expect.any(String),
+        waiting,
+      })
     })
 
     const entries = [
@@ -998,7 +1687,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           } else {
             await prepare(d, [accepted])
           }
-          if (reset) expect((await row(d))?.mexericaBotPass).toEqual({ passes: 0, waiting: [] })
+          if (reset)
+            expect((await row(d))?.mexericaBotPass).toMatchObject({
+              passes: 0,
+              turnKey: expect.any(String),
+              waiting: [],
+            })
           else await expectRefusal(d, e, 'passes')
 
           // The same request can reappear under a different message and turn ID.

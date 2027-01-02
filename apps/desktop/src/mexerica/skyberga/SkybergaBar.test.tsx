@@ -340,6 +340,22 @@ test('a question counts as seen also while the person writes in the pill', async
   }
 })
 
+test('a delete asked with the words of a notice does not say it is unknown', async () => {
+  const asks = { kind: 'delete', what: 'other', to: null } as const
+  const shown = async (message?: string) =>
+    (
+      await mount(fixtures.idle!, {
+        ending: { ...asks, id: crypto.randomUUID(), check: crypto.randomUUID(), message },
+      })
+    ).bar().textContent
+
+  assert.match(
+    await shown('Delete 12 files for good?'),
+    /^(?!.*I could not tell).*Delete 12 files/s,
+  )
+  assert.match(await shown(), /I could not tell what will be deleted/)
+})
+
 test('a paused session never shows the question', async () => {
   const ending = {
     kind: 'delete',

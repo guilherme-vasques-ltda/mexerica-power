@@ -3,6 +3,7 @@
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
+import { panelText } from './panel-text.ts'
 import { authSession } from '../../../auth-session.ts'
 import { activeLocaleCode } from '../../i18n.ts'
 import { serveAppAssets } from '../../app-protocol.ts'
@@ -21,6 +22,7 @@ import { createQuickHostHooks } from './quick-host.ts'
 import { createNumbersHost } from './numbers/host.ts'
 import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
 import { createIdleStop } from './idle-stop.ts'
+import { staysBehind } from './stays-behind.ts'
 import { createPanelVoice } from './panel-voice.ts'
 import { createAppleSpeechAsrEngine } from './voice/asr.ts'
 import { microphone } from './voice/microphone.ts'
@@ -231,20 +233,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       ? createNumbersHost(core, globalShortcut, () => state.barMoved?.())
       : undefined
 
-  const onText = async (text: string) => {
-    const cornerResult = await corner.request(text)
-
-    if (cornerResult) return cornerResult
-    const heard = await requests?.hears(text)
-
-    if (heard) return heard
-    const result = await (numbers?.hears(text, () => quickHost.forget()) ??
-      quickHost.onQuickText(text))
-
-    if (result.handled && result.ok) void requests?.recorder.instant(text, result.intent)
-
-    return result
-  }
+  const onText = panelText(core, { corner, requests, numbers, quick: quickHost })
 
   state.cropTaken = () => quickHost.forget()
   const screenAway = watchScreenAway(powerMonitor, () => {
@@ -441,6 +430,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         },
       })
 
+      staysBehind(panel.win)
       state.hud = panel
       const offEnding = core.hold.subscribe(() => state.barMoved?.())
 

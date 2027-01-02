@@ -17,7 +17,17 @@ import type { PointOverlayGeometry } from './point-capture.ts'
 import type { InkOverlayOp } from './ink-controller.ts'
 import type { Badge } from './numbers/place.ts'
 import type { InkWindow } from './bot-ink.ts'
-import { readInkAck } from './bot-ink.ts'
+
+function readInkAck(reply: Record<string, unknown>) {
+  return {
+    ok: reply.ok === true,
+    drawnIds: Array.isArray(reply.drawnIds)
+      ? reply.drawnIds.filter((value: unknown): value is string => typeof value === 'string')
+      : [],
+    erased: typeof reply.erased === 'number' ? reply.erased : 0,
+    cleared: typeof reply.cleared === 'number' ? reply.cleared : 0,
+  }
+}
 
 type Options = {
   executable: string

@@ -141,6 +141,14 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
         ch !== HOST_IPC || ['context', 'barState'].includes((value as { type: string }).type),
     ),
   )
+  await act(() => {
+    hud.querySelector('input')?.dispatchEvent(new dom.Event('pointerup', { bubbles: true }))
+  })
+  assert.deepEqual(
+    invoked.at(-1),
+    [HOST_IPC, { type: 'takeFocus' }],
+    'a click on the box is to write',
+  )
   const clear = () =>
     [...hud.querySelectorAll('button')].find((button) => button.textContent === 'Clear drawings')
 

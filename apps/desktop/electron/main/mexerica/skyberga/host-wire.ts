@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 336] -- One place checks what crosses from the panel. */
+/* eslint max-lines: ["error", 337] -- One place checks what crosses from the panel. */
 import { isVoiceState } from '../../../../../../packages/skyberga/src/voice-state.ts'
 import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { fields } from './settings-wire.ts'
@@ -96,12 +96,13 @@ export type PanelRequest =
 const line = (v: unknown) => v === null || (typeof v === 'string' && v.length <= 500)
 const positive = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v > 0
 const uuid = (v: unknown) => typeof v === 'string' && /^[a-f0-9-]{36}$/.test(v)
-const notice = (v: unknown) =>
+
+export const isBarQuestion = (v: unknown) =>
   v === null ||
   ((fields(v, ['id', 'check', 'kind', 'what', 'to']) ||
     (fields(v, ['id', 'check', 'kind', 'what', 'to', 'message']) &&
       ((v.kind === 'send' && v.message === null) ||
-        ((v.kind === 'send' || v.kind === 'approve') && isShownMessage(v.message))))) &&
+        (v.kind !== 'pay' && isShownMessage(v.message))))) &&
     uuid(v.id) &&
     uuid(v.check) &&
     (v.kind === 'send' || v.kind === 'delete' || v.kind === 'pay' || v.kind === 'approve') &&
@@ -172,7 +173,7 @@ const isBarState = (v: unknown): v is BarUpdate =>
   typeof v.hearsStop === 'boolean' &&
   (v.live === null || LIVE_NOW.some((live) => live === v.live)) &&
   job(v.job) &&
-  notice(v.ending) &&
+  isBarQuestion(v.ending) &&
   HALTS.some((halt) => halt === v.halt) &&
   line(v.step) &&
   line(v.needs) &&

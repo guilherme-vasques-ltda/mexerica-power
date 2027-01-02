@@ -1,0 +1,16 @@
+{
+  "author": "Mexerica",
+  "category": "Casa e viagens",
+  "role": "gavetinha",
+  "summary": "Veja quais tarefas cabem hoje e acompanhe cada conserto até a data certa de voltar ao assunto.",
+  "highlights": [
+    "Organiza tarefas recorrentes e consertos pontuais por prazo, situação e próximo passo",
+    "Atualiza a mesma pendência quando chega o orçamento, a peça ou a confirmação de conclusão",
+    "Agrupa os lembretes em privado se você decidir ativar a rotina"
+  ],
+  "examples": [
+    "/casa-hoje Tenho 20 minutos. Tirar o lixo leva 5, regar as plantas leva 10 e organizar a despensa leva 30.",
+    "/anotar-conserto A torneira da cozinha pinga. Já pedi um orçamento e quero conferir a resposta na sexta.",
+    "/acompanhar-conserto A peça da torneira chegou. Quero revisar na sexta e parar os lembretes quando eu disser que resolveu."
+  ]
+}

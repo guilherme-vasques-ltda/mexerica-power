@@ -1,6 +1,6 @@
 # Sidebar gesture bridge (macOS)
 
-`sidebar-gestures.mm` observes this app's scroll-wheel phases and provides a midpoint haptic. It uses Node-API rather than Electron/V8 headers.
+`sidebar-gestures.mm` observes this app's scroll-wheel phases and provides a midpoint haptic. It also keeps a press on the Skyberga bar from bringing Mexerica forward (`keepOthersActive`). It uses Node-API rather than Electron/V8 headers.
 
 ## Build and packaging
 
