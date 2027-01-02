@@ -1289,27 +1289,43 @@ private func nameless(_ item: AXUIElement) -> Bool {
     return false
 }
 
+/// What of this item is at that place: the only part there, then the only part of that one. A page whose icon
+/// lets the pointer through answers with what holds the icon. Two parts there, and nobody knows which is in front.
+private func inside(_ item: AXUIElement, _ point: CGPoint, _ role: String) -> (control: AXUIElement, leaf: AXUIElement)? {
+    var at = item, control: AXUIElement?
+    for _ in 0..<24 {
+        let parts = (attr(at, kAXChildrenAttribute) as? [AXUIElement] ?? []).filter { frame($0)?.contains(point) == true }
+        guard parts.count < 2 else { return nil }
+        guard let part = parts.first else { break }
+        at = part
+        if attr(at, kAXRoleAttribute) as? String == role { control = at }
+    }
+    return control.map { ($0, at) }
+}
+
 /// What takes a click at that place, and the part of it that is there: an icon may be a part of its button
 /// that the reading leaves out. A browser answers the first question about a place with the page, or with
 /// what was there before, and with what is on it only once it has looked: so the answer counts when it is
 /// `same`, or when it comes twice. Above the page is the browser, which has nothing at that place.
 private func partAt(_ point: CGPoint, _ request: Request,
                     same: AXUIElement? = nil) -> (control: AXUIElement, leaf: AXUIElement)? {
+    func around(_ leaf: AXUIElement) -> AXUIElement? {
+        var at: AXUIElement? = leaf
+        for _ in 0..<8 {
+            guard let one = at, let role = attr(one, kAXRoleAttribute) as? String else { return nil }
+            if role == request.role { return one }
+            if role == "AXWebArea" { return nil }
+            at = element(attr(one, kAXParentAttribute))
+        }
+        return nil
+    }
     var known = same
     for attempt in 0..<8 {
         if attempt > 0 { Thread.sleep(forTimeInterval: 0.015) }
         guard let (leaf, owner) = hitAt(point), owner == request.pid else { return nil }
-        var at: AXUIElement? = leaf
-        for _ in 0..<8 {
-            guard let one = at, let role = attr(one, kAXRoleAttribute) as? String else { break }
-            if role == request.role {
-                if let known, CFEqual(known, one) { return (one, leaf) }
-                if same == nil { known = one }
-                break
-            }
-            if role == "AXWebArea" { break }
-            at = element(attr(one, kAXParentAttribute))
-        }
+        guard let found = around(leaf).map({ ($0, leaf) }) ?? inside(leaf, point, request.role) else { continue }
+        if let known, CFEqual(known, found.0) { return found }
+        if same == nil { known = found.0 }
     }
     return nil
 }

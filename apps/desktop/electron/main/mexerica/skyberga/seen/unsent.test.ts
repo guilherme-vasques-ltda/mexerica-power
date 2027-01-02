@@ -32,3 +32,13 @@ test('in doubt about where the text is, every page is held', () => {
   unsent.typed(undefined, undefined)
   assert.equal(unsent.in({ window: window(3), tab: '1:0/helper:5:11' }), true)
 })
+
+test('a page of another site has none of the text, also when the tabs cannot be compared', () => {
+  const unsent = createUnsent()
+  const at = (site: string | null) => ({ ...window(1), site })
+
+  unsent.typed(at('https://a.test'), '1:0/helper:4:9')
+  assert.equal(unsent.in({ window: at('https://b.test'), tab: '1:0/other:5:11' }), false)
+  assert.equal(unsent.in({ window: at('https://a.test'), tab: '1:0/other:5:11' }), true)
+  assert.equal(unsent.in({ window: at(null), tab: undefined }), true)
+})

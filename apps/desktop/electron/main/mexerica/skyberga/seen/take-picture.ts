@@ -2,6 +2,7 @@
 // the same before and after.
 import { isDeepStrictEqual } from 'node:util'
 
+import { withoutBrowserChanges } from '../browser-content.ts'
 import { sameSurface } from '../surface-policy.ts'
 import { placeOf } from '../window-view.ts'
 
@@ -45,7 +46,10 @@ export function readForPicture(deps: Pick<Deps, 'checkCapture' | 'snapshot' | 'a
         : null
     const area = snapshot && !signal.aborted && !deps.away() ? pictureArea(snapshot) : null
 
-    return snapshot && area ? { snapshot, area, content: placeOf(snapshot) } : null
+    if (!snapshot || !area) return null
+
+    // Another tab has another address, title or page, and another picture at the place of the press.
+    return { snapshot, area, content: placeOf(withoutBrowserChanges(snapshot, true)) }
   }
 }
 

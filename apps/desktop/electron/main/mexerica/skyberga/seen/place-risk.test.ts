@@ -59,3 +59,17 @@ test('an ordinary word of a drawing is not', () => {
   for (const word of ['Padaria', 'Farmácia', 'março', 'Rotas'])
     assert.equal(risk(word, `the pin of ${word}`), 'clear', word)
 })
+
+test('an icon read as a sign is no word, and letters not really read are asked about', () => {
+  const read = (...words: [string, number][]) =>
+    riskAt(
+      drawing,
+      page,
+      at,
+      'the star',
+      words.map(([text, confidence]) => ({ text, rect: near, confidence }) as never),
+    ).kind
+
+  assert.equal(read(['Playing now', 1], ['*', 0.3], ['>', 0.3]), 'clear')
+  assert.equal(read(['Playing now', 1], ['Pag', 0.3]), 'press')
+})

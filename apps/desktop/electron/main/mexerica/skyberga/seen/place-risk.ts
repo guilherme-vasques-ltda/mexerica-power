@@ -100,8 +100,11 @@ export function riskAt(
     ...(read ?? []).flatMap(({ text, rect }) => (meets(rect, near) ? text : [])),
   ]
 
-  // Nothing read is not the same as nothing there.
-  const unsure = read?.some(({ rect, confidence = 1 }) => confidence < SURE && meets(rect, near))
+  // Nothing read is not the same as nothing there. An icon taken for a sign such as "*" is no word.
+  const unsure = read?.some(
+    ({ text, rect, confidence = 1 }) =>
+      confidence < SURE && /[\p{L}\p{N}]/u.test(text) && meets(rect, near),
+  )
 
   if (!read?.length || unsure || words.some(careful)) return { kind: 'press', role: top.role }
   const named = nodes.filter(

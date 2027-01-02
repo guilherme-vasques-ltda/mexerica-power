@@ -122,3 +122,30 @@ test('a screen locked before or while the picture is taken leaves none', async (
   assert.equal(await during.take(grant, 'turn', signal()), null)
   assert.deepEqual([...during.bytes], [0, 0, 0])
 })
+
+test('the memory in use that a browser adds to the name of a tab is not another page', async () => {
+  const edge = (tab: string, page = 'Board'): AxSnapshot => ({
+    ...snapshot(),
+    appName: 'Microsoft Edge',
+    bundleId: 'com.microsoft.edgemac',
+    windowTitle: 'Board',
+    site: 'https://board.test',
+    nodes: [
+      { role: 'AXWindow', label: 'Board' },
+      { role: 'AXRadioButton', label: tab },
+      { role: 'AXWebArea', label: page },
+    ].map((node, index) => ({
+      ...node,
+      index,
+      parent_index: index ? 0 : null,
+      depth: index ? 1 : 0,
+      frame: windowFrame,
+      element_token: `token:${String(index)}`,
+    })),
+  })
+  const small = rig({ reads: [edge('Board - 16,6 MB'), edge('Board - 17,9 MB')] })
+  const other = rig({ reads: [edge('Board'), edge('Board', 'Pay')] })
+
+  assert.ok(await small.take(grant, 'turn', signal()))
+  assert.equal(await other.take(grant, 'turn', signal()), null)
+})

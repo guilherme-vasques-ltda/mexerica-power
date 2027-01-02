@@ -1,4 +1,6 @@
 // What a list may ask of this computer, by what its Mexerica says it can do.
+import { replacementProblem } from './steps-request'
+
 const NEWER_ACTIONS = new Set<unknown>(['double_click', 'drag', 'menu'])
 const FILE_ACTIONS = new Set<unknown>(['move_file'])
 const SETTING_ACTIONS = new Set<unknown>(['mac_setting'])
@@ -47,19 +49,13 @@ export const supports = (device: Support, action: string) =>
 /** Why none of the list may run there. Null when all of it may. */
 export function unsupported(
   device: Support,
-  steps: ({ action?: unknown; replace?: unknown } | null | undefined)[],
+  steps: readonly (Record<string, unknown> | null)[],
 ): string | null {
   if (!device.pointer && steps.some((step) => NEWER_ACTIONS.has(step?.action)))
     return 'Nothing ran. This computer does not support double_click, drag or menu. Use the other actions.'
-  if (
-    steps.some(
-      (step) =>
-        step &&
-        Object.hasOwn(step, 'replace') &&
-        (!device.replaceText || step.action !== 'type' || step.replace !== true),
-    )
-  )
-    return 'Nothing ran. Only a type on Windows takes replace. Leave it out here.'
+  const replacement = replacementProblem(steps, device.replaceText)
+
+  if (replacement) return replacement
   if (!device.files && steps.some((step) => FILE_ACTIONS.has(step?.action)))
     return 'Nothing ran. This computer does not support move_file. Use the other actions.'
   if (!device.settings && steps.some((step) => SETTING_ACTIONS.has(step?.action)))
