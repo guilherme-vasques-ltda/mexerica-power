@@ -13542,6 +13542,7 @@
   "This computer": "Komputer ini",
   "This computer already uses OpenCode 2.": "Komputer ini sudah memakai OpenCode 2.",
   "This computer cannot hold changes until you approve the plan. Update Mexerica on it, or send the request without seeing the plan first.": "Komputer ini tidak dapat menahan perubahan sampai Anda menyetujui rencana. Perbarui Mexerica di komputer itu, atau kirim permintaan tanpa melihat rencananya dulu.",
+  "This computer cannot keep your Agent in its own folder with this AI. Use OpenCode, or ask whoever manages the computer to update Mexerica on it.": "Komputer ini tidak dapat menjaga Agen Anda tetap di foldernya sendiri dengan AI ini. Gunakan OpenCode, atau minta pengelola komputer memperbarui Mexerica di komputer itu.",
   "This computer can’t connect an AI with a key right now. Ask your server administrator to check that it is turned on for your system.": "Komputer ini belum bisa menghubungkan AI dengan kunci. Minta administrator server memeriksa apakah fitur ini aktif untuk sistem Anda.",
   "This computer couldn’t reach the model provider. Check its internet, proxy or VPN, then send your message again.": "Komputer ini tidak dapat terhubung ke penyedia model. Periksa internet, proxy, atau VPN-nya, lalu kirim ulang pesan Anda.",
   "This computer has already had an AI connected. To connect or switch one from the browser, confirm it’s you first.": "AI sudah pernah dihubungkan di komputer ini. Untuk menghubungkan atau menggantinya dari browser, konfirmasi dulu bahwa ini Anda.",

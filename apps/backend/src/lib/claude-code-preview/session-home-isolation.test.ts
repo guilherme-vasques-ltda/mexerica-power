@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
+import { ownTerminal, useSharedTerminal } from '@/lib/test/doubles/shared-terminal'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -11,6 +12,7 @@ import { personalCredentialSubject } from './mcp-token'
 import { useNoBotPacks } from '@/lib/test/no-bot-packs'
 
 usePlanFirst(noPlanFirst)
+useSharedTerminal(ownTerminal)
 
 // The runtime image derives each turn's HOME from this env. Imported by path:
 // it ships with the runtime, not the backend.

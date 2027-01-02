@@ -23,7 +23,8 @@ export const closedTerminal = (
 ): boolean =>
   device?.box?.provider === 'stock' && !allows(deviceAccess(device, userId, teamId), 'manage')
 
-async function terminalIsClosed(sessionId: string): Promise<boolean> {
+/** Whether this conversation's Agent belongs to someone who does not manage the bought computer. */
+export async function terminalIsClosed(sessionId: string): Promise<boolean> {
   const conversation = await agentConversations().findOne(
     { sessionId },
     { projection: { userId: 1, teamId: 1, runtimeId: 1 } },

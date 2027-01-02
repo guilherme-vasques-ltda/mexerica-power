@@ -13542,6 +13542,7 @@
   "This computer": "本机",
   "This computer already uses OpenCode 2.": "这台电脑已在使用 OpenCode 2。",
   "This computer cannot hold changes until you approve the plan. Update Mexerica on it, or send the request without seeing the plan first.": "在您批准计划之前，此电脑无法阻止更改。请更新其上的 Mexerica，或不先看计划直接发送请求。",
+  "This computer cannot keep your Agent in its own folder with this AI. Use OpenCode, or ask whoever manages the computer to update Mexerica on it.": "这台电脑无法在使用此 AI 时将你的智能体限制在自己的文件夹中。请使用 OpenCode，或请电脑管理者更新其中的 Mexerica。",
   "This computer can’t connect an AI with a key right now. Ask your server administrator to check that it is turned on for your system.": "这台电脑目前无法用密钥连接 AI。请让服务器管理员确认已为你的系统开启此功能。",
   "This computer couldn’t reach the model provider. Check its internet, proxy or VPN, then send your message again.": "这台电脑无法连接到模型提供商。请检查它的网络、代理或 VPN，然后重新发送消息。",
   "This computer has already had an AI connected. To connect or switch one from the browser, confirm it’s you first.": "这台电脑已经连接过 AI。要在浏览器中连接或更换，请先确认是你本人。",

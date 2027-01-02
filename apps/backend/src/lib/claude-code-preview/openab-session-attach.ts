@@ -13,6 +13,7 @@ import { HandoffContentionError, admitSessionResumeGeneration } from '@/mexerica
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 import { assertMachineMemoryRoom } from '@/mexerica/machine-memory/admission'
 import { keepPickMadeWhileOpening } from '@/mexerica/model-config/opening-pick'
+import { assertOwnFolder } from '@/mexerica/computer-access/own-folder'
 import { assertPlanLockArmed } from '@/mexerica/plan-first/runtime'
 import { assertFolderSeparate } from '@/mexerica/reserved-bots/folders'
 
@@ -137,6 +138,9 @@ export async function attachOpenAbSession(
     endpoint.provider ?? runtime?.provider,
     runtime?.env,
     () => client.initialize(),
+  )
+  await assertOwnFolder(conversationId, endpoint.provider ?? runtime?.provider, runtime?.env, () =>
+    client.initialize(),
   )
 
   // Final serialized fence after acquireClient and DB reads: acquires the session

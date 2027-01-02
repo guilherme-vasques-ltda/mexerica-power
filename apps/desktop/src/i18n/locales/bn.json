@@ -13542,6 +13542,7 @@
   "This computer": "এই কম্পিউটার",
   "This computer already uses OpenCode 2.": "এই কম্পিউটার ইতিমধ্যে OpenCode 2 ব্যবহার করে।",
   "This computer cannot hold changes until you approve the plan. Update Mexerica on it, or send the request without seeing the plan first.": "আপনি পরিকল্পনা অনুমোদন না করা পর্যন্ত এই কম্পিউটার পরিবর্তন আটকে রাখতে পারে না। সেটিতে Mexerica আপডেট করুন, অথবা আগে পরিকল্পনা না দেখে অনুরোধ পাঠান।",
+  "This computer cannot keep your Agent in its own folder with this AI. Use OpenCode, or ask whoever manages the computer to update Mexerica on it.": "এই AI দিয়ে এই কম্পিউটার আপনার এজেন্টকে তার নিজের ফোল্ডারে রাখতে পারে না। OpenCode ব্যবহার করুন, অথবা যিনি কম্পিউটারটি পরিচালনা করেন তাঁকে এতে Mexerica আপডেট করতে বলুন।",
   "This computer can’t connect an AI with a key right now. Ask your server administrator to check that it is turned on for your system.": "এই কম্পিউটার এই মুহূর্তে একটি কী দিয়ে AI কানেক্ট করতে পারবে না। এটি আপনার সিস্টেমের জন্য চালু আছে কিনা তা পরীক্ষা করতে আপনার সার্ভার প্রশাসককে বলুন।",
   "This computer couldn’t reach the model provider. Check its internet, proxy or VPN, then send your message again.": "এই কম্পিউটার মডেল প্রদানকারীর সাথে যোগাযোগ করতে পারেনি। এর ইন্টারনেট, প্রক্সি বা VPN দেখে নিন, তারপর আপনার বার্তাটি আবার পাঠান।",
   "This computer has already had an AI connected. To connect or switch one from the browser, confirm it’s you first.": "এই কম্পিউটারে আগে একটি AI সংযুক্ত করা হয়েছে। ব্রাউজার থেকে AI সংযুক্ত করতে বা বদলাতে আগে নিশ্চিত করুন যে এটি আপনি।",

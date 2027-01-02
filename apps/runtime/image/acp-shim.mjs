@@ -55,6 +55,7 @@ import {
 import { forgetOpenCode2Prompt, openCode2Refused } from './mexerica/opencode-forget.mjs'
 import { openCodeImported } from './mexerica/opencode-import.mjs'
 import { openCodeSessionPolicy } from './mexerica/opencode-shell.mjs'
+import { inOwnFolder, ownFolderLaunch, ownFolderRule } from './mexerica/own-folder.mjs'
 import { openCodeSubagents, subagentTitle } from './mexerica/opencode-subagents.mjs'
 import {
   openCode2LostMcp,
@@ -128,6 +129,8 @@ const SESSION_ENV = new Set([
   'MEXERICA_RESENDS_HISTORY',
   // Mexerica: the server answers before a search or a page (mexerica/search-asks.mjs).
   'MEXERICA_WEB_SEARCH_ASKS',
+  // Mexerica: the agent works only in its own folder (mexerica/own-folder.mjs).
+  'MEXERICA_OWN_FOLDER',
   // The backend clears these for a selected connector, so the runtime's own do
   // not beat it. Codex needs none of them: its shells inherit nothing.
   'AWS_ACCESS_KEY_ID',
@@ -236,6 +239,7 @@ export const PROVIDERS = {
           servers,
           searchAsks(session),
           session?.MEXERICA_PLAN_FIRST === '1',
+          inOwnFolder(session) ? ownFolderRule(env) : undefined,
         ),
       }
     },
@@ -246,6 +250,7 @@ export const PROVIDERS = {
         servers,
         searchAsks(session),
         session?.MEXERICA_PLAN_FIRST,
+        inOwnFolder(session),
       ]),
     // OpenCode keeps its login (auth.json) and its sessions in XDG_DATA_HOME/opencode,
     // and provider settings such as Bedrock's region in XDG_CONFIG_HOME/opencode. Only
@@ -910,10 +915,17 @@ export function runShim({
     let child
     try {
       if (validateCompatible) await validateCompatible(cwd)
-      child = spawnAgent(
+      const launch = ownFolderLaunch(
         endpoint
           ? [executable, ...args, '--hostname', '127.0.0.1', '--port', String(endpoint.port)]
           : [executable, ...args],
+        env,
+        cwd,
+        runtimeEnv,
+      )
+      env = launch.env
+      child = spawnAgent(
+        launch.command,
         warm
           ? {
               ...env,

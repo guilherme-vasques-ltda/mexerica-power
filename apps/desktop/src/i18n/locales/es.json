@@ -13542,6 +13542,7 @@
   "This computer": "Esta computadora",
   "This computer already uses OpenCode 2.": "Este ordenador ya usa OpenCode 2.",
   "This computer cannot hold changes until you approve the plan. Update Mexerica on it, or send the request without seeing the plan first.": "Este ordenador no puede retener los cambios hasta que apruebes el plan. Actualiza Mexerica en él o envía la petición sin ver el plan antes.",
+  "This computer cannot keep your Agent in its own folder with this AI. Use OpenCode, or ask whoever manages the computer to update Mexerica on it.": "Este ordenador no puede mantener a tu Agente en su propia carpeta con esta IA. Usa OpenCode o pide a quien administra el ordenador que actualice Mexerica en él.",
   "This computer can’t connect an AI with a key right now. Ask your server administrator to check that it is turned on for your system.": "Este equipo no puede conectar una IA con clave ahora. Pide al administrador del servidor que compruebe que está activado para tu sistema.",
   "This computer couldn’t reach the model provider. Check its internet, proxy or VPN, then send your message again.": "Este equipo no pudo conectar con el proveedor del modelo. Revisa su internet, proxy o VPN y vuelve a enviar tu mensaje.",
   "This computer has already had an AI connected. To connect or switch one from the browser, confirm it’s you first.": "Esta computadora ya tuvo una IA conectada. Para conectar o cambiar una desde el navegador, confirma antes que eres tú.",

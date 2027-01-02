@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
+import { ownTerminal, useSharedTerminal } from '@/lib/test/doubles/shared-terminal'
 
 import { config } from '@/config'
 import { useNoBotPacks } from '@/lib/test/no-bot-packs'
@@ -13,6 +14,7 @@ import {
 } from './runtime-backend-url'
 
 usePlanFirst(noPlanFirst)
+useSharedTerminal(ownTerminal)
 
 const inCluster = {
   podNamespace: 'nuphos',
