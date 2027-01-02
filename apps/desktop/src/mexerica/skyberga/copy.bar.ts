@@ -80,6 +80,9 @@ export const BAR_PT_BR = {
   "Don't pay": 'Não pagar',
   Pay: 'Pagar',
   'See all': 'Ver tudo',
+  'Option: {name}': 'Opção: {name}',
+  'Ticked: {name}': 'Marcado: {name}',
+  'Button: {name}': 'Botão: {name}',
   'It has a password or a code. Check it in the window.':
     'Tem uma senha ou um código. Confira na janela.',
 } as const
@@ -166,6 +169,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Não pagar',
     Pay: 'Pagar',
     'See all': 'Ver tudo',
+    'Option: {name}': 'Opção: {name}',
+    'Ticked: {name}': 'Assinalado: {name}',
+    'Button: {name}': 'Botão: {name}',
     'It has a password or a code. Check it in the window.':
       'Tem uma palavra-passe ou um código. Confirme na janela.',
   },
@@ -247,6 +253,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'No pagar',
     Pay: 'Pagar',
     'See all': 'Ver todo',
+    'Option: {name}': 'Opción: {name}',
+    'Ticked: {name}': 'Marcado: {name}',
+    'Button: {name}': 'Botón: {name}',
     'It has a password or a code. Check it in the window.':
       'Tiene una contraseña o un código. Revísalo en la ventana.',
   },
@@ -328,6 +337,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'No pagar',
     Pay: 'Pagar',
     'See all': 'Ver todo',
+    'Option: {name}': 'Opción: {name}',
+    'Ticked: {name}': 'Marcado: {name}',
+    'Button: {name}': 'Botón: {name}',
     'It has a password or a code. Check it in the window.':
       'Tiene una contraseña o un código. Revisalo en la ventana.',
   },
@@ -410,6 +422,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Ne pas payer',
     Pay: 'Payer',
     'See all': 'Tout voir',
+    'Option: {name}': 'Option : {name}',
+    'Ticked: {name}': 'Coché : {name}',
+    'Button: {name}': 'Bouton : {name}',
     'It has a password or a code. Check it in the window.':
       'Il contient un mot de passe ou un code. Vérifiez-le dans la fenêtre.',
   },
@@ -492,6 +507,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Non pagare',
     Pay: 'Paga',
     'See all': 'Vedi tutto',
+    'Option: {name}': 'Opzione: {name}',
+    'Ticked: {name}': 'Spuntato: {name}',
+    'Button: {name}': 'Pulsante: {name}',
     'It has a password or a code. Check it in the window.':
       'Contiene una password o un codice. Controllalo nella finestra.',
   },
@@ -575,6 +593,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Nicht bezahlen',
     Pay: 'Bezahlen',
     'See all': 'Alles anzeigen',
+    'Option: {name}': 'Option: {name}',
+    'Ticked: {name}': 'Angekreuzt: {name}',
+    'Button: {name}': 'Schaltfläche: {name}',
     'It has a password or a code. Check it in the window.':
       'Enthält ein Passwort oder einen Code. Prüfe es im Fenster.',
   },
@@ -656,6 +677,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Nie płać',
     Pay: 'Zapłać',
     'See all': 'Pokaż całość',
+    'Option: {name}': 'Opcja: {name}',
+    'Ticked: {name}': 'Zaznaczono: {name}',
+    'Button: {name}': 'Przycisk: {name}',
     'It has a password or a code. Check it in the window.':
       'Zawiera hasło lub kod. Sprawdź to w oknie.',
   },
@@ -739,6 +763,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Не платить',
     Pay: 'Оплатить',
     'See all': 'Показать всё',
+    'Option: {name}': 'Вариант: {name}',
+    'Ticked: {name}': 'Отмечено: {name}',
+    'Button: {name}': 'Кнопка: {name}',
     'It has a password or a code. Check it in the window.':
       'Здесь есть пароль или код. Проверьте в окне.',
   },
@@ -821,6 +848,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Не платити',
     Pay: 'Сплатити',
     'See all': 'Показати все',
+    'Option: {name}': 'Варіант: {name}',
+    'Ticked: {name}': 'Позначено: {name}',
+    'Button: {name}': 'Кнопка: {name}',
     'It has a password or a code. Check it in the window.':
       'Тут є пароль або код. Перевірте у вікні.',
   },
@@ -899,6 +929,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": '不付款',
     Pay: '付款',
     'See all': '查看全部',
+    'Option: {name}': '选项：{name}',
+    'Ticked: {name}': '已勾选：{name}',
+    'Button: {name}': '按钮：{name}',
     'It has a password or a code. Check it in the window.':
       '内容含有密码或验证码，请在窗口中核对。',
   },
@@ -978,6 +1011,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": '不付款',
     Pay: '付款',
     'See all': '查看全部',
+    'Option: {name}': '選項：{name}',
+    'Ticked: {name}': '已勾選：{name}',
+    'Button: {name}': '按鈕：{name}',
     'It has a password or a code. Check it in the window.':
       '內容含有密碼或驗證碼，請在視窗中確認。',
   },
@@ -1060,6 +1096,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": '支払わない',
     Pay: '支払う',
     'See all': 'すべて表示',
+    'Option: {name}': 'オプション：{name}',
+    'Ticked: {name}': 'チェック済み：{name}',
+    'Button: {name}': 'ボタン：{name}',
     'It has a password or a code. Check it in the window.':
       'パスワードかコードが含まれています。ウィンドウで確認してください。',
   },
@@ -1141,6 +1180,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": '결제하지 않기',
     Pay: '결제',
     'See all': '모두 보기',
+    'Option: {name}': '옵션: {name}',
+    'Ticked: {name}': '체크됨: {name}',
+    'Button: {name}': '버튼: {name}',
     'It has a password or a code. Check it in the window.':
       '비밀번호나 코드가 들어 있어요. 창에서 확인하세요.',
   },
@@ -1221,6 +1263,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'ไม่จ่าย',
     Pay: 'จ่าย',
     'See all': 'ดูทั้งหมด',
+    'Option: {name}': 'ตัวเลือก: {name}',
+    'Ticked: {name}': 'ติ๊กแล้ว: {name}',
+    'Button: {name}': 'ปุ่ม: {name}',
     'It has a password or a code. Check it in the window.':
       'มีรหัสผ่านหรือรหัสอยู่ ตรวจดูในหน้าต่างนั้น',
   },
@@ -1303,6 +1348,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Jangan bayar',
     Pay: 'Bayar',
     'See all': 'Lihat semua',
+    'Option: {name}': 'Opsi: {name}',
+    'Ticked: {name}': 'Dicentang: {name}',
+    'Button: {name}': 'Tombol: {name}',
     'It has a password or a code. Check it in the window.':
       'Ada kata sandi atau kode. Periksa di jendelanya.',
   },
@@ -1385,6 +1433,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'भुगतान न करें',
     Pay: 'भुगतान करें',
     'See all': 'पूरा देखें',
+    'Option: {name}': 'विकल्प: {name}',
+    'Ticked: {name}': 'टिक किया गया: {name}',
+    'Button: {name}': 'बटन: {name}',
     'It has a password or a code. Check it in the window.':
       'इसमें पासवर्ड या कोड है। विंडो में देख लें।',
   },
@@ -1467,6 +1518,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'পেমেন্ট করবেন না',
     Pay: 'পেমেন্ট করুন',
     'See all': 'পুরোটা দেখুন',
+    'Option: {name}': 'বিকল্প: {name}',
+    'Ticked: {name}': 'টিক দেওয়া: {name}',
+    'Button: {name}': 'বোতাম: {name}',
     'It has a password or a code. Check it in the window.':
       'এতে পাসওয়ার্ড বা কোড আছে। উইন্ডোতে দেখে নিন।',
   },
@@ -1549,6 +1603,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'ادائیگی نہ کریں',
     Pay: 'ادائیگی کریں',
     'See all': 'پورا دیکھیں',
+    'Option: {name}': 'آپشن: {name}',
+    'Ticked: {name}': 'نشان زد: {name}',
+    'Button: {name}': 'بٹن: {name}',
     'It has a password or a code. Check it in the window.':
       'اس میں پاس ورڈ یا کوڈ ہے۔ ونڈو میں دیکھ لیں۔',
   },
@@ -1631,6 +1688,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Ani ehepyme’ẽ',
     Pay: 'Ehepyme’ẽ',
     'See all': 'Ehecha opavave',
+    'Option: {name}': 'Jeporavorã: {name}',
+    'Ticked: {name}': 'Oñemarkáva: {name}',
+    'Button: {name}': 'Votõ: {name}',
     'It has a password or a code. Check it in the window.':
       'Oreko peteĩ ñe’ẽñemi térã código. Ehecha ventana-pe.',
   },
