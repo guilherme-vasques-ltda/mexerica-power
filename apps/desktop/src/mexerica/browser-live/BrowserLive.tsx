@@ -21,6 +21,7 @@ type Props = BrowserScope & {
   onDrawn?: () => (() => void) | undefined
   legacyOnly?: true
   hidePreview?: boolean
+  pausedOnly?: boolean
 }
 
 export function BrowserLive(props: Props) {
@@ -69,13 +70,20 @@ function DockBrowser({
   onDrawn,
   legacyOnly,
   hidePreview,
+  pausedOnly,
 }: Props) {
-  const { tabs, failed, busy, refresh, run } = useBrowserLive({ session, team, legacyOnly })
+  const { tabs, failed, busy, refresh, run } = useBrowserLive({
+    session,
+    team,
+    legacyOnly,
+    suspendList: pausedOnly,
+  })
   const [selection, select] = useState<number>()
   const enabled = preview.use()
+  const current = pausedOnly ? tabs.filter((item) => item.paused) : tabs
   const tab = dockTab
-    ? tabs.find((item) => item.dockTab === dockTab)
-    : (tabs.find((item) => item.id === selection) ?? tabs.at(-1))
+    ? current.find((item) => item.dockTab === dockTab)
+    : (current.find((item) => item.id === selection) ?? current.at(-1))
   const show = Boolean(
     tab && !dockTab && !tab.paused && tab.previewAllowed !== false && enabled && !hidePreview,
   )
@@ -92,7 +100,7 @@ function DockBrowser({
     if (present) return onDrawn?.()
   }, [present, show, onDrawn])
 
-  if (failed)
+  if (failed && !pausedOnly)
     return (
       <Button size="xs" variant="ghost" onClick={() => void refresh()}>
         {t('Reload preview')}
@@ -117,11 +125,22 @@ function DockBrowser({
   )
   const status = tab.paused ? t('You’re in control') : t('Bot browser')
 
-  if (dockTab)
+  if (dockTab || pausedOnly)
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 bg-surface-panel px-3 py-1.5 text-xs text-secondary">
         <span role="status">{status}</span>
-        {ownership}
+        <div className="flex flex-wrap items-center gap-2">
+          {ownership}
+          {pausedOnly && (
+            <IconButton
+              size="sm"
+              label={t('Close tab')}
+              icon={<X />}
+              disabled={Boolean(busy)}
+              onClick={() => void run(tab.id, 'stop')}
+            />
+          )}
+        </div>
       </div>
     )
 

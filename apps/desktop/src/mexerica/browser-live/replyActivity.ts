@@ -30,17 +30,16 @@ const isBrowserCall = (part: ToolPart) =>
 const awaitingDecision = (part: ToolPart) =>
   part.state === 'approval-requested' || part.state === 'approval-responded'
 
-function legacyDisplay(part: ToolPart): 'hidden' | 'controls' | 'preview' {
+type LegacyDisplay = 'hidden' | 'paused' | 'controls' | 'preview'
+
+function legacyDisplay(part: ToolPart, previous: LegacyDisplay): LegacyDisplay {
   const input = part.input as { mode?: unknown } | undefined
   const output = part.output as { approved?: unknown; isError?: unknown } | undefined
 
-  if (
-    input?.mode !== undefined ||
-    awaitingDecision(part) ||
-    part.approval?.approved === false ||
-    output?.approved !== undefined
-  )
-    return 'hidden'
+  if (input?.mode !== undefined && input.mode !== 'local') return 'hidden'
+  if (awaitingDecision(part) || part.approval?.approved === false || output?.approved !== undefined)
+    return previous === 'hidden' ? 'hidden' : 'paused'
+  if (input?.mode === 'local') return previous === 'hidden' ? 'hidden' : 'controls'
 
   return part.state === 'output-available' && output?.isError !== true ? 'preview' : 'controls'
 }
@@ -116,7 +115,7 @@ export function browserReplyActivity(messages: readonly Message[], runningReply?
   let latest: string | undefined
   let inCurrentRun = runningReply === undefined
   let previewBlocked = false
-  let legacyBrowser: ReturnType<typeof legacyDisplay> = 'hidden'
+  let legacyBrowser: LegacyDisplay = 'hidden'
 
   for (const message of messages) {
     if (message.id === runningReply) {
@@ -137,7 +136,7 @@ export function browserReplyActivity(messages: readonly Message[], runningReply?
 
     for (const part of message.parts) {
       if (part.type !== 'tool' || !isBrowserCall(part)) continue
-      legacyBrowser = legacyDisplay(part)
+      legacyBrowser = legacyDisplay(part, legacyBrowser)
       const step = stepOf(part)
 
       if (!step) continue

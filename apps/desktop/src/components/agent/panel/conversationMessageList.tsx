@@ -413,11 +413,12 @@ function MessageList({
           onOpenNuphosLink={onOpenNuphosLink}
         />
       ))}
-      {browserScope && browser.legacyBrowser !== 'hidden' && !browser.previewBlocked && (
+      {browserScope && browser.legacyBrowser !== 'hidden' && (
         <BrowserLive
           key={JSON.stringify([viewer, teamId, tab.sessionId])}
           {...browserScope}
           legacyOnly
+          pausedOnly={browser.previewBlocked || browser.legacyBrowser === 'paused'}
           hidePreview={
             browser.legacyBrowser !== 'preview' ||
             Boolean(tab.error) ||

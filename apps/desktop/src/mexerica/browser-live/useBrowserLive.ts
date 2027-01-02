@@ -16,13 +16,15 @@ export function useBrowserLive({
   team,
   operation,
   legacyOnly,
-}: BrowserScope & { operation?: string; legacyOnly?: true }) {
+  suspendList,
+}: BrowserScope & { operation?: string; legacyOnly?: true; suspendList?: boolean }) {
   const [tabs, setTabs] = useState<BrowserLiveTab[]>([])
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState<BrowserAction>()
   const serial = useRef(0)
   const pending = useRef(false)
   const refresh = useCallback(async () => {
+    if (suspendList) return
     const revision = ++serial.current
 
     try {
@@ -43,9 +45,13 @@ export function useBrowserLive({
       setFailed(true)
       toast.apiError(t('Could not load the browser preview'), err, { fallback: t('Try again.') })
     }
-  }, [session, team, operation, legacyOnly])
+  }, [session, team, operation, legacyOnly, suspendList])
 
   useEffect(() => {
+    if (suspendList)
+      return () => {
+        serial.current++
+      }
     if (!window.api?.browserLive || !window.api.onBrowserLiveChanged) return
     const unsubscribe = window.api.onBrowserLiveChanged(() => void refresh())
 
@@ -59,7 +65,7 @@ export function useBrowserLive({
       serial.current++
       if (typeof unsubscribe === 'function') unsubscribe()
     }
-  }, [refresh])
+  }, [refresh, suspendList])
 
   const run = async (id: number, action: BrowserAction, turn?: string) => {
     if (pending.current) return
@@ -77,7 +83,10 @@ export function useBrowserLive({
         ...(legacyOnly ? { legacyOnly } : {}),
       })
 
-      if (revision === serial.current) setTabs(result.tabs)
+      if (revision === serial.current) {
+        if (suspendList) setTabs((previous) => previous.filter((tab) => tab.id !== id))
+        else setTabs(result.tabs)
+      }
     } catch (err) {
       toast.apiError(t('Could not update browser control'), err, { fallback: t('Try again.') })
       if (revision === serial.current) await refresh()

@@ -49,10 +49,11 @@ Object.defineProperty(window, 'api', {
 
 const { createRoot } = await import('react-dom/client')
 const { ConversationMessageList } = await import('./conversationMessageList')
-const roots: ReturnType<typeof createRoot>[] = []
+const roots = new Map<Element, { root: ReturnType<typeof createRoot>; client: QueryClient }>()
 
 afterEach(async () => {
-  await act(async () => roots.splice(0).forEach((root) => root.unmount()))
+  await act(async () => roots.forEach(({ root }) => root.unmount()))
+  roots.clear()
   browserLive = undefined
   document.body.innerHTML = ''
 })
@@ -86,6 +87,7 @@ async function render(
   flags: Partial<Pick<Tab, 'readOnly' | 'foreign' | 'unsaved' | 'error'>> & {
     disconnected?: boolean
   } = {},
+  container = document.createElement('div'),
 ) {
   let tab = {
     id: sessionId,
@@ -120,16 +122,20 @@ async function render(
       message.id === reply.id ? { ...message, parts: reply.parts } : message,
     )
   }
-  const container = document.createElement('div')
-  const root = createRoot(container)
+  const previous = roots.get(container)
+  const root = previous?.root ?? createRoot(container)
+  const client =
+    previous?.client ?? new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
-  document.body.append(container)
-  roots.push(root)
+  if (!previous) {
+    document.body.append(container)
+    roots.set(container, { root, client })
+  }
   await act(async () =>
     root.render(
       createElement(
         QueryClientProvider,
-        { client: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
+        { client },
         createElement(
           CurrentUserContext.Provider,
           { value: flags.readOnly === false ? ({ id: 'owner' } as UserInfo) : null },
@@ -306,7 +312,7 @@ test('an older server keeps its unbound local controls outside the reply after t
     assert.equal(calls.length, count)
   }
 
-  const newStep = (state: 'input-available' | 'output-error'): Message => ({
+  const newStep = (state: 'input-available' | 'output-error', mode?: 'local'): Message => ({
     id: 'new-step',
     role: 'assistant',
     parts: [
@@ -315,7 +321,7 @@ test('an older server keeps its unbound local controls outside the reply after t
         toolName: 'local_browser',
         toolCallId: 'nuphos-step',
         state,
-        input: { action: 'navigate', url: 'https://example.org' },
+        input: { action: 'navigate', url: 'https://example.org', ...(mode ? { mode } : {}) },
         ...(state === 'output-error' ? { errorText: 'Computer Use failed on the device.' } : {}),
       },
     ],
@@ -324,6 +330,7 @@ test('an older server keeps its unbound local controls outside the reply after t
 
   for (const [list, running, options, paused] of [
     [[...prefix, newStep('output-error')], false, {}, true],
+    [[...prefix, newStep('output-error', 'local')], false, {}, true],
     [[...prefix, newStep('input-available')], true, {}, false],
     [[...prefix, messages[3]], true, {}, true],
     [prefix, false, { error: 'Connection failed' }, true],
@@ -342,7 +349,10 @@ test('an older server keeps its unbound local controls outside the reply after t
 
     assert.ok(control)
     assert.ok(!next.textContent?.includes('Live preview'))
-    assert.deepEqual(calls.slice(count), [{ ...scope, action: 'list' }])
+    assert.deepEqual(
+      calls.slice(count).filter((request) => request.legacyOnly),
+      [{ ...scope, action: 'list' }],
+    )
     await act(async () => control.click())
     assert.deepEqual(calls.at(-1), { ...scope, id: page.id, action: paused ? 'resume' : 'pause' })
   }
@@ -398,4 +408,44 @@ test('an older server keeps its unbound local controls outside the reply after t
     assert.equal(calls.length, count)
     assert.ok(!next.textContent?.includes('Take over'))
   }
+
+  tabs = [{ ...page, paused: true }]
+  const held = await render(false, prefix, 'old-work', false, { readOnly: false })
+  const count = calls.length
+  const denied: Message = {
+    id: approval.id,
+    role: 'assistant',
+    parts: [
+      {
+        type: 'tool',
+        toolName: 'local_browser',
+        toolCallId: 'nuphos-approval',
+        state: 'output-error',
+        input: { action: 'open' },
+        approval: { id: 'nuphos-approval', approved: false },
+        errorText: 'Not approved',
+      },
+    ],
+  }
+
+  for (const reply of [approval, denied]) {
+    await render(
+      reply === approval,
+      [...prefix, reply],
+      'old-work',
+      false,
+      { readOnly: false },
+      held,
+    )
+    assert.equal(calls.length, count)
+    assert.ok(!held.textContent?.includes('Live preview'))
+    assert.ok(held.textContent?.includes('Hand back to the Agent'))
+  }
+  const handBack = [...held.querySelectorAll('button')].find(
+    (item) => item.textContent?.trim() === 'Hand back to the Agent',
+  )
+
+  assert.ok(handBack)
+  await act(async () => handBack.click())
+  assert.deepEqual(calls.slice(count), [{ ...scope, id: page.id, action: 'resume' }])
 })
