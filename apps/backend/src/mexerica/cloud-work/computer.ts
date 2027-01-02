@@ -9,6 +9,7 @@ import { logError, logEvent } from '@/lib/observability'
 import { BOAT_PROVIDER } from '../box-drivers/boat/driver'
 import { hostStartFor } from '../box-drivers/host-start'
 import { endCloudMachine, ref } from '../box-drivers/lifecycle'
+import { goes } from '../box-drivers/machines'
 
 import { markCloudStart, readyCloudDevice, removeCloudDevice } from './device'
 import { dropKept, keptFiles } from './kept'
@@ -237,6 +238,12 @@ export async function startCloudComputer(
     return span
   }
 
+  // Its disk may have begun to go since the record was read.
+  if (goes(await deps.lifecycle.machines.find(cloudMachineId))) {
+    await closeSpan(span._id, deps.now())
+
+    return { refused: 'busy' }
+  }
   await markCloudStart(owner)
 
   return { cloudMachineId, done: bringUp(owner, row, span, deps) }

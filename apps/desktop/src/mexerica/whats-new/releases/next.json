@@ -2313,6 +2313,32 @@
         "ur": "اردو میں، واپس اور اگلے کے تیر اب Desktop کی ہر اسکرین پر درست سمت میں ہیں۔",
         "gn": "Urdu-pe, umi hu'y jevy ha upeigua ohechauka ko'ág̃a hendaitépe opaite Desktop pantállape."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "In email, a draft you reopen is no longer erased, along with its attachments, when the earlier send is confirmed late.",
+        "pt-BR": "No e-mail, o rascunho que você reabre não é mais apagado, junto com os anexos, quando o envio anterior é confirmado com atraso.",
+        "pt-PT": "No e-mail, o rascunho que reabre já não é apagado, com os anexos, quando o envio anterior é confirmado com atraso.",
+        "es": "En el correo, el borrador que vuelves a abrir ya no se borra, con sus adjuntos, cuando el envío anterior se confirma tarde.",
+        "es-AR": "En el correo, el borrador que volvés a abrir ya no se borra, con sus adjuntos, cuando el envío anterior se confirma tarde.",
+        "fr": "Dans les e-mails, un brouillon rouvert n’est plus effacé, avec ses pièces jointes, quand l’envoi précédent est confirmé en retard.",
+        "it": "Nella posta, la bozza che riapri non viene più cancellata, con i suoi allegati, quando l’invio precedente è confermato in ritardo.",
+        "de": "In E-Mail wird ein erneut geöffneter Entwurf samt Anhängen nicht mehr gelöscht, wenn der frühere Versand verspätet bestätigt wird.",
+        "pl": "W poczcie ponownie otwarty szkic nie jest już usuwany razem z załącznikami, gdy wcześniejsze wysłanie potwierdzi się z opóźnieniem.",
+        "ru": "В почте повторно открытый черновик больше не удаляется вместе с вложениями, когда прежняя отправка подтверждается с опозданием.",
+        "uk": "У пошті повторно відкрита чернетка більше не видаляється разом із вкладеннями, коли попереднє надсилання підтверджується із запізненням.",
+        "id": "Di email, draf yang Anda buka lagi tidak lagi terhapus beserta lampirannya saat pengiriman sebelumnya terlambat dikonfirmasi.",
+        "ja": "メールで開き直した下書きは、以前の送信の確認が遅れて届いても、添付ファイルごと削除されなくなりました。",
+        "ko": "메일에서 다시 연 임시 보관 메일은 이전 전송이 늦게 확인되어도 첨부 파일과 함께 삭제되지 않습니다.",
+        "zh-CN": "在邮件中，即使之前的发送结果迟到确认，你重新打开的草稿及其附件也不会再被删除。",
+        "zh-TW": "在郵件中，即使先前的傳送結果延遲確認，你重新開啟的草稿及其附件也不會再被刪除。",
+        "th": "ในอีเมล ฉบับร่างที่คุณเปิดใหม่จะไม่ถูกลบพร้อมไฟล์แนบอีกต่อไป เมื่อการส่งครั้งก่อนได้รับการยืนยันล่าช้า",
+        "hi": "ईमेल में, दोबारा खोला गया ड्राफ़्ट अब पहले भेजे गए संदेश की पुष्टि देर से आने पर अटैचमेंट समेत नहीं मिटता।",
+        "bn": "ইমেইলে, আগের পাঠানোর নিশ্চিতকরণ দেরিতে এলেও আপনার আবার খোলা খসড়া আর সংযুক্তিসহ মুছে যায় না।",
+        "ur": "ای میل میں، دوبارہ کھولا گیا مسودہ اب پچھلی ترسیل کی تصدیق دیر سے آنے پر منسلکات سمیت نہیں مٹتا۔",
+        "gn": "Ñe’ẽveve-pe, pe jehaipyrãngue rembojeruáva jey noñemboguevéima, umi oñemoirũva ndive, oñemoneĩ ramo tapykue pe ñemondo ymaguare."
+      }
     }
   ]
 }
