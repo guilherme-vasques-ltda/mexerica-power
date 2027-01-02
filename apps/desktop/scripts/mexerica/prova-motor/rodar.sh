@@ -72,7 +72,9 @@ export E2E_ARTIFACTS="$SCRATCH/logs"
 mkdir -p "$E2E_ARTIFACTS"
 cp "$D/run.mjs" "$HOME/src/scripts/e2e/watch-proof.mjs"
 cd "$HOME/src"
-if ! node --experimental-strip-types scripts/e2e/watch-proof.mjs "$OUT" "$SCRATCH/fixture.json" "$F" --drawing-baseline; then
+speech=--no-speech
+if [[ -f apps/desktop/local-runtime/skyberga-voice.swift ]]; then speech=--speech; fi
+if ! node --experimental-strip-types scripts/e2e/watch-proof.mjs "$OUT" "$SCRATCH/fixture.json" "$F" --drawing-baseline "$speech"; then
   grep -oE '"msg":"[^"]+"' "$SCRATCH/mongo.log" | tail -12 || true
   exit 1
 fi

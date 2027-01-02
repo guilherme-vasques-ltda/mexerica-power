@@ -173,6 +173,18 @@ try {
     await until('watch cleared', async () => !(await frame()))
   }
   if (drawingBaseline) {
+    const withSpeech = process.argv.includes('--speech')
+    const toggleSpeech = async (on) => {
+      const value = await panel.evaluate(`(async () => {
+        const settings = await window.mexericaSkyberga.settings.update({
+          quick: { spokenReply: ${on}, voiceLocal: true }
+        })
+        return settings?.quick?.spokenReply
+      })()`)
+
+      assert.equal(value, on)
+    }
+    if (withSpeech) await toggleSpeech(false)
     const actionCount = () => Number(readFileSync(input + '.actions', 'utf8'))
     const composition = async (suffix, since, target) => {
       let file
@@ -354,6 +366,82 @@ try {
     const beforeControl = actionCount()
     await replace({ slot: 0, probe: true })
     emit({ case: 'input-positive-control', actions: actionCount() - beforeControl })
+    if (withSpeech) {
+      const events = (since) => {
+        try {
+          return readFileSync(join(out, 'voice-events.jsonl'), 'utf8')
+            .trim()
+            .split('\n')
+            .map((row) => JSON.parse(row))
+            .filter(({ at }) => at >= since)
+        } catch {
+          return []
+        }
+      }
+      const markers = (since) =>
+        readdirSync(out)
+          .sort()
+          .flatMap((name) => {
+            const at = Number(/^ink-(\d+)\.json$/.exec(name)?.[1])
+
+            if (!(at >= since)) return []
+            const detail = JSON.parse(readFileSync(join(out, name), 'utf8'))
+
+            return detail.shapes
+              .filter(({ op }) => op === 'step')
+              .map(({ step }) => ({ at, part: step - 1 }))
+          })
+      const voiced = async () => {
+        await send({ type: 'clearInk' })
+        await replace({ slot: 0, front: true, secure: false })
+        await resetTrace()
+        const at = Date.now()
+
+        await type(panel, 'explique esta tela')
+
+        return at
+      }
+      await toggleSpeech(true)
+      const beforeVoice = actionCount()
+      const spoken = await voiced()
+      await until(
+        'end of explanation',
+        async () =>
+          events(spoken).some(
+            ({ event, part }) =>
+              (event === 'end' && part === 2) || event === 'error' || event === 'cancelled',
+          ),
+        14000,
+      ).catch(() => null)
+      await sleep(600)
+      const marks = markers(spoken)
+      const spokenEvents = events(spoken)
+      emit({
+        case: 'local-voice-sequence',
+        events: spokenEvents.map(({ event, part }) => ({ event, part })),
+        marks: marks.map(({ part, at }) => {
+          const start = spokenEvents.find((item) => item.part === part && item.event === 'start')
+          return { part, msAfterStart: start ? at - start.at : null }
+        }),
+        actions: actionCount() - beforeVoice,
+      })
+      const interrupted = await voiced()
+      await sawInk(6500)
+      await replace({ slot: 1, front: true })
+      await until(
+        'voice cancelled on window switch',
+        async () => events(interrupted).some(({ event }) => event === 'cancelled'),
+        4500,
+      ).catch(() => null)
+      const during = events(interrupted)
+      emit({
+        case: 'cancel-local-voice',
+        starts: during.filter(({ event }) => event === 'start').map(({ part }) => part),
+        cancelled: during.filter(({ event }) => event === 'cancelled').map(({ part }) => part),
+        cleared: Boolean(await panel.evaluate('window.drawingBaseline.clearedAt')),
+        actions: actionCount() - beforeVoice,
+      })
+    }
     await panel.evaluate('window.drawingBaseline.off()')
   }
   if (releaseOnly) {
