@@ -5,7 +5,7 @@ description: How the Mexerica backend connects to OpenAB runtimes over the Agent
 tags: [backend, acp, openab, runtime, permissions]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T04:35:31.284Z
+    at: 2027-01-02T05:16:41.620Z
 sources:
   - id: openwiki-source-ab1dc665c2f20402528853b8
     resource: repo://apps/backend/src/lib/claude-code-preview/acp-refusal-notice.ts

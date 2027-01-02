@@ -5,7 +5,7 @@ description: The Mexerica conversation model (owner, participants, access, archi
 tags: [backend, conversations, turns, queue, streaming]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T03:57:34.774Z
+    at: 2027-01-02T05:16:21.571Z
 sources:
   - id: openwiki-source-698feb1a8e649286dd95396f
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/approvaldefault/ApprovalDefault.kt
