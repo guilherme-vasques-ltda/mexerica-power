@@ -116,6 +116,11 @@ function split(batch: Batch, hands: Pick<Hands<Result>, 'platform' | 'front'>): 
   return parts
 }
 
+/** What another key opens may come after the look, and would get the rest. */
+const movesOnly = ({ args }: Action) =>
+  /^(?:tab|up|down|left|right|home|end|pageup|pagedown)$/iu.test(String(args.key)) &&
+  [args.modifiers ?? []].flat().length === 0
+
 /** Which of these the driver stopped at, or null when it does not say. */
 function stoppedAt(part: readonly Work[], batch: Batch, said: string): number | null {
   if (batch.tool !== 'run_steps') return 0
@@ -236,6 +241,7 @@ export async function deliver<T extends Result>(
       more &&
       !pointed &&
       why.startsWith(STALLED) &&
+      movesOnly(action) &&
       (await hands.answers(action))
     ) {
       content.push(note('The app took long to take a key, so the rest waited for it.'))

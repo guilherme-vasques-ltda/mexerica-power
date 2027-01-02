@@ -369,6 +369,8 @@ test('on Windows what follows a key waits for a busy app, and that key is never 
     [actions, { replies: [failsAt(3, 4, STALLED)] }],
     [actions, { replies: [failsAt(4, 4, STALLED)] }],
     [[type('cafe'), pointed, type('12')], { replies: [failsAt(2, 3, STALLED)] }],
+    [[type('cafe'), key('enter'), key('enter')], { replies: [failsAt(2, 3, STALLED)] }],
+    [[type('cafe'), key('tab', 'ctrl'), type('12')], { replies: [failsAt(2, 3, STALLED)] }],
   ]
 
   for (const [list, options] of cases) {

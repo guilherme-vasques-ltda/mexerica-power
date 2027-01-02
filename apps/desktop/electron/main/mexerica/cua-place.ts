@@ -99,7 +99,8 @@ export class CuaPlaces {
     const { pid, window_id } = action
     const read = await this.deps.look('get_window_state', { pid, window_id, ...WHOLE_READ })
 
-    return !read.isError && (await this.still(action))
+    // The driver reads a frozen window as an empty one, and not as an error.
+    return !read.isError && rows(read, 'elements').length > 0 && (await this.still(action))
   }
 
   /** The field an action names, as it was read and as it is now, found by what it says it is. */
