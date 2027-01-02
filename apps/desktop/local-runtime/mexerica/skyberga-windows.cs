@@ -1418,7 +1418,8 @@ sealed class Executor {
     return focused != null && Automation.Compare(focused, field) && field.Current.HasKeyboardFocus;
   }
   Fields ReplaceText(AutomationElement item, string text) {
-    if (mode != "act" || action != "type_text" || (role != "AXTextArea" && text.Contains("\n"))) return Refused;
+    if (mode != "act" || action != "type_text" || (role != "AXTextArea" && text.Contains("\n")) ||
+        text.IndexOf("[redacted]", StringComparison.OrdinalIgnoreCase) >= 0) return Refused;
     var field = ReplaceField(item);
     if (field == null || !SameField(item, field)) return Refused;
     var before = WholeValue(field);
