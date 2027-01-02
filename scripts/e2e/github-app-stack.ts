@@ -15,12 +15,15 @@ export async function startGithubAppStack(
   githubPort: number,
   secret: string,
   env: Record<string, string> = {},
+  options: { boxes?: boolean; preload?: string } = {},
 ) {
   const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
   const stack = await startStack({
     redis: true,
+    boxes: options.boxes,
+    freeBox: options.boxes,
     backendStub: {
-      preload: resolve(import.meta.dirname, 'github-api-stub.ts'),
+      preload: resolve(import.meta.dirname, options.preload ?? 'github-api-stub.ts'),
       env: {
         E2E_GITHUB_API: `http://127.0.0.1:${String(githubPort)}`,
         GITHUB_APP_ID: '1',
@@ -86,5 +89,5 @@ export async function startGithubAppStack(
     must(response.status === 204, `the webhook to be accepted, got ${response.status}`)
   }
 
-  return { mongo, db, id, deliver }
+  return { mongo, db, id, deliver, stack }
 }

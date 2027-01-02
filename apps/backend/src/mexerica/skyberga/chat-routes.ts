@@ -2,11 +2,15 @@
 import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
 
+import { config } from '@/config'
+import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
 import { openSkybergaChat } from './chat'
 
+import type { PlanningAi } from '../../../../../packages/skyberga/src/planning-ai.ts'
+import type { SkybergaChat } from './chat-marker'
 import type { SkybergaRouteEnv } from './wiring'
 import type { Hono } from 'hono'
 
@@ -28,11 +32,37 @@ async function ownComputer(userId: string, deviceId: string) {
   return device !== null && !device.box
 }
 
+async function agentPlanningAi(
+  scope: SkybergaChat,
+  sessionId: string,
+): Promise<PlanningAi | undefined> {
+  if (!config.mexericaSkyberga.planningAiChoice) return
+  const row = await agentConversations().findOne(
+    {
+      sessionId,
+      teamId: scope.teamId,
+      userId: scope.userId,
+      'skybergaChat.deviceId': scope.deviceId,
+    },
+    { projection: { 'claudeCodePreview.sessionConfig': 1 } },
+  )
+  const model = row?.claudeCodePreview?.sessionConfig?.find(
+    ({ kind }) => kind === 'model',
+  )?.currentValue
+
+  return {
+    source: 'agent',
+    fallback: 'no_approved',
+    ...(model && model !== 'default' && { label: model }),
+  }
+}
+
 export function registerSkybergaChatRoutes(
   app: Hono<SkybergaRouteEnv>,
   on: () => boolean,
   open = openSkybergaChat,
   own = ownComputer,
+  describePlanning = agentPlanningAi,
 ) {
   app.post('/skyberga/chat', async (c, next) => {
     if (!on()) return c.notFound()
@@ -48,11 +78,15 @@ export function registerSkybergaChatRoutes(
     if (!(await own(userId, deviceId)))
       throw new AppError(404, 'not_found', 'This computer is not connected to your account.')
     c.header('Cache-Control', 'no-store')
+    const scope = { userId, teamId: c.get('teamId'), deviceId }
+    const chat = await open(scope, locale)
+    const planningAi = await describePlanning(scope, chat.conversationId)
 
     // `savedHelp`: this server knows the mark, so the app may pass it what a saved request has left.
     return c.json({
-      ...(await open({ userId, teamId: c.get('teamId'), deviceId }, locale)),
+      ...chat,
       savedHelp: 1,
+      ...(planningAi && { planningAi }),
     })
   })
 }

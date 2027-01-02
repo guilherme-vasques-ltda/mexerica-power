@@ -10,8 +10,9 @@ import { GMAIL_SEND_KIND, checkMail, digestOf, revisionOf } from './approval-edi
 import { appendProvenanceBlock } from './connector-provenance-format'
 import { ReviewChanged } from './gmail-review-composio'
 import { decideReview, readSnapshot } from './gmail-review-decide'
-import { snapshotHashOf, unusableReason } from './gmail-review-snapshot'
+import { proposalDigestOf, snapshotHashOf, unusableReason } from './gmail-review-snapshot'
 
+import type { RecipientSource } from './gmail-review-types'
 import type { MailContent } from './approval-edit'
 import type { SendOutcome } from './gmail-review-composio'
 import type { LocalState, RemoteState } from './gmail-review-snapshot'
@@ -44,6 +45,7 @@ export type ReviewDeps = {
   send: (body: string, timeoutMs: number) => Promise<SendOutcome>
   now: () => number
   newId: () => string
+  recipientSource?: (origin: OriginBinding, to: string) => Promise<RecipientSource | undefined>
 }
 
 const changedState = (reason: string) =>
@@ -137,9 +139,8 @@ export function createGmailReviewService(deps: ReviewDeps) {
     if (unusable) throw changedState(unusable)
     const approvalId = deps.newId()
     const snapshotHash = snapshotHashOf(read.snapshot)
-    const proposalDigest = provenanceStamp
-      ? digestOf([GMAIL_SEND_KIND, 'proposal', mail, provenanceStamp])
-      : digestOf([GMAIL_SEND_KIND, 'proposal', mail])
+    const recipientSource = await deps.recipientSource?.(origin, mail.to)
+    const proposalDigest = proposalDigestOf(mail, provenanceStamp, recipientSource)
     const created = await deps.store.create({
       _id: approvalId,
       kind: GMAIL_SEND_KIND,
@@ -157,6 +158,7 @@ export function createGmailReviewService(deps: ReviewDeps) {
       selection,
       from: read.local.login,
       content: mail,
+      ...(recipientSource ? { recipientSource } : {}),
       ...(provenanceStamp ? { provenanceStamp } : {}),
       createdAt: new Date(now),
       expiresAt,

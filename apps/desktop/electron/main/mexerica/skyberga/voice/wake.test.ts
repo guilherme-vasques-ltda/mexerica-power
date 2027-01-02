@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { createWakeWordGate } from './wake.ts'
+import { createWakeWordGate, hintsFor } from './wake.ts'
 
 test('continuous wake-word gate rejects pre-wake phrases, strips wake prefix and debounces', () => {
   let clock = 1000
@@ -114,4 +114,53 @@ test('after the name alone, a request has six seconds to begin and may take long
   gate.begin()
   pass(20_001)
   assert.equal(gate.check('vamos almoçar', true).allowed, false)
+})
+
+test('Skyberga answers to "Ei Berga" and "Berga" as the recognizer writes them', () => {
+  const asked = (text: string, wakeWord = 'skyberga') => {
+    const result = createWakeWordGate({ wakeWord }).check(text, true)
+
+    return result.allowed ? result.stripped : null
+  }
+
+  for (const call of [
+    'Ei Berga',
+    'Ei, Berga,',
+    'Hey Berga',
+    'Rei Berga',
+    'Eiberga',
+    'Reiberga',
+    'Ei Berg',
+    'Ei BH',
+    'E aí Berga',
+    'Ei Bega',
+    'Hey Verga',
+    'Berga',
+    'Skyberga',
+  ]) {
+    assert.equal(asked(`${call} abre a agenda`), 'abre a agenda', call)
+    assert.equal(asked(`${call} abre a agenda`, 'berga'), 'abre a agenda', call)
+  }
+  assert.equal(asked('Ei Berga'), '')
+  assert.equal(asked('Ei Berga abre a agenda', 'computador'), null)
+  for (const other of [
+    'Ei, pega a bola',
+    'Ei, Berta, vem cá',
+    'Alberga muita gente',
+    'Aberta a porta',
+    'Bergamota é fruta',
+    'Ei, bergamota',
+    'iceberg à vista',
+    'BH é uma cidade bonita',
+    'E aí, vamos',
+  ])
+    assert.equal(asked(other), null, other)
+  assert.deepEqual(hintsFor({ wakeWord: 'berga', words: ['Recife'] }), [
+    'Skyberga',
+    'Berga',
+    'Ei Berga',
+    'Hey Berga',
+    'Recife',
+  ])
+  assert.deepEqual(hintsFor({ wakeWord: 'computador' }), ['Computador'])
 })

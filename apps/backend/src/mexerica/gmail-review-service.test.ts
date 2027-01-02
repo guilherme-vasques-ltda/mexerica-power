@@ -9,7 +9,7 @@ import { openContent, sealContent } from './gmail-review-sealing'
 import { createGmailReviewService } from './gmail-review-service'
 
 import type { SendOutcome } from './gmail-review-composio'
-import type { DecisionResult } from './gmail-review-service'
+import type { ReviewDeps, DecisionResult } from './gmail-review-service'
 import type { LocalState, RemoteState } from './gmail-review-snapshot'
 import type { OriginBinding } from './gmail-review-store'
 
@@ -67,8 +67,9 @@ let hooks: {
 }
 let store: ReturnType<typeof memoryReviewStore>
 
-const service = () =>
+const service = (recipientSource?: ReviewDeps['recipientSource']) =>
   createGmailReviewService({
+    recipientSource,
     store,
     local: () => {
       reads.push('local')
@@ -874,4 +875,52 @@ describe('Gmail review provenance preservation and request idempotency (MEP-900)
 
     expect(sentSecond.arguments.body).toBe(`Corpo direto\n\n${stamp}`)
   })
+})
+
+test('the proposed address fixes the source, even on replay, edits and approval', async () => {
+  const observed = { message: false, outside: 'mail' } as const
+  const input = { origin, selection: null, requestId: 'source', mail }
+  let checked = 0
+  const api = service(async (owner, to) => {
+    expect(owner).toEqual(origin)
+    expect(to).toBe(mail.to)
+    checked++
+
+    return observed
+  })
+  const { approvalId } = await api.propose(input)
+  const row = (await store.get(scope, approvalId))!
+
+  expect(row.recipientSource).toEqual(observed)
+  expect(await api.propose(input)).toMatchObject({ approvalId })
+  expect(checked).toBe(1)
+  const answer = await api.decide(
+    scope,
+    approvalId,
+    json({
+      revision: row.revision,
+      decision: 'edit_allow',
+      edit: { subject: 'New', body: 'New' },
+    }),
+  )
+
+  expect(answer.status).toBe(200)
+  expect(sends).toHaveLength(1)
+  expect(sends[0]!.body).toContain(mail.to)
+  expect(sends[0]!.body).not.toContain('recipientSource')
+})
+
+test('a changed address or its changed evidence invalidates approval', async () => {
+  for (const what of ['address', 'evidence']) {
+    const api = service(async () => ({ message: true }))
+    const { approvalId } = await api.propose({ origin, selection: null, requestId: what, mail })
+    const row = store.rows.get(approvalId)!
+
+    if (what === 'address') row.content!.to = 'other@example.test'
+    else row.recipientSource = { message: false, outside: 'file' }
+    expect(
+      await api.decide(scope, approvalId, json({ revision: row.revision, decision: 'allow' })),
+    ).toMatchObject({ status: 409, body: { code: 'stale' } })
+  }
+  expect(sends).toHaveLength(0)
 })
