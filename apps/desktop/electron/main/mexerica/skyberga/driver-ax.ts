@@ -60,6 +60,8 @@ export function decodeDriverAx(
   )
     return null
   const snapshot = result.snapshot_id
+  const edgePage =
+    result.windowsRead === true && metadata.bundleId === 'msedge' && Boolean(metadata.site)
   const nodes: AxSnapshot['nodes'][number][] = []
   /** Finder adds the icons of the desktop to its windows, held by nothing there. */
   const outside = new Set<number>()
@@ -93,8 +95,14 @@ export function decodeDriverAx(
       frame: driverFrame(node.frame),
     }
 
-    const text = readFields && !secure && documentText(node, entry, metadata)
-    const on = isOn(node.role, node)
+    const windowsChoice = edgePage && node.windowsChoice === true
+    const windowsChoiceGroup = edgePage && node.windowsChoiceGroup === true
+    const text =
+      readFields &&
+      !secure &&
+      documentText(node, windowsChoiceGroup ? { ...entry, role: 'AXTextField' } : entry, metadata)
+    const on =
+      windowsChoice && typeof node.selected === 'boolean' ? node.selected : isOn(node.role, node)
     // Also when it holds the very words of its example: one left empty says no value.
     const { value: held } = node
     const filled =
@@ -108,7 +116,10 @@ export function decodeDriverAx(
             ...entry,
             ...(text && { text }),
             ...(on !== undefined && { on }),
-            ...(on !== undefined &&
+            ...(windowsChoice && { windowsChoice: true as const }),
+            ...(windowsChoiceGroup && { windowsChoiceGroup: true as const }),
+            ...(!windowsChoice &&
+              on !== undefined &&
               typeof node.selected === 'boolean' && { selected: node.selected }),
             ...(filled && { filled }),
             subrole: str(node.subrole),
@@ -117,7 +128,8 @@ export function decodeDriverAx(
             label: str(node.label),
             title: str(node.title),
             description: str(node.description),
-            enabled: node.enabled !== false,
+            enabled:
+              node.enabled !== false && (!windowsChoice || node.windowsChoiceVisible === true),
             automation_id: str(node.automation_id),
             element_token:
               node.element_token === snapshot + ':' + String(node.element_index)

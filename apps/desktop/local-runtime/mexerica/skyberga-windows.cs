@@ -1319,14 +1319,66 @@ sealed class Executor {
     var frame = Windows.Frame(window);
     if (frame == null || !frame.Value.Contains(place) || (mode == "act" && !Front())) return Refused;
     var item = Find();
-    if (item == null || !Fits(item)) return Refused;
+    if (item == null || !Fits(item)) {
+      if (action == "click" && role == "AXRow" && mode == "act" &&
+          Tools.Get(request, "button", "left") == "left" && Tools.Get<Fields>(request, "drop", null) == null)
+        return ChooseVisiblePageOption();
+      return Refused;
+    }
     if (action == "type_text" || action == "paste") return Type(item);
     if (action == "scroll") {
+      if (mode == "act" && role == "AXList" && IsEdgePageList(item)) return ScrollPageList(item);
       var before = new State(item, window);
       if (!May(item) || !Wheel(place)) return Refused;
       return Watch(item, before, mode == "act" ? "hid-events" : "pid-events");
     }
     return action == "click" ? Click(item) : Refused;
+  }
+
+  bool IsEdgePageList(AutomationElement item) {
+    if (item.Current.ControlType != ControlType.List) return false;
+    using (var app = Program.Find(pid))
+      if (app == null || Windows.FileOf(app.Path) != "msedge") return false;
+    var selection = Control.As<SelectionPattern>(item, SelectionPattern.Pattern);
+    if (selection == null || selection.Current.CanSelectMultiple) return false;
+    var walk = TreeWalker.RawViewWalker;
+    var parent = walk.GetParent(item);
+    for (var depth = 0; depth < 24 && parent != null; depth++, parent = walk.GetParent(parent)) {
+      var current = parent.Current;
+      if (current.ProcessId != pid || current.IsPassword || current.ControlType == ControlType.ComboBox)
+        return false;
+      if (current.ControlType == ControlType.Document) return true;
+    }
+    return false;
+  }
+
+  Fields ScrollPageList(AutomationElement item) {
+    var scroll = Control.As<ScrollPattern>(item, ScrollPattern.Pattern);
+    var direction = Tools.Text(request, "direction");
+    var amount = Tools.Get(request, "amount", 0);
+    if (scroll == null || !scroll.Current.VerticallyScrollable || amount < 1 || amount > 10 ||
+        (direction != "up" && direction != "down") || !InFront() || !May(item)) return Refused;
+    var before = scroll.Current.VerticalScrollPercent;
+    var move = direction == "down" ? ScrollAmount.SmallIncrement : ScrollAmount.SmallDecrement;
+    for (var i = 0; i < amount && InFront() && May(item); i++) {
+      var at = scroll.Current.VerticalScrollPercent;
+      if ((direction == "down" && at >= 100) || (direction == "up" && at <= 0)) break;
+      scroll.Scroll(ScrollAmount.NoAmount, move);
+    }
+    if (InFront() && Fits(item) && scroll.Current.VerticalScrollPercent != before)
+      return Told("ax-press", "state_changed", true);
+    return Told("ax-press", "unconfirmed");
+  }
+
+  Fields ChooseVisiblePageOption() {
+    if (!InFront() || !Allowed()) return Refused;
+    using (var app = Program.Find(pid))
+      if (app == null || Windows.FileOf(app.Path) != "msedge") return Refused;
+    var item = Control.Inside(window, place, role, deadline);
+    if (item == null || !Fits(item)) return Refused;
+    var selection = Control.As<SelectionItemPattern>(item, SelectionItemPattern.Pattern);
+    var field = selection == null ? null : PageChoice(item, selection);
+    return field == null ? Refused : ChoosePageOption(item, field, selection);
   }
   Fields Watch(AutomationElement item, State before, string via) {
     for (var i = 0; i < 6; i++) {
@@ -1349,6 +1401,9 @@ sealed class Executor {
         var toggle = Control.As<TogglePattern>(item, TogglePattern.Pattern);
         var select = Control.As<SelectionItemPattern>(item, SelectionItemPattern.Pattern);
         var expand = Control.As<ExpandCollapsePattern>(item, ExpandCollapsePattern.Pattern);
+        var choice = role == "AXRow" && select != null
+          ? PageChoice(item, select) : null;
+        if (choice != null) return ChoosePageOption(item, choice, select);
         if (select != null && role == "AXRow") press = select.Select;
         else if (invoke != null) press = invoke.Invoke;
         else if (toggle != null) press = toggle.Toggle;
@@ -1382,6 +1437,74 @@ sealed class Executor {
       Send.Mouse(to, up, 0, tag);
     }
     return Watch(item, before, "hid-events");
+  }
+
+  AutomationElement PageChoice(AutomationElement item, SelectionItemPattern selection) {
+    try {
+      if (mode != "act" || item.Current.IsOffscreen || !item.Current.IsEnabled ||
+          item.Current.ControlType != ControlType.ListItem || string.IsNullOrWhiteSpace(item.Current.Name))
+        return null;
+      using (var app = Program.Find(pid))
+        if (app == null || Windows.FileOf(app.Path) != "msedge") return null;
+      var list = selection.Current.SelectionContainer;
+      if (list == null || list.Current.ControlType != ControlType.List) return null;
+      var walk = TreeWalker.RawViewWalker;
+      var box = walk.GetParent(list);
+      if (box != null && box.Current.ControlType == ControlType.ComboBox) {
+        var expand = Control.As<ExpandCollapsePattern>(box, ExpandCollapsePattern.Pattern);
+        if (expand == null || expand.Current.ExpandCollapseState != ExpandCollapseState.Expanded)
+          return null;
+      } else {
+        box = null;
+        var frame = Control.Frame(list);
+        var option = Control.Frame(item);
+        if (list.Current.IsOffscreen || !list.Current.IsEnabled || frame == null || option == null ||
+            !frame.Value.Contains(option.Value))
+          return null;
+      }
+      var top = AutomationElement.FromHandle(window);
+      bool foundList = false, foundBox = false;
+      var node = walk.GetParent(item);
+      for (var depth = 0; depth < 24 && node != null && !Automation.Compare(node, top); depth++, node = walk.GetParent(node)) {
+        if (node.Current.ProcessId != pid || node.Current.IsPassword) return null;
+        if (Automation.Compare(node, list)) foundList = true;
+        if (node.Current.ControlType == ControlType.ComboBox) {
+          if (foundBox || !foundList || !Automation.Compare(node, box)) return null;
+          foundBox = true;
+        }
+        if (node.Current.ControlType == ControlType.Document && foundList && (box == null || foundBox))
+          return box ?? list;
+      }
+    } catch (Exception) { }
+    return null;
+  }
+
+  Fields ChoosePageOption(AutomationElement item, AutomationElement field, SelectionItemPattern selection) {
+    if (!InFront() || !May(item)) return Refused;
+    Action press;
+    Func<bool> changed;
+    if (field.Current.ControlType == ControlType.List) {
+      var list = Control.As<SelectionPattern>(field, SelectionPattern.Pattern);
+      if (list == null || list.Current.CanSelectMultiple || selection.Current.IsSelected) return Refused;
+      press = selection.Select;
+      changed = () => {
+        var picked = list.Current.GetSelection();
+        return picked.Length == 1 && Automation.Compare(picked[0], item);
+      };
+    } else {
+      var invoke = Control.As<InvokePattern>(item, InvokePattern.Pattern);
+      var requested = item.Current.Name;
+      var before = Control.Value(field);
+      if (invoke == null || before == null || before == requested) return Refused;
+      press = invoke.Invoke;
+      changed = () => Control.Value(field) == requested;
+    }
+    Do(() => { if (InFront() && May(item) && InFront()) press(); });
+    for (var i = 0; i < 6 && InFront(); i++) {
+      Thread.Sleep(40);
+      if (InFront() && changed()) return Told("ax-press", "selection_changed", true);
+    }
+    return Told("ax-press", "unconfirmed");
   }
 
   static string Lines(string text) { return text.Replace("\r\n", "\n").Replace('\r', '\n'); }

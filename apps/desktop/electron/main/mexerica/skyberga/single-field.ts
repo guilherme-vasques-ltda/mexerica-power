@@ -17,7 +17,16 @@ export function insideField({ nodes }: AxSnapshot, editing?: AxSnapshot['windows
       const node = byIndex.get(at)
 
       if (!node) return false
-      if (FIELDS.has(node.role) || DATES.has(node.role) || node.role === 'AXSecureTextField')
+      if (
+        node.role === 'AXSecureTextField' ||
+        DATES.has(node.role) ||
+        (FIELDS.has(node.role) &&
+          !(
+            node.windowsChoiceGroup &&
+            visible !== undefined &&
+            byIndex.get(visible)?.windowsChoice
+          ))
+      )
         return true
       if (editing?.writable.has(at) && !editing.namedChoices.has(visible ?? -1)) return true
       at = node.parent_index
