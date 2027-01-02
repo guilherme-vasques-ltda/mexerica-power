@@ -256,7 +256,11 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
         )
       },
       ...(browser
-        ? { connectManagedBrowser: browser.connect, connectExec: access.connectExec }
+        ? {
+            connectManagedBrowser: browser.connect,
+            connectExec: access.connectExec,
+            internalExecOnly: true,
+          }
         : {
             ...localFileConnectors(() => controller.state(), bundleRoot, runtime),
             ...access,
