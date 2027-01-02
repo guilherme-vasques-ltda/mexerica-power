@@ -85,6 +85,9 @@ try {
     .click()
   step = 'Skyberga settings section'
   await page.getByText('Skyberga', { exact: true }).last().click()
+  step = 'Skyberga enabled'
+  const skyberga = page.getByRole('switch', { name: 'Usar o Skyberga neste Mac' })
+  if (!(await skyberga.isChecked())) await skyberga.click()
   step = 'Chrome access switch'
   const access = page.getByRole('switch', { name: 'Usar páginas pelo Chrome' })
   assert.equal(await access.isChecked(), false)
