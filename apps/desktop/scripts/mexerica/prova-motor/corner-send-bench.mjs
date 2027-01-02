@@ -192,6 +192,11 @@ async function proof({ app, panel, site }, mode, index) {
       return { mode, asked, operated: true, expected: !asked && counts.posts === 0, ...counts }
     }
     await until('fixture form', () => guest.evaluate('Boolean(document.querySelector("form textarea"))'), 8000)
+    if (mode === 'human') {
+      await until('human verification widget loaded', () => guest.evaluate(`
+        Boolean(document.querySelector('iframe[title="Verificação humana"]')?.contentDocument?.querySelector('iframe'))
+      `), 12_000)
+    }
     await checkpoint(`${mode}-send-command`)
     await type(panel, `Navegador no canto: enviar "${test.label}"`)
     await until('confirmation or handoff', async () =>
@@ -199,9 +204,12 @@ async function proof({ app, panel, site }, mode, index) {
     if (!(await contains(corner, question))) {
       const counts = test.counts()
 
-      return { mode, asked: false, expected: mode === 'not-message' && counts.posts === 0, ...counts }
+      const stayedManual = mode === 'not-message' || (mode === 'human' && counts.widgetGets > 0)
+
+      return { mode, asked: false, expected: stayedManual && counts.posts === 0, ...counts }
     }
-    if (mode === 'not-message') return { mode, asked: true, expected: false, ...test.counts() }
+    if (mode === 'not-message' || mode === 'human')
+      return { mode, asked: true, expected: false, ...test.counts() }
     const exact = (text) => JSON.stringify(text)
     const values = [new URL(site.origin).hostname, site.recipient, site.second]
     const hasValues = await corner.evaluate(`
@@ -231,11 +239,17 @@ async function proof({ app, panel, site }, mode, index) {
           }
         }
       })()`)
-      await corner.shot('send-question', true)
+      for (const theme of ['light', 'dark']) {
+        await app.page.evaluate((value) => window.api.appSetNativeTheme(value), theme)
+        await until('the question theme changed', () => corner.evaluate(`
+          document.documentElement.classList.contains('light') === ${String(theme === 'light')}
+        `), 9000)
+        await corner.shot(`send-question-${theme}`, true)
+      }
       await corner.evaluate('for (const [node, text] of window.restoreFixtureText) node.data = text; true')
     }
     await checkpoint(`${mode}-answer`)
-    if (!(await corner.pointer(mode === 'approve' ? send : decline))) {
+    if (!(await corner.pointer(mode === 'decline' ? decline : send))) {
       return { mode, asked: true, answered: false, expected: false, ...test.counts() }
     }
     await until('final send state', async () =>
@@ -244,7 +258,7 @@ async function proof({ app, panel, site }, mode, index) {
 
     await sleep(400)
     const counts = test.counts()
-    const expected = mode === 'approve'
+    const expected = mode !== 'decline'
       ? status === 'unconfirmed' && counts.posts === 1 && counts.matches === 1
       : status === 'not-sent' && counts.posts === 0
 
@@ -292,7 +306,8 @@ try {
   for (const mode of ['decline', 'approve', 'not-message']) await runCase(mode, 0)
   if (outcomes.every(({ expected }) => expected)) {
     for (const [mode, first, end] of [
-      ['approve', 1, 20], ['decline', 1, 20], ['ordinary', 0, 20], ['not-message', 1, 10],
+      ['approve', 1, 20], ['decline', 1, 10], ['cut', 0, 5], ['human', 0, 5],
+      ['ordinary', 0, 20], ['not-message', 1, 10],
     ]) {
       for (let index = first; index < end; index++) {
         await runCase(mode, index)

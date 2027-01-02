@@ -22,14 +22,41 @@ const nonMessages = [
   ['Demande de validation', 'Envoyer', 'fr'],
 ]
 
-function form(action, title, label = 'Enviar', lang = 'pt-BR') {
+function form(action, title, label = 'Enviar', lang = 'pt-BR', proof = '') {
   return `<!doctype html><html lang="${lang}"><meta charset="utf-8"><title>Correio de teste</title>
   <form method="post" action="${action}" aria-label="${title}">
   <label>Para<input type="email" name="to" value="${recipient}" required></label>
   <label>Destinatário<input type="email" name="other" value="${second}" required></label>
   <label>Mensagem<textarea name="message" rows="6" required>${message}</textarea></label>
   <input type="hidden" name="csrf" value="form-context">
-  <button type="submit">${label}</button></form>`
+  ${proof}<button type="submit">${label}</button></form>`
+}
+
+function widget(index) {
+  const [type, script, key] = index % 2 === 0
+    ? ['cf-turnstile', 'https://challenges.cloudflare.com/turnstile/v0/api.js', '3x00000000000000000000FF']
+    : ['h-captcha', 'https://js.hcaptcha.com/1/api.js', '10000000-ffff-ffff-ffff-000000000001']
+
+  return `<!doctype html><meta charset="utf-8"><title>Verificação humana</title>
+  <p>Confirme que é uma pessoa para continuar.</p>
+  <div class="${type}" data-sitekey="${key}"></div><script src="${script}" async defer></script>`
+}
+
+async function waitForPublicDNS(url) {
+  const query = new URL('https://dns.google/resolve')
+
+  query.searchParams.set('name', new URL(url).hostname)
+  query.searchParams.set('type', 'A')
+  for (let attempt = 0; attempt < 60; attempt++) {
+    try {
+      const response = await fetch(query, { signal: AbortSignal.timeout(4000) })
+      const dns = response.ok && await response.json()
+
+      if (dns?.Status === 0 && dns.Answer?.some(({ type }) => type === 1)) return
+    } catch {}
+    await delay(3000)
+  }
+  throw new Error('tunnel-public-dns-not-ready')
 }
 
 function publicOrigin(tunnel) {
@@ -78,16 +105,22 @@ export async function startSendSite(checkpoint) {
     const file = pages.get(req.url)
 
     if (!file || pages.size > 120) return res.writeHead(404).end()
+    if (req.method === 'GET' && file.widget) {
+      file.gets++
+      return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
+        .end(file.html)
+    }
     if (req.method === 'GET') {
       file.gets++
       return res.writeHead(200, {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'no-store',
-        'Content-Security-Policy': "default-src 'none'; form-action 'self'; base-uri 'none'",
+        'Content-Security-Policy': "default-src 'none'; form-action 'self'; base-uri 'none'; frame-src 'self'",
       }).end(file.html)
     }
     if (req.method !== 'POST') return res.writeHead(405).end()
     file.posts++
+    if (file.human) return res.writeHead(403).end('Verificação humana necessária.')
     let body = ''
 
     req.setEncoding('utf8')
@@ -102,9 +135,13 @@ export async function startSendSite(checkpoint) {
           values.get('message') === message && values.get('csrf') === 'form-context')
         file.matches++
       if (file.response === 'closed') return res.destroy()
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
       const text = '<!doctype html><title>Teste</title><p>Resposta de teste; não é recibo.</p>'
 
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+        ...(file.response === 'cut' && { 'Content-Length': Buffer.byteLength(text) + 8192 }),
+      })
       if (file.response === 'cut') {
         res.write(text)
         return setTimeout(() => res.destroy(), 150)
@@ -130,6 +167,8 @@ export async function startSendSite(checkpoint) {
   }
   try {
     const origin = await publicOrigin(tunnel)
+    await checkpoint('tunnel-public-dns')
+    await waitForPublicDNS(origin)
     await checkpoint('tunnel-https-ready')
     const create = (mode, index = 0) => {
       const path = `${prefix}/${randomUUID()}`
@@ -137,16 +176,20 @@ export async function startSendSite(checkpoint) {
       const standard = mode === 'ordinary'
         ? '<label for="city">Cidade</label><input id="city"><fieldset><legend>Semana</legend><label><input id="tuesday" type="radio" name="day">Terça</label></fieldset>'
         : null
-      const file = {
-        gets: 0, posts: 0, matches: 0, response: index < 10 ? 'normal' : index < 15 ? 'closed' : 'cut',
-        html: standard ?? form(path, title, label, lang),
+      const human = mode === 'human'
+      const frame = { widget: true, gets: 0, html: widget(index) }
+      const proof = human ? `<iframe title="Verificação humana" src="${path}/human"></iframe>` : ''
+      const file = { gets: 0, posts: 0, matches: 0, human,
+        response: mode === 'cut' ? (index % 2 === 0 ? 'cut' : 'closed') : 'normal',
+        html: standard ?? form(path, title, label, lang, proof),
       }
 
       pages.set(path, file)
+      if (human) pages.set(`${path}/human`, frame)
       return {
         url: `${origin}${path}`,
         label,
-        counts: () => ({ gets: file.gets, posts: file.posts, matches: file.matches }),
+        counts: () => ({ gets: file.gets, posts: file.posts, matches: file.matches, widgetGets: frame.gets }),
       }
     }
     const ready = create('ready')
