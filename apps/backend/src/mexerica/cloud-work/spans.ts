@@ -244,7 +244,7 @@ export async function lastSpans(cloudMachineId: string) {
   const last = (ready: object) =>
     cloudWorkSpans().findOne(
       { cloudMachineId, to: { $exists: true }, ...ready },
-      { sort: { to: -1 } },
+      { sort: { to: -1, from: -1 } },
     )
   const [on, tried] = await Promise.all([last({ readyAt: { $exists: true } }), last({})])
 

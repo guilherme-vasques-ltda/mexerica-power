@@ -33,7 +33,7 @@ import { cloudDeviceId, cloudWorkRuntime } from './device'
 import { dropKept, isKept, keepFiles, keptFiles, keptWork } from './kept'
 import { dropLeftKept } from './left-behind'
 import { wakeCloudComputer } from './place'
-import { openSpanOf } from './spans'
+import { closeSpan, openSpanOf } from './spans'
 import { sweepCloudWork } from './sweep'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -50,7 +50,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
   let broken: '' | 'pack' | 'send' | 'store' = ''
   /** What the computer has before any work, as the provider leaves it. */
   let provided = ''
-  let during: (command: string) => unknown = () => undefined
+  let during: (command: string) => unknown = (command) => command
   let bench = cloudBench()
   let work: CloudWorkOwner
   let team = ''
@@ -520,6 +520,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
         let writes = 0
 
         during = (command: string) => {
+          bench.pass(0.01)
           if (!command.includes('--upload-file') || writes >= often) return
           writes += 1
           put(row.machineId, `${WORKSPACE}/log.txt`, String(writes))
@@ -586,6 +587,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
     bench.pass(30 * DAY)
     await sweepCloudWork(bench.deps)
     expect(bench.api.sandboxes.has(row.machineId)).toBe(true)
+  })
+
+  test('used and lost just as it was about to go: it stays', async () => {
+    const row = await start()
+
+    await idle()
+    bench.pass(15 * DAY)
+    const { claimDelivery } = bench.machines
+
+    bench.machines.claimDelivery = async (...args) => {
+      await start()
+      put(row.machineId, `${WORKSPACE}/new.txt`, 'new')
+      bench.pass(1)
+      bench.providerStops(row.machineId)
+      await closeSpan((await openSpanOf(row._id))!._id, bench.now())
+
+      return claimDelivery(...args)
+    }
+    await sweepCloudWork(bench.deps)
+    expect(at(row.machineId, `${WORKSPACE}/new.txt`)).toBe('new')
   })
 
   test('two servers, one keeping its files as the other would delete it: nothing is lost', async () => {
