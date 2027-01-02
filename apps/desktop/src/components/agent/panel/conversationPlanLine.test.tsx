@@ -5,6 +5,8 @@ import { afterEach, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import { startAutonomousTurn } from './autonomousTurn'
+
 import type { Message, Tab } from './model'
 
 const dom = new Window({ url: 'https://mexerica.local' })
@@ -54,15 +56,19 @@ const messages: Message[] = [
   { id: 'a3', role: 'assistant', parts: [{ type: 'text', text: 'De nada.' }] },
 ]
 
-async function render(running: boolean, list: Message[], sessionId = 's1') {
-  const tab = {
+async function render(running: boolean, list: Message[], sessionId = 's1', autonomous = false) {
+  let tab = {
     id: sessionId,
     sessionId,
     title: 'Relatório',
     messages: list,
     streaming: running,
     connected: true,
-    streamId: running ? (list.at(-1)?.id ?? null) : null,
+    streamId: autonomous
+      ? 'stream-for-autonomous-turn'
+      : running
+        ? (list.at(-1)?.id ?? null)
+        : null,
     streamStartedAt: null,
     error: null,
     credentialAccess: {},
@@ -75,6 +81,14 @@ async function render(running: boolean, list: Message[], sessionId = 's1') {
       providerEpoch: 'p',
     },
   } as unknown as Tab
+  const reply = list.at(-1)
+
+  if (autonomous && reply) {
+    tab = startAutonomousTurn({ ...tab, messages: list.slice(0, -1) }, tab.streamId ?? '', reply.id)
+    tab.messages = tab.messages.map((message) =>
+      message.id === reply.id ? { ...message, parts: reply.parts } : message,
+    )
+  }
   const container = document.createElement('div')
 
   document.body.append(container)
@@ -175,6 +189,7 @@ test('two open conversations keep their browser cards on their own active reply'
     true,
     [reply('old-b.example', 'old-reply'), prompt, reply('second.example')],
     'second',
+    true,
   )
 
   for (const [view, own, other] of [
