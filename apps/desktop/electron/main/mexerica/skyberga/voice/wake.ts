@@ -59,7 +59,7 @@ function stripHeardAs(candidate: string, wakeFolded: string) {
 
 const FAMILY = ['skyberga', 'berga']
 /** "Ei Berga", "Hey Berga" and "Berga", together or apart, as the recognizer writes them. */
-const CALLED = /^(?:e|ei|eai|hei|hey|rei|re|oi|ola|ok|okay|hay)?bergas?$/
+const CALLED = /^(?:e|ei|ele|eai|hei|hey|rei|re|oi|ola|ok|okay|hay)?bergas?$/
 /** Close spellings only count after a greeting: some are words of their own. */
 const MISHEARD = /^(?:ei|hei|hey|rei|oi)(?:berg|bega|bh|perga|verga)$/
 
