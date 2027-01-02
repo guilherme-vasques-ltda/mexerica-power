@@ -1,3 +1,4 @@
+import { isRecord, opaque } from '../../../shared/mexerica/chrome-wire-values.ts'
 import { CHROME_TOOLS, MAC_INPUT_TOOLS } from './contract.ts'
 
 import type { ChromeArguments, ChromeTool, MacInputTool } from './contract.ts'
@@ -9,8 +10,7 @@ export const isMacInputTool = (tool: unknown): tool is MacInputTool =>
 export const reservedNativeTool = (tool: unknown): boolean =>
   typeof tool === 'string' && /^(chrome_|mac_)/.test(tool)
 
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
+export { isRecord, opaque }
 
 type Check = (value: unknown) => boolean
 type Shape = Record<string, readonly [Check, 'optional'?]>
@@ -34,8 +34,6 @@ const int =
   (value) =>
     typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max
 const bool: Check = (value) => typeof value === 'boolean'
-
-export const opaque: Check = (value) => typeof value === 'string' && /^[\w-]{1,128}$/.test(value)
 
 export const MODIFIERS = ['command', 'control', 'option', 'shift'] as const
 const modifiers: Check = (value) =>
