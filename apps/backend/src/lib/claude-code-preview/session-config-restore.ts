@@ -28,6 +28,7 @@ export async function sessionConfigRestoreContext(
   const own = { actorUserId: conversation.userId, ownerUserId: conversation.userId }
   const access = await withMexericaAiModels(
     await previewSessionAccess(conversation.sessionId, teamId, own.actorUserId, own.ownerUserId, {
+      runtimeId: conversation.runtimeId,
       external: endpoint?.external,
       backendUrl: endpoint?.backendUrl,
       parentSessionId: conversation.parentSessionId,

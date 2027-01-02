@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Data model for a Design: a team document of pages, each one canvas of
 // objects (screens, sections, notes, ink, shapes) and the flow links between
 // screens. Positions are absolute top-left canvas units; nothing nests — a
@@ -166,9 +167,15 @@ export type DesignOp =
   | { op: 'renamePage'; pageId: string; name: string }
   | { op: 'deletePage'; pageId: string }
   | { op: 'reorderPages'; pageIds: string[] }
-  | { op: 'upsertObjects'; pageId: string; objects: DesignObject[] }
+  | {
+      op: 'upsertObjects'
+      pageId: string
+      objects: DesignObject[]
+      /** By id, the fields edited; only those replace what is stored. */
+      changed?: Record<string, string[]>
+    }
   | { op: 'deleteObjects'; pageId: string; objectIds: string[] }
-  | { op: 'upsertLinks'; pageId: string; links: DesignLink[] }
+  | { op: 'upsertLinks'; pageId: string; links: DesignLink[]; changed?: Record<string, string[]> }
   | { op: 'deleteLinks'; pageId: string; linkIds: string[] }
 
 /** Device presets a frame can take; width × height in canvas units. */

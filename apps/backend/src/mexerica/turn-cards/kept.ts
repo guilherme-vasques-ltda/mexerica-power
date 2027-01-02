@@ -6,8 +6,9 @@ import type { createPreviewAssistantPartAccumulator } from '@/lib/claude-code-pr
 /** The cards the server draws in the chat; the Agent's own call is a plain tool row. */
 export const IMAGE_CARD = 'mexerica_image_order'
 export const FAL_CARD = 'mexerica_fal_batch'
+export const REPORT_CARD = 'mexerica_support_report'
 
-const KEPT: ReadonlySet<unknown> = new Set([IMAGE_CARD, FAL_CARD])
+const KEPT: ReadonlySet<unknown> = new Set([IMAGE_CARD, FAL_CARD, REPORT_CARD])
 
 type ToolLog = {
   record(toolCallId: string, toolName: string, input: unknown): void

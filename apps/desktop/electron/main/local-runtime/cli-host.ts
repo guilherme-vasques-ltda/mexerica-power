@@ -210,6 +210,7 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
   createProcess: () =>
     new OpenabProcess({
       ownsMachine: ownsMachine(deviceCredential),
+      confineCli: vaultCli,
       memoryLimitFile: memoryLimitFile(dataDir),
     }),
   probeModels: bundledModelProbe(bundle),

@@ -9,7 +9,7 @@ import { calledIn, redactedBeside, speaksOfBirth, toldApart, withBeside } from '
 import { redactAxLabel } from './decision-client.ts'
 import { redactKeepingDates } from './readable-dates.ts'
 import { ordinaryOrigin } from './browser-page.ts'
-import { optionTwins } from './named-alike.ts'
+import { DATES, optionTwins } from './named-alike.ts'
 import { openNames } from './window-names.ts'
 import { provenFieldLabels } from './windows-headings.ts'
 import { asksPassword, withoutBrowserChanges } from './browser-content.ts'
@@ -352,7 +352,7 @@ export function windowView(snapshot: AxSnapshot): WindowView {
 
     above = text
 
-    return name || FIELDS.has(role)
+    return name || FIELDS.has(role) || DATES.has(role)
       ? [
           {
             role,

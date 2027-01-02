@@ -11,7 +11,7 @@ import { useRegisterMapCanvas } from '../mexerica/viewer-canvas/useRegisterMapCa
 
 import { Canvas3D } from './canvas/Canvas3D'
 import { buildFlowEdges, buildFlowNodes } from './canvas/graph'
-import { snap } from './canvas/helpers'
+import { movedSince, snap } from './canvas/helpers'
 import { Inspector } from './canvas/Inspector'
 import { Toolbar, ViewTabs } from './canvas/Toolbar'
 import { useDiagramSync } from './canvas/useDiagramSync'
@@ -58,9 +58,12 @@ export function DiagramCanvas(props: Props) {
   const dragSnap = useRef<Snapshot | null>(null)
   const [dragging, setDragging] = useState(false)
 
+  const canEdit = useCanEditTeam(teamId)
+
   const { past, future, setPast, setFuture, record, undo, redo } = useHistory(
     diagramRef,
     setDiagram,
+    canEdit,
   )
   const { saveState, retry } = useDiagramSync({
     setPast,
@@ -74,7 +77,6 @@ export function DiagramCanvas(props: Props) {
     dragSnap,
   })
 
-  const canEdit = useCanEditTeam(teamId)
   const readOnly = mapWriteMode(diagram) === 'read-only'
   const editing = canEdit && !readOnly && !threeD && mode === 'edit'
   const view: DiagramView | undefined =
@@ -221,16 +223,12 @@ export function DiagramCanvas(props: Props) {
                 }}
                 onNodeDragStop={() => {
                   setDragging(false)
-                  // Commit the final positions from ReactFlow's state into `diagram`.
-                  const posById = new Map(rfNodesRef.current.map((n) => [n.id, n.position]))
+                  // The others keep what `diagram` says, which a save may have moved.
+                  const posById = movedSince(dragSnap.current?.nodes, rfNodesRef.current)
 
-                  if (dragSnap.current) {
-                    const s = dragSnap.current
-
-                    setPast((p) => [...p, s].slice(-50))
-                    setFuture([])
-                    dragSnap.current = null
-                  }
+                  // `diagram` is untouched until now, so this records where the drag started.
+                  if (dragSnap.current) record()
+                  dragSnap.current = null
                   setDiagram((d) => ({
                     ...d,
                     nodes: d.nodes.map((n) => {

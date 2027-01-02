@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { COPY_TRANSFER_MAX_BYTES } from '../../../../shared/mexerica/copy-transfer.ts'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n'
+import { isCsvFile } from '../../../lib/csvPreview'
 import { filePreviewKind } from '../../../lib/filePreviews'
 import { isXlsxFile } from '../../../lib/xlsxPreview'
 import { CopyTransferButton } from '../../../mexerica/files/CopyTransferButton'
@@ -24,7 +25,7 @@ import type { FileTransferGroup } from '../../../types'
 
 // One file: type tile, name, "PDF · 237.9 KB", and its actions. Rows in a group
 // get icon-only buttons so a long list doesn't repeat "Download". An HTML,
-// Markdown or XLSX file opens beside the chat when its row is clicked: the tile
+// Markdown, XLSX or CSV file opens beside the chat when its row is clicked: the tile
 // and name are one button whose hit area spans the row, and Download sits above
 // it, so no control is nested in another.
 const PREFETCH_ON_SHOW_BYTES = 256 * 1024
@@ -42,13 +43,13 @@ export function FileRow({
   compact: boolean
   busy: string | null
   onDownload: () => void
-  /** Where the file resolves, to open it in the dock; HTML, Markdown, XLSX, DOCX and PDF files use it. */
+  /** Where the file resolves, to open it in the dock; HTML, Markdown, XLSX, CSV, DOCX and PDF files use it. */
   preview?: { teamId: string; groupId: string; channelId?: string }
 }) {
   const [previewing, setPreviewing] = useState(false)
   const failed = f.status === 'failed'
   const ready = !expired && f.status === 'ready' && Boolean(preview)
-  const spreadsheet = ready && isXlsxFile(f.fileName, f.contentType)
+  const spreadsheet = ready && (isCsvFile(f.fileName) || isXlsxFile(f.fileName, f.contentType))
   const text = ready && !spreadsheet && filePreviewKind(f.fileName) !== null
   const pdf =
     ready &&

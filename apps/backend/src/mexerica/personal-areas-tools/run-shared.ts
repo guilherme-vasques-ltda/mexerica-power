@@ -106,6 +106,9 @@ export function suggestion(
   }
 }
 
+export const SAVED =
+  'This note is saved now. Tell the person it is saved and can be undone; never say it is still waiting for their OK.'
+
 export const SUGGESTED =
   'Nothing was saved yet: the person confirms this in the chat with one click. Tell them in one line what is waiting for their OK.'
 export type Run = (

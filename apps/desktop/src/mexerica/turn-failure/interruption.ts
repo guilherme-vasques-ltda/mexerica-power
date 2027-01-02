@@ -44,6 +44,13 @@ const NEXT_STEPS: [RegExp, () => string][] = [
       ),
   ],
   [
+    /^This computer cannot keep your Agent in its own folder with this AI\./u,
+    () =>
+      t(
+        'This computer cannot keep your Agent in its own folder with this AI. Use OpenCode, or ask whoever manages the computer to update Mexerica on it.',
+      ),
+  ],
+  [
     /Nuphos on this computer is out of date\. Update it there, then try again\.$/u,
     () =>
       t('Nuphos on this computer is out of date. Update it there, then send your message again.'),

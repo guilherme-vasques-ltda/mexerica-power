@@ -1,6 +1,7 @@
-import { objectBox } from '../schema'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { insideSection, objectBox } from '../schema'
 
-import type { Design, DesignFrame, DesignObject, DesignPage } from '../schema'
+import type { Design, DesignFrame, DesignObject, DesignPage, DesignSection } from '../schema'
 
 export const PRIMARY = 'rgb(var(--color-action-primary))'
 
@@ -90,4 +91,19 @@ export function firstFrame(page: DesignPage): DesignFrame | undefined {
   return page.objects
     .filter((o): o is DesignFrame => o.type === 'frame')
     .sort((a, b) => a.y - b.y || a.x - b.x)[0]
+}
+
+/** What sits inside these sections, apart from the ids that are moving by themselves. */
+export function contentsOf(
+  page: DesignPage,
+  sectionIds: ReadonlySet<string>,
+  moving: ReadonlySet<string>,
+): DesignObject[] {
+  const sections = page.objects.filter(
+    (o): o is DesignSection => o.type === 'section' && sectionIds.has(o.id),
+  )
+
+  return page.objects.filter(
+    (o) => !moving.has(o.id) && sections.some((section) => insideSection(o, section)),
+  )
 }
