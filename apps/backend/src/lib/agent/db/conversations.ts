@@ -6,6 +6,7 @@
 import { withoutPersonalRecallNotice } from '@/lib/agent/memory-slots/recall-notice'
 import { resolveForNewSession } from '@/lib/agent/memory-slots/session-stamp'
 import { AppError } from '@/lib/errors'
+import { getTeamMembership } from '@/lib/identity/teams'
 import { admitToProject } from '@/lib/identity/token-team-scope'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
 import { wasDeletedWithBot } from '@/mexerica/bot-deletion/store'
@@ -195,8 +196,11 @@ export async function getConversation(
   teamId?: string,
 ): Promise<AgentConversation | null> {
   const scope = withTeamScope({ sessionId, userId }, teamId)
+  const conversation = await agentConversations().findOne(scope)
 
-  return withLinks(await agentConversations().findOne(scope))
+  if (conversation?.teamId && !(await getTeamMembership(userId, conversation.teamId))) return null
+
+  return withLinks(conversation)
 }
 
 export async function getConversationBySessionId(
@@ -312,20 +316,21 @@ export async function setMessageFeedback(args: {
 }
 
 /**
- * Conversation readable by the viewer in a verified team: shared with them, by
- * link as in their list; using its computer opens nothing more. Only their own
- * without a team.
+ * A conversation the viewer can read under its stored grants and current team membership.
  */
 export async function getReadableConversation(
   sessionId: string,
   viewerUserId: string,
   teamId?: string,
 ): Promise<AgentConversation | null> {
-  return withLinks(
-    await agentConversations().findOne(
-      readableConversationScope({ sessionId }, viewerUserId, teamId),
-    ),
+  const conversation = await agentConversations().findOne(
+    readableConversationScope({ sessionId }, viewerUserId, teamId),
   )
+
+  if (conversation?.teamId && !(await getTeamMembership(viewerUserId, conversation.teamId)))
+    return null
+
+  return withLinks(conversation)
 }
 
 /** The session's newest assistant message, read alone: a long transcript runs to hundreds of MB. */

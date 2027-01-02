@@ -21,6 +21,7 @@ import type { StoredReceipt } from '@/mexerica/bot-bridge/receipts'
 import type { PendingUnsignedSteer } from '@/mexerica/connector-provenance-steer'
 import type { ComposerSend } from '@/mexerica/decision-cards/chat-reply'
 import type { ApprovalCard } from '@/mexerica/decision-cards/store'
+import type { TaskYes } from '@/mexerica/personal-areas-tools/task-yes'
 import type { GmailGrant } from '@/mexerica/gmail-policy'
 import type { OpeningRules } from '@/mexerica/projects/rule-receipt'
 import type { SessionCheckpoint } from '@/mexerica/session-checkpoint'
@@ -128,6 +129,7 @@ export type AgentConversation = ConversationTaskState & {
   userId: string // Nuphos user id
   teamId?: string
   approvalCards?: ApprovalCard[]
+  mexericaTaskYeses?: TaskYes[]
   composerCardReceipts?: (ComposerSend & { done?: true })[]
   resourceLinkRevision?: number
   linkedResources?: SessionResource[]
@@ -287,6 +289,8 @@ export type AgentConversation = ConversationTaskState & {
   // conversation, on which runtime endpoint. Durable so any backend replica
   // reattaches to the same inner session instead of forking a new one.
   claudeCodePreview?: ConversationPreviewAttachment
+  /** Why the turn that forgot the last session failed; cleared when a session opens. */
+  forgottenFailure?: string
   /** Model settings picked before a session exists; the runtime applies them
    *  when it creates one. Cleared by a move, since choices are per agent. */
   initialSessionConfig?: RuntimeDefaults

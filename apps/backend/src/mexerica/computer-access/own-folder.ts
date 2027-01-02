@@ -13,7 +13,7 @@ import type { SupportedLanguage } from '@/mexerica/error-copy'
 
 const MARK = 'mexerica-own-folder.1'
 /** Only the agents proved to stay in the folder. */
-const PROVIDERS: ReadonlySet<string> = new Set(['opencode'])
+const PROVIDERS: ReadonlySet<string> = new Set(['opencode', 'pi'])
 /** The conversations whose Agent this server saw start held to its folder. */
 const held = new Set<string>()
 
@@ -50,7 +50,7 @@ export async function assertOwnFolder(
     throw new AppError(
       409,
       'own_folder_unavailable',
-      'This computer cannot keep your Agent in its own folder with this AI. Use OpenCode, or ask whoever manages the computer to update Mexerica on it.',
+      'This computer cannot keep your Agent in its own folder with this AI. Use OpenCode or Pi, or ask whoever manages the computer to update Mexerica on it.',
     )
   held.add(sessionId)
 }

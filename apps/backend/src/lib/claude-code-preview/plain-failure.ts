@@ -62,10 +62,15 @@ const MODEL_CLOSED =
   /\bmodels\/\S+ is (?:no longer available|not found for API version)\b|\bdoes not have access to model\b/iu
 /**
  * The agent's CLI could not connect to its provider's API: Claude Code's `Unable to connect to
- * API (<code>)` for a TLS failure, a reset or a timeout, which the computer's own network,
- * proxy or VPN causes.
+ * API (<code>)`, its `Connection refused — … (ECONNREFUSED)`, or OpenCode's
+ * `Cannot connect to API: <code>: …` for a TLS failure, a refusal, a reset or a timeout (2.x words
+ * a refusal `ECONNREFUSED: Unable to connect. Is the computer able to access the url?`, or
+ * `ConnectionRefused: …` with the same words), which the computer's own network, proxy, VPN or base
+ * URL causes. DeepSeek Harness says `DeepSeek Messages transport failed` when a request fails
+ * without an answer from the API.
  */
-const PROVIDER_UNREACHABLE = /\bUnable to connect to API \((?:EPROTO|ECONNRESET|ETIMEDOUT)\)/u
+const PROVIDER_UNREACHABLE =
+  /\b(?:(?:Unable to connect to API \(|Cannot connect to API: )(?:EPROTO|ECONNREFUSED|ECONNRESET|ETIMEDOUT)|API Error: Connection refused\b[^\n]{0,200}\(ECONNREFUSED|(?:ECONNREFUSED|ConnectionRefused|Cannot connect to API): Unable to connect\. Is the computer able|DeepSeek Messages transport failed)\b/u
 /**
  * Node's refusal to start the agent's CLI: missing, not executable, not a program (npm's
  * placeholder claude.exe before its postinstall ran, which Windows reports as UNKNOWN), or a
