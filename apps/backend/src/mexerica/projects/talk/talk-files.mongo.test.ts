@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -92,6 +94,29 @@ describe.skipIf(!enabled)('the project files in a shared conversation (MEP-2716)
     ).toEqual({ outcome: { outcome: 'selected', optionId: 'no' } })
   })
 
+  test('a Pi with the lock is told the project, and one without is not', async () => {
+    const piMark = 'pi-acp@0.0.34+mexerica-toolless-turn.1'
+
+    state.instances.set(bia, [instance(bia, 'bia-pi', {}, 'pi')])
+    await agentConversations().insertOne({
+      sessionId: randomUUID(),
+      userId: bia,
+      teamId,
+      runtimeId: 'bia-pi',
+      agentRuntime: 'pi',
+      initialSessionConfig: { model: 'key/one' },
+      lastActiveAt: new Date(),
+    } as never)
+    state.adapter = `${piMark}+mexerica-project-files.1`
+    await ask(deps, scope())
+    state.adapter = piMark
+    await ask(deps, scope())
+    expect(sessions.map((one) => one.runtime.env.MEXERICA_PROJECT_FILES)).toEqual([
+      `${teamId}/${projectId}`,
+      undefined,
+    ])
+  })
+
   test('a computer without the lock is refused a file it asks for', async () => {
     const answers: string[] = []
 
@@ -107,6 +132,31 @@ describe.skipIf(!enabled)('the project files in a shared conversation (MEP-2716)
   test('a computer whose copy could not be removed is asked with no files', async () => {
     await ask(deps, scope(), { noFiles: true })
     expect(sessions[0]!.runtime.env).toEqual({ MEXERICA_TOOLLESS_TURN: '1' })
+  })
+
+  test('only a computer with the confirmation may prepare changes, and only for its request', async () => {
+    const answers: string[] = []
+    const write = 'mcp__mexerica_files__write_file'
+
+    state.during = async (session) => {
+      answers.push(
+        await chosen(session, write, { repo: 'shop', path: 'a' }),
+        await chosen(session, 'mcp__mexerica_files__edit_file', { repo: 'closed' }),
+        await chosen(session, 'Bash', { repo: 'shop' }),
+      )
+    }
+    await ask(deps, scope())
+    expect(sessions[0]!.runtime.env).not.toHaveProperty('MEXERICA_PROJECT_STAGE')
+    expect(answers.splice(0)).toEqual(['no', 'no', 'no'])
+
+    state.adapter = `${MARK}+mexerica-project-files.1+mexerica-project-files.2`
+    await ask(deps, scope())
+    const [asked] = await talkMessages().find({ projectId }).sort({ seq: -1 }).toArray()
+    const request = asked!.replyTo ?? asked!._id.slice(projectId.length + 1)
+
+    expect(sessions[1]!.runtime.env).toMatchObject({ MEXERICA_PROJECT_STAGE: request })
+    expect(sessions[1]!.system).toContain('prepare changes')
+    expect(answers).toEqual(['yes', 'no', 'no'])
   })
 
   test('a project with no repository for its Agents offers no files', async () => {

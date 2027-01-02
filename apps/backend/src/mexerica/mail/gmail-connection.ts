@@ -4,6 +4,7 @@ import { config } from '@/config'
 import { composioPostOnce } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
 import { composioUserId } from '@/lib/personal-credentials/composio'
+import { isRecord } from '@/mexerica/is-record'
 import { personalCredentials } from '@/models'
 
 import { gmailSuspended } from '../gmail-suspension'
@@ -15,8 +16,8 @@ import { tokenFor } from './sign-in/grants'
 
 import type { GmailRow } from './accounts'
 import type { MailRun, MailScope } from './plugin'
-import type { SignInDeps } from './sign-in/grants'
 import type { GmailOperation, GmailSuspension } from '../gmail-suspension'
+import type { SignInDeps } from './sign-in/grants'
 
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me'
 
@@ -59,9 +60,6 @@ async function connections({ teamId, userId }: MailScope) {
 export const gmailAddresses = async (scope: MailScope): Promise<string[]> => [
   ...new Set((await connections(scope)).map(({ address }) => address)),
 ]
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 function parsed(data: unknown): unknown {
   if (typeof data !== 'string') return data

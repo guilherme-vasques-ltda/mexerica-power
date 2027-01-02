@@ -12,7 +12,7 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
 import { requeueTurnQueue } from '@/lib/agent/session-released'
 import { TURN_HISTORY_TAIL } from '@/lib/agent/turn-history'
-import { resentAfter } from '@/lib/claude-code-preview/runtime-refusal'
+import { refusedForMemory, resentAfter } from '@/lib/claude-code-preview/runtime-refusal'
 import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logError } from '@/lib/observability'
@@ -242,7 +242,9 @@ export async function nuphosAsk(
       if (!existing || !resentAfter(error, { clientResendsRefusal: true })) throw error
       const [first, ...rest] = [...claim.carried, own]
 
-      await requeueTurnQueue(ownerUserId, sessionId, rest, first)
+      await requeueTurnQueue(ownerUserId, sessionId, rest, first, {
+        memory: refusedForMemory(error),
+      })
 
       return false
     } finally {

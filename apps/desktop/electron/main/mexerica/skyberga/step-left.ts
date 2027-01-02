@@ -1,11 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 315] -- What is told of a list of steps is kept in one place. */
+/* eslint max-lines: ["error", 364] -- What is told of a list of steps is kept in one place. */
 // What a work that stopped still has to do, from its own record and not from what the Bot remembers.
 import { namesUnder, pressedNames } from './approve-step.ts'
+import { targetIn } from './label-ending.ts'
 import { textFingerprint } from './step-draft.ts'
 import { norm } from './named-alike.ts'
 import { DRAFT_SHORTCUTS, saves } from './work-step.ts'
 
+import type { Aim } from './aim.ts'
 import type { AxFacts } from './confirm-policy.ts'
 import type { Place } from './step-place.ts'
 import type { StepCause } from './step-cause.ts'
@@ -60,6 +62,22 @@ export type WorkReport = {
 const appOf = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' ? direct.app : null
 
+/** What the screen says a delete is about, and whether a notice says it. */
+export type About = { says: string; notice: boolean } | null
+
+/**
+ * Null when the screen does not tell it from another one. `picked`: the item a key deletes. Of a
+ * button, only what its name deletes counts: "Delete" and "Remove" in a card are for the same thing.
+ */
+export function aboutOf(aim: Aim | 'many' | null | undefined, picked = false): About {
+  if (!aim || aim === 'many' || aim.cut || !(aim.notice || aim.row || (picked && aim.name)))
+    return null
+  const { name, beside, row, notice } = aim
+  const what = picked ? name : targetIn(name)
+
+  return { says: JSON.stringify([what, beside, row, notice]), notice: !!notice }
+}
+
 type Block =
   | { status: 'cancelled'; reason?: 'notice_unavailable' }
   | { status: 'uncertain'; reason: 'already_handled' | 'unconfirmed' }
@@ -99,6 +117,10 @@ export function effectRecord(typed: Map<string, string>, planned?: readonly Work
   const interrupted = new Set<string>()
   /** The buttons that send, pay, delete or approve, pressed with nothing on the screen to say so. */
   const unseen = new Map<string, string[]>()
+  /** What each delete that had a yes was about, and null when the screen did not say. */
+  const erased = new Map<string, (string | null)[]>()
+  /** The items of a window whose delete was answered, whatever the Bot calls them. */
+  const answered = new Set<string>()
   const windowKey = ({ window }: Place) => `${window.appPid}:${window.windowId}`
   const at = (steps: readonly WorkStep[], place: Place | null) => {
     const first = steps[0]!
@@ -161,7 +183,27 @@ export function effectRecord(typed: Map<string, string>, planned?: readonly Work
         names.some((one) => before.some((past) => past.includes(one) || one.includes(past)))
       )
     },
-    add(step: WorkStep, place: Place | null, cancelled?: 'cancelled' | 'notice_unavailable') {
+    /**
+     * Whether this deletes again what already had a yes. Two deletes with the same name, or with
+     * none, are told apart by what the screen says of each. What opened a notice is not what the
+     * notice asks, even when the screen said nothing of it.
+     */
+    erasedBefore(step: WorkStep, place: Place | null, about: About) {
+      if (step.ends !== 'delete') return false
+      if (place && about && !about.notice && answered.has(windowKey(place) + about.says))
+        return true
+      const before = erased.get(key(step, textAt(place)))
+
+      if (!before) return false
+
+      return !about || before.includes(about.says) || (before.includes(null) && !about.notice)
+    },
+    add(
+      step: WorkStep,
+      place: Place | null,
+      cancelled?: 'cancelled' | 'notice_unavailable',
+      about: About = null,
+    ) {
       if (!cancelled && place && step.step?.action === 'type_text')
         typed.set(windowKey(place), textFingerprint(step.step.args.text))
       if (!terminal(step)) return
@@ -172,8 +214,15 @@ export function effectRecord(typed: Map<string, string>, planned?: readonly Work
             ...(cancelled === 'notice_unavailable' && { reason: cancelled }),
           }
         : { status: 'uncertain', reason: 'already_handled' }
+      const id = key(step, textAt(place))
 
-      attempts.set(key(step, textAt(place)), block)
+      if (step.ends === 'delete' && place && about) answered.add(windowKey(place) + about.says)
+      if (step.ends === 'delete' && !cancelled) {
+        erased.set(id, [...(erased.get(id) ?? []), about?.says ?? null])
+
+        return
+      }
+      attempts.set(id, block)
       if (place && saves(step)) attempts.set(saveAt(place), block)
     },
     countableEnd(steps: readonly WorkStep[], index: number, place: Place | null) {
@@ -198,7 +247,7 @@ export function effectRecord(typed: Map<string, string>, planned?: readonly Work
         if (terminal(step)) {
           const id = key(step, text)
 
-          if (end > index && (seen.has(id) || attempts.has(id))) break
+          if (end > index && (seen.has(id) || attempts.has(id) || erased.has(id))) break
           seen.add(id)
         }
         if (step.step?.action === 'type_text') text = textFingerprint(step.step.args.text)

@@ -183,15 +183,13 @@ test('the bar wire takes the question and its answers, and no other text', () =>
     ['A\tB', false],
   ] as const)
     assert.equal(isBarUpdate({ ...frame, ending: { ...ending, message } }), fits)
-  assert.equal(
-    isBarUpdate({ ...frame, ending: { ...ending, kind: 'delete', message: 'a' } }),
-    false,
-  )
-  for (const [message, fits] of [
-    ['Allow downloads on “lab.test”?', true],
-    [null, false],
-  ] as const)
-    assert.equal(isBarUpdate({ ...frame, ending: { ...ending, kind: 'approve', message } }), fits)
+  assert.equal(isBarUpdate({ ...frame, ending: { ...ending, kind: 'pay', message: 'a' } }), false)
+  for (const kind of ['approve', 'delete'])
+    for (const [message, fits] of [
+      ['Allow downloads on “lab.test”?', true],
+      [null, false],
+    ] as const)
+      assert.equal(isBarUpdate({ ...frame, ending: { ...ending, kind, message } }), fits)
   for (const type of ['holdYes', 'holdCancel', 'holdHidden'])
     assert.equal(isPanelRequest({ type, id }), true)
   assert.equal(isPanelRequest(proof), true)

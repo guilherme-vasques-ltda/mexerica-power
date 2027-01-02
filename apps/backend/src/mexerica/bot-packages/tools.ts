@@ -8,12 +8,15 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { isBergaStep } from '../berga/step-key'
 import { SCREEN_DEFINITIONS, SCREEN_PACKAGES, screenHandlers } from '../screen-render/tool'
 
+import { CONFERIR_AGENDA, conferirAgenda } from './agenda'
 import { CONFERIR_CONTA, conferirConta } from './conta'
 import { CONTAR_POST, SOCIAL_PACKAGES } from './contar-post'
 import { livePackageDeps, readPackage } from './context'
 import { missingNote, missingProviders } from './model'
 import { contarComOrigem } from './origem-fonte'
 import { packageItem, READ_BOT_PACKAGE } from './own-read'
+import { PREPARAR_LEITURA_SPARK, prepararLeituraSpark } from './spark'
+import { CONFERIR_TRIAGEM, conferirTriagem } from './triagem'
 
 import type { PackageDeps } from './context'
 import type {
@@ -91,6 +94,16 @@ async function read(ctx: PreviewToolContext, args: Record<string, unknown>, deps
   })
 }
 
+// Like Conta's, these helpers only calculate on values passed by the Agent. Never grant a connector.
+function calculator(packageId: string) {
+  switch (packageId) {
+    case 'agenda':
+      return { definition: CONFERIR_AGENDA, run: conferirAgenda }
+    case 'triagem-email':
+      return { definition: CONFERIR_TRIAGEM, run: conferirTriagem }
+  }
+}
+
 /** The tool only where there is a package to read; no tool bytes otherwise. */
 export async function botPackageToolModule(
   ctx: PreviewToolContext,
@@ -102,6 +115,8 @@ export async function botPackageToolModule(
   const conta = installed.packageId === 'contabilidade-brasil'
   const social = SOCIAL_PACKAGES.has(installed.packageId)
   const screens = SCREEN_PACKAGES.has(installed.packageId)
+  const helper = calculator(installed.packageId)
+  const spark = installed.packageId === 'agenda' || installed.packageId === 'triagem-email'
 
   return {
     definitions: [
@@ -109,6 +124,8 @@ export async function botPackageToolModule(
       ...(conta ? [CONFERIR_CONTA] : []),
       ...(social ? [CONTAR_POST] : []),
       ...(screens ? SCREEN_DEFINITIONS : []),
+      ...(helper ? [helper.definition] : []),
+      ...(spark ? [PREPARAR_LEITURA_SPARK] : []),
     ],
     handlers: (current) => {
       const handlers: Record<string, ToolHandler> = {
@@ -118,6 +135,11 @@ export async function botPackageToolModule(
       if (conta) handlers.conferir_conta = (args) => Promise.resolve(conferirConta(args))
       if (social) handlers.contar_post = (args) => contarComOrigem(args, current)
       if (screens) Object.assign(handlers, screenHandlers(current))
+      if (helper) handlers[helper.definition.name] = (args) => Promise.resolve(helper.run(args))
+
+      if (spark)
+        handlers.preparar_leitura_spark = (args) =>
+          Promise.resolve(prepararLeituraSpark(installed.packageId, args))
 
       return handlers
     },

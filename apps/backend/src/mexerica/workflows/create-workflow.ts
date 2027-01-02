@@ -2,6 +2,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
+import { isRecord } from '@/mexerica/is-record'
 import { byAgentRequest } from '@/mexerica/own-request/agent-written'
 
 import { checkConfirmationSources, workflowHasConfirmation } from './confirmation/source'
@@ -12,9 +13,6 @@ import { ownInProject } from './step-bot'
 import { workflows } from './store'
 
 import type { WorkflowDefinition } from './policy'
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 export async function createWorkflow(
   teamId: string,

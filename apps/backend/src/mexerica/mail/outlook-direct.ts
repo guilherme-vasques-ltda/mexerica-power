@@ -1,5 +1,6 @@
 // The one way E-mail asks Outlook for something: Microsoft's own API, with the person's own sign-in.
 import { AppError } from '@/lib/errors'
+import { isRecord } from '@/mexerica/is-record'
 
 import { defaultFetch } from '../google-calendar/google-http'
 
@@ -12,6 +13,8 @@ import type { OutlookRow } from './accounts'
 import type { MailAccess } from './contract'
 import type { MailRun } from './plugin'
 import type { SignInDeps } from './sign-in/grants'
+
+export { isRecord }
 
 /** Without it the name of a message changes each time it goes to another folder. */
 export const SAME_NAME = { Prefer: 'IdType="ImmutableId"' }
@@ -26,9 +29,6 @@ export type OutlookRequest = {
 }
 type OutlookAnswer = { status: number; data: unknown }
 type Run = Pick<MailRun, 'signal'>
-
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** Several requests in one only read when each of them does. */
 const onlyReads = (body: unknown) =>

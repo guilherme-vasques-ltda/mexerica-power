@@ -1,13 +1,11 @@
+import { isRecord } from '@/mexerica/is-record'
+
+import { mcpCallAuditActive } from './capabilities'
 import { failureClass } from './capture'
 import { deferAudit } from './measure'
-import { mcpCallAuditActive } from './capabilities'
 import { recordMcpCall } from './store'
 
 import type { McpCallDeps, McpCallSubject, Outcome } from './capture'
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 type ToolHandler = (args: Record<string, unknown>) => Promise<unknown>
 

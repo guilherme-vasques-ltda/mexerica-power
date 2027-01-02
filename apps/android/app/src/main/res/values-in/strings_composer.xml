@@ -81,6 +81,7 @@
     <string name="composer_opening_draft">Membuka draf baru Anda. Belum ada yang dikirim.</string>
     <string name="composer_cancel_share">Batalkan berbagi</string>
     <string name="composer_queued_messages">Pesan antrean · dijalankan setelah giliran sebelumnya</string>
+    <string name="composer_queue_memory_held">Komputer Agen sedang tidak punya memori kosong. Pesan ini mulai sendiri saat ada ruang.</string>
     <string name="composer_queue_usage_held">Kuota habis. Pesan ini berjalan saat kuota direset.</string>
     <string name="composer_queue_usage_held_days">Kuota habis. Pesan ini berjalan saat kuota direset dalam %1$d hari %2$d jam.</string>
     <string name="composer_queue_usage_held_hours">Kuota habis. Pesan ini berjalan saat kuota direset dalam %1$d jam %2$d mnt.</string>

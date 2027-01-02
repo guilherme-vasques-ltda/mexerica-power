@@ -5,6 +5,7 @@ import { api } from '../../../api'
 import { parseAtlasError } from '../../../api/errors'
 import { t } from '../../../i18n/index.ts'
 import { runtimeAllows } from '../../../lib/runtimeExecution'
+import { queueHoldOf } from '../../../mexerica/queue/hold'
 import { toast } from '../../ui/toast'
 
 import {
@@ -162,7 +163,7 @@ export function useQueueActions({
         if (!isLatestMove()) return
         if (read)
           apply((candidate) =>
-            syncQueued(candidate, read.messages, read.held, undefined, read.serverNow),
+            syncQueued(candidate, read.messages, queueHoldOf(read), undefined, read.serverNow),
           )
         else if (started)
           apply((candidate) => {

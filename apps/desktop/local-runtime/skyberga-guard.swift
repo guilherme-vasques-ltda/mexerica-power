@@ -233,7 +233,6 @@ private final class SkybergaGuard {
     var live = true
     var timer: Timer?
     var settling = false
-    var tapCheck: UInt64 = 0
     var armed: (scope: Scope, process: ProcessIdentity, eventTag: Int64?, target: Destination?)?
     var shared: (target: Destination, until: UInt64)?
     /// The executor a shared key or click cut and the helper that lets its keys go. What they had
@@ -347,6 +346,7 @@ private final class SkybergaGuard {
         armed = nil
         stopping = driver.process
         if driver.process.alive { _ = kill(driver.process.pid, SIGKILL) }
+        pace()
     }
 
     func finishCleanup(_ ok: Bool) {
@@ -385,6 +385,7 @@ private final class SkybergaGuard {
         if shutdown { return }
         shutdown = true
         stopExecutor()
+        pace()
     }
 
     /// Nothing is under way that a password field or a lost tap would have to stop at once.
@@ -393,10 +394,18 @@ private final class SkybergaGuard {
             releasing == nil && acknowledgements.isEmpty && !shutdown && !pointing.on && pointing.started == nil
     }
 
+    /// At rest there is no clock: keys, clicks, commands and the tap itself wake this helper, and who
+    /// reads a window asks about the password field then. macOS does not say when such a field closes,
+    /// so one that is open is looked at again until it does.
     func pace() {
-        let every = resting ? 0.05 : 0.01
+        let every = !resting ? 0.01 : secure ? 0.05 : nil
         if timer?.timeInterval == every { return }
         timer?.invalidate()
+        timer = nil
+        guard let every else {
+            settle() // The last look may have said that the person is busy.
+            return
+        }
         let next = Timer(timeInterval: every, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(next, forMode: .common)
         timer = next
@@ -426,11 +435,7 @@ private final class SkybergaGuard {
         defer { pace() }
         let time = monotonicNow()
         checkSecure()
-        // macOS says so itself when it turns the tap off. This only finds what it did not say.
-        if tapHealthy, let tap, !resting || time >= tapCheck {
-            tapCheck = time + 200 * milliseconds
-            if !CGEvent.tapIsEnabled(tap: tap) { tapLost() }
-        }
+        checkTap()
         if let driver = armed, time - lastHeartbeat > 750 * milliseconds || !driver.process.alive {
             tapHealthy = false
             event("tapLost", "watchdog")
@@ -450,6 +455,11 @@ private final class SkybergaGuard {
         }
         health()
         if shutdown && stopping == nil && releasing == nil { exit(cleanupFailed ? 1 : 0) }
+    }
+
+    /// macOS says so itself when it turns the tap off. This only finds what it did not say.
+    func checkTap() {
+        if tapHealthy, let tap, !CGEvent.tapIsEnabled(tap: tap) { tapLost() }
     }
 
     func tapLost() {
@@ -507,6 +517,7 @@ private final class SkybergaGuard {
 
     /// True keeps the event from the app under it.
     func onInput(_ type: CGEventType, _ input: CGEvent) -> Bool {
+        defer { pace() }
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             tapLost()
             return false
@@ -722,8 +733,10 @@ private final class SkybergaGuard {
                 disconnect()
                 return
             }
+            let beat = message["op"] as? String == "heartbeat"
+            if !beat { checkTap() } // No clock may have looked at it since the last one.
             command(message)
-            if message["op"] as? String != "heartbeat" {
+            if !beat {
                 checkSecure()
                 pace()
             }
@@ -1125,6 +1138,59 @@ func windowOf(app bundle: String) -> (Int32, Int)? {
     return (row?[kCGWindowNumber as String] as? Int).map { (pid, $0) }
 }
 
+/// The frames of the windows of an app that this sheet hangs from, also through another sheet. Empty when
+/// it is no sheet: the app has none. Nil when nobody can tell: a part did not answer, or the app has a
+/// sheet and it is not in this place.
+private func windowsUnder(_ pid: pid_t, _ sheet: CGRect) -> [CGRect]? {
+    guard AXIsProcessTrusted() else { return nil }
+    var known = true
+    var sheets = false
+    func read(_ item: AXUIElement, _ name: String) -> AnyObject? {
+        AXUIElementSetMessagingTimeout(item, 0.05)
+        var value: AnyObject?
+        let status = AXUIElementCopyAttributeValue(item, name as CFString, &value)
+        if ![.success, .noValue, .attributeUnsupported].contains(status) { known = false }
+        return status == .success ? value : nil
+    }
+    func holds(_ item: AXUIElement, _ depth: Int) -> Bool {
+        var found = false
+        for child in known ? read(item, kAXChildrenAttribute) as? [AXUIElement] ?? [] : [] {
+            guard known, read(child, kAXRoleAttribute) as? String == kAXSheetRole else { continue }
+            sheets = true
+            guard depth < 3, let place = axFrame(child) else {
+                known = false
+                continue
+            }
+            if sameFrame(place, sheet) || holds(child, depth + 1) { found = true }
+        }
+        return found
+    }
+    let app = AXUIElementCreateApplication(pid)
+    if let front = read(app, kAXFocusedWindowAttribute), CFGetTypeID(front) == AXUIElementGetTypeID() {
+        sheets = read(unsafeBitCast(front, to: AXUIElement.self), kAXRoleAttribute) as? String == kAXSheetRole
+    }
+    let under = (read(app, kAXWindowsAttribute) as? [AXUIElement] ?? []).filter { holds($0, 0) }.map(axFrame)
+    guard known, !under.contains(nil), !sheets || !under.isEmpty else { return nil }
+    return under.compactMap { $0 }
+}
+
+/// The title of a window. A notice over a window often comes as a sheet with none, missing or empty, and
+/// stands for the window it hangs from, so the rules about a title see that one.
+func titleOf(_ row: [String: Any], in list: [[String: Any]],
+             under: (pid_t, CGRect) -> [CGRect]? = windowsUnder) -> String? {
+    let own = row[kCGWindowName as String] as? String
+    if let own, !own.isEmpty { return own }
+    guard let pid = row[kCGWindowOwnerPID as String] as? pid_t, let frame = rowFrame(row),
+          let windows = under(pid, frame) else { return nil }
+    guard let window = windows.first else { return own }
+    let rows = list.filter { other in
+        other[kCGWindowOwnerPID as String] as? pid_t == pid && rowFrame(other).map { sameFrame($0, window) } == true
+    }
+    guard windows.count == 1, rows.count == 1,
+          let title = rows[0][kCGWindowName as String] as? String, !title.isEmpty else { return nil }
+    return title
+}
+
 // Native metadata only. An explicit background window is sampled by both PID and CGWindowID.
 // `pageApps` also reports the pages of an app whose bundle or name matches it.
 func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
@@ -1140,7 +1206,7 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
           let bundle = app.bundleIdentifier, let name = app.localizedName,
           let process = ProcessIdentity.find(pid)?.identity,
           let id = window[kCGWindowNumber as String] as? Int,
-          let title = window[kCGWindowName as String] as? String,
+          let title = titleOf(window, in: list),
           let bounds = window[kCGWindowBounds as String] as? [String: Double],
           let x = bounds["X"], let y = bounds["Y"], let w = bounds["Width"], let h = bounds["Height"],
           w > 0, h > 0 else { return nil }
@@ -1430,8 +1496,10 @@ if arguments.first == "--focus" {
     guard let item = control ?? focusedWindow else { exit(1) }
     let kind = control == nil ? "none" : "control"
     var owner: pid_t = 0
-    guard AXUIElementGetPid(item, &owner) == .success, owner == pid,
-          named != nil || control == nil || near(frame(container(item)), window) else { exit(1) }
+    // A control in a plain alert names the window under it, and the alert only as what is on top.
+    let place = control == nil ? item : [container(item), element(read(item, kAXTopLevelUIElementAttribute))]
+        .compactMap { $0 }.first { near(frame($0), window) }
+    guard AXUIElementGetPid(item, &owner) == .success, owner == pid, named != nil || place != nil else { exit(1) }
     let (roleStatus, roleValue) = copy(item, kAXRoleAttribute)
     guard roleStatus == .success else { try failed(roleStatus) }
     guard let role = roleValue as? String, !role.isEmpty else { try failed(.failure) }
@@ -1460,8 +1528,7 @@ if arguments.first == "--focus" {
         if let title = text(read(item, kAXTitleAttribute)) { result["title"] = title }
         if let description = text(read(item, kAXDescriptionAttribute)) { result["description"] = description }
         // The button a Return presses in this sheet or dialog, whichever one has the cursor.
-        if let place = ["AXSheet", "AXWindow"].contains(role) ? item : container(item),
-           let main = element(read(place, kAXDefaultButtonAttribute)),
+        if let place, let main = element(read(place, kAXDefaultButtonAttribute)),
            let name = text(read(main, kAXTitleAttribute)) ?? text(read(main, kAXDescriptionAttribute)) {
             result["main"] = name
         }
@@ -1584,6 +1651,29 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(work(held, front: 5) == [2] && work(held, front: nil) == [2]) // It is not the app in front.
     reads = 0
     precondition(work([drawn(3, 9, 8), drawn(2, 7, 0)]) == [2] && reads == 0) // Another process never counts.
+    func named(_ row: [String: Any], _ title: String) -> [String: Any] {
+        row.merging([kCGWindowName as String: title]) { $1 }
+    }
+    // A sheet (1) over its window (2), one more of the same app (3) and another app's (4).
+    let sheets = [named(drawn(2, 7, 0, 300), "Bank"), named(drawn(3, 7, 0, 600), "Notes"), named(drawn(4, 8, 0, 300), "Mail")]
+    func title(_ row: [String: Any], _ list: [[String: Any]]? = nil, over: [CGFloat]? = [300]) -> String? {
+        titleOf(row, in: [row] + (list ?? sheets)) { _, _ in
+            reads += 1
+            return over?.map { CGRect(x: $0, y: 0, width: 90, height: 90) }
+        }
+    }
+    reads = 0
+    precondition(title(named(drawn(1, 7, 0, 10), "Notes")) == "Notes" && reads == 0) // It has its own.
+    for alert in [drawn(1, 7, 0, 10), named(drawn(1, 7, 0, 10), "")] { // Its title is missing, or empty.
+        precondition(title(alert) == "Bank")
+        precondition(title(alert, over: nil) == nil && title(alert, over: [300, 600]) == nil) // Nobody can tell.
+        precondition(title(alert, over: []) == alert[kCGWindowName as String] as? String) // It is no sheet.
+        // Its window has no title either, is not on the screen, or is one of two in the same place.
+        for list in [[drawn(2, 7, 0, 300)], [named(drawn(2, 7, 0, 300), "")], [sheets[2]],
+                     [drawn(2, 7, 0, 300), named(drawn(3, 7, 0, 300), "Notes")]] {
+            precondition(title(alert, list) == nil)
+        }
+    }
     for (bundle, counts) in [("com.apple.finder", true), ("com.apple.dock", false)] {
         let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first
         precondition((personApp(app) != nil) == (counts && app != nil))

@@ -29,6 +29,7 @@ type Notice = Extract<
 >['code']
 
 const NOTICE: Partial<Record<Notice, SkyKey>> = {
+  quick_screen_unreadable: 'I couldn’t read this screen.',
   quick_paused: 'Skyberga is paused. Resume before running commands.',
   quick_protected_app: 'This screen is protected. Do this part yourself, then ask me for the rest.',
   quick_not_allowed: 'Switch to Act mode to run this instant command.',
@@ -59,6 +60,7 @@ const NOTICE: Partial<Record<Notice, SkyKey>> = {
   request_unsure:
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.',
   request_missed: 'Skyberga heard its name but no request. Say “Skyberga” again and what you want.',
+  yes_unconfirmed: 'To confirm, click the button or write “yes”.',
   voice_unavailable: 'Voice input is unavailable right now.',
   voice_local_unavailable: 'Voice input is unavailable right now.',
   voice_permission_denied:
@@ -128,6 +130,9 @@ export function DesktopHud() {
     const off = bridge?.host.onBar?.((value) => {
       initial = false
       setUpdate(value)
+      // How to confirm is about the question in view, and is over with it.
+      if (!value.ending)
+        setQuickNotice((now) => (now === noticeText('yes_unconfirmed') ? undefined : now))
     })
 
     void bridge?.host.bar?.().then((now) => initial && now && setUpdate(now))

@@ -32,5 +32,5 @@ export function citedIn(agents: readonly Citable[], text: string): string[] {
 export function typedAt(text: string, caret: number) {
   const found = /(?:^|\s)@([^@\s]*)$/u.exec(text.slice(0, caret))
 
-  return found ? { query: found[1]!, from: caret - found[1]!.length - 1 } : null
+  return found ? { query: found[1], from: caret - found[1].length - 1 } : null
 }

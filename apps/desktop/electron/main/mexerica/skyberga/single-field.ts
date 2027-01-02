@@ -6,6 +6,24 @@ import type { AxSnapshot } from './ax-resolver.ts'
 
 export const FIELDS = new Set(['AXTextField', 'AXTextArea', 'AXComboBox', 'AXSearchField'])
 
+/** Whether a node is inside a field: what was typed shows there too. */
+export function insideField({ nodes }: AxSnapshot, editing?: AxSnapshot['windowsEditing']) {
+  const byIndex = new Map(nodes.map((node) => [node.index, node]))
+
+  return (parent: number | null, visible?: number) => {
+    for (let at = parent, depth = 0; at !== null && depth < 64; depth++) {
+      const node = byIndex.get(at)
+
+      if (!node) return false
+      if (FIELDS.has(node.role) || node.role === 'AXSecureTextField') return true
+      if (editing?.writable.has(at) && !editing.namedChoices.has(visible ?? -1)) return true
+      at = node.parent_index
+    }
+
+    return false
+  }
+}
+
 export function singleField(nodes: AxSnapshot['nodes'], title: string) {
   const controls = nodes.filter(
     ({ role }) => FIELDS.has(role) || /Button$|^AXSecureTextField$/u.test(role),

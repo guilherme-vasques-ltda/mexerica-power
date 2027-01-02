@@ -1,6 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import {
+  explicitPointRequest,
+  explicitShapeRequest,
+} from '../../../../../packages/skyberga/src/ink-intent.ts'
+import { inkMatchesPresentation } from '../../../../../packages/skyberga/src/ink-presentation.ts'
+import {
   supportsContractVersion,
   validateInkRequest,
 } from '../../../../../packages/skyberga/src/v1.5.ts'
@@ -10,7 +15,7 @@ import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts
 export const inkToolDefinition = {
   name: 'skyberga_ink',
   description:
-    'Draw visual-only annotations in Show me or Act. First send frame: true for short-lived authorized window coordinates; then supply the returned frameId, windowId and frameSize with the drawing. Never clicks or types.',
+    'When the user explicitly asks to point or draw, add visual-only shapes in Show me or Act. Never supply text, labels or icons. First send frame: true for window coordinates; then supply frameId, windowId and frameSize with the drawing. It never clicks or types.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -36,6 +41,7 @@ export async function handleSkybergaInk(params: {
   ctx: PreviewToolContext
   enabled: () => boolean
   inkEnabled: () => boolean
+  readRequest: (ctx: PreviewToolContext) => Promise<string | undefined>
   resolveLink: (
     ctx: PreviewToolContext,
     device: string | undefined,
@@ -50,7 +56,7 @@ export async function handleSkybergaInk(params: {
     | undefined
   >
 }) {
-  const { raw, ctx, enabled, inkEnabled, resolveLink } = params
+  const { raw, ctx, enabled, inkEnabled, readRequest, resolveLink } = params
   const { device, ...payload } = raw
 
   if (
@@ -68,16 +74,25 @@ export async function handleSkybergaInk(params: {
   if (validated && !validated.ok) return toolError(validated.error)
   if (
     validated &&
-    (!validated.request.frameId || !validated.request.windowId || !validated.request.frameSize)
+    (!validated.request.frameId ||
+      !validated.request.windowId ||
+      !validated.request.frameSize ||
+      !inkMatchesPresentation(validated.request.ops, 'suggestion') ||
+      validated.request.ops.some((op) => 'keep' in op && op.keep))
   )
     return toolError('ink_target_not_allowed')
   try {
+    const text = await readRequest(ctx)
+
+    if (!text || (!explicitPointRequest(text) && !explicitShapeRequest(text)))
+      return toolError('policy_denied')
     const live = await resolveLink(ctx, device)
 
     if (!live) return toolError('policy_denied')
     if (!live.inkEnabled || !supportsContractVersion(live.contractVersion, '1.5')) {
       return toolError('ink_unavailable')
     }
+    if ((await readRequest(ctx)) !== text) return toolError('policy_denied')
     if (!validated) {
       const frame: unknown = await live.request('ink-frame', {
         grant: live.grant,

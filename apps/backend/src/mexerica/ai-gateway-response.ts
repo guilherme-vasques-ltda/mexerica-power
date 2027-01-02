@@ -5,13 +5,13 @@
  * probabilities, the usage) never passes, and the model is always the name the caller asked for.
  */
 
+import { isRecord } from '@/mexerica/is-record'
+
 import { errorBody } from './ai-gateway-errors'
 
 type Json = Record<string, unknown>
 type Check = (value: unknown) => boolean
 
-const isObject = (value: unknown): value is Json =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 const isText: Check = (value) => typeof value === 'string'
 const isTextOrNull: Check = (value) => value === null || typeof value === 'string'
 const isNumber: Check = (value) => typeof value === 'number' && Number.isFinite(value)
@@ -24,7 +24,7 @@ const keep = (from: Json, shape: Record<string, Check>): Json =>
   )
 
 const objects = <T>(list: unknown, each: (item: Json) => T): T[] | undefined =>
-  Array.isArray(list) ? list.filter(isObject).map(each) : undefined
+  Array.isArray(list) ? list.filter(isRecord).map(each) : undefined
 
 const USAGE_COUNTS = {
   prompt_tokens: isNumber,
@@ -43,13 +43,13 @@ const USAGE_DETAILS: Record<string, Record<string, Check>> = {
 
 /** Token counts only: the known numbers of the usage and of its two details objects. */
 export function usageNumbers(usage: unknown): Json | undefined {
-  if (!isObject(usage)) return undefined
+  if (!isRecord(usage)) return undefined
   const out = keep(usage, USAGE_COUNTS)
 
   for (const [key, shape] of Object.entries(USAGE_DETAILS)) {
     const details = usage[key]
 
-    if (isObject(details)) out[key] = keep(details, shape)
+    if (isRecord(details)) out[key] = keep(details, shape)
   }
 
   return out
@@ -72,7 +72,7 @@ function tokenLogprob(from: Json): Json {
 
 function logprobs(from: unknown): Json | null | undefined {
   if (from === null) return null
-  if (!isObject(from)) return undefined
+  if (!isRecord(from)) return undefined
   const out: Json = {}
 
   for (const key of ['content', 'refusal']) {
@@ -90,7 +90,7 @@ const functionCall = (call: Json) => keep(call, { name: isText, arguments: isTex
 function toolCall(call: Json): Json {
   const out = keep(call, { index: isNumber, id: isText, type: isText })
 
-  if (isObject(call.function)) out.function = functionCall(call.function)
+  if (isRecord(call.function)) out.function = functionCall(call.function)
 
   return out
 }
@@ -104,12 +104,12 @@ const MESSAGE = {
 }
 
 function message(from: unknown): Json | undefined {
-  if (!isObject(from)) return undefined
+  if (!isRecord(from)) return undefined
   const out = keep(from, MESSAGE)
   const calls = objects(from.tool_calls, toolCall)
 
   if (calls) out.tool_calls = calls
-  if (isObject(from.function_call)) out.function_call = functionCall(from.function_call)
+  if (isRecord(from.function_call)) out.function_call = functionCall(from.function_call)
 
   return out
 }
@@ -129,7 +129,7 @@ function choice(from: Json): Json {
 
 /** The response, or one streamed chunk, as the caller may see it; null when it is not one. */
 export function scrubCompletion(chunk: unknown, id: string, model: string): Json | null {
-  if (!isObject(chunk) || chunk.error !== undefined || !Array.isArray(chunk.choices)) return null
+  if (!isRecord(chunk) || chunk.error !== undefined || !Array.isArray(chunk.choices)) return null
   const out: Json = { id, ...keep(chunk, { object: isText, created: isNumber }), model }
 
   out.choices = objects(chunk.choices, choice)

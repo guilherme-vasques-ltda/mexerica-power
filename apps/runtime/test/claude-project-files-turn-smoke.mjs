@@ -115,14 +115,11 @@ test('a project turn reads its copy with three tools and reaches nothing else', 
   t.after(() => rmSync(patched, { force: true }))
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))
   stageSecretRule(staged)
-  cpSync(
-    fileURLToPath(new URL('../image/mexerica/project-files/names.mjs', import.meta.url)),
-    join(staged, 'names.mjs'),
-  )
-  cpSync(
-    fileURLToPath(new URL('../image/mexerica/project-files/server.mjs', import.meta.url)),
-    join(staged, 'server.mjs'),
-  )
+  for (const name of ['server.mjs', 'names.mjs', 'write.mjs']) {
+    const source = new URL(`../image/mexerica/project-files/${name}`, import.meta.url)
+
+    cpSync(fileURLToPath(source), join(staged, name))
+  }
   writeFileSync(
     patched,
     patchClaudeProjectFiles(
