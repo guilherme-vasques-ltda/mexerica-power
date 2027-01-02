@@ -61,6 +61,7 @@ import { setupBergaIndexes } from '@/mexerica/berga/setup'
 import { setUpVoiceRequestIndexes } from '@/mexerica/voice/relay/call-requests'
 import { setupSkybergaChatIndex } from '@/mexerica/skyberga/chat'
 import { setupBotDispatchIndexes } from '@/mexerica/bot-dispatch/idempotency'
+import { setupSleepReviewIndexes } from '@/mexerica/sleep-review/store'
 import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
 import { setupConversationFileMoveIndexes } from '@/mexerica/conversation-move/store'
 import { setupExternalMcpIndexes } from '@/mexerica/external-mcp/store'
@@ -93,8 +94,7 @@ import { setupWebhookReplayIndexes } from '@/mexerica/webhook-inbound'
 import { setupWorkflowIndexes } from '@/mexerica/workflows/store'
 import { ensureBoardFolderIndexes } from '@/models/board-folders'
 import { ensureBoardIndexes } from '@/models/boards'
-import { setupCoreIndexes } from '@/models/indexes-core'
-import { agentInstructions } from '@/models/instructions'
+import { setupAgentInstructionIndexes, setupCoreIndexes } from '@/models/indexes-core'
 import {
   teamHomeLayouts,
   teamInvitations,
@@ -139,6 +139,7 @@ export async function setupIndexes(): Promise<void> {
     ['skyberga-chat', setupSkybergaChatIndex],
     ['voice-requests', setUpVoiceRequestIndexes],
     ['bot-dispatch', setupBotDispatchIndexes],
+    ['sleep-review', setupSleepReviewIndexes],
     ['mexerica-idle-compactions', setupIdleCompactionIndexes],
     ['mexerica-turn-pauses', setupTurnPauseIndexes],
     ['mexerica-trigger-items', setupTriggerItemIndexes],
@@ -268,13 +269,6 @@ async function setupRuntimeFallbackIndexes(): Promise<void> {
   await teamRuntimeFallbacks().createIndex(
     { teamId: 1, runtimeId: 1 },
     { unique: true, name: 'team_runtime_fallbacks_runtime_unique' },
-  )
-}
-
-async function setupAgentInstructionIndexes(): Promise<void> {
-  await agentInstructions().createIndex(
-    { teamId: 1, scope: 1, userId: 1, createdAt: 1 },
-    { name: 'agent_instructions_scope_order' },
   )
 }
 

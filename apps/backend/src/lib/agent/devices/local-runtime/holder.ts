@@ -189,7 +189,12 @@ export async function attachRuntimeTunnel(
     const permitted = deps.canOpen
       ? await deps.canOpen(userId, deviceId, message.actorId, message.teamId).catch(() => false)
       : true
-    const allowed = member && permitted && openingStreams.has(message.s)
+    const allowed =
+      member &&
+      permitted &&
+      openingStreams.has(message.s) &&
+      (deps.permitsPurpose?.(message.teamId, message.purpose, message.internalExec) ??
+        message.purpose !== 'managedBrowser')
 
     openingStreams.delete(message.s)
     if (ended) return
@@ -205,6 +210,9 @@ export async function attachRuntimeTunnel(
       purpose: message.purpose,
       provider: message.provider,
       ...(message.instanceId ? { instanceId: message.instanceId } : {}),
+      ...(message.purpose === 'exec' && message.internalExec === true
+        ? { internalExec: true }
+        : {}),
       ...(message.purpose === 'vnc' || message.purpose === 'browserView' ? { binary: true } : {}),
     })
   }

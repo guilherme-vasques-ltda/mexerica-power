@@ -63,6 +63,9 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_conversation_file_moves: 'sessionId',
   mexerica_conversation_rewinds: 'sessionId',
   mexerica_device_app_human_turns: 'sessionId',
+  mexerica_guest_folder_shares: 'sessionId',
+  mexerica_guest_folder_versions: 'sessionId',
+  mexerica_guest_folder_events: 'sessionId',
   mexerica_held_messages: 'sessionId',
   mexerica_idle_compactions: 'sessionId',
   mexerica_linear_item_links: 'sessionId',
@@ -96,6 +99,7 @@ export const BY_SESSION: Record<string, string> = {
 
 /** The Bot's own settings, permissions and pending work, by the field that names the Bot. */
 export const BY_BOT: Record<string, string> = {
+  mexerica_sleep_reviews: 'botId',
   mexerica_bot_voice: '_id',
   mexerica_research_corrections: 'botId',
   mexerica_drive_source_watches: 'botId',
