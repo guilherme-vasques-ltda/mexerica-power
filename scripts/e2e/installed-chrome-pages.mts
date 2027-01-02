@@ -102,6 +102,8 @@ try {
   step = 'Skyberga enabled'
   const skyberga = page.getByRole('switch', { name: 'Usar o Skyberga neste Mac' })
   if (!(await skyberga.isChecked())) await skyberga.click()
+  for (const dismiss of await page.getByRole('button', { name: 'Dispensar', exact: true }).all())
+    await dismiss.click()
   step = 'Chrome access switch'
   const available = await page.evaluate(async () => {
     const api = Reflect.get(window, 'mexericaSkyberga')
@@ -128,7 +130,9 @@ try {
   const popup = await browser.newPage()
   await popup.goto(`chrome-extension://${extensionId}/popup.html`)
   step = 'copy the invitation from the first-use dialog'
+  await page.bringToFront()
   await dialog.getByRole('button', { name: 'Continuar no Chrome' }).click()
+  step = 'finish creating the invitation'
   await dialog.waitFor({ state: 'hidden' })
   step = 'paste the invitation in the Chrome popup'
   await popup.bringToFront()
