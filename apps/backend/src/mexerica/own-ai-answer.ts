@@ -191,7 +191,9 @@ export async function ownAiAnswerLater(
         ? question.files
         : undefined
     const writes =
-      files?.writes && holdsLock(provider, initialized, files.writes.mark) ? files.writes : undefined
+      files?.writes && holdsLock(provider, initialized, files.writes.mark)
+        ? files.writes
+        : undefined
     const instructions = (writes ?? files)?.system ?? system
     const runtime: OpenAbSessionRuntime = {
       provider,

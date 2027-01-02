@@ -45,7 +45,9 @@ export async function mexericaProjectCopy(wanted, env = process.env, stage = '')
       return (await fs.realpath(made)) === made ? made : null
     }
     const saved = await own('mexerica-project-saved')
-    const staging = /^[\w-]{1,64}$/.test(stage) ? await own('mexerica-project-staging', stage) : null
+    const staging = /^[\w-]{1,64}$/.test(stage)
+      ? await own('mexerica-project-staging', stage)
+      : null
 
     return saved ? { folder, repos, saved, staging } : null
   } catch {
