@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, test } from 'node:test'
 
+import { createFileMoves } from './file-moves.ts'
 import { createFileTexts, readFileText } from './file-texts.ts'
 
 let home = ''
@@ -63,8 +64,10 @@ test('reads a text as it is, and covers what the screen covers', async () => {
 
   assert.deepEqual(await shown(long), { text: long })
   assert.deepEqual(
-    await shown('Ana ana@lab.test\nEntrega 12/03/2027\nA senha do Wi-Fi é azul\nSenha:\nazul\nfim'),
-    { text: 'Ana [redacted]\nEntrega 12/03/2027\n[redacted]\n[redacted]\n[redacted]\nfim' },
+    await shown(
+      'Ana ana@lab.test\nEntrega 12/03/2027\nA senha do Wi-Fi é azul\nCódigo:\nazul\nfim',
+    ),
+    { text: 'Ana [redacted]\nEntrega 12/03/2027\n[redacted]\nCódigo:\n[redacted]\nfim' },
   )
 })
 
@@ -137,4 +140,70 @@ test('a search stops with the person', async () => {
   assert.deepEqual(await run({ action: 'find_files', name: 'a' }, stop.signal), {
     result: 'invalid_request',
   })
+})
+
+test('a file whose passwords are in other lines than their name is not read at all', async () => {
+  const secret = {
+    'export.csv': 'name,login,password\nbanco,ana,azul42\n',
+    'contas.tsv': 'site\tsenha\nbanco\tazul\n',
+    'keys.csv': 'User,Access key ID,Secret access key\nana,x,y\n',
+    'list.json': '{\n  "passwords": [\n    "azul"\n  ]\n}',
+    'bank.json': '{ "name": "PIN do banco",\n  "value": "azul" }',
+    'a.txt': 'Senhas:\nbanco azul\nemail verde',
+    'b.md': '# Senhas\n\n- banco azul\n',
+    'c.txt': 'Senha do wifi\nazul da casa',
+    'd.txt': 'Passwörter\nblau',
+    'e.txt': 'Hasła\nniebieski',
+    'f.txt': 'Пароли\nсиний',
+    'g.txt': 'パスワード\nあお',
+    'h.txt': 'पासवर्ड\nनीला',
+    'i.txt': 'apple\nriver\nstone\ncloud\nhouse\ntiger\nlemon\nchair\nocean\nbread\nnight\nlight\n',
+  }
+
+  for (const [name, text] of Object.entries(secret)) {
+    await writeFile(at('Downloads', name), text)
+    assert.deepEqual(await read(`Downloads/${name}`), { result: 'locked' }, name)
+  }
+})
+
+test('a secret with no name for it is covered, and an ordinary file is not', async () => {
+  assert.deepEqual(
+    await shown('oi\npostgres://ana:azul@localhost/x\nAuthorization: Basic YW5h\na1b2c-3d4e5\nfim'),
+    { text: 'oi\n[redacted]\n[redacted]\n[redacted]\nfim' },
+  )
+  const plain = {
+    'vendas.csv': 'codigo,produto,vencimento\n12,café,12/03/2027\n',
+    'lista.txt': 'arroz\nfeijão\ncafé\nsabão\nleite\npão\n',
+    'ata.md': '# Ata\n\n- Ana leva o bolo\n- Próxima reunião às 9h\n',
+    'config.json': '{ "theme": "dark", "size": 12 }',
+  }
+
+  for (const [name, text] of Object.entries(plain)) {
+    await writeFile(at('Documents', name), text)
+    assert.deepEqual(await read(`Documents/${name}`), { result: 'done', facts: { text } }, name)
+  }
+})
+
+test('makes no file that gives orders to an Agent, by its name or by another moved there', async () => {
+  const names = ['CLAUDE.md', 'agents.md', 'Skill.md', 'GEMINI.md', 'copilot-instructions.md']
+
+  await writeFile(at('Desktop', 'x.md'), 'oi')
+  for (const name of names) {
+    assert.deepEqual(
+      await write(`Documents/app/${name}`, 'oi'),
+      { result: 'invalid_request' },
+      name,
+    )
+    assert.equal(
+      await createFileMoves((folder) => at(folder))({
+        action: 'move_file',
+        from: 'Desktop/x.md',
+        to: `Documents/${name}`,
+      }),
+      'invalid_request',
+      name,
+    )
+  }
+  assert.deepEqual(await readdir(at('Documents')), [])
+  assert.equal(await readFile(at('Desktop', 'x.md'), 'utf8'), 'oi')
 })

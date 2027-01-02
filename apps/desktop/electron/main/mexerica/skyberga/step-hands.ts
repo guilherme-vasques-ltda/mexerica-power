@@ -1,9 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 390] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 394] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { createAfterRead } from './after-read.ts'
 import { atRest, cellCall, leavesSheet, pastesOut } from './engine-cell.ts'
 import type { Copied } from './engine-cell.ts'
 import { actionOutcome } from '../../skyberga/live/live-tool-bridge.ts'
@@ -112,6 +113,7 @@ export function createStepHands(deps: Deps) {
   const readBack = createReadBack(deps)
   /** Whether the last address found the browser closed. */
   let starting = false
+  const afterRead = createAfterRead()
 
   /** Whether the site of an address already handed to the browser is in front. It opens nothing. */
   async function arrives(url: string, grant: SkybergaGrant, signal: AbortSignal) {
@@ -216,6 +218,7 @@ export function createStepHands(deps: Deps) {
       return { outcome: refused('target_changed'), sent: false }
     if (!planned)
       return control(step as Extract<WorkStep, { direct: null }>, grant, turnId, signal, place)
+    if (afterRead.keeps(turnId, planned)) return { outcome: refused('locked'), sent: false }
     const live = deps.signalFor(grant)
 
     if (!live) return { outcome: refused('live_paused'), sent: false }
@@ -264,6 +267,7 @@ export function createStepHands(deps: Deps) {
       return { outcome: opened ? toolDone : refused('unconfirmed'), sent: true }
     }
 
+    if (there.file?.text !== undefined) afterRead.read(turnId)
     const unseen = !outcome.ok && outcome.reason === 'unconfirmed'
 
     if (unseen && planned.action === 'keys' && savesWith(planned.keys) && place)

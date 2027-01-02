@@ -1,19 +1,30 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// What a reading of a page says of the form in it: which of its controls are options, and whether
-// it is the form of one field. A tab is drawn as an option and only shows something else, so it is
-// never one. Safari reads a tab as a radio button of no other kind, also outside a group of tabs:
-// what tells them apart is that an option is checked and a tab is selected. Nothing here is sent
-// anywhere: the names are for the question on this computer.
+// What a reading of a page says of the form in it: which of its controls are options, and all that
+// goes with a form in which only one field was written. A tab is drawn as an option and only shows
+// something else, so it is never one. Safari reads a tab as a radio button of no other kind, also
+// outside a group of tabs: what tells them apart is that an option is checked and a tab is selected.
+// Nothing here is sent anywhere: the names are for the question on this computer.
 import { FIELDS } from './single-field.ts'
+import { fieldIn } from './step-draft.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
+import type { DraftCheck } from './step-draft.ts'
 import type { WorkStep } from './work-step.ts'
 
 type Node = AxSnapshot['nodes'][number]
 type Called = (selector: NonNullable<WorkStep['selector']>) => readonly Node[]
 
-/** The field, the options chosen, the boxes ticked and the button, by the names the page gives. */
-export type FormShown = { field: string; options: string[]; ticked: string[]; button: string }
+/**
+ * The field written, the others that already held a text, the options chosen, the boxes ticked and
+ * the button, by the names the page gives.
+ */
+export type FormShown = {
+  field: string
+  others: { name: string; draft: DraftCheck }[]
+  options: string[]
+  ticked: string[]
+  button: string
+}
 
 const OPTION = /^AX(?:RadioButton|CheckBox)$/u
 /** What else holds a choice that goes with a form, and that its question has no line for. */
@@ -57,21 +68,34 @@ export function pageForm(snapshot: AxSnapshot, area: ReadonlySet<number>, called
     return plain(node) && !fake ? node.on : ('tab' as const)
   }
   /**
-   * The options of the page that are chosen and its boxes that are ticked, by name, whoever did
-   * it. Null when something else of it holds a text or a choice, which would go with the form
-   * without being in the question.
+   * The other fields of one line that hold a text, the options of the page that are chosen and its
+   * boxes that are ticked, by name, whoever did it. Null when something else of it holds a text or a
+   * choice, which would go with the form without being in the question.
    */
   const chosen = (box: Node) => {
+    const others: FormShown['others'] = []
     const options: string[] = []
     const ticked: string[] = []
 
     for (const node of snapshot.nodes) {
       // The arrows of a field for a number are part of that field.
-      if (node === box || !area.has(node.index) || under(node, (above) => above === box)) continue
+      const arrows =
+        node.role === 'AXIncrementor' &&
+        under(node, ({ role, index }) => role === 'AXTextField' && area.has(index))
+
+      if (node === box || !area.has(node.index) || arrows) continue
       const list = node.role === 'AXList' && !node.subrole
 
       // A box for a password does not say whether it holds one.
       if (node.role === 'AXSecureTextField') return null
+      if (node.role === 'AXTextField' && node.filled) {
+        const name = fieldName(node)
+        const draft = fieldIn(snapshot, node)
+
+        if (!name || !draft) return null
+        others.push({ name, draft })
+        continue
+      }
       if (FIELDS.has(node.role) ? node.filled : list || CHOICE.test(node.role)) return null
       // A tab that is the one in front is what the page shows, not something the form takes. Only a
       // radio button may be one: a box that says it is selected is not told from a box that goes.
@@ -86,7 +110,7 @@ export function pageForm(snapshot: AxSnapshot, area: ReadonlySet<number>, called
       names.push(nameOf(node))
     }
 
-    return { options, ticked }
+    return { others, options, ticked }
   }
 
   return {
@@ -96,9 +120,9 @@ export function pageForm(snapshot: AxSnapshot, area: ReadonlySet<number>, called
      */
     option,
     /**
-     * The form of one field, when the page read whole proves it: the field and the button are its
-     * own, every option pressed is still chosen, and nothing else of the page holds a text or a
-     * choice that the question would not show.
+     * The form in which one field was written, when the page was read whole: the field and the button
+     * are its own, every option pressed is still chosen, and nothing else of the page holds a text or
+     * a choice that the question would not show.
      */
     oneField(field: WorkStep, picks: readonly WorkStep[], button: WorkStep): FormShown | null {
       const box = only(field, /^AXTextField$/u)
@@ -106,7 +130,7 @@ export function pageForm(snapshot: AxSnapshot, area: ReadonlySet<number>, called
 
       if (snapshot.cut || !box || !press || !area.has(box.index) || !area.has(press.index))
         return null
-      if (!picks.length || picks.some((pick) => option(pick) !== true)) return null
+      if (picks.some((pick) => option(pick) !== true)) return null
       const all = chosen(box)
 
       return all && { field: fieldName(box), ...all, button: nameOf(press) }

@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- one catalog: the step words of all 10 app locales */
+import { basename } from 'node:path'
+
 import { redactAxLabel } from '../../mexerica/skyberga/decision-redaction.ts'
 import type { Locale } from './live-indicator-copy.ts'
 import type { ToolRefusal } from './live-transport.ts'
@@ -15,6 +17,7 @@ export type LiveDoing =
   | 'show'
   | 'find'
   | 'check'
+  | 'make'
   | Exclude<
       LiveDirectStep['action'],
       | 'menu'
@@ -46,6 +49,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       click: 'Clicking {label}',
       right_click: 'Opening the menu of {label}',
       type: 'Typing…',
+      make: 'Creating {label}',
       scroll: 'Scrolling {label}',
       point: 'Pointing…',
       draw: 'Drawing…',
@@ -90,6 +94,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       click: 'Clicando em {label}',
       right_click: 'Abrindo o menu de {label}',
       type: 'Digitando…',
+      make: 'Criando {label}',
       scroll: 'Rolando {label}',
       point: 'Apontando…',
       draw: 'Desenhando…',
@@ -133,6 +138,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       click: 'Haciendo clic en {label}',
       right_click: 'Abriendo el menú de {label}',
       type: 'Escribiendo…',
+      make: 'Creando {label}',
       scroll: 'Desplazando {label}',
       point: 'Señalando…',
       draw: 'Dibujando…',
@@ -177,6 +183,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       click: 'Clic sur {label}',
       right_click: 'Ouverture du menu de {label}',
       type: 'Saisie…',
+      make: 'Création de {label}',
       scroll: 'Défilement de {label}',
       point: 'Pointage…',
       draw: 'Dessin en cours…',
@@ -222,6 +229,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       click: '正在點按 {label}',
       right_click: '正在打開 {label} 的選單',
       type: '正在輸入…',
+      make: '正在建立 {label}',
       scroll: '正在捲動 {label}',
       point: '正在指出…',
       draw: '正在繪圖…',
@@ -264,6 +272,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       click: '正在点击 {label}',
       right_click: '正在打开 {label} 的菜单',
       type: '正在输入…',
+      make: '正在创建 {label}',
       scroll: '正在滚动 {label}',
       point: '正在指出…',
       draw: '正在绘制…',
@@ -306,6 +315,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       click: '{label} をクリック中',
       right_click: '{label} のメニューを開いています',
       type: '入力中…',
+      make: '{label} を作成中',
       scroll: '{label} をスクロール中',
       point: '指し示しています…',
       draw: '描いています…',
@@ -350,6 +360,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       click: '{label} 클릭 중',
       right_click: '{label} 메뉴 여는 중',
       type: '입력 중…',
+      make: '{label} 만드는 중',
       scroll: '{label} 스크롤 중',
       point: '가리키는 중…',
       draw: '그리는 중…',
@@ -393,6 +404,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       click: 'กำลังคลิก {label}',
       right_click: 'กำลังเปิดเมนูของ {label}',
       type: 'กำลังพิมพ์…',
+      make: 'กำลังสร้าง {label}',
       scroll: 'กำลังเลื่อน {label}',
       point: 'กำลังชี้…',
       draw: 'กำลังวาด…',
@@ -436,6 +448,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       click: 'Mengeklik {label}',
       right_click: 'Membuka menu {label}',
       type: 'Mengetik…',
+      make: 'Membuat {label}',
       scroll: 'Menggulir {label}',
       point: 'Menunjuk…',
       draw: 'Menggambar…',
@@ -479,6 +492,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       click: 'Haciendo clic en {label}',
       right_click: 'Abriendo el menú de {label}',
       type: 'Escribiendo…',
+      make: 'Creando {label}',
       scroll: 'Desplazando {label}',
       point: 'Señalando…',
       draw: 'Dibujando…',
@@ -523,6 +537,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       click: 'A clicar em {label}',
       right_click: 'A abrir o menu de {label}',
       type: 'A escrever…',
+      make: 'A criar {label}',
       scroll: 'A deslocar {label}',
       point: 'A apontar…',
       draw: 'A desenhar…',
@@ -566,6 +581,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       click: '{label} पर क्लिक हो रहा है',
       right_click: '{label} का मेनू खोला जा रहा है',
       type: 'टाइप हो रहा है…',
+      make: '{label} बनाया जा रहा है',
       scroll: '{label} स्क्रॉल हो रहा है',
       point: 'दिखाया जा रहा है…',
       draw: 'चित्र बना रहा है…',
@@ -609,6 +625,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       click: 'Clic su {label}',
       right_click: 'Apertura del menu di {label}',
       type: 'Scrittura…',
+      make: 'Creazione di {label}',
       scroll: 'Scorrimento di {label}',
       point: 'Indicazione…',
       draw: 'Sto disegnando…',
@@ -652,6 +669,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       click: '{label}-এ ক্লিক করা হচ্ছে',
       right_click: '{label}-এর মেনু খোলা হচ্ছে',
       type: 'টাইপ করা হচ্ছে…',
+      make: '{label} তৈরি করা হচ্ছে',
       scroll: '{label} স্ক্রল করা হচ্ছে',
       point: 'দেখানো হচ্ছে…',
       draw: 'আঁকা হচ্ছে…',
@@ -695,6 +713,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       click: 'Нажатие на {label}',
       right_click: 'Открытие меню {label}',
       type: 'Ввод текста…',
+      make: 'Создаю {label}',
       scroll: 'Прокрутка {label}',
       point: 'Указываю…',
       draw: 'Рисую…',
@@ -739,6 +758,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       click: '{label} پر کلک ہو رہا ہے',
       right_click: '{label} کا مینو کھل رہا ہے',
       type: 'ٹائپ ہو رہا ہے…',
+      make: '{label} بنایا جا رہا ہے',
       scroll: '{label} اسکرول ہو رہا ہے',
       point: 'اشارہ ہو رہا ہے…',
       draw: 'بنایا جا رہا ہے…',
@@ -782,6 +802,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       click: 'Ojeklika {label}',
       right_click: 'Ojepe’a {label} menú',
       type: 'Ojehaihína…',
+      make: 'Ojapohína {label}',
       scroll: 'Oñemongu’e {label}',
       point: 'Ojehechaukahína…',
       draw: 'Ahaʼãnga hína…',
@@ -825,6 +846,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       click: 'Klicke auf {label}',
       right_click: 'Öffne das Menü von {label}',
       type: 'Tippt…',
+      make: '{label} wird erstellt',
       scroll: 'Scrollt {label}',
       point: 'Zeigt…',
       draw: 'Zeichnet…',
@@ -870,6 +892,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       click: 'Klikanie {label}',
       right_click: 'Otwieranie menu {label}',
       type: 'Pisanie…',
+      make: 'Tworzenie {label}',
       scroll: 'Przewijanie {label}',
       point: 'Wskazywanie…',
       draw: 'Rysuję…',
@@ -913,6 +936,7 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       click: 'Натискання на {label}',
       right_click: 'Відкриття меню {label}',
       type: 'Введення тексту…',
+      make: 'Створюю {label}',
       scroll: 'Прокручування {label}',
       point: 'Вказую…',
       draw: 'Малюю…',
@@ -1005,8 +1029,12 @@ export function directLine(step: LiveDirectStep): LiveStepLine {
   if (step.action === 'menu') return { kind: 'doing', doing: 'click', label: step.menu }
   if (step.action === 'mac_setting') return { kind: 'doing', doing: 'check', label: '' }
   if (step.action === 'find_files') return { kind: 'doing', doing: 'find', label: step.name }
-  if (step.action === 'read_file') return { kind: 'doing', doing: 'check', label: '' }
-  if (step.action === 'name_text' || step.action === 'move_file' || step.action === 'write_file')
+  // The person sees which file is read or made.
+  if (step.action === 'read_file')
+    return { kind: 'doing', doing: 'check', label: basename(step.from) }
+  if (step.action === 'write_file')
+    return { kind: 'doing', doing: 'make', label: basename(step.to) }
+  if (step.action === 'name_text' || step.action === 'move_file')
     return { kind: 'doing', doing: 'type', label: '' }
 
   return {
