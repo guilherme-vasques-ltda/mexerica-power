@@ -101,6 +101,7 @@ export const BY_BOT: Record<string, string> = {
   mexerica_drive_source_watches: 'botId',
   mexerica_automation_permissions: 'botId',
   mexerica_bot_initiative: 'botId',
+  mexerica_bot_question_usage: 'botId',
   mexerica_bot_packages: '_id',
   mexerica_bot_packs: '_id',
   mexerica_bot_pack_sessions: 'botId',

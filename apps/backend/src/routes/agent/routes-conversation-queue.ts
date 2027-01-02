@@ -111,6 +111,8 @@ agent.get('/conversations/:sessionId/queue', async (c) => {
         ? wait.actorUserId === userId
         : message.source === 'app' && senderUserId === userId
 
+      const { botPass: _botPass, ...metadata } = message.metadata ?? {}
+
       return [
         {
           id: message.id,
@@ -119,7 +121,7 @@ agent.get('/conversations/:sessionId/queue', async (c) => {
           mine,
           text: wait && mine && canReply ? (wait.item?.renderedText ?? '') : message.renderedText,
           receivedAt: message.receivedAt,
-          ...(message.metadata ? { metadata: message.metadata } : {}),
+          ...(message.metadata ? { metadata } : {}),
           ...(message.chat ? { streamId: message.chat.streamId } : {}),
           ...(wait && message.computerWait
             ? { computerWait: { ...message.computerWait, sending: wait.status === 'dispatching' } }

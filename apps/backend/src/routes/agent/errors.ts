@@ -30,11 +30,13 @@ export function serializeMessageDoc(message: {
   turnOrigin?: 'autonomous'
   turnKind?: 'plan-approval'
 }) {
+  const { botPass: _botPass, ...metadata } = message.metadata ?? {}
+
   return {
     id: message.messageId,
     role: message.role,
     parts: message.parts,
-    ...(message.metadata ? { metadata: message.metadata } : {}),
+    ...(message.metadata ? { metadata } : {}),
     // First-persisted time: turn start for user messages, turn end for
     // assistant messages — the pair yields a "worked for" duration client-side.
     createdAt: message.createdAt?.toISOString(),

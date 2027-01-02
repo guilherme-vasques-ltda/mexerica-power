@@ -4,6 +4,7 @@
 // outside event started follows no request, so no stop of a session reaches it.
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { SCHEDULED_WORK_SENDER } from '@/lib/agent/message-system-sender'
@@ -225,4 +226,13 @@ export async function followSteer(sessionId: string, turnKey: string | undefined
       $unset: { 'mexericaChromeAsks.$.apart': '' },
     },
   )
+  if (config.mexericaBotQuestions.enabled)
+    await agentConversations().updateOne(
+      {
+        sessionId,
+        'claudeCodePreviewContext.activeTurnKey': turnKey,
+        mexericaBotPass: { $exists: true },
+      },
+      { $set: { 'mexericaBotPass.passes': 0 } },
+    )
 }

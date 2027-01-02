@@ -111,6 +111,7 @@ import { mexericaPluginPlatformConfig } from './config/mexerica-plugin-platform'
 import { mexericaTranscriptionConfig } from './config/mexerica-transcription'
 import { mexericaVaultEntriesConfig } from './config/mexerica-vault-entries'
 import { mexericaOutsideCheckConfig } from './config/mexerica-outside-check'
+import { mexericaBotQuestionsConfig } from './config/mexerica-bot-questions'
 import { falRequestsPerDay, mexericaImagesConfig } from './config/mexerica-images'
 import { mexericaPagesConfig } from './config/mexerica-pages'
 import { mexericaResearchConfig } from './config/mexerica-research'
@@ -275,6 +276,7 @@ export const config = {
   mexericaWebsearch: mexericaWebsearchConfig(),
   mexericaResearch: mexericaResearchConfig(),
   mexericaOutsideCheck: mexericaOutsideCheckConfig(),
+  mexericaBotQuestions: mexericaBotQuestionsConfig(),
   mexericaImages: mexericaImagesConfig(),
   mexericaFalRequestsPerDay: falRequestsPerDay(),
   mexericaDirectSearch: mexericaDirectSearchConfig(),

@@ -2,6 +2,7 @@
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 import { randomUUID } from 'node:crypto'
 
+import { config } from '@/config'
 import { cleanUpArchived } from '@/lib/agent/archive-cleanup'
 import { getSessionBypass, setSessionBypass } from '@/lib/agent/auto-mode/store'
 import { wakeOfflineBox } from '@/lib/agent/devices/box-wake'
@@ -23,6 +24,7 @@ import { prepareThread } from './thread-delegation'
 
 import type { AgentConversation } from './db'
 import type { ThreadModelPick } from './thread-runtime'
+import type { BotPass } from '@/mexerica/bot-questions/pass'
 
 export { delegationThreadId } from './delegation-thread-id'
 
@@ -39,6 +41,7 @@ export type ThreadTurn = ThreadActor & {
   agentWritten?: true
   /** Mexerica: known by the caller, when another conversation asked for it than the sender. */
   askedFrom?: { sessionId: string; at: string }
+  botPass?: BotPass
 }
 
 export async function authorizeThreadActor(actor: ThreadActor): Promise<AgentConversation> {
@@ -57,6 +60,13 @@ export async function authorizeThreadActor(actor: ThreadActor): Promise<AgentCon
   return source
 }
 
+const unknownThreadTarget = () =>
+  new AppError(
+    404,
+    'thread_target_unknown',
+    'Target must be another conversation you own in this team.',
+  )
+
 export async function authorizeThreadDelivery(
   data: ThreadActor & { targetSessionId: string; shareApproved?: true },
 ): Promise<{ source: AgentConversation; target: AgentConversation }> {
@@ -70,7 +80,7 @@ export async function authorizeThreadDelivery(
     target.userId !== data.userId ||
     target.teamId !== data.teamId
   ) {
-    throw new Error('Target must be another conversation you own in this team.')
+    throw unknownThreadTarget()
   }
   if (isChannel(target)) throw new Error('A channel has no agent of its own to message.')
   if (isBerga(target)) throw new Error(bergaProtected('agent_access').message)
@@ -80,11 +90,9 @@ export async function authorizeThreadDelivery(
     reservedRootOf(target.sessionId),
   ])
 
-  if (from !== to && (to || !data.shareApproved))
-    throw new Error('Target must be another conversation you own in this team.')
+  if (from !== to && (to || !data.shareApproved)) throw unknownThreadTarget()
   // Mexerica (MEP-1974): a project's own Bot and what it opened keep to their project.
-  if (!(await insideProjectWall(source.sessionId, target.sessionId)))
-    throw new Error('Target must be another conversation you own in this team.')
+  if (!(await insideProjectWall(source.sessionId, target.sessionId))) throw unknownThreadTarget()
 
   return { source, target }
 }
@@ -156,7 +164,15 @@ export async function sendAgentThreadMessage(
     ...(shareApproved ? { shareApproved } : {}),
   }
 
-  return receipt(actor, data.messageId, await startThreadTurn(data))
+  const { askBot } = await import('@/mexerica/bot-questions/ask')
+  const started = await askBot(
+    actor,
+    threadId,
+    (botPass) => startThreadTurn({ ...data, botPass }),
+    shareApproved,
+  )
+
+  return receipt(actor, data.messageId, started)
 }
 
 /** The agents the owner can run a thread on, each with its readiness and usage. */
@@ -269,10 +285,13 @@ async function assertTargetCanRun(target: AgentConversation): Promise<void> {
       error.code === 'runtime_offline' &&
       (await wakeOfflineBox(target.runtimeId))
 
-    throw new Error(
+    throw new AppError(
+      409,
+      'thread_target_unavailable',
       box
         ? 'The target thread runs on a Box that is resuming now. Resend in about a minute.'
         : `The target thread cannot run: ${reason} Move it to a running agent with update_task runtimeId, then resend.`,
+      undefined,
       { cause: error },
     )
   }
@@ -291,6 +310,10 @@ export async function startThreadTurn(data: ThreadTurn) {
   const { askMark } = await import('@/mexerica/chrome-extension/asker')
   const { startConversationTurn } = await import('./conversation-turn')
   const prompt = data.prompt + relatedQuestionsNote(target, data.sessionId, 'sub-agent thread')
+  const botPass =
+    data.askedFrom || !config.mexericaBotQuestions.enabled || isBerga(source)
+      ? undefined
+      : (data.botPass ?? source.mexericaBotPass)
   const { status, run } = await startConversationTurn(data, target, prompt, 'agent.thread', {
     version: 1,
     sender: {
@@ -305,6 +328,7 @@ export async function startThreadTurn(data: ThreadTurn) {
     ...(data.askedByOthers ? { askedByOthers: true } : await askMark(data)),
     ...(data.agentWritten ? { agentWritten: true } : {}),
     ...(data.askedFrom ? { askedFrom: data.askedFrom } : {}),
+    ...(botPass ? { botPass } : {}),
   })
 
   run.catch((error: unknown) => {

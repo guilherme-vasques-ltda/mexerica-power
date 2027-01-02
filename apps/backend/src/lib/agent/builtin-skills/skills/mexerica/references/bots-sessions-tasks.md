@@ -772,3 +772,11 @@ When reading the saved address, use the recorded timestamp rather than the page'
 
 ## Messages between two Agents (Desktop)
 On the card of a message one of your Agents sent to another, or received from it, select **See messages**. The list shows only what the two conversations sent each other, oldest first, and **Open in the conversation** goes to that message. **Delivered** means it is in the recipient's conversation. **Not delivered** appears only when the server recorded that it never ran. **Delivery unconfirmed** covers everything else, including a message still waiting or an Agent that has said nothing: silence is not a failure. Nothing is sent again from here. Only the owner of both conversations can read the list, and it is checked each time. Long messages are shortened. It needs an up-to-date server, and the server administrator can turn it off or limit it to some teams. It is not on iPhone, Android, the CLI or the extension.
+
+### Limits on questions between Agents
+
+Your Agents can pass a question along up to three times in a chain. An Agent can still answer the Agent that asked it. Write in the conversation to start the count again. A new request from an automation, GitHub or a channel also starts a fresh count.
+
+By default, each Agent can ask other Agents up to 200 questions per day. The daily allowance resets at midnight UTC. Replies and reports from helper jobs do not use it. A server administrator can change the daily allowance or turn the limits off.
+
+If a question is refused, Desktop, web, iPhone and Android show the reason in the sending conversation. A question can be refused because it has been passed along too many times, the Agent reached its daily allowance, the destination was not found or was deleted, the destination cannot run, or the Agent asked itself. In the CLI and Chrome extension, the Agent receives the reason.

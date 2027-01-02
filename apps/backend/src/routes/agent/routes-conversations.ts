@@ -34,6 +34,8 @@ import { fromSignedInApp } from '@/mexerica/owner-typed'
 import { pushSignals } from '@/mexerica/push-read/signals'
 import { onceEach } from '@/mexerica/request-reads/reads'
 import { nextPromptDetail } from '@/mexerica/next-prompt/policy'
+import { questionRefusalLines } from '@/mexerica/bot-questions/refusal'
+import { accountLanguage } from '@/mexerica/push-copy'
 import { replyFailureLines, wantsReplyFailures } from '@/mexerica/reply-failure/timeline'
 import { reservedObserver } from '@/mexerica/reserved-bots/caller'
 import { taskCompletionListing } from '@/mexerica/task-completion/list'
@@ -287,6 +289,9 @@ agent.get('/conversations/:sessionId', async (c) => {
     timelineEvents: [
       ...serializeTimelineEvents(result.conversation.timelineEvents, ownerById),
       ...settingsLines,
+      ...(result.conversation.mexericaQuestionRefusals?.length
+        ? questionRefusalLines(result.conversation, await accountLanguage(viewer.id))
+        : []),
       ...(wantsReplyFailures(c.req.query('replyFailures'))
         ? replyFailureLines(result.conversation.timelineEvents, result.conversation.guestAgentIds)
         : []),
