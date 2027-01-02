@@ -33,6 +33,8 @@ export function createSpeech(options: {
   allowed?: () => boolean
   /** True while the person talks: nothing begins to be said over them. */
   theirs?: () => boolean
+  /** The microphone is already open for the person, so talking over the voice may stop it. */
+  hears?: () => boolean
 }) {
   const listeners = new Set<(event: SpeechEvent) => void>()
   let child: ChildProcess | null = null
@@ -69,7 +71,7 @@ export function createSpeech(options: {
     const { type, speechId, part } = message
 
     if (!current || speechId !== current.id) return
-    if (type === 'error') return cancelLeft()
+    if (type === 'error' || type === 'over') return cancelLeft()
     if (!isSpeechEvent(type) || typeof part !== 'number' || !current.left.has(part)) return
     if (type === 'start') current.begun = true
     else current.left.delete(part)
@@ -127,7 +129,7 @@ export function createSpeech(options: {
       stop()
       const id = randomUUID()
 
-      tell({ op: 'say', speechId: id, locale, parts })
+      tell({ op: 'say', speechId: id, locale, parts, listen: options.hears?.() ?? false })
       current = {
         id,
         text: parts.join(' '),
