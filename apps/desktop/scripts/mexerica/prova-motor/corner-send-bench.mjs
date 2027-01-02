@@ -304,6 +304,7 @@ async function proof({ app, panel, site }, mode, index) {
       `), 12_000)
     }
     await checkpoint(`${mode}-send-command`)
+    await bring(packagedApp, 'computer.mexerica.desktop')
     await type(panel, `Navegador no canto: enviar "${test.label}"`)
     await until('confirmation or handoff', async () =>
       (await contains(corner, question)) || (await contains(corner, handoff)), 9000)
@@ -378,7 +379,9 @@ async function proof({ app, panel, site }, mode, index) {
       const focused = await corner.evaluate('document.hasFocus()').catch(() => false)
       const stillAsking = await contains(corner, question).catch(() => false)
       const input = await corner.evaluate('window.cornerFixtureInput?.seen').catch(() => null)
-      return { mode, asked: true, answered: false, focused, stillAsking, input, expected: false, ...test.counts() }
+      const focusWarning = await contains(corner, /Traga o Mexerica para a frente|Bring Mexerica to the front/u)
+        .catch(() => false)
+      return { mode, asked: true, answered: false, focused, stillAsking, input, focusWarning, expected: false, ...test.counts() }
     }
     const status = (await contains(corner, unconfirmed)) ? 'unconfirmed' : 'not-sent'
 
