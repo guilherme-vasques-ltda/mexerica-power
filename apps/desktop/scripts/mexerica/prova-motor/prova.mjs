@@ -48,19 +48,32 @@ try {
   }
   const desktop = join(process.env.HOME, 'src', 'apps', 'desktop')
 
-  execFileSync('node', [
-    join(desktop, 'node_modules/electron/cli.js'),
-    join(desktop, 'scripts/mexerica/prova-motor/corner-cookies.cjs'),
-  ], { timeout: 45_000, stdio: 'inherit' })
-  summary.cookieProbe = true
-  execFileSync('node', [
-    join(desktop, 'node_modules/electron/cli.js'),
-    join(desktop, 'scripts/mexerica/prova-motor/corner-no-submit.cjs'),
-  ], { timeout: 45_000, stdio: 'pipe' })
-  summary.noAutomaticPost = true
   fixtures = await mkdtemp(join(process.env.RUNNER_TEMP, 'corner-fixtures-'))
   const scratch = join(fixtures, 'private')
   await mkdir(scratch)
+  for (const [script, flag] of [
+    ['corner-cookies.cjs', 'cookieProbe'],
+    ['corner-no-submit.cjs', 'noAutomaticPost'],
+  ]) {
+    const original = join(desktop, 'scripts/mexerica/prova-motor', script)
+    const source = await readFile(original, 'utf8')
+    const cleanup = 'rmSync(userData, { recursive: true, force: true })'
+    assert.ok(source.includes(cleanup))
+    const fixture = join(desktop, 'scripts/mexerica/prova-motor', `installed-${script}`)
+    await writeFile(fixture, source.replace(cleanup, ''))
+    const profile = await mkdtemp(join(scratch, 'preflight-'))
+    try {
+      execFileSync('node', [join(desktop, 'node_modules/electron/cli.js'), fixture], {
+        timeout: 45_000, stdio: 'pipe', env: { ...process.env, TMPDIR: profile },
+      })
+      summary[flag] = true
+    } catch {
+      throw new Error(`Installed app preflight failed: ${flag}`)
+    } finally {
+      await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+      await rm(fixture, { force: true })
+    }
+  }
 
   execFileSync('curl', [
     '-fsSL', '-o', join(fixtures, 'mongo.tgz'),
