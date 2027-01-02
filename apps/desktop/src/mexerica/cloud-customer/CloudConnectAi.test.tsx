@@ -37,6 +37,7 @@ const { createRoot } = await import('react-dom/client')
 const { CloudConnectAi } = await import('./CloudConnectAi')
 const { CloudComputerRow } = await import('../computers/CloudComputerRow')
 
+const signedInBy = { userId: 'o', at: '2030-01-01T00:00:00.000Z' }
 const device = (access: AgentDevice['access']) =>
   ({
     deviceId: 'bought',
@@ -91,11 +92,14 @@ test('a bought computer with only its free OpenCode asks for an AI', async () =>
 test('the notice goes once an AI is connected', async () => {
   for (const connected of [
     agent('claude-code'),
-    agent('opencode', { instanceId: 'added' }),
-    agent('opencode', { signedInBy: { userId: 'o', at: '2030-01-01T00:00:00.000Z' } }),
+    agent('opencode', { instanceId: 'added', signedInBy }),
   ])
     assert.equal(await notice('manage', [connected]), 'Open computer')
-  assert.ok((await notice('manage', [agent('codex', { signedIn: false })])).includes('to finish'))
+  for (const idle of [
+    agent('codex', { signedIn: false }),
+    agent('opencode', { instanceId: 'added' }),
+  ])
+    assert.ok((await notice('manage', [idle])).includes('to finish'))
 })
 
 test('only who manages the computer is offered an AI for it', async () => {
@@ -113,7 +117,7 @@ test('only who manages the computer is offered an AI for it', async () => {
 
   assert.ok((await row('manage')).includes('New AI'))
   assert.ok(!(await row('use')).includes('New AI'))
-  const own = agent('opencode', { instanceId: 'added', agentLabel: 'OpenCode 2' })
+  const own = agent('opencode', { instanceId: 'added', agentLabel: 'OpenCode 2', signedInBy })
 
   assert.ok((await row('manage', [agent('opencode'), own])).includes('OpenCode 2'))
   assert.ok(!(await row('manage', [agent('opencode')])).includes('OpenCode'))
