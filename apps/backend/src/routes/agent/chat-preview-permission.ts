@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { privateRun, readPermissions } from '@/mexerica/berga/autonomy-read'
 import { planStatusPermissions } from '@/mexerica/plan-status-approval/permission'
@@ -17,6 +18,14 @@ import type {
 } from '@/lib/claude-code-preview/openab-acp-session'
 
 type Bridge = Parameters<typeof permissionAfterPluginRead>[0]
+
+function permissionProvider({ provider, local, runtimeId }: PreviewChatTurnArgs['endpoint']) {
+  if (provider !== undefined || !local || !runtimeId) return provider
+  // The local catalog leaves provider unset for Claude Code. Its runtime ID still identifies it.
+  const runtime = parseLocalRuntimeId(runtimeId)
+
+  if (runtime?.provider === 'claude-code') return runtime.provider
+}
 
 function directOwnerMessage(args: PreviewChatTurnArgs) {
   return (
@@ -56,7 +65,8 @@ export function ownerReadTurn(
 ) {
   const { teamId, sessionId, userId, run } = args
   const last = args.messages.at(-1)
-  const codex = args.endpoint.provider === 'codex' && log !== undefined
+  const provider = permissionProvider(args.endpoint)
+  const codex = provider === 'codex' && log !== undefined
 
   if (
     !args.signedIn ||
@@ -66,7 +76,7 @@ export function ownerReadTurn(
     !last.id ||
     !teamId ||
     !turnKey ||
-    (args.endpoint.provider !== 'claude-code' && !codex)
+    (provider !== 'claude-code' && !codex)
   )
     return
   const execution = toolsExecution(servers, args)
@@ -149,8 +159,9 @@ export function turnPermissions(
   const turn = ownerReadTurn(args, servers, state, turnKey, toolLog)
   const { teamId, sessionId, userId } = args
   const ownerReads = turn && readPermissions(turn)
+  const provider = permissionProvider(args.endpoint)
   const planReads =
-    teamId && args.endpoint.provider === 'claude-code'
+    teamId && provider === 'claude-code'
       ? planStatusPermissions({ teamId, sessionId, userId })
       : undefined
   const reads: ReadPermissions = async (...input) =>
@@ -162,9 +173,9 @@ export function turnPermissions(
       userId: args.actorUserId ?? args.userId,
       conversationOwnerUserId: args.userId,
       conversationId: args.sessionId,
-      provider: args.endpoint.provider,
+      provider,
       ...asked({ request, knownTool: toolLog.states.get(request.toolCall.toolCallId) }),
-      ...(args.endpoint.provider === 'codex' && request.mcpApproval
+      ...(provider === 'codex' && request.mcpApproval
         ? { otherCalls: openBeside(toolLog, request.toolCall.toolCallId) }
         : {}),
       emit: state.emit,

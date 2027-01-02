@@ -1,7 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
-import { beforeEach, expect, test } from 'bun:test'
+import { beforeEach, expect, spyOn, test } from 'bun:test'
 
+import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
+import { resolveLocalRuntimeEndpoint } from '@/lib/claude-code-preview/local-runtime-catalog'
+import { OPENAB_PROVIDERS } from '@/lib/claude-code-preview/runtime-provider'
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { useDb } from '@/lib/test/doubles/db'
 import { useRedis } from '@/lib/test/doubles/redis'
@@ -24,7 +27,9 @@ useDb({ db: () => memory })
 useRedis({ redisEnabled: () => false, withRedis: () => Promise.resolve(null) })
 useFakeRuntimeRequests()
 
-const { ownerReadTurn } = await import('./chat-preview-permission')
+const { ownerReadTurn, turnPermissions } = await import('./chat-preview-permission')
+const { createPreviewToolLog } = await import('./chat-preview-run')
+const { planStatus } = await import('@/mexerica/plan-status-approval/live')
 const { answerPermissionRequest } = await import('@/lib/claude-code-preview/openab-acp-permission')
 const { handleOpenAbPermissionRequest } =
   await import('@/lib/claude-code-preview/openab-permission-bridge')
@@ -66,6 +71,38 @@ const args = {
   endpoint: { provider: 'claude-code' },
 } as unknown as PreviewChatTurnArgs & { signedIn: boolean }
 
+function ownClaudeEndpoint() {
+  const device = {
+    userId: owner.userId,
+    deviceId: 'computer',
+    label: 'My computer',
+    platform: 'darwin',
+    allowLocalExec: false,
+    listsAgents: true,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  }
+  const id = localRuntimeId({ ...device, provider: 'claude-code' })
+
+  return resolveLocalRuntimeEndpoint(owner.teamId, id, owner.userId, 'transport', {
+    access: {
+      getDevice: async () => device,
+      listDevices: async () => [device],
+      listBoxes: async () => [],
+      listGranted: async () => [],
+      findGranted: async () => [],
+      role: async () => 'EDITOR',
+    },
+    isMember: async () => true,
+    getPresence: async () => ({
+      conn: 'test',
+      seenAt: Date.now(),
+      status: { agents: { 'claude-code': { cli: { installed: true, loggedIn: true } } } },
+    }),
+    signInRefused: async () => new Set(),
+  })
+}
+
 beforeEach(() => {
   memory.rows('agent_conversations').splice(0, Infinity, {
     ...owner,
@@ -87,9 +124,9 @@ const checked = (clean = true, suspect = false, renames = false, asks = false) =
   renames: () => Promise.resolve(renames),
 })
 
-function fixture(checks = checked()) {
+function fixture(checks = checked(), endpoint = args.endpoint) {
   const layers: unknown[] = []
-  const turn = ownerReadTurn(args, [mount], state, 'turn')
+  const turn = ownerReadTurn({ ...args, endpoint }, [mount], state, 'turn')
   const waits: PreviewWait[] = []
 
   if (!turn) throw new Error('Missing turn')
@@ -166,6 +203,104 @@ test('only an app turn with the internal mount can use the native Claude request
   const foreign = { ...mount, url: mount.url.replace('test', 'other') }
 
   expect(ownerReadTurn(args, [foreign], state, 'turn')).toBeUndefined()
+})
+
+test("the owner's Claude Code reads without asking on its computer", async () => {
+  const endpoint = await ownClaudeEndpoint()
+
+  expect(endpoint).not.toHaveProperty('provider')
+  const { ask, layers, waits } = fixture(checked(), endpoint)
+
+  expect(await ask()).toEqual(selected)
+  expect(layers).toEqual(['berga_autonomy'])
+  expect(waits).toEqual([])
+})
+
+const otherProviders = [
+  ...OPENAB_PROVIDERS.filter((provider) => provider !== 'claude-code'),
+  'mexerica-engine',
+  'unknown-provider',
+]
+
+test.each([undefined, 'claude-code', ...otherProviders])(
+  'plan read consent stays specific to Claude Code (%s)',
+  async (provider) => {
+    const local = await ownClaudeEndpoint()
+    const endpoint =
+      provider === undefined
+        ? local
+        : {
+            ...local,
+            provider: provider as PreviewChatTurnArgs['endpoint']['provider'],
+          }
+    const reuse = provider === undefined || provider === 'claude-code'
+    const ledger = {
+      offer: spyOn(planStatus, 'offer').mockResolvedValue({ kind: 'reuse', waitId: 'consent' }),
+      reserve: spyOn(planStatus, 'reserve').mockResolvedValue(true),
+    }
+    const lost = new AbortController()
+    const ask = turnPermissions(
+      { ...args, endpoint },
+      {
+        ...state,
+        emit: (frame) => {
+          if (frame.type === 'tool-approval-request') lost.abort()
+        },
+        signal: new AbortController().signal,
+      },
+      [mount],
+      'turn',
+      createPreviewToolLog(),
+      {
+        lost: lost.signal,
+        asked: (call) => call,
+        handleTool: () => null,
+        onDecision: () => {},
+      },
+    )
+
+    try {
+      const outcome = await ask({
+        sessionId: 'runtime',
+        rootTool: true,
+        options: [once],
+        toolCall: tool('plugin_status', { planId: '10000000-0000-4000-8000-000000000001' }),
+      })
+
+      expect(ledger.offer).toHaveBeenCalledTimes(Number(reuse))
+      expect(ledger.reserve).toHaveBeenCalledTimes(Number(reuse))
+      expect(outcome).toEqual(reuse ? selected : { outcome: { outcome: 'cancelled' } })
+      expect(lost.signal.aborted).toBe(!reuse)
+    } finally {
+      ledger.offer.mockRestore()
+      ledger.reserve.mockRestore()
+    }
+  },
+)
+
+test.each(otherProviders)('%s cannot use the native Claude read rule', async (provider) => {
+  const endpoint = {
+    ...(await ownClaudeEndpoint()),
+    provider: provider as PreviewChatTurnArgs['endpoint']['provider'],
+  }
+
+  expect(ownerReadTurn({ ...args, endpoint }, [mount], state, 'turn')).toBeUndefined()
+})
+
+test('a missing provider needs the resolved local Claude identity', async () => {
+  const endpoint = await ownClaudeEndpoint()
+
+  for (const change of [
+    { local: undefined },
+    { runtimeId: undefined },
+    {
+      runtimeId: localRuntimeId({ userId: owner.userId, deviceId: 'computer', provider: 'codex' }),
+    },
+  ]) {
+    expect(
+      ownerReadTurn({ ...args, endpoint: { ...endpoint, ...change } }, [mount], state, 'turn'),
+    ).toBeUndefined()
+  }
 })
 
 test('reading the Tower and the person’s own areas never shows a card, with or without a label', async () => {
