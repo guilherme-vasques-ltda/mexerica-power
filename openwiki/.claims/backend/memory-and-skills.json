@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:86ff77447a33f15097238437c57379997d7c266f4607e5b5ebad20d0af9693db",
+  "pageVersion": "sha256:f88c0d1afe59df97d73459a9186f3f63d07721aaa8c466ce233c8b95fdac511e",
   "claims": [
     {
       "id": "claim_a921c688a730475ba1dcc26a8127348f",
@@ -111,8 +111,8 @@
           "version": "repo-lines-v1:sha256:3188e8111997f876cbb42de3f3ccf8db01819f792d5517fa57755991aa96c5f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODZlOTkxMTk3ODMzMTFiMDRlMzk4YTVmZjAxMGRmNmQ1MmE1MGI5NTAxY2IwNzg3YjA4ZmQzYTRiNDE1YWFmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTlkMzY2ZDc3NTk0NmRmNzVhMmYxNjMzNTUzMTE0ZTg3MDdkOGQ1ZWI3MzNmYmM0NGJmMWU2ZWFhZmZhN2Q3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzc4ZGE2MTU4ZTdkZGQ2OThjZDEyMzkzNzUzMjNmM2Q4NjNjZDM3ODNlMjllNTZmZmYxMDk3NjE3Njg3Nzk0YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTYyYWNlNDYwYWY2YzFhZDkzNDgzMzJhNTc1Y2RhNmQ4NTRmZmY0YmI2NDM3ZWYwMjYwZDRkNTNhMjcyMjdmZiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/skill-validation/scan.ts#L16-L16",
-          "version": "repo-lines-v1:sha256:c59c2e2f013c432802479021352b4a56b93dd2ed81a8c2671ae011ced406562d:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzU5YzJlMmYwMTNjNDMyODAyNDc5MDIxMzUyYjRhNTZiOTNkZDJlZDgxYThjMjY3MWFlMDExY2VkNDA2NTYyZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzU5YzJlMmYwMTNjNDMyODAyNDc5MDIxMzUyYjRhNTZiOTNkZDJlZDgxYThjMjY3MWFlMDExY2VkNDA2NTYyZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGNlNWIzMGFjNjhjODllMGU2OWE3M2Q5MTBlMDA0MDYwNGVkMjc2MTg3MjNhNDVhYzU5ZWVjMGFmMTQ1ZmQ0NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjk2MmYxZTk3ZTI3ZTMxMDYwMmIyZWQ0YWQyZTdiNzJkOTRmY2Y0ZTI3ODgxNjk5YjczNDc3ZmNhYjdiNGIzOCJ9"
+          "resource": "repo://apps/backend/src/mexerica/skill-validation/scan.ts#L17-L17",
+          "version": "repo-lines-v1:sha256:2255aa8eab86321fe3747d55e0bdbcd620a3d3d7b5f3a0d4706632ede6263708:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI1NWFhOGVhYjg2MzIxZmUzNzQ3ZDU1ZTBiZGJjZDYyMGEzZDNkN2I1ZjNhMGQ0NzA2NjMyZWRlNjI2MzcwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI1NWFhOGVhYjg2MzIxZmUzNzQ3ZDU1ZTBiZGJjZDYyMGEzZDNkN2I1ZjNhMGQ0NzA2NjMyZWRlNjI2MzcwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjFkNDVhNWFhMWUzM2EyNTU1NjYyZGNkMjFmN2I1OTZlNjgzNzA4M2Y3ZThlYzViMTVkNGRlN2EzMTY0YTg0NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzE0ZDAyYjY2NTFjODU5ZDcyNGNjZDI3NWE0M2IzN2I4NDRmZmJmMmViMTgyOTIwYWExOGMyODNkYTUyMTNlNSJ9"
         }
       ]
     },
@@ -481,8 +481,8 @@
       "statement": "GitHub installs, curated packs, updates, uploads and promotions check the full projected package before accepting a write. Refusing a package before an update writes leaves the installed version unchanged; removing a refused file need not make the package deliverable.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/skill-store/service/put.ts#L62-L63",
-          "version": "repo-lines-v1:sha256:71c3a032b3ed82bfae9f7f373bcf0a3cb6bba6a18bfe56a7b02adce21f362d50:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzlhNDRlYzBhZGMzZWEzNDRiNDI2MGNhYmIzNzRiYWM3MWFkODkwYWU0NWNiY2E0ZWY0MmUwNjhkYzNkYmMyNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTM2YzIyYWU3YmMyMzE4ODdmNjI2NDY2OGNkMzZhYTFjYzViMDVmMzU5OGQ5NTU1NzdiOGRiYWI2NTc0Y2FkNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjNjY2QzZjVkZjU1YzlhMDgzMDFhMWFkY2VkZTg3NzAzM2UzZTI5NGNkNDY0MjhjMjBhNWVlNDUyZDQ2YTFiNiJ9"
+          "resource": "repo://apps/backend/src/lib/agent/skill-store/service/put.ts#L185-L195",
+          "version": "repo-lines-v1:sha256:139d5289cd07e43280bafc736bf9485824b33827ef18ef05fd73a624e0c9762b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmZmNiODI0MzMwODRlY2YyMmQ2MzM2MTAxZGU3OTIxMDY2ZjQzYmUxYTMzODAxYmI3NzM2NDgxNjcwOWJmYmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2MjY3OTM1ZmM2MzM0NjVkODQ4YjQwYTRlZDY5NjdlN2I3YTMyM2Y4MWNkNTNjMTEwYWUyMTAyOTY4N2FhMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3NjUzNTJkZTBhNzZlYzk0YzE1ZjIyMWQ2MzYwYjVjZDk2MGNiY2ViN2MzMjUwZTllYjRiOWM5MmFhY2UxYTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU0OWNhNTgzODIzYmRhODIxY2EwNGY0ZGEwMGU5ZjVkMTIyMTIyZTQ3NjFmYTI3ZTIwNjcwOWRmNDgzZWI5ODQifQ"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/skill-store/service/delete.ts#L66-L73",
@@ -607,8 +607,8 @@
           "version": "repo-lines-v1:sha256:3188e8111997f876cbb42de3f3ccf8db01819f792d5517fa57755991aa96c5f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODZlOTkxMTk3ODMzMTFiMDRlMzk4YTVmZjAxMGRmNmQ1MmE1MGI5NTAxY2IwNzg3YjA4ZmQzYTRiNDE1YWFmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTlkMzY2ZDc3NTk0NmRmNzVhMmYxNjMzNTUzMTE0ZTg3MDdkOGQ1ZWI3MzNmYmM0NGJmMWU2ZWFhZmZhN2Q3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzc4ZGE2MTU4ZTdkZGQ2OThjZDEyMzkzNzUzMjNmM2Q4NjNjZDM3ODNlMjllNTZmZmYxMDk3NjE3Njg3Nzk0YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTYyYWNlNDYwYWY2YzFhZDkzNDgzMzJhNTc1Y2RhNmQ4NTRmZmY0YmI2NDM3ZWYwMjYwZDRkNTNhMjcyMjdmZiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/skill-validation/scan.ts#L16-L16",
-          "version": "repo-lines-v1:sha256:c59c2e2f013c432802479021352b4a56b93dd2ed81a8c2671ae011ced406562d:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzU5YzJlMmYwMTNjNDMyODAyNDc5MDIxMzUyYjRhNTZiOTNkZDJlZDgxYThjMjY3MWFlMDExY2VkNDA2NTYyZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzU5YzJlMmYwMTNjNDMyODAyNDc5MDIxMzUyYjRhNTZiOTNkZDJlZDgxYThjMjY3MWFlMDExY2VkNDA2NTYyZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGNlNWIzMGFjNjhjODllMGU2OWE3M2Q5MTBlMDA0MDYwNGVkMjc2MTg3MjNhNDVhYzU5ZWVjMGFmMTQ1ZmQ0NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjk2MmYxZTk3ZTI3ZTMxMDYwMmIyZWQ0YWQyZTdiNzJkOTRmY2Y0ZTI3ODgxNjk5YjczNDc3ZmNhYjdiNGIzOCJ9"
+          "resource": "repo://apps/backend/src/mexerica/skill-validation/scan.ts#L17-L17",
+          "version": "repo-lines-v1:sha256:2255aa8eab86321fe3747d55e0bdbcd620a3d3d7b5f3a0d4706632ede6263708:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI1NWFhOGVhYjg2MzIxZmUzNzQ3ZDU1ZTBiZGJjZDYyMGEzZDNkN2I1ZjNhMGQ0NzA2NjMyZWRlNjI2MzcwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI1NWFhOGVhYjg2MzIxZmUzNzQ3ZDU1ZTBiZGJjZDYyMGEzZDNkN2I1ZjNhMGQ0NzA2NjMyZWRlNjI2MzcwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjFkNDVhNWFhMWUzM2EyNTU1NjYyZGNkMjFmN2I1OTZlNjgzNzA4M2Y3ZThlYzViMTVkNGRlN2EzMTY0YTg0NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzE0ZDAyYjY2NTFjODU5ZDcyNGNjZDI3NWE0M2IzN2I4NDRmZmJmMmViMTgyOTIwYWExOGMyODNkYTUyMTNlNSJ9"
         }
       ]
     },
@@ -653,6 +653,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T17:03:11.328Z"
+    "at": "2027-01-02T17:08:41.733Z"
   }
 }

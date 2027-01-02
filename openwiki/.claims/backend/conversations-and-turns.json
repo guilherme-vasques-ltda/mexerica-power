@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1f39ba88e3c4b903338f1f2d217393fa99e971ea8d366c377625f0661aae9d4d",
+  "pageVersion": "sha256:3a03b8505b718cbb7ddf3481bfe99c13d1de35b7b17ebe20753363b943671a27",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -696,15 +696,31 @@
     },
     {
       "id": "claim_7c445221e1a8400084f02dbd5843edcf",
-      "statement": "An approval whose computer or agent went away before anyone answered stays open: its call never ran, and the person's yes lets that same call run once, exactly as before, when the agent makes it again. It is on by default and MEXERICA_KEPT_APPROVALS turns it off.",
+      "statement": "An approval whose computer or agent went away before anyone answered can still be answered when its card recorded the exact call and still shows it: that call never ran, and the person's yes lets the same call run once when the agent makes it again, unless the person writes something else first. It is on by default and MEXERICA_KEPT_APPROVALS turns it off.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/decision-cards/kept-yes.ts#L1-L3",
-          "version": "repo-lines-v1:sha256:c712998190c3b621551a695625ba1688c95e7bfd34e91432d16b52add5990877:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDZjOTM2ZTAyYmE1YjU2NjUyYzA4NTg5OWM4MTllODUzZjJiZjZjNGVlY2U3ODEyNDIzZjFmMDI5YjdkMGUxYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWY2Y2I4NDRjODFkNzY4ODU5MzdkMWU3NzEwNzAzNjEzMzc1NmE4MGE5ZjZlMjkxZjUzNzg2NmI4MTBjYjBkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzlmMDFjYzIzNGZiNjdmZThiOTNkZTMxNzEzZjAwODMzMDhkMDM4MzJmYmE1ZWI1MzQzNTAwYmMyYTE3YjlmOCJ9"
+          "resource": "repo://apps/backend/src/mexerica/decision-cards/kept-yes.ts#L61-L86",
+          "version": "repo-lines-v1:sha256:21c1bc4134d8d44e2703428e0bea6518c289aeae4a3fc7678b557df51a9e8c57:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhY2UwMTk5ZjIwNDFlYjNiYzVmYTA4MzEzZmEzYzlhMjJjY2VkNjY2ZTY3NzZkMWRkYWQxZjg4NTJjMDA2YzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxNTBkYTc1YjU3MDRjYzljMDg2NjBhYmFiZTI1OWYxM2Y1M2FhNDU5NzUwNWU1YjY2MTgzNzBmZTBhMmJiNGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMzY2EzYWFjNTg4YjgyMjg2NTViZjQyN2E0OTRmOTEwN2RmMGY0ODA2Y2U5MzQ1ZjVhMmQ1ODEyOTBlMTkyZWMifQ"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/decision-cards/late-answer.ts#L187-L190",
-          "version": "repo-lines-v1:sha256:fbf832b6b5e175f3a62da95127f1683b4f9da5472547009d9371ec541e4df8f9:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDlkYjY0Yjc5MTMzYTIwMzU5YjIzYjgzMjU3OWZkMmExNWQzMDIzNzgzY2VmZjEwNjdjZDY4ZDlhNWY3OTM5YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWZlOWFmYzAxYzk5NTE3MjYxOGU1OTdiZGQ4OTk2MWVmMjgwZWM5NDE0OTdhNTMyZjM3ZDUzNzA0ZGRkMmI5NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGRkMTQ5Mzc2YmNmMGI5NGUwYzUzNmU0YzY1ZTAzN2NmMzY0NmJhNGQ2N2Q4ZTIxZWE1NTBjZDgwMTEzZDAxOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGJjNzc2MzQ2MGE4OWVkODk0ZDVlMjI2ZGExZjNjZmI0ZjkyM2FmOTU5YTQ5ZDQxYTg1ODBiZGFjNjE0NDdkNyJ9"
+          "resource": "repo://apps/backend/src/mexerica/decision-cards/kept-yes.ts#L89-L105",
+          "version": "repo-lines-v1:sha256:4091c32eb0192792d1f2d9378b55b13f7976790f3740bfaeefe4fb15e65007dd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiN2JjYWI1NWRmMGNiMDk2MDkyZTM4ZmY3MTU0M2Y1MTAwZWM1MjRiYWIxODk0YzIzY2YxMDQwMGYwMmUwOWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNkNDEwY2ZlNmU3ZDU5NzcwMjNhZThkYWI5YTc5NTA0OWJhZDZlYjczODMwMGJhZGNkMmFiODQ0ZWQxNjUyZjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxMGIzMGVmNDMxOTlhM2RlODcyNDg4OGQzZDc4ZmYwNjQzNTMxM2E0MGQ3ZDliZmM0NWQ4YzFkNWVlZmQ2MDcifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/decision-cards/kept-yes.ts#L123-L151",
+          "version": "repo-lines-v1:sha256:b0f07a909f1df4b9b2bc1631d314d1756ecfabfc0afba9e1f45d9db03010066c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiNDA4ODk2NGZmYmJhMDNmYjgzNjY2MjViYjI4NzhkMTI3YWFjMWY2YzE2Nzg0ZDFhNjJjOTEwNzBmZTI2MzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhOTEyNTFlZmM2Y2YwODkxNGM4NGFmMzE0ZWFlMDllYjM2NTQ0OTlkNjE0M2UwOTE2Y2UzMDg2YzA1NTJmYmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY0NmE5OTljNzBjOTJjMjFjY2U4OTZkNTRjMWU0NTZkOGNjOWY3YzkxMTY3ODg1YTIzOGM3OWNkZWI5ZGZkYzkifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/decision-cards/kept-yes.ts#L174-L205",
+          "version": "repo-lines-v1:sha256:10b9aa6d88c243ff95a89ea9c5ef4310a4ac2b04aed1026fac16c10a3e21abc2:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MGEzOGY1OWNkNmQ3ZWFmN2UwNmZiZjQ2ODM0YTBmMjk0ZDAxOWZmNmQ3MTk2NmY1ZTAyYTJiZjY4MmQ0YmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhMjQ0NDdlZGFkNjgwZTM0MDg0ZmJmZmVhNjkyNjcxNDhjOTgzM2M1MGZiNjI2MWYyNDlhNjYyNmNkMjQ4NDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/decision-cards/late-answer.ts#L187-L191",
+          "version": "repo-lines-v1:sha256:19bf6cf326baf9953c4662ba797819f0931bf768a03506ff8613c378f36fe078:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDlkYjY0Yjc5MTMzYTIwMzU5YjIzYjgzMjU3OWZkMmExNWQzMDIzNzgzY2VmZjEwNjdjZDY4ZDlhNWY3OTM5YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTJiZGE3MjcxZDEzNmE0Y2FkMjNjZWRjOWQwMjY2ZWEzZDNjYTIwMzUxOGYzNzI2ZjJiMTVhNGIzMWYyOWFmMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGRkMTQ5Mzc2YmNmMGI5NGUwYzUzNmU0YzY1ZTAzN2NmMzY0NmJhNGQ2N2Q4ZTIxZWE1NTBjZDgwMTEzZDAxOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWRkNWY0MjA0MzVkMjBhYTIzZDA2OWVhZDhjYWI5YzY4MzRhMzUwYmE1OTFjZTIxZmI0ZGQ0N2QyYjQ5YzE1MyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L442-L464",
+          "version": "repo-lines-v1:sha256:792e050c2220d118f76b4e45c14b6e36e945ff4ec886049742dad41a2b2d0256:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlNzJhOWM3NThlZjExNjE1ZTJkZjc2NzRmYzVjZjBlZjA4MTExMTRmODQwYWY0OWM5NTlhZTlkZTc0YjE4Y2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRmOGRiZDRjMzE3N2QyY2U0YWRhM2YxZjNjZWM2NjYzYTQyNWUwNTI5Y2RhMjczMmI5YjUyMjIwYzcwMTgyZjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyMTE1ZDI5ZWQ2ZjgwMjgzZDQ4ZDVjODUwNmNmNzQ3YjVmYjhiMDVlNmVmMzNhYzg4OWQ4NjY1NDQ0YzAzMDIifQ"
         },
         {
           "resource": "repo://apps/backend/src/config/mexerica-crash-recovery.ts#L3-L4",
@@ -715,6 +731,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T17:03:10.128Z"
+    "at": "2027-01-02T17:08:41.733Z"
   }
 }

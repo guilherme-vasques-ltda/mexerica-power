@@ -5,7 +5,7 @@ description: The Mexerica conversation model (owner, participants, access, archi
 tags: [backend, conversations, turns, queue, streaming]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T17:03:10.128Z
+    at: 2027-01-02T17:08:41.733Z
 sources:
   - id: openwiki-source-698feb1a8e649286dd95396f
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/approvaldefault/ApprovalDefault.kt
@@ -35,6 +35,8 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/decision-routes.ts
   - id: openwiki-source-4b1591a11c36afff76a7173c
     resource: repo://apps/backend/src/lib/claude-code-preview/decision-waiter.ts
+  - id: openwiki-source-3162dbde573470f88ac4b489
+    resource: repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts
   - id: openwiki-source-d296e57467c69e4eb24726d0
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts
   - id: openwiki-source-5028eb3ee518e6919591a644
@@ -354,11 +356,13 @@ for up to seven days. A late click records one intent for delivery to the
 conversation; it cannot revive the expired runtime request. Concurrent clicks do
 not create duplicate messages. A yes the server may not have passed on is marked
 unconfirmed, so the call does not run on it later. An approval whose computer or
-agent went away before anyone answered stays open: its call never ran, and a
-yes lets that same call run once, exactly as before, when the agent makes it
-again (on by default; `MEXERICA_KEPT_APPROVALS` turns it off). An admitted message closes
-eligible questions and only the sender's eligible approvals, not another
-person's approvals or protected questions.
+agent went away before anyone answered can still be answered, if its card
+recorded the exact call and still shows it; any other closes. That call never
+ran, and a yes lets the same call run once when the agent makes it again, unless
+the person writes something else first (on by default; `MEXERICA_KEPT_APPROVALS`
+turns it off). An admitted message closes eligible questions and only the
+sender's eligible approvals, not another person's approvals or protected
+questions.
 
 A turn can wait for a person: tool permission requests, permission grants,
 client-side tools that run in Desktop, and approval cards a Mexerica tool shows

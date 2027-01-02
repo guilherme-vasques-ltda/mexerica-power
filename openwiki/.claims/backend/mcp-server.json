@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f8fd15358a6fc9ee0d429880f85e2b06bbd266f9e7665a4cb19a2e77bcb6d4ea",
+  "pageVersion": "sha256:252aded98406c5b48727a106190f4d3aae387c43e99e62a0374765ea5acfd2d0",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -408,25 +408,41 @@
     },
     {
       "id": "claim_68054f8567b2422aba95bf05b23bb94a",
-      "statement": "A reply from a registered MCP server that ends before it is whole ends the call with a tool error saying the outcome is unknown, and the action is not repeated.",
+      "statement": "A reply from a registered MCP server that ends before it is whole ends the call with a tool error that says the outcome is unknown and tells the agent not to repeat an action that writes or sends. In the directly attached proxy, an event stream that numbers its events and closes cleanly is left alone, because the client may come back for the rest.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/mcp-call-diagnostic.ts#L157-L167",
-          "version": "repo-lines-v1:sha256:ba13d9a9d6226ac50201f163ce7de58396587744c7348107f871b561b486d982:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkOGQ2YzY0YTM1N2JiN2NhZDIyYTE3N2FjZDMxMzU3MThhODI2NDhlMzI0NjlhYjU0NjNjMjNhNDU1NWFkMjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEyOGEzOTA2NWNhMmUwNTBmZjAyZDU3NDZhZTY0YWVmZDIxMWQ2N2UyYjdkNWFkMjlhOTM4ZGVhMGQ1ZWVkODIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBjNDMyZTQ0M2I1YzM5ZTIxMzZlMDQ1ZjJhOTI1ZGY4NWRjODgwMWJlYzM2ZTc3MTRkYzVlYmEyNDVkNTM2ZjUifQ"
+          "resource": "repo://apps/backend/src/mexerica/mcp-call-diagnostic.ts#L156-L167",
+          "version": "repo-lines-v1:sha256:e63495e6e56259a4ea06fe2062e9c38d7dd3290766f6f40c55aeb8d3d8ed47dd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5ZmI0MGYxZTkxNzZiMDFmM2M4ZmRkYzk2MjIzMzEzYjQ0NDE0YWNiOGE3ZWRkNmIxN2NiMDQ3ZDVmYzljNTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNiN2JiMGE5Y2RlYTJiZmFmMzVkNDBiZDhiNWZhMWVlNTMwMDM3Y2Y3MDdiYmE1YWY3YTlkMzU3NDI4NzIxZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBjNDMyZTQ0M2I1YzM5ZTIxMzZlMDQ1ZjJhOTI1ZGY4NWRjODgwMWJlYzM2ZTc3MTRkYzVlYmEyNDVkNTM2ZjUifQ"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/ordinary-reply.ts#L12-L17",
-          "version": "repo-lines-v1:sha256:e6ff853e598c77805a418cfd6017224aab98baf56c779269a377764c7b656762:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmVlMmMwZTQ2MWI3ZGEzZTE5MGE5ZDc4Yzk5MjNlNzk0NDBmNjNlYzIwOWIwZWJhZmE1NjE4NGIzZGJkNDU0OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTM5NzgwZGYwYWQxNzFiM2MyOWJlMzU5ODEwYWMwMzM0OTBlMTk1YzFhZjBkYzQyMjRjM2Q3OGRiN2NhZjU2NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjc3ODNhYmMwOTcwYmIwYmNkZGNhYTg1ZjA2YWExYzQ0OGQ2MWRhYWZlOTRlZDJlZmQyNmE0ZTIzMWIxZDc4ZiJ9"
+          "resource": "repo://apps/backend/src/mexerica/mcp-call-diagnostic.ts#L186-L195",
+          "version": "repo-lines-v1:sha256:4f64e933494871f19ba6ef5db24f08e676b3257f4412045cde5a8480d5289e73:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MDI2MmU3N2YyZDE0YzkzOGM5ZDU0Mzc0NjQyNWJjMzQyZTAxNzkwZTZmZmMzOTg0MzBlODIyZDhhY2RjMzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzMzBiYjRiZDk2NTY2YjY1ZTMxOGNlYzhiNGJiZjk5Y2YyMGEwNjkwNWIzMTc2OWM5YTI5YjkzYzM5YmNjOGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUyOGYxNTE4MmMyNDNlNGY2Y2RjYzVjNjUxMDIyY2IwMDgwOGQ0YTIzZjA0ODUwNWI2ZGRmNWE3ZGZhYjFmOWYifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/ordinary-reply.ts#L73-L94",
+          "version": "repo-lines-v1:sha256:72aad6e59661157ccdda0c541e312c2f597305e899fda74317c1c81ec51dd620:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjZThhNTM2MDA4MDE0ZDY4YjRjYzk0MzhiYmE3ZTc5NzNlODM0N2ZlMDNjM2RmNzBlYjFlOTkwZGYyZDgxY2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3MmY5Njk1Yzc0NjdjNzQ3NzNjOWNlN2ZjNDI5YzVkMGQwZTQ4N2YzYzUxZDE1ZDY2NjhhM2QyNDA3MmJiOTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiNDM1ODMzMGE5YWJmYzlmNzBkZTVkZTMxMThjM2RhMzRlZDM4OWIzODM4OTU1ODdhYWYwNTZjMzVhMjI4MTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg0YWU1ZmNmZGQyNjUwOTQ1Njg5ODIwNTVkODU2NGFmZjE2YTE5MjBkYTRmYzI1ODJjM2Q3OGVmMDlkYTY2ZWIifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/owner-dispatch.ts#L158-L161",
+          "version": "repo-lines-v1:sha256:aadeed331c50a94d93f913d82c6ed8e0e7cc787089421bb2e2e19f515b6a2c5f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjgzZDYxNzUxY2VjNDJhZjY2N2I5ZDIwYmNjNDQyYWU1M2VlM2VlZTgzYjNiMzQxN2IyOGQ2MzI3ODA0M2ViNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGU4NDBlNGFmMGM2YTNhYzA0M2M1MjRhZWExMjIzN2Q5MDdiZmU1YWRmN2Y3NmI4Y2RiNThmMDQ1YjJjNjY1ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDBjMjZmNTZhNDg3MzVmYTNmY2M3MmNhYjdjM2ZiMzAzODc1YjU4YzlhNmQ3MTIwODFjMTEwNjJlMGJkMDljYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWQ2OTRiYjM4YjY3NDZmOWFjZjAwNmJiZmUyYjBhYTgzZTc0YTAwMTMwNDFkYjBiNWU1YTRhNjk3M2UzYjJmMiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-extras/elicitation-sse-stream.ts#L267-L279",
+          "version": "repo-lines-v1:sha256:50cd7d4066e3dccae06fff603e03c3736c18c2105c53b9552340091d4e185e53:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1YzBjN2ExZWZjMjM3YjZlMzQwOTViOTZkYTY1MGY1OGQ0MmExMTViYTk5NTE1NTc0NWQ5NWI4YjJlNWQ2ZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxYWVlNjU2NzAxZjU3YmE4N2Y0ZmQ5MTdiZGZlMWZhYmQyYzY3MzBiOTM1Mzk2MzAxMTIxMDE4NThkNjNlZjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwMTE5ZGE1YmIzYWU3MDNlZWQ0MjhiMjgxY2NlMzdjZTMzYmEzZGMzMGRkOWZiYTU4ZDUwNjlkODFmMGVmYzMifQ"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-cut-reply.ts#L12-L29",
           "version": "repo-lines-v1:sha256:c5d0dd95dc4c0e8fe8b528f8264780221289d0b7b05bee069f0e7463f4c7dabe:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxZTI3MDMwYjY1MGE4YzIzMzIyZDE0MDgwYTY0Y2ExMzI4YzY4ZmJhMWMyNjRkYTVkYjgxYmM0OGY2Y2NhMDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1Y2M2OWRlYTY2NmRiODUwNmRjZTgzMGU4YTAzOTJmYTFmNTkzNGNmYTA4NTkwYjAxYzJjM2Y0ZTI3ZjVkMjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUwOTFjYzU1MGI2ZGI4Mzk2ZmRlZWQ1NzM0NjBlMWJkZTcyMjY0ZWFkY2YxYzdiNTY0ZDQ5ZmI5MjIzYTkyMTgifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-cut-copy.ts#L32-L34",
+          "version": "repo-lines-v1:sha256:6eecce8a357fc6c317b770a9e25c672ea2730256769f1f504abe9e074de5518a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDUxNzhlMGUxZDQ5M2EyM2M3NmNhOGY4MTYxZjU5MWFjZmY2YjMxYWIyMTQwZDdlYTIxYmI1YTUzMWFjNGUxOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmRkYzU4MzI3Y2QyOTc0MDg4MTJkYjViZDVlZGM4ZmFlNjczNGE5ZWQ1MWUzODQ2MzRhNzA0YzFlMzhkYzAzZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGM0NGU4YzgwYjdkZDM3ZjQ2YzUxZjhmYTc3MTc4YzEzNDFmMWU0ODdkMzRkYWFlYjUwNWJkNjUyZjI1Nzc0MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T17:03:11.014Z"
+    "at": "2027-01-02T17:08:41.733Z"
   }
 }

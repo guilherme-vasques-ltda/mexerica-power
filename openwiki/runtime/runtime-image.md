@@ -5,7 +5,7 @@ description: What the Mexerica runtime image contains and how it works — the O
 tags: [runtime, docker, acp, adapters, claude-code, codex]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T17:03:13.401Z
+    at: 2027-01-02T17:08:41.733Z
 sources:
   - id: openwiki-source-c72247bbaea673b3dd5dc93a
     resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/connect.sh
@@ -13,8 +13,14 @@ sources:
     resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/disconnect.sh
   - id: openwiki-source-8137a22433c7d53f68ce0557
     resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/sock-path.sh
+  - id: openwiki-source-e5369ad460c69ff24412dd72
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts
   - id: openwiki-source-e824a34d7041338b89c22485
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
+  - id: openwiki-source-08b3ebfa85809dae54740231
+    resource: repo://apps/backend/src/mexerica/computer-access/own-folder.ts
+  - id: openwiki-source-3feaa6129f28fefa77417cca
+    resource: repo://apps/backend/src/mexerica/computer-access/shared-terminal.ts
   - id: openwiki-source-83b24dee0a9d9d60cd6e8fc3
     resource: repo://apps/cli/README.md
   - id: openwiki-source-c471998757a607047aa18941
@@ -102,14 +108,15 @@ conversation (`NUPHOS_SESSION_ACTOR`) get their own home so neither side picks u
 the other's CLI logins. It never mutates `process.env` or copies ambient
 credentials.
 
-On a computer several people share, the Agent of a person who does not manage it
-is held to a folder of that person (`mexerica/own-folder.mjs`). The server names
-the person with `MEXERICA_OWN_FOLDER` and the computer makes the folder; one the
-request asks for is never used. The computer's own CLI starts the agent confined
-to it, so the system answers for every file the agent opens, and with no such CLI
-the agent does not start. Such an agent gets a conversation home separate from
-the one without the limit. The CLI guide lists kernel 6.2 or newer for this
-(Ubuntu 24.04 or Debian 13); on Debian 12 these Agents do not start.
+On a stock cloud computer, the Agent of a person who does not manage it is held
+to a folder of that person (`mexerica/own-folder.mjs`). The server names the
+person with `MEXERICA_OWN_FOLDER` and the computer makes the folder; one the
+request asks for is never used. Only OpenCode and Pi can start this way, and the
+server refuses any other agent there. The computer's own CLI starts the agent
+confined to the folder, and with no such CLI the agent does not start. Such an
+agent gets a conversation home separate from the one without the limit. The CLI
+guide lists kernel 6.2 or newer for this (Ubuntu 24.04 or Debian 13); on
+Debian 12 these Agents do not start.
 
 ### Credentials and MCP
 
