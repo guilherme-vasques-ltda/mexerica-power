@@ -136,6 +136,12 @@ export function preferences(dir: string) {
 
   return {
     load,
+    /** Where something more about this account is kept. */
+    beside(account: string, name: string) {
+      load(account)
+
+      return `${path}.${name}`
+    },
     planningPreference(account: string) {
       load(account)
       try {

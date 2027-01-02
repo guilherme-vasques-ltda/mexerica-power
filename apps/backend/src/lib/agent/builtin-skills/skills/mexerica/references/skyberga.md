@@ -186,6 +186,20 @@ A way to choose a control without naming it. Nothing goes to an AI model.
 - A number that is not on screen is told and nothing is clicked. Protected apps get no numbers. A control with no name that macOS can read, other than a field, gets none.
 - Turn it off in **Settings › Skyberga › Numbers to choose by**. Windows and Linux do not have it.
 
+## Clicking what has no name (Mac)
+
+Some things on a screen have no name that the Mac can read: a pin on a map, an icon with no label, a shape in a drawing. In **Act** mode, Skyberga can look for them in a picture of the window.
+
+- **It tries by name first.** A picture is taken only when what you asked for has no name.
+- **It asks before the first picture.** The question names the AI service that would get it. Your answer is kept on this Mac for your account and that service, and another service is asked about again. With a no, Skyberga goes on by name only and says what it could not do.
+- **What is in the picture:** only the window of your request, and in a browser only the page, without the tabs or the address. There is no picture of a window with a password, a card, a total to pay, a code or other secret, an “I am not a robot” test or another page inside the page, nor of banks, payment sites, password vaults, protected apps or the screen of another computer. Nor is there one while the page has text Skyberga wrote and did not send.
+- **Where it works:** in a conversation only you can read, when you ask for it yourself, with Claude, Codex, Grok or Antigravity running on a computer of yours and signed in to their own service. With another provider, or with an older app on that computer, there is no picture. Routines, channels and shared conversations get no picture.
+- **What is kept:** Mexerica keeps the picture in memory for up to 30 seconds and does not store it in the conversation. The AI service gets it as it gets your messages, and the AI program on your computer may keep it in its own history, which the question also says.
+- **Before it clicks:** the place has to look the same as in the picture, in the same window. If anything there changed, nothing is pressed.
+- **It asks with a picture of the place** before it presses a button with no name, a place close to words such as Send, Pay or Delete, a sign such as $, ✓ or ×, a place the AI is not sure about, and any place on a page that is almost all a drawing.
+- **One click for each picture.** When no change was seen, Skyberga says it could not confirm and does not click there again.
+- Turn it off in **Settings › Skyberga › Send a picture of the window to the AI**. Turning it on again asks once more about a service you had refused. Windows and Linux do not have it.
+
 ## Watch a window (Mac)
 
 In Background mode, tell Skyberga “let me know when the export finishes” or name the exact text to watch for, as in “tell me when you see ‘Export complete’.” Choose the window and the time in the bar. Only one window can be watched at a time, for up to an hour. Use Stop in the watch card to stop just the watch, or press Esc twice to pause. Skyberga only gives a notice; it does not perform any steps when the condition is met.

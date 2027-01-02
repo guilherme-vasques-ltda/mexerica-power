@@ -5,6 +5,7 @@ import Carbon
 import CryptoKit
 import Darwin
 import Foundation
+import ScreenCaptureKit
 import Security
 
 private func fingerprint(_ text: String) -> String {
@@ -64,6 +65,7 @@ private struct Request: Decodable {
     let amount: Double?
     let hold: Bool?
     var chosen: Chosen?
+    var seen: SeenCheck?
     /// The item of a menu is pressed only while it is the one marked in the menu that is open.
     var marked: Bool?
     var appHasKeyboard: Bool?
@@ -349,11 +351,18 @@ private func secure(_ item: AXUIElement) -> Bool {
     attr(item, kAXRoleAttribute) as? String == "AXSecureTextField" ||
     attr(item, kAXSubroleAttribute) as? String == "AXSecureTextField"
 }
+/// The app of a process. macOS finds no app for an instant, now and then, when asked by the number of one
+/// that is open; the one in front it has already.
+private func appOf(_ pid: pid_t) -> NSRunningApplication? {
+    let front = NSWorkspace.shared.frontmostApplication
+    return front?.processIdentifier == pid ? front : NSRunningApplication(processIdentifier: pid)
+}
+
 private func allowedProcess(_ request: Request) -> Bool {
     var info = proc_bsdinfo()
     let size = Int32(MemoryLayout<proc_bsdinfo>.size)
     guard request.pid > 1, request.pid != getppid(),
-          let bundle = NSRunningApplication(processIdentifier: request.pid)?.bundleIdentifier, !bundle.isEmpty,
+          let bundle = appOf(request.pid)?.bundleIdentifier, !bundle.isEmpty,
           bundle.lowercased() != "computer.mexerica.desktop",
           !bundle.lowercased().hasPrefix("computer.mexerica.desktop."),
           AXIsProcessTrusted(), !IsSecureEventInputEnabled(),
@@ -1678,7 +1687,234 @@ private func expandDetails(_ summary: AXUIElement, _ request: Request, permits: 
     return Evidence(verified: expanded, via: "ax-value", observedSummary: expanded ? "state_changed" : "unconfirmed")
 }
 
+
+/// What was around a place with no name when its picture was taken. The place is pressed only while the
+/// window still looks the same there.
+private struct SeenCheck: Decodable {
+    let area: Bounds
+    let png: String
+}
+
+private enum SeenLook {
+    static let width = 160, height = 120, block = 8
+    /// Of 255, the mean difference of one block of 8 by 8 points past which the place is another one.
+    static let limit = 6.0
+    /// The same with the pointer there, which may light the place up: what is drawn on it has to stay.
+    static let litLimit = 20.0
+
+    static func raster(_ image: CGImage) -> [UInt8]? {
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let drawn = bytes.withUnsafeMutableBytes { region -> Bool in
+            guard let context = CGContext(data: region.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                          bytesPerRow: width * 4, space: space,
+                                          bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
+            context.interpolationQuality = .medium
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        return drawn ? bytes : nil
+    }
+
+    /// The block that differs the most: a word that changed is a small part of the whole.
+    /// With `lit`, a block that only got lighter or darker as a whole is the same.
+    static func difference(_ a: [UInt8], _ b: [UInt8], lit: Bool = false) -> Double {
+        guard a.count == width * height * 4, b.count == a.count else { return 255 }
+        var most = 0.0
+        for top in stride(from: 0, to: height, by: block) {
+            for left in stride(from: 0, to: width, by: block) {
+                var changes = [[Double]](repeating: [], count: 3)
+                for y in top..<top + block {
+                    for x in left..<left + block {
+                        let at = (y * width + x) * 4
+                        for channel in 0..<3 { changes[channel].append(Double(a[at + channel]) - Double(b[at + channel])) }
+                    }
+                }
+                let sum = changes.reduce(0.0) { total, change in
+                    let shift = lit ? change.reduce(0, +) / Double(change.count) : 0
+                    return total + change.reduce(0) { $0 + abs($1 - shift) }
+                }
+                most = max(most, sum / Double(block * block * 3))
+            }
+        }
+        return most
+    }
+
+    static func picture(_ base64: String) -> [UInt8]? {
+        guard let data = Data(base64Encoded: base64), let provider = CGDataProvider(data: data as CFData),
+              let image = CGImage(pngDataProviderSource: provider, decode: nil, shouldInterpolate: true,
+                                  intent: .defaultIntent) else { return nil }
+        return raster(image)
+    }
+
+    /// The window alone, as the helper that takes the pictures sees it.
+    static func now(_ request: Request, _ window: CGRect, _ area: CGRect) -> [UInt8]? {
+        final class Box: @unchecked Sendable { var image: CGImage? }
+        let box = Box(), done = DispatchSemaphore(value: 0)
+        let id = request.windowId, pid = request.pid
+        Task.detached {
+            defer { done.signal() }
+            guard let content = try? await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true),
+                  let found = content.windows.first(where: { $0.windowID == id }),
+                  found.owningApplication?.processID == pid, found.frame == window else { return }
+            let config = SCStreamConfiguration()
+            config.showsCursor = false
+            config.scalesToFit = true
+            config.ignoreShadowsSingleWindow = true
+            let scale = min(2, 4096 / max(window.width, window.height))
+            config.width = max(1, Int((window.width * scale).rounded()))
+            config.height = max(1, Int((window.height * scale).rounded()))
+            guard let whole = try? await SCScreenshotManager.captureImage(
+                contentFilter: SCContentFilter(desktopIndependentWindow: found), configuration: config) else { return }
+            box.image = whole.cropping(to: CGRect(x: (area.minX - window.minX) * scale, y: (area.minY - window.minY) * scale,
+                                                  width: area.width * scale, height: area.height * scale))
+        }
+        guard done.wait(timeout: .now() + 0.8) == .success, let image = box.image else { return nil }
+        return raster(image)
+    }
+}
+
+/// Whether no window of another app is over the place, one that cannot be seen included. The mark that
+/// Mexerica draws lets the pointer through.
+private func uncovered(_ request: Request, _ point: CGPoint) -> Bool {
+    guard let rows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                                kCGNullWindowID) as? [[String: Any]] else { return false }
+    for row in rows {
+        if row[kCGWindowNumber as String] as? CGWindowID == request.windowId { return true }
+        guard let owner = row[kCGWindowOwnerPID as String] as? Int32,
+              let info = row[kCGWindowBounds as String] as? [String: Any],
+              let bounds = CGRect(dictionaryRepresentation: info as CFDictionary) else { return false }
+        // The pointer is a small window of macOS, over the place when it was pressed before.
+        if row[kCGWindowLayer as String] as? Int32 == CGWindowLevelForKey(.cursorWindow),
+           row[kCGWindowOwnerName as String] as? String == "Window Server" { continue }
+        // The Dock keeps a clear window over the whole screen. Its icons answer for themselves in hitAt.
+        if bounds.contains(point), parent(of: owner) != getppid(),
+           NSRunningApplication(processIdentifier: owner)?.bundleIdentifier != "com.apple.dock" { return false }
+    }
+    return false
+}
+
+/// A name of its own, or of a button or link around it, means the ordinary click with its questions.
+private func nameless(_ item: AXUIElement) -> Bool {
+    var at: AXUIElement? = item
+    for depth in 0..<24 {
+        guard let one = at, let role = attr(one, kAXRoleAttribute) as? String else { return false }
+        if role == "AXWindow" || role == "AXWebArea" || role == "AXApplication" { return true }
+        if depth == 0 || ["AXButton", "AXLink", "AXMenuItem", "AXCheckBox", "AXRadioButton", "AXPopUpButton"].contains(role) {
+            for name in [kAXTitleAttribute, kAXDescriptionAttribute, kAXHelpAttribute, "AXLabel"] {
+                if let text = attr(one, name) as? String,
+                   !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return false }
+            }
+        }
+        at = element(attr(one, kAXParentAttribute))
+    }
+    return false
+}
+
+/// What of this item is at that place: the only part there, then the only part of that one. A page whose icon
+/// lets the pointer through answers with what holds the icon. Two parts there, and nobody knows which is in front.
+private func inside(_ item: AXUIElement, _ point: CGPoint, _ role: String) -> (control: AXUIElement, leaf: AXUIElement)? {
+    var at = item, control: AXUIElement?
+    for _ in 0..<24 {
+        let parts = (attr(at, kAXChildrenAttribute) as? [AXUIElement] ?? []).filter { frame($0)?.contains(point) == true }
+        guard parts.count < 2 else { return nil }
+        guard let part = parts.first else { break }
+        at = part
+        if attr(at, kAXRoleAttribute) as? String == role { control = at }
+    }
+    return control.map { ($0, at) }
+}
+
+/// What takes a click at that place, and the part of it that is there: an icon may be a part of its button
+/// that the reading leaves out. A browser answers the first question about a place with the page, or with
+/// what was there before, and with what is on it only once it has looked: so the answer counts when it is
+/// `same`, or when it comes twice. Above the page is the browser, which has nothing at that place.
+private func partAt(_ point: CGPoint, _ request: Request,
+                    same: AXUIElement? = nil) -> (control: AXUIElement, leaf: AXUIElement)? {
+    func around(_ leaf: AXUIElement) -> AXUIElement? {
+        var at: AXUIElement? = leaf
+        for _ in 0..<8 {
+            guard let one = at, let role = attr(one, kAXRoleAttribute) as? String else { return nil }
+            if role == request.role { return one }
+            if role == "AXWebArea" { return nil }
+            at = element(attr(one, kAXParentAttribute))
+        }
+        return nil
+    }
+    var known = same
+    for attempt in 0..<8 {
+        if attempt > 0 { Thread.sleep(forTimeInterval: 0.015) }
+        guard let (leaf, owner) = hitAt(point), owner == request.pid else { return nil }
+        guard let found = around(leaf).map({ ($0, leaf) }) ?? inside(leaf, point, request.role) else { continue }
+        if let known, CFEqual(known, found.0) { return found }
+        if same == nil { known = found.0 }
+    }
+    return nil
+}
+
+private func clickSeen(_ request: Request) -> Evidence {
+    let refused = Evidence(verified: false, via: nil, observedSummary: nil)
+    let point = CGPoint(x: request.bounds.rect.midX, y: request.bounds.rect.midY)
+    guard request.mode == "act", request.button ?? "left" == "left", request.drop == nil, request.eventTag > 0,
+          request.bounds.valid, let seen = request.seen, seen.area.valid, seen.area.rect.contains(point),
+          let deadline = UInt64(request.deadlineNs), allowedProcess(request), CGPreflightScreenCaptureAccess(),
+          let window = windowFrame(request), window.contains(seen.area.rect),
+          let expected = SeenLook.picture(seen.png),
+          let (hit, leaf) = partAt(point, request), !secure(hit), !secure(leaf),
+          !textRoles.contains(request.role), nameless(leaf),
+          let enclosing = container(hit, in: window).flatMap(frame), near(enclosing, window) else { return refused }
+    if request.hold == true {
+        FileHandle.standardOutput.write(Data("held\n".utf8))
+        guard readLine() == "go" else { return refused }
+    }
+    func clear(_ place: CGPoint) -> Bool {
+        guard allowedProcess(request), uncovered(request, place), let (now, part) = partAt(place, request, same: hit),
+              !secure(now), !secure(part), ahead(request, window) else { return false }
+        return DispatchTime.now().uptimeNanoseconds < deadline
+    }
+    guard clear(point), let now = SeenLook.now(request, window, seen.area.rect) else { return refused }
+    let difference = SeenLook.difference(expected, now)
+    guard difference <= SeenLook.limit else { return refused }
+    let source = CGEventSource(stateID: .privateState)
+    func send(_ type: CGEventType, _ place: CGPoint) -> Bool {
+        guard let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: place,
+                                  mouseButton: .left) else { return false }
+        event.flags = []
+        event.setIntegerValueField(.mouseEventClickState, value: type == .mouseMoved ? 0 : 1)
+        event.setIntegerValueField(.eventSourceUserData, value: request.eventTag)
+        event.post(tap: .cghidEventTap)
+        Thread.sleep(forTimeInterval: 0.02)
+        return true
+    }
+    // What the pointer lights up by being there is not an effect of the press.
+    var lit: [UInt8]?
+    let sent = presses(from: point, to: nil, times: 1, clear: clear, ends: { _ in true },
+                       move: { place in
+                           guard send(.mouseMoved, place) else { return false }
+                           Thread.sleep(forTimeInterval: 0.06)
+                           lit = SeenLook.now(request, window, seen.area.rect)
+                           return lit.map { SeenLook.difference(expected, $0, lit: true) <= SeenLook.litLimit } ?? false
+                       },
+                       down: { _ in send(.leftMouseDown, point) }, drag: { _ in },
+                       up: { place, _ in _ = send(.leftMouseUp, place) })
+    guard sent == .all else { return refused }
+    // Told as soon as it shows. What shows nothing for this long is looked for in the reading of the window.
+    let last = DispatchTime.now().uptimeNanoseconds + 400_000_000
+    repeat {
+        guard let window = windowFrame(request) else {
+            return Evidence(verified: true, via: "hid-events", observedSummary: "window_changed")
+        }
+        if let lit, let after = SeenLook.now(request, window, seen.area.rect),
+           SeenLook.difference(lit, after) > SeenLook.limit {
+            return Evidence(verified: true, via: "hid-events", observedSummary: "state_changed")
+        }
+        Thread.sleep(forTimeInterval: 0.01)
+    } while DispatchTime.now().uptimeNanoseconds < last
+    return Evidence(verified: false, via: "hid-events", observedSummary: "no_change")
+}
+
 private func perform(_ request: Request) -> Evidence {
+    if request.action == "click_seen" { return clickSeen(request) }
     if ["keys", "live_keys", "window_scroll", "menu", "name_text"].contains(request.action) {
         return performFrontWindow(request)
     }
@@ -2265,6 +2501,13 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     precondition(Sheet.closed(.invalidUIElement, back: false, over: []) == nil) // Another window came to the front.
     for back in [true, false] { precondition(Sheet.closed(.invalidUIElement, back: back, over: ["AXButton", kAXSheetRole]) == false) }
     for over in [["AXButton", nil], nil] as [[String?]?] { precondition(Sheet.closed(.invalidUIElement, back: true, over: over) == nil) }
+    let blank = [UInt8](repeating: 200, count: SeenLook.width * SeenLook.height * 4)
+    var word = blank
+    for y in 48..<56 { for x in 64..<72 { for channel in 0..<3 { word[(y * SeenLook.width + x) * 4 + channel] = 40 } } }
+    precondition(SeenLook.difference(blank, blank) == 0 && SeenLook.difference(blank, word) == 160)
+    precondition(SeenLook.difference(blank, []) == 255)
+    let lighter = [UInt8](repeating: 230, count: blank.count)
+    precondition(SeenLook.difference(blank, lighter) == 30 && SeenLook.difference(blank, lighter, lit: true) == 0)
     precondition(keyWay(sheet: true, mode: "act", appHasKeyboard: false) == .keyboard)
     precondition(keyWay(sheet: true, mode: "act", appHasKeyboard: true) == .none)
     precondition(keyWay(sheet: true, mode: "act", appHasKeyboard: nil) == .none)
@@ -2391,7 +2634,8 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
         guard readLine() == "clock" else { exit(1) }
     }
     FileHandle.standardOutput.write(Data("ready \(DispatchTime.now().uptimeNanoseconds)\n".utf8))
-    guard let input = readLine(), input.utf8.count <= 48_000 else { exit(1) }
+    // Only the picture of a place is longer than a text.
+    guard let input = readLine(), input.utf8.count <= 4_000_000 else { exit(1) }
     do {
         let request = try JSONDecoder().decode(Request.self, from: Data(input.utf8))
         FileHandle.standardOutput.write(try JSONEncoder().encode(perform(request)) + Data([10]))

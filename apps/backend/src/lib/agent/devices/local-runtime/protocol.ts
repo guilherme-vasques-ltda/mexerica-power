@@ -114,6 +114,8 @@ const localAgentStatusSchema = z.object({
   /** The account whose quota it spends, as a hash only that computer can make.
    *  16-hex keys came from computers that named the person, not the quota, so they are dropped. */
   accountKey: z.optional(z.string().regex(/^[0-9a-f]{20}$/u)).catch(undefined),
+  /** It answers through the service of who makes it. Absent from older apps: then it is not known. */
+  makersService: z.literal(true).optional().catch(undefined),
 })
 
 export type LocalAgentStatus = z.infer<typeof localAgentStatusSchema>
