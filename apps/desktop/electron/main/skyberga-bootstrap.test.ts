@@ -273,6 +273,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   const behind: unknown[] = []
 
   stub('./mexerica/skyberga/stays-behind.ts', {
+    giveKeyboardInPlace: () => {},
     staysBehind: (win: unknown) => {
       assert.equal(shows, behind.length, 'macOS has to know before the bar is seen')
       behind.push(win)

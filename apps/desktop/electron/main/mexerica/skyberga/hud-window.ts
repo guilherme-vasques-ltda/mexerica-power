@@ -9,7 +9,7 @@ import { createBarPlace } from './bar-place.ts'
 import { createBarRoom } from './bar-room.ts'
 import { fitPanel, hasSize } from './panel-fit.ts'
 import { createPointerForwardingGate } from './pointer-forwarding-gate.ts'
-import { letKeyboardGo } from './windows.ts'
+import { type GiveBack, letKeyboardGo } from './windows.ts'
 
 import type { BarPlaceOptions } from './bar-place.ts'
 import type { BarMove } from '../../../../../../packages/skyberga/src/bar.ts'
@@ -34,7 +34,7 @@ type HudOptions = {
   cursor?: () => Point
   workArea?: (bounds: Rectangle) => Rectangle | undefined
   /** Hangs the panel from the top of the screen, where the person can drag it. */
-  bar?: BarPlaceOptions & { platform: NodeJS.Platform; giveKeyboardBack: () => void }
+  bar?: BarPlaceOptions & { platform: NodeJS.Platform; giveKeyboardBack: GiveBack }
 }
 
 export function createSkybergaHudWindow(
