@@ -803,6 +803,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           teamId,
           true,
         )
+
         if (delivery === 'queued') {
           const entry = buildPendingUserMessage({
             source: 'app',
