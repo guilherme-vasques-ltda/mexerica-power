@@ -26,6 +26,7 @@ const { values: opcoes } = parseArgs({
     prazo: { type: 'string', default: '330' },
     grupos: { type: 'string', default: 'menu,janelas,clique,folha,abrir' },
     executor: { type: 'string' },
+    guarda: { type: 'string' },
   },
 })
 const pasta = path.resolve(opcoes.saida)
@@ -838,6 +839,7 @@ if (partes.includes('casos')) {
       prazo: Number(opcoes.prazo) * 1000,
       grupos: opcoes.grupos.split(','),
       executor: opcoes.executor,
+      guarda: opcoes.guarda,
     })
   } catch (erro) {
     resultado.casosFalha = String(erro).slice(0, 600)

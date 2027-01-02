@@ -20,9 +20,9 @@ const candidato = {
   'windows-arm64': '1c60417008e508f8762ed2a6af626b106ee5a0860f8ccbd3828132854a1ee3fa',
 }
 /** What each sample runs, and how long it may take. Changed by commit: the workflow has no input for it. */
-const PARTES = 'destino,maos,tarefas'
-const GRUPOS = 'menu,janelas,folha,abrir'
-const LIMITE_S = 420
+const PARTES = 'casos'
+const GRUPOS = { nosso: 'controle,menu,folha,clique', motor: 'controle,clique' }
+const LIMITE_S = 360
 /** Skyberga's own helper, which reads with the pinned driver and acts by itself. */
 const NOSSO = 'nosso'
 const permitidas =
@@ -183,6 +183,12 @@ export async function comparar(saida, rodadas) {
       const fonte = aqui('../../../local-runtime/skyberga-executor.swift')
       if (comando('xcrun', ['swiftc', '-O', fonte, '-o', executor], 300_000).status !== 0)
         throw new Error('Executor')
+      fase = 'guarda'
+      const guarda = path.join(raiz, 'skyberga-guard')
+      const vigia = aqui('../../../local-runtime/skyberga-guard.swift')
+      if (comando('xcrun', ['swiftc', '-O', vigia, '-o', guarda], 300_000).status !== 0)
+        throw new Error('Guarda')
+      executaveis[NOSSO + ' guarda'] = guarda
       executaveis[NOSSO] = executaveis[versoes[0]]
       executaveis[NOSSO + ' executor'] = executor
       ordem.push(NOSSO)
@@ -208,10 +214,17 @@ export async function comparar(saida, rodadas) {
             '--so',
             PARTES,
             '--grupos',
-            GRUPOS,
+            versao === NOSSO ? GRUPOS.nosso : GRUPOS.motor,
             '--prazo',
             String(LIMITE_S - 60),
-            ...(versao === NOSSO ? ['--executor', executaveis[NOSSO + ' executor']] : []),
+            ...(versao === NOSSO
+              ? [
+                  '--executor',
+                  executaveis[NOSSO + ' executor'],
+                  '--guarda',
+                  executaveis[NOSSO + ' guarda'],
+                ]
+              : []),
             '--motor',
             executaveis[versao],
             '--contagem',

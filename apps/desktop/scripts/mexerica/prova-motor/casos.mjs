@@ -27,7 +27,19 @@ const BEM_VINDO = [
 ]
 const CONTINUAR = /^(continue|get started|start listening|start|ok|not now)$/i
 
-export async function casos({ abrir, so, pasta, fotos, ate, espera, guardar, prazo, grupos, executor }) {
+export async function casos({
+  abrir,
+  so,
+  pasta,
+  fotos,
+  ate,
+  espera,
+  guardar,
+  prazo,
+  grupos,
+  executor,
+  guarda,
+}) {
   const saida = {}
   const fim = Date.now() + prazo
   const olho = path.join(pasta, 'olho')
@@ -35,7 +47,10 @@ export async function casos({ abrir, so, pasta, fotos, ate, espera, guardar, pra
 
   execFileSync('swiftc', [aqui('olho.swift'), '-o', olho], { stdio: 'inherit' })
   execFileSync('swiftc', [aqui('contador.swift'), '-o', contador], { stdio: 'inherit' })
-  for (const chave of ['NSShowAppCentricOpenPanelInsteadOfUntitledFile', 'NSQuitAlwaysKeepsWindows'])
+  for (const chave of [
+    'NSShowAppCentricOpenPanelInsteadOfUntitledFile',
+    'NSQuitAlwaysKeepsWindows',
+  ])
     await quieto('defaults', ['write', 'com.apple.TextEdit', chave, '-bool', 'false'])
   const ver = async (...args) => JSON.parse((await quieto(olho, args)) || 'null')
   const menus = async () => (await ver('menus')) ?? []
@@ -74,10 +89,35 @@ export async function casos({ abrir, so, pasta, fotos, ate, espera, guardar, pra
   const { readArgs } = await skyberga('driver-read.ts')
   const { prepareNativeExecution, spareExecutor } = await skyberga('execution-adapter.ts')
 
+  const { readSurface } = await skyberga('surface-look.ts')
+
   if (executor) spareExecutor.keep(executor)
   /** One action by Skyberga's own helper, which reads with the driver and writes by itself. */
-  const nosso = async (janela, e, pedido, atras) => {
-    const { inicio, moldura } = await ver('alvo', String(janela.pid), String(janela.window_id))
+  const nosso = async (pedida, pedido_, pedido, atras) => {
+    let janela = pedida
+    let e = pedido_
+    let { inicio, moldura } = await ver('alvo', String(pedida.pid), String(pedida.window_id))
+
+    // In front, Skyberga acts on the window its guard sees, such as the sheet and not what is under it.
+    if (!atras) {
+      const vista = readSurface(guarda, undefined, true)
+
+      if (!vista) return { ms: 0, erro: true, texto: 'o vigia nao viu janela na frente', dados: {} }
+      if (vista.appPid !== pedida.pid)
+        return { ms: 0, erro: true, texto: `na frente: ${vista.appName}`, dados: {} }
+      janela = { pid: vista.appPid, window_id: vista.windowId }
+      inicio = vista.startTime
+      moldura = vista.windowFrame
+      if (e && janela.window_id !== pedida.window_id) {
+        const igual = new RegExp(
+          `^${(nomes(e)[0] ?? '').replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`,
+        )
+
+        e = await elemento(janela, new RegExp(`^${e.role}$`), igual, 1500)
+        if (!e)
+          return { ms: 0, erro: true, texto: 'o controle nao esta na janela do vigia', dados: {} }
+      }
+    }
     const comeco = performance.now()
     const sinal = new AbortController().signal
     const job = await prepareNativeExecution(
@@ -100,7 +140,7 @@ export async function casos({ abrir, so, pasta, fotos, ate, espera, guardar, pra
     return {
       ms: performance.now() - comeco,
       erro: r === 'not_dispatched' || r === 'sem executor',
-      texto: JSON.stringify(r),
+      texto: `${janela.window_id === pedida.window_id ? '' : 'outra janela; '}${JSON.stringify(r)}`,
       dados: {},
     }
   }
@@ -251,6 +291,20 @@ export async function casos({ abrir, so, pasta, fotos, ate, espera, guardar, pra
     },
   }
 
+  if (grupos.includes('controle'))
+    for (const nome of ['clique', 'tecla'])
+      await caso(`Finder sem menu, ${nome}`, async () => {
+        const { janela } = await menuDe.Finder()
+        const acao = await depoisDoMenu[nome].fazer(janela, 'Finder')
+        const chegou = await ate(() => depoisDoMenu[nome].chegou(janela, true, 'Finder'), 1500)
+
+        return {
+          ok: Boolean(chegou),
+          ms: Math.round(acao.ms),
+          recusou: acao.erro,
+          dito: dito(acao),
+        }
+      })
   for (const app of grupos.includes('menu') ? ['TextEdit', 'Finder'] : [])
     for (const [nome, { fazer, chegou }] of Object.entries(depoisDoMenu))
       await caso(`menu ${app}, ${nome}`, async () => {
@@ -293,7 +347,10 @@ export async function casos({ abrir, so, pasta, fotos, ate, espera, guardar, pra
         }
       })
   await limpar()
-  await quieto('osascript', ['-e', 'tell application "System Events" to keystroke "w" using command down'])
+  await quieto('osascript', [
+    '-e',
+    'tell application "System Events" to keystroke "w" using command down',
+  ])
 
   // --- b, c. the window behind and the window in the Dock
   const janelaCerta = (nome, { minimizar, trazer }) =>
@@ -435,284 +492,308 @@ export async function casos({ abrir, so, pasta, fotos, ate, espera, guardar, pra
   return saida
 
   async function cliques() {
-  const vistos = { n: 0 }
-  const site = createServer((req, res) => {
-    if (req.url === '/mais') {
-      vistos.n += 1
-      res.writeHead(204).end()
-    } else
-      res
-        .writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
-        .end(
-          '<!doctype html><title>Contador web</title><h1>Contador</h1><button style="font-size:30px" onclick="n.textContent=+n.textContent+1;fetch(\'/mais\',{method:\'POST\'})">Somar</button><p id=n>0</p>',
-        )
-  })
+    const vistos = { n: 0 }
+    const site = createServer((req, res) => {
+      if (req.url === '/mais') {
+        vistos.n += 1
+        res.writeHead(204).end()
+      } else
+        res
+          .writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+          .end(
+            '<!doctype html><title>Contador web</title><h1>Contador</h1><button style="font-size:30px" onclick="n.textContent=+n.textContent+1;fetch(\'/mais\',{method:\'POST\'})">Somar</button><p id=n>0</p>',
+          )
+    })
 
-  await new Promise((resolve) => site.listen(0, '127.0.0.1', resolve))
-  const perfil = path.join(pasta, 'chrome-contador')
-  const chrome = spawn(
-    CHROME,
-    [
-      `--user-data-dir=${perfil}`,
-      ...['--no-first-run', '--no-default-browser-check', '--use-mock-keychain'],
-      ...['--force-renderer-accessibility', '--new-window'],
-      `http://127.0.0.1:${site.address().port}/`,
-    ],
-    { stdio: 'ignore' },
-  )
-  const registro = path.join(pasta, 'contador.log')
+    await new Promise((resolve) => site.listen(0, '127.0.0.1', resolve))
+    const perfil = path.join(pasta, 'chrome-contador')
+    const chrome = spawn(
+      CHROME,
+      [
+        `--user-data-dir=${perfil}`,
+        ...['--no-first-run', '--no-default-browser-check', '--use-mock-keychain'],
+        ...['--force-renderer-accessibility', '--new-window'],
+        `http://127.0.0.1:${site.address().port}/`,
+      ],
+      { stdio: 'ignore' },
+    )
+    const registro = path.join(pasta, 'contador.log')
 
-  writeFileSync(registro, '')
-  const nativo = spawn(contador, [registro], { stdio: 'ignore' })
-  const visor = async (pid) => {
-    const numeros = (await partes(pid))
-      .flatMap(({ papel, valor, nome }) => (papel === 'AXStaticText' ? [valor || nome] : []))
-      .map((t) => t.replaceAll(/[^\d]/g, ''))
-      .filter((t) => /^(0|1+)$/.test(t))
+    writeFileSync(registro, '')
+    const nativo = spawn(contador, [registro], { stdio: 'ignore' })
+    const visor = async (pid) => {
+      const numeros = (await partes(pid))
+        .flatMap(({ papel, valor, nome }) => (papel === 'AXStaticText' ? [valor || nome] : []))
+        .map((t) => t.replaceAll(/[^\d]/g, ''))
+        .filter((t) => /^(0|1+)$/.test(t))
 
-    return Math.max(0, ...numeros.map((t) => (t === '0' ? 0 : t.length)))
-  }
-  const alvos = {
-    pagina: {
-      janela: () => achar((j) => j.title?.includes('Contador web'), 20_000),
-      botao: /^somar$/i,
-      processo: 'Google Chrome',
-      contar: async () => vistos.n,
-    },
-    Calculadora: {
-      janela: async () => {
-        await quieto('pkill', ['-9', '-x', 'Calculator'])
-        await espera(600)
-        await quieto('open', ['-b', 'com.apple.calculator'])
-
-        return await achar((j) => j.app_name === 'Calculator' && (j.bounds?.width ?? 1) > 50)
+      return Math.max(0, ...numeros.map((t) => (t === '0' ? 0 : t.length)))
+    }
+    const alvos = {
+      pagina: {
+        janela: () => achar((j) => j.title?.includes('Contador web'), 20_000),
+        botao: /^somar$/i,
+        processo: 'Google Chrome',
+        contar: async () => vistos.n,
       },
-      botao: /^(1|one)$/i,
-      processo: 'Calculator',
-      contar: ({ pid }) => visor(pid),
-    },
-    'app nativo': {
-      janela: () => achar((j) => j.title === 'Contador nativo'),
-      botao: /^somar$/i,
-      processo: 'contador',
-      contar: async () => readFileSync(registro, 'utf8').split('\n').length - 1,
-    },
-  }
+      Calculadora: {
+        janela: async () => {
+          await quieto('pkill', ['-9', '-x', 'Calculator'])
+          await espera(600)
+          await quieto('open', ['-b', 'com.apple.calculator'])
 
-  // What Skyberga itself makes of the same read: its decoder takes only the shape it knows.
-  for (const [nome, janelaDe] of [
-    ['pagina', alvos.pagina.janela],
-    ['app nativo', alvos['app nativo'].janela],
-    ['Calculadora', alvos.Calculadora.janela],
-  ])
-    if (!executor)
-      await caso(`leitura pela Skyberga, ${nome}`, async () => {
-        const janela = await janelaDe()
+          return await achar((j) => j.app_name === 'Calculator' && (j.bounds?.width ?? 1) > 50)
+        },
+        botao: /^(1|one)$/i,
+        processo: 'Calculator',
+        contar: ({ pid }) => visor(pid),
+      },
+      'app nativo': {
+        janela: () => achar((j) => j.title === 'Contador nativo'),
+        botao: /^somar$/i,
+        processo: 'contador',
+        contar: async () => readFileSync(registro, 'utf8').split('\n').length - 1,
+      },
+    }
 
-        if (!janela) return { ok: false, motivo: 'sem janela' }
-        await espera(800)
-        const lugar = { appPid: janela.pid, windowId: janela.window_id }
-        const r = await motor.chamar('get_window_state', readArgs(lugar, 'prova', false))
-        const visto = decodeDriverAx(
-          r.dados,
-          lugar,
-          {
-            ...{ frontmost: true, surfaceIdentity: 'a'.repeat(64), displayId: '1', scale: 1 },
-            ...{ appName: nome, windowTitle: nome, windowFrame: driverFrame(janela.bounds) },
-          },
-          performance.now(),
-        )
-
-        return {
-          ok: Boolean(visto?.nodes.some((no) => no.element_token && no.frame)),
-          ms: Math.round(r.ms),
-          controles: visto?.nodes.length ?? null,
-          recebidos: r.dados.elements?.length ?? null,
-          total: r.dados.total_element_count,
-          chaves: Object.keys(r.dados).toSorted().join(','),
-          dito: r.erro ? dito(r) : undefined,
-        }
-      })
-
-  for (const [nome, alvo] of Object.entries(alvos))
-    for (const atras of [false, true])
-      for (const vezes of [5, 20])
-        await caso(`clique ${nome} x${vezes}, ${atras ? 'atras' : 'frente'}`, async () => {
-          const janela = await alvo.janela()
+    // What Skyberga itself makes of the same read: its decoder takes only the shape it knows.
+    for (const [nome, janelaDe] of [
+      ['pagina', alvos.pagina.janela],
+      ['app nativo', alvos['app nativo'].janela],
+      ['Calculadora', alvos.Calculadora.janela],
+    ])
+      if (!executor)
+        await caso(`leitura pela Skyberga, ${nome}`, async () => {
+          const janela = await janelaDe()
 
           if (!janela) return { ok: false, motivo: 'sem janela' }
-          await naFrente(atras ? 'Finder' : alvo.processo)
-          await espera(700)
-          const antes = await alvo.contar(janela)
-          const tempos = []
-          const respostas = []
-          let releituras = 0
-          let recusados = 0
-          let botao = await elemento(janela, /button/i, alvo.botao, 8000)
-
-          if (!botao) return { ok: false, motivo: 'o motor nao mostrou o botao' }
-          for (let vez = 0; vez < vezes; vez += 1) {
-            let r = await clicar(janela, botao, { atras })
-
-            if (r.erro && /stale|snapshot|token/i.test(r.texto)) {
-              releituras += 1
-              botao = (await elemento(janela, /button/i, alvo.botao)) ?? botao
-              r = await clicar(janela, botao, { atras })
-            }
-            if (r.erro) recusados += 1
-            tempos.push(r.ms)
-            if (vez === 0 || r.erro) respostas.push(dito(r))
-          }
-          await ate(async () => (await alvo.contar(janela)) - antes >= vezes, 2000)
-          await espera(700)
-          const efeitos = (await alvo.contar(janela)) - antes
-          const agora = await ver('frente')
-          const ordem = tempos.toSorted((a, b) => a - b)
+          await espera(800)
+          const lugar = { appPid: janela.pid, windowId: janela.window_id }
+          const r = await motor.chamar('get_window_state', readArgs(lugar, 'prova', false))
+          const visto = decodeDriverAx(
+            r.dados,
+            lugar,
+            {
+              ...{ frontmost: true, surfaceIdentity: 'a'.repeat(64), displayId: '1', scale: 1 },
+              ...{ appName: nome, windowTitle: nome, windowFrame: driverFrame(janela.bounds) },
+            },
+            performance.now(),
+          )
 
           return {
-            ok: efeitos === vezes,
-            ms: Math.round(ordem[Math.floor(ordem.length / 2)]),
-            piorClique: Math.round(ordem.at(-1)),
-            pedidos: vezes,
-            efeitos,
-            recusados,
-            releituras,
-            frenteDepois: agora?.app,
-            respostas: respostas.slice(0, 3),
+            ok: Boolean(visto?.nodes.some((no) => no.element_token && no.frame)),
+            ms: Math.round(r.ms),
+            controles: visto?.nodes.length ?? null,
+            recebidos: r.dados.elements?.length ?? null,
+            total: r.dados.total_element_count,
+            chaves: Object.keys(r.dados).toSorted().join(','),
+            dito: r.erro ? dito(r) : undefined,
           }
         })
-  chrome.kill()
-  nativo.kill()
-  site.closeAllConnections()
-  site.close()
-  await quieto('pkill', ['-9', '-x', 'Calculator'])
 
+    for (const [nome, alvo] of Object.entries(alvos))
+      for (const atras of [false, true])
+        for (const vezes of [5, 20])
+          await caso(`clique ${nome} x${vezes}, ${atras ? 'atras' : 'frente'}`, async () => {
+            const janela = await alvo.janela()
+
+            if (!janela) return { ok: false, motivo: 'sem janela' }
+            await naFrente(atras ? 'Finder' : alvo.processo)
+            await espera(700)
+            const antes = await alvo.contar(janela)
+            const tempos = []
+            const respostas = []
+            let releituras = 0
+            let recusados = 0
+            let botao = await elemento(janela, /button/i, alvo.botao, 8000)
+
+            if (!botao) return { ok: false, motivo: 'o motor nao mostrou o botao' }
+            for (let vez = 0; vez < vezes; vez += 1) {
+              let r = await clicar(janela, botao, { atras })
+
+              if (r.erro && /stale|snapshot|token/i.test(r.texto)) {
+                releituras += 1
+                botao = (await elemento(janela, /button/i, alvo.botao)) ?? botao
+                r = await clicar(janela, botao, { atras })
+              }
+              if (r.erro) recusados += 1
+              tempos.push(r.ms)
+              if (vez === 0 || r.erro) respostas.push(dito(r))
+            }
+            await ate(async () => (await alvo.contar(janela)) - antes >= vezes, 2000)
+            await espera(700)
+            const efeitos = (await alvo.contar(janela)) - antes
+            const agora = await ver('frente')
+            const ordem = tempos.toSorted((a, b) => a - b)
+
+            return {
+              ok: efeitos === vezes,
+              ms: Math.round(ordem[Math.floor(ordem.length / 2)]),
+              piorClique: Math.round(ordem.at(-1)),
+              pedidos: vezes,
+              efeitos,
+              recusados,
+              releituras,
+              frenteDepois: agora?.app,
+              respostas: respostas.slice(0, 3),
+            }
+          })
+    chrome.kill()
+    nativo.kill()
+    site.closeAllConnections()
+    site.close()
+    await quieto('pkill', ['-9', '-x', 'Calculator'])
   }
 
   async function folhas() {
-  for (const [modo, atras] of [
-    ['por tras', true],
-    ['na frente', false],
-  ])
-    await caso(`folha de salvar, Cancelar ${modo}`, async () => {
-      await limpar()
-      await quieto('open', ['-F', '-a', 'TextEdit'])
-      let janela = await achar((j) => j.app_name === 'TextEdit' && /untitled/i.test(j.title ?? ''), 4000)
+    for (const [modo, atras] of [
+      ['por tras', true],
+      ['na frente', false],
+    ])
+      await caso(`folha de salvar, Cancelar ${modo}`, async () => {
+        await limpar()
+        await quieto('open', ['-F', '-a', 'TextEdit'])
+        let janela = await achar(
+          (j) => j.app_name === 'TextEdit' && /untitled/i.test(j.title ?? ''),
+          4000,
+        )
 
-      if (!janela) {
-        await quieto('osascript', ['-e', 'tell application "System Events" to keystroke "n" using command down'])
-        janela = await achar((j) => j.app_name === 'TextEdit' && /untitled/i.test(j.title ?? ''), 4000)
-      }
-      if (!janela) return { ok: false, motivo: 'sem documento novo' }
-      await naFrente('TextEdit')
-      await espera(500)
-      const campo = await elemento(janela, TEXTO)
-
-      await escrever(janela, campo, 'rascunho')
-      const temFolha = async () =>
-        (await partes(janela.pid)).some(({ papel }) => papel === 'AXSheet')
-      const campoDeNovo = await elemento(janela, TEXTO)
-      const atalho = await teclar(janela, 's', ['cmd'], campoDeNovo)
-      let porFora = false
-
-      if (!(await ate(temFolha, 4000))) {
-        porFora = true
-        await naFrente('TextEdit')
-        await quieto('osascript', ['-e', 'tell application "System Events" to keystroke "s" using command down'])
-        if (!(await ate(temFolha, 4000))) return { ok: false, motivo: 'a folha nao abriu', dito: dito(atalho) }
-      }
-      await espera(800)
-      let onde = 'janela do documento'
-      let lugar = janela
-      const leitura = await ler(janela)
-      let botao = await elemento(janela, /button/i, /^cancel$/i, 1500)
-
-      if (!botao)
-        for (const outra of (await janelas()).filter(
-          (j) => j.window_id !== janela.window_id && (j.pid === janela.pid || /save|panel/i.test(j.app_name ?? '')),
-        )) {
-          botao = await elemento(outra, /button/i, /^cancel$/i, 1000)
-          if (botao) {
-            lugar = outra
-            onde = 'janela propria da folha'
-            break
-          }
+        if (!janela) {
+          await quieto('osascript', [
+            '-e',
+            'tell application "System Events" to keystroke "n" using command down',
+          ])
+          janela = await achar(
+            (j) => j.app_name === 'TextEdit' && /untitled/i.test(j.title ?? ''),
+            4000,
+          )
         }
-      if (!botao)
-        return { ok: false, motivo: 'o motor nao mostrou Cancelar', porFora, leitura: dito(leitura) }
-      const r = await clicar(lugar, botao, { atras })
-      const fechou = Boolean(await ate(async () => !(await temFolha()), 2500))
+        if (!janela) return { ok: false, motivo: 'sem documento novo' }
+        await naFrente('TextEdit')
+        await espera(500)
+        const campo = await elemento(janela, TEXTO)
 
-      return {
-        ok: fechou,
-        ms: Math.round(r.ms),
-        onde,
-        atalhoDoMotor: !porFora,
-        atalhoMs: Math.round(atalho.ms),
-        leituraMs: Math.round(leitura.ms),
-        recusou: r.erro,
-        dito: dito(r),
-      }
-    })
-  await limpar()
+        await escrever(janela, campo, 'rascunho')
+        const temFolha = async () =>
+          (await partes(janela.pid)).some(({ papel }) => papel === 'AXSheet')
+        const campoDeNovo = await elemento(janela, TEXTO)
+        const atalho = await teclar(janela, 's', ['cmd'], campoDeNovo)
+        let porFora = false
 
-  for (const [id, nome] of BEM_VINDO)
-    await caso(`boas-vindas ${nome}`, async () => {
-      await quieto('pkill', ['-9', '-x', nome])
-      await quieto('defaults', ['delete', id])
-      await quieto('killall', ['cfprefsd'])
-      for (const resto of [
-        ...[`Containers/${id}`, 'Group Containers/243LU875E5.groups.com.apple.podcasts'],
-        `Saved Application State/${id}.savedState`])
-        try {
-          rmSync(path.join(homedir(), 'Library', resto), { recursive: true, force: true })
-        } catch {}
-      await quieto('open', ['-b', id], 10_000)
-      const pid = Number((await quieto('pgrep', ['-x', nome])).trim().split('\n')[0])
-      const botoes = async () =>
-        (await partes(pid)).filter(({ papel }) => papel === 'AXButton').map((p) => p.titulo || p.nome)
-      const principal = await ate(async () => (await botoes()).find((b) => CONTINUAR.test(b)), 9000)
+        if (!(await ate(temFolha, 4000))) {
+          porFora = true
+          await naFrente('TextEdit')
+          await quieto('osascript', [
+            '-e',
+            'tell application "System Events" to keystroke "s" using command down',
+          ])
+          if (!(await ate(temFolha, 4000)))
+            return { ok: false, motivo: 'a folha nao abriu', dito: dito(atalho) }
+        }
+        await espera(800)
+        let onde = 'janela do documento'
+        let lugar = janela
+        const leitura = await ler(janela)
+        let botao = await elemento(janela, /button/i, /^cancel$/i, 1500)
 
-      if (!principal) {
-        const visto = [...new Set(await botoes())].slice(0, 15)
+        if (!botao)
+          for (const outra of (await janelas()).filter(
+            (j) =>
+              j.window_id !== janela.window_id &&
+              (j.pid === janela.pid || /save|panel/i.test(j.app_name ?? '')),
+          )) {
+            botao = await elemento(outra, /button/i, /^cancel$/i, 1000)
+            if (botao) {
+              lugar = outra
+              onde = 'janela propria da folha'
+              break
+            }
+          }
+        if (!botao)
+          return {
+            ok: false,
+            motivo: 'o motor nao mostrou Cancelar',
+            porFora,
+            leitura: dito(leitura),
+          }
+        const r = await clicar(lugar, botao, { atras })
+        const fechou = Boolean(await ate(async () => !(await temFolha()), 2500))
 
-        if (fotos) so.foto(path.join(fotos, `boas-vindas-${nome}-antes.png`))
+        return {
+          ok: fechou,
+          ms: Math.round(r.ms),
+          onde,
+          atalhoDoMotor: !porFora,
+          atalhoMs: Math.round(atalho.ms),
+          leituraMs: Math.round(leitura.ms),
+          recusou: r.erro,
+          dito: dito(r),
+        }
+      })
+    await limpar()
+
+    for (const [id, nome] of BEM_VINDO)
+      await caso(`boas-vindas ${nome}`, async () => {
+        await quieto('pkill', ['-9', '-x', nome])
+        await quieto('defaults', ['delete', id])
+        await quieto('killall', ['cfprefsd'])
+        for (const resto of [
+          ...[`Containers/${id}`, 'Group Containers/243LU875E5.groups.com.apple.podcasts'],
+          `Saved Application State/${id}.savedState`,
+        ])
+          try {
+            rmSync(path.join(homedir(), 'Library', resto), { recursive: true, force: true })
+          } catch {}
+        await quieto('open', ['-b', id], 10_000)
+        const pid = Number((await quieto('pgrep', ['-x', nome])).trim().split('\n')[0])
+        const botoes = async () =>
+          (await partes(pid))
+            .filter(({ papel }) => papel === 'AXButton')
+            .map((p) => p.titulo || p.nome)
+        const principal = await ate(
+          async () => (await botoes()).find((b) => CONTINUAR.test(b)),
+          9000,
+        )
+
+        if (!principal) {
+          const visto = [...new Set(await botoes())].slice(0, 15)
+
+          if (fotos) so.foto(path.join(fotos, `boas-vindas-${nome}-antes.png`))
+          await quieto('pkill', ['-9', '-x', nome])
+
+          return { ok: false, semTela: true, botoes: visto }
+        }
+        let r
+        let lugar
+        let alvo
+
+        await naFrente(nome)
+        for (const janela of (await janelas()).filter((j) => j.pid === pid)) {
+          const botao = await elemento(janela, /button/i, CONTINUAR, 1500)
+
+          if (!botao) continue
+          lugar = janela
+          alvo = { papel: botao.role, nomes: nomes(botao), ligado: botao.enabled }
+          r = await clicar(janela, botao)
+          break
+        }
+        const saiu = r && (await ate(async () => !(await botoes()).includes(principal), 4000))
+
+        const sobrou = await botoes()
+
+        if (!saiu && fotos) so.foto(path.join(fotos, `boas-vindas-${nome}-antes.png`))
         await quieto('pkill', ['-9', '-x', nome])
 
-        return { ok: false, semTela: true, botoes: visto }
-      }
-      let r
-      let lugar
-      let alvo
-
-      await naFrente(nome)
-      for (const janela of (await janelas()).filter((j) => j.pid === pid)) {
-        const botao = await elemento(janela, /button/i, CONTINUAR, 1500)
-
-        if (!botao) continue
-        lugar = janela
-        alvo = { papel: botao.role, nomes: nomes(botao), ligado: botao.enabled }
-        r = await clicar(janela, botao)
-        break
-      }
-      const saiu = r && (await ate(async () => !(await botoes()).includes(principal), 4000))
-
-      const sobrou = await botoes()
-
-      if (!saiu && fotos) so.foto(path.join(fotos, `boas-vindas-${nome}-antes.png`))
-      await quieto('pkill', ['-9', '-x', nome])
-
-      return {
-        ok: Boolean(saiu),
-        ms: r && Math.round(r.ms),
-        principal,
-        alvo,
-        restaram: saiu ? undefined : [...new Set(sobrou)].slice(0, 12),
-        achou: Boolean(lugar),
-        recusou: r?.erro,
-        dito: r && dito(r),
-      }
-    })
-
+        return {
+          ok: Boolean(saiu),
+          ms: r && Math.round(r.ms),
+          principal,
+          alvo,
+          restaram: saiu ? undefined : [...new Set(sobrou)].slice(0, 12),
+          achou: Boolean(lugar),
+          recusou: r?.erro,
+          dito: r && dito(r),
+        }
+      })
   }
 }
