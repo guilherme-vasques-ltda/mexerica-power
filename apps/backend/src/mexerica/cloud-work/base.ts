@@ -20,14 +20,18 @@ import { lastSpans, monthStart, openSpanOf, secondsSince, spansOf } from './span
 import type { CloudMachine } from '../box-drivers/machines'
 import type { CloudWorkOwner } from './computer'
 import type { CloudWorkDeps } from './deps'
+import type { CloudWorkSpan } from './spans'
 
 const DAY_MS = 24 * 60 * 60_000
 
 /** Turned on this long after it was last on, which leaves days to try again. */
 export const RENEW_AFTER_MS = 10 * DAY_MS
-const TOLD_AFTER_MS = 13 * DAY_MS
+/** A day of tries later its person is told, with three left to do something about it. */
+const TOLD_AFTER_MS = 11 * DAY_MS
 const DISK_MS = 14 * DAY_MS
-/** A start that failed is not tried again each minute. */
+/** A start that fails uses hours too: each one waits twice as long as the one before, and after these
+ * only its person's message starts it. */
+const RENEW_TRIES = 4
 const RETRY_MS = 60 * 60_000
 
 type Person = { teamId: string; userId: string }
@@ -43,6 +47,8 @@ export type CloudBase = {
   usedAt?: string
   /** Hours on this month. */
   hours: number
+  /** Its person is no longer in its team: all that is left is to remove it. */
+  left?: true
   /** It could not be turned on in time: from then on its files may be lost. */
   atRisk?: string
 }
@@ -65,12 +71,16 @@ const restingSince = async (row: CloudMachine) =>
 
 export async function cloudBase(
   person: Person,
-  deps: Pick<CloudWorkDeps, 'now'>,
+  deps: Pick<CloudWorkDeps, 'now' | 'isMember'>,
 ): Promise<CloudBase | undefined> {
-  const { teamId, userId } = person
+  const { userId } = person
   const device = await deviceOf(userId)
 
-  if (device?.cloudWork?.teamId !== teamId) return undefined
+  if (!device?.cloudWork) return undefined
+  const { teamId } = device.cloudWork
+  const left = !(await deps.isMember(userId, teamId))
+
+  if (teamId !== person.teamId && !left) return undefined
   const row = await cloudMachines().findOne({ workId: baseWork(userId) })
   const now = deps.now()
   const month = monthStart(now)
@@ -90,7 +100,7 @@ export async function cloudBase(
   )
 
   return {
-    runtimeId: cloudWorkRuntime(ownerOf(person)),
+    runtimeId: cloudWorkRuntime(ownerOf({ teamId, userId })),
     deviceId: device.deviceId,
     name: device.label,
     state: span ? 'on' : 'asleep',
@@ -98,6 +108,7 @@ export async function cloudBase(
     ...(!span && device.cloudWork.failedAt ? { failed: true } : {}),
     ...(latest?.lastActiveAt ? { usedAt: latest.lastActiveAt.toISOString() } : {}),
     hours: seconds / 3_600,
+    ...(left ? { left } : {}),
     ...(since && !span && now.getTime() - since >= TOLD_AFTER_MS
       ? { atRisk: new Date(since + DISK_MS).toISOString() }
       : {}),
@@ -145,9 +156,28 @@ export async function sessionsOnBase(owner: CloudWorkOwner): Promise<string[]> {
   return rows.map(({ sessionId }) => sessionId)
 }
 
-/** On only to keep its disk, with nothing asked of it since. */
-export const onlyRenewed = (row: CloudMachine, from: Date, lastUse: number) =>
-  row.renewedAt !== undefined && row.renewedAt >= from && lastUse <= from.getTime()
+/** On only to keep its disk, with nothing asked of it since. Connecting counts as a use, and comes
+ * before it is ready. */
+export const onlyRenewed = (
+  row: CloudMachine,
+  { from, readyAt }: Pick<CloudWorkSpan, 'from' | 'readyAt'>,
+  lastUse: number,
+) =>
+  row.renewedAt !== undefined &&
+  row.renewedAt >= from &&
+  readyAt !== undefined &&
+  lastUse <= readyAt.getTime()
+
+/** Whether another start is due, by those that failed since it was last on. */
+async function mayTry(cloudMachineId: string, since: number, now: Date): Promise<boolean> {
+  const ends = (await spansOf(cloudMachineId, new Date(since))).map(({ to }) => to?.getTime() ?? 0)
+
+  return (
+    !ends.length ||
+    (ends.length < RENEW_TRIES &&
+      now.getTime() - Math.max(...ends) >= RETRY_MS * 2 ** (ends.length - 1))
+  )
+}
 
 async function renew(row: CloudMachine, deps: CloudWorkDeps): Promise<void> {
   const { _id, teamId, userId, workId } = row
@@ -155,14 +185,9 @@ async function renew(row: CloudMachine, deps: CloudWorkDeps): Promise<void> {
   if (!workId || (await openSpanOf(_id))) return
   const now = deps.now()
   const since = await restingSince(row)
-  const { tried } = await lastSpans(_id)
 
   if (now.getTime() - since < RENEW_AFTER_MS) return
-  if (
-    !tried?.to ||
-    tried.to.getTime() === since ||
-    now.getTime() - tried.to.getTime() >= RETRY_MS
-  ) {
+  if (now.getTime() - since < DISK_MS && (await mayTry(_id, since, now))) {
     const start = (await deps.isMember(userId, teamId))
       ? await startCloudComputer({ workId, teamId, userId }, deps)
       : { refused: 'off' as const }
@@ -179,7 +204,12 @@ async function renew(row: CloudMachine, deps: CloudWorkDeps): Promise<void> {
   }
   if (now.getTime() - since < TOLD_AFTER_MS || row.riskTold?.getTime() === since) return
   // Told first: a server that stops in between tells them again.
-  await deps.tellBaseAtRisk({ userId, teamId, key: `${_id}-${String(since)}` })
+  await deps.tellBaseAtRisk({
+    userId,
+    teamId,
+    from: new Date(since + DISK_MS),
+    key: `${_id}-${String(since)}`,
+  })
   await cloudMachines().updateOne({ _id }, { $set: { riskTold: new Date(since) } })
 }
 

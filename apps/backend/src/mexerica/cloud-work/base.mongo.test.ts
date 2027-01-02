@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 
-import { deviceAccess } from '@/lib/agent/devices/box-access'
-import { agentDevices, getAgentDevice } from '@/lib/agent/devices/store'
+import { canOpenDevice, deviceAccess } from '@/lib/agent/devices/box-access'
+import { agentDevices, getAgentDevice, setupAgentDeviceIndexes } from '@/lib/agent/devices/store'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { cloudMachines } from '../box-drivers/machines'
@@ -55,10 +55,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the base computer with MongoDB',
     bench.pass(11)
     await sweep()
     expect((await read())?.state).toBe('asleep')
+    // Its files stay on it: none were packed, so none failed to be.
+    expect((await rowOf()).saved).toBeUndefined()
+    expect((await rowOf()).unkept).toBeUndefined()
   }
 
   beforeAll(async () => {
     await connectDb()
+    await setupAgentDeviceIndexes()
   })
   beforeEach(async () => {
     await cloudMachines().deleteMany({})
@@ -154,16 +158,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the base computer with MongoDB',
     const row = await create()
 
     await asleep()
+    const before = (await read())?.hours
+
     bench.pass(10 * DAY - 5)
     await sweep()
     expect(await openSpanOf(row._id)).toBeNull()
     bench.pass(10)
     await sweep()
     await ready()
+    // It connected, which counts as a use, some time after it was asked for.
+    await cloudWorkSpans().updateOne(
+      { cloudMachineId: row._id, open: true },
+      { $set: { from: new Date(bench.now().getTime() - 20_000) } },
+    )
     bench.pass(1)
     await sweep()
     expect((await read())?.state).toBe('asleep')
     expect((await rowOf()).machineId).toBe(row.machineId)
+    // What it took counts as its own time on.
+    expect((await read())?.hours).toBeGreaterThan(before ?? 0)
     // Its days start again.
     bench.pass(9 * DAY)
     await sweep()
@@ -181,6 +194,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the base computer with MongoDB',
     bench.pass(1)
     await sweep()
     expect((await read())?.state).toBe('on')
+    // Answered, it waits its ten minutes like after any other use.
+    bench.working.delete(row.deviceId)
+    bench.online.set(`${person.userId}/${row.deviceId}`, bench.now().getTime())
+    bench.pass(1)
+    await sweep()
+    expect((await read())?.state).toBe('on')
   })
 
   test('with no hours to keep it, its person is told once and it is never deleted', async () => {
@@ -188,7 +207,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the base computer with MongoDB',
 
     await asleep()
     bench.limits.set(person.teamId, { ...LIMITS, teamSeconds: 0 })
-    bench.pass(12 * DAY)
+    bench.pass(10 * DAY + 5)
     await sweep()
     expect(bench.atRisk).toEqual([])
     bench.pass(DAY + 5)
@@ -200,6 +219,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the base computer with MongoDB',
     await sweep()
     expect(bench.api.sandboxes.has(row.machineId)).toBe(true)
     expect(bench.atRisk).toHaveLength(1)
+    // The notices of a Task's own computer are not for it.
+    expect(bench.told).toEqual([])
   })
 
   test('a provider that fails is asked again after an hour, not each minute, and keeps it', async () => {
@@ -216,12 +237,43 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the base computer with MongoDB',
     bench.pass(2)
     await sweep()
     expect(await spans()).toBe(before)
+    // It failed to start, but it has files: asking for a new one is refused.
+    expect((await read())?.failed).toBe(true)
+    await expect(createCloudBase(person, 'New', bench.deps)).rejects.toMatchObject({
+      code: 'cloud_base_exists',
+    })
     bench.holdJoins(false)
     bench.pass(60)
     await sweep()
     await ready()
     expect((await rowOf()).machineId).toBe(row.machineId)
   })
+
+  test('a provider that always fails is given up after a few tries, with one notice', async () => {
+    const row = await create()
+
+    await asleep()
+    bench.holdJoins(true)
+    const spans = () => cloudWorkSpans().countDocuments({ cloudMachineId: row._id })
+    const before = await spans()
+
+    bench.pass(10 * DAY)
+    for (let hour = 0; hour < 50 * 24; hour += 1) {
+      bench.pass(60)
+      await sweep()
+      await until(async () => !(await openSpanOf(row._id)))
+    }
+    expect((await spans()) - before).toBe(4)
+    expect(bench.atRisk).toEqual([person.userId])
+    expect(bench.api.sandboxes.has(row.machineId)).toBe(true)
+    // Its person's own message still starts it.
+    bench.holdJoins(false)
+    const device = await getAgentDevice(person.userId, row.deviceId)
+
+    if (!device) throw new Error('no device')
+    expect(await wakeCloudComputer(device, bench.deps, bench.now())).toBe(true)
+    await ready()
+  }, 60_000)
 
   test('nobody else of the team uses it, even named in a grant', async () => {
     const row = await create()
@@ -235,6 +287,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the base computer with MongoDB',
 
     expect(deviceAccess(shared, 'mate', person.teamId)).toBeNull()
     expect(deviceAccess(shared, person.userId, person.teamId)).toBe('owner')
+    const open = (actor: string) =>
+      canOpenDevice(person.userId, row.deviceId, actor, person.teamId, async () => shared)
+
+    expect(await open('mate')).toBe(false)
+    expect(await open(person.userId)).toBe(true)
+  })
+
+  test('who left its team still sees it, from any team, to remove it', async () => {
+    const row = await create()
+    const elsewhere = { ...person, teamId: `team-${randomUUID()}` }
+
+    expect(await cloudBase(elsewhere, bench.deps)).toBeUndefined()
+    bench.outside.add(person.userId)
+    expect(await cloudBase(elsewhere, bench.deps)).toMatchObject({
+      left: true,
+      deviceId: row.deviceId,
+    })
   })
 
   test('removed by its person, its machine and its record go, and another can be made', async () => {

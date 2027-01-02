@@ -46,6 +46,7 @@
     "GET /teams/:teamId/mexerica-cloud-work",
     "POST /agent/cloud-work/chat",
     "POST /teams/:teamId/mexerica-cloud-work/:projectId/:sessionId/:action",
+    "POST /teams/:teamId/mexerica-cloud-work/base",
     "POST /teams/:teamId/mexerica-cloud-work/keys",
     "GET /teams/:teamId/mexerica-cloud-simulator",
     "DELETE /teams/:teamId/mexerica-cloud/notify-me",

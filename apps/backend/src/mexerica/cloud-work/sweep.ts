@@ -100,7 +100,7 @@ async function check(seen: Seen, now: Date, deps: CloudWorkDeps): Promise<void> 
   const lastUse = (await deps.usedAt(userId, deviceId)) ?? 0
   const used = Math.max(lastUse, span.readyAt.getTime())
 
-  if (!busy && onlyRenewed(row, span.from, lastUse)) return sleepFor('renewed', seen, deps)
+  if (!busy && onlyRenewed(row, span, lastUse)) return sleepFor('renewed', seen, deps)
 
   if (!busy && now.getTime() - used >= IDLE_MS) return sleepFor('idle', seen, deps)
   if (span.untold) await tell(seen, span.until, deps)
