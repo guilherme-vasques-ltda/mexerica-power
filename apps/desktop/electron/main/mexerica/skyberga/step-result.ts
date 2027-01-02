@@ -32,6 +32,7 @@ export type RecordOfWork = {
 
 /** One call of the Bot while its steps run. */
 export type Job = RecordOfWork & {
+  readonly byPerson?: import('./chrome-page-ask.ts').HumanPageAsk
   asked: number
   steps: WorkStep[]
   finished: Promise<void>

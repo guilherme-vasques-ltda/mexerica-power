@@ -55,3 +55,57 @@ test('only the actual user message in the latest panel request has a HUD target'
   assert.equal(active.aborted, true)
   assert.equal(scope(binding, second), undefined)
 })
+
+test('only the active message written through the panel in Act can authorize Chrome', async () => {
+  const place = { teamId: 'team', conversationId: 'chat' }
+  const grant = {
+    userId: 'owner',
+    deviceId: 'computer',
+    conversationId: 'chat',
+    sessionId: 'stay',
+    generation: 3,
+    mode: 'act' as const,
+  }
+  let seen = ''
+  let finish = () => {}
+  const { chat, fromHumanInAct } = createPanelResults({
+    start(args) {
+      assert.equal('chromeAsk' in args, false)
+      seen = (args.messages[0] as { id: string }).id
+
+      return new Promise<void>((resolve) => {
+        finish = resolve
+      })
+    },
+    abort: async () => finish(),
+    locale: () => 'en',
+    publish: () => {},
+    giveBack: () => {},
+  })
+
+  chat.ask(place, 'Read the page', { ...grant, mode: 'show' })
+  await setImmediate()
+  assert.equal(fromHumanInAct(place, grant, seen), null)
+  finish()
+  await setImmediate()
+  const quiet = chat.help(place, 'A saved request')
+
+  assert.ok(quiet)
+  await setImmediate()
+  assert.equal(fromHumanInAct(place, grant, quiet.messageId), null)
+  finish()
+  await quiet.ended
+  chat.ask(place, 'Read the page', grant)
+  await setImmediate()
+  const permit = fromHumanInAct(place, grant, seen)
+
+  assert.ok(permit)
+  assert.equal(fromHumanInAct(place, { ...grant, generation: 4 }, seen), null)
+  assert.equal(fromHumanInAct(place, { ...grant, mode: 'show' }, seen), null)
+  assert.equal(fromHumanInAct({ ...place, teamId: 'other' }, grant, seen), null)
+  assert.equal(fromHumanInAct(place, grant, 'other-message'), null)
+  finish()
+  await setImmediate()
+  assert.equal(permit.aborted, true)
+  assert.equal(fromHumanInAct(place, grant, seen), null)
+})

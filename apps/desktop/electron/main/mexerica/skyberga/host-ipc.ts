@@ -66,7 +66,7 @@ export function panelSender({ active, controller, purchase, chat }: Core) {
     )
       return false
     purchase.asked(text)
-    chat.ask(context, text)
+    chat.ask(context, text, grant)
 
     return true
   }
@@ -114,7 +114,7 @@ export function registerPanelHost(
       if (result.handled) return result.ok ? (result.notice ?? null) : result.error
     }
     purchase.asked(text)
-    chat.ask(context, text)
+    chat.ask(context, text, grant)
 
     return null
   }

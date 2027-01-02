@@ -15,6 +15,13 @@ export type ChromePageSettingsBridge = {
   subscribe: (changed: () => void) => () => void
 }
 
+export const CHROME_PAGE_IPC = {
+  state: 'skyberga:v2:pages:state',
+  begin: 'skyberga:v2:pages:begin',
+  disable: 'skyberga:v2:pages:disable',
+  changed: 'skyberga:v2:pages:changed',
+} as const
+
 function origin(value: unknown): value is string {
   if (typeof value !== 'string' || value.length > 255 || !URL.canParse(value)) return false
   const url = new URL(value)
@@ -39,7 +46,7 @@ export function readChromePagePermission(raw: unknown): ChromePagePermission | n
 
   return {
     available,
-    enabled: available && enabled && (scope === 'all' || sites.length > 0),
+    enabled: available && enabled,
     scope,
     sites,
     openSite,
