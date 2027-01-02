@@ -18,6 +18,7 @@ let size = 1 << 18
 let ring = UnsafeMutablePointer<Float>.allocate(capacity: size); ring.initialize(repeating: 0, count: size)
 var w = 0, r = -1
 var leak: Float = 0.5
+var jumps = 0, holes = 0
 let mic = AVAudioEngine(), player = AVAudioPlayerNode()
 var proc: AudioDeviceIOProcID?
 let speaker = device("Falante 2ch")
@@ -34,9 +35,9 @@ let mono = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1)!
 let taps: [(Int, Float)] = [(0, 1), (173, 0.5), (431, 0.35), (1103, 0.25), (2311, 0.15)]
 let source = AVAudioSourceNode(format: mono) { _, _, n, list in
     let p = UnsafeMutableAudioBufferListPointer(list)[0].mData!.assumingMemoryBound(to: Float.self)
-    if r < 0 || w - r > 9600 { r = max(0, w - 1024) }
+    if r < 0 || w - r > 9600 { if r >= 0 { jumps += 1 }; r = max(0, w - 1024) }
     for i in 0..<Int(n) {
-        if r >= w { p[i] = 0; continue }
+        if r >= w { p[i] = 0; holes += 1; continue }
         var s: Float = 0; for (d, g) in taps where r - d >= 0 { s += ring[(r - d) & (size - 1)] * g }
         p[i] = s * leak + Float.random(in: -0.0008...0.0008); r += 1
     }
@@ -51,7 +52,7 @@ func load(_ path: String, _ gain: Float) -> AVAudioPCMBuffer {
     for i in 0..<Int(o.frameLength) { o.floatChannelData![0][i] *= gain }
     return o
 }
-Thread { var last = 0; while true { Thread.sleep(forTimeInterval: 5); print("falante", w - last, "pico", (0..<48000).map { abs(ring[($0 + w - 48000) & (size - 1)]) }.max()!); fflush(stdout); last = w } }.start()
+Thread { var last = 0; while true { Thread.sleep(forTimeInterval: 5); print("sala: pulos", jumps, "buracos", holes, "atraso", w - r); print("falante", w - last, "pico", (0..<48000).map { abs(ring[($0 + w - 48000) & (size - 1)]) }.max()!); fflush(stdout); last = w } }.start()
 while let line = readLine() {
     let p = line.split(separator: " ").map(String.init)
     if p[0] == "eco" { leak = Float(p[1])! }

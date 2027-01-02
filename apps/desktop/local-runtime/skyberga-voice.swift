@@ -90,6 +90,7 @@ private final class Echo {
 
     /// The voice follows the filter, or does not come back at all, as with headphones. Otherwise what
     /// is left may be the voice itself, and nothing is told.
+    var state: (Float, Float, Float) { (Float(run), Float(age), trusted ? 1 : 0) }
     private var trusted: Bool { age > Self.learns && (restPower * 4 < heardPower || heardPower < quietest * 4) }
 
     /// True when somebody else is heard. `out` is what was played and `heard` what came back.
@@ -149,6 +150,8 @@ private final class Echo {
     }
 }
 
+private let quietly = ProcessInfo.processInfo.environment["SEM_PARAR"] != nil
+private let dump: FileHandle = { let f = ProcessInfo.processInfo.environment["DUMP"] ?? "/dev/null"; FileManager.default.createFile(atPath: f, contents: nil); return FileHandle(forWritingAtPath: f)! }()
 /// Sound kept by the clock of the Mac, so what was played and what was heard can be put side by side.
 private struct Tape {
     private(set) var start = 0
@@ -170,6 +173,7 @@ private struct Tape {
         let next = UnsafeBufferPointer(start: out.floatChannelData![0], count: Int(out.frameLength))
         let at = Int(AVAudioTime.seconds(forHostTime: time.hostTime) * rate)
         // The clocks differ by a hair: only a real gap moves the tape.
+        if !samples.isEmpty, abs(at - end) > 40 { emit(["type": "fita", "desvio": at - end, "n": next.count]) }
         if samples.isEmpty || abs(at - end) > 800 {
             samples = []
             start = at
@@ -254,7 +258,9 @@ private final class Listener: @unchecked Sendable {
         if at < max(heard.start, out.start - ahead) { at = max(heard.start, out.start - ahead) }
         while on, let back = heard.cut(at), let voice = out.cut(at + ahead) {
             at += block
-            guard echo.over(out: voice, heard: back) else { continue }
+            let hit = echo.over(out: voice, heard: back)
+            (voice + back + [Float(at), Float(Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 10000)), echo.state.0, echo.state.1, echo.state.2, hit ? 1 : 0]).withUnsafeBytes { dump.write(Data($0)) }
+            guard hit, !quietly else { continue }
             on = false
             DispatchQueue.main.async { [self] in found() }
         }
