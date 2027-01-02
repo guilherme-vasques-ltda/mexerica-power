@@ -12,6 +12,7 @@ import { logError, logEvent } from '@/lib/observability'
 
 import { botDeletions } from '../bot-deletion/store'
 
+import { isBase } from './base-work'
 import { endAsleep } from './deliver'
 import { closeEndingCards } from './ending-notice'
 import { isKept, readsBack } from './kept'
@@ -176,7 +177,7 @@ async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Pr
 /** Each on its own: one that cannot be read now is left as it is. */
 export async function checkUndelivered(rows: CloudMachine[], deps: CloudWorkDeps): Promise<void> {
   for (const row of rows) {
-    if (!row.workId || !row.deviceId || row.endingAt) continue
+    if (!row.workId || isBase(row) || !row.deviceId || row.endingAt) continue
     await check(row, row.workId, deps).catch((error: unknown) => {
       logError('mexerica.cloud_work.undelivered_failed', error, {
         team_id: row.teamId,
