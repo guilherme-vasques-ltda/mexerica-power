@@ -60,6 +60,16 @@ try {
   await setup.getByRole('radio', { name: 'Todos os sites' }).click()
   await setup.getByRole('button', { name: 'Continuar no Chrome' }).click()
   assert.equal(await page.locator('body').getAttribute('data-scope'), 'all')
+  await page.goto(`${base}chrome.html?view=frame&lang=pt-BR`)
+  const frame = page.getByRole('status')
+
+  await frame.waitFor({ state: 'visible' })
+  assert.match(await frame.innerText(), /parou sem clicar.*outro site/)
+  if (out) await page.screenshot({ path: join(out, 'parou-quadro-outro-site.png') })
+  await page.goto(`${base}chrome.html?view=keys`)
+  await page.getByText('New', { exact: true }).waitFor()
+  await page.reload()
+  await page.getByText('Reused', { exact: true }).waitFor()
   console.log(
     `${LOCALES.length} idiomas conferidos nas duas telas; desligar e escolher a lista: ok`,
   )
