@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 
+import { agentConversations } from '@/lib/agent/db'
 import { canOpenDevice, deviceAccess } from '@/lib/agent/devices/box-access'
 import { agentDevices, getAgentDevice, setupAgentDeviceIndexes } from '@/lib/agent/devices/store'
 import { closeDb, connectDb } from '@/lib/db'
@@ -73,6 +74,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the base computer with MongoDB',
   })
   afterAll(async () => {
     await closeDb()
+  })
+
+  test('points to the last Task on it, where its files are seen', async () => {
+    const row = await create()
+    const on = { userId: person.userId, runtimeId: `local_${person.userId}_${row.deviceId}` }
+
+    await agentConversations().insertMany([
+      { ...on, sessionId: randomUUID(), lastActiveAt: new Date(1_000) },
+      { ...on, sessionId: 'the-last', lastActiveAt: new Date(2_000) },
+    ] as never)
+    expect(await read()).toMatchObject({
+      lastTaskId: 'the-last',
+      usedAt: new Date(2_000).toISOString(),
+    })
   })
 
   test('is made only when asked, with the name given, and a second one is refused', async () => {

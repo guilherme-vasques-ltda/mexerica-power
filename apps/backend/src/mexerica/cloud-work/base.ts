@@ -45,6 +45,8 @@ export type CloudBase = {
   failed?: true
   /** When a Task of it last had something going on. */
   usedAt?: string
+  /** That Task, where its files are seen. */
+  lastTaskId?: string
   /** Hours on this month. */
   hours: number
   /** Its person is no longer in its team: all that is left is to remove it. */
@@ -89,7 +91,7 @@ export async function cloudBase(
     row ? spansOf(row._id, month) : [],
     agentConversations().findOne(onDevice(userId, device.deviceId), {
       sort: { lastActiveAt: -1 },
-      projection: { lastActiveAt: 1 },
+      projection: { lastActiveAt: 1, sessionId: 1 },
     }),
     row && restingSince(row),
   ])
@@ -107,6 +109,7 @@ export async function cloudBase(
     ...(span && !span.readyAt ? { starting: true } : {}),
     ...(!span && device.cloudWork.failedAt ? { failed: true } : {}),
     ...(latest?.lastActiveAt ? { usedAt: latest.lastActiveAt.toISOString() } : {}),
+    ...(latest ? { lastTaskId: latest.sessionId } : {}),
     hours: seconds / 3_600,
     ...(left ? { left } : {}),
     ...(since && !span && now.getTime() - since >= TOLD_AFTER_MS
