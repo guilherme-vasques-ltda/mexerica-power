@@ -130,7 +130,7 @@ try {
 
     await tab.click()
     await page.locator('[data-sidebar-row]').filter({ hasText: title }).first().click()
-    const box = page.getByRole('textbox', { name: 'Message' }).first()
+    const box = page.getByRole('textbox', { name: 'Message' }).filter({ visible: true }).first()
 
     await box.click()
     const marker = 'NOW-' + randomUUID().slice(0, 8)
