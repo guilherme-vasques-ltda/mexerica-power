@@ -35,6 +35,7 @@ export function recounted(
     retryAfter: counted.retryAfter,
     refusedAt: counted.refusedAt,
     usageHold: counted.usageHold,
+    memoryHold: counted.memoryHold,
   }
 }
 

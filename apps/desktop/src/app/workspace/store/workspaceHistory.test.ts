@@ -62,6 +62,23 @@ test('chats and pages share one timeline in the order they were seen', () => {
   assert.equal(shown(store.getState()), 'team.inbox')
 })
 
+test("Back from Berga's chat skips the Control tower address that led to it", () => {
+  const { store, actions } = setup()
+
+  actions.openMainPage(TEAM_A, page('team.inbox'))
+  actions.openMainPage(TEAM_A, page('team.berga'))
+  actions.selectSession('berga')
+  actions.stepSurface(-1)
+  assert.equal(shown(store.getState()), 'team.inbox')
+
+  // Asked for from the chat itself, it leaves no second entry of that chat.
+  actions.selectSession('berga')
+  actions.openMainPage(TEAM_A, page('team.berga'))
+  actions.selectSession('berga')
+  actions.stepSurface(-1)
+  assert.equal(shown(store.getState()), 'team.inbox')
+})
+
 test('moving between pages records each page; Back restores the earlier page', () => {
   const { store, actions } = setup()
 

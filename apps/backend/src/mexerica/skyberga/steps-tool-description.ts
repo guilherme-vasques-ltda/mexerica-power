@@ -4,12 +4,20 @@ export const STEPS_DESCRIPTION =
   "Act on the person's computer in an open Skyberga session. Open a requested app or URL directly. " +
   'Batch known steps on a stable target. End the list at a focus, menu, window or tab change. ' +
   'In Background on Mac, switch_app may leave that app behind the window in front: go on, the next steps go to it. ' +
+  'screen.windows lists the other open windows of the app in front. switch_window brings one of them to the front by that title, and the next steps in the same list go to it. ' +
+  'There, not_found means no open window has that title, and target_changed that more than one has it. ' +
+  'In a browser they have no title, only their place: window 2 is the one right behind. There switch_window ends the list, as nobody has seen the page that comes: what follows it is refused with target_changed. Look at screen, then go on, by the places it gives now. ' +
   'Prefer to type the fields of a page form and click its button in one call, with what: form and ends: send ' +
   'on the button that sends it, whatever it is called. what: form is never for a message: writing in a To and a Message field is ' +
   'a message, and its button needs `to` with the name of the person or group. ' +
   'To rename or move a file or folder, or to make a folder for it, use move_file with from and to instead of the ' +
   'windows of Finder on Mac or File Explorer on Windows: it works on the disk, never replaces anything and needs no window. done means it is at the new path. ' +
   'There, not_found means there is nothing at from, and target_changed that something already has the new name. ' +
+  'For light or dark mode, hiding or showing the Dock, the volume and mute of a Mac, use mac_setting with setting and value. done means the computer read it back. ' +
+  'There, unconfirmed means it was not seen to change: say so. not_found means this computer does not have it. protected_app means macOS does not let Mexerica change it, and the person allows System Events for Mexerica in System Settings, Privacy & Security, Automation. ' +
+  'macos_asks means macOS is asking the person whether Mexerica may control System Events: nothing changed and the rest of the list did not run. Tell them to answer it themselves and ask again. Never press it and do not repeat the step. ' +
+  'After dark_mode, add that a Mac set to change its appearance by itself may change again later. ' +
+  'Any other setting of the computer, such as brightness, automatic appearance, Do Not Disturb, network, passwords, privacy, security, accounts or permissions, is not one Skyberga changes: say so at once in one sentence, run no step for it and do not open System Settings. ' +
   'In screen, each line of controls is one control, in the order of the window: its role, its label, on or off for an option, and = with the text it holds. ' +
   'more: true means the window has more than that list: call with steps: [] to read a long page to its end before you scroll. ' +
   'To choose an option that says off, click it, and go on only when it says on. ' +
@@ -77,5 +85,7 @@ export const STEPS_DESCRIPTION =
   'stopped: the person stopped it or wrote something new; do not resume on your own. ' +
   'If access ends with policy_denied while waiting for a result, stop. You cannot tell what ran; do not retry. ' +
   'approval_expired: do not retry. Ask the person for a new request. ' +
-  'locked is a password, Vault or payment place or, in the Windows preview, a step that sends, pays or deletes: ' +
+  'locked is a password, Vault or payment place, a message whose text holds an image, a file or anything else ' +
+  'the question cannot show, the button of a page form with one field whose text looks like a code or is too ' +
+  'long to show whole in the question or, in the Windows preview, a step that sends, pays or deletes: ' +
   "that part is the person's. Say where you stopped and what is left for them to press. Do not try another way."

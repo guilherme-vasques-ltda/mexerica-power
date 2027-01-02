@@ -91,6 +91,8 @@ export type TeamSession = {
   /** ACP async-task id → the existing command card it belongs to. */
   asyncTaskToolCalls?: Map<string, string>
   stopObserving?: () => void
+  /** Called as the runtime takes a prompt: what it said before belongs to the turn before. */
+  endTurnBeforePrompt?: () => void
   /** A resume outside a turn found the inner agent gone; reported on the next prompt. */
   innerSessionLost?: boolean
   /** The lost transport a background re-attach is currently replacing. */

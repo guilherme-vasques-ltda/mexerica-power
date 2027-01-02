@@ -3,9 +3,9 @@
 
 import { createHash, randomBytes } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
-
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { endPreviousInstall } from '../cloud-binding/reinstall'
 import { renewGeneration } from '../cloud-stock/machines'
@@ -75,8 +75,7 @@ export async function issueEnrollment(
 }
 
 /** What both ends show the operator, to compare before the machine is verified. */
-export const keyConfirmation = (publicKey: string) =>
-  createHash('sha256').update(publicKey).digest('hex').slice(0, 12)
+export const keyConfirmation = (publicKey: string) => sha256Hex(publicKey).slice(0, 12)
 
 /**
  * Binds the code to the machine's own key. The same key may ask again while the code lasts, for
@@ -106,7 +105,7 @@ export async function redeemEnrollment(
 
     if (!bound.matchedCount) return null
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) return null
+    if (isDuplicateKey(error)) return null
     throw error
   }
 

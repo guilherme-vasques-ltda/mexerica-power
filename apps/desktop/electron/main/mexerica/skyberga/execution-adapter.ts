@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 304] -- One place talks to the helper that writes. */
+/* eslint max-lines: ["error", 305] -- One place talks to the helper that writes. */
 import { execFile, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { createInterface } from 'node:readline'
@@ -130,7 +130,7 @@ export async function checkNativeDraft(
 }
 
 /** `draft`: the field that was written in. `byCursor`: it is surely the one with the cursor. */
-export type MessageFrom = { draft?: DraftCheck; byCursor: boolean }
+export type MessageFrom = { draft?: DraftCheck; byCursor: boolean; tab?: string }
 
 /** The text of the message about to go, or null when it was not read. Only this process gets it. */
 export async function readNativeMessage(
@@ -255,7 +255,7 @@ export async function prepareNativeExecution(
         signal.addEventListener('abort', aborted, { once: true })
         const answered = (line: string) => {
           try {
-            const evidence: unknown = JSON.parse(line)
+            const { closed, ...evidence } = JSON.parse(line) as Record<string, unknown>
 
             if (line.length > 256 || !isActionEvidence(evidence)) return finish('unknown')
             // The executor names how it acted. Without that it refused before writing anything.
@@ -273,6 +273,7 @@ export async function prepareNativeExecution(
             finish({
               evidence: { verified, via, observedSummary },
               verification: verified ? 'verified' : 'unknown',
+              ...(verified && closed === true && { closed }),
             })
           } catch {
             finish('unknown')

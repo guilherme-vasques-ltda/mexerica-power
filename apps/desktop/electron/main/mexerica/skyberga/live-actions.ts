@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 383] -- Every lock of a key or a scroll is read here, in order. */
+/* eslint max-lines: ["error", 407] -- Every lock of a key or a scroll is read here, in order. */
 // Live steps with no located control: keys and scrolling on the front window, opening or
 // switching apps and opening a web address. They run right away; protected apps, secure input
 // and Mexerica itself are refused, and a payment, password or Vault place is left to the person.
@@ -24,6 +24,7 @@ import { sameSurface } from './safety-gate.ts'
 import { pauseFor, savesWith, showsSaved, watchFor, windowTrace } from './step-evidence.ts'
 import { desktopApps } from './windows-apps.ts'
 import { liveOpenUrl, OPEN_WATCH } from './live-open-url.ts'
+import { liveOtherWindow } from './live-other-window.ts'
 import { prepareColdEdge, windowsOpened } from './windows-open.ts'
 import { nativeHelper } from './windows.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
@@ -32,8 +33,10 @@ import type { AxFacts } from './confirm-policy.ts'
 import type { CaptureAdmission, Surface } from './safety-gate.ts'
 import type { createDesktopSession } from './desktop-session.ts'
 import type { MoveFileResult, MoveFileStep } from './file-moves.ts'
+import type { MacSettings, MacSettingStep } from './mac-settings.ts'
 import type { LiveDirectResult, LiveDirectStep } from './live-direct-step.ts'
 import type { LiveKeysInput, WindowInput } from './live-keys.ts'
+import type { otherWindows } from './other-windows.ts'
 import type { PointWindow } from './point-reply.ts'
 import type { QuickInputOutcome } from './quick-input.ts'
 import type { ResolvedQuickApp } from './quick-runner-types.ts'
@@ -74,6 +77,8 @@ export type Deps = {
     open: (app: ResolvedQuickApp) => Promise<void>
   }
   openExternal: (url: string) => Promise<void>
+  /** The other windows of the app in front. Only where the helper knows how. */
+  windows?: ReturnType<typeof otherWindows>
   /** What was copied last. */
   copied?: () => Promise<Copied>
   prepareColdPage?: (url: string, signal: AbortSignal) => ReturnType<typeof prepareColdEdge>
@@ -84,6 +89,8 @@ export type Deps = {
     signal: AbortSignal,
   ) => Promise<boolean>
   moveFile: (step: MoveFileStep) => Promise<MoveFileResult>
+  /** Left out where there is no setting to change. */
+  changeSetting?: (step: MacSettingStep, grant: SkybergaGrant) => ReturnType<MacSettings['change']>
   /** Whether sending, paying and deleting are left to the person here. */
   locked?: () => boolean
 }
@@ -96,6 +103,9 @@ export type StillThere = ((surface: Surface) => Promise<boolean>) &
     /** Whether the address just opened is in front, also when no title changed with it. */
     came?: () => Promise<boolean>
     cold?: true
+    /** The step is of a list, which ends where a page nobody knows comes to the front: `unseen`. */
+    inList?: true
+    unseen?: true
   }
 
 /** The reading before a key or a scroll never holds it for longer than this. */
@@ -128,7 +138,7 @@ export function createLiveDirect(deps: Deps) {
     if (page && (!page.url || confirmReason({ url: page.url }))) return null
     const focus = deps.focus(surface)
 
-    if (!focus || axLock(focus, place)) return null
+    if (!focus || focus.role === 'AXMenuItem' || axLock(focus, place)) return null
 
     // A name field takes only what edits or commits a name; the rest stays locked there.
     return focus.nameField && !fitsNameInput(input) ? null : focus
@@ -283,6 +293,7 @@ export function createLiveDirect(deps: Deps) {
   }
 
   const url = liveOpenUrl(deps, ready, refusal)
+  const otherWindow = liveOtherWindow(deps, ready, refusal)
 
   return async (
     step: LiveDirectStep,
@@ -312,12 +323,23 @@ export function createLiveDirect(deps: Deps) {
         return app(grant, step.app, false, signal)
       case 'switch_app':
         return app(grant, step.app, true, signal)
+      case 'switch_window':
+        return otherWindow(grant, step.window, signal, there)
       case 'open_url':
         return url(grant, step.url, signal, there)
       case 'move_file': {
         const admitted = deps.checkOpen(grant)
 
         return admitted.kind === 'allowed' ? deps.moveFile(step) : refusal(admitted.kind)
+      }
+      case 'mac_setting': {
+        const admitted = deps.checkOpen(grant)
+
+        if (admitted.kind !== 'allowed') return refusal(admitted.kind)
+
+        const result = (await deps.changeSetting?.(step, grant)) ?? 'not_found'
+
+        return result === 'done_for_now' ? 'done' : result
       }
     }
   }
@@ -367,6 +389,7 @@ export function liveDirectDeps(core: Core): Deps {
     sendWindow: core.runtime.quickInput,
     apps: desktopApps(core.root, () => core.values().userApps.map(({ bundleId }) => bundleId)),
     openExternal: async (url) => (await import('electron')).shell.openExternal(url),
+    windows: driver.windows,
     copied: driver.copied,
     ...(process.platform === 'win32' && {
       prepareColdPage: (url, signal) =>
@@ -374,6 +397,7 @@ export function liveDirectDeps(core: Core): Deps {
       coldPage: (url, before, grant, signal) =>
         windowsOpened(url, before, signal, driver.probe, () => core.runtime.checkCapture(grant)),
     }),
+    changeSetting: (step, grant) => core.settings.change(step, core.controller.signalFor(grant)),
     moveFile: async (step) => {
       const { app } = await import('electron')
 

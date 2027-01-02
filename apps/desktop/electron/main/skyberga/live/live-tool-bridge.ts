@@ -48,9 +48,20 @@ type Options = {
   /** The panel's step line: what the tool is doing, then how it ended. */
   step?: (grant: SkybergaGrant, line: LiveStepLine) => void
   /** Draws an arrow and the short note at the control a `show` just highlighted. */
-  point?: (grant: SkybergaGrant, note: string, turnId: string) => Promise<boolean>
+  point?: (
+    grant: SkybergaGrant,
+    note: string,
+    turnId: string,
+    signal: AbortSignal,
+  ) => Promise<boolean>
   /** Free drawing over the window in front, through the ink gate. False when nothing was drawn. */
-  sketch?: (grant: SkybergaGrant, shapes: readonly DrawShape[], turnId: string) => Promise<boolean>
+  annotationOnly?: () => boolean
+  sketch?: (
+    grant: SkybergaGrant,
+    shapes: readonly DrawShape[],
+    turnId: string,
+    signal: AbortSignal,
+  ) => Promise<boolean>
 }
 
 function doingOf(tool: ToolCall['tool'], step: LiveStep | null, note: string | null): LiveDoing {
@@ -64,7 +75,7 @@ function doingOf(tool: ToolCall['tool'], step: LiveStep | null, note: string | n
 
 /** Opening an app or a site works with no window in front. */
 const opens = (step: LiveDirectStep | null) =>
-  step?.action === 'open_app' || step?.action === 'switch_app' || step?.action === 'open_url'
+  /^(?:open_app|switch_app|switch_window|open_url)$/u.test(step?.action ?? '')
 
 /** What a finished action tells the model: done, or the closest plain reason it was not. */
 export function actionOutcome(
@@ -145,6 +156,7 @@ export function createLiveToolBridge(options: Options) {
 
     if (!config || signal.aborted) return refused('live_paused')
     if (seen.has(call.id)) return refused('already_handled')
+    if (!readTool(call.tool) && options.annotationOnly?.()) return refused('show_mode')
     if (call.tool === ASK_BOT) return askBot(grant, call, signal)
     const parsed = readCall(call.tool, call.input)
 
@@ -200,7 +212,7 @@ export function createLiveToolBridge(options: Options) {
     if (shapes) {
       if (!options.sketch || !sameGrant(fresh.grant, grant)) return refused('screen_unavailable')
       options.step?.(grant, { kind: 'doing', doing: 'draw', label: '' })
-      const drawn = await options.sketch(fresh.grant, shapes, inputRef).catch(() => false)
+      const drawn = await options.sketch(fresh.grant, shapes, inputRef, signal).catch(() => false)
 
       return drawn ? toolDone : refused('screen_unavailable')
     }
@@ -242,7 +254,7 @@ export function createLiveToolBridge(options: Options) {
           outcome = await options.submit(intent, inputRef)
         // The arrow goes where the session controller just highlighted, through the same gate.
         if (outcome.ok && note && options.point && !signal.aborted)
-          await options.point(local.grant, note, inputRef).catch(() => false)
+          await options.point(local.grant, note, inputRef, signal).catch(() => false)
       },
     }
 

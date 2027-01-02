@@ -88,11 +88,14 @@ private struct DraftCheck: Decodable {
         guard request.action == "click" || request.action == "live_keys",
               bounds.valid, textRoles.contains(role),
               let name = attr(window, kAXTitleAttribute) as? String, fingerprint(name) == title,
-              let area = frame(window), area.contains(bounds.rect) else { return nil }
-        let candidate = request.mode == "background"
+              let area = frame(window) else { return nil }
+        let inView = !area.contains(bounds.rect) ? nil : request.mode == "background"
             ? exactBackgroundElement(app, area, request, field: self)
             : exactElementAtCenter(app, request, field: self)
-        guard let field = candidate, !secure(field), let enclosing = container(field),
+        // Keys go where the cursor is. For a click, the page may have scrolled past the field.
+        let candidate = inView ?? (request.action == "click" && !covered(app, area, bounds.rect)
+            ? onlyPageField(in: window, role, bounds.rect) : nil)
+        guard let field = candidate, !secure(field), let enclosing = container(field, in: area),
               CFEqual(enclosing, window) else { return nil }
         if request.action == "live_keys" {
             guard let keys = request.keys, let key = keys.split(separator: "+").last,
@@ -184,7 +187,7 @@ private struct MessageProbe: Decodable {
             guard !IsSecureEventInputEnabled(),
                   let field = draft?.place(app, window, request) ?? focused(app, window)
             else { return nil }
-            return written(field)
+            return written(field).map { onlyText(field, until: deadline) ? $0 : $0 + "\u{FFFC}" }
         }
     }
 
@@ -192,7 +195,7 @@ private struct MessageProbe: Decodable {
         guard let field = element(attr(app, kAXFocusedUIElementAttribute)), !secure(field),
               let role = attr(field, kAXRoleAttribute) as? String,
               byCursor ? textRoles.contains(role) : role == "AXTextArea",
-              let enclosing = container(field), CFEqual(enclosing, window) else { return nil }
+              let enclosing = container(field, in: frame(window)), CFEqual(enclosing, window) else { return nil }
         return field
     }
 }
@@ -201,6 +204,8 @@ private struct Evidence: Encodable {
     let verified: Bool
     let via: String?
     let observedSummary: String?
+    /// The press closed the sheet of its own button, and left the window under it with nothing over it.
+    var closed: Bool?
 }
 
 private struct KeyboardLayout {
@@ -245,9 +250,30 @@ private func written(_ item: AXUIElement) -> String? {
           result == .noValue || attr(item, kAXNumberOfCharactersAttribute) as? Int == 0 else { return nil }
     return ""
 }
+/// Whether all that a field holds is text. Chrome gives an image in a message as two line breaks, with
+/// nothing in the value to tell it: only what is inside the field does. What was not read to the end
+/// counts as something else.
+private func onlyText(_ field: AXUIElement, until deadline: UInt64) -> Bool {
+    let holders = ["AXGroup", "AXLink", "AXList", "AXHeading", "AXStaticText", "AXListMarker"]
+    var pending = attr(field, kAXChildrenAttribute) as? [AXUIElement] ?? []
+    var left = 1_000
+    while let item = pending.popLast() {
+        left -= 1
+        guard left > 0, DispatchTime.now().uptimeNanoseconds < deadline,
+              let role = attr(item, kAXRoleAttribute) as? String, holders.contains(role) else { return false }
+        let inside = attr(item, kAXChildrenAttribute) as? [AXUIElement] ?? []
+        if role == "AXGroup", inside.isEmpty,
+           (attr(item, kAXDescriptionAttribute) as? String)?.isEmpty == false { return false }
+        pending.append(contentsOf: inside)
+    }
+    return true
+}
 /// The window of a control, or the open menu of an item, which belongs to no window. The controls of
-/// the windows that open and save a file name no window either: only their parents lead to it.
-private func container(_ item: AXUIElement) -> AXUIElement? {
+/// the windows that open and save a file name no window either: only their parents lead to it. A control
+/// in any other sheet names the window under it, and the sheet, when that is the `target`, only as what is on top.
+private func container(_ item: AXUIElement, in target: CGRect?) -> AXUIElement? {
+    if let target, let top = element(attr(item, kAXTopLevelUIElementAttribute)),
+       attr(top, kAXRoleAttribute) as? String == "AXSheet", frame(top).map({ near($0, target) }) == true { return top }
     if let window = element(attr(item, kAXWindowAttribute)) { return window }
     var above = element(attr(item, kAXParentAttribute))
     var window: AXUIElement?
@@ -533,7 +559,7 @@ private func wheelPoint(_ request: Request, _ center: CGPoint) -> CGPoint? {
     let spot = uncoveredPoint(window) { point in
         guard DispatchTime.now().uptimeNanoseconds < deadline,
               let hit = hitAt(point), hit.owner == request.pid,
-              let target = container(hit.item), let bounds = frame(target) else { return false }
+              let target = container(hit.item, in: window), let bounds = frame(target) else { return false }
         return near(bounds, window)
     }
     guard let spot, allowedProcess(request), windowFrame(request).map({ near($0, window) }) == true,
@@ -983,6 +1009,43 @@ private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ requ
     return onlyElement(in: matching[0], request, field: field)
 }
 
+/// Whether the page itself answers in the middle of this place: something of it is over the field.
+private func covered(_ app: AXUIElement, _ area: CGRect, _ place: CGRect) -> Bool {
+    let middle = CGPoint(x: place.midX, y: place.midY)
+    var hit: AXUIElement?
+    guard area.contains(middle),
+          AXUIElementCopyElementAtPosition(app, Float(middle.x), Float(middle.y), &hit) == .success,
+          let hit else { return false }
+    return insideWebPage(hit)
+}
+
+/// The only text field a page has in this place, also when it was scrolled out of the window or under
+/// the bar of the browser, where no point answers for it. The browser lists the fields of the page itself.
+private func onlyPageField(in window: AXUIElement, _ role: String, _ place: CGRect) -> AXUIElement? {
+    var queue = [window]
+    var index = 0
+    var found: [AXUIElement] = []
+    while index < queue.count {
+        guard queue.count <= 512 else { return nil }
+        let item = queue[index]
+        index += 1
+        guard attr(item, kAXRoleAttribute) as? String == "AXWebArea" else {
+            queue.append(contentsOf: attr(item, kAXChildrenAttribute) as? [AXUIElement] ?? [])
+            continue
+        }
+        let search: [String: Any] = ["AXSearchKey": "AXTextFieldSearchKey", "AXDirection": "AXDirectionNext",
+                                     "AXResultsLimit": Int32.max]
+        var value: CFTypeRef?
+        guard AXUIElementCopyParameterizedAttributeValue(item, "AXUIElementsForSearchPredicate" as CFString,
+                                                         search as CFDictionary, &value) == .success,
+              let fields = value as? [AXUIElement] else { return nil }
+        found += fields.filter {
+            attr($0, kAXRoleAttribute) as? String == role && frame($0).map { near($0, place) } == true
+        }
+    }
+    return found.count == 1 ? found[0] : nil
+}
+
 private func onlyElement(in root: AXUIElement, _ request: Request, field: DraftCheck?) -> AXUIElement? {
     var queue = [root]
     var index = 0
@@ -1123,6 +1186,44 @@ private func chooseFile(_ control: AXUIElement, inPanel: Bool, permitted: () -> 
     return nil
 }
 
+/// The sheet of a button and the window it hangs from, as they were before the press. The system tells
+/// when the sheet goes.
+private struct Sheet {
+    let item, window: AXUIElement
+    private let observer: AXObserver
+
+    init?(_ place: AXUIElement, of pid: pid_t) {
+        var made: AXObserver?
+        guard attr(place, kAXRoleAttribute) as? String == kAXSheetRole,
+              let parent = element(attr(place, kAXParentAttribute)),
+              AXObserverCreate(pid, { _, _, _, _ in }, &made) == .success, let made,
+              AXObserverAddNotification(made, place, kAXUIElementDestroyedNotification as CFString, nil) == .success
+        else { return nil }
+        CFRunLoopAddSource(CFRunLoopGetCurrent(), AXObserverGetRunLoopSource(made), .defaultMode)
+        (item, window, observer) = (place, parent, made)
+    }
+
+    /// Until the system tells something, or for this long.
+    func wait(_ seconds: TimeInterval) { _ = CFRunLoopRunInMode(.defaultMode, seconds, true) }
+
+    /// Whether the app took the sheet away and went back to that very window. False when it put another sheet
+    /// in its place, and nil while nobody can tell: a sheet that is only covered or minimized, or whose app
+    /// does not answer, is still there.
+    func closed(_ app: AXUIElement) -> Bool? {
+        var role: CFTypeRef?
+        return Self.closed(AXUIElementCopyAttributeValue(item, kAXRoleAttribute as CFString, &role),
+                           back: element(attr(app, kAXFocusedWindowAttribute)).map { CFEqual($0, window) } == true,
+                           over: (attr(window, kAXChildrenAttribute) as? [AXUIElement])?.map {
+                               attr($0, kAXRoleAttribute) as? String
+                           })
+    }
+    static func closed(_ sheet: AXError, back: Bool, over: [String?]?) -> Bool? {
+        guard sheet == .invalidUIElement, let over else { return nil }
+        if over.contains(kAXSheetRole) { return false }
+        return back && !over.contains(nil) ? true : nil
+    }
+}
+
 private func perform(_ request: Request) -> Evidence {
     if ["keys", "live_keys", "window_scroll", "menu", "name_text"].contains(request.action) {
         return performFrontWindow(request)
@@ -1148,7 +1249,7 @@ private func perform(_ request: Request) -> Evidence {
                                        request.drop == nil)
     }
     guard let hit, !secure(hit), let hitFrame = frame(hit),
-          let enclosing = container(hit), let bounds = frame(enclosing),
+          let enclosing = container(hit, in: window), let bounds = frame(enclosing),
           let role = attr(hit, kAXRoleAttribute) as? String,
           near(bounds, window) || (role == "AXMenuItem" && attr(enclosing, kAXRoleAttribute) as? String == "AXMenu"),
           request.action == "paste" || (role == request.role && near(hitFrame, request.bounds.rect))
@@ -1166,7 +1267,7 @@ private func perform(_ request: Request) -> Evidence {
         }
         guard let current = frame(hit), near(current, request.bounds.rect),
               attr(hit, kAXRoleAttribute) as? String == request.role,
-              let place = container(hit), CFEqual(place, enclosing)
+              let place = container(hit, in: window), CFEqual(place, enclosing)
         else { return false }
         return request.controlIdentity?.matches(hit) == true
     }
@@ -1211,6 +1312,7 @@ private func perform(_ request: Request) -> Evidence {
     }
     let prior = State(hit, request)
     let draft = request.action == "click" ? Draft(app, besides: hit) : nil
+    let sheet = request.action == "click" && request.mode == "act" && role == "AXButton" ? Sheet(enclosing, of: request.pid) : nil
     let expected = isText ? expectedText(hit, prior, request.text) : nil
     if isText && (expected == nil || expected == prior.value) { return refused }
     guard request.chosen?.holds(app) ?? true else { return refused }
@@ -1228,7 +1330,7 @@ private func perform(_ request: Request) -> Evidence {
         func stillThere() -> Bool {
             guard getppid() == owner, allowedProcess(request), windowFrame(request) == window, !secure(hit), hasFocus(),
                   attr(hit, kAXRoleAttribute) as? String == role,
-                  let place = container(hit), CFEqual(place, enclosing),
+                  let place = container(hit, in: window), CFEqual(place, enclosing),
                   let now = frame(hit), abs(now.minX - hitFrame.minX) <= 1, abs(now.width - hitFrame.width) <= 1,
                   pageAddress(hit) == address, DispatchTime.now().uptimeNanoseconds < ends else { return false }
             // A paste names no control: it is for the app in front, as when it started.
@@ -1321,21 +1423,32 @@ private func perform(_ request: Request) -> Evidence {
         result = .success
     }
     if request.action == "paste" { via = "paste-protected" }
-    for _ in 0..<looks {
-        Thread.sleep(forTimeInterval: 0.04)
+    // A sheet takes up to half a second to go, and its own frame may change on the way.
+    var moved = false
+    let ends = DispatchTime.now().uptimeNanoseconds + 700_000_000
+    var look = 0
+    while sheet == nil ? look < looks : DispatchTime.now().uptimeNanoseconds < ends {
+        look += 1
+        if let sheet { sheet.wait(0.04) } else { Thread.sleep(forTimeInterval: 0.04) }
         guard allowedProcess(request), !secure(hit) else {
             return Evidence(verified: false, via: via, observedSummary: "unconfirmed")
         }
+        if let closed = sheet?.closed(app) {
+            if !closed { break }
+            return Evidence(verified: true, via: via, observedSummary: "window_changed", closed: true)
+        }
         let next = State(hit, request)
         if let effect = prior.effect(next, text: isText, field: textRoles.contains(role)), !isText || next.value == expected {
-            return Evidence(verified: true, via: via, observedSummary: effect)
+            moved = sheet != nil && effect == "window_changed"
+            if !moved { return Evidence(verified: true, via: via, observedSummary: effect) }
         }
         if draft?.left == true {
             return Evidence(verified: true, via: via, observedSummary: "state_changed")
         }
     }
     // An app can answer with an error and still do what was asked, so only the effect tells.
-    return Evidence(verified: false, via: via, observedSummary: result == .success ? "no_change" : "unconfirmed")
+    return Evidence(verified: moved, via: via,
+                    observedSummary: moved ? "window_changed" : result == .success ? "no_change" : "unconfirmed")
 }
 
 /// A mark of the file open in the window with the focus, that changes when the file is written. Only
@@ -1591,7 +1704,7 @@ private struct FieldProbe: Decodable {
         }
         guard let field = find(app, request), plain(field), let place = frame(field),
               let role = attr(field, kAXRoleAttribute) as? String,
-              let outer = container(field).flatMap(frame), near(outer, window) else { return }
+              let outer = container(field, in: window).flatMap(frame), near(outer, window) else { return }
         var names = [kAXTitleAttribute, kAXDescriptionAttribute, kAXPlaceholderValueAttribute, kAXHelpAttribute,
                      kAXIdentifierAttribute, "AXLabel", "AXDOMIdentifier"].compactMap { attr(field, $0) as? String }
         if let caption = element(attr(field, kAXTitleUIElementAttribute)) {
@@ -1671,6 +1784,11 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     precondition(pressed(1, drop: drop, clearFor: 2) == (.all, ["move", "down", "drop"]))
     precondition(pressed(1, drop: drop, clearFor: 2, endsFor: 0) == (.nothing, []))
     precondition(pressed(1, drop: drop, clearFor: 2, endsFor: 1) == (.part, ["move", "down", "up"]))
+    precondition(Sheet.closed(.invalidUIElement, back: true, over: ["AXButton", "AXGroup"]) == true)
+    precondition(Sheet.closed(.success, back: true, over: []) == nil && Sheet.closed(.cannotComplete, back: true, over: []) == nil)
+    precondition(Sheet.closed(.invalidUIElement, back: false, over: []) == nil) // Another window came to the front.
+    for back in [true, false] { precondition(Sheet.closed(.invalidUIElement, back: back, over: ["AXButton", kAXSheetRole]) == false) }
+    for over in [["AXButton", nil], nil] as [[String?]?] { precondition(Sheet.closed(.invalidUIElement, back: true, over: over) == nil) }
     _ = KeyboardLayout.key(for: "v")
     let state: [String: Any] = ["mode": "background", "action": "paste", "pid": 2,
         "startTime": "0:0", "windowId": 1, "role": "AXTextField", "deadlineNs": "0",

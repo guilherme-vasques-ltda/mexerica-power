@@ -3,10 +3,7 @@
 import { planSteps } from '../check-changed/plan.mjs'
 
 const CODE = /\.(?:ts|tsx|mts|js|jsx|mjs|cjs)$/u
-const GB = 1024 ** 3
 
-/** Lint and types take 3 to 4 GB each; the rest is for whoever else is on the machine. */
-export const HEAVY_FREE_BYTES = 6 * GB
 /** A bigger push is a merge from upstream: too slow here, and CI covers it. */
 export const MAX_FILES = 300
 

@@ -1,19 +1,19 @@
-import { createHash } from 'node:crypto'
 import { config } from '@/config'
+import { sha256Hex } from '@/mexerica/sha256-hex'
+
 import { actorFor } from './access'
 import { documents, conflict } from './storage'
+
 import type { Actor } from './access'
-import type { DocumentRow, Revision } from './storage'
 import type { WikiLink } from './contract'
+import type { DocumentRow, Revision } from './storage'
 
 /** A publication can be withdrawn and published again without editing the file.
  * The private withdrawal key itself must never be a citation. */
 export function edition(row: Pick<DocumentRow, '_id' | 'publicationId' | 'published'>) {
   if (!row.published) return undefined
 
-  return createHash('sha256')
-    .update(JSON.stringify(['wiki', row._id, row.publicationId ?? row.published.fileId]))
-    .digest('hex')
+  return sha256Hex(JSON.stringify(['wiki', row._id, row.publicationId ?? row.published.fileId]))
 }
 
 export async function publications(teamId: string, ids?: string[]) {

@@ -8,6 +8,7 @@ import { config } from '@/config'
 import { teams } from '@/lib/identity/shared'
 import { userSessions } from '@/lib/identity/sessions'
 import { pinnedFetch } from '@/lib/net/safe-outbound'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { publicFile } from '../bot-storage/file-view'
 import { createPendingFile } from '../bot-storage/files'
@@ -18,7 +19,7 @@ import { trashFile, restoreFile } from '../bot-storage/trash'
 import { createFolder, deleteFolder, renameFolder } from '../drive/folders'
 
 import { agentAccounts, connectAgent } from './agents'
-import { capySaveFixture, CAPY_KEY, DOWNLOAD_URL, markOf, TEXT } from './personal-capy-save.fixture'
+import { capySaveFixture, CAPY_KEY, DOWNLOAD_URL, TEXT } from './personal-capy-save.fixture'
 
 import type { CapySaveFixture } from './personal-capy-save.fixture'
 
@@ -103,7 +104,7 @@ describe.skipIf(!uri)('saving a Captain’s file to Drive', () => {
         size: TEXT.byteLength,
         type: 'text/plain',
         version: 'v1',
-        mark: markOf('abc'),
+        mark: sha256Hex('abc'),
       },
     ])
     expect(items[2]).toMatchObject({ text: '', files: [{ id: 'file_only', size: 3 }] })
@@ -512,7 +513,7 @@ describe.skipIf(!uri)('saving a Captain’s file to Drive', () => {
     const person = await fx.person()
 
     fx.state.version = undefined
-    const expected = { name: 'Report.txt', size: TEXT.byteLength, mark: markOf('abc') }
+    const expected = { name: 'Report.txt', size: TEXT.byteLength, mark: sha256Hex('abc') }
 
     fx.state.file.sha = 'other'
     for (const seen of [expected, { ...expected, mark: undefined }]) {
@@ -526,7 +527,7 @@ describe.skipIf(!uri)('saving a Captain’s file to Drive', () => {
             id: 'file_report',
             name: 'Report.txt',
             size: TEXT.byteLength,
-            mark: markOf('other'),
+            mark: sha256Hex('other'),
           },
         },
       })
@@ -552,7 +553,7 @@ describe.skipIf(!uri)('saving a Captain’s file to Drive', () => {
         name: 'Reportfdp.txt',
         size: TEXT.byteLength,
         version: 'v1',
-        mark: markOf('abc'),
+        mark: sha256Hex('abc'),
       },
     })
 

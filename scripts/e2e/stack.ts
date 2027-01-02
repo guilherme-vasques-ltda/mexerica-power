@@ -58,6 +58,8 @@ export type Stack = {
   freezeAgentHost: (whileFrozen: () => Promise<void>) => Promise<void>
   /** Stops the backend and starts it again on the same address and database, as a deploy does. */
   restartBackend: () => Promise<void>
+  /** The same after a crash: the server is killed with no time to hand anything on. */
+  crashBackend: () => Promise<void>
   /** A rolling deploy: a new replica on its own address is ready, then the old one is sent SIGTERM and drains. Needs `redis`. */
   rollBackend: () => Promise<{ apiUrl: string; log: string; exited: Promise<void> }>
   /** The server the stack started with. */
@@ -206,6 +208,12 @@ export async function startStack(
     freezeAgentHost: (whileFrozen) => computers[0].freeze(whileFrozen),
     restartBackend: async () => {
       await stop(backends.at(-1)!)
+      backends.push(startBackend())
+      await backendReady()
+    },
+    crashBackend: async () => {
+      // With the process it runs under: each is a group of its own.
+      process.kill(-backends.at(-1)!.pid!, 'SIGKILL')
       backends.push(startBackend())
       await backendReady()
     },

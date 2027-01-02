@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
-import { MongoServerError } from 'mongodb'
-
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { areaConflict, legacyArea } from './bot-voice-areas'
 import { accountDeletionRequested } from './key-store'
@@ -254,7 +253,7 @@ export function mongoBotVoiceStore(deletionRequested = accountDeletionRequested)
       const next = await collection
         .findOneAndUpdate(filter, update, { ...options, upsert: current === null })
         .catch((error: unknown) => {
-          if (!(error instanceof MongoServerError) || error.code !== 11000) throw error
+          if (!isDuplicateKey(error)) throw error
 
           return collection.findOneAndUpdate(filter, update, options)
         })

@@ -10,6 +10,7 @@ import { logError } from '@/lib/observability'
 import { isCloudCard } from '../cloud-work/ending-card'
 import { OWN_CARD_FIELDS } from '../question-explain/record'
 
+import { dropKeptYeses } from './kept-yes'
 import { finishApprovalInChat } from './store'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -73,6 +74,8 @@ export async function resolveOpenCardsFromChat(
       send.messageId,
     )
 
+  if (conversation?.approvalCards?.some((card) => card.cut))
+    await dropKeptYeses(scope.sessionId, send.actorUserId, send.acceptedAt)
   for (const card of conversation?.approvalCards ?? []) {
     if (
       !card.chatClosable ||

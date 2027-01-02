@@ -202,8 +202,11 @@ export async function liveConnections(owner: Owner, source: BotSource): Promise<
 }
 
 export const liveServicesDeps: ServicesDeps = {
-  enabled: (teamId) =>
-    config.mexericaMoveServices.teams.some((team) => team === '*' || team === teamId),
+  enabled: (teamId) => {
+    const { enabled, teams } = config.mexericaMoveServices
+
+    return enabled && (!teams.length || teams.some((team) => team === '*' || team === teamId))
+  },
   source: botSourceOf,
   status: async (userId, deviceId) =>
     (await runtimePresenceStore().get(userId, deviceId))?.status ?? null,
@@ -218,7 +221,7 @@ export const liveServicesDeps: ServicesDeps = {
     (await listSkillObjects(personalSkillsScope(teamId, userId))).objects.length > 0,
 }
 
-/** Undefined where the team is not in the pilot, so the app shows the dialog it always had. */
+/** Undefined where the team does not have it, so the app shows the dialog it always had. */
 export async function moveServices(
   conversation: Moving,
   targetId: string,

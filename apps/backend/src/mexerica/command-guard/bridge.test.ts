@@ -139,6 +139,43 @@ test.each([
   expect(outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'allow-once' } })
 })
 
+test.each(['opencode', 'pi'])(
+  'the own terminal of an Agent on %s asks for each command, and for a destructive one always',
+  async (provider) => {
+    const run = async (command: string, bypass: boolean) => {
+      const waits: string[] = []
+
+      await handleOpenAbPermissionRequest(
+        {
+          userId: 'owner-1',
+          conversationId: 'conversation-guard',
+          provider,
+          request: {
+            sessionId: 'openab-session',
+            toolCall: {
+              toolCallId: command,
+              title: command,
+              kind: 'execute',
+              rawInput: { command },
+            },
+            options,
+          },
+          emit: () => {},
+          handleTool: () => {},
+        },
+        { ...fullAccess(waits), getSessionBypass: async () => bypass },
+      )
+
+      return waits.length
+    }
+
+    expect(await run('uname -a', false)).toBe(1)
+    expect(await run('uname -a', true)).toBe(0)
+    expect(await run('rm -rf /etc', false)).toBe(1)
+    expect(await run('rm -rf /etc', true)).toBe(1)
+  },
+)
+
 test('Full Access lets an ordinary command through without a card', async () => {
   const waits: string[] = []
   const { outcome, frames } = await ask(

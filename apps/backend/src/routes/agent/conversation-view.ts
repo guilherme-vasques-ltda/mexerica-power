@@ -16,6 +16,7 @@ import { instructionsShownTo } from '@/mexerica/chat-settings/instructions-priva
 import { lifecycleOf } from '@/mexerica/conversation-lifecycle/lifecycle'
 import { privateAppTask } from '@/mexerica/internal-audience'
 import { rewindFields } from '@/mexerica/rewind/view'
+import { shownStatus } from '@/mexerica/decision-cards/shown-cut'
 
 import { serializeConversationDoc } from './transcript'
 
@@ -187,7 +188,7 @@ export function serializeConversationForViewer(
       toolCallId: card.toolCallId,
       toolName: card.toolName,
       askedAt: card.askedAt,
-      status: card.status,
+      status: shownStatus(card),
       canAnswer: card.actorUserId === viewer.id && canReply(access),
       chatClosable: card.chatClosable,
       delivery: card.delivery,
@@ -198,7 +199,7 @@ export function serializeConversationForViewer(
         askAgain: true,
         ...(card.action && { action: card.action }),
       }),
-      ...(card.status === 'answered' && { late: true }),
+      ...(shownStatus(card) === 'answered' && { late: true }),
     })),
     instructions: instructionsShownTo(conversation, viewer.id),
     claudeCodeRuntimeAttached: true,

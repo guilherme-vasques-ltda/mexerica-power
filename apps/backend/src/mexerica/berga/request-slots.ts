@@ -1,5 +1,6 @@
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { LIMITS } from './dispatch-limits'
 import { bergaRequests } from './dispatch-store'
@@ -15,7 +16,7 @@ export async function reserveRequest(doc: BergaRequestDoc) {
 
       return null
     } catch (error) {
-      if ((error as { code?: number }).code !== 11000) throw error
+      if (!isDuplicateKey(error)) throw error
       const same = await bergaRequests().findOne({ _id: doc._id })
 
       if (same) return same
@@ -52,7 +53,7 @@ export async function claimReviewMode(
 
     if (!review || result.upsertedCount === 1) return
   } catch (error) {
-    if ((error as { code?: number }).code !== 11000) throw error
+    if (!isDuplicateKey(error)) throw error
   }
   throw new AppError(
     409,

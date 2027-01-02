@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { verifyDashboardPanelToken } from '@/lib/dashboards/panel-principal'
 import { AppError } from '@/lib/errors'
+import { isRecord } from '@/mexerica/is-record'
 
 import { appendProvenanceStamp, resolveProvenanceForClaims } from './connector-provenance'
 import { parseStampableGmailMime, stampParsedGmailMimeMessage } from './connector-provenance-direct'
@@ -17,8 +18,6 @@ export { parseStampableGmailMime, stampParsedGmailMimeMessage }
 export type { ParsedGmailMime }
 
 const cleanHeader = (v: string) => v.replace(/[\r\n]+/gu, ' ').trim()
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v)
 
 export const notConnected = (name: string) =>
   new AppError(

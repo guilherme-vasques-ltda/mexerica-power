@@ -1,9 +1,11 @@
 // What a public Bot's guest turns keep (MEP-207): one turn at a time per Bot and chat, under a
 // lease, with a post that came meanwhile waiting for the next one; the turn's credential, stored
 // only as a hash; and how many turns each Bot ran each day, against the daily limit.
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 /** A lease outlives a missed hold or two, never a turn that stopped holding it. */
 export const GUEST_LEASE_MS = 3 * 60_000
@@ -58,8 +60,6 @@ function ready() {
 }
 
 const turnId = (job: Pick<GuestJob, 'botId' | 'channelId'>) => `${job.botId}:${job.channelId}`
-const hash = (token: string) => createHash('sha256').update(token).digest('hex')
-const duplicate = (error: unknown) => (error as { code?: unknown } | null)?.code === 11000
 
 /** The UTC day a turn counts against. */
 export const usageDay = (now: Date) => now.toISOString().slice(0, 10)
@@ -87,7 +87,7 @@ async function claim(job: GuestJob, now: Date): Promise<string | undefined> {
 
     return doc?.leaseId === leaseId ? leaseId : undefined
   } catch (error) {
-    if (duplicate(error)) return undefined
+    if (isDuplicateKey(error)) return undefined
     throw error
   }
 }
@@ -134,7 +134,7 @@ export async function guestTurnToken(job: GuestJob, leaseId: string): Promise<st
   const token = `mxgt1.${randomUUID()}${randomUUID()}`.replaceAll('-', '')
   const kept = await turns().updateOne(
     { _id: turnId(job), leaseId },
-    { $set: { tokenHash: hash(token) } },
+    { $set: { tokenHash: sha256Hex(token) } },
   )
 
   if (!kept.matchedCount) throw new Error('The guest turn ended')
@@ -145,7 +145,7 @@ export async function guestTurnToken(job: GuestJob, leaseId: string): Promise<st
 /** The turn a credential belongs to while its lease holds, or null. */
 export async function liveGuestTurn(token: string, now: Date): Promise<GuestJob | null> {
   if (!token.startsWith('mxgt1.')) return null
-  const doc = await turns().findOne({ tokenHash: hash(token), until: { $gt: now } })
+  const doc = await turns().findOne({ tokenHash: sha256Hex(token), until: { $gt: now } })
 
   return (
     doc && { teamId: doc.teamId, botId: doc.botId, ownerId: doc.ownerId, channelId: doc.channelId }
@@ -186,7 +186,7 @@ export async function takeDailyTurn(job: GuestJob, limit: number, now: Date): Pr
 
     return true
   } catch (error) {
-    if (!duplicate(error)) throw error
+    if (!isDuplicateKey(error)) throw error
     // The day's count exists, made by a racing turn or already at the limit: only the limit refuses.
     const counted = await usage().updateOne(today, { $inc: { turns: 1 } })
 
@@ -217,7 +217,7 @@ export async function firstNoticeToday(job: GuestJob, reason: string, now: Date)
 
     return noted.matchedCount > 0 || Boolean((noted as { upsertedCount?: number }).upsertedCount)
   } catch (error) {
-    if (duplicate(error)) return false
+    if (isDuplicateKey(error)) return false
     throw error
   }
 }

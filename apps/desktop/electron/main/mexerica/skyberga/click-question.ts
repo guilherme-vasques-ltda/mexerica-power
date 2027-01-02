@@ -5,11 +5,25 @@ import { forBar } from './amount.ts'
 import { everyone } from './addressed.ts'
 import { aimedAt, aimKey } from './aim.ts'
 import { endingOfDrop, endingOfLabel } from './label-ending.ts'
+import { messageShown } from './message-text.ts'
 
 import type { ActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { HoldFor, SkybergaHold } from './hold.ts'
 import type { createAddressed } from './addressed.ts'
 import type { Agreed, Aim } from './aim.ts'
+
+/**
+ * The question before a button that goes on with a notice: what the notice says, and the name of the
+ * button when that does not say that it deletes.
+ */
+export function noticeQuestion({ name, deletes, notice }: Aim): HoldFor | null {
+  const says = deletes ?? notice
+  const message = says && messageShown(says).message
+
+  if (!deletes) return message ? { kind: 'delete', what: 'other', to: null, message } : null
+
+  return { kind: 'approve', what: 'other', to: forBar(name), ...(message && { message }) }
+}
 
 /** Null when it takes no question. */
 export function clickQuestion(
@@ -19,6 +33,9 @@ export function clickQuestion(
   people: readonly string[] = [],
 ): HoldFor | null {
   if (action !== 'click' || args.button === 'right') return null
+  const notice = !args.to && aim && noticeQuestion(aim)
+
+  if (notice) return notice
   const { role, redactedLabel } = target.semantic
   const ends = args.to
     ? endingOfDrop(args.to.redactedLabel)
@@ -41,13 +58,15 @@ export const asksFirst =
     addressed?: Pick<ReturnType<typeof createAddressed>, 'at' | 'sent'>,
   ) =>
   (intent: ActionIntent, aim?: Aim | null, agreed?: Agreed) => {
-    if (agreed && agreed.kind !== 'approve' && agreed.aim !== aimKey(aim))
-      return async () => 'changed' as const
+    const same = !!agreed && agreed.aim === aimKey(aim)
+
+    if (agreed && agreed.kind !== 'approve' && !same) return async () => 'changed' as const
     const question = clickQuestion(intent, aim, addressed?.at(intent.target))
 
+    // In a notice, the yes is to what it said.
+    if (!question || (aim?.deletes && same)) return null
     // Any yes to this button is enough for one that does not say what it does.
-    if (!question || question.kind === agreed?.kind || (agreed && question.kind === 'approve'))
-      return null
+    if (!aim?.deletes && agreed && ['approve', agreed.kind].includes(question.kind)) return null
 
     return async (signal: AbortSignal) => {
       const held = await hold().wait(intent.grant, question, signal)

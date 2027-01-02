@@ -2,15 +2,16 @@
 // created at once on a collection that does not exist yet and leave one out: a missing unique index
 // is a lock or a no-repeat rule that silently is not there.
 import { AsyncLocalStorage } from 'node:async_hooks'
+
 import { Collection, MongoServerError } from 'mongodb'
 
 import { logEvent } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import type { CreateIndexesOptions, IndexDescription, IndexSpecification } from 'mongodb'
 
 type Missing = 'not_confirmed' | 'repeated_data' | 'not_created'
 
-const DUPLICATE_KEY = 11000
 const starting = new AsyncLocalStorage<true>()
 const last = new Map<string, Promise<unknown>>()
 const wanted = new Map<string, { collection: string; key: string; missing?: Missing }>()
@@ -82,7 +83,7 @@ async function createUnique(
 
     return name
   } catch (error) {
-    if (!(error instanceof MongoServerError) || error.code !== DUPLICATE_KEY) throw error
+    if (!isDuplicateKey(error)) throw error
     entry.missing = 'repeated_data'
     warn(entry)
     // Repeated rows never stop the server from starting, nor are they touched.

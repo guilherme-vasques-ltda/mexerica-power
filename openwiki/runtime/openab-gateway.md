@@ -5,16 +5,12 @@ description: The vendored Rust OpenAB gateway that owns every Mexerica runtime â
 tags: [runtime, openab, rust, acp, gateway]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2027-01-02T05:16:42.322Z
 sources:
-  - id: openwiki-source-d583bfdc0dbc6309608a1202
-    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/antigravity-dispatcher.test.ts
   - id: openwiki-source-83b24dee0a9d9d60cd6e8fc3
     resource: repo://apps/cli/README.md
   - id: openwiki-source-43ded3425891edfd2c4b6a7e
     resource: repo://apps/runtime/openab/Cargo.toml
-  - id: openwiki-source-e1c80946b9727f58d4dba088
-    resource: repo://apps/runtime/openab/README.md
   - id: openwiki-source-a3eec0198ec94fd16e53333d
     resource: repo://apps/runtime/openab/crates/openab-core/src/acp/pool.rs
   - id: openwiki-source-c99bbf7bdf094e8bdc7e7d0b
@@ -35,10 +31,10 @@ sources:
     resource: repo://apps/runtime/openab/crates/openab-mcp/src/lib.rs
   - id: openwiki-source-3608d6a7770366f6d32bfac8
     resource: repo://apps/runtime/openab/crates/openab-mcp/src/mcp/facade.rs
-  - id: openwiki-source-9115e84d8b793b426e1914eb
-    resource: repo://apps/runtime/openab/crates/openab-mcp/src/mcp/meta_tool.rs
   - id: openwiki-source-8729024f633c74dec4d62852
     resource: repo://apps/runtime/openab/crates/openab-mcp/src/mcp/output_cap.rs
+  - id: openwiki-source-e1c80946b9727f58d4dba088
+    resource: repo://apps/runtime/openab/README.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -149,10 +145,10 @@ directory for the `openab-tool-outputs` subdirectory. Cleanup runs
 opportunistically, so files older than 24 hours may remain until a later
 scan. This budget does not apply to `search_capabilities`.
 
-The client meta-tool's `search_tools` action searches names and descriptions
-across servers or within a selected server. All query terms must match,
-regardless of case. Inspect the chosen tool with `describe_tool` before
-calling it. Searching is discovery, not an authorization or execution.
+The facade's `search_capabilities` action matches the query as one
+case-insensitive substring over each capability's name and description; an
+empty query lists the whole catalog. Searching is discovery, not an
+authorization or execution.
 
 OpenAB supplies bundled WebPKI roots to its HTTP clients, including the
 standalone Android process. MCP transport does not follow redirects; OAuth's

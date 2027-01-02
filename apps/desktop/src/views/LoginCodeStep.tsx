@@ -24,7 +24,8 @@ export function LoginCodeStep({
   onEnterCode: (next: string) => void
   onVerify: () => void
   onResend: () => void
-  onBack: () => void
+  /** Absent when the address is not the person's to choose. */
+  onBack?: () => void
 }) {
   const { ref: verifyLabelRef, text: verifyLabelText } = useTextSwap<HTMLSpanElement>(
     busy === 'verify' ? t('Verifying…') : t('Verify code'),
@@ -59,16 +60,18 @@ export function LoginCodeStep({
         </span>
       </Button>
       <div className="mt-1 flex items-center justify-between">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={busy === 'verify'}
-          onClick={onBack}
-          className="titlebar-no-drag"
-        >
-          {t('Use a different email')}
-        </Button>
+        {onBack && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={busy === 'verify'}
+            onClick={onBack}
+            className="titlebar-no-drag"
+          >
+            {t('Use a different email')}
+          </Button>
+        )}
         <Button
           type="button"
           variant="ghost"

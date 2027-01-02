@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { createHash } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
@@ -14,6 +13,8 @@ import { byCodeUnit } from '@/lib/agent/sort-order'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { isHiddenSession } from '@/lib/identity/token-team-scope'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { groupBotPause, groupBotPauseField } from '../group-bot-pause/state'
 
@@ -85,7 +86,7 @@ function audienceOf(chat: AgentConversation) {
     [...(chat.guestAgentIds ?? [])].sort(byCodeUnit),
   ]
 
-  return createHash('sha256').update(JSON.stringify(audience)).digest('hex')
+  return sha256Hex(JSON.stringify(audience))
 }
 
 export async function groupTarget(
@@ -200,7 +201,7 @@ export async function scheduleQuestion(
 
     return row
   } catch (error) {
-    if ((error as { code?: unknown }).code !== 11000) throw error
+    if (!isDuplicateKey(error)) throw error
     const same = await reminders().findOne({
       ...scope,
       dedupeKey,

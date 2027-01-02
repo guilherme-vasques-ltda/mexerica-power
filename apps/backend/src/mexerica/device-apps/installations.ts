@@ -4,9 +4,11 @@
 // made at registration proves each wait and answer comes from that install: the iPhone keeps it in
 // its Keychain and the server only its hash. It is never a computer or a runtime: nothing runs
 // agents on it, and it only answers device app calls.
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
+import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 export type DeviceAppInstallation = {
   _id: string
@@ -119,8 +121,7 @@ export const newInstallationId = () => `ios_${randomUUID().replaceAll('-', '')}`
 
 export const newInstallationCredential = () => `idc_${randomBytes(32).toString('base64url')}`
 
-export const hashInstallationCredential = (credential: string) =>
-  createHash('sha256').update(credential).digest('hex')
+export const hashInstallationCredential = (credential: string) => sha256Hex(credential)
 
 /** Whether the secret the iPhone presented is this install's, in constant time. */
 export function credentialMatches(
@@ -153,8 +154,6 @@ export async function placeInFreeSlot(
 
   return null
 }
-
-const isDuplicateKey = (error: unknown) => (error as { code?: unknown }).code === 11000
 
 const installations = () =>
   db().collection<DeviceAppInstallation>('mexerica_device_app_installations')

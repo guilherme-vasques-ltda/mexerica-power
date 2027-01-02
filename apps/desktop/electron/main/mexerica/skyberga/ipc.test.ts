@@ -318,7 +318,6 @@ test('on Windows the bar gives the keyboard back to the app under it, once each 
         cursor: () => ({ x: 0, y: 0 }),
         spots: {} as never,
         platform: 'win32',
-        moved: () => {},
         giveKeyboardBack: () => given++,
       },
     })
@@ -393,7 +392,6 @@ test('a bar that broke or stopped answering no longer counts as seen, and a brok
       cursor: () => ({ x: 2, y: 3 }),
       spots: { get: () => null, set: () => {} } as never,
       platform: 'darwin',
-      moved: () => {},
       giveKeyboardBack: () => {},
     },
   })
@@ -427,7 +425,6 @@ for (const sized of [true, false])
         cursor: () => ({ x: 2, y: 3 }),
         spots: { get: () => null, set: () => {} },
         platform: 'darwin',
-        moved: () => {},
         giveKeyboardBack: () => {},
       },
     })
@@ -442,13 +439,39 @@ for (const sized of [true, false])
     })
     await setImmediate()
     assert.equal(ready, false, 'still where the window was born')
-    if (sized) hud.resizeContent({ width: 440, height: 232 })
+    if (sized) hud.resizeContent({ width: 195, height: 36 })
     await hud.ready
     assert.deepEqual(
       panel.bounds,
-      sized ? { x: 500, y: 0, width: 440, height: 232 } : { ...middle, y: 0 },
+      sized ? { x: 520, y: 6, width: 400, height: 54 } : { ...middle, y: 6 },
     )
   })
+
+test('the guard hears where the pill is, not of the empty part of its window', async (t) => {
+  const bounds = { x: 0, y: 0, width: 1440, height: 900 }
+  const scopes: { bounds: Rectangle }[] = []
+  const hud = createSkybergaHudWindow(HudPanelFixture as unknown as typeof BrowserWindow, {
+    document: '/app/hud.html',
+    preload: '/app/preload.js',
+    onInputScope: (scope) => scope && scopes.push(scope),
+    bar: {
+      screens: () => [{ bounds, workArea: bounds, internal: false, label: '' }],
+      cursor: () => ({ x: 2, y: 3 }),
+      spots: { get: () => null, set: () => {} },
+      platform: 'darwin',
+      giveKeyboardBack: () => {},
+    },
+  })
+
+  t.after(() => hud.win.destroy())
+  hud.resizeContent({ width: 200, height: 36 })
+  await hud.ready
+  hud.show()
+  assert.deepEqual(hud.win.getBounds(), { x: 520, y: 6, width: 400, height: 54 })
+  assert.deepEqual(scopes.at(-1)?.bounds, { x: 620, y: 6, width: 200, height: 36 })
+  hud.resizeContent({ width: 120, height: 36 })
+  assert.deepEqual(scopes.at(-1)?.bounds, { x: 660, y: 6, width: 120, height: 36 })
+})
 
 test('HUD expands for content inside the current work area without taking focus', async () => {
   const scopes: unknown[] = []

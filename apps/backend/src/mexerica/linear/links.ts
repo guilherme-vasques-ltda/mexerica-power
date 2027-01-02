@@ -8,18 +8,20 @@ import { ObjectId } from 'mongodb'
 
 import { storeResource } from '@/lib/agent/db/resource-links'
 import { AppError } from '@/lib/errors'
-import { personalCredentials } from '@/models'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { WEB_APP_URL } from '@/mexerica/product-urls'
+import { sha256Hex } from '@/mexerica/sha256-hex'
+import { personalCredentials } from '@/models'
 
 import { linearEnabled } from './availability'
 import { linearItemLinks, linearToolUsage, ready } from './store'
 
 import type { LinearAccessAccount } from './access'
-import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
-import type { SessionResource } from '@/lib/agent/session-resources'
-import type { AgentConversation } from '@/lib/agent/db'
-import type { Filter } from 'mongodb'
 import type { LinearItemLink } from './store'
+import type { AgentConversation } from '@/lib/agent/db'
+import type { SessionResource } from '@/lib/agent/session-resources'
+import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
+import type { Filter } from 'mongodb'
 
 /** Erases Linear links and temporary usage counters for a team or a person. */
 export async function eraseLinearLinks(filter: {
@@ -68,10 +70,7 @@ export function stableArgsHash(value: unknown): string {
     return input
   }
 
-  return createHash('sha256')
-    .update(JSON.stringify(sort(value)))
-    .digest('hex')
-    .slice(0, 32)
+  return sha256Hex(JSON.stringify(sort(value))).slice(0, 32)
 }
 
 export type PriorOperation = {
@@ -286,7 +285,7 @@ export async function openLinearOperation(input: {
         partial: {},
       }
     } catch (error) {
-      if ((error as { code?: unknown }).code !== 11000) throw error
+      if (!isDuplicateKey(error)) throw error
     }
   }
 

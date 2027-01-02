@@ -61,6 +61,22 @@ test('only OpenCode on a cloud computer relays Mexerica AI by itself', () => {
   assert.equal(relays({ ownsMachine: true }), false)
 })
 
+test("OpenCode's own shell is on only where a team's computer says so, and always asks", () => {
+  const shell = (over: Partial<LocalRuntimeLaunch>, value?: string) =>
+    agentEnv({
+      ...launch,
+      provider: 'opencode',
+      ...over,
+      env: { ...launch.env, ...(value ? { MEXERICA_OPENCODE_SHELL: value } : {}) },
+    }).MEXERICA_OPENCODE_SHELL
+
+  assert.equal(shell({ ownsMachine: true }, 'ask'), 'ask')
+  assert.equal(shell({ ownsMachine: true }), undefined)
+  assert.equal(shell({ ownsMachine: true }, 'allow'), undefined)
+  assert.equal(shell({}, 'ask'), undefined, "never on a person's computer")
+  assert.equal(shell({ ownsMachine: true, provider: 'pi' }, 'ask'), undefined)
+})
+
 test('Pi relays Mexerica AI by itself on every computer', () => {
   for (const ownsMachine of [undefined, true])
     assert.equal(agentEnv({ ...launch, provider: 'pi', ownsMachine }).MEXERICA_AI_RELAY, '1')
@@ -163,6 +179,13 @@ test('openab listens on loopback only, with a control key it cannot confuse with
     createHmac('sha256', transportKey).update('nuphos-runtime-control-v1').digest('hex'),
   )
   assert.equal(env.HOME, launch.openabHome)
+  assert.equal(env.MEXERICA_MEMORY_LIMIT_FILE, undefined)
+  const memoryLimitFile = '/data/memory-limit.json'
+
+  assert.equal(
+    openabEnv({ ...launch, memoryLimitFile }).MEXERICA_MEMORY_LIMIT_FILE,
+    memoryLimitFile,
+  )
 })
 
 const jobsOf = (env: Record<string, string>) =>

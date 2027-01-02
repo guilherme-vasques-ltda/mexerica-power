@@ -1,8 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { sealers } from '@/lib/byos/secrets'
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { conflict, day, missing, permit } from './contract'
 import { markRead, pluginReads, readInTurn, sessionReadAt } from './read-marks'
@@ -89,9 +91,9 @@ function encode(scope: Scope, plan: RecordPlan, next?: number): PlanRow {
     ...(next === undefined ? {} : { dueAt: new Date(next) }),
     ...(plan.turnKey
       ? {
-          proposal: createHash('sha256')
-            .update(JSON.stringify([scope.teamId, scope.userId, plan.botId, plan.turnKey]))
-            .digest('hex'),
+          proposal: sha256Hex(
+            JSON.stringify([scope.teamId, scope.userId, plan.botId, plan.turnKey]),
+          ),
         }
       : {}),
     ...(open && source ? { outstanding: `${source.planId}:${source.index}` } : {}),
@@ -111,7 +113,7 @@ export const mongoStore = {
         alias: connection.name.normalize().toLowerCase(),
       })
     } catch (error) {
-      if ((error as { code?: number }).code === 11000) throw conflict()
+      if (isDuplicateKey(error)) throw conflict()
       throw error
     }
   },
@@ -206,7 +208,7 @@ export const mongoStore = {
     try {
       await pluginPlans().insertOne(encode(scope, plan))
     } catch (error) {
-      if ((error as { code?: number }).code === 11000) throw conflict()
+      if (isDuplicateKey(error)) throw conflict()
       throw error
     }
   },

@@ -1,6 +1,6 @@
 // No path of a GitHub skill update may lose a person's version without asking: the real routes,
 // Mongo and skill store service, with GitHub and the object store in memory.
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
@@ -13,6 +13,7 @@ import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import * as outbound from '@/lib/net/safe-outbound'
 import { repoTarball } from '@/lib/test/repo-tarball'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 import { teamSkillsRoutes } from '@/routes/team-skills'
 
 import { keptKey } from '../skill-approval/edits'
@@ -49,7 +50,7 @@ let head = ''
 let duringDownload: () => Promise<void> = async () => {}
 
 function publish(files: Files) {
-  head = createHash('sha256').update(randomUUID()).digest('hex').slice(0, 40)
+  head = sha256Hex(randomUUID()).slice(0, 40)
   commits.set(head, files)
 
   return head
@@ -69,7 +70,6 @@ const github = async (url: string | URL) => {
 
 // --- The object store: an ETag is the hash of the bytes, and conditional writes hold.
 const objects = new Map<string, Buffer>()
-const etagOf = (body: Buffer) => createHash('sha256').update(body).digest('hex')
 let beforePut: (key: string) => void = () => {}
 let beforeRead: () => Promise<void> = async () => {}
 
@@ -77,7 +77,7 @@ function check(key: string, condition?: WriteCondition) {
   const now = objects.get(key)
 
   if (!condition) return
-  if ('ifMatch' in condition ? !now || etagOf(now) !== condition.ifMatch : now)
+  if ('ifMatch' in condition ? !now || sha256Hex(now) !== condition.ifMatch : now)
     throw new PreconditionFailedError(key)
 }
 
@@ -85,7 +85,7 @@ const store = {
   listUnderPrefix: async (prefix: string) =>
     [...objects]
       .filter(([key]) => key.startsWith(prefix))
-      .map(([key, body]) => ({ key, etag: etagOf(body), size: body.length })),
+      .map(([key, body]) => ({ key, etag: sha256Hex(body), size: body.length })),
   listCommonPrefixes: async () => [],
   getObjectBody: async (key: string, options?: { ifMatch: string; maxBytes: number }) => {
     await beforeRead()
@@ -99,14 +99,14 @@ const store = {
   headObject: async (key: string) => {
     const body = objects.get(key)
 
-    return body ? { size: body.length, etag: etagOf(body), contentType: null } : null
+    return body ? { size: body.length, etag: sha256Hex(body), contentType: null } : null
   },
   putObject: async (key: string, body: Buffer, _type: unknown, condition?: WriteCondition) => {
     beforePut(key)
     check(key, condition)
     objects.set(key, body)
 
-    return etagOf(body)
+    return sha256Hex(body)
   },
   deleteObject: async (key: string, condition?: WriteCondition) => {
     check(key, condition)

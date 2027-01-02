@@ -5,6 +5,7 @@ import { shell } from 'electron'
 
 import { stillCurrent } from '../account-request.ts'
 import { localTerminals } from '../local-terminal.ts'
+import { guestFolderCopyChannels } from '../mexerica/guest-folders/channels.ts'
 import { removePlanCopy } from '../mexerica/plan-copy.ts'
 import { projectPublishChannels } from '../mexerica/worktree-publish/channels.ts'
 import { projectUsageChannels } from '../mexerica/worktree-usage/channels.ts'
@@ -290,6 +291,7 @@ export const projectWorkspaceChannels = {
       removePlanCopy({ account, teamId, guard, store, sessionId: requireUuid(sessionId) }),
   ),
   ...projectCommandChannels,
+  ...guestFolderCopyChannels,
   ...projectPublishChannels,
   ...projectUsageChannels,
   ...projectWorkspaceSetChannels,

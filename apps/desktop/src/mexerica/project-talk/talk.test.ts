@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import { parseTalk, talkRequest } from '../../../shared/mexerica/project-talk.ts'
 
+import { followsEnd } from './at-end.ts'
 import { citedIn, typedAt } from './mentions.ts'
 import { noticesFor } from './notices.ts'
 
@@ -53,4 +54,13 @@ test('the routes are the project’s own, and an address is never built from a l
   })
   assert.throws(() => talkRequest('team', { kind: 'projectTalk', projectId: '../x' }))
   assert.deepEqual(parseTalk(null).messages, [])
+})
+
+test('only scrolling up leaves the end of the conversation', () => {
+  const box = (scrollTop: number) => ({ scrollHeight: 1000, scrollTop, clientHeight: 400 })
+
+  assert.equal(followsEnd(true, 300, box(300)), true, 'the content grew under the reader')
+  assert.equal(followsEnd(true, 300, box(100)), false, 'the reader went up')
+  assert.equal(followsEnd(false, 100, box(200)), false, 'still reading above')
+  assert.equal(followsEnd(false, 200, box(560)), true, 'back at the end')
 })

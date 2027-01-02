@@ -1,9 +1,10 @@
 // Mexerica (MEP-1574, slice 7): what a reads gate remembers between runs, one small row per gate.
 // Keys are fixed (`s0`..`s3`), each value is capped, and the whole row stays under a byte limit.
 // The row is dropped when consent is revoked or the Trigger is removed, and expires on its own.
-import { createHash } from 'node:crypto'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import {
   READS_MAX_STEPS,
@@ -109,10 +110,10 @@ export async function setupGateReadsStateIndexes(): Promise<void> {
 
 /** Same steps and combine rule, same hash: a changed gate starts again from a new baseline. */
 export function readsConfigHash(gate: Pick<ReadsGate, 'steps' | 'combine'>): string {
-  return createHash('sha256')
-    .update(JSON.stringify({ steps: gate.steps, combine: gate.combine ?? 'any' }))
-    .digest('hex')
-    .slice(0, 32)
+  return sha256Hex(JSON.stringify({ steps: gate.steps, combine: gate.combine ?? 'any' })).slice(
+    0,
+    32,
+  )
 }
 
 /** The consent a gate was saved with; a gate saved again has a new one, so old state is dropped. */
@@ -150,8 +151,6 @@ const writableAt = (key: string, consentAt: number) => ({
 const writable = (owner: GateOwnerRef) =>
   writableAt(gateStateKey(owner.source, owner.sourceId), owner.consentAt)
 
-const refused = (error: unknown) => (error as { code?: number } | null)?.code === 11000
-
 export const mongoGateStateStore: GateStateStore = {
   load: (key) => gateStateCollection().findOne({ _id: key }),
   async saveClean(owner, configHash, steps, result, now) {
@@ -179,7 +178,7 @@ export const mongoGateStateStore: GateStateStore = {
 
       return true
     } catch (error) {
-      if (refused(error)) return false
+      if (isDuplicateKey(error)) return false
       throw error
     }
   },
@@ -206,7 +205,7 @@ export const mongoGateStateStore: GateStateStore = {
 
       return { streak: row?.errorStreak ?? 1, notified: Boolean(row?.notifiedAt) }
     } catch (error) {
-      if (refused(error)) return { streak: 0, notified: false }
+      if (isDuplicateKey(error)) return { streak: 0, notified: false }
       throw error
     }
   },
@@ -259,7 +258,7 @@ export const mongoGateStateStore: GateStateStore = {
         { upsert: true },
       )
     } catch (error) {
-      if (!refused(error)) throw error
+      if (!isDuplicateKey(error)) throw error
     }
   },
   async discard(key, consentAt) {

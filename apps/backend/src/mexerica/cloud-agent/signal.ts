@@ -2,7 +2,6 @@
 // never from what was sent.
 
 import { createPublicKey, verify } from 'node:crypto'
-
 import { createHash } from 'node:crypto'
 
 import { z } from 'zod'
@@ -10,6 +9,7 @@ import { z } from 'zod'
 import { sealers } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { receiveSignal } from '../cloud-stock/machines'
 
@@ -135,10 +135,7 @@ export async function acceptSignal(
 
   const hashes = observedAddress ? egressHashes(observedAddress) : []
   const egressHash = hashes[0]
-  const legacyHash =
-    hashes.length && observedAddress
-      ? createHash('sha256').update(observedAddress).digest('hex')
-      : undefined
+  const legacyHash = hashes.length && observedAddress ? sha256Hex(observedAddress) : undefined
   const found =
     hashes.length && legacyHash ? await egressProblem(machine, hashes, legacyHash) : undefined
   const quarantine = machine.quarantine ?? found

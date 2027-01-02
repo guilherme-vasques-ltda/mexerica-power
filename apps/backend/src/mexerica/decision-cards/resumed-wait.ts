@@ -11,7 +11,7 @@ import {
   readPreviewRequest,
 } from '@/lib/claude-code-preview/decision-waiter'
 
-import { dropUnheardYes } from './claimed-yes'
+import { dropUnheardYes, ranAs } from './claimed-yes'
 import { finishApprovalWait, markApprovalRuntimeReleased } from './store'
 
 import type { PreviewDecision, PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
@@ -22,6 +22,10 @@ export type AskedAgain = Pick<
 >
 
 const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value ?? null))
+
+/** Whether the call reached the card cut (`previewToolCall`): nobody may allow what they cannot read whole. */
+export const isCutInput = (input: unknown) =>
+  typeof input === 'string' && input.length > SHOWN_INPUT_CHARS
 
 /**
  * An answer to the card is an answer to this call only when the card shows all of it: some
@@ -34,7 +38,7 @@ export function showsSameCall(wait: PreviewWait, asked: AskedAgain): boolean {
 
   // Without what it was given, two calls look the same; `{}` also stands for a call nobody could tell.
   if (!shown || isDeepStrictEqual(plain(input ?? {}), {})) return false
-  if (typeof input === 'string' && input.length > SHOWN_INPUT_CHARS) return false
+  if (isCutInput(input)) return false
 
   return (
     isDeepStrictEqual(plain(wait.approvalCard), plain(asked.approvalCard)) &&
@@ -59,7 +63,7 @@ export async function resumedApprovalWait(asked: AskedAgain): Promise<PreviewWai
     { projection: { approvalCards: 1 } },
   )
   const cards = (row?.approvalCards ?? []).filter(
-    (card) => card.toolCallId === ref && card.actorUserId === userId && !card.runtimeReleased,
+    (card) => ranAs(card) === ref && card.actorUserId === userId && !card.runtimeReleased,
   )
   let kept: PreviewWait | null = null
 
@@ -79,10 +83,11 @@ export async function resumedApprovalWait(asked: AskedAgain): Promise<PreviewWai
       kept = wait
       continue
     }
+    const unheard = await dropUnheardYes(address)
+
     await finishApprovalWait(address, 'finished')
-    await dropUnheardYes(address)
     if (wait) await expirePreviewWait(address)
-    await markApprovalRuntimeReleased(address)
+    if (!unheard) await markApprovalRuntimeReleased(address)
   }
   if (kept) await storePreviewRoute(kept)
 

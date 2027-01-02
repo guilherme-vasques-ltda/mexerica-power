@@ -3,6 +3,7 @@
 import { ArrowUp, AtSign } from 'lucide-react'
 import { useRef, useState } from 'react'
 
+import { PROJECT_SEAT } from '../../../shared/mexerica/project-talk'
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { IconButton } from '../../components/ui/icon-button'
 import { InputGroup, inputGroupControlClass } from '../../components/ui/input-group'
@@ -12,12 +13,11 @@ import { ComposerCard } from '../chat/ComposerCard'
 import { SpeakerFace } from '../chat/speaker'
 import { ProjectError } from '../projects/client'
 
-import { PROJECT_SEAT } from '../../../shared/mexerica/project-talk'
-
 import { citedIn, typedAt } from './mentions'
+import { useCodeNotice } from './writes/useCodeNotice'
 
-import type { TalkAgent } from './agents'
 import type { TalkSend } from '../../../shared/mexerica/project-talk'
+import type { TalkAgent } from './agents'
 
 const MAX_CHARS = 20_000
 
@@ -42,6 +42,7 @@ export function TalkComposer({
   agents,
   cited,
   wholeTeam,
+  codeProject,
   send,
 }: {
   projectName: string
@@ -53,6 +54,8 @@ export function TalkComposer({
   cited: string[]
   /** Whether the whole team reads this conversation. */
   wholeTeam: boolean
+  /** The project, when its Agents may read code. */
+  codeProject?: string
   send: (message: TalkSend) => Promise<void>
 }) {
   const [text, setText] = useState('')
@@ -62,6 +65,7 @@ export function TalkComposer({
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState<TalkAgent[]>([])
   const box = useRef<HTMLTextAreaElement>(null)
+  const notice = useCodeNotice(codeProject)
   const all = [own, ...agents]
   const ids = citedIn(all, text)
   const named = all.filter((agent) => ids.includes(agent.id))
@@ -110,11 +114,13 @@ export function TalkComposer({
       (agent) => agent.id !== PROJECT_SEAT && !cited.includes(agent.id),
     )
 
-    if (first.length) setConfirming(first)
-    else void deliver()
+    notice.before(() => {
+      if (first.length) setConfirming(first)
+      else void deliver()
+    })
   }
   const [before, after] = t('Who answers: {name}', { name: '\0' }).split('\0')
-  const first = answering[0]!
+  const first = answering[0]
   const dialogNames = namesOf(confirming)
   const one = confirming.length < 2
 
@@ -168,7 +174,7 @@ export function TalkComposer({
                   setActive((chosen + move + offered.length) % offered.length)
                 } else if (offered.length && (event.key === 'Enter' || event.key === 'Tab')) {
                   event.preventDefault()
-                  pick(offered[chosen]!)
+                  pick(offered[chosen])
                 } else if (offered.length && event.key === 'Escape') {
                   event.preventDefault()
                   setClosed(true)
@@ -218,6 +224,7 @@ export function TalkComposer({
       <p className="px-1 pt-1.5 text-[11.5px] text-tertiary">
         {t('Claude Code and Pi answer, on your computer. Another AI gets no answer.')}
       </p>
+      {notice.dialog}
       <AppAlertDialog
         open={confirming.length > 0}
         icon={null}

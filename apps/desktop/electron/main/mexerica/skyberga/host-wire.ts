@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 313] -- One place checks what crosses from the panel. */
+/* eslint max-lines: ["error", 337] -- One place checks what crosses from the panel. */
+import { isVoiceState } from '../../../../../../packages/skyberga/src/voice-state.ts'
 import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { fields } from './settings-wire.ts'
 import { isWatchFrame, isWatchRequest } from '../../../../../../packages/skyberga/src/watch.ts'
@@ -95,12 +96,13 @@ export type PanelRequest =
 const line = (v: unknown) => v === null || (typeof v === 'string' && v.length <= 500)
 const positive = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v > 0
 const uuid = (v: unknown) => typeof v === 'string' && /^[a-f0-9-]{36}$/.test(v)
-const notice = (v: unknown) =>
+
+export const isBarQuestion = (v: unknown) =>
   v === null ||
   ((fields(v, ['id', 'check', 'kind', 'what', 'to']) ||
     (fields(v, ['id', 'check', 'kind', 'what', 'to', 'message']) &&
       ((v.kind === 'send' && v.message === null) ||
-        ((v.kind === 'send' || v.kind === 'approve') && isShownMessage(v.message))))) &&
+        (v.kind !== 'pay' && isShownMessage(v.message))))) &&
     uuid(v.id) &&
     uuid(v.check) &&
     (v.kind === 'send' || v.kind === 'delete' || v.kind === 'pay' || v.kind === 'approve') &&
@@ -144,13 +146,14 @@ const isBarSaved = (v: unknown) =>
 
 export function isBarUpdate(v: unknown): v is BarUpdate {
   if (typeof v !== 'object' || v === null) return false
-  const { point, saved, numbers, watch, ...state } = v as Record<string, unknown>
+  const { point, saved, numbers, watch, voice, ...state } = v as Record<string, unknown>
 
   return (
     (!('point' in v) || isPointHelp(point)) &&
     (!('saved' in v) || isBarSaved(saved)) &&
     (!('numbers' in v) || numbers === null || isBarNumbers(numbers)) &&
     (!('watch' in v) || isWatchFrame(watch)) &&
+    (!('voice' in v) || isVoiceState(voice)) &&
     isBarState(state)
   )
 }
@@ -166,44 +169,39 @@ const isBarNumbers = (v: unknown) =>
   words(v.said)
 
 const isBarState = (v: unknown): v is BarUpdate =>
-  fields(v, [
-    'step',
-    'needs',
-    'hold',
-    'missed',
-    'job',
-    'notch',
-    'home',
-    'ending',
-    'halt',
-    'live',
-    'hearsStop',
-  ]) &&
+  fields(v, ['step', 'needs', 'hold', 'missed', 'job', 'ending', 'halt', 'live', 'hearsStop']) &&
   typeof v.hearsStop === 'boolean' &&
   (v.live === null || LIVE_NOW.some((live) => live === v.live)) &&
   job(v.job) &&
-  notice(v.ending) &&
+  isBarQuestion(v.ending) &&
   HALTS.some((halt) => halt === v.halt) &&
   line(v.step) &&
   line(v.needs) &&
   typeof v.hold === 'boolean' &&
-  typeof v.missed === 'boolean' &&
-  typeof v.home === 'boolean' &&
-  (v.notch === null ||
-    (fields(v.notch, ['width', 'height']) && positive(v.notch.width) && positive(v.notch.height)))
+  typeof v.missed === 'boolean'
 
 export type VoiceUpdate =
   | { type: 'phase'; phase: 'idle' | 'recording' | 'transcribing' }
   /** `send`: the person let go and it was heard to the end, so main acts on it or sends it. */
   | { type: 'transcript'; text: string; send?: true }
 /** A spoken request that was not sent. `request_unsure` may be missing its last words. */
-type RequestNotice = 'request_missed' | 'request_too_long' | 'request_unsure'
+type RequestNotice =
+  | 'request_missed'
+  | 'request_too_long'
+  | 'request_unsure'
+  /** A yes said out loud that does not count: the question is still open. */
+  | 'yes_unconfirmed'
 const isRequestNotice = (v: unknown): v is RequestNotice =>
-  v === 'request_missed' || v === 'request_too_long' || v === 'request_unsure'
+  v === 'request_missed' ||
+  v === 'request_too_long' ||
+  v === 'request_unsure' ||
+  v === 'yes_unconfirmed'
 
 /** What main says of the voice on this Mac. Only main sends these, and only to the panel. */
 export type PanelVoiceUpdate =
   | VoiceUpdate
+  /** How loud the person is, from 0 to 1, only while it is their turn. */
+  | { type: 'level'; level: number }
   /** What was said while pointing: the text of the question about it. */
   | { type: 'question'; text: string }
   /** Whether the microphone is open, waiting for the wake word. */
@@ -289,11 +287,22 @@ export const isQuickRunError = (v: unknown): v is QuickNotice =>
   v === 'quick_undone' ||
   v === 'quick_undo_none' ||
   v === 'quick_undo_changed' ||
-  v === 'quick_undo_unsure'
+  v === 'quick_undo_unsure' ||
+  v === 'quick_setting_undone' ||
+  v === 'quick_setting_unsure' ||
+  v === 'quick_setting_denied' ||
+  v === 'quick_setting_asks' ||
+  v === 'quick_setting_for_now' ||
+  v === 'quick_setting_changed'
 
 export function isPanelVoiceUpdate(v: unknown): v is PanelVoiceUpdate {
   return (
     isVoiceUpdate(v) ||
+    (fields(v, ['type', 'level']) &&
+      v.type === 'level' &&
+      typeof v.level === 'number' &&
+      v.level >= 0 &&
+      v.level <= 1) ||
     (fields(v, ['type', 'text']) && v.type === 'question' && text(v.text)) ||
     (fields(v, ['type', 'on']) && v.type === 'wake' && typeof v.on === 'boolean') ||
     (fields(v, ['type']) && v.type === 'heard') ||

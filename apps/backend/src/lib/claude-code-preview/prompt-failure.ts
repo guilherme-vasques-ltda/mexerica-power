@@ -52,7 +52,7 @@ export async function promptFailure(
   if (refused || error instanceof OpenAbConnectError || codexAccountLookupFailed(error)) {
     await restoreNotices(session, putBack)
 
-    return refused ? refusal(error.message) : error
+    return refused ? refusal(error.message, error.reason) : error
   }
   // The agent started for this prompt, or a recreated one, could not be put on the topic's model.
   if (error instanceof OpenAbRpcError && acpErrorCode(error) === REQUIRED_MODEL_REFUSED)

@@ -1,7 +1,7 @@
 // Signing in to the management area: the account's address and a code sent only for this area,
 // then one of the account's passkeys, checked for this area's address alone. Every failure looks
 // the same from outside, so the sign-in does not tell who is an operator.
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
@@ -14,6 +14,7 @@ import {
   verifyAuthenticationResponse,
 } from '@/lib/identity/webauthn'
 import { logEvent } from '@/lib/observability'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { findActiveOperator } from './operators'
 import { startGestaoSession } from './sessions'
@@ -36,8 +37,6 @@ type PendingLogin = {
 }
 
 export const gestaoLogins = () => db().collection<PendingLogin>('mexerica_gestao_logins')
-
-const hash = (token: string) => createHash('sha256').update(token).digest('hex')
 
 let indexes: Promise<unknown> | undefined
 
@@ -176,7 +175,7 @@ export async function verifyGestaoCode(
 
   await gestaoLogins().insertOne({
     _id: new ObjectId(),
-    tokenHash: hash(login),
+    tokenHash: sha256Hex(login),
     userId: found.account._id.toHexString(),
     challenge: options.challenge,
     createdAt: now,
@@ -203,7 +202,7 @@ export async function finishGestaoPasskey(
 ): Promise<{ token: string; expiresAt: Date } | null> {
   if (typeof loginToken !== 'string' || !TOKEN.test(loginToken)) return null
   const pending = await gestaoLogins().findOneAndUpdate(
-    { tokenHash: hash(loginToken), usedAt: { $exists: false }, expiresAt: { $gt: now } },
+    { tokenHash: sha256Hex(loginToken), usedAt: { $exists: false }, expiresAt: { $gt: now } },
     { $set: { usedAt: now } },
   )
 

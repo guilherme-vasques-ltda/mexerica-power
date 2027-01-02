@@ -1,10 +1,10 @@
 // Keeps every interactive page a Bot shows in the Bot's Drive, one file per version (MEP-2206).
-import { createHash, randomUUID } from 'node:crypto'
-
-import { MongoServerError } from 'mongodb'
+import { randomUUID } from 'node:crypto'
 
 import { config } from '@/config'
 import { logEvent } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { botOfConversation } from '../bot-storage/bots'
 import { storageContext } from '../bot-storage/context'
@@ -16,9 +16,9 @@ import { previousProposal } from './proposal'
 import { ensurePrototypeIndexes, prototypes } from './store'
 import { writePrototype } from './write'
 
+import type { Prototype, PrototypeVersion } from './store'
 import type { StorageBot } from '../bot-storage/bots'
 import type { BotStorageContext } from '../bot-storage/files'
-import type { Prototype, PrototypeVersion } from './store'
 import type { KeptPage } from '@/lib/agent/tools-skilled/artifact-tool'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
@@ -70,7 +70,7 @@ async function lineOf(bot: StorageBot, input: PrototypeInput): Promise<Prototype
       return line
     } catch (error) {
       // Another save made this line, or another page has this folder: look again.
-      if (!(error instanceof MongoServerError && error.code === 11000) || n > 200) throw error
+      if (!isDuplicateKey(error) || n > 200) throw error
     }
   }
 }
@@ -121,7 +121,7 @@ async function saveVersion(
   line: Prototype,
 ) {
   const bytes = Buffer.from(input.content)
-  const sha256 = createHash('sha256').update(bytes).digest('hex')
+  const sha256 = sha256Hex(bytes)
   const latest = line.versions.at(-1)
 
   if (latest?.sha256 === sha256 && (await openFiles([latest])).size) return latest

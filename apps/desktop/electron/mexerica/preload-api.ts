@@ -36,6 +36,7 @@ import { replySuggestionsPreloadApi } from './reply-suggestions-preload'
 import { responseStylePreloadApi } from './response-style-preload'
 import { botInterviewPreloadApi } from './bot-interview-preload'
 import { savedAnswersPreloadApi } from './saved-answers-preload'
+import { guestFoldersPreloadApi } from './guest-folders/preload'
 import { teamNoticePreloadApi } from './team-notice-preload'
 import { instructionReviewPreloadApi } from './instruction-review-preload'
 import { instructionComparePreloadApi } from './instruction-compare-preload'
@@ -69,6 +70,7 @@ import { searchPreloadApi } from './search-preload'
 import { sessionRecentsPreloadApi } from './session-recents-preload'
 import { sharedTasksPreloadApi } from './shared-tasks-preload'
 import { skillApprovalPreloadApi } from './skill-approval-preload'
+import { skillAlertsPreloadApi } from './skill-alerts-preload'
 import { skillLinksPreloadApi } from './skill-links-preload'
 import { skillsDiscoverPreloadApi } from './skills-discover-preload'
 import { storagePreloadApi } from './storage-preload'
@@ -122,6 +124,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...instructionReviewPreloadApi,
     ...botInterviewPreloadApi,
     ...savedAnswersPreloadApi,
+    ...guestFoldersPreloadApi,
     ...instructionComparePreloadApi,
     ...instructionVersionsPreloadApi,
     ...approvalDefaultPreloadApi,
@@ -402,6 +405,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...botConnectorsPreloadApi,
     ...homePreloadApi,
     ...mcpIconsPreloadApi,
+    ...skillAlertsPreloadApi,
     ...skillLinksPreloadApi,
     ...skillsDiscoverPreloadApi,
     ...skillApprovalPreloadApi,

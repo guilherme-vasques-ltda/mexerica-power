@@ -1,7 +1,8 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { logEvent } from '@/lib/observability'
 import { withRedis } from '@/lib/redis'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { reflectionPrompt } from './reflection-copy'
 
@@ -67,8 +68,7 @@ if ARGV[2] == 'yes' then return 'allow' end
 return 'generic'
 `
 
-const signature = (fields: string[]) =>
-  createHash('sha256').update(JSON.stringify(fields)).digest('hex')
+const signature = (fields: string[]) => sha256Hex(JSON.stringify(fields))
 
 function safeReceipt(receipt: string | undefined): string {
   if (!receipt) return ''

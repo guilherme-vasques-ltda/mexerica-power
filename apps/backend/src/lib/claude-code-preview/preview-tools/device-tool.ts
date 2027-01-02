@@ -72,6 +72,8 @@ export type DeviceTool = {
   /** How errors name the tool to the model. */
   label: string
   purpose: 'cua' | 'browser'
+  /** This Agent browser call has a reply card on the Desktop. */
+  showReplyActivity?: true
   /** Why the arguments cannot make a call, if they cannot. */
   invalid: (args: Record<string, unknown>) => string | undefined
   /** The call frame's fields beyond session and turn. */
@@ -262,7 +264,11 @@ export function createDeviceToolHandler(
     const kind = tool.accessKind?.(args)
     const deviceLabel = await labelOf(deps.devices, ctx, deviceId)
     const gate = { ownerUserId, deviceId, kind, toolLabel: tool.label, deviceLabel }
-    const { status, result } = await dispatch(ctx, socket, await tool.frame(args, ctx), deps, gate)
+    const frame = await tool.frame(args, ctx)
+    // The Desktop can associate this local tab with the published tool call without
+    // adding tab details to chat history.
+    const call = tool.showReplyActivity ? { ...frame, operationId: toolCallId } : frame
+    const { status, result } = await dispatch(ctx, socket, call, deps, gate)
 
     await deps.audit({
       ...intent,

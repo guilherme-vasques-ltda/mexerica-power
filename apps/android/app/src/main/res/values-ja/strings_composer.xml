@@ -81,6 +81,7 @@
     <string name="composer_opening_draft">新しい下書きを開いています。まだ何も送信されていません。</string>
     <string name="composer_cancel_share">共有をキャンセル</string>
     <string name="composer_queued_messages">キューのメッセージ · 前のターンの後に実行</string>
+    <string name="composer_queue_memory_held">エージェントのコンピューターには今、空きメモリがありません。空きができると自動的に始まります。</string>
     <string name="composer_queue_usage_held">使用量の上限です。リセットされると実行されます。</string>
     <string name="composer_queue_usage_held_days">使用量の上限です。%1$d日%2$d時間後にリセットされると実行されます。</string>
     <string name="composer_queue_usage_held_hours">使用量の上限です。%1$d時間%2$d分後にリセットされると実行されます。</string>

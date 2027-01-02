@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto'
-
 import { describe, expect, test } from 'bun:test'
+
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { BotStorageError } from '../errors'
 import { StorageSizeError } from '../provider'
@@ -87,7 +87,7 @@ describe("a bot's files on its owner's computer", () => {
 
     const { sha256 } = await provider.write('k', body(bytes), bytes.length)
 
-    expect(sha256).toBe(createHash('sha256').update(bytes).digest('hex'))
+    expect(sha256).toBe(sha256Hex(bytes))
     expect(files.get('k')?.equals(bytes)).toBe(true)
     const stored = await provider.read('k')
 

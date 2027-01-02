@@ -189,6 +189,7 @@ export type WindowAgentApi = AgentDecisionApi & {
       offlineSince?: string
     }[]
     held?: { reason: 'usage_limit'; until?: string }
+    memoryHeld?: true
     computerWaitRecovery?: ComputerWaitRecovery[]
     serverNow?: string
   }>

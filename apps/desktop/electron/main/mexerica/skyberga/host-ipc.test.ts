@@ -68,7 +68,13 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
       snapshot: () => null,
     },
     purchase: { asked: () => {} },
-    hold: { answer: () => null, current: () => null },
+    hold: {
+      answer: () => null,
+      hear: () => null,
+      current: () => null,
+      inView: () => null,
+      onUnconfirmed: () => () => {},
+    },
     stop: () => {},
     work: { onActivity: () => () => {}, halt: () => 'stopped', onHaltChange: () => () => {} },
     chat: { ask: (place: unknown, text: string) => void asked.push([place, text]) },
@@ -140,16 +146,17 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
     await handler(hudEvent, { type: 'send', text: 'explique esta página' })
     assert.deepEqual(asked, [[state.binding, 'explique esta página']])
 
-    // Only Windows needs to be asked for the keyboard, and gives it back before the steps start.
+    // A click on the box asks for the keyboard, and only Windows gives it back before the steps start.
     const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
 
     try {
       for (const value of ['darwin', 'win32']) {
         Object.defineProperty(process, 'platform', { ...platform, value })
         await handler(hudEvent, { type: 'takeFocus' })
+        assert.deepEqual(focused.splice(0), ['composer'])
         await handler(hudEvent, { type: 'send', text: 'escreva uma nota' })
         asked.pop()
-        assert.deepEqual(focused, value === 'win32' ? ['composer', 'passive'] : [])
+        assert.deepEqual(focused, value === 'win32' ? ['passive'] : [])
         focused.length = 0
         await handler(hudEvent, { type: 'point', act: 'start' })
         assert.deepEqual(focused, value === 'win32' ? ['passive', 'start'] : ['start'])

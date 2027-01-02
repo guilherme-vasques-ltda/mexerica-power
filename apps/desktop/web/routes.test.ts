@@ -39,16 +39,30 @@ void test('no route that makes a credential or another way in is on the list', (
     'GET /teams/:teamId/onprem-clusters/:clusterId/kubeconfig',
     'POST /vault/devices',
     'POST /auth/mfa/passkeys',
-    'POST /teams/:teamId/agent-runtimes/:runtimeId/login',
+    'POST /teams/:teamId/agent-runtimes/:runtimeId/sign-in-requests',
     'POST /teams/:teamId/migration/export',
     'PUT /mexerica-vault/password',
     'PUT /teams/:teamId/mexerica-projects/notes/key',
+    'POST /teams/:teamId/mexerica-cloud-work/keys',
     'GET /teams/:teamId/runtime-terminal/:sessionId',
     'GET /agent/devices/:deviceId/runtime-tunnel',
     'POST /teams/:teamId/gcp-projects/:projectId/gce-instances/:name/ssh-access',
   ])
     assert.ok(!committed.passed.includes(route), route)
   assert.ok(committed.passed.every((route) => !route.includes('/admin/')))
+})
+
+void test('of an AI’s sign-in on a computer, only connecting it is on the list', () => {
+  // What it connects outlives the web session: after a computer's first AI, the API takes a new
+  // confirmation from the person (mexerica/web-ai-sign-in).
+  const login = '/teams/:teamId/agent-runtimes/:runtimeId/login'
+
+  assert.deepEqual(
+    committed.passed
+      .filter((route) => /\/agent(?:-runtime)?s\/:[^/]+\/(?:login|sign-in)/u.test(route))
+      .toSorted(),
+    [`DELETE ${login}`, `GET ${login}`, `POST ${login}`, `POST ${login}/code`].toSorted(),
+  )
 })
 
 void test('routes asked through a helper, or with a method given from outside, are on the list', () => {

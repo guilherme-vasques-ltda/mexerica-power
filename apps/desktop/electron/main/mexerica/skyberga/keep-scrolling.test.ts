@@ -116,7 +116,7 @@ function rig(answer: () => ToolOutcome = () => toolDone, snapshot = () => ({ sta
     undefined,
     { resolve: async () => null, open: async () => {} },
     'darwin',
-    async () => true,
+    { change: async () => 'done', undo: async () => null },
     async (step: LiveDirectStep, _grant, _signal, there?: StillThere) => {
       if (!(await there?.(state.front as Surface))) return refused('target_changed')
       if (step.action === 'keys') keys.push(step.keys)
@@ -162,6 +162,23 @@ test('it scrolls on by itself, and "pare" ends it without leaving the session pa
   // With nothing scrolling, the same word pauses the session as always.
   await f.hooks.control('pause')
   assert.equal(f.state.pauses, 1)
+})
+
+test('starting an annotation stops the old continuous scroll before drawing', async () => {
+  const f = rig()
+
+  assert.deepEqual(await f.hooks.onQuickText('continua rolando até eu falar pare'), {
+    handled: true,
+    ok: true,
+    intent: 'scroll',
+  })
+  assert.equal(f.state.hold, true)
+  f.hooks.forget({ blockRepeat: true })
+  assert.equal(f.state.step, null)
+  const count = f.amounts.length
+
+  await settle(500)
+  assert.equal(f.amounts.length, count)
 })
 
 test('what is asked while it still looks at the window keeps the scroll from starting', async () => {

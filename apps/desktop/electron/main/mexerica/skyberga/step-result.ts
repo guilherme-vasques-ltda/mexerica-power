@@ -48,6 +48,8 @@ export type Job = RecordOfWork & {
   before?: Sight
   /** How many steps were done when the person paused. */
   heldAt?: number
+  /** It brought a page that nobody has seen to the front, and does nothing else. */
+  unseen?: true
 }
 
 function actionOf(step: WorkStep): ResultLine['action'] {
@@ -144,7 +146,7 @@ export function jobOf(
     yours:
       status === 'finished' &&
       ending === 'failed' &&
-      (reason === 'locked' || reason === 'protected_app'),
+      (reason === 'locked' || reason === 'protected_app' || reason === 'macos_asks'),
   }
 }
 

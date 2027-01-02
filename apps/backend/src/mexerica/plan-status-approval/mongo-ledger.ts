@@ -1,6 +1,5 @@
-import { MongoServerError } from 'mongodb'
-
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { MAX_CONSENT_USES } from './ledger'
 
@@ -12,10 +11,6 @@ export const planStatusReceipts = () =>
     readPreference: 'primary',
     writeConcern: { w: 'majority' },
   })
-
-function duplicate(error: unknown) {
-  return error instanceof MongoServerError && error.code === 11000
-}
 
 export function mongoLedger(given?: Collection<Receipt>): Ledger {
   const collection = () => given ?? planStatusReceipts()
@@ -48,7 +43,7 @@ export function mongoLedger(given?: Collection<Receipt>): Ledger {
       try {
         return (await collection().insertOne(row)).acknowledged
       } catch (error) {
-        if (duplicate(error)) return false
+        if (isDuplicateKey(error)) return false
         throw error
       }
     },
@@ -114,7 +109,7 @@ export function mongoLedger(given?: Collection<Receipt>): Ledger {
 
         return result.acknowledged && result.modifiedCount === 1
       } catch (error) {
-        if (duplicate(error)) return false
+        if (isDuplicateKey(error)) return false
         throw error
       }
     },
