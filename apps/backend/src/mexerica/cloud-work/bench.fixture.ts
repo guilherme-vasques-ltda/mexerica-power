@@ -13,7 +13,6 @@ import { joinCloudMachine } from './device'
 import { closeSpansOf } from './spans'
 
 import type { CloudWorkDeps } from './deps'
-import type { EndingKind } from './ending-card'
 import type { SpanLimits } from './spans'
 
 const HOUR = 3_600
@@ -41,7 +40,6 @@ export function cloudBench(
   const delivered = new Set<string>()
   const arrived: string[] = []
   const told: string[] = []
-  const kinds: EndingKind[] = []
   const outside = new Set<string>()
   const others = new Set<string>()
   const keyless = new Set<string>()
@@ -138,9 +136,8 @@ export function cloudBench(
     arrived: ({ workId }) => {
       arrived.push(workId)
     },
-    tellEnding: async ({ sessionId, kind }) => {
+    tellEnding: async ({ sessionId }) => {
       told.push(sessionId)
-      kinds.push(kind)
     },
     wait: () => new Promise((resolve) => setTimeout(resolve, 2)),
     now: () => now,
@@ -161,8 +158,6 @@ export function cloudBench(
     /** Works whose queue was told their computer is there. */
     arrived,
     told,
-    /** What each of them was told about. */
-    kinds,
     /** Works whose waiting message is not their person's own. */
     others,
     /** With `all`, computers make no Vault key. */

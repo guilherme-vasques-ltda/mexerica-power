@@ -2,23 +2,12 @@
 import { t } from '../../../i18n/index.ts'
 import { bounded, refusedByReply, writeFailure } from '../../../mexerica/chat/configRequest.ts'
 
-import type { SessionConfigSelection, SessionConfigState } from '../../../api/session-config-types'
+import { applyPreset } from '../../../mexerica/chat/presetChoices.ts'
+import { withEffortPicks, stillOffered, INITIAL } from '../../../mexerica/chat/configPicks.ts'
 
-type Transport = {
-  read: () => Promise<SessionConfigState>
-  write: (selection: SessionConfigSelection) => Promise<SessionConfigState>
-}
-export type ConfigSnapshot = {
-  queued?: SessionConfigSelection[]
-  data?: SessionConfigState
-  loading: boolean
-  slow: boolean
-  saving: boolean
-  error?: string
-  /** Why the last change was refused: held until the next pick or a dismissal. */
-  writeError?: string
-}
-const INITIAL: ConfigSnapshot = { loading: true, slow: false, saving: false }
+import type { SessionConfigSelection, SessionConfigPick } from '../../../api/session-config-types'
+
+import type { ConfigSnapshot, Transport } from '../../../mexerica/chat/configPicks.ts'
 
 /** One request at a time, independent of menu/focus changes. Never invent model values. */
 export class SessionConfigSync {
@@ -156,13 +145,7 @@ export class SessionConfigSync {
     )
       return
     // A pick made for another agent, e.g. before the Task moved, is only kept if this one offers it.
-    const queued = this.snapshot.queued.filter((selection) =>
-      this.snapshot.data?.options.some(
-        (option) =>
-          option.id === selection.configId &&
-          option.options.some((choice) => choice.value === selection.value),
-      ),
-    )
+    const queued = stillOffered(this.snapshot.queued, this.snapshot.data)
 
     if (!queued.length) {
       this.publish({ queued: undefined })
@@ -190,6 +173,38 @@ export class SessionConfigSync {
       ],
       writeError: undefined,
     })
+  }
+
+  async selectPreset(pick: SessionConfigPick) {
+    const { data, queued, saving, error } = this.snapshot
+
+    if (!this.active || !data || this.streaming || queued || saving || error) return false
+    const version = ++this.version
+    const current = () => this.active && this.version === version
+
+    this.pending = false
+    clearTimeout(this.poll)
+    clearTimeout(this.slowTimer)
+    this.publish({ saving: true, writeError: undefined })
+    try {
+      return await applyPreset(
+        data,
+        pick,
+        () => current() && !this.streaming,
+        async (selection) => {
+          const saved = await bounded(this.transport.write(selection), 40_000)
+
+          if (current()) this.publish({ data: saved })
+
+          return saved
+        },
+      )
+    } finally {
+      if (current()) {
+        this.publish({ saving: false })
+        void this.refresh()
+      }
+    }
   }
 
   async select(
@@ -274,21 +289,4 @@ export class SessionConfigSync {
   }
 }
 
-/** `data` with each effort level picked here, by option id, as current where the runtime offers it. */
-export function withEffortPicks(
-  data: SessionConfigState,
-  picks: Partial<Record<string, string>>,
-): SessionConfigState {
-  return {
-    ...data,
-    options: data.options.map((option) => {
-      const picked = picks[option.id]
-
-      return picked !== undefined &&
-        option.kind === 'effort' &&
-        option.options.some((choice) => choice.value === picked)
-        ? { ...option, currentValue: picked }
-        : option
-    }),
-  }
-}
+export type { ConfigSnapshot }

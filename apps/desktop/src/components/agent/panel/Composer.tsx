@@ -248,7 +248,7 @@ export function Composer(props: ComposerProps) {
                 canSteer={steersOnSend}
                 {...{ executing, hero, readOnly, slackThread, runtimeCanCancel, canSendNow }}
                 hasQueueablePayload={hasPayload}
-                preparing={pastes.waiting}
+                preparing={pastes.waiting || actions.holdingEnter}
                 sendDisabled={sendDisabled}
                 sendBlockedReason={
                   pastes.failed

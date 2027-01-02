@@ -84,7 +84,9 @@ export function WaitingSkills({
         <h3 className="min-w-0 flex-1 truncate text-[13px] font-medium text-main">{skill.name}</h3>
         {skill.kind === 'edit' && (
           <span className="shrink-0 rounded-full bg-status-warning/10 px-1.5 py-0.5 text-[11px] text-secondary">
-            {t('New version')}
+            {skill.restoredFrom
+              ? t('Version {n} suggested', { n: String(skill.restoredFrom) })
+              : t('New version')}
           </span>
         )}
         {total > 1 && (
