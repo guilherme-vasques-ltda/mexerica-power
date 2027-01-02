@@ -238,7 +238,7 @@ test('access to an app takes a click: a yes in words leaves the question open', 
   const r = rig()
   const told: string[] = []
 
-  r.hold.onUnconfirmed((kind) => told.push(kind))
+  r.hold.onUnconfirmed((code) => told.push(code))
   const first = await r.ask(access)
 
   assert.ok(isBarQuestion(first.now))
@@ -246,7 +246,7 @@ test('access to an app takes a click: a yes in words leaves the question open', 
   assert.equal(r.hold.hear('pode', first.now.id), 'answered')
   assert.equal(r.hold.hear('pode', null), 'answered')
   assert.equal(r.hold.current(), first.now)
-  assert.deepEqual(told, ['app_access', 'app_access', 'app_access'])
+  assert.deepEqual(told, ['yes_needs_click', 'yes_needs_click', 'yes_needs_click'])
   r.hold.accept(first.now.id)
   assert.deepEqual(await first.answer, go)
 

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 321] -- Every request of the server to this computer is checked here. */
+/* eslint max-lines: ["error", 322] -- Every request of the server to this computer is checked here. */
 import { authSession } from '../../../auth-session.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../../client-version.ts'
 import {
@@ -206,12 +206,9 @@ export function desktopRequest(options: Options) {
         return true
       case 'countdown':
       case 'open-download':
-        return isSkybergaGrant(body.grant) && sameGrant(grant, body.grant)
-          ? chromeStep(options, grant, body)
-          : null
       case 'app-question':
         return isSkybergaGrant(body.grant) && sameGrant(grant, body.grant)
-          ? appQuestion(options, grant, body)
+          ? (body.op === 'app-question' ? appQuestion : chromeStep)(options, grant, body)
           : null
       case 'ink-frame':
       case 'ink':

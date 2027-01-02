@@ -88,14 +88,11 @@ export function registerPanelHost(
       hud.webContents.mainFrame.send(INK_STATE_IPC, { type: 'inkState', visible })
   })
 
-  const offUnconfirmed = hold.onUnconfirmed((kind) => {
+  const offUnconfirmed = hold.onUnconfirmed((code) => {
     const hud = state.hud?.win
 
     if (hud && !hud.isDestroyed())
-      hud.webContents.mainFrame.send(HOST_IPC, {
-        type: 'notice',
-        code: kind === 'app_access' ? 'yes_needs_click' : 'yes_unconfirmed',
-      })
+      hud.webContents.mainFrame.send(HOST_IPC, { type: 'notice', code })
   })
   /** The question in view when the microphone button was last pressed, for the voice of the account. */
   let pressing: string | null = null
