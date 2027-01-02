@@ -1,11 +1,12 @@
 // A reply preview and a runtime warning must occupy separate space in a real Desktop chat.
 import { join } from 'node:path'
 
+import { confirmMove } from './confirm-move.ts'
 import { fixtureRuntimeId } from './backend-log.ts'
 import { client, must } from './binding-access-scenarios.ts'
 import { diskPressure, laptopOnline, LAPTOP } from './laptop-fixture.ts'
 import { artifacts } from './processes.ts'
-import { confirmMove, pickInRow, pickInSubmenu, settingButton } from './ui.ts'
+import { pickInRow, pickInSubmenu, settingButton } from './ui.ts'
 
 import type { Stack } from './stack.ts'
 import type { Page } from 'playwright-core'

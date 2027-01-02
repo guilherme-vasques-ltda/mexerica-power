@@ -1,8 +1,9 @@
 // The owner moves a Bot to another runtime in Edit Bot > General or in its details; both read the same.
 import { randomUUID } from 'node:crypto'
 
+import { confirmMove } from '../confirm-move.ts'
 import { computerWithUsage, pickRuntime } from '../channel-helpers.ts'
-import { botRuntimeField, closeEditBot, confirmMove, pickInRow, setBotDetails } from '../ui.ts'
+import { botRuntimeField, closeEditBot, pickInRow, setBotDetails } from '../ui.ts'
 
 import type { Scenario } from '../ui.ts'
 

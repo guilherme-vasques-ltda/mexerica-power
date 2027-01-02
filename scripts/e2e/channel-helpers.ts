@@ -1,10 +1,11 @@
 // Helpers for the scenarios about a Bot reading its chat, shared with scenario files in ./channel.
 import { randomUUID } from 'node:crypto'
 
+import { confirmMove } from './confirm-move.ts'
 import { agentLog } from './agent-log.ts'
 import { forgetComputer } from './computer-scenarios.ts'
 import { artifacts } from './processes.ts'
-import { confirmMove, openComputers, pickInRow, settingButton } from './ui.ts'
+import { openComputers, pickInRow, settingButton } from './ui.ts'
 
 import type { Stack } from './stack.ts'
 import type { Locator, Page } from 'playwright-core'
