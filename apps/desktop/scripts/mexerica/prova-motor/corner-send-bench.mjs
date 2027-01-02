@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
@@ -96,12 +97,27 @@ async function pageIn(cdp, match, prior = new Set()) {
         ${JSON.stringify(labels)}.includes((element.getAttribute('aria-label') || element.textContent).trim()))
       if (!target || target.disabled) return null
       const box = target.getBoundingClientRect()
-      return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+      return {
+        x: box.x + box.width / 2, y: box.y + box.height / 2,
+        screenX: window.screenX, screenY: window.screenY,
+      }
     })()`)
     if (!center) return false
     for (const type of ['mousePressed', 'mouseReleased']) {
-      await call('Input.dispatchMouseEvent', { ...center, type, button: 'left', clickCount: 1 })
+      await call('Input.dispatchMouseEvent', { x: center.x, y: center.y, type, button: 'left', clickCount: 1 })
     }
+    return true
+  }
+  async function nativePointer(labels) {
+    const center = await evaluate(`(() => {
+      const target = [...document.querySelectorAll('button')].find((element) =>
+        ${JSON.stringify(labels)}.includes((element.getAttribute('aria-label') || element.textContent).trim()))
+      if (!target || target.disabled) return null
+      const box = target.getBoundingClientRect()
+      return [window.screenX + box.x + box.width / 2, window.screenY + box.y + box.height / 2]
+    })()`)
+    if (!center) return false
+    execFileSync(process.env.CORNER_SEND_INPUT, ['click', ...center.map(String)], { stdio: 'ignore' })
     return true
   }
   async function formDiagnostics() {
@@ -128,7 +144,7 @@ async function pageIn(cdp, match, prior = new Set()) {
     }
     return { ...page, baseline }
   }
-  return { evaluate, pointer, shot, formDiagnostics, close: () => ws.close() }
+  return { evaluate, pointer, nativePointer, shot, formDiagnostics, close: () => ws.close() }
 }
 
 
@@ -295,11 +311,18 @@ async function proof({ app, panel, site }, mode, index) {
       await corner.evaluate('for (const [node, text] of window.restoreFixtureText) node.data = text; true')
     }
     await checkpoint(`${mode}-answer`)
-    if (!(await corner.pointer(mode === 'decline' ? decline : send))) {
+    const labels = mode === 'decline' ? decline : send
+    if (!(await corner.nativePointer(labels))) {
       return { mode, asked: true, answered: false, expected: false, ...test.counts() }
     }
-    await until('final send state', async () =>
-      (await contains(corner, notSent)) || (await contains(corner, unconfirmed)), 18_000)
+    try {
+      await until('final send state', async () =>
+        (await contains(corner, notSent)) || (await contains(corner, unconfirmed)), 18_000)
+    } catch {
+      const focused = await corner.evaluate('document.hasFocus()').catch(() => false)
+      const stillAsking = await contains(corner, question).catch(() => false)
+      return { mode, asked: true, answered: false, focused, stillAsking, expected: false, ...test.counts() }
+    }
     const status = (await contains(corner, unconfirmed)) ? 'unconfirmed' : 'not-sent'
 
     await sleep(400)
@@ -310,7 +333,7 @@ async function proof({ app, panel, site }, mode, index) {
 
     if (mode === 'approve' && index === 0 && expected) {
       await checkpoint('approved-fresh-get')
-      const opened = await corner.pointer(['Abrir página', 'Open page'])
+      const opened = await corner.nativePointer(['Abrir página', 'Open page'])
 
       if (opened) {
         await until('form reopened via GET', () => test.counts().gets > counts.gets, 9000)

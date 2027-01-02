@@ -81,6 +81,8 @@ try {
 
   await copyFile(join(here, 'corner-send-bench.mjs'), runner)
   await copyFile(join(here, 'corner-send-site.mjs'), join(source, 'scripts/e2e/skyberga-requests/corner-send-site.mjs'))
+  const input = join(fixtures, 'corner-send-input')
+  execFileSync('swiftc', [join(here, 'corner-send-input.swift'), '-o', input], { stdio: 'ignore' })
   try {
     execFileSync('node', ['--experimental-strip-types', runner, join(install, 'Mexerica.app')], {
       cwd: source,
@@ -91,6 +93,7 @@ try {
         E2E_ARTIFACTS: fixtures,
         MONGOD: join(fixtures, 'bin/mongod'),
         CORNER_BENCH: '1',
+        CORNER_SEND_INPUT: input,
       },
       stdio: 'ignore',
     })

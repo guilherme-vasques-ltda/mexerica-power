@@ -1,0 +1,22 @@
+import CoreGraphics
+import Foundation
+
+let arguments = CommandLine.arguments
+if arguments.count == 4, arguments[1] == "click",
+   let x = Double(arguments[2]), let y = Double(arguments[3]) {
+    let point = CGPoint(x: x, y: y)
+    CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: point, mouseButton: .left)?
+        .post(tap: .cghidEventTap)
+    usleep(50_000)
+    CGEvent(mouseEventSource: nil, mouseType: .leftMouseUp, mouseCursorPosition: point, mouseButton: .left)?
+        .post(tap: .cghidEventTap)
+} else if arguments.count == 3, arguments[1] == "shortcut", let code = UInt16(arguments[2]) {
+    for down in [true, false] {
+        let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)
+        event?.flags = [.maskCommand]
+        event?.post(tap: .cghidEventTap)
+        usleep(50_000)
+    }
+} else {
+    exit(2)
+}
