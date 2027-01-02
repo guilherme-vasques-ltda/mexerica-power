@@ -413,18 +413,19 @@ function MessageList({
           onOpenNuphosLink={onOpenNuphosLink}
         />
       ))}
-      {browserScope &&
-        browser.legacyBrowser &&
-        !browser.previewBlocked &&
-        !tab.error &&
-        tab.runtimeState?.state !== 'disconnected' && (
-          <BrowserLive
-            key={JSON.stringify([viewer, teamId, tab.sessionId])}
-            {...browserScope}
-            legacyOnly
-            onDrawn={onWaitingCardDrawn}
-          />
-        )}
+      {browserScope && browser.legacyBrowser !== 'hidden' && !browser.previewBlocked && (
+        <BrowserLive
+          key={JSON.stringify([viewer, teamId, tab.sessionId])}
+          {...browserScope}
+          legacyOnly
+          hidePreview={
+            browser.legacyBrowser !== 'preview' ||
+            Boolean(tab.error) ||
+            tab.runtimeState?.state === 'disconnected'
+          }
+          onDrawn={onWaitingCardDrawn}
+        />
+      )}
       <OpenQuestionCards tab={tab} now={now} onWaitingCardDrawn={onWaitingCardDrawn} />
       <InlineBackgroundWork
         tab={tab}

@@ -27,6 +27,24 @@ export type BrowserStep = {
 const isBrowserCall = (part: ToolPart) =>
   part.toolName === 'local_browser' && part.toolCallId.startsWith('nuphos-')
 
+const awaitingDecision = (part: ToolPart) =>
+  part.state === 'approval-requested' || part.state === 'approval-responded'
+
+function legacyDisplay(part: ToolPart): 'hidden' | 'controls' | 'preview' {
+  const input = part.input as { mode?: unknown } | undefined
+  const output = part.output as { approved?: unknown; isError?: unknown } | undefined
+
+  if (
+    input?.mode !== undefined ||
+    awaitingDecision(part) ||
+    part.approval?.approved === false ||
+    output?.approved !== undefined
+  )
+    return 'hidden'
+
+  return part.state === 'output-available' && output?.isError !== true ? 'preview' : 'controls'
+}
+
 function stepOf(part: ToolPart): BrowserStep | undefined {
   const input = part.input as { action?: unknown; mode?: unknown } | undefined
   const action = input?.action
@@ -44,19 +62,18 @@ function stepOf(part: ToolPart): BrowserStep | undefined {
 
   if (typeof action !== 'string') return
   const managed = input?.mode === 'managed'
-  const awaitingDecision =
-    part.state === 'approval-requested' || part.state === 'approval-responded'
+  const waiting = awaitingDecision(part)
   const failed =
     part.state === 'output-error' ||
     output?.isError === true ||
     part.approval?.approved === false ||
     output?.approved === false
 
-  if (failed || awaitingDecision || output?.approved === true)
+  if (failed || waiting || output?.approved === true)
     return {
       operation: part.toolCallId,
       action,
-      state: failed ? 'failed' : awaitingDecision ? 'approval' : 'working',
+      state: failed ? 'failed' : waiting ? 'approval' : 'working',
       ...(managed ? { mode: 'managed' as const } : {}),
     }
   if (!actions.has(action)) return
@@ -99,12 +116,12 @@ export function browserReplyActivity(messages: readonly Message[], runningReply?
   let latest: string | undefined
   let inCurrentRun = runningReply === undefined
   let previewBlocked = false
-  let legacyBrowser = false
+  let legacyBrowser: ReturnType<typeof legacyDisplay> = 'hidden'
 
   for (const message of messages) {
     if (message.id === runningReply) {
       inCurrentRun = true
-      legacyBrowser = false
+      if (legacyBrowser === 'preview') legacyBrowser = 'controls'
     }
     if (message.role === 'user') {
       latest = undefined
@@ -120,17 +137,7 @@ export function browserReplyActivity(messages: readonly Message[], runningReply?
 
     for (const part of message.parts) {
       if (part.type !== 'tool' || !isBrowserCall(part)) continue
-      if (inCurrentRun) {
-        const input = part.input as { mode?: unknown } | undefined
-        const output = part.output as { approved?: unknown; isError?: unknown } | undefined
-
-        legacyBrowser =
-          input?.mode === undefined &&
-          part.state === 'output-available' &&
-          part.approval?.approved !== false &&
-          output?.approved === undefined &&
-          output?.isError !== true
-      }
+      legacyBrowser = legacyDisplay(part)
       const step = stepOf(part)
 
       if (!step) continue
@@ -144,6 +151,8 @@ export function browserReplyActivity(messages: readonly Message[], runningReply?
       byMessage.set(message.id, steps.slice(-7))
     }
   }
+
+  if (!inCurrentRun && legacyBrowser === 'preview') legacyBrowser = 'controls'
 
   return { byMessage, latest, duplicates, previewBlocked, legacyBrowser }
 }

@@ -20,6 +20,7 @@ type Props = BrowserScope & {
   name?: string
   onDrawn?: () => (() => void) | undefined
   legacyOnly?: true
+  hidePreview?: boolean
 }
 
 export function BrowserLive(props: Props) {
@@ -59,14 +60,25 @@ function TabTitle({ tab }: { tab: LiveTab }) {
   )
 }
 
-function DockBrowser({ session, team, name, dockTab, onControl, onDrawn, legacyOnly }: Props) {
+function DockBrowser({
+  session,
+  team,
+  name,
+  dockTab,
+  onControl,
+  onDrawn,
+  legacyOnly,
+  hidePreview,
+}: Props) {
   const { tabs, failed, busy, refresh, run } = useBrowserLive({ session, team, legacyOnly })
   const [selection, select] = useState<number>()
   const enabled = preview.use()
   const tab = dockTab
     ? tabs.find((item) => item.dockTab === dockTab)
     : (tabs.find((item) => item.id === selection) ?? tabs.at(-1))
-  const show = Boolean(tab && !dockTab && !tab.paused && tab.previewAllowed !== false && enabled)
+  const show = Boolean(
+    tab && !dockTab && !tab.paused && tab.previewAllowed !== false && enabled && !hidePreview,
+  )
   const present = Boolean(tab)
   const interactive = Boolean(tab?.paused && !failed && !busy)
 
@@ -179,10 +191,12 @@ function DockBrowser({ session, team, name, dockTab, onControl, onDrawn, legacyO
                 {t('Last step')} · {step}
               </span>
             )}
-            <div className="ms-auto flex items-center gap-2">
-              {t('Live preview')}
-              <Switch label={t('Live preview')} checked={enabled} onChange={preview.set} />
-            </div>
+            {!hidePreview && (
+              <div className="ms-auto flex items-center gap-2">
+                {t('Live preview')}
+                <Switch label={t('Live preview')} checked={enabled} onChange={preview.set} />
+              </div>
+            )}
           </div>
         </>
       )}

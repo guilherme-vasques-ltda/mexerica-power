@@ -83,7 +83,9 @@ async function render(
   list: Message[],
   sessionId = 's1',
   autonomous = false,
-  flags: Partial<Pick<Tab, 'readOnly' | 'foreign' | 'unsaved'>> = {},
+  flags: Partial<Pick<Tab, 'readOnly' | 'foreign' | 'unsaved' | 'error'>> & {
+    disconnected?: boolean
+  } = {},
 ) {
   let tab = {
     id: sessionId,
@@ -104,7 +106,7 @@ async function render(
     ...flags,
     runtimeState: {
       schemaVersion: 2,
-      state: running ? 'active' : 'idle',
+      state: flags.disconnected ? 'disconnected' : running ? 'active' : 'idle',
       phase: running ? 'model' : 'idle',
       epoch: 'e',
       providerEpoch: 'p',
@@ -302,6 +304,47 @@ test('an older server keeps its unbound local controls outside the reply after t
       ...flags,
     })
     assert.equal(calls.length, count)
+  }
+
+  const newStep = (state: 'input-available' | 'output-error'): Message => ({
+    id: 'new-step',
+    role: 'assistant',
+    parts: [
+      {
+        type: 'tool',
+        toolName: 'local_browser',
+        toolCallId: 'nuphos-step',
+        state,
+        input: { action: 'navigate', url: 'https://example.org' },
+        ...(state === 'output-error' ? { errorText: 'Computer Use failed on the device.' } : {}),
+      },
+    ],
+  })
+  const prefix = [messages[0], legacy]
+
+  for (const [list, running, options, paused] of [
+    [[...prefix, newStep('output-error')], false, {}, true],
+    [[...prefix, newStep('input-available')], true, {}, false],
+    [[...prefix, messages[3]], true, {}, true],
+    [prefix, false, { error: 'Connection failed' }, true],
+    [prefix, false, { disconnected: true }, true],
+  ] as const) {
+    tabs = [{ ...page, paused }]
+    const count = calls.length
+    const next = await render(running, [...list], 'old-work', false, {
+      readOnly: false,
+      ...options,
+    })
+
+    const control = [...next.querySelectorAll('button')].find(
+      (item) => item.textContent?.trim() === (paused ? 'Hand back to the Agent' : 'Take over'),
+    )
+
+    assert.ok(control)
+    assert.ok(!next.textContent?.includes('Live preview'))
+    assert.deepEqual(calls.slice(count), [{ ...scope, action: 'list' }])
+    await act(async () => control.click())
+    assert.deepEqual(calls.at(-1), { ...scope, id: page.id, action: paused ? 'resume' : 'pause' })
   }
 
   const approval: Message = {
