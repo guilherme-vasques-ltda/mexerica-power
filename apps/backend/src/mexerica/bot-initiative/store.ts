@@ -31,8 +31,8 @@ export type Initiative = InitiativeState & {
   leaseId?: string
   /** Facts it already thought about, so one is never brought up twice. */
   seen?: string[]
-  /** The fact whose check failed last: still to be thought about, after the others. */
-  failedFact?: string
+  /** Facts whose check failed in this round: thought about again once no other is left. */
+  failedFacts?: string[]
   decisions?: InitiativeDecision[]
   /** A message on its way: finished, never sent again, when the server stopped halfway. */
   pending?: { postId: string; fact: string; kind: FactKind; reason: string; day: string }
@@ -154,11 +154,14 @@ export async function recordDecision(
   fact: string,
 ): Promise<void> {
   const failed = decision.result === 'failed'
+  const before = row.failedFacts ?? []
+  // One that fails again had its turn back because all had failed: a new round starts with it.
+  const failedFacts = before.includes(fact) ? [fact] : [...before, fact].slice(-MAX_SEEN)
 
   await initiatives().updateOne(
     { _id: row._id, leaseId: row.leaseId },
     {
-      ...(failed ? { $set: { failedFact: fact } } : {}),
+      ...(failed ? { $set: { failedFacts } } : {}),
       $push: {
         decisions: { $each: [decision], $slice: -MAX_DECISIONS },
         ...(failed ? {} : { seen: seen(fact) }),

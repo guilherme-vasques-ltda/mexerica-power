@@ -176,12 +176,12 @@ async function think(row: Initiative, room: Room, fact: Candidate, deps: LookDep
   )
 }
 
-/** The fact whose check failed last lets any other go first, so it cannot keep them waiting. */
+/** Facts whose check failed let any other go first, so they cannot keep the others waiting. */
 async function pickFact(row: Initiative, room: Room, now: Date) {
-  const { failedFact, seen = [] } = row
-  const other = failedFact && (await nextFact({ ...row, seen: [...seen, failedFact] }, room, now))
+  const { failedFacts = [], seen = [] } = row
+  const other = await nextFact({ ...row, seen: [...seen, ...failedFacts] }, room, now)
 
-  return other || (await nextFact(row, room, now))
+  return other ?? (failedFacts.length ? await nextFact(row, room, now) : undefined)
 }
 
 async function consider(row: Initiative, room: Room, fact: Candidate, deps: LookDeps) {

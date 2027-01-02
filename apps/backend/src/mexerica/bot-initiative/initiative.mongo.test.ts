@@ -469,20 +469,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Bot that starts a conversation
     expect(await posts()).toEqual([])
   })
 
-  test('a fact whose check keeps failing does not hold back the others', async () => {
+  test('facts whose check keeps failing do not hold back the others, nor each other', async () => {
     await allow()
-    await waiting(['q1', 'q2'])
+    await waiting(['q1', 'q2', 'q3'])
+    // q1 and q2 fail, q3 is answered, q1 fails again and, the next day, q2 is answered.
     answer = async () => {
-      if (prompts.length !== 2) throw new Error('unusable answer')
+      if (![3, 5].includes(prompts.length)) throw new Error('unusable answer')
 
       return { speak: false, reason: 'Pode esperar.' }
     }
-    for (let i = 0; i < MAX_ASKS_PER_BOT; i++) await sweepInitiatives(deps(at(i / 2)))
+    for (const hours of [0, 0.5, 1, 1.5, 18]) await sweepInitiatives(deps(at(hours)))
 
-    const { decisions, seen } = await stored()
-
-    expect(decisions?.map(({ result }) => result)).toEqual(['failed', 'quiet', 'failed', 'failed'])
-    expect(seen).toEqual([`waiting:${JOB}:q2`])
+    expect(prompts).toHaveLength(5)
+    expect((await stored()).seen).toEqual([`waiting:${JOB}:q3`, `waiting:${JOB}:q2`])
   })
 
   test('a result already posted by the job during an outage is not retried', async () => {
