@@ -130,7 +130,8 @@ export const deviceAccessDeps: DeviceAccessDeps = {
   role: async (actorId, teamId) => (await getTeamMembership(actorId, teamId))?.role ?? null,
 }
 
-/** Mexerica: a cloud computer runs on its team's hours, so not even its owner takes it to another. */
+/** Mexerica: a cloud computer runs on its team's hours, so not even its owner takes it to another. Nobody
+ * else uses it, whatever a grant says. */
 export const inWorkTeam = ({ cloudWork, driverMachine }: AgentDevice, teamId: string) =>
   (!cloudWork || cloudWork.teamId === teamId) && (!driverMachine || driverMachine.teamId === teamId)
 
@@ -147,6 +148,7 @@ export function deviceAccess(
   if (!teamId && device.driverMachine) return null
   if (teamId && !inWorkTeam(device, teamId)) return null
   if (deviceOwner(device) === actorId) return 'owner'
+  if (device.cloudWork) return null
   const grant = teamId ? teamGrant(device, teamId) : undefined
 
   if (!grant) return null
@@ -171,6 +173,7 @@ export async function canOpenDevice(
   if (device.box?.provider === 'stock' && device.box.teamId !== teamId) return false
   if (await stockDenial(device)) return false
   if (deviceOwner(device) === actorId) return true
+  if (device.cloudWork) return false
   if (device.box) return deviceAccess(device, actorId, teamId) !== null
   const grant = teamGrant(device, teamId)
 

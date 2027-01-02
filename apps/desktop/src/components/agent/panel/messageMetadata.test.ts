@@ -179,3 +179,22 @@ test('a meeting message reads the same with or without the server-only call rang
     false,
   )
 })
+
+test('keeps bergaWake only from Berga’s own system message', () => {
+  const metadata = {
+    version: 1,
+    sender: { type: 'system', id: 'berga', displayName: 'Berga' },
+    source: 'agent.resource',
+    sentAt: '2027-01-02T12:00:00Z',
+    bergaWake: 'quiet',
+  }
+
+  assert.equal(parseMessageMetadata(metadata)?.bergaWake, 'quiet')
+  assert.equal(parseMessageMetadata({ ...metadata, bergaWake: 'tell' })?.bergaWake, 'tell')
+  for (const other of [
+    { ...metadata, bergaWake: 'hidden' },
+    { ...metadata, sender: { ...metadata.sender, id: 'github' } },
+    { ...metadata, source: 'nuphos', sender: { ...metadata.sender, type: 'user' } },
+  ])
+    assert.equal(parseMessageMetadata(other)?.bergaWake, undefined)
+})

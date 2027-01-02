@@ -17,7 +17,7 @@ for (const [key, value] of Object.entries({
   Element: dom.Element,
   Node: dom.Node,
   Event: dom.Event,
-  localStorage: { getItem: () => 'en', setItem: () => undefined },
+  localStorage: { getItem: () => 'en', setItem: () => {} },
   IS_REACT_ACT_ENVIRONMENT: true,
 }))
   Object.defineProperty(globalThis, key, { configurable: true, value })
@@ -157,7 +157,7 @@ test('a failed save shows an error and keeps the previous choice', async () => {
 })
 
 test('a change made in another window wins over an older read that arrives later', async () => {
-  pendingGet = () => undefined
+  pendingGet = () => {}
   const select = await mount()
   const stale = pendingGet as (settings: ClockSettings) => void
 

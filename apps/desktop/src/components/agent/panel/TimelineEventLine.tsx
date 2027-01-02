@@ -44,6 +44,12 @@ function EventLine({
   if (event.kind === 'computer_wait_expired')
     return <Rule title={title}>{t('The 24-hour wait has expired')}</Rule>
   if (event.kind === 'settings_changed') return <SettingsRule event={event} time={title} />
+  if (event.kind === 'bot_question_refused')
+    return (
+      <Rule title={title} wrap>
+        {event.text}
+      </Rule>
+    )
   // An event from an older backend carries only its sentence.
   if (!actor) return <Rule title={title}>{event.text}</Rule>
   if (event.kind === 'message_edited' || event.kind === 'conversation_forked')

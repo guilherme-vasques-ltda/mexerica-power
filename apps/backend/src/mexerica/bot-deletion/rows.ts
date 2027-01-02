@@ -45,6 +45,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_automation_permissions: 'sessionId',
   mexerica_routine_notices: 'sessionId',
   mexerica_bot_interviews: 'sessionId',
+  mexerica_bot_question_starts: 'sessionId',
   mexerica_bot_comparisons: 'sessionId',
   mexerica_bot_instruction_versions: 'sessionId',
   mexerica_message_search_index: 'sessionId',
@@ -63,6 +64,9 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_conversation_file_moves: 'sessionId',
   mexerica_conversation_rewinds: 'sessionId',
   mexerica_device_app_human_turns: 'sessionId',
+  mexerica_guest_folder_shares: 'sessionId',
+  mexerica_guest_folder_versions: 'sessionId',
+  mexerica_guest_folder_events: 'sessionId',
   mexerica_held_messages: 'sessionId',
   mexerica_idle_compactions: 'sessionId',
   mexerica_linear_item_links: 'sessionId',
@@ -96,11 +100,13 @@ export const BY_SESSION: Record<string, string> = {
 
 /** The Bot's own settings, permissions and pending work, by the field that names the Bot. */
 export const BY_BOT: Record<string, string> = {
+  mexerica_sleep_reviews: 'botId',
   mexerica_bot_voice: '_id',
   mexerica_research_corrections: 'botId',
   mexerica_drive_source_watches: 'botId',
   mexerica_automation_permissions: 'botId',
   mexerica_bot_initiative: 'botId',
+  mexerica_bot_question_usage: 'botId',
   mexerica_bot_packages: '_id',
   mexerica_bot_packs: '_id',
   mexerica_bot_pack_sessions: 'botId',

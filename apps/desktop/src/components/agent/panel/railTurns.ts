@@ -70,12 +70,13 @@ export function previewText(text: string): string {
   return clip(flat, PREVIEW_MAX)
 }
 
-/** One entry per user message, with the ids of the replies that follow it. */
+/** One entry per message a turn opens with, with the ids of the replies that follow it. */
 export function pickRailTurns(messages: Message[]): RailTurn[] {
   const turns: RailTurn[] = []
 
   for (const message of messages) {
-    if (message.role === 'user') {
+    // Berga's background wakes open no entry: their title would be internal text.
+    if (message.role === 'user' && !message.metadata?.bergaWake) {
       const title =
         message.turnKind === 'plan-approval'
           ? t('Plan approval')

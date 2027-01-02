@@ -5,7 +5,7 @@ import { execFile } from 'node:child_process'
 import { mkdir, readdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
-import { plainPart } from '../../../runtime/image/mexerica/project-files/server.mjs'
+import { plainPart } from '../../../runtime/image/mexerica/project-files/names.mjs'
 import { sanitizedGitEnv } from '../project-memory/sources-git.ts'
 import { gitArgs } from '../project-workspaces/git.ts'
 
@@ -46,7 +46,9 @@ async function git(root: string, args: string[], input?: string): Promise<Buffer
       },
     )
 
-    child.stdin?.end(input ?? '')
+    // Git may end before it reads its input: how it ended says whether it worked, not this write.
+    child.stdin?.on('error', () => {})
+    child.stdin?.end(input)
   })
 }
 

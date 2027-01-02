@@ -2,7 +2,9 @@ import type { DeviceAccessDeps } from './box-access'
 import type { AgentDevice } from './store'
 import { afterEach, expect, test } from 'bun:test'
 
-import { dispatchLocalExec } from './dispatch'
+import { permitsManagedBrowserStream } from '@/mexerica/managed-browser/policy'
+
+import { dispatchLocalExec, dispatchVaultKeygen, vaultKeygenCommand } from './dispatch'
 import { createLocalTunnelBus } from './local-runtime/bus'
 import { attachRuntimeTunnel } from './local-runtime/holder'
 import { createMemoryPresenceStore } from './local-runtime/presence'
@@ -15,7 +17,7 @@ const target: AgentDevice = {
   label: 'Box',
   platform: 'linux',
   allowLocalExec: true,
-  box: { provider: 'instabox', sandboxId: 'machine', teamId: 't1' },
+  box: { provider: 'instabox', accountId: 'own-account', sandboxId: 'machine', teamId: 't1' },
   access: [{ teamId: 't1', everyone: false, userIds: ['viewer', 'user'], managerIds: ['viewer'] }],
   createdAt: new Date(),
   updatedAt: new Date(),
@@ -37,7 +39,13 @@ afterEach(() => {
 })
 
 async function setup(
-  options: { reply?: boolean; exec?: boolean; member?: boolean; terminal?: boolean } = {},
+  options: {
+    reply?: boolean
+    exec?: boolean
+    member?: boolean
+    terminal?: boolean
+    device?: AgentDevice
+  } = {},
 ) {
   const bus = createLocalTunnelBus()
   const presence = createMemoryPresenceStore()
@@ -47,7 +55,10 @@ async function setup(
     'd1',
     {
       send: (frame) => {
-        if (frame.t === 'open') tunnel.receive(JSON.stringify({ t: 'opened', s: frame.s }))
+        if (frame.t === 'open') {
+          if (options.device) expect(frame.internalExec).toBe(true)
+          tunnel.receive(JSON.stringify({ t: 'opened', s: frame.s }))
+        }
         if (frame.t === 'data') {
           commands.push(frame.d)
           if (options.reply !== false)
@@ -62,7 +73,16 @@ async function setup(
       },
       close: () => {},
     },
-    { bus, presence, isMember: async () => options.member !== false, heartbeatMs: 60_000 },
+    {
+      bus,
+      presence,
+      isMember: async () => options.member !== false,
+      heartbeatMs: 60_000,
+      ...(options.device && {
+        permitsPurpose: (team, purpose, internalExec) =>
+          permitsManagedBrowserStream(options.device!, team, purpose, internalExec),
+      }),
+    },
   )
 
   tunnels.push(tunnel)
@@ -81,6 +101,29 @@ async function setup(
 
   return { bus, presence, commands, tunnel }
 }
+
+test('a managed computer admits its fixed vault command through the tunnel but not a shell', async () => {
+  const device: AgentDevice = { ...target, box: { provider: 'k8s', teamId: 't1' } }
+  const deps = await setup({ device })
+  const managedAccess = {
+    ...access,
+    getDevice: async () => device,
+    listBoxes: async () => [device],
+  }
+  const options = { teamId: 't1', access: managedAccess, deps }
+  const command = vaultKeygenCommand('u1')
+
+  await expect(dispatchLocalExec('u1', 'd1', command, options)).rejects.toMatchObject({
+    code: 'managed_computer_agent_only',
+  })
+  expect(() => dispatchVaultKeygen('u1', 'd1', 'echo fixture', options)).toThrow()
+  await expect(
+    dispatchVaultKeygen('viewer', 'd1', vaultKeygenCommand('viewer'), options),
+  ).rejects.toMatchObject({ code: 'device_not_found' })
+  expect(deps.commands).toEqual([])
+  expect(await dispatchVaultKeygen('u1', 'd1', command, options)).toMatchObject({ status: 'ok' })
+  expect(deps.commands).toEqual([command])
+})
 
 test('dispatches and returns the result through the shared tunnel without any local agent', async () => {
   const deps = await setup()

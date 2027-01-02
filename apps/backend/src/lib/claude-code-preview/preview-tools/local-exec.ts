@@ -8,13 +8,14 @@
 import { nestedAllowed } from '@/mexerica/sandbox-nested/command'
 import { wakeBox } from '@/lib/agent/devices/box-instabox'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
-import { requireShellAccess } from '@/lib/agent/devices/manage-access'
+import { requireCommandManager, requireShellAccess } from '@/lib/agent/devices/manage-access'
 import { createLocalDownloadTool } from '@/lib/agent/tools-skilled/local-download'
 import { createLocalTerminalTool } from '@/lib/agent/tools-skilled/local-terminal'
 import { createLocalExecTool } from '@/lib/agent/tools-skilled/local-tools'
 import { createLocalUploadTool } from '@/lib/agent/tools-skilled/local-upload'
 import { createVaultTools } from '@/lib/agent/tools-skilled/local-vault'
 import { commandApproval, gateComputerTools } from '@/mexerica/computer-access/command-approval'
+import { agentOnlyComputer } from '@/mexerica/managed-browser/policy'
 import { reachableComputers } from '@/mexerica/vault-openings/turn'
 import { getAgentCredentialOptions } from '@/routes/agent/credential-options'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
@@ -57,6 +58,7 @@ export async function resolveAvailableLocalExecDevices(
   const [access, options] = await selection
   const selected = new Set(access.deviceIds)
   const nested = includeNested && purpose === 'exec'
+  const authorize = nested ? requireCommandManager : requireShellAccess
 
   // Sharing delegates this conversation's selected devices, not computer-wide access.
   const devices = await Promise.all(
@@ -65,7 +67,7 @@ export async function resolveAvailableLocalExecDevices(
       .map(async (device): Promise<AvailableDevice | null> => {
         if (!device.available && !device.box?.ready && !(nested && device.box)) return null
         // A device removed or unshared since the list was read is just not offered.
-        const target = await requireShellAccess(userId, ctx.teamId, device.deviceId, purpose).catch(
+        const target = await authorize(userId, ctx.teamId, device.deviceId, purpose).catch(
           () => null,
         )
 
@@ -74,7 +76,7 @@ export async function resolveAvailableLocalExecDevices(
         // command even when the conversation cannot use the host shell.
         const isolated = nested && nestedAllowed(target)
 
-        if (!isolated && !target.allowLocalExec) return null
+        if (!isolated && (!target.allowLocalExec || agentOnlyComputer(target))) return null
         if (!device.available && isolated) {
           const presence = await runtimePresenceStore().get(target.userId, device.deviceId)
 

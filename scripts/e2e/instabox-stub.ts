@@ -34,6 +34,9 @@ const machineView = (machine: StubMachine) => ({
 export const instaboxMachines = new Map<string, StubMachine>()
 const machines = instaboxMachines
 
+/** Opt in when a scenario needs a real state transition instead of a stalled operation. */
+export const instaboxLifecycle = { enabled: false }
+
 /** A scenario's part in each exec: it sees the command, and returns how long its answer is held. */
 export const instaboxExec: { onRun?: (cmd: string, envs: Record<string, string>) => number } = {}
 
@@ -71,6 +74,21 @@ export async function startInstaboxStub(): Promise<Record<string, string>> {
       return send(409, {
         error: { code: 'operation_conflict', message: 'machine has an active suspend operation' },
       })
+    if (instaboxLifecycle.enabled && machine) {
+      if (request.method === 'PATCH' && !part) {
+        request.resume()
+
+        return send(200, machineView(machine))
+      }
+      if (request.method === 'POST' && (part === 'resume' || part === 'suspend')) {
+        machine.state = part === 'resume' ? 'running' : 'suspended'
+        const operation = { type: part, state: 'succeeded', createdAt: new Date().toISOString() }
+
+        machine.operations.push(operation)
+
+        return send(202, { ...operation, id: `op_${machine.id}_${part}`, machineId: machine.id })
+      }
+    }
     if (request.method === 'POST' && machine && part === 'exec') {
       const chunks: Buffer[] = []
 
