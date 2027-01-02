@@ -134,20 +134,28 @@ export async function checkNativeDraft(
   })
 }
 
-/** `draft`: the field that was written in. `byCursor`: it is surely the one with the cursor. */
-export type MessageFrom = { draft?: DraftCheck; byCursor: boolean; tab?: string }
+/**
+ * `draft`: the field that was written in. `byCursor`: it is surely the one with the cursor.
+ * `alone`: what is around the field was already read from the page.
+ */
+export type MessageFrom = { draft?: DraftCheck; byCursor: boolean; tab?: string; alone?: true }
 
-type ReadAt = Pick<Request, 'pid' | 'startTime' | 'windowId'> & { behind: boolean }
+export type ReadAt = Pick<Request, 'pid' | 'startTime' | 'windowId'> & { behind: boolean }
 
 /** What the helper read on the screen. Only this process gets it. */
-async function askToRead(executable: string, what: string, asked: object, signal: AbortSignal) {
+export async function askToRead(
+  executable: string,
+  what: string,
+  asked: object,
+  signal: AbortSignal,
+) {
   if (signal.aborted) return null
 
-  return new Promise<{ text?: unknown; texts?: unknown } | null>((resolve) => {
+  return new Promise<{ text?: unknown; texts?: unknown; around?: unknown } | null>((resolve) => {
     const child = execFile(
       executable,
       [what],
-      { encoding: 'utf8', timeout: 750, maxBuffer: 256 * 1024, signal },
+      { encoding: 'utf8', timeout: 750, maxBuffer: 1024 * 1024, signal },
       (error, out) => {
         if (error || signal.aborted) return resolve(null)
         try {
@@ -161,18 +169,6 @@ async function askToRead(executable: string, what: string, asked: object, signal
     child.stdin?.on('error', () => resolve(null))
     child.stdin?.end(JSON.stringify(asked) + '\n')
   })
-}
-
-/** The text of the message about to go, or null when it was not read. */
-export async function readNativeMessage(
-  executable: string,
-  target: ReadAt,
-  from: MessageFrom,
-  signal: AbortSignal,
-) {
-  const read = await askToRead(executable, '--read-message', { ...target, ...from }, signal)
-
-  return typeof read?.text === 'string' ? read.text : null
 }
 
 /** The texts of these fields, all from one look at the page, or null when any was not read. */

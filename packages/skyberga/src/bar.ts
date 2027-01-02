@@ -66,6 +66,8 @@ export type BarEnding = {
    * `delete`, the words of the question that the button answers.
    */
   message?: string | null
+  /** What goes with the message and is not in its field, such as a photo, as the window names it. */
+  files?: string[]
   /** For `picture`: the service that gets it. */
   service?: string
   /** For `press` and `point`: what is around the place, which is in the middle. */
@@ -87,6 +89,13 @@ export const isShownMessage = (value: unknown): value is string =>
   value.length <= MESSAGE_MAX &&
   value.trim().length > 0 &&
   !HIDDEN.test(value)
+/** More than this is not read at a glance, and it is never shown in part. */
+const FILES_MAX = 200
+export const areShownFiles = (value: unknown): value is string[] =>
+  Array.isArray(value) &&
+  value.length > 0 &&
+  value.every((name) => isShownMessage(name) && !name.includes('\n')) &&
+  value.join(', ').length <= FILES_MAX
 export type BarProof =
   | { type: 'holdShown'; id: string; check: string; x: number; y: number }
   | { type: 'holdYes' | 'holdCancel' | 'holdHidden'; id: string }
@@ -107,7 +116,12 @@ export const POINT_PROBLEMS = [
 ] as const
 export type PointProblem = (typeof POINT_PROBLEMS)[number]
 /** `lesson`: the short example of how to point, shown once. */
-export type PointHelp = { problem: PointProblem | null; lesson: boolean }
+export type PointHelp = {
+  problem: PointProblem | null
+  lesson: boolean
+  /** A message was left to the person: macOS does not let the app see what goes with it. */
+  unseen?: true
+}
 /** The numbers on the window in front. `null`: they can be asked for. */
 export const NUMBER_STATES = [
   'showing',

@@ -171,6 +171,7 @@ export function barView(input: BarInput): BarView {
       toClose ||
       snapshot?.state === 'pointing' ||
       Boolean(update.point?.problem) ||
+      Boolean(update.point?.unseen) ||
       Boolean(refused) ||
       snapshot?.state === 'awaiting_approval' ||
       snapshot?.state === 'confirming_crop' ||

@@ -181,8 +181,15 @@ private struct MessageProbe: Decodable {
     let behind: Bool
     let draft: DraftCheck?
     let byCursor: Bool
+    /// What is around the field was already read from the page.
+    let alone: Bool?
 
-    func read() -> String? {
+    struct Message: Encodable {
+        let text: String
+        let around: Around?
+    }
+
+    func read() -> Message? {
         let deadline = DispatchTime.now().uptimeNanoseconds + 500_000_000
         let request = Request(pid: pid, startTime: startTime, windowId: windowId, mode: behind ? "background" : "act",
                               action: "click", role: draft?.role ?? "AXTextArea",
@@ -194,7 +201,9 @@ private struct MessageProbe: Decodable {
             guard !IsSecureEventInputEnabled(),
                   let field = draft?.place(app, window, request) ?? focused(app, window)
             else { return nil }
-            return written(field).map { onlyText(field, until: deadline) ? $0 : $0 + "\u{FFFC}" }
+            guard let text = written(field) else { return nil }
+            return Message(text: onlyText(field, until: deadline) ? text : text + "\u{FFFC}",
+                           around: alone == true ? nil : Around(field, until: deadline))
         }
     }
 
@@ -204,6 +213,115 @@ private struct MessageProbe: Decodable {
               byCursor ? textRoles.contains(role) : role == "AXTextArea",
               let enclosing = container(field, in: frame(window)), CFEqual(enclosing, window) else { return nil }
         return field
+    }
+}
+
+/// What stands around the field of a message, nearest first, for the app to tell whether something other
+/// than its text goes too: a preview of a photo or a file sits beside the field, not in it. Only the
+/// page, or the window, that holds the field is looked at, and only near it.
+private struct Around: Encodable {
+    struct Item: Encodable {
+        let parent: Int?
+        /// How many levels up from the field it hangs, and whether it comes before it.
+        let level: Int
+        let before: Bool
+        let role: String
+        let subrole: String?
+        let name: String?
+        let text: String?
+        let source: String?
+        let x, y, width, height: Int
+    }
+    let field: Item
+    var items: [Item] = []
+    /// Whether all that is near was read.
+    var whole = true
+
+    private static let reach: CGFloat = 420
+    private static let most = 400
+    private static let keys = [kAXRoleAttribute, kAXSubroleAttribute, kAXTitleAttribute, kAXDescriptionAttribute,
+                               kAXValueAttribute, "AXFrame", kAXURLAttribute, kAXChildrenAttribute] as CFArray
+    private struct Read {
+        let values: [CFTypeRef]
+        init?(_ item: AXUIElement) {
+            var found: CFArray?
+            guard AXUIElementCopyMultipleAttributeValues(item, Around.keys, [], &found) == .success,
+                  let all = found as? [CFTypeRef], all.count == 8 else { return nil }
+            values = all
+        }
+        func string(_ at: Int) -> String? { (values[at] as? String).flatMap { $0.isEmpty ? nil : String($0.prefix(300)) } }
+        var children: [AXUIElement] { values[7] as? [AXUIElement] ?? [] }
+        var frame: CGRect? {
+            var rect = CGRect.zero
+            guard CFGetTypeID(values[5]) == AXValueGetTypeID(),
+                  AXValueGetValue(unsafeBitCast(values[5], to: AXValue.self), .cgRect, &rect) else { return nil }
+            return rect
+        }
+        func item(_ parent: Int?, _ level: Int, _ before: Bool, _ frame: CGRect) -> Item {
+            let source = (values[6] as? URL)?.absoluteString ?? (values[6] as? String)
+            let says = [2, 3].compactMap(string)
+            return Item(parent: parent, level: level, before: before, role: string(0) ?? "", subrole: string(1),
+                        name: says.first, text: string(0) == "AXStaticText" ? string(4) : nil,
+                        source: source.map { String(fingerprint($0).prefix(16)) },
+                        x: Int(frame.minX), y: Int(frame.minY), width: Int(frame.width), height: Int(frame.height))
+        }
+    }
+
+    init?(_ field: AXUIElement, until deadline: UInt64) {
+        guard let own = Read(field), let place = own.frame else { return nil }
+        self.field = own.item(nil, 0, false, place)
+        let near = CGRect(x: -100_000, y: place.minY - Self.reach, width: 200_000, height: place.height + 2 * Self.reach)
+        var inner = field
+        for level in 1...40 {
+            guard let outer = element(attr(inner, kAXParentAttribute)), let read = Read(outer) else { whole = false; return }
+            let role = read.string(0) ?? ""
+            let all = read.children
+            guard let at = all.firstIndex(where: { CFEqual($0, inner) }) else { whole = false; return }
+            add(all[..<at].reversed(), level, true, near, deadline)
+            add(Array(all[(at + 1)...]), level, false, near, deadline)
+            if ["AXWindow", "AXSheet", "AXApplication"].contains(role) || (role == "AXWebArea" && !Self.framed(outer)) { return }
+            inner = outer
+        }
+        whole = false
+    }
+
+    /// A page inside another: what goes with its message may be in the one around it.
+    private static func framed(_ page: AXUIElement) -> Bool {
+        var above = element(attr(page, kAXParentAttribute))
+        for _ in 0..<40 {
+            guard let place = above else { return true }
+            let role = attr(place, kAXRoleAttribute) as? String
+            if role == "AXWebArea" { return true }
+            if role == "AXWindow" { return false }
+            above = element(attr(place, kAXParentAttribute))
+        }
+        return true
+    }
+
+    private mutating func add<S: Sequence>(_ side: S, _ level: Int, _ before: Bool, _ near: CGRect, _ deadline: UInt64)
+    where S.Element == AXUIElement {
+        var away = 0
+        for item in side {
+            guard away < 12 else { return }
+            away = add(item, nil, level, before, near, deadline) ? 0 : away + 1
+            guard whole else { return }
+        }
+    }
+
+    private mutating func add(_ item: AXUIElement, _ parent: Int?, _ level: Int, _ before: Bool, _ near: CGRect,
+                              _ deadline: UInt64) -> Bool {
+        guard items.count < Self.most, DispatchTime.now().uptimeNanoseconds < deadline, let read = Read(item) else {
+            whole = false
+            return false
+        }
+        guard let place = read.frame else { return false }
+        // An empty frame may still hold what is seen.
+        guard place.isEmpty || place.intersects(near) else { return false }
+        let here = items.count
+        items.append(read.item(parent, level, before, place))
+        guard !textRoles.contains(items[here].role) else { return true }
+        for child in read.children { _ = add(child, here, level, before, near, deadline); guard whole else { break } }
+        return true
     }
 }
 
@@ -2399,8 +2517,8 @@ if CommandLine.arguments.dropFirst() == ["--check-draft"] {
 if CommandLine.arguments.dropFirst() == ["--read-message"] {
     guard let input = readLine(), input.utf8.count <= 4096,
           let probe = try? JSONDecoder().decode(MessageProbe.self, from: Data(input.utf8)),
-          let text = probe.read(), text.utf16.count <= 20_000,
-          let answer = try? JSONEncoder().encode(["text": text]) else { exit(1) }
+          let message = probe.read(), message.text.utf16.count <= 20_000,
+          let answer = try? JSONEncoder().encode(message) else { exit(1) }
     FileHandle.standardOutput.write(answer)
     exit(0)
 }

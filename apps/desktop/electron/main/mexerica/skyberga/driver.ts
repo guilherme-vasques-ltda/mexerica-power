@@ -13,7 +13,8 @@ import { otherWindows } from './other-windows.ts'
 import { sameTab, tabOf } from './step-tab.ts'
 import type { InputTarget } from './step-tab.ts'
 import type { DraftCheck } from './step-draft.ts'
-import type { MessageFrom } from './execution-adapter.ts'
+import { messageReader } from './message-reader.ts'
+import type { Pictures } from './message-reader.ts'
 import { windowSelector } from './driver-window.ts'
 import { driverReading } from './driver-reading.ts'
 import type { DriverRead } from './driver-reading.ts'
@@ -32,7 +33,6 @@ import { createBrowserHost } from './browser-host.ts'
 import {
   checkNativeDraft,
   readNativeFields,
-  readNativeMessage,
   readsFields,
   prepareNativeExecution,
   spareExecutor,
@@ -72,6 +72,7 @@ export function desktopDriver(
   current: Runner['current'],
   grant: () => SkybergaGrant | null,
   executorPath: string,
+  pictures: Pictures,
 ) {
   let host: CuaHost | undefined
   const watch = watchSurface(executable)
@@ -265,6 +266,7 @@ export function desktopDriver(
     return sample && sameSurface(sample, target) && current(active)
       ? {
           at: { pid: sample.appPid, startTime: sample.startTime, windowId: sample.windowId },
+          frame: sample.windowFrame,
           behind: !sample.focused,
           tab: tabOf(sample),
           bundle: sample.bundleId,
@@ -282,28 +284,7 @@ export function desktopDriver(
 
     return !!there && checkNativeDraft(executorPath, there.at, draft, keys, signal)
   }
-  const readMessage = async (target: SurfaceIdentity, from: MessageFrom, signal: AbortSignal) => {
-    const windows = process.platform === 'win32'
-
-    if (process.platform !== 'darwin' && !(windows && from.draft && from.tab)) return null
-    const there = await inPlace(target, signal, windows)
-
-    if (
-      !there ||
-      (windows && (there.behind || there.bundle !== 'msedge' || there.tab !== from.tab))
-    )
-      return null
-    const text = await readNativeMessage(
-      executorPath,
-      { ...there.at, behind: there.behind },
-      from,
-      signal,
-    )
-
-    if (!windows || text === null) return text
-
-    return (await inPlace(target, signal, true))?.tab === from.tab ? text : null
-  }
+  const message = messageReader(executorPath, pictures, inPlace)
 
   const readFields = async (
     target: SurfaceIdentity,
@@ -340,7 +321,7 @@ export function desktopDriver(
     downloadAsk: downloadAsk(executorPath),
     reading: {
       checkDraft,
-      readMessage,
+      ...message,
       readFields,
       readsBack: readsFields(executorPath),
       ...(process.platform === 'darwin' && { pageOpened }),

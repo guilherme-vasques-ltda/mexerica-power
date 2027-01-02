@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 915] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 919] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -11,7 +11,7 @@ import { createBrake } from './step-brake.ts'
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, pickedBy, questionOf } from './step-activity.ts'
 import { keyInMenu } from './menu-keys.ts'
-import { withMessage } from './message-text.ts'
+import { NOT_READ, lostSight, sameShown, withMessage } from './message-text.ts'
 import {
   aimsAt,
   asApproval,
@@ -86,6 +86,7 @@ import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
 import type { createStepHands } from './step-hands.ts'
 import type { PendingDraft } from './step-draft.ts'
+import type { MessageShown } from './message-text.ts'
 import type { Sight, StepWindow } from './window-view.ts'
 import type { About, StepReport, WorkReport } from './step-left.ts'
 import type { Job, ResultRequest } from './step-result.ts'
@@ -114,6 +115,8 @@ type Deps = ReturnType<typeof createStepHands> & {
   declined?: () => void
   /** Who the messages not sent yet were written to. */
   addressed: ReturnType<typeof createAddressed>
+  /** A send did not go. */
+  unsent?: () => void
   /** A job is over, however it ended. */
   over?: (job: Pick<Job, 'id' | 'grant' | 'turnId' | 'steps' | 'report' | 'absent'>) => void
   /** Told whether a step may have gone out, and before each one that nothing is known of it. */
@@ -168,8 +171,8 @@ export function createStepWork(deps: Deps) {
     const attempted = effects
     /** The step the person said yes to. */
     let agreed = -1
-    /** The mark of the message that yes was for. */
-    let said: string | null = null
+    /** The message that yes was for. */
+    let said: MessageShown = NOT_READ
     /** What the delete just asked about was for. */
     let about: About = null
     /** Typing nobody could confirm since the last app was opened. */
@@ -223,6 +226,7 @@ export function createStepWork(deps: Deps) {
         proof?: Parameters<typeof stepReport>[5],
       ) => {
         if (status === 'uncertain') attempted.interrupted(current.steps, index, place.of(index))
+        if (step.ends === 'send' && (status === 'failed' || status === 'cancelled')) deps.unsent?.()
         current.report.steps.push(stepReport(step, index, began, status, reason, proof))
         tell(current)
       }
@@ -458,19 +462,19 @@ export function createStepWork(deps: Deps) {
           current.steps[index] = step
         }
         if (step.ends === 'send' && agreed === index) {
-          const { mark, message: currentMessage } = await message()
+          const now = await message()
 
-          if (said !== null && process.platform === 'win32' && typeof currentMessage !== 'string')
+          if (said.mark !== null && process.platform === 'win32' && typeof now.message !== 'string')
             return fail('target_changed')
 
-          if (mark !== said) {
+          if (now.partial || !sameShown(now, said)) {
             const after = await deps.work.checkpoint(current.grant, signal)
 
             if (!after) return 'stopped'
             if (after.lookAgain) continue
-            if (mark === null) return fail('target_changed')
+            if (lostSight(now, said)) return fail('target_changed')
             // The person changed it while it was asked: the question now is about the new one.
-            place.rewritten(mark)
+            if (now.mark !== null) place.rewritten(now.mark)
             agreed = -1
             continue
           }
@@ -536,7 +540,7 @@ export function createStepWork(deps: Deps) {
           }
           current.grant = held.grant
           agreed = index
-          said = shown.mark
+          said = shown
           // Answering takes a while: the place is looked at again right before the step.
           continue
         }

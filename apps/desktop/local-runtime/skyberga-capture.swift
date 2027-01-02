@@ -38,6 +38,8 @@ private struct Request: Decodable {
     let excludedProcess: Int32
     let grid: Bool
     let protectedApps: [String]?
+    /// The places the window tells of: what it draws anywhere else is answered, and not the picture.
+    let known: [[Double]]?
 }
 
 private enum Refused: String, Error {
@@ -95,6 +97,12 @@ private func frontWindow(_ request: Request) throws -> CGRect {
     return window
 }
 
+/// Whether macOS has a question of its own on the screen, such as whether the app may go on seeing it.
+private func systemAsks() -> Bool {
+    let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+    return (windows as? [[String: Any]] ?? []).contains { $0[kCGWindowOwnerName as String] as? String == "UserNotificationCenter" }
+}
+
 private func raster(_ image: CIImage, bounds: CGRect) -> Data {
     var bytes = Data(count: Int(bounds.width * bounds.height) * 4)
     bytes.withUnsafeMutableBytes { region in
@@ -104,6 +112,65 @@ private func raster(_ image: CIImage, bounds: CGRect) -> Data {
         }
     }
     return bytes
+}
+
+/// What is drawn near the field and no part of the window accounts for, such as a photo that a page shows
+/// without a word. Plain surfaces, lines and letters do not count.
+private enum Drawn {
+    static func find(_ image: CGImage, at area: CGRect, known: [CGRect]) -> [CGRect]? {
+        let wide = Int(area.width), high = Int(area.height)
+        guard wide > 0, high > 0, wide * high <= 8_000_000 else { return nil }
+        var pixels = [UInt32](repeating: 0, count: wide * high)
+        let made = pixels.withUnsafeMutableBytes { bytes -> Bool in
+            guard let context = CGContext(data: bytes.baseAddress, width: wide, height: high, bitsPerComponent: 8,
+                                          bytesPerRow: wide * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                          bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
+            context.interpolationQuality = .low
+            context.draw(image, in: CGRect(x: 0, y: 0, width: wide, height: high))
+            return true
+        }
+        guard made else { return nil }
+        // A surface fills much of the area with one colour.
+        var counts: [UInt32: Int] = [:]
+        for at in stride(from: 0, to: pixels.count, by: 3) { counts[pixels[at] & 0xF8F8F8, default: 0] += 1 }
+        let surfaces = Set(counts.filter { $0.value * 3 * 12 >= pixels.count }.keys)
+        var marked = [Bool](repeating: false, count: pixels.count)
+        for at in pixels.indices { marked[at] = !surfaces.contains(pixels[at] & 0xF8F8F8) }
+        for rect in known {
+            let inner = rect.offsetBy(dx: -area.minX, dy: -area.minY).insetBy(dx: -3, dy: -3)
+                .intersection(CGRect(x: 0, y: 0, width: wide, height: high))
+            guard !inner.isNull else { continue }
+            for y in Int(inner.minY)..<Int(inner.maxY) { for x in Int(inner.minX)..<Int(inner.maxX) { marked[y * wide + x] = false } }
+        }
+        // Cells of 8 points, at least half drawn, that touch one another.
+        let cell = 8, columns = wide / cell, rows = high / cell
+        var full = [Bool](repeating: false, count: columns * rows)
+        for row in 0..<rows { for column in 0..<columns {
+            var drawn = 0
+            for y in 0..<cell { for x in 0..<cell where marked[(row * cell + y) * wide + column * cell + x] { drawn += 1 } }
+            full[row * columns + column] = drawn * 2 >= cell * cell
+        } }
+        var found: [CGRect] = []
+        for start in full.indices where full[start] {
+            var stack = [start], box = (columns, rows, 0, 0), size = 0
+            full[start] = false
+            while let at = stack.popLast() {
+                let x = at % columns, y = at / columns
+                size += 1
+                box = (min(box.0, x), min(box.1, y), max(box.2, x), max(box.3, y))
+                for (a, b) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)]
+                where a >= 0 && b >= 0 && a < columns && b < rows && full[b * columns + a] {
+                    full[b * columns + a] = false
+                    stack.append(b * columns + a)
+                }
+            }
+            let across = box.2 - box.0 + 1, down = box.3 - box.1 + 1
+            guard across >= 3, down >= 3, size * 2 >= across * down else { continue }
+            found.append(CGRect(x: area.minX + CGFloat(box.0 * cell), y: area.minY + CGFloat(box.1 * cell),
+                                width: CGFloat(across * cell), height: CGFloat(down * cell)))
+        }
+        return found
+    }
 }
 
 @MainActor
@@ -145,7 +212,16 @@ private func capture(_ request: Request) async throws -> Data {
                     .transformed(by: CGAffineTransform(translationX: x, y: y)),
                     extent: extent, permitted: permitted)
     let output: Data
-    if request.grid {
+    if let known = request.known {
+        guard !systemAsks() else { throw Refused.permission }
+        guard let picture = context.createCGImage(safe, from: extent, format: .RGBA8, colorSpace: colorSpace),
+              let found = Drawn.find(picture, at: requested, known: known.compactMap { place in
+                  place.count == 4 ? CGRect(x: place[0], y: place[1], width: place[2], height: place[3]) : nil
+              }) else { throw Refused.encoding }
+        output = try JSONEncoder().encode(found.map { place in
+            ["x": place.minX, "y": place.minY, "width": place.width, "height": place.height]
+        })
+    } else if request.grid {
         let grid = CGRect(x: 0, y: 0, width: 256, height: 160)
         let transform = CGAffineTransform(scaleX: grid.width / extent.width, y: grid.height / extent.height)
         let allowed = permitted.applying(transform)
@@ -190,6 +266,13 @@ private func selfTest() {
         }
     }
     precondition(insideLit == 95 * 70 && outsideLit == 0)
+    let photo = CGRect(x: 24, y: 40, width: 64, height: 64)
+    let page = white.cropped(to: extent)
+    let shown = CIImage(color: CIColor(red: 0.8, green: 0.2, blue: 0.3))
+        .cropped(to: CGRect(x: photo.minX, y: 160 - photo.maxY, width: 64, height: 64)).composited(over: page)
+    let picture = context.createCGImage(shown, from: extent, format: .RGBA8, colorSpace: colorSpace)!
+    precondition(Drawn.find(picture, at: extent, known: []) == [photo])
+    precondition(Drawn.find(picture, at: extent, known: [photo]) == [])
     print("Skyberga mask leak: \(outsideLit)/\(outside) outside pixels lit (0%)")
 }
 
@@ -198,11 +281,12 @@ private struct Capture {
     @MainActor static func main() async {
         switch Array(CommandLine.arguments.dropFirst()) {
         case ["--self-test"]: selfTest()
+        case ["--asks"]: print(systemAsks())
         case ["--permissions"]:
             print("{\"screenRecording\":\(CGPreflightScreenCaptureAccess()),\"accessibility\":\(AXIsProcessTrusted())}")
-        case [], ["--ready"]:
-            if CommandLine.arguments.count > 1 { await prepare() }
-            guard let line = readLine(), line.utf8.count <= 16_384 else { exit(1) }
+        case [], ["--ready"], ["--drawn"]:
+            if CommandLine.arguments.last == "--ready" { await prepare() }
+            guard let line = readLine(), line.utf8.count <= 65_536 else { exit(1) }
             do {
                 let request = try JSONDecoder().decode(Request.self, from: Data(line.utf8))
                 var bytes = try await capture(request)

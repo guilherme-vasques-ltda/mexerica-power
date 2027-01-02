@@ -871,3 +871,28 @@ test('the bar says how to point beside its button, the example once, and each pr
     /Click what you want, or drag over an area\. Esc leaves\./,
   )
 })
+
+test('a message left to the person says why, over everything else, with the way to allow it', async () => {
+  const { NO_ACTIVITY } = await import('./bar-view.ts')
+  const acts: string[] = []
+  const view = await mount(main(skybergaFixtures.idle as Snapshot), false, {
+    bar: {
+      update: {
+        ...NO_ACTIVITY,
+        needs: 'Something else',
+        point: { problem: 'screen', lesson: false, unseen: true },
+      },
+      onMove() {},
+      onPoint: (act) => void acts.push(act),
+    },
+  })
+
+  assert.match(
+    view.container.querySelector('[data-bar-unseen] [role="alert"]' as never)!.textContent,
+    /whether something goes with the message/,
+  )
+  assert.equal(view.container.querySelector('[data-point-help]'), null)
+  await settled(() => view.button('Open System Settings')?.click())
+  await settled(() => view.button('Got it')?.click())
+  assert.deepEqual(acts, ['fix', 'seen'])
+})

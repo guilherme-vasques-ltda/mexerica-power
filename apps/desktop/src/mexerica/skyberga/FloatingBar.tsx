@@ -4,6 +4,7 @@ import { watchCopy } from '../../../../../packages/skyberga/src/watch-copy.ts'
 import { HoldNotice } from './HoldNotice'
 import { CloseJob } from './JobResults'
 import { BarPoint } from './PointHelp'
+import { UnseenNotice } from './UnseenNotice'
 import { SkybergaBar } from './SkybergaBar'
 import { WatchCard } from './WatchCard'
 import { skyLanguage } from './copy.ts'
@@ -26,6 +27,7 @@ export function FloatingBar({ bar, snapshot, shortcut, closeJob, children, ...re
       : undefined
   const watchStatus = watch && watchCopy(skyLanguage())[watch.phase]
   const { open, small, view } = rest
+  const unseen = Boolean(bar.update.point?.unseen) && !view.ending
   const helps = open || Boolean(bar.update.point?.problem) || Boolean(bar.update.numbers)
 
   return (
@@ -35,7 +37,8 @@ export function FloatingBar({ bar, snapshot, shortcut, closeJob, children, ...re
       onWatchStop={small || view.ending ? onWatchStop : undefined}
       watchStatus={watchStatus === view.short ? undefined : watchStatus}
     >
-      {helps && <BarPoint {...bar} state={snapshot?.state} shortcut={shortcut} />}
+      {unseen && bar.onPoint && <UnseenNotice onAct={bar.onPoint} />}
+      {helps && !unseen && <BarPoint {...bar} state={snapshot?.state} shortcut={shortcut} />}
       {view.toClose && closeJob && <CloseJob onClose={closeJob} />}
       {view.ending && bar.onProof && <HoldNotice ending={view.ending} answer={bar.onProof} />}
       {!small && watch && bar.onWatch && !view.ending && (

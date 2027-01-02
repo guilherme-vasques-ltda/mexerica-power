@@ -37,7 +37,14 @@ export function desktopPointing({
   const { controller } = runtime
   const helper = screenHost(root)
 
-  const pointing = createPointing({
+  /** A message was left to the person, as macOS does not let the app see what goes with it. */
+  let unseen = false
+  const setUnseen = (next: boolean) => {
+    if (next === unseen) return
+    unseen = next
+    changed()
+  }
+  const base = createPointing({
     controller,
     state() {
       const grant = live()
@@ -67,6 +74,26 @@ export function desktopPointing({
     changed,
   })
 
+  const pointing = {
+    ...base,
+    unseen: setUnseen,
+    help: () => ({ ...base.help(), ...(unseen && { unseen }) }),
+    ask(act: Parameters<typeof base.ask>[0]) {
+      if (!unseen || act === 'start') return base.ask(act)
+      if (act === 'fix') void askMacPermission('screen', helper)
+      else setUnseen(false)
+
+      return null
+    },
+    open() {
+      unseen = false
+      base.open()
+    },
+    close() {
+      unseen = false
+      base.close()
+    },
+  }
   const enabled =
     process.platform === 'darwin' ||
     (process.platform === 'win32' && process.env.MEXERICA_SKYBERGA_POINT === '1')

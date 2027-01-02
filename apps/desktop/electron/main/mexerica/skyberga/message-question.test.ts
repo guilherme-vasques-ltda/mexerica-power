@@ -5,12 +5,13 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
 import { fakeMac, fakeSession } from './fake-mac.ts'
-import { askShowing, messageShown } from './message-text.ts'
+import { askShowing, messageShown, readShown } from './message-text.ts'
 import { textFingerprint } from './step-draft.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { FakeMac } from './fake-mac.ts'
 import type { Hold } from './hold.ts'
+import type { MessageRead } from './message-text.ts'
 
 const LIST = [
   { action: 'open_app', app: 'Messenger' },
@@ -26,7 +27,7 @@ const LIST = [
 ]
 
 async function send(
-  reads: () => string | null,
+  reads: () => MessageRead,
   answer: (hold: { accept: (id: string) => void }, now: Hold) => void = (hold, { id }) =>
     hold.accept(id),
   draft?: (mac: FakeMac) => void,
@@ -160,4 +161,135 @@ test('asked again each time the message is another one, and never on a text that
   assert.deepEqual(await ask(['Oi', null]), ['changed', ['Oi']])
   assert.deepEqual(await ask(['Oi \ufffc']), ['partial', []])
   assert.deepEqual(await ask(['Oi', 'Oi \ufffc']), ['partial', ['Oi']])
+})
+
+const beside = (names: string[] | null, text = 'Oi', mark = JSON.stringify(names)) => ({
+  text,
+  beside: { names, mark },
+})
+
+test('what goes with the message is in the question by its name, and text alone asks as before', async () => {
+  const photo = await send(() => beside(['praia.jpg', 'contrato final.docx']))
+  const plain = await send(() => beside([]))
+
+  assert.deepEqual(photo.asked[0]?.files, ['praia.jpg', 'contrato final.docx'])
+  assert.deepEqual(
+    plain.asked.map(({ message, files }) => [message, files]),
+    [['Oi', undefined]],
+  )
+  assert.deepEqual([photo.mac.sent.length, plain.mac.sent.length], [1, 1])
+})
+
+test('what cannot be told or shown whole beside the message is not asked about, and nothing goes', async () => {
+  for (const names of [
+    null,
+    ['a'.repeat(201)],
+    ['foto\u202egpj.exe'],
+    ['a senha é girassol.txt'],
+  ]) {
+    const { asked, mac, report } = await send(() => beside(names))
+
+    assert.equal(asked.length, 0)
+    assert.equal(report?.steps.at(-1)?.reason, 'locked')
+    assert.equal(mac.sent.length, 0)
+  }
+})
+
+test('10 of 10: what comes or leaves after the yes undoes that yes', async () => {
+  const photo = ['praia.jpg']
+  const cases: [MessageRead, MessageRead, (string[] | undefined)[], number][] = [
+    [beside([]), beside(photo), [undefined, photo], 1],
+    [beside(photo), beside([]), [photo, undefined], 1],
+    [beside(photo), beside(['outra.jpg']), [photo, ['outra.jpg']], 1],
+    [beside(photo), beside(photo, 'Oi', 'another photo'), [photo, photo], 1],
+    [beside(photo), beside([...photo, 'b.pdf']), [photo, [...photo, 'b.pdf']], 1],
+    [beside([]), beside(null), [undefined], 0],
+    [beside(photo), beside(null), [photo], 0],
+    [beside([]), 'Oi', [undefined], 0],
+    [beside(photo), 'Oi', [photo], 0],
+    [beside(photo), null, [photo], 0],
+  ]
+
+  for (const [first, then, cards, sent] of cases) {
+    let now = first
+    const { asked, mac } = await send(
+      () => now,
+      (hold, { id }) => {
+        now = then
+        hold.accept(id)
+      },
+    )
+
+    assert.deepEqual(
+      asked.map(({ files }) => files),
+      cards,
+    )
+    assert.equal(mac.sent.length, sent)
+  }
+})
+
+test('Live asks the same way: by name, again when it changed, and never in doubt', async () => {
+  const ask = async (reads: MessageRead[], byCursor: boolean) => {
+    const asked: unknown[] = []
+    const window = { appPid: 1, windowId: 2 } as never
+    const held = await askShowing(
+      { kind: 'send', what: 'message', to: 'Bia' },
+      () =>
+        readShown(
+          {
+            checkCapture: () => ({ kind: 'allowed', surface: window }) as never,
+            readMessage: async () => reads.shift() ?? null,
+          },
+          {} as never,
+          window,
+          { byCursor },
+          new AbortController().signal,
+        ),
+      async ({ files }) => {
+        asked.push(files)
+
+        return { grant: 1 }
+      },
+    )
+
+    return [held, asked]
+  }
+  const photo = beside(['praia.jpg'])
+  const none = beside([])
+
+  for (const sure of [true, false]) {
+    assert.deepEqual(await ask([photo, photo], sure), [{ grant: 1 }, [['praia.jpg']]])
+    assert.deepEqual(await ask([none, none], sure), [{ grant: 1 }, [undefined]])
+    assert.deepEqual(await ask([none, photo, photo], sure), [
+      { grant: 1 },
+      [undefined, ['praia.jpg']],
+    ])
+    assert.deepEqual(await ask([beside(null)], sure), ['partial', []])
+    assert.deepEqual(await ask([photo], sure), ['changed', [['praia.jpg']]])
+  }
+})
+
+test('when it is no longer sure after the yes, with the same mark, nothing goes', async () => {
+  const sure = beside([], 'Oi', 'same')
+  const unsure = beside(null, 'Oi', 'same')
+  let now: MessageRead = sure
+  const { asked, mac, report } = await send(
+    () => now,
+    (hold, { id }) => {
+      now = unsure
+      hold.accept(id)
+    },
+  )
+
+  assert.equal(asked.length, 1)
+  assert.equal(mac.sent.length, 0)
+  assert.equal(report?.steps.at(-1)?.reason, 'locked')
+  const reads = [messageShown('Oi'), { ...messageShown('Oi'), partial: true as const }]
+  const held = await askShowing(
+    { kind: 'send', what: 'message', to: 'Bia' },
+    async () => reads.shift()!,
+    async () => ({ grant: 1 }),
+  )
+
+  assert.equal(held, 'partial')
 })

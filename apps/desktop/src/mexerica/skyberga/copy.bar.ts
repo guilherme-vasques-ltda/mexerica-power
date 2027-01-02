@@ -80,6 +80,9 @@ export const BAR_PT_BR = {
   "Don't pay": 'Não pagar',
   Pay: 'Pagar',
   'See all': 'Ver tudo',
+  'Also going: {files}': 'Junto vai: {files}',
+  'I can’t see whether something goes with the message. Allow Screen Recording, or send it yourself.':
+    'Não consigo ver se vai algo junto com a mensagem. Permita Gravação de Tela ou envie você.',
   'Option: {name}': 'Opção: {name}',
   'Ticked: {name}': 'Marcado: {name}',
   'Button: {name}': 'Botão: {name}',
@@ -169,6 +172,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Não pagar',
     Pay: 'Pagar',
     'See all': 'Ver tudo',
+    'Also going: {files}': 'Também vai: {files}',
+    'I can’t see whether something goes with the message. Allow Screen Recording, or send it yourself.':
+      'Não consigo ver se vai algo junto com a mensagem. Permita a Gravação de Ecrã ou envie-a você.',
     'Option: {name}': 'Opção: {name}',
     'Ticked: {name}': 'Assinalado: {name}',
     'Button: {name}': 'Botão: {name}',
@@ -253,6 +259,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'No pagar',
     Pay: 'Pagar',
     'See all': 'Ver todo',
+    'Also going: {files}': 'También va: {files}',
+    'I can’t see whether something goes with the message. Allow Screen Recording, or send it yourself.':
+      'No puedo ver si va algo junto con el mensaje. Permite la grabación de pantalla o envíalo tú.',
     'Option: {name}': 'Opción: {name}',
     'Ticked: {name}': 'Marcado: {name}',
     'Button: {name}': 'Botón: {name}',
@@ -337,6 +346,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'No pagar',
     Pay: 'Pagar',
     'See all': 'Ver todo',
+    'Also going: {files}': 'También va: {files}',
+    'I can’t see whether something goes with the message. Allow Screen Recording, or send it yourself.':
+      'No puedo ver si va algo junto con el mensaje. Permití la grabación de pantalla o envialo vos.',
     'Option: {name}': 'Opción: {name}',
     'Ticked: {name}': 'Marcado: {name}',
     'Button: {name}': 'Botón: {name}',
@@ -422,6 +434,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Ne pas payer',
     Pay: 'Payer',
     'See all': 'Tout voir',
+    'Also going: {files}': 'Envoyé avec : {files}',
+    'I can’t see whether something goes with the message. Allow Screen Recording, or send it yourself.':
+      'Je ne vois pas si quelque chose part avec le message. Autorisez l’enregistrement de l’écran ou envoyez-le vous-même.',
     'Option: {name}': 'Option : {name}',
     'Ticked: {name}': 'Coché : {name}',
     'Button: {name}': 'Bouton : {name}',
@@ -507,6 +522,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Non pagare',
     Pay: 'Paga',
     'See all': 'Vedi tutto',
+    'Also going: {files}': 'Insieme parte: {files}',
+    'I can’t see whether something goes with the message. Allow Screen Recording, or send it yourself.':
+      'Non riesco a vedere se qualcosa parte con il messaggio. Consenti la registrazione dello schermo o invialo tu.',
     'Option: {name}': 'Opzione: {name}',
     'Ticked: {name}': 'Spuntato: {name}',
     'Button: {name}': 'Pulsante: {name}',
@@ -593,6 +611,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Nicht bezahlen',
     Pay: 'Bezahlen',
     'See all': 'Alles anzeigen',
+    'Also going: {files}': 'Geht mit: {files}',
+    'I can’t see whether something goes with the message. Allow Screen Recording, or send it yourself.':
+      'Ich kann nicht sehen, ob mit der Nachricht etwas mitgeht. Erlaube die Bildschirmaufnahme oder sende sie selbst.',
     'Option: {name}': 'Option: {name}',
     'Ticked: {name}': 'Angekreuzt: {name}',
     'Button: {name}': 'Schaltfläche: {name}',
@@ -677,6 +698,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Nie płać',
     Pay: 'Zapłać',
     'See all': 'Pokaż całość',
+    'Also going: {files}': 'Razem z tym: {files}',
+    'I can’t see whether something goes with the message. Allow Screen Recording, or send it yourself.':
+      'Nie widzę, czy z wiadomością coś idzie. Zezwól na nagrywanie ekranu albo wyślij ją samodzielnie.',
     'Option: {name}': 'Opcja: {name}',
     'Ticked: {name}': 'Zaznaczono: {name}',
     'Button: {name}': 'Przycisk: {name}',
@@ -763,6 +787,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Не платить',
     Pay: 'Оплатить',
     'See all': 'Показать всё',
+    'Also going: {files}': 'Вместе уйдёт: {files}',
+    'I can’t see whether something goes with the message. Allow Screen Recording, or send it yourself.':
+      'Не вижу, уходит ли что-то вместе с сообщением. Разрешите запись экрана или отправьте его сами.',
     'Option: {name}': 'Вариант: {name}',
     'Ticked: {name}': 'Отмечено: {name}',
     'Button: {name}': 'Кнопка: {name}',
@@ -848,6 +875,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Не платити',
     Pay: 'Сплатити',
     'See all': 'Показати все',
+    'Also going: {files}': 'Разом піде: {files}',
+    'I can’t see whether something goes with the message. Allow Screen Recording, or send it yourself.':
+      'Не бачу, чи йде щось разом із повідомленням. Дозвольте запис екрана або надішліть його самі.',
     'Option: {name}': 'Варіант: {name}',
     'Ticked: {name}': 'Позначено: {name}',
     'Button: {name}': 'Кнопка: {name}',
@@ -929,6 +959,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": '不付款',
     Pay: '付款',
     'See all': '查看全部',
+    'Also going: {files}': '一并发送：{files}',
+    'I can’t see whether something goes with the message. Allow Screen Recording, or send it yourself.':
+      '我看不到是否有内容会随消息一起发送。请允许屏幕录制，或由你自己发送。',
     'Option: {name}': '选项：{name}',
     'Ticked: {name}': '已勾选：{name}',
     'Button: {name}': '按钮：{name}',
@@ -1011,6 +1044,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": '不付款',
     Pay: '付款',
     'See all': '查看全部',
+    'Also going: {files}': '一併傳送：{files}',
+    'I can’t see whether something goes with the message. Allow Screen Recording, or send it yourself.':
+      '我看不到是否有內容會隨訊息一起傳送。請允許螢幕錄製，或由你自己傳送。',
     'Option: {name}': '選項：{name}',
     'Ticked: {name}': '已勾選：{name}',
     'Button: {name}': '按鈕：{name}',
@@ -1096,6 +1132,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": '支払わない',
     Pay: '支払う',
     'See all': 'すべて表示',
+    'Also going: {files}': '一緒に送るもの：{files}',
+    'I can’t see whether something goes with the message. Allow Screen Recording, or send it yourself.':
+      'メッセージと一緒に送られるものがあるか確認できません。画面収録を許可するか、ご自分で送信してください。',
     'Option: {name}': 'オプション：{name}',
     'Ticked: {name}': 'チェック済み：{name}',
     'Button: {name}': 'ボタン：{name}',
@@ -1180,6 +1219,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": '결제하지 않기',
     Pay: '결제',
     'See all': '모두 보기',
+    'Also going: {files}': '함께 보냄: {files}',
+    'I can’t see whether something goes with the message. Allow Screen Recording, or send it yourself.':
+      '메시지와 함께 보내지는 것이 있는지 볼 수 없습니다. 화면 기록을 허용하거나 직접 보내세요.',
     'Option: {name}': '옵션: {name}',
     'Ticked: {name}': '체크됨: {name}',
     'Button: {name}': '버튼: {name}',
@@ -1263,6 +1305,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'ไม่จ่าย',
     Pay: 'จ่าย',
     'See all': 'ดูทั้งหมด',
+    'Also going: {files}': 'ส่งไปด้วย: {files}',
+    'I can’t see whether something goes with the message. Allow Screen Recording, or send it yourself.':
+      'ฉันมองไม่เห็นว่ามีอะไรส่งไปกับข้อความหรือไม่ อนุญาตการบันทึกหน้าจอ หรือส่งเอง',
     'Option: {name}': 'ตัวเลือก: {name}',
     'Ticked: {name}': 'ติ๊กแล้ว: {name}',
     'Button: {name}': 'ปุ่ม: {name}',
@@ -1348,6 +1393,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Jangan bayar',
     Pay: 'Bayar',
     'See all': 'Lihat semua',
+    'Also going: {files}': 'Ikut terkirim: {files}',
+    'I can’t see whether something goes with the message. Allow Screen Recording, or send it yourself.':
+      'Saya tidak bisa melihat apakah ada yang ikut terkirim bersama pesan. Izinkan Perekaman Layar, atau kirim sendiri.',
     'Option: {name}': 'Opsi: {name}',
     'Ticked: {name}': 'Dicentang: {name}',
     'Button: {name}': 'Tombol: {name}',
@@ -1433,6 +1481,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'भुगतान न करें',
     Pay: 'भुगतान करें',
     'See all': 'पूरा देखें',
+    'Also going: {files}': 'साथ में जाएगा: {files}',
+    'I can’t see whether something goes with the message. Allow Screen Recording, or send it yourself.':
+      'मैं नहीं देख पा रही कि संदेश के साथ कुछ जा रहा है या नहीं। स्क्रीन रिकॉर्डिंग की अनुमति दें या इसे ख़ुद भेजें।',
     'Option: {name}': 'विकल्प: {name}',
     'Ticked: {name}': 'टिक किया गया: {name}',
     'Button: {name}': 'बटन: {name}',
@@ -1518,6 +1569,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'পেমেন্ট করবেন না',
     Pay: 'পেমেন্ট করুন',
     'See all': 'পুরোটা দেখুন',
+    'Also going: {files}': 'সঙ্গে যাবে: {files}',
+    'I can’t see whether something goes with the message. Allow Screen Recording, or send it yourself.':
+      'বার্তার সঙ্গে কিছু যাচ্ছে কি না দেখতে পাচ্ছি না। স্ক্রিন রেকর্ডিংয়ের অনুমতি দিন অথবা নিজেই পাঠান।',
     'Option: {name}': 'বিকল্প: {name}',
     'Ticked: {name}': 'টিক দেওয়া: {name}',
     'Button: {name}': 'বোতাম: {name}',
@@ -1603,6 +1657,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'ادائیگی نہ کریں',
     Pay: 'ادائیگی کریں',
     'See all': 'پورا دیکھیں',
+    'Also going: {files}': 'ساتھ جائے گا: {files}',
+    'I can’t see whether something goes with the message. Allow Screen Recording, or send it yourself.':
+      'میں نہیں دیکھ سکتی کہ پیغام کے ساتھ کچھ جا رہا ہے یا نہیں۔ اسکرین ریکارڈنگ کی اجازت دیں یا اسے خود بھیجیں۔',
     'Option: {name}': 'آپشن: {name}',
     'Ticked: {name}': 'نشان زد: {name}',
     'Button: {name}': 'بٹن: {name}',
@@ -1688,6 +1745,9 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Ani ehepyme’ẽ',
     Pay: 'Ehepyme’ẽ',
     'See all': 'Ehecha opavave',
+    'Also going: {files}': 'Oho avei: {files}',
+    'I can’t see whether something goes with the message. Allow Screen Recording, or send it yourself.':
+      'Ndaikatúi ahecha ohópa mba’e ñe’ẽmondo ndive. Emoneĩ Screen Recording térã emondo nde voi.',
     'Option: {name}': 'Jeporavorã: {name}',
     'Ticked: {name}': 'Oñemarkáva: {name}',
     'Button: {name}': 'Votõ: {name}',
