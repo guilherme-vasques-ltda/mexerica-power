@@ -1,5 +1,7 @@
 # Skyberga (Desktop screen assistant)
 
+On servers where the preview is enabled, **Settings → Skyberga → Skyberga AI** shows the planning preference and the AI actually in use. **Fast** falls back to the Agent's AI with an explanation when there is no approved fast option. This does not connect a service, approve a paid key, select the Live voice model, or change the confirmations for sending, deleting or paying.
+
 Skyberga is Mexerica's floating screen assistant (its screen-control component ships inside the app, with telemetry and auto-update off). Its panel is available by default on **macOS**. On **Windows**, the panel is a preview and stays off unless you explicitly opt in. A panel being available opens nothing by itself: no session or microphone starts until you ask, and macOS still asks for its permissions the first time you open it. Where the panel is available, the face on the side bar is the one way in: a click turns Skyberga on, if it is off, and opens its bar in the conversation on the screen. With the bar already open, a click puts the cursor in it. With no conversation of yours on the screen, it asks you to open one and click again. The same face shows how it is: gray when it is off, in color when it is ready, with a dot while it works, and with a worried look and a dot when it needs you. Clicking it never turns Skyberga off: do that in **Settings → Skyberga**, and it stays off.
 
 ## Which controls are available?
