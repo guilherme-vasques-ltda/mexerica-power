@@ -91,8 +91,8 @@ export function openNames(snapshot: AxSnapshot): string[] {
 
   if (!titled.length) return headings.size === 1 ? [...headings] : addressed(snapshot, headings)
 
-  // One that repeats the whole title says the same as it.
-  const agrees = [...titled, plain(snapshot.windowTitle)].some((name) => headings.has(name))
+  // One that repeats the whole title adds nothing to it, and does not outweigh another name.
+  const others = [...headings].filter((name) => name !== plain(snapshot.windowTitle))
 
-  return headings.size === 0 || agrees ? titled : []
+  return others.length === 0 || titled.some((name) => headings.has(name)) ? titled : []
 }
