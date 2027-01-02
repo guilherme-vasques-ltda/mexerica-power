@@ -13,6 +13,7 @@ struct MexericaHomeShell: ViewModifier {
     let openMessage: (MessageHit) -> Void
     let account: (MexericaAccountSheet.Destination) -> Void
     let openBerga: (String) -> Void
+    let startedSearch: () -> Void
     @Environment(AgentStore.self) private var store
     @Environment(MexericaHome.self) private var home
     @Environment(\.scenePhase) private var scenePhase
@@ -20,13 +21,15 @@ struct MexericaHomeShell: ViewModifier {
     @Environment(\.layoutDirection) private var layoutDirection
     /// The bar gives its place to the keyboard: above it, it would cover the list being searched.
     @State private var typing = false
+    // Keyboard notifications can arrive late, or never arrive with a hardware keyboard.
+    @FocusedValue(\.mexericaListSearch) private var searching
 
     func body(content: Content) -> some View {
         @Bindable var home = home
         content
-            // Leading-edge swipe toward content opens the Atalhos drawer on Meus Agentes (LTR & RTL).
+            // Leading-edge swipe toward content opens the Atalhos drawer on any primary tab (LTR & RTL).
             .overlay(alignment: .leading) {
-                if page == .chats, !home.searchOpen, !home.railOpen {
+                if enabled, showBar, !home.searchOpen, !home.railOpen {
                     Color.clear
                         .frame(width: 24)
                         .frame(maxHeight: .infinity)
@@ -82,12 +85,12 @@ struct MexericaHomeShell: ViewModifier {
                             MexericaToastView(toast: toast)
                                 .transition(.move(edge: .bottom).combined(with: .opacity))
                         }
-                        if !typing {
+                        if !typing, searching != true {
                             MexericaHomeBar(page: page, inboxCount: (inbox?.waiting.count ?? 0) + home.inboxExtras, select: select,
                                             automations: { account(.automations) })
                         }
                     }
-                    .padding(.bottom, typing ? 10 : 0)
+                    .padding(.bottom, typing || searching == true ? 10 : 0)
                     .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: home.toast)
                 } else if !enabled, let toast = home.toast {
                     MexericaToastView(toast: toast).padding(.bottom, 16)
@@ -112,6 +115,9 @@ struct MexericaHomeShell: ViewModifier {
                     .transition(reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity))
                 }
             }
+            .onChange(of: searching) { _, focused in
+                if focused == true { startedSearch() }
+            }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
             .onChange(of: page) { _, _ in home.railOpen = false }
@@ -134,6 +140,7 @@ extension View {
     func mexericaTab(_ enabled: Bool) -> some View {
         if enabled {
             toolbar(.hidden, for: .tabBar)
+                .safeAreaInset(edge: .top, spacing: 0) { HomeOrchard() }
                 .safeAreaPadding(.bottom, MexericaHomeBar.room)
         } else {
             self

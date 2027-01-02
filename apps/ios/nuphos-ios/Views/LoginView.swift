@@ -17,6 +17,8 @@ struct LoginView: View {
     var onBack: (() -> Void)? = nil
     var onContinueWithActiveAccount: (() -> Void)? = nil
     @AppStorage(NuphosAPI.baseURLKey) private var savedURL = ""
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared = false
     @State private var path: [Screen] = []
     @State private var showingServer = false
     @State private var email = ""
@@ -110,6 +112,9 @@ struct LoginView: View {
                 VStack(spacing: 24) {
                     VStack(spacing: 8) {
                         Image("MexericaLoginMascot").resizable().scaledToFit().frame(width: 60, height: 60)
+                            .scaleEffect(reduceMotion || appeared ? 1 : 0.86)
+                            .animation(reduceMotion ? nil : .spring(duration: 0.38, bounce: 0.19), value: appeared)
+                            .onAppear { appeared = true }
                             .accessibilityHidden(true)
                         Image("NuphosLockup").resizable().scaledToFit().frame(height: 40)
                             .accessibilityLabel("Mexerica logo")

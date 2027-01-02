@@ -32,7 +32,6 @@ struct MexericaSearchPage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            field
             chips
             SearchBergaAction(query: $query, filter: $filter) { session, query in
                 keep(query)
@@ -51,6 +50,7 @@ struct MexericaSearchPage: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .id(filter)
+            field
         }
         .background(Theme.surface.ignoresSafeArea(edges: .top))
         .onAppear { focused = true }

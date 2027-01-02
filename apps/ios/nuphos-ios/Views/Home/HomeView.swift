@@ -47,6 +47,7 @@ struct HomeView: View {
     @State private var connectors: ConnectorsStore?
     /// The selected team's open questions: the Inbox page and its badge.
     @State private var inbox: OpenQuestions?
+    @State private var reviewingQuestion: BotQuestion?
     @State private var openChat: AgentPage.OpenChat?
     private enum Panel { case bots, tower }
     @State private var panel: Panel?
@@ -210,7 +211,7 @@ struct HomeView: View {
                 }
             }
             .toolbar(hidesHomeHeader ? .hidden : .automatic, for: .navigationBar)
-            .toolbarBackground(page == .areas && usesMexericaBar && !home.searchOpen ? .hidden : .automatic, for: .navigationBar)
+            .toolbarBackground(usesMexericaBar && !home.searchOpen && !hidesHomeHeader ? .hidden : .automatic, for: .navigationBar)
         )
     }
 
@@ -408,9 +409,9 @@ struct HomeView: View {
             .environment(connectors)
             .toggleStyle(SwitchColor())
         }
-        .sheet(item: Bindable(home).projectsRoute, onDismiss: leaveProjects) { route in
+        .projectPresentation(compact: usesMexericaBar, route: Bindable(home).projectsRoute, onDismiss: leaveProjects) { route in
             if let store {
-                MexericaProjectsSheet(route: route) { projectExit = $0 }
+                MexericaProjectsSheet(route: route, inboxCount: inboxCount, showBar: usesMexericaBar) { projectExit = $0 }
                     .environment(home)
                     .environment(store)
                     .toggleStyle(SwitchColor())
@@ -501,7 +502,7 @@ struct HomeView: View {
             guard checked, chooseStart else { return }
             chooseStart = false
             if usesMexericaBar, home.berga.enabled, page == .chats, openChat == nil,
-               !home.searchOpen, !home.railOpen, !showNewBot, !showNewTask, !showProfile {
+               home.botQuery.isEmpty, !home.searchOpen, !home.railOpen, !showNewBot, !showNewTask, !showProfile {
                 page = .berga
             }
         }
@@ -743,9 +744,33 @@ struct HomeView: View {
         AnyView(BergaHomePage(berga: home.berga, inboxCount: inboxCount, open: askBerga, select: show, openWork: openFromTower,
                       question: inbox?.waiting.first, openQuestion: { question in
                           guard inbox?.waiting.contains(where: { $0.id == question.id }) == true else { return }
-                          show(.inbox)
-                          inbox?.selected = question.id
-                      }, compose: { openBergaChat("", writing: true) }, inboxLoaded: inbox?.loaded == true)
+                          reviewingQuestion = question
+                      }, compose: { openBergaChat("", writing: true) }, inboxLoaded: inbox?.loaded == true, tower: { showPanel(.tower) })
+            .sheet(item: $reviewingQuestion) { pending in
+                if let inbox {
+                    let current = inbox.waiting.first { $0.id == pending.id }
+                    let sending = inbox.submitting.contains(pending.id)
+                    NavigationStack {
+                        if let question = current ?? (sending ? pending : nil) {
+                            InboxQuestionView(inbox: inbox, question: question, store: store)
+                                .id([inbox.teamId, question.id, String(question.request.revision ?? 0)])
+                                .disabled(sending)
+                                .overlay { if sending { ProgressView() } }
+                                .toolbar {
+                                    ToolbarItem(placement: .cancellationAction) {
+                                        Button("Close") { reviewingQuestion = nil }
+                                    }
+                                }
+                        }
+                    }
+                    .onChange(of: !sending && current == nil, initial: true) { _, done in
+                        if done { reviewingQuestion = nil }
+                    }
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+                }
+            }
+            .onChange(of: store?.selectedTeam?.id) { reviewingQuestion = nil }
             .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { swipe in
                 let left = -swipe.translation.width
                 if left > 60 && left > abs(swipe.translation.height) * 1.5 { showPanel(.tower) }
@@ -785,7 +810,8 @@ struct HomeView: View {
             }
         }
         .modifier(MexericaHomeShell(enabled: usesMexericaBar, showBar: openChat == nil, page: page, user: user, inbox: inbox,
-                                    select: show, openConversation: openListed, openMessage: openFound, account: openAccount, openBerga: openSearchedBerga)))
+                                    select: show, openConversation: openListed, openMessage: openFound, account: openAccount, openBerga: openSearchedBerga,
+                                    startedSearch: { chooseStart = false })))
     }
 
     /// Opens a conversation the lists already hold, as picking its row does; nothing else (MEP-413).
@@ -901,6 +927,8 @@ struct HomeView: View {
         }
         projectExit = nil
         switch exit {
+        case .tab(let destination): show(destination)
+        case .automations: openAccount(.automations)
         case .bot(let id):
             _ = openListed(id)
         case .newTask(let chat):

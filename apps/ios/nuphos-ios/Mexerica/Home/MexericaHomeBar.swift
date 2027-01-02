@@ -7,7 +7,11 @@ struct MexericaHomeBar: View {
     let select: (HomePage) -> Void
     let automations: () -> Void
     @Environment(MexericaHome.self) private var home
+    @Environment(AgentStore.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var embedded = false
+    var inProjects = false
+    var projectList: (() -> Void)? = nil
     var bar = MexericaBarOrder()
     @Namespace private var space
     @State private var frames: [MexericaBarTab: CGRect] = [:]
@@ -26,20 +30,17 @@ struct MexericaHomeBar: View {
 
     var body: some View {
         let order = bar.visible
-        let selected = order.first { $0.page == page } ?? .areas
+        let selected: MexericaBarTab = inProjects ? (order.contains(.projects) ? .projects : .areas)
+            : order.first { $0.page == page } ?? .areas
+        let activity = HomeActivity(store: store, home: home)
         let inboxTab: MexericaBarTab? = order.contains(.inbox) ? .inbox : (page == .berga ? nil : .berga)
-        let width: CGFloat = switch order.count {
-        case 2: 172
-        case 3: 248
-        case 4: 324
-        default: 460
-        }
+        let width = CGFloat(order.count) * 50 + 8
         Group {
             if embedded && order.count > 4 {
                 ScrollView(.horizontal) {
                     HStack(spacing: 0) {
                         ForEach(order, id: \.self) { tab in
-                            button(tab, showLabel: false, selected: selected == tab, badge: tab == inboxTab ? inboxCount : 0)
+                            button(tab, selected: selected == tab, activity: status(tab, activity, inboxTab))
                                 .frame(width: 52)
                                 .contextMenu { customize(tab); positions(for: tab, in: order) }
                                 .accessibilityActions { customize(tab); positions(for: tab, in: order) }
@@ -50,10 +51,11 @@ struct MexericaHomeBar: View {
                 .frame(height: Self.height)
                 .clipShape(Capsule())
             } else {
-                movableTabs(order, selected: selected, inboxTab: inboxTab)
+                movableTabs(order, selected: selected, inboxTab: inboxTab, activity: activity)
             }
         }
         .coordinateSpace(name: space)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: selected)
         .sensoryFeedback(.selection, trigger: drag?.target) { _, to in to != nil }
         .padding(.horizontal, 4)
         .frame(maxWidth: width)
@@ -66,7 +68,7 @@ struct MexericaHomeBar: View {
                         .overlay(Capsule().strokeBorder(Theme.outline, lineWidth: 0.5))
                 }
             }
-            .shadow(color: Theme.brandAccent.opacity(embedded ? 0.07 : 0.14), radius: 11, y: 2)
+            .shadow(color: Theme.heading.opacity(0.06), radius: 6, y: 2)
         }
         .padding(.horizontal, embedded ? 2 : 10)
         .padding(.bottom, 4)
@@ -75,10 +77,10 @@ struct MexericaHomeBar: View {
         .sheet(isPresented: $editing) { MexericaBarEditor() }
     }
 
-    private func movableTabs(_ order: [MexericaBarTab], selected: MexericaBarTab, inboxTab: MexericaBarTab?) -> some View {
+    private func movableTabs(_ order: [MexericaBarTab], selected: MexericaBarTab, inboxTab: MexericaBarTab?, activity: HomeActivity) -> some View {
         HStack(alignment: .top, spacing: 0) {
             ForEach(order, id: \.self) { tab in
-                button(tab, showLabel: !embedded, selected: !home.searchOpen && selected == tab, badge: tab == inboxTab ? inboxCount : 0)
+                button(tab, selected: !home.searchOpen && selected == tab, activity: status(tab, activity, inboxTab))
                     .background {
                         if drag?.target == tab {
                             Capsule().strokeBorder(Theme.actionPrimary, lineWidth: 1).padding(.vertical, 3)
@@ -135,51 +137,40 @@ struct MexericaHomeBar: View {
         home.searchOpen = false
         if tab == .tasks { home.tasksView = .list }
         if let page = tab.page { select(page) }
-        if tab == .projects, home.projects.available { home.projectsRoute = .list }
+        if tab == .projects, home.projects.available {
+            if inProjects { projectList?() } else { home.projectsRoute = .list }
+        }
         if tab == .automations, home.showsAgenda { automations() }
     }
 
-    private func button(_ tab: MexericaBarTab, showLabel: Bool, selected: Bool, badge: Int) -> some View {
+    private func status(_ tab: MexericaBarTab, _ activity: HomeActivity, _ inbox: MexericaBarTab?) -> BarActivity {
+        if tab == inbox { return BarActivity(waiting: inboxCount) }
+        switch tab {
+        case .bots: return activity.conversations
+        case .projects: return activity.projects
+        case .tasks: return activity.tasks
+        default: return BarActivity()
+        }
+    }
+
+    private func button(_ tab: MexericaBarTab, selected: Bool, activity: BarActivity) -> some View {
         Button { open(tab) } label: {
-            VStack(spacing: 2) {
-                tab.barSymbol()
-                    .frame(height: 17)
-                    .overlay(alignment: .topTrailing) {
-                        if selected, badge == 0, tab != .berga, tab != .you {
-                            Image(systemName: "leaf.fill")
-                                .font(.system(size: 6)).foregroundStyle(Theme.success)
-                                .offset(x: 4, y: -4)
-                                .accessibilityHidden(true)
-                        }
-                        if badge > 0 {
-                            Text(badge > 99 ? "99+" : "\(badge)")
-                                .font(.caption2.weight(.semibold).monospacedDigit())
-                                .foregroundStyle(Theme.textInverse)
-                                .padding(.horizontal, 4)
-                                .frame(minWidth: 17, minHeight: 17)
-                                .background(Theme.attention, in: Capsule())
-                                .offset(x: tab == .berga ? 12 : 10, y: -4)
-                        }
-                    }
-                if showLabel {
-                    (tab == .inbox ? Text("home.bar.inbox") : tab.title)
-                        .modifier(MexericaType(10, relativeTo: .caption2, weight: selected ? 800 : 700))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
-            }
-            .foregroundStyle(selected ? Theme.brandAccent : Theme.muted)
+            LiveBarIcon(tab: tab, activity: activity, selected: selected)
             .padding(.horizontal, 2)
             .frame(maxWidth: .infinity, minHeight: Self.height)
             .background {
-                if selected { Capsule().fill(Theme.hairline).padding(.vertical, 4).padding(.horizontal, 3) }
+                if selected {
+                    Capsule().fill(Theme.hairline)
+                        .frame(width: 40, height: 31)
+                        .matchedGeometryEffect(id: "selected", in: space)
+                }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("home.dock.\(tab.rawValue)")
         .accessibilityLabel(tab.title)
-        .accessibilityValue(badge > 0 ? Text("\(badge) waiting") : Text(""))
+        .accessibilityValue(Text(verbatim: activity.description))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityShowsLargeContentViewer {
             Label { tab.title } icon: { tab.barSymbol(size: 26) }

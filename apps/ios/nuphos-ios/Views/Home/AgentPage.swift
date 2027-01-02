@@ -15,6 +15,7 @@ struct AgentPage: View {
 
     /// Whether the keyboard on screen is this page's composer's.
     @State private var ownsKeyboard = false
+    @State private var taskQuery = ""
     @State private var showRuntimeSetup = false
     @State private var showWorkspaceSetup = false
     /// Invitations to join a team that this account has not answered, listed on the Bots tab.
@@ -142,9 +143,9 @@ struct AgentPage: View {
                 }
             }
             #endif
-            // A chat's keyboard is not this page's to make room for: a back
-            // swipe would show this composer gliding down from it.
-            .ignoresSafeArea(ownsKeyboard ? [] : .keyboard, edges: .bottom)
+            // Let the list follow the keyboard from the first frame of a search.
+            // Only ignore a different chat's keyboard during a back swipe or in split view.
+            .ignoresSafeArea(openChat != nil && !ownsKeyboard ? .keyboard : [], edges: .bottom)
             .onPreferenceChange(ComposerOwnsKeyboard.self) { ownsKeyboard = $0 }
             .task(id: store.selectedTeam?.id) { await store.loadCredentialOptions() }
             .task(id: store.selectedTeam?.id) { await loadInvitations() }
@@ -613,7 +614,16 @@ struct AgentPage: View {
                     agentRow(item)
                 }
             } else {
-                if unreadOnly || !store.search.isEmpty {
+                if !HomeSearch.normalized(taskQuery).isEmpty {
+                    let tasks = unreadOnly ? store.unreadTasks(keeping: openChat?.id).map(\.conversation) : store.work
+                    let filtered = tasks.filter { row in
+                        HomeSearch.matches(taskQuery, [row.displayTitle, row.previewLine, store.workOwner(of: row)?.displayTitle])
+                    }
+                    Section {
+                        if filtered.isEmpty { Text("No matches").foregroundStyle(Theme.muted) }
+                        ForEach(ConversationNesting.nest(filtered)) { item in taskRow(item) }
+                    }
+                } else if unreadOnly || !store.search.isEmpty {
                     Section { ForEach(unreadOnly ? store.unreadTasks(keeping: openChat?.id) : ConversationNesting.nest(store.listedConversations)) { item in agentRow(item) } }
                 } else {
                     WorkList { item in taskRow(item) }
@@ -660,7 +670,20 @@ struct AgentPage: View {
             if page == .chats, let home {
                 VStack(spacing: 4) {
                     UnreadFilterRow(bots: true, home: home)
-                    BotListSearch(query: Bindable(home).botQuery, scope: .bots, id: "bots.search")
+                }
+                .padding(.horizontal, 16)
+                .background(Theme.surface)
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let home {
+                Group {
+                    if page == .chats {
+                        BotListSearch(query: Bindable(home).botQuery, scope: .bots, id: "bots.search")
+                    } else {
+                        BotListSearch(query: $taskQuery, scope: .tasks, id: "tasks.search")
+                            .onChange(of: store.selectedTeam?.id) { taskQuery = "" }
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 8)

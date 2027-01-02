@@ -87,6 +87,11 @@ final class MexericaHomeBarUITests: XCTestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 10))
         search.tap()
         XCTAssertTrue(tab("bots").waitForNonExistence(timeout: 5), "The bar covers the list while the keyboard is up")
+        search.typeText("zznomatch")
+        XCTAssertTrue(app.staticTexts["bots.empty"].waitForExistence(timeout: 5))
+        XCTAssertFalse(tab("bots").exists)
+        app.buttons["bots.search.clear"].tap()
+        XCTAssertTrue(app.staticTexts["bots.empty"].waitForNonExistence(timeout: 5))
         search.typeText("\n")
         XCTAssertTrue(tab("bots").waitForExistence(timeout: 5), "The bar did not come back")
     }

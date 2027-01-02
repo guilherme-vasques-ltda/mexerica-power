@@ -62,6 +62,10 @@ struct BotListFilters: View {
     }
 }
 
+extension FocusedValues {
+    @Entry var mexericaListSearch: Bool?
+}
+
 struct BotListSearch: View {
     @Binding var query: String
     let scope: MexericaBarTab
@@ -73,6 +77,7 @@ struct BotListSearch: View {
         switch scope {
         case .projects: "Search projects"
         case .tasks: "Search tasks"
+        case .areas, .inbox: "Search"
         default: "Search conversations"
         }
     }
@@ -81,13 +86,21 @@ struct BotListSearch: View {
         HStack(spacing: compact ? 4 : 8) {
             MexericaIcon("search", size: 16)
                 .foregroundStyle(focused ? Theme.brandAccent : Theme.muted)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .onTapGesture { focused = true }
+                .accessibilityHidden(true)
             TextField(placeholder, text: $query)
                 .font(compact ? .footnote : .subheadline)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .submitLabel(.search)
                 .focused($focused)
+                .focusedValue(\.mexericaListSearch, true)
+                .preference(key: ComposerOwnsKeyboard.self, value: focused)
+                .onSubmit { focused = false }
                 .onChange(of: focused) { _, now in onFocus?(now) }
+                .frame(minHeight: 44)
                 .accessibilityIdentifier(id)
             if !query.isEmpty {
                 Button { query = "" } label: {

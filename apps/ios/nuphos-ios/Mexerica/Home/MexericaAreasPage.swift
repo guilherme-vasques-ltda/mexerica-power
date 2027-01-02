@@ -22,20 +22,6 @@ struct MexericaAreasPage: View {
                 .padding(.bottom, MexericaHomeBar.room)
             }
         }
-        // The orchard fills the transparent navigation bar and only the first
-        // eight points of the original top inset. It stays put as the grid scrolls.
-        .safeAreaInset(edge: .top, spacing: 0) {
-            Image("mx-orchard")
-                .renderingMode(.original)
-                .resizable()
-                .scaledToFill()
-                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .bottom)
-                .clipped()
-                .ignoresSafeArea(.container, edges: .top)
-                .frame(height: 8)
-                .accessibilityHidden(true)
-                .allowsHitTesting(false)
-        }
         .background(Theme.surface)
         .accessibilityIdentifier("home.areas")
     }
@@ -138,5 +124,20 @@ struct AreaIllustration: View {
             .scaledToFit()
             .frame(width: size, height: size)
             .accessibilityHidden(true)
+    }
+}
+
+struct HomeOrchard: View {
+    var body: some View {
+        Image("mx-orchard")
+            .renderingMode(.original)
+            .resizable()
+            .scaledToFill()
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .bottom)
+            .clipped()
+            .ignoresSafeArea(.container, edges: .top)
+            .frame(height: 8)
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
     }
 }

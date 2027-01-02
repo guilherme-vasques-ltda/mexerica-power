@@ -11,6 +11,24 @@ enum ProjectWorkTests {
         return row
     }
 
+    @Test static func compactBarCombinesConcurrentStatesWithoutClaimingCompletion() {
+        var status = BarActivity()
+        status.include(.finished)
+        #expect(status.symbol == nil)
+        #expect(status.description.isEmpty)
+        status.include(.paused)
+        #expect(status.symbol == "pause.circle.fill")
+        status.include(.unavailable)
+        #expect(status.unknown)
+        #expect(status.symbol == "questionmark.diamond.fill")
+        status.include(.running)
+        status.include(.waiting)
+        #expect(status.running == 1)
+        #expect(status.waiting == 1)
+        #expect(status.symbol == "exclamationmark.circle.fill")
+        #expect(!status.description.isEmpty)
+    }
+
     @Test static func inheritedSubtasksAndTheirBotAreCountedOnce() {
         var bot = job("bot", project: "shop")
         bot.avatar = "01-davinci"

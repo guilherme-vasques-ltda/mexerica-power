@@ -13,6 +13,8 @@ final class OpenQuestions {
     private var listed: [BotQuestion] = []
     /// Answered here; hidden until the listing no longer has them open.
     private var answered: Set<String> = []
+    /// A review presented over Berga stays open through an optimistic list update.
+    private(set) var submitting: Set<String> = []
     /// Why the last answer to a question failed, by `BotQuestion.id`, until it is answered again.
     private(set) var failures: [String: String] = [:]
     /// The answers that could not be sent, by `BotQuestion.id`, for the question to come back as it was
@@ -206,6 +208,8 @@ final class OpenQuestions {
     /// is kept if it fails, unless the Bot changed the question.
     private func close(_ question: BotQuestion, _ answer: DecisionAnswer? = nil, _ request: () async throws -> Void) async {
         if selected == question.id { selected = next(after: question.id) }
+        guard submitting.insert(question.id).inserted else { return }
+        defer { submitting.remove(question.id) }
         answered.insert(question.id)
         failures[question.id] = nil
         do {

@@ -30,6 +30,8 @@ struct MexericaProjectsEntry: View {
 
 /// What the projects sheet asks the home to do once it is gone.
 enum MexericaProjectsExit {
+    case tab(HomePage)
+    case automations
     case bot(String)
     case newTask(AgentPage.OpenChat)
 }
@@ -49,9 +51,16 @@ struct MexericaProjectsSheet: View {
     @State private var path: [String]
     @State private var arranging: EditMode
     @State private var creating = false
+    @State private var query = ""
+    @State private var typing = false
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    var inboxCount: Int
+    let showBar: Bool
 
-    init(route: MexericaProjectsRoute = .list, exit: @escaping (MexericaProjectsExit) -> Void) {
+    init(route: MexericaProjectsRoute = .list, inboxCount: Int = 0, showBar: Bool = false, exit: @escaping (MexericaProjectsExit) -> Void) {
         self.exit = exit
+        self.inboxCount = inboxCount
+        self.showBar = showBar
         if case .project(let id) = route { _path = State(initialValue: [id]) } else { _path = State(initialValue: []) }
         _arranging = State(initialValue: route == .arrange ? .active : .inactive)
     }
@@ -62,6 +71,10 @@ struct MexericaProjectsSheet: View {
 
     var body: some View {
         let counts = ProjectWork(store.conversations, state: store.jobState).counts
+        let listed = arranged.filter { project in
+            arranging.isEditing || HomeSearch.normalized(query).isEmpty ||
+                HomeSearch.matches(query, [project.name, project.folder] + project.repos.map(\.fullName))
+        }
         NavigationStack(path: $path) {
             List {
                 if projects.projects.isEmpty {
@@ -75,7 +88,8 @@ struct MexericaProjectsSheet: View {
                     .padding(.vertical, 32)
                     .listRowBackground(Color.clear)
                 } else {
-                    ForEach(arranged) { project in
+                    if listed.isEmpty { Text("No matches").foregroundStyle(Theme.muted) }
+                    ForEach(listed) { project in
                         NavigationLink(value: project.id) {
                             HStack(spacing: 8) {
                                 MexericaProjectRow(project: project, counts: counts[project.id])
@@ -89,6 +103,23 @@ struct MexericaProjectsSheet: View {
                         order.place(ids, team: projects.teamId)
                     }
                 }
+            }
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top, spacing: 0) { if showBar { HomeOrchard() } }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 5) {
+                    if !arranging.isEditing {
+                        BotListSearch(query: $query, scope: .projects, id: "projects.search", onFocus: { typing = $0 })
+                            .padding(.horizontal, 16)
+                    }
+                    if showBar, !typing {
+                        MexericaHomeBar(page: .areas, inboxCount: inboxCount,
+                                        select: { leave(.tab($0)) },
+                                        automations: { leave(.automations) }, inProjects: true)
+                    }
+                }
+                .padding(.top, 6)
+                .background(Theme.surface)
             }
             .environment(\.editMode, $arranging)
             .scrollContentBackground(.hidden)
@@ -106,7 +137,7 @@ struct MexericaProjectsSheet: View {
                 if projects.projects.count > 1 {
                     ToolbarItem(placement: .primaryAction) {
                         Button(arranging.isEditing ? "Done" : "Sort") {
-                            withAnimation { arranging = arranging.isEditing ? .inactive : .active }
+                            withAnimation(reduced ? nil : .snappy(duration: 0.2)) { arranging = arranging.isEditing ? .inactive : .active }
                         }
                         .accessibilityIdentifier("projects.sort")
                     }
@@ -120,7 +151,7 @@ struct MexericaProjectsSheet: View {
                 }
             }
             .navigationDestination(for: String.self) { id in
-                MexericaProjectDetail(projectId: id, exit: leave) { path = [] }
+                MexericaProjectDetail(projectId: id, exit: leave, deleted: { path = [] }, barCount: showBar ? inboxCount : nil)
             }
             .sheet(isPresented: $creating) {
                 MexericaProjectEditor(project: nil) { saved in path = [saved.id] }
@@ -136,7 +167,7 @@ struct MexericaProjectsSheet: View {
     private func pin(_ project: MexericaProject) -> some View {
         let pinned = order.isPinned(project.id, team: projects.teamId)
         if pinned || arranging.isEditing {
-            Button { withAnimation(.snappy) { order.togglePin(project.id, team: projects.teamId) } } label: {
+            Button { withAnimation(reduced ? nil : .snappy) { order.togglePin(project.id, team: projects.teamId) } } label: {
                 LucideIcon("pin", size: 17)
                     .foregroundStyle(pinned ? Theme.heading : Theme.muted.opacity(0.6))
                     .frame(width: 44, height: 44)
@@ -209,11 +240,15 @@ struct MexericaProjectDetail: View {
     let exit: (MexericaProjectsExit) -> Void
     /// The person deleted it here: back to the list.
     let deleted: () -> Void
+    let barCount: Int?
+    @State private var typing = false
     @Environment(MexericaHome.self) private var home
     @Environment(AgentStore.self) private var store
     @State private var editing = false
     @State private var members: [TeamMember] = []
     @State private var selectedJob: ChatSession?
+    @State private var section = ProjectSection.overview
+    @State private var queries: [ProjectSection: String] = [:]
 
     var body: some View {
         if let project = home.projects.project(projectId) {
@@ -227,48 +262,73 @@ struct MexericaProjectDetail: View {
 
     private func content(_ project: MexericaProject) -> some View {
         List {
-            Section {
-                NavigationLink {
-                    MexericaProjectNewTask(project: project, exit: exit)
-                } label: {
-                    Label { Text("New task in this project") } icon: { LucideIcon("plus") }
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(Theme.heading)
+            if section == .overview || section == .tasks {
+                Section {
+                    NavigationLink {
+                        MexericaProjectNewTask(project: project, exit: exit)
+                    } label: {
+                        Label { Text("New task in this project") } icon: { LucideIcon("plus") }
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(Theme.heading)
+                    }
+                    .accessibilityIdentifier("projects.newTask")
                 }
-                .accessibilityIdentifier("projects.newTask")
             }
-            ProjectWorkSection(project: project.id, openBot: { exit(.bot($0)) }, openJob: { row in
+            ProjectWorkSection(project: project.id, section: section, query: queries[section, default: ""], openBot: { exit(.bot($0)) }, openJob: { row in
                 selectedJob = store.session(for: row)
             })
-            Section {
-                if project.repos.isEmpty {
-                    Text("No repositories").foregroundStyle(Theme.muted)
+            if section == .overview {
+                Section {
+                    if project.repos.isEmpty {
+                        Text("No repositories").foregroundStyle(Theme.muted)
+                    }
+                    ForEach(project.repos, id: \.self) { repo in
+                        MexericaRepoLine(repo: repo)
+                    }
+                } header: {
+                    Text("GitHub repositories")
+                } footer: {
+                    Text("Tasks clone them into \(project.folder) on the computer they run on.")
                 }
-                ForEach(project.repos, id: \.self) { repo in
-                    MexericaRepoLine(repo: repo)
+                Section("Project instructions") {
+                    if project.instructions.isEmpty {
+                        Text("No instructions").foregroundStyle(Theme.muted)
+                    } else {
+                        Text(project.instructions).font(.callout).foregroundStyle(Theme.body).textSelection(.enabled)
+                    }
                 }
-            } header: {
-                Text("GitHub repositories")
-            } footer: {
-                Text("Tasks clone them into \(project.folder) on the computer they run on.")
-            }
-            Section("Project instructions") {
-                if project.instructions.isEmpty {
-                    Text("No instructions").foregroundStyle(Theme.muted)
-                } else {
-                    Text(project.instructions).font(.callout).foregroundStyle(Theme.body).textSelection(.enabled)
-                }
-            }
-            Section("Who sees it") {
-                Label { MexericaVisibilityIcon.title(project.visibility) } icon: { MexericaVisibilityIcon(visibility: project.visibility) }
-                if project.visibility == .members {
-                    ForEach(project.memberIds, id: \.self) { id in
-                        Text(members.first { $0.id == id }?.displayName ?? String(localized: "User"))
-                            .foregroundStyle(Theme.body)
+                Section("Who sees it") {
+                    Label { MexericaVisibilityIcon.title(project.visibility) } icon: { MexericaVisibilityIcon(visibility: project.visibility) }
+                    if project.visibility == .members {
+                        ForEach(project.memberIds, id: \.self) { id in
+                            Text(members.first { $0.id == id }?.displayName ?? String(localized: "User"))
+                                .foregroundStyle(Theme.body)
+                        }
                     }
                 }
             }
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            VStack(spacing: 0) {
+                if barCount != nil { HomeOrchard() }
+                ProjectSections(selection: $section)
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 5) {
+                BotListSearch(query: Binding(get: { queries[section, default: ""] }, set: { queries[section] = $0 }),
+                          scope: section == .tasks ? .tasks : section == .conversations ? .bots : .areas,
+                          id: "projects.detail.search", onFocus: { typing = $0 })
+                    .padding(.horizontal, 16)
+                if let barCount, !typing {
+                    MexericaHomeBar(page: .areas, inboxCount: barCount, select: { exit(.tab($0)) },
+                                    automations: { exit(.automations) }, inProjects: true, projectList: deleted)
+                }
+            }
+            .padding(.top, 6)
+            .background(Theme.surface)
+        }
+        .toolbarBackground(.hidden, for: .navigationBar)
         .navigationTitle(project.name)
         .navigationBarTitleDisplayMode(.inline)
         // Finished subtasks may be absent from the home list. Push here so Back returns to the project.

@@ -308,18 +308,29 @@ final class ChatSession {
     /// Re-reads the files the agent sent. Anyone who can read the conversation can list them.
     func refreshDownloads() async {
         guard messages.contains(where: { $0.role == .assistant }) else { return }
+        if let ready = try? await Self.readyDownloads(session: sessionId, team: teamId, token: token) {
+            downloads = ready
+        }
+    }
+
+    /// A project can list one conversation's deliveries without loading its transcript.
+    static func readyDownloads(session: String, team: String, token: String) async throws -> [TransferDownloadGroup] {
         struct List: Decodable { let groups: [TransferDownloadGroup] }
-        guard let list: List = try? await WorkspaceAPI.request(transferPath + "/downloads", token: token) else { return }
-        downloads = list.groups.filter { $0.expiresAt > .now && !$0.readyFiles.isEmpty }
+        let path = "agent-sessions/\(session)/teams/\(team)/file-transfers/downloads"
+        let list: List = try await WorkspaceAPI.request(path, token: token)
+        return list.groups.filter { $0.expiresAt > .now && !$0.readyFiles.isEmpty }
     }
 
     /// A transfer group's files with fresh presigned URLs. Team-scoped, so it
     /// resolves both what the agent sent and what the user uploaded.
     func transferGroup(_ groupId: String) async throws -> TransferDownloadGroup {
-        try await WorkspaceAPI.request("teams/\(teamId)/file-transfers/\(groupId)/download", token: token)
+        try await Self.transferGroup(groupId, team: teamId, token: token)
     }
 
-    private var transferPath: String { "agent-sessions/\(sessionId)/teams/\(teamId)/file-transfers" }
+    static func transferGroup(_ groupId: String, team: String, token: String) async throws -> TransferDownloadGroup {
+        try await WorkspaceAPI.request("teams/\(team)/file-transfers/\(groupId)/download", token: token)
+    }
+
 
     // MARK: - Private
 
