@@ -40,6 +40,7 @@ const checked = {
     ],
   },
 }
+
 export const shown = checked[(params.get('verdict') ?? 'ok') as keyof typeof checked]
 const candidate = (skill: object) => ({ path: 'skills/x', skipped: [], ...skill })
 
