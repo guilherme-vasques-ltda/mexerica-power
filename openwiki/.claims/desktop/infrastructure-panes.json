@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d4491ce19a8c67edf9c4cd3b92d3357011dc448479e87897ec8b1bee9cdd9a66",
+  "pageVersion": "sha256:f2bb620e0424c68e56b12c041725bd022dd07e30665709d9b097d7c7cb74650e",
   "claims": [
     {
       "id": "claim_7b75fecfee604af1ac44f07c8135263d",
@@ -72,15 +72,15 @@
     },
     {
       "id": "claim_7acb42013dec438cadb42d19115cec92",
-      "statement": "The in-app browser's session installs the webview guard, passkey watching and a download hold before any window exists, and browser profiles load their Chrome extensions the first time a profile is resolved.",
+      "statement": "Before any window exists, Desktop installs the webview guard, watches passkeys on the in-app browser's own session and holds downloads on the app's default session. Browser profiles load their Chrome extensions the first time a profile is resolved.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/main/browser-sessions.ts#L18-L32",
-          "version": "repo-lines-v1:sha256:b2f62a1f5406b0cd2ae37e80243227f8b9f301b985a768de8a4d78b4d5566c58:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyMWUzMGQ3NTdlMGE3YmQ3ODE3NzYwMWEwYjBjMjUzOTkyMDZiOTg1ZDAyNTdjMTQxN2FlY2E0YWMzZGFkZDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyMzUyNTg5YzM0ZDNjNjA2ODU5MzFiNmVjYzRkNTA5OTFhN2M1NmM4ZmJhMjg5NDExNDY1NzY5MDI3MmNhYzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyYThkNzk2OWEzNTRiOWQxZmQyYjU3ZGMzMTU3ZTFlNTc2YzEyYjZmNDMyMzVkOTYwZjk1NTM5YWJlNzRmYjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1ZWQxN2QzYjAwZGQzNzkyNmQ0Yzk1Yzg2MTBiODhmZDQyNjlmODJhMzFjNWE4Y2E5MDYwODcxYTQ2OTA2OWMifQ"
+          "resource": "repo://apps/desktop/electron/main/browser-sessions.ts#L17-L32",
+          "version": "repo-lines-v1:sha256:d836f83262365bd33c049276e97dbe714f6ab738ca457fbd2c3872f5d8b38b86:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyMzUyNTg5YzM0ZDNjNjA2ODU5MzFiNmVjYzRkNTA5OTFhN2M1NmM4ZmJhMjg5NDExNDY1NzY5MDI3MmNhYzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0ZGM4ZmMyMTU2MDUzYjAzMWU4NjAzOGM1NTM2MDkxN2RiYjIwNWM4ZjAxOWQzNWY4YmQ4MDRkMmYxNjI0ZDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1ZWQxN2QzYjAwZGQzNzkyNmQ0Yzk1Yzg2MTBiODhmZDQyNjlmODJhMzFjNWE4Y2E5MDYwODcxYTQ2OTA2OWMifQ"
         },
         {
-          "resource": "repo://apps/desktop/electron/mexerica/browser-profiles/main.ts#L47-L51",
-          "version": "repo-lines-v1:sha256:2279e0b6ab75d0eb625730bf65941ccd408238ca88ac80bd38d2eb0a4572398d:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDMwMDQyNWY2MzcyNWFmMTIwZjk5ZWEyYjczMjlmYzc3ZTI3MzU3YzIxMWVhODk5YTVjMDQwYTgwMTVmOGQ5ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTVkM2Y1ZWQwODkwYmRkYjUxYzlmNmI2NTVkZGJiY2VkZmVhOTAyMjQ0NjcxZjU0OGY0MGI1NWNiN2FlNmRmYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjcxMWU5NWU0M2U3MmE3MzIxNzhjYTdjMjAyMWZmMzUwZTFmY2JjNjYyOGRkZjlkNzZiMzU4YWU1YzAyNDlmMyJ9"
+          "resource": "repo://apps/desktop/electron/main/browser-extensions/manage.ts#L27-L27",
+          "version": "repo-lines-v1:sha256:314d8854829fd4d8eadc3b8578415c34d91193206161e94f4618afe9e83fb10e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzE0ZDg4NTQ4MjlmZDRkOGVhZGMzYjg1Nzg0MTVjMzRkOTExOTMyMDYxNjFlOTRmNDYxOGFmZTllODNmYjEwZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzE0ZDg4NTQ4MjlmZDRkOGVhZGMzYjg1Nzg0MTVjMzRkOTExOTMyMDYxNjFlOTRmNDYxOGFmZTllODNmYjEwZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGY1ZDI3YWRhZmViZTdiMGFkMGY5NjZjYWMxMjc2M2JmZjk0NDgwOGQyN2ExYmFhN2UxZWRhMWQ1YjhhYzBjNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODA0OTVkNTQ1NTkwM2NkMGE0YjBjNmQ4YmE1MWVlMGZmNDk2ZTRlNmZiNzhhMDI0Y2RjYzlhNTU4NWFjNWZhZCJ9"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/browser-profiles/main.ts#L251-L262",
@@ -119,6 +119,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T03:50:24.341Z"
+    "at": "2027-01-02T04:01:05.527Z"
   }
 }
