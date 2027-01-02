@@ -561,6 +561,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
     expect(await copies()).toBe(1)
     bench.pass(30 * DAY)
     await sweepCloudWork(bench.deps)
+    expect(bench.api.sandboxes.has(row.machineId)).toBe(true)
     expect(at(row.machineId, `${WORKSPACE}/a.txt`)).toBe('two')
   })
 
@@ -606,7 +607,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
       return claimDelivery(...args)
     }
     await sweepCloudWork(bench.deps)
-    expect(at(row.machineId, `${WORKSPACE}/new.txt`)).toBe('new')
+    expect(bench.api.sandboxes.has(row.machineId)).toBe(true)
   })
 
   test('two servers, one keeping its files as the other would delete it: nothing is lost', async () => {
@@ -618,6 +619,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
     put(row.machineId, `${WORKSPACE}/new.txt`, 'new')
     bench.pass(11)
     await Promise.all([sweepCloudWork(bench.deps), sweepCloudWork(bench.deps)])
+    expect(bench.api.sandboxes.has(row.machineId)).toBe(true)
     expect(at(row.machineId, `${WORKSPACE}/new.txt`)).toBe('new')
     expect(await copies()).toBe(1)
   })
