@@ -4,7 +4,7 @@
 // has it, as in a record being corrected. The field written asks for one thing too, and the button
 // hands nothing to anyone. Its question shows all of it, as the page has it at that moment.
 import { isShownMessage } from '../../../../../../packages/skyberga/src/bar.ts'
-import { asksDatum, handsOver, writesTo } from './form-names.ts'
+import { asksDatum, concernsSomeone, handsOver } from './form-names.ts'
 import { addresses, hasBody, afterStep, isBody, isField } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { textFingerprint } from './step-draft.ts'
@@ -84,10 +84,10 @@ function kept(shown: Left, sight: Sight) {
 /**
  * Whether the page shows that it is a form, and not a box for a message: an option was chosen in it,
  * or another of its fields asks for one thing and has it. None of them may hold a message, or say who
- * one is for. On Windows nothing reads the other fields for the question, so they prove nothing.
+ * one is for or who is let in. On Windows nothing reads the other fields for the question, so they prove nothing.
  */
 function provesForm({ others }: FormShown, picks: readonly WorkStep[]) {
-  if (others.some(({ name }) => writesTo(name) || addresses(name))) return false
+  if (others.some(({ name }) => concernsSomeone(name) || addresses(name))) return false
   if (others.length && process.platform === 'win32') return false
 
   return picks.length > 0 || others.some(({ name }) => asksDatum(name))

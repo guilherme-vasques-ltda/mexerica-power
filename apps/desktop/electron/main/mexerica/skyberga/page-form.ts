@@ -1,9 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// What a reading of a page says of the form in it: which of its controls are options, and whether
-// it is a form in which only one field was written. A tab is drawn as an option and only shows something else, so it is
-// never one. Safari reads a tab as a radio button of no other kind, also outside a group of tabs:
-// what tells them apart is that an option is checked and a tab is selected. Nothing here is sent
-// anywhere: the names are for the question on this computer.
+// What a reading of a page says of the form in it: which of its controls are options, and all that
+// goes with a form in which only one field was written. A tab is drawn as an option and only shows
+// something else, so it is never one. Safari reads a tab as a radio button of no other kind, also
+// outside a group of tabs: what tells them apart is that an option is checked and a tab is selected.
+// Nothing here is sent anywhere: the names are for the question on this computer.
 import { FIELDS } from './single-field.ts'
 import { fieldIn } from './step-draft.ts'
 
@@ -79,7 +79,9 @@ export function pageForm(snapshot: AxSnapshot, area: ReadonlySet<number>, called
 
     for (const node of snapshot.nodes) {
       // The arrows of a field for a number are part of that field.
-      if (node === box || !area.has(node.index) || under(node, (above) => above === box)) continue
+      const arrows = under(node, ({ role, index }) => role === 'AXTextField' && area.has(index))
+
+      if (node === box || !area.has(node.index) || arrows) continue
       const list = node.role === 'AXList' && !node.subrole
 
       // A box for a password does not say whether it holds one.

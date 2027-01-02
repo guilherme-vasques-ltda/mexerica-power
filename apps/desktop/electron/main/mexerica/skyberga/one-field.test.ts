@@ -355,6 +355,46 @@ test('a page with no other field that has what it asks for is no record', async 
   assert.deepEqual(await run([[FIELD, send('Convidar')]], invite), refused)
 })
 
+test('a record that names who it is for, or who gets in, is left to the person', async () => {
+  for (const label of [
+    'Compartilhar com',
+    'Share with',
+    'Convidado',
+    'Convidados',
+    'E-mail do convidado',
+    'Invite',
+    'Permissão',
+    'Enviar para',
+    'Send to',
+    'Para quem',
+    'Cc',
+    'Cco:',
+    'Bcc',
+    'Attendees',
+    'Gäste',
+    'Для кого',
+    '抄送',
+    '참석자',
+    'अतिथि',
+    'Texto',
+    'Legenda',
+    'Body',
+    '本文',
+  ]) {
+    const other = { role: 'AXTextField', label, value: 'Ana' }
+
+    assert.deepEqual(await run([[FIELD, SEND]], { boxes: [NAME, other] }), refused, label)
+    assert.deepEqual(await run([[FIELD, PICK, SEND]], { boxes: [other] }), refused, label)
+  }
+  // Words of a record that only look like those.
+  for (const label of ['Post code', 'Context', 'Cargo anterior (texto livre)', 'Gastos']) {
+    const other = { role: 'AXTextField', label, value: 'Lua' }
+    const { asks } = await run([[FIELD, SEND]], { boxes: [NAME, other], answer: 'no' })
+
+    assert.equal(asks.length, label.startsWith('Cargo') ? 0 : 1, label)
+  }
+})
+
 test('going anywhere else of the page leaves a record as it was', async () => {
   for (const calls of [
     [[FIELD, click('AXTextField', 'Nome'), SEND]],
