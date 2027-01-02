@@ -71,9 +71,9 @@ export function textMark(text: string, snapshot: AxSnapshot, size: InkFrameSize)
   if (height > 84) return []
   const occupied = visibleNodes(snapshot, size)
   const placements = [
-    { x: 18, y: 36 },
+    { x: 18, y: 50 },
     { x: 18, y: size.height - height - 18 },
-    { x: size.width - width - 18, y: 36 },
+    { x: size.width - width - 18, y: 50 },
     { x: size.width - width - 18, y: size.height - height - 18 },
   ]
   const space = placements.find((start) => {
