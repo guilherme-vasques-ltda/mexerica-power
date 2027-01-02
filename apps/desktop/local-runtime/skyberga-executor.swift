@@ -1136,6 +1136,8 @@ private enum SeenLook {
     static let width = 160, height = 120, block = 8
     /// Of 255, the mean difference of one block of 8 by 8 points past which the place is another one.
     static let limit = 6.0
+    /// The same with the pointer there, which may light the place up: what is drawn on it has to stay.
+    static let litLimit = 20.0
 
     static func raster(_ image: CGImage) -> [UInt8]? {
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
@@ -1152,19 +1154,24 @@ private enum SeenLook {
     }
 
     /// The block that differs the most: a word that changed is a small part of the whole.
-    static func difference(_ a: [UInt8], _ b: [UInt8]) -> Double {
+    /// With `lit`, a block that only got lighter or darker as a whole is the same.
+    static func difference(_ a: [UInt8], _ b: [UInt8], lit: Bool = false) -> Double {
         guard a.count == width * height * 4, b.count == a.count else { return 255 }
         var most = 0.0
         for top in stride(from: 0, to: height, by: block) {
             for left in stride(from: 0, to: width, by: block) {
-                var sum = 0
+                var changes = [[Double]](repeating: [], count: 3)
                 for y in top..<top + block {
                     for x in left..<left + block {
                         let at = (y * width + x) * 4
-                        for channel in 0..<3 { sum += abs(Int(a[at + channel]) - Int(b[at + channel])) }
+                        for channel in 0..<3 { changes[channel].append(Double(a[at + channel]) - Double(b[at + channel])) }
                     }
                 }
-                most = max(most, Double(sum) / Double(block * block * 3))
+                let sum = changes.reduce(0.0) { total, change in
+                    let shift = lit ? change.reduce(0, +) / Double(change.count) : 0
+                    return total + change.reduce(0) { $0 + abs($1 - shift) }
+                }
+                most = max(most, sum / Double(block * block * 3))
             }
         }
         return most
@@ -1279,7 +1286,7 @@ private func clickSeen(_ request: Request) -> Evidence {
                            guard send(.mouseMoved, place) else { return false }
                            Thread.sleep(forTimeInterval: 0.06)
                            lit = SeenLook.now(request, window, seen.area.rect)
-                           return lit != nil
+                           return lit.map { SeenLook.difference(expected, $0, lit: true) <= SeenLook.litLimit } ?? false
                        },
                        down: { _ in send(.leftMouseDown, point) }, drag: { _ in },
                        up: { place, _ in _ = send(.leftMouseUp, place) })
@@ -1849,6 +1856,8 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     for y in 48..<56 { for x in 64..<72 { for channel in 0..<3 { word[(y * SeenLook.width + x) * 4 + channel] = 40 } } }
     precondition(SeenLook.difference(blank, blank) == 0 && SeenLook.difference(blank, word) == 160)
     precondition(SeenLook.difference(blank, []) == 255)
+    let lighter = [UInt8](repeating: 230, count: blank.count)
+    precondition(SeenLook.difference(blank, lighter) == 30 && SeenLook.difference(blank, lighter, lit: true) == 0)
     _ = KeyboardLayout.key(for: "v")
     let state: [String: Any] = ["mode": "background", "action": "paste", "pid": 2,
         "startTime": "0:0", "windowId": 1, "role": "AXTextField", "deadlineNs": "0",
