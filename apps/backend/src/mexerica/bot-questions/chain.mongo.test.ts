@@ -1079,7 +1079,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const waiting = (await row(d))?.mexericaBotPass?.waiting ?? []
 
       await send(d, c)
-      expect((await row(d))?.mexericaBotPass?.waiting).toEqual([waiting[1]])
+      expect((await row(d))?.mexericaBotPass?.waiting).toEqual([waiting[1]!])
       await send(d, second)
       await expectRefusal(d, c, 'passes')
     })
@@ -1092,12 +1092,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(waiting).toHaveLength(2)
       await expect(
         askBot(actor(d), second, async () => {
-          expect((await row(d))?.mexericaBotPass?.waiting).toEqual([waiting[0]])
+          expect((await row(d))?.mexericaBotPass?.waiting).toEqual([waiting[0]!])
           await send(d, first)
           throw failed
         }),
       ).rejects.toBe(failed)
-      expect((await row(d))?.mexericaBotPass?.waiting).toEqual([waiting[1]])
+      expect((await row(d))?.mexericaBotPass?.waiting).toEqual([waiting[1]!])
       await send(d, second)
       await expectRefusal(d, first, 'passes')
     })
