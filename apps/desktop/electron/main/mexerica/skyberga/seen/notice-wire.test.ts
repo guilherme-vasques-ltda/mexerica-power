@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { isSeenNotice } from './notice-wire.ts'
@@ -24,4 +25,11 @@ test('a question with a part missing, or an image from elsewhere, is not shown',
     null,
   ])
     assert.equal(isSeenNotice(wrong), false)
+})
+
+test('the page of the bar lets what is around the place show', () => {
+  const page = new URL('../../../../../local-runtime/skyberga-hud.html', import.meta.url)
+  const images = /img-src ([^;]*);/u.exec(readFileSync(page, 'utf8'))?.[1]?.split(' ')
+
+  assert.ok(images?.includes(new URL(crop).protocol))
 })
