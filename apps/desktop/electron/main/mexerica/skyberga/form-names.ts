@@ -277,14 +277,12 @@ export function asksDatum(label: string) {
   return ASKS.some((asks, at) => asks.test(at < SPACED.length ? spaced : joined))
 }
 
-/** Whether the name of a field says that it has something for someone, or who that someone is. */
-export function concernsSomeone(label: string) {
-  const name = bare(label)
+/** Whether the name of a field says that a message is written in it. */
+export const writesTo = (label: string) => WRITES.test(bare(label))
 
-  return (
-    WRITES.test(name) || NAMES_SOMEONE.test(name) || POSTS.test(words(label)) || handsOver(label)
-  )
-}
+/** Whether the name of a field says that it has something for someone, or who that someone is. */
+export const concernsSomeone = (label: string) =>
+  writesTo(label) || NAMES_SOMEONE.test(bare(label)) || POSTS.test(words(label)) || handsOver(label)
 
 /** Whether the name of a button says that it hands something over to someone. */
 export function handsOver(label: string) {
