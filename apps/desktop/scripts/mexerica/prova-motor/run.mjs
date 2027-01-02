@@ -56,7 +56,7 @@ const mac = {
       if (line.includes('NODE_MODULE_VERSION')) console.log('Desktop native module ABI mismatch')
       if (line.includes('Cannot find module')) console.log('Desktop could not load a module')
       for (const row of line.split('\n')) {
-        if (row.startsWith('Watch trace:')) console.log(row)
+        if (row.startsWith('Watch trace:') || row.startsWith('Finder note geometry:')) console.log(row)
         if (
           /Error|FATAL|not permitted|refused|disabled/i.test(row) &&
           !/token|auth|password|secret|https?:/i.test(row)

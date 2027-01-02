@@ -10,6 +10,7 @@ git fetch -q --depth 1 https://github.com/guilherme-vasques-ltda/mexerica-power.
 s source "$(git rev-parse HEAD)"
 node "$HERE/capture-ink.mjs"
 node "$HERE/capture-voice.mjs"
+node "$HERE/finder-geometry.mjs"
 if [[ -f apps/runtime/image/mexerica/project-files/server.mjs ]] &&
    grep -q "import('./secret-rule.mjs')" apps/runtime/image/mexerica/project-files/server.mjs &&
    [[ ! -f apps/runtime/image/mexerica/project-files/secret-rule.mjs ]]; then
