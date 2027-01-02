@@ -11,7 +11,7 @@ import { initiateReplicaSet, startMongo } from './mongo.ts'
 import { openApp, quitApp } from './packaged-mac-app.ts'
 import { freePorts, signInCode, spawn, stopAll, until } from './processes.ts'
 
-import type { BrowserContext } from 'playwright-core'
+import type { BrowserContext, Page } from 'playwright-core'
 import type { Stack } from './stack.ts'
 
 const app = '/Applications/Mexerica.app'
@@ -29,6 +29,7 @@ const extensionId = createHash('sha256')
   .replace(/[a-f\d]/gu, (digit) => 'abcdefghijklmnop'[Number.parseInt(digit, 16)])
 const profile = await mkdtemp(join(process.env.RUNNER_TEMP!, 'mexerica-chrome-proof-'))
 let browser: BrowserContext | undefined
+let desktop: Page | undefined
 let launched = false
 let step = 'local backend'
 
@@ -66,24 +67,29 @@ try {
   step = 'installed sign-in'
   launched = true
   const { page } = await openApp(stack)
+  desktop = page
   await signIn(page, stack)
   console.log('Signed in through the installed app using the local fixture.')
 
-  step = 'first use'
+  step = 'settings search'
   await page
-    .getByRole('button', { name: /^(Search|Buscar|Procurar)/iu })
+    .getByRole('button', { name: /^(Pesquisar|Search)$/u })
     .first()
     .click()
   const search = page.getByRole('dialog').getByRole('combobox')
   await search.fill('Configurações')
+  step = 'settings result'
   await page
     .getByRole('option')
     .filter({ hasText: /^Configurações$/u })
     .click()
+  step = 'Skyberga settings section'
   await page.getByText('Skyberga', { exact: true }).last().click()
+  step = 'Chrome access switch'
   const access = page.getByRole('switch', { name: 'Usar páginas pelo Chrome' })
   assert.equal(await access.isChecked(), false)
   await access.click()
+  step = 'first-use dialog'
   const dialog = page
     .getByRole('dialog')
     .filter({ hasText: 'A Skyberga pode usar as páginas pelo Chrome' })
@@ -112,6 +118,13 @@ try {
   console.error(
     `Installed proof stopped at: ${step} (${error instanceof Error ? error.name : 'error'})`,
   )
+  if (desktop && step !== 'installed sign-in')
+    await desktop
+      .screenshot({
+        path: join(out, 'chrome-prechecagem.png'),
+        mask: [desktop.locator('input'), desktop.getByText(/skyberga-chrome-\d+@example\.com/u)],
+      })
+      .catch(() => {})
   process.exitCode = 1
 } finally {
   await browser?.close().catch(() => {})
