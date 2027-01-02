@@ -38,6 +38,7 @@ function fakeClerk() {
   const picked = new Map<string, string[]>()
   const ran: string[] = []
   let next: string[] = []
+  let cut = false
 
   const answer = (bearer: string, body: string) => {
     const { id, params } = JSON.parse(body)
@@ -51,6 +52,16 @@ function fakeClerk() {
       })
 
     ran.push(params.name)
+    if (cut)
+      return new Response(
+        new ReadableStream({
+          pull(controller) {
+            controller.enqueue(new TextEncoder().encode('{"jsonrpc":"2.0","id":9,"result":{"con'))
+            controller.error(new Error('connection reset'))
+          },
+        }),
+        { headers: { 'content-type': 'application/json' } },
+      )
     if (params.name === 'whoami') return text({ workspaces: covered })
 
     return covered.includes(wanted) ? text(APPS[wanted]) : text({ workspaces: covered }, true)
@@ -59,6 +70,9 @@ function fakeClerk() {
   return {
     oauth,
     ran,
+    cutAnswers: () => {
+      cut = true
+    },
     pick: (...workspaces: string[]) => {
       next = workspaces
     },
@@ -243,6 +257,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Clerk on MongoDB', () => {
     expect(fake.ran).toEqual(['whoami'])
     await setAccountBot({ ...person, connection: first.id, botId: bot, allowed: false })
     expect((await call(asBot, first.id, 'whoami')).status).toBe(403)
+  })
+
+  test('an answer cut on the way is reported as incomplete and not asked again', async () => {
+    const account = await connect(['Loja Norte'])
+
+    fake.cutAnswers()
+    const answered = await call(owner, account.id, 'list_applications')
+
+    expect(await answered.json()).toMatchObject({
+      id: 9,
+      result: {
+        isError: true,
+        structuredContent: { connectorDiagnostic: { appName: 'Clerk', incomplete: true } },
+      },
+    })
+    expect(fake.ran).toEqual(['list_applications'])
   })
 
   test('access revoked at Clerk asks to sign in again; disconnecting revokes and stops', async () => {
