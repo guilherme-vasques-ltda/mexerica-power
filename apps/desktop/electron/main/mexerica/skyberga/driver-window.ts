@@ -156,7 +156,7 @@ export function createDriverWindowObserver(
       readFields: intent.readFields && grant.mode !== 'show',
       readWatch: intent.readWatch && grant.mode === 'background',
       whole,
-      headings: grant.mode === 'act' ? headings : undefined,
+      headings: grant.mode === 'act' && intent.readFields ? headings : undefined,
     })
   })
 }

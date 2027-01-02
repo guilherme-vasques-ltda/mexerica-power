@@ -35,6 +35,7 @@ const document = {
 const intent = {
   target: { appPid: 31, windowId: 12 },
   grant: { mode: 'act', sessionId: 'test' },
+  readFields: true,
 } as Parameters<ReturnType<typeof createDriverWindowObserver>>[0]
 
 test('accepts heading evidence only from the same native page, without an action index', () => {
@@ -51,14 +52,14 @@ test('a title alone cannot identify a recipient', () => {
   })
 })
 
-test('does not use a heading if the active document changed during the extra read', async () => {
+test('does not use a heading after switching to a tab at the same address', async () => {
   let stepTab = page.stepTab
   const read = createDriverWindowObserver(
     async () => document,
     () => ({ ...front, stepTab }),
     undefined,
     async () => {
-      stepTab = 'win32-edge:element:changed'
+      stepTab = 'win32-edge:other-element:address'
 
       return { title: 'Messages', recipient: 'Ana' }
     },
@@ -83,5 +84,27 @@ test('a cut document cannot supply a recipient even if the heading reader would 
 
   assert.equal(state?.cut, 'start')
   assert.equal(state?.windowsHeadings, undefined)
+  assert.equal(calls, 0)
+})
+
+test('a geometry-only read does not wait for native headings', async () => {
+  let calls = 0
+  const read = createDriverWindowObserver(
+    async () => document,
+    () => front,
+    undefined,
+    async () => {
+      calls++
+
+      return { title: 'Messages', recipient: 'Ana' }
+    },
+  )
+  const state = await read(
+    { target: intent.target, grant: intent.grant },
+    new AbortController().signal,
+  )
+
+  assert.ok(state)
+  assert.equal(state.windowsHeadings, undefined)
   assert.equal(calls, 0)
 })
