@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:502edbfbab69424ba63aea4eae007a5696b408c48c995564ece7d881eb7b3301",
+  "pageVersion": "sha256:a2928696d65406aad518cdf1253461c045212c8f81da1b40457ce42e1f56d44b",
   "claims": [
     {
       "id": "claim_cd16ce96056c4c6d8fa46e82489fda46",
@@ -27,8 +27,8 @@
       "statement": "Middleware order is trailing-slash trim, compression outermost, request id, OpenTelemetry, request log, CORS, analytics and JSON ETag innermost, so spans record uncompressed size and logs see the actual 304.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/index-app.ts#L230-L275",
-          "version": "repo-lines-v1:sha256:a9e32f2b66d72bc595b7dcab88cdce552c73d1ae0aba9138ea098a114879763c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1ZDIxNzJiODM3YzhhYWEzOTM0MDRlMWI0MmQ4NGJhN2ZmZTYzN2ZkZWYyNDYxYjk2MzkxZWIyNDZjNmRmNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlYzIyOTAxYzc1ODE1ODY2YTZjYTFlZDg4ZmJmODkyN2QzZmE0ODRjOTU5ODVlNmY0YWVlYzE4NTRiZTYyYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyNjM0MGYzODY0YWVjMDIxZjRkN2JkMzg1MTQ2YzEzMWJiYTMzN2RjODE3OGFmMThmNWNkNGJkZjdkNDNmOGUifQ"
+          "resource": "repo://apps/backend/src/index-app.ts#L199-L236",
+          "version": "repo-lines-v1:sha256:e9f4d26870701e66b33105e1529221f1ed5db2b3a05dbd07268b409d5b98f3d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzYTc0YzQxNzk5MThlZDdmN2M3NDJhZmJiNWE2YTNkYzc5YWJmZGZiMjNkOTljMDE3Y2VjMjE5OTUyMTg5OGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkYWFhZTRmZDA5OGI5OWYzYjYwZTBmZWViYmVhZmU0MzQ3OTY4OTZmYmUyMTk4ODkwNDYyNDkzYWNjMWRkMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjNTRlODc1MDllOTA1ZWE5Y2JmNjY0MmIzNTZlOThhNTUxMTIzYzJhNDBlZTMzMGE4MzkzNTI0ODFhZmZmYjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyNDU3MTI2ODZhYjAyOTIwNjVlYzAyMzY5NGViYzcyYTQyMTExNWVmYjRlMjg2YmQ4YWM0NTVjZjQzMzc1MjgifQ"
         }
       ]
     },
@@ -109,8 +109,8 @@
       "statement": "Middleware order is trailing-slash trim, compression outermost, request id, OpenTelemetry, request log, CORS, analytics and JSON ETag innermost, so spans record uncompressed size and logs see the actual 304.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/index-app.ts#L230-L275",
-          "version": "repo-lines-v1:sha256:a9e32f2b66d72bc595b7dcab88cdce552c73d1ae0aba9138ea098a114879763c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1ZDIxNzJiODM3YzhhYWEzOTM0MDRlMWI0MmQ4NGJhN2ZmZTYzN2ZkZWYyNDYxYjk2MzkxZWIyNDZjNmRmNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlYzIyOTAxYzc1ODE1ODY2YTZjYTFlZDg4ZmJmODkyN2QzZmE0ODRjOTU5ODVlNmY0YWVlYzE4NTRiZTYyYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyNjM0MGYzODY0YWVjMDIxZjRkN2JkMzg1MTQ2YzEzMWJiYTMzN2RjODE3OGFmMThmNWNkNGJkZjdkNDNmOGUifQ"
+          "resource": "repo://apps/backend/src/index-app.ts#L199-L236",
+          "version": "repo-lines-v1:sha256:e9f4d26870701e66b33105e1529221f1ed5db2b3a05dbd07268b409d5b98f3d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzYTc0YzQxNzk5MThlZDdmN2M3NDJhZmJiNWE2YTNkYzc5YWJmZGZiMjNkOTljMDE3Y2VjMjE5OTUyMTg5OGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkYWFhZTRmZDA5OGI5OWYzYjYwZTBmZWViYmVhZmU0MzQ3OTY4OTZmYmUyMTk4ODkwNDYyNDkzYWNjMWRkMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjNTRlODc1MDllOTA1ZWE5Y2JmNjY0MmIzNTZlOThhNTUxMTIzYzJhNDBlZTMzMGE4MzkzNTI0ODFhZmZmYjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyNDU3MTI2ODZhYjAyOTIwNjVlYzAyMzY5NGViYzcyYTQyMTExNWVmYjRlMjg2YmQ4YWM0NTVjZjQzMzc1MjgifQ"
         }
       ]
     },
@@ -135,6 +135,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T03:46:42.917Z"
+    "at": "2027-01-02T03:51:55.228Z"
   }
 }
