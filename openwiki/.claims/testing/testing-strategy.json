@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fad372643971a678d9f24cb7c4411701e040cdfed28d582c6de30a01c6c3d2c6",
+  "pageVersion": "sha256:6556e0c1dd503b0dddbfe9de61760742d1d54fca7036faaf10ff4eee97780226",
   "claims": [
     {
       "id": "claim_b0a6fb95fd604210b99d9e484bd63df4",
@@ -18,7 +18,7 @@
     },
     {
       "id": "claim_8265f4ca54274d0093da601768e784a4",
-      "statement": "Required backend checks run shared unit tests in four groups and isolate contended suites and run-frames. Desktop checks run unit and component tests.",
+      "statement": "Required backend checks run shared unit tests in three groups and isolate contended suites and run-frames. Desktop checks run unit and component tests.",
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml#L241-L243",
@@ -443,6 +443,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T04:18:08.356Z"
+    "at": "2027-01-02T04:35:30.284Z"
   }
 }

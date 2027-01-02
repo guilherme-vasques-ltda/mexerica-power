@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:677a9fdb750f32aae1723d37a1839c606be155cd47cd3df8283c305cc0528322",
+  "pageVersion": "sha256:323253b7db7a1bba1c3fd2c0289673ccf669c90039641b683d9c846c1faf93b2",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -103,7 +103,7 @@
       "statement": "Only the conversation owner can move a conversation to another active runtime; only the history moves, replayed as a plain-text preamble into a fresh session, while files stay on the source runtime's shared workspace.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts#L53-L67",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts#L55-L69",
           "version": "repo-lines-v1:sha256:3bb41c6f40baca33a92beaec6b13af61b439a3821cc30c1dde008924399b13e2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzZmVkZjc5NTI3OThiMzgzZWJjMzM0OGRjOTVkZGIxNzk0MzYxN2RjMjg4OGQ3NDEwMmVmYTUzZDE2M2I1ZmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MzA2OTQ1ZTM2OGZiMTkxNDQxZWI3OWY3NjMxNjNkNzNkYmRlYjM4NzBjNzkzNTM3Nzk5NTFhNjg5M2U2NjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhN2ExNDY2Y2UwNjkzZGU3Mjk1NTBiOWVmZjQ0YjM2NjIxOTdiYTc1ZTE2NDc3NzlhOGY0NzE1MzYxZjE3YTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4ZjM2MWM1ZjEwMTE4MDY4ODU1MzdhYmE4ZGZiYTIyN2EwMGMxMTVmNzU2Zjk4NDM0MTM4N2E2OTdmMTk0OGQifQ"
         }
       ]
@@ -241,8 +241,12 @@
       "statement": "Ordinary meeting speech and chat are buffered. Explicit spoken or chat mentions wake the Task, and the end-of-call event wakes it once with a notice that the call has ended. Private operations require owner approval even with Full Access.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts#L112-L112",
-          "version": "repo-lines-v1:sha256:78cef53401bf26d3c1d371b54be5a537233cd35b5493286fc4b82ebf36acebcc:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzhjZWY1MzQwMWJmMjZkM2MxZDM3MWI1NGJlNWE1MzcyMzNjZDM1YjU0OTMyODZmYzRiODJlYmYzNmFjZWJjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzhjZWY1MzQwMWJmMjZkM2MxZDM3MWI1NGJlNWE1MzcyMzNjZDM1YjU0OTMyODZmYzRiODJlYmYzNmFjZWJjYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGE5MzMzNzM2ODkzNWM4ZjcyZmJlODE1OWExZmNjZWZmYzM2ZmJhZDJmNjJkYmU4MmUzYTJkMWEwOTlhMzYwNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzg5NmFkN2RmOWJmMDdjYzFiMjk5MWY0NDQ5ZDNkY2ZjN2E0ZDViZmU5OGU4MDUzN2Y2NWIwODVlYWMwYTdlMCJ9"
+          "resource": "repo://apps/backend/src/lib/meetings/meetings.ts#L112-L123",
+          "version": "repo-lines-v1:sha256:571cbda3b5e870abacb7452fce047ee5136ed6e81b4f061c9a9bdfb10aaabd62:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0OTYwZjVmZjljNDNkZTMwOGJjYmIzYzc4YWY3ODNiMmM1MWQ2NTkwMmNlZjliMDE0NWU3Y2M0NmQ5ZGQ1MjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4YTA1YjA2YjhmMTQwYTVmNTMyOTU1OWQwMGRhYjNmNmE0NzRhMjc0YzA4ZWRkMGY1ODM5ZmYzMGZmZmM1MGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1ZTU4OTE2ZWIzMzE1ZDQyYzM4OWIzMjIwOTVjNDRkNjJiMjVlMzFlMjVkZjc1MmMzMmI3MjBiZGExNmNkOTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM0NDg2ZDg2NWI5MzYzMTljNjk5NGY2ODY4MjBiZDZlYTVjMTJlMTI3Yjc1NGFhNDEwMDk2OGMyNTY4NTE5MTAifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts#L137-L306",
+          "version": "repo-lines-v1:sha256:3efd7cd3b15dcf35e467122f8a2bdf0c54f0135eed0dd538fa322a5c951c435c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyMDIzZWUwNjZkOThjZDgyYmUwN2U1OTBlMmYzMzUzM2UzNzIwOTEyODRhNDIyZDc0YWViYjY2NzkyYTY5ZTExIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIyN2U1Nzg4ZDVkOWQ3M2QyNGE4MWRiYzBhNWE3NGJmYTgyYzljM2IzYWY5OWU1MmFmNzk2ZTkwYjQ2OGE4YTNkIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkZDA2MjliNGE0YzljOWQ1NDYwNjBhM2U4NTUxNzA3NjIyNmQ0M2E4NmZkMjYwMzExZmVjNGM4NWEzMjJlZGIxIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI4ZmViN2UwNzQ2MjMzNjk5ZWU1MGJkZTY2NDdkNjU1MTY1NTVhNzgwNTExYThlNTI4YjY5OTI1NzFkZDVkZGRiIn0"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/restricted-profile.ts#L5-L12",
@@ -389,14 +393,18 @@
       "statement": "A conversation move checks the target computer's memory limit before it starts, and a target above its limit refuses the move.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts#L71-L71",
-          "version": "repo-lines-v1:sha256:48623358971d9d6ca23fb0c89b03510a02c8ae70779c5c99d152f77902aab1d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg2MjMzNTg5NzFkOWQ2Y2EyM2ZiMGM4OWIwMzUxMGEwMmM4YWU3MDc3OWM1Yzk5ZDE1MmY3NzkwMmFhYjFkNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg2MjMzNTg5NzFkOWQ2Y2EyM2ZiMGM4OWIwMzUxMGEwMmM4YWU3MDc3OWM1Yzk5ZDE1MmY3NzkwMmFhYjFkNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOThmMzYxYzVmMTAxMTgwNjg4NTUzN2FiYThkZmJhMjI3YTAwYzExNWY3NTZmOTg0MzQxMzg3YTY5N2YxOTQ4ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjYwYTRlYTAwMzVlZGI0OWEzZGY0ZGU3MDdmZGU0NGI0MWMyZjg4ODA4Y2EzODQ2MTdhYzQ0MTJhZjI3NWRkZCJ9"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts#L71-L75",
+          "version": "repo-lines-v1:sha256:457e71405a6841a735b47259c985f448844e9ac343b468a8ed76542f86c80591:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTI1MjQxN2RlNDA1MWQ0OWY5MDRiMGE3ZjFmOTA0NWVkNzg3ZmMzMjE0YjY2Y2FkMzNkZGFkZTA0OGFhOTc3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTM5NzE5ZjY5MjU1NDNmYmIyMWVjOThhYzI1NzBkOTQ4NDM3M2JhMzkzZWI1MWIzNDg5ZjRlY2VjMTAwYTI3ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjkxOGVhM2RmMmIyODgzMmUxYjJjNmM3NjE4MTNmNTIwMzc4MmQ5MGY4YjcxOTNkNjQ0M2UyNTZlNWFiMmVmNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWFhY2Y2Y2FiYzc0OTUxMjc3MWJlODAyNDE5ZGY2NGFmNWRjN2Y2ZWYxNjAwNjVkOWJjNzA3MzYxMDBmMGUwZiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/machine-memory/admission.ts#L39-L46",
+          "version": "repo-lines-v1:sha256:145f3bc0521105b37bd494727e2286490f930dfed54b69d1527ec9dee30c4ed7:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTg2ZDEyZjg4MWVjOWVlODJhMzc0ZDJjYmE1YmViNTFmMmFkYjFkM2ExOGY0NDkyZjU1NWI2MjcyMWIxYWVmNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjMwZGUxODg3ZTAxMmJjZjc2NTgwYTY4ZTYwZmVhMTVlZWNkOGQ3MGFhNzRhYTg1ZjE2ZDVlZDVhYTNiNTkzYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmI1ODBlOTY0ZjgzYTQ3M2Y0M2Q0NDM4NDYyOTQ5ZDY4YjU2MDBmZGE3ODdmMTYzNzQ1ZDAwZGU4OWNiZjM2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTIzMmViMzEzNjM0MTljNjhlNWIyOGQ3MDBjMmNiNTIzMzRkMTdlMDQ1NGE4ZTU5MmQ5Mjg3MDgzNTg2N2M1NSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T04:30:05.214Z"
+    "at": "2027-01-02T04:35:31.284Z"
   }
 }

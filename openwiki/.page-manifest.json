@@ -10,8 +10,8 @@
       "pageVersion": "sha256:c723c13cadc6b77567604eaa6b05411dd2af5f975d07b484df231a5fa7c908f1"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
-      "gitHead": "f31d9d6d7caa8a6e9ca07669e450ada81f336eee",
-      "pageVersion": "sha256:677a9fdb750f32aae1723d37a1839c606be155cd47cd3df8283c305cc0528322"
+      "pageVersion": "sha256:323253b7db7a1bba1c3fd2c0289673ccf669c90039641b683d9c846c1faf93b2",
+      "gitHead": "95ec253b9e44e9ee27acf544a944ba628a2f4189"
     },
     "/openwiki/backend/auth-and-identity.md": {
       "gitHead": "f2ceb9d9bdc010281e750351e68ff391d701e033",
@@ -42,8 +42,8 @@
       "pageVersion": "sha256:3ad246c400cf0933718323fc31d9e6c2e27caca784cf085029619f65f6d5d83b"
     },
     "/openwiki/backend/mcp-server.md": {
-      "pageVersion": "sha256:4ac9e864ab66f7576218250bac3e9d1d6e9231de74382ec8bf6bbbc3827ca3b3",
-      "gitHead": "f31d9d6d7caa8a6e9ca07669e450ada81f336eee"
+      "gitHead": "95ec253b9e44e9ee27acf544a944ba628a2f4189",
+      "pageVersion": "sha256:9e456f266b655b74e33ef50b47cd065fcaa7cb07689ae8780e0adcb09d1ba924"
     },
     "/openwiki/backend/memory-and-skills.md": {
       "gitHead": "f31d9d6d7caa8a6e9ca07669e450ada81f336eee",
@@ -118,8 +118,8 @@
       "pageVersion": "sha256:48c6ca3e8280739c77ef890a19bcc68276f706d1f3a45f61b705084b044cfbfe"
     },
     "/openwiki/operations/releases.md": {
-      "pageVersion": "sha256:bfc749a531d9a2bf0ae822c307535ba7a9fdc9c3756bcd888cf80a3a7e863e8a",
-      "gitHead": "f31d9d6d7caa8a6e9ca07669e450ada81f336eee"
+      "gitHead": "f31d9d6d7caa8a6e9ca07669e450ada81f336eee",
+      "pageVersion": "sha256:bfc749a531d9a2bf0ae822c307535ba7a9fdc9c3756bcd888cf80a3a7e863e8a"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
@@ -138,8 +138,8 @@
       "pageVersion": "sha256:f28dcbef444e7f3a1f210dbbbc2788891ab4900f05e46edf277e5f750fa02cb3"
     },
     "/openwiki/testing/testing-strategy.md": {
-      "gitHead": "f31d9d6d7caa8a6e9ca07669e450ada81f336eee",
-      "pageVersion": "sha256:fad372643971a678d9f24cb7c4411701e040cdfed28d582c6de30a01c6c3d2c6"
+      "gitHead": "95ec253b9e44e9ee27acf544a944ba628a2f4189",
+      "pageVersion": "sha256:6556e0c1dd503b0dddbfe9de61760742d1d54fca7036faaf10ff4eee97780226"
     }
   }
 }

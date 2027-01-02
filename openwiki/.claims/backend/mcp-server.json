@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4ac9e864ab66f7576218250bac3e9d1d6e9231de74382ec8bf6bbbc3827ca3b3",
+  "pageVersion": "sha256:9e456f266b655b74e33ef50b47cd065fcaa7cb07689ae8780e0adcb09d1ba924",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -135,8 +135,12 @@
       "statement": "Connector sign-in follows the account’s two-factor settings, and authorization codes and tokens follow the account’s sign-out and deletion state.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/oauth/authorize.ts#L9-L10",
-          "version": "repo-lines-v1:sha256:81b4823ba7598e5142976decb4fbb3faf2849d11df147613f538ae4d8506c499:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzE4MjEzZDFhOWQ4ZGFmZTM0ODZjYWViYzViZTMzODQ2MDY3ODBkMmRkM2NkMDk2ZThjNmNlYjU2MDRlNDMzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2QzMjQ2YTdlYjIzNjgwNjRkMWQ1M2ExZGQ2ZWRjMTI5ZGEwZGNjZDgwZTk2MDUwZTI1MGM2NTE3OTM0ZGFjNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODEwMDcwNjgwY2VhNjBiNDQ0ZTM1MjdiMGJiYWUyOWVkMzgwYzExNzIxMDRlNDliZTk3ODNlMDdiOTJjZjQ3OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjkyZGUxMjE2ZmVmZDY2MzQ2NzcxMTEwYjAzMmMwN2VkMjFkYzg3YTc0YjFhYzJhMDEzZDk2YTQ1ZTYzMTA3NiJ9"
+          "resource": "repo://apps/backend/src/routes/oauth/authorize.ts#L199-L208",
+          "version": "repo-lines-v1:sha256:cdf408df4e5bea624578ca72a7876821cbe357b4995512299bf9aba1f3fd352a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1NmE1MjA3ZDNkNmE2MDNlNmJlMDNjMzRjN2M5YmI0YmUyODY2MTlkYzJjNTFjZWJmYmRkZWI0NzRkZTVlNGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5Njg4YTJkMDI0ZDgwMjAyZWNiNDcxNTJjNWY5ZWM2ZmRlMzg4MmViZDkwNmIyNDA0MGJhMjRmY2QzODczODEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2NDU2MGEwOWI0YTZjOGYwZWYzNmU5MWRhYWMyZmE0Y2Q1MjAzNWU1MDgwODU4OTYyY2ExZWZkOTI4ZjY1ZTgifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/oauth/token.ts#L133-L142",
+          "version": "repo-lines-v1:sha256:de093e72ccaeb2b47139cbd1afec720fc213660a9aa1ed0c29e244b5d8d06925:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmNmYwNzQxNWQyMjE2NzkwMDM4NDI4MTJhYzU3Mjg4NWNkNjk4YThiMjhiM2RlZjMzOWZjNTdmZWY1NjFhYTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5NjU3MTI0ZWNjZDcyN2JhZjI1YjI5YmJkYmNlY2ZmZDhkN2I3YjhjM2VlNzBjNDAyYTFkOTAxMjgxM2YyYzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzMmVjZDQyMWEzMTIzOTA2ZDhjZjk4NDllM2JhZTc2NTM1MjM4OTZiYzZjMWEzMmVmYmQwYjZjMjQ4MmMxZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI4ODc3YmMyZGQwNzk3OTZkZjkyNGQ5MTZiZjY5ZDIxMWQyOTA0Mzc5ZGVmZTI0MjBmOGMzZDM5MzYyNDk2YWMifQ"
         }
       ]
     },
@@ -235,12 +239,12 @@
       "statement": "For a registered MCP server, a single ordinary tools/call transports an upstream failure as a sanitized tool error. HTTP codes remain in the diagnosis; the tool-error response does not echo the upstream body. JSON and streamable HTTP error replies are handled without repeating the action.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/mcp/list-errors.ts#L24-L26",
-          "version": "repo-lines-v1:sha256:a6698afac1d4cd763738da3f7a1d51b88d03a9f5d90bd198ffe4bc226820a8ad:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGQ1NDZlNDJhZWJiYzRkZmEzNjUxYzllNzM4N2NmYjg3YTliY2ZlZjdlMWIxZjYyYjY2OTNlZjdkZDk5Njk4NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI0ZTBhM2IxMTUyNDViNDA0NWUxZmE4YzFjODY0Y2I3MGM4MTlkMDNkMWRjMjg5YWZlOWIwYjcyZWM5YjU0MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmYzNGI0MDY4ODA2ZGQzN2NmZWNkMzI0NDViZDliYWRkZTFiOWIyZDNkM2IxNjBmZTYyMWE0MzZhY2FlMmE5NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWYwNzU2N2JiZjMyOTEwNzliZWIwYzRjMDY1ZmYzMWMyOWI3YTYyMjBiODAwZWEyODA5MGExMmM4YzBjZGMyNiJ9"
+          "resource": "repo://apps/backend/src/lib/mcp/proxy.ts#L267-L300",
+          "version": "repo-lines-v1:sha256:abccf6a70febedf0dc1481ab86dd871766b7c10e26db55c8c3599e0c6ea896ff:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzYWIzMGUzNDE1YmU5ODI0MDU4ZGJlZGU1ZTMyYTAxZDlmZWZkMDYxMmY1YmM1Yjk0NjViODhjYTE2ZmVmYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzODJhNDI5NWE5ZTZmODViMmFiYzAyZDBlMzNkODJkZTg4MDI5ZTdkMGRlNTY1ZGU1NGJlNTQ5NWM5M2U1ZGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/mcp/proxy.ts#L283-L283",
-          "version": "repo-lines-v1:sha256:e7c9d24b63f0ed64e66ebf6af6346f8f326566f34f3b759583942f96996905e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdjOWQyNGI2M2YwZWQ2NGU2NmViZjZhZjYzNDZmOGYzMjY1NjZmMzRmM2I3NTk1ODM5NDJmOTY5OTY5MDVlNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdjOWQyNGI2M2YwZWQ2NGU2NmViZjZhZjYzNDZmOGYzMjY1NjZmMzRmM2I3NTk1ODM5NDJmOTY5OTY5MDVlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGVlMjg1MzI1MGRmODBmZDJhZDZmYWFiNjkyODZjNTEyZjUwY2I3YTYxZmU0ZTNkYjMyNjE3M2NhYzUxOWVkMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMThjMzE1NTQ3YTI1OTMxMjUzMjc5YmI4YjU0ZDc4MDI3NTI4NGJiMjBjMzdhMDM5MTQyYjUxNDA5ODZjZDhiNSJ9"
+          "resource": "repo://apps/backend/src/mexerica/mcp-call-diagnostic.ts",
+          "version": "repo-file-v1:sha256:806c6eafbe2a301e1c22da75ec76752dc0eac0464b0834739e674fcee5132d01"
         }
       ]
     },
@@ -335,8 +339,8 @@
       "statement": "An unread selected MCP tool declaration produces a bounded failure explanation without header values, response bodies or arbitrary connection error codes.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/mcp/list-errors.ts#L24-L30",
-          "version": "repo-lines-v1:sha256:48345f959f025d8bcf5ad090dbf734dca1d3eacfdd69a413a229c4914c801aed:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGQ1NDZlNDJhZWJiYzRkZmEzNjUxYzllNzM4N2NmYjg3YTliY2ZlZjdlMWIxZjYyYjY2OTNlZjdkZDk5Njk4NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk5NzM4ZmU0OTM3YjdmZGI4NjcwZTJkZDAwNWJiMmExYzg1MTkyY2JiNTYwYTliOWU4ZTgwYzBlMjEyYmJhNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmYzNGI0MDY4ODA2ZGQzN2NmZWNkMzI0NDViZDliYWRkZTFiOWIyZDNkM2IxNjBmZTYyMWE0MzZhY2FlMmE5NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjdkOTFkYTU5MjEwYjEwOGQwOTdhMTYxZDkxNDBjZjA1YzliMGM5ODg3MTgyMDQ5OTQ4YThmYTVhMjJkOTJlMCJ9"
+          "resource": "repo://apps/backend/src/lib/mcp/list-errors.ts#L24-L52",
+          "version": "repo-lines-v1:sha256:daac3c7ee1204e823c109559a72cae46be9f1c1bf570b6b944626b177790e6d0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkNTQ2ZTQyYWViYmM0ZGZhMzY1MWM5ZTczODdjZmI4N2E5YmNmZWY3ZTFiMWY2MmI2NjkzZWY3ZGQ5OTY5ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJmMzRiNDA2ODgwNmRkMzdjZmVjZDMyNDQ1YmQ5YmFkZGUxYjliMmQzZDNiMTYwZmU2MjFhNDM2YWNhZTJhOTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -345,12 +349,8 @@
       "statement": "Desktop can test an MCP draft before saving, preview tool discovery and clear stale results on edit.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/views/connector-info/mcpServerEditorDraft.ts#L1-L1",
-          "version": "repo-lines-v1:sha256:841141fd70efb51d332c24473230748d89268571d079d985dc9d22ba767aca05:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODQxMTQxZmQ3MGVmYjUxZDMzMmMyNDQ3MzIzMDc0OGQ4OTI2ODU3MWQwNzlkOTg1ZGM5ZDIyYmE3NjdhY2EwNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODQxMTQxZmQ3MGVmYjUxZDMzMmMyNDQ3MzIzMDc0OGQ4OTI2ODU3MWQwNzlkOTg1ZGM5ZDIyYmE3NjdhY2EwNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTc2NThiNGQzZjRhNjRiZmI0NjlhOTQ5NmZkNzZiOWY2NDZlMWJjMTIwMGE0Zjc4OWQ3YmVmOTIzYTU4MjczMSJ9"
-        },
-        {
-          "resource": "repo://apps/desktop/src/views/connector-info/McpServerEditorDialog.tsx#L38-L38",
-          "version": "repo-lines-v1:sha256:da78bbe7c63583829cbcc9d7c05cdcc0ead6658f1dc8053b275299ceb2db62bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGE3OGJiZTdjNjM1ODM4MjljYmNjOWQ3YzA1Y2RjYzBlYWQ2NjU4ZjFkYzgwNTNiMjc1Mjk5Y2ViMmRiNjJiZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGE3OGJiZTdjNjM1ODM4MjljYmNjOWQ3YzA1Y2RjYzBlYWQ2NjU4ZjFkYzgwNTNiMjc1Mjk5Y2ViMmRiNjJiZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjk5YzZhOTYxYTBjOGRhMDA0NWQxZmRlMWY5NGJkNzNjMGI4NWNlZDAxNjAzMGY1MDMyMTEzMzFmMzAyZjQwNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDg4OWNjZmJlZTdkOGNjNGViNjE5YWU0YTc3YWFmZGJlZTVmYTlkNWI1ZjYyYmVmZDQ1OTBlNzRmYTkyYTg2YSJ9"
+          "resource": "repo://apps/desktop/src/views/connector-info/McpServerEditorDialog.tsx#L102-L124",
+          "version": "repo-lines-v1:sha256:4596ece72f1e1fca2a657f946800793aba9d4405ec959a74b3eff2dca2a98af4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjNmI0MTE1ZWQ3NDUxZWJiM2ExMTc5ZjI1NTVlYzI2MzU0YmMxYzI0M2RiN2M0ODZjNDQ4NDI3OGIxMzM0YTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxOWYyZGU5N2RmODk0Y2M4NmYzYzg0OGRjNDFmZGRhNWJmNDI2NDQ4ZDgyOTBhNWVmMTA2NzY5ZjVhYTFhZjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMzZTA5YzdhYjU1YjBiMzE2ZDdlYjdhMmMwODZhMmIyNTZlMWFmYjIzMzYyNTgzMzg5NDdkMGYzNDAxNjE0YjUifQ"
         }
       ]
     },
@@ -359,12 +359,12 @@
       "statement": "External reads and query replies identify returned content as data without consuming the remote block or byte budget.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/ordinary-reply.ts#L7-L7",
-          "version": "repo-lines-v1:sha256:1a6741d74e1056a2d173421a209cea3926796281cf8fbf07cf082bf39c1ec64c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWE2NzQxZDc0ZTEwNTZhMmQxNzM0MjFhMjA5Y2VhMzkyNjc5NjI4MWNmOGZiZjA3Y2YwODJiZjM5YzFlYzY0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWE2NzQxZDc0ZTEwNTZhMmQxNzM0MjFhMjA5Y2VhMzkyNjc5NjI4MWNmOGZiZjA3Y2YwODJiZjM5YzFlYzY0YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWNlN2M5NjJjNDUzNmQxMjg1Yzk2NWM5MzBmZmJhNjQ2ODdlMTlmMzQ3MjE5YzM1MDY4YzhlYTdjMDdiYjQzNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmUyNTI0MTgwZTk5YmM2YjIxOTg5M2U2MGFlMjMyZmZhODA3ZjZhMzVlYWZhNGU2M2Q1OTAzNTM2OTBjNmNlZCJ9"
+          "resource": "repo://apps/backend/src/mexerica/mcp-query-response.ts",
+          "version": "repo-file-v1:sha256:c14b17009508cbb5472ecdc06c53bd7a1e38234d90d2a114f001addb4bce3554"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/ordinary-reply.ts#L191-L191",
-          "version": "repo-lines-v1:sha256:6da2088c3d469941fbdc507c7fac3780ad75345fc20acbced0dd1115eeeb4a58:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmRhMjA4OGMzZDQ2OTk0MWZiZGM1MDdjN2ZhYzM3ODBhZDc1MzQ1ZmMyMGFjYmNlZDBkZDExMTVlZWViNGE1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmRhMjA4OGMzZDQ2OTk0MWZiZGM1MDdjN2ZhYzM3ODBhZDc1MzQ1ZmMyMGFjYmNlZDBkZDExMTVlZWViNGE1OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDVkNGJkNmQzODFiYjI2NGJkY2ZmNzA5MjBjNGRhN2ZhZDhiOWI1NDRlYWNlY2RlOTZiYmI1NzkyZWRhYTAzNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTg5Mzg2MTA2YjI3M2RjZWEzZmY3ZGE1Njk0NDE2NmU3NzRhNDhkZTcyYjUyMzNjYTBhZGIxZDk0YTliYjVhMiJ9"
+          "resource": "repo://apps/backend/src/mexerica/outside-content.test.ts",
+          "version": "repo-file-v1:sha256:9b8710c528a7be388545c8c164fad3aeb4e8d0576b5b13f52435dd966e51a66c"
         }
       ]
     },
@@ -379,18 +379,36 @@
       ]
     },
     {
-      "id": "claim_7c2aba50640b4fc993a9574fc457deb6",
-      "statement": "Meeting tools (nuphos_list_meetings, nuphos_get_meeting and nuphos_get_meeting_transcript) read a team’s meetings through the same MCP surface.",
+      "id": "claim_b882fba9743e46d19612d01ced391e84",
+      "statement": "When a person leaves a team, their official MCP sign-ins and connections in that team are closed and revoked at the provider, and a recurring sweep finishes what failed.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/mcp/protocol-tools-meetings.ts#L1-L1",
-          "version": "repo-lines-v1:sha256:0c907ca6c745233471afa4a8fedd71a009a56783bd3464a680d8426933ddb90e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGM5MDdjYTZjNzQ1MjMzNDcxYWZhNGE4ZmVkZDcxYTAwOWE1Njc4M2JkMzQ2NGE2ODBkODQyNjkzM2RkYjkwZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGM5MDdjYTZjNzQ1MjMzNDcxYWZhNGE4ZmVkZDcxYTAwOWE1Njc4M2JkMzQ2NGE2ODBkODQyNjkzM2RkYjkwZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDRjMGI2NzMyMTlkZmE5YzNhZDM5YzNlY2U2MDY4NDYwZTkxNzg2MzkzOGNkMDI5NDlkNTk4MjkxZWE3ODczZSJ9"
+          "resource": "repo://apps/backend/src/mexerica/official-mcp/departures.ts#L16-L32",
+          "version": "repo-lines-v1:sha256:5f50196dea8dddf15377be14e78c3a3aa008a373a3b858249a0f9ce1d730c204:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwOWY4MDYxMDFlYjU2YzVjMWRhMDI2NmFhMjllY2JlMDQ0NGUxYWEyMWE2NmIxYzZhZWUyZDdhZTFhYzM4MjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU3OWU1ODYzZmE5MzdjYzM1NmRhM2U2NDRlMDkyZGJiMTUxNzUzYzA0YmI3NGJkZDJkOTA5ZGNkYWZlNjkyMmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjczZWI5MDU1YzFkYzkwZDU4OWNjZmY3NjhiZmJjYjBkOWRmM2ZkMzdkNTU3YzVjNTNhZjliNWYwNzFkNzVlZDEifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/official-mcp/departure-sweep.ts",
+          "version": "repo-file-v1:sha256:61901fbaf4249cb6bfe29e979b986c841701ae0c8879e2ae0932281f62e64d3c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/official-mcp/flow.ts#L41-L45",
+          "version": "repo-lines-v1:sha256:5c56c560869ba43add112c537db954638a877d6a0bf412558f763ca783330eb5:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjVhODRmNGEzYWU5NWY0OWUwNDQyNzE5YWM5NDlkZDdhODM5NGJkNTUyMzBjYmVmMGM4ZTJjYTQyMTk2MGVkNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmE3ODI3NjdkYjI5NDYxNjEwNDlmNzk4YWRiNWI0NDJjNjgyZTc5ZjA2ZTgwNDA3MjU4YTZkNmYwNTViZjA3ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjEwYzk1MTNkZTVkNmZjNTY3NmY2NWIxNTNiYmYxOTkwNDc1NWM3YmI1NTNhYmNjY2M1YmNiZjY2OTkwZDU4NyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ebd546966f0445318495ee56749a5e6a",
+      "statement": "Only an administrator reconnects a stopped team connection in place. It keeps its id, while its list is emptied and every Bot's choice is closed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/composio-team-reconnect.ts#L18-L42",
+          "version": "repo-lines-v1:sha256:7991e1011cdf3f9695dda3bb90d7d0890bdc7e5489b1d8be9bd4c5fb796e7ad9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0Mjc4OGU2YTVhNjg0NzRlNGI2YWRmNDRlODViNTNiM2FhMTEzNmY3MjczYjQzMDg0ZmUyY2IxNTM0NjQ2YjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYwODljNDM4MjIwMWY4ZTE3M2EzNWFiNGY1YTc4ZWQ0OGQzYzFkNzAyMjU3MmU3ZmRlMGZmNDI2OTU5NGFiY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZjOTkxOTQ1MzU4ZmI1YzVkNDg2ODRmNDRlODg5NWVjZDkxYjhmYTQ1N2Q3ZThiY2I0YWJmMjI1ZGMxODMzZGMifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T04:33:02.451Z"
+    "at": "2027-01-02T04:35:30.778Z"
   }
 }
