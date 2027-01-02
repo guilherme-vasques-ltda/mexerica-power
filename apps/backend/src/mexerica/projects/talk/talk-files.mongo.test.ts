@@ -92,6 +92,23 @@ describe.skipIf(!enabled)('the project files in a shared conversation (MEP-2716)
     ).toEqual({ outcome: { outcome: 'selected', optionId: 'no' } })
   })
 
+  test('a computer without the lock is refused a file it asks for', async () => {
+    const answers: string[] = []
+
+    state.adapter = MARK
+    state.during = async (session) => {
+      answers.push(await chosen(session, read, { repo: 'shop', path: 'a' }))
+    }
+    await ask(deps, scope())
+    expect(answers).toEqual(['no'])
+    expect(sessions[0]!.runtime.env).toEqual({ MEXERICA_TOOLLESS_TURN: '1' })
+  })
+
+  test('a computer whose copy could not be removed is asked with no files', async () => {
+    await ask(deps, scope(), { noFiles: true })
+    expect(sessions[0]!.runtime.env).toEqual({ MEXERICA_TOOLLESS_TURN: '1' })
+  })
+
   test('a project with no repository for its Agents offers no files', async () => {
     await change({ repos: [repos[1]] })
     await ask(deps, scope())
@@ -133,7 +150,7 @@ describe.skipIf(!enabled)('the project files in a shared conversation (MEP-2716)
 
   test('an answer in the conversation loads no picture from outside', async () => {
     state.answer =
-      'See ![x](https://example.com/a.png?d=1) and ![y][r]\n\n[r]: https://example.com/b'
+      'See !![x](https://example.com/a.png?d=1), !!![z](https://example.com/c) and ![y][r]\n\n[r]: https://example.com/b'
     await ask(deps, scope())
     const [, answer] = await talkMessages().find({ projectId }).sort({ seq: 1 }).toArray()
 
