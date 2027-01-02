@@ -1,9 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { MongoServerError } from 'mongodb'
 
 import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { verifiedQuotes } from '../memory-control/evidence'
 import { allows, lockedPreferences } from '../memory-control/settings'
@@ -111,7 +111,7 @@ async function runRulesTx<T>(operation: (session: ClientSession) => Promise<T>):
 
       return result
     } catch (error) {
-      if (attempt >= 3 || !(error instanceof MongoServerError && error.code === 11000)) throw error
+      if (attempt >= 3 || !isDuplicateKey(error)) throw error
     }
   }
 }

@@ -1,22 +1,21 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
-
 import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { redactSecrets } from '@/lib/secrets/scan'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { digest, lockMemoryPreferences } from '@/mexerica/memory-control/settings'
 import { searchHybrid } from '@/mexerica/memory-hybrid/search'
 import { focusedResults } from '@/mexerica/memory-question'
+
+import { audienceOffer, confirmed, unavailable, visible } from './access'
 import { notebookQuestion } from './question'
 import { normalize, terms } from './terms'
 
-import { audienceOffer, confirmed, unavailable, visible } from './access'
-
 import type { Grant, Resolve } from './access'
-import type { ClientSession, Filter, UpdateFilter } from 'mongodb'
 import type { Input, NotebookEntry } from './entry'
+import type { ClientSession, Filter, UpdateFilter } from 'mongodb'
 
 export { inputSchema } from './entry'
 export type { NotebookEntry } from './entry'
@@ -192,7 +191,7 @@ async function commit<T>(
       await confirmed(resolve, grant)
     })
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) conflict()
+    if (isDuplicateKey(error)) conflict()
     throw error
   }
   await confirmed(resolve, grant)

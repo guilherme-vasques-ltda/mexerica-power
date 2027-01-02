@@ -1,6 +1,7 @@
-import { MongoServerError, ObjectId } from 'mongodb'
+import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import type { Collection } from 'mongodb'
 
@@ -199,7 +200,7 @@ export const mongoProposalStore: ProposalStore = {
         { returnDocument: 'after' },
       )
     } catch (error) {
-      if (error instanceof MongoServerError && error.code === 11000) return 'busy'
+      if (isDuplicateKey(error)) return 'busy'
       throw error
     }
   },

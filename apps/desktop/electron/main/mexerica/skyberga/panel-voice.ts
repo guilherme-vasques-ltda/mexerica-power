@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 326] -- The three ways of opening one microphone stay together. */
+/* eslint max-lines: ["error", 327] -- The three ways of opening one microphone stay together. */
 // The panel's voice on this Mac: one microphone, three ways of opening it. Holding the button is one
 // take, pointing is another, and with the wake word on the microphone waits in between. Whoever
 // opened it says where the words go: commands happen right away, the rest is the person's text.
@@ -56,6 +56,7 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     else if (event.type === 'partial' && voice.called(event.text)) {
       quiet(true)
       turn.heard(true)
+      options.onCalled?.()
     }
   })
 

@@ -2,6 +2,11 @@
 #import <AppKit/AppKit.h>
 #include <node_api.h>
 
+// What AppKit itself calls for a panel that does not activate its app. No public name for it.
+@interface NSWindow (MexericaPanel)
+- (void)_setPreventsActivation:(BOOL)prevents;
+@end
+
 // Local monitor: only this app's events, with no global input monitoring access.
 static id monitor;
 static napi_threadsafe_function listener;
@@ -66,14 +71,32 @@ static napi_value ClipboardChangeCount(napi_env env, napi_callback_info info) {
   return count;
 }
 
+// Takes what BrowserWindow.getNativeWindowHandle() gives. False where this macOS has no such call.
+static napi_value KeepOthersActive(napi_env env, napi_callback_info info) {
+  size_t argc = 1, length = 0;
+  napi_value handle, kept;
+  void* data = nullptr;
+  if (napi_get_cb_info(env, info, &argc, &handle, nullptr, nullptr) != napi_ok || argc != 1 ||
+      napi_get_buffer_info(env, handle, &data, &length) != napi_ok || length != sizeof(void*)) {
+    napi_throw_type_error(env, nullptr, "Expected a native window handle");
+    return nullptr;
+  }
+  NSWindow* window = ((__bridge NSView*)*static_cast<void**>(data)).window;
+  const bool can = [window respondsToSelector:@selector(_setPreventsActivation:)];
+  if (can) [window _setPreventsActivation:YES];
+  napi_get_boolean(env, can, &kept);
+  return kept;
+}
+
 static napi_value Init(napi_env env, napi_value exports) {
   napi_property_descriptor methods[] = {
     {"start", nullptr, Start, nullptr, nullptr, nullptr, napi_default, nullptr},
     {"haptic", nullptr, Haptic, nullptr, nullptr, nullptr, napi_default, nullptr},
     {"clipboardChangeCount", nullptr, ClipboardChangeCount, nullptr, nullptr, nullptr,
       napi_default, nullptr},
+    {"keepOthersActive", nullptr, KeepOthersActive, nullptr, nullptr, nullptr, napi_default, nullptr},
   };
-  napi_define_properties(env, exports, 3, methods);
+  napi_define_properties(env, exports, 4, methods);
   napi_add_env_cleanup_hook(env, Stop, nullptr);
   return exports;
 }

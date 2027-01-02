@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { withTeamRow } from './composio-connection-slots'
 import { teamConnectionsOn } from './composio-team-connections'
@@ -41,9 +42,6 @@ function ensureIndexes() {
 
   return indexes
 }
-
-const isDuplicateKey = (error: unknown) =>
-  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
 
 /** Creates the pair index; call before a transaction, where an index cannot be created. */
 export const ensureConnectionPolicyIndexes = () => ensureIndexes()

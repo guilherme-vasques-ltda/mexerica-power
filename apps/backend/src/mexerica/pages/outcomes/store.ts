@@ -4,15 +4,16 @@ import { z } from 'zod'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { prototypes } from '../../prototypes/store'
 import { allPages } from '../gateway'
 
 import { available, comparable, judge, snapshot, windows } from './policy'
 
-import type { MexericaPagesSettings } from '@/config/mexerica-pages'
 import type { PublishedPage } from '../gateway'
 import type { Day, Result, Snapshot } from './policy'
+import type { MexericaPagesSettings } from '@/config/mexerica-pages'
 
 const id = z.uuid()
 const count = z.number().int().nonnegative().max(1_000_000_000).nullable()
@@ -68,8 +69,6 @@ const conflict = () =>
   new AppError(409, 'pages_conflict', 'The page changed. Reload and try again.')
 const previewChanged = () =>
   new AppError(409, 'pages_outcome_preview_changed', 'The result changed. Review it again.')
-const duplicate = (error: unknown) =>
-  Boolean(error && typeof error === 'object' && 'code' in error && error.code === 11000)
 const view = ({
   _id,
   userId: _owner,
@@ -160,7 +159,7 @@ export async function startOutcome(
   try {
     await outcomes().insertOne(record)
   } catch (error) {
-    if (!duplicate(error)) throw error
+    if (!isDuplicateKey(error)) throw error
     const previous = await outcomes().findOne({ _id: key, userId: owner })
 
     if (

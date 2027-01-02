@@ -9,6 +9,7 @@ import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { canUseBinding } from '@/lib/byos/access'
 import { findLinearWorkspace } from '@/lib/byos/account-integrations'
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { personalCredentials } from '@/models'
 
 import {
@@ -148,9 +149,6 @@ async function writeGrant(owner: Owner, account: string, botId: string, verbs: L
   )
 }
 
-const isDuplicate = (error: unknown) =>
-  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
-
 /** Sets what one live Bot of the person may do on one account: one atomic write, revision + 1. */
 export async function setAccountBot(
   owner: Owner,
@@ -212,7 +210,7 @@ export async function setNewBots(
           { upsert: true },
         )
       } catch (error) {
-        if (!isDuplicate(error)) throw error
+        if (!isDuplicateKey(error)) throw error
       }
     }
   }

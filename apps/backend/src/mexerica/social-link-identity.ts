@@ -1,4 +1,4 @@
-import { MongoServerError, ObjectId } from 'mongodb'
+import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { emailOtpDeliveryAvailable } from '@/lib/email-otp'
@@ -7,6 +7,7 @@ import { getDeletionRequest } from '@/lib/identity/account-deletion'
 import { mapUser, users } from '@/lib/identity/shared'
 import { SOCIAL_ID_FIELDS, oidcConfigured } from '@/lib/identity/social'
 import { ownAppleGrant } from '@/mexerica/apple-grants'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import type { SocialProvider } from '@/lib/identity/social'
 
@@ -62,7 +63,7 @@ export async function attachSocialIdentity(
 
     return mapUser(updated)
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) throw identityInUse(provider)
+    if (isDuplicateKey(error)) throw identityInUse(provider)
     throw error
   }
 }

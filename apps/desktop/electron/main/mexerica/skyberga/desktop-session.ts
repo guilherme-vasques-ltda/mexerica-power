@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 418] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 423] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -24,7 +24,8 @@ import { cloudAvailability } from './availability.ts'
 import { ownChats } from './window-chats.ts'
 import { REPLY_IPC, HOST_IPC } from './host-wire.ts'
 import { createPanelResults } from './panel-result.ts'
-import { createSpeech, partsOf } from './voice/speech.ts'
+import { createAnswerAloud } from './voice/answer-aloud.ts'
+import { createSpeech } from './voice/speech.ts'
 import { ordinaryPage } from './browser-page.ts'
 import { createPointed } from './click-here.ts'
 import { createDecisionClient } from './decision-client.ts'
@@ -178,6 +179,11 @@ export function createDesktopSession(state: PanelState) {
       return enabled && (!quick || (quick.enabled && quick.voiceLocal && quick.spokenReply))
     },
   })
+  const answerAloud = createAnswerAloud({
+    speech,
+    locale: activeLocaleCode,
+    answered: () => state.answered?.(),
+  })
   let replied: string | null = null
   const { chat, target } = createPanelResults({
     start: startChat,
@@ -191,11 +197,7 @@ export function createDesktopSession(state: PanelState) {
       if (now !== replied) state.barMoved?.()
       replied = now
     },
-    aloud: (answer) => {
-      const said = speech.say(partsOf(answer, activeLocaleCode()), activeLocaleCode())
-
-      if (!said) state.answered?.()
-    },
+    aloud: (id, answer, done) => answerAloud.hear(id, answer, done),
     giveBack: (text) => toPanel(HOST_IPC, { type: 'transcript', text }),
   })
   const pictures: ReturnType<typeof sessionPictures> = sessionPictures({
@@ -352,6 +354,10 @@ export function createDesktopSession(state: PanelState) {
     learned: pointHint.learned,
   })
   const work = createWork(controller)
+
+  work.onActivity(() => {
+    if (work.activity().step !== null) answerAloud.hush()
+  })
   const hold = createHold(controller, work)
   const chrome = createChromeHold(call, controller)
 
@@ -378,6 +384,7 @@ export function createDesktopSession(state: PanelState) {
     work,
     hold,
     speech,
+    answerAloud,
     purchase,
     addressed,
     chrome,

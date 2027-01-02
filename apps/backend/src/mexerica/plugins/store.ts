@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 
 import { sealers } from '@/lib/byos/secrets'
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { conflict, day, missing, permit } from './contract'
 import { markRead, pluginReads, readInTurn, sessionReadAt } from './read-marks'
@@ -111,7 +112,7 @@ export const mongoStore = {
         alias: connection.name.normalize().toLowerCase(),
       })
     } catch (error) {
-      if ((error as { code?: number }).code === 11000) throw conflict()
+      if (isDuplicateKey(error)) throw conflict()
       throw error
     }
   },
@@ -206,7 +207,7 @@ export const mongoStore = {
     try {
       await pluginPlans().insertOne(encode(scope, plan))
     } catch (error) {
-      if ((error as { code?: number }).code === 11000) throw conflict()
+      if (isDuplicateKey(error)) throw conflict()
       throw error
     }
   },

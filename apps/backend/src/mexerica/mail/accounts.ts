@@ -1,10 +1,9 @@
 // Mail accounts. Every read and write names the team and the owner; nobody else's account is found.
 import { randomUUID } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
-
 import { sealers } from '@/lib/byos/secrets'
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { ACCOUNT_COLORS, LIMITS } from './contract'
 import { mailErrors } from './errors'
@@ -213,7 +212,7 @@ export async function saveAccount(row: AccountRow): Promise<AccountRow> {
       return row
     } catch (error) {
       // Connected twice at once: the other one is there now, so this one replaces it.
-      if (error instanceof MongoServerError && error.code === 11000) return saveAccount(row)
+      if (isDuplicateKey(error)) return saveAccount(row)
       throw error
     }
   }
