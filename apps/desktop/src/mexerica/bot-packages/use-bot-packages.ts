@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 
 import { toast } from '../../components/ui/toast'
@@ -20,7 +21,7 @@ import {
   parsePackagesOffer,
   parseRoutineReviewOffer,
 } from './contract'
-import { localizePackageCard, packageText } from './texts'
+import { catalogMessages, localizePackageCard, packageText } from './texts'
 
 import type { PackageAnswer, PackageItem, PackageNote } from './contract'
 
@@ -50,13 +51,12 @@ function usePackageCatalog() {
       queryKey: ['user', user?.id, 'mexerica-bot-packages'] as const,
       queryFn: async () => {
         const offered = await request('GET', '/capabilities').catch(() => undefined)
+        const cards = parsePackagesOffer(offered)
+          ? cardsCompatibleWithOffer(await window.api.mexericaBotPackages(), offered)
+          : []
 
         return {
-          cards: parsePackagesOffer(offered)
-            ? cardsCompatibleWithOffer(await window.api.mexericaBotPackages(), offered).map(
-                localizePackageCard,
-              )
-            : [],
+          cards,
           routineReview: parseRoutineReviewOffer(offered),
         }
       },
@@ -69,7 +69,23 @@ function usePackageCatalog() {
 }
 
 /** The packages to offer: none until the server says it can take a complete one. */
-export const useBotPackages = () => usePackageCatalog()?.cards ?? []
+export function useBotPackages() {
+  const cards = usePackageCatalog()?.cards
+  const messages = useQuery(
+    {
+      queryKey: ['mexerica-catalog-messages'],
+      queryFn: catalogMessages,
+      staleTime: Infinity,
+    },
+    queryClient,
+  ).data
+
+  // Nothing is offered until its text is ready, so the server's language never flashes.
+  return useMemo(
+    () => (messages ? (cards ?? []).map((card) => localizePackageCard(card, messages)) : []),
+    [cards, messages],
+  )
+}
 export const useRoutineReviewOffer = () => usePackageCatalog()?.routineReview === true
 
 export function useInstalledPackages(teamId: string, enabled = true) {
@@ -94,7 +110,7 @@ const NONE: PackageItem[] = []
 /** The commands the package of this conversation's Bot brought, for the `/` menu, in its topics too; asks only about Bots that have one. */
 export function usePackageCommands(teamId = '', conversation = '') {
   const own = useBotTopicOf(conversation || null) ?? conversation
-  const offered = useBotPackages().length > 0
+  const offered = (usePackageCatalog()?.cards.length ?? 0) > 0
   const installed = useInstalledPackages(teamId, offered && teamId !== '')
   const has = installed.data?.some((entry) => entry.botId === own) ?? false
 

@@ -1405,6 +1405,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, the complete Agents in New Agent → Start from a template now show their names, descriptions, examples and details in the app's language.",
+        "pt-BR": "No Desktop, os Agentes completos em Novo Agente → Começar com um modelo agora mostram nomes, descrições, exemplos e detalhes no idioma do app.",
+        "pt-PT": "No Desktop, os Agentes completos em Novo Agente → Começar com um modelo mostram agora os nomes, descrições, exemplos e detalhes no idioma da app.",
+        "es": "En Desktop, los Agentes completos en Nuevo Agente → Empezar con una plantilla ahora muestran sus nombres, descripciones, ejemplos y detalles en el idioma de la app.",
+        "es-AR": "En Desktop, los Agentes completos en Nuevo Agente → Empezar con una plantilla ahora muestran sus nombres, descripciones, ejemplos y detalles en el idioma de la app.",
+        "fr": "Sur Desktop, les Agents complets dans Nouvel Agent → Partir d’un modèle affichent désormais leurs noms, descriptions, exemples et détails dans la langue de l’app.",
+        "it": "Su Desktop, gli Agenti completi in Nuovo Agente → Inizia da un modello mostrano ora nomi, descrizioni, esempi e dettagli nella lingua dell’app.",
+        "de": "Auf dem Desktop zeigen die vollständigen Agenten in Neuer Agent → Beginne mit einer Vorlage jetzt Namen, Beschreibungen, Beispiele und Details in der Sprache der App.",
+        "pl": "W aplikacji Desktop kompletni Agenci w Nowy Agent → Zacznij od szablonu pokazują teraz nazwy, opisy, przykłady i szczegóły w języku aplikacji.",
+        "ru": "В приложении Desktop готовые Агенты в разделе «Новый Агент → Начните с шаблона» теперь показывают названия, описания, примеры и подробности на языке приложения.",
+        "uk": "У програмі Desktop готові Агенти в розділі «Новий Агент → Почніть із шаблону» тепер показують назви, описи, приклади й подробиці мовою програми.",
+        "id": "Di Desktop, Agen lengkap di Agen Baru → Mulai dari templat kini menampilkan nama, deskripsi, contoh, dan detailnya dalam bahasa aplikasi.",
+        "ja": "デスクトップでは、「新しいエージェント → テンプレートから始める」のすぐ使えるエージェントが、名前、説明、例、詳細をアプリの言語で表示するようになりました。",
+        "ko": "데스크톱에서 새 에이전트 → 템플릿으로 시작의 완성된 에이전트가 이제 이름, 설명, 예시, 세부 정보를 앱 언어로 표시합니다.",
+        "zh-CN": "在桌面端，新建智能体 → 从模板开始中的完整智能体现在会用应用的语言显示名称、说明、示例和详情。",
+        "zh-TW": "在桌面版，新增智慧體 → 從範本開始中的完整智慧體現在會以應用程式語言顯示名稱、說明、範例與詳細資料。",
+        "th": "บนเดสก์ท็อป เอเจนต์แบบครบชุดในเอเจนต์ใหม่ → เริ่มจากเทมเพลตจะแสดงชื่อ คำอธิบาย ตัวอย่าง และรายละเอียดในภาษาของแอป",
+        "hi": "डेस्कटॉप पर, नया एजेंट → एक टेम्पलेट से प्रारंभ करें में पूरे एजेंट अब ऐप की भाषा में उनके नाम, विवरण, उदाहरण और जानकारी दिखाते हैं।",
+        "bn": "ডেস্কটপে, নতুন এজেন্ট → একটি টেমপ্লেট থেকে শুরু করুন-এর সম্পূর্ণ এজেন্টগুলো এখন অ্যাপের ভাষায় তাদের নাম, বিবরণ, উদাহরণ ও বিস্তারিত দেখায়।",
+        "ur": "ڈیسک ٹاپ پر، نیا ایجنٹ → ایک ٹیمپلیٹ سے شروع کریں میں مکمل ایجنٹ اب ایپ کی زبان میں اپنے نام، وضاحتیں، مثالیں اور تفصیلات دکھاتے ہیں۔",
+        "gn": "Desktop-pe, umi Agente oĩmbáva Agente pyahu → Eñepyrũ peteĩ plantilla-gui ohechauka ko’ág̃a héra, he’íva, techapyrã ha mba’emombe’u app ñe’ẽme."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "On Desktop, **Back** from the **Inbox** now returns to the same start screen you were on, with its list beside it.",

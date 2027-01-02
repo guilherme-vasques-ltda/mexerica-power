@@ -1,24 +1,53 @@
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
+
+import type { Locale } from '../../i18n'
+import { localizePackageCard as localizeCard } from './packageLocales'
 
 import type { BotPackageCard } from './contract'
+import type { CatalogMessages } from './packageLocales'
 
-export function localizePackageCard(card: BotPackageCard): BotPackageCard {
-  if (card.id !== 'gestao-tributaria-br') return card
+type Loader = () => Promise<{ default: CatalogMessages }>
 
-  return {
-    ...card,
-    summary: t(
-      'Get help with business accounting in Brazil, from Simples Nacional to importing goods from China for resale.',
-    ),
-    highlights: [
-      t(
-        'Check debts with Receita Federal and PGFN and track separate deadlines for appeals and settling debts.',
-      ),
-      t('Compare tax regimes, payment plans and costs using each company’s data.'),
-      t('Find each state’s tax portals and learn which documents to keep.'),
-    ],
-  }
+// One chunk per language, loaded only when the catalog is offered.
+const loaders: Record<Locale, Loader> = {
+  en: () => import('./loaders/en'),
+  'zh-TW': () => import('./loaders/zh-TW'),
+  'zh-CN': () => import('./loaders/zh-CN'),
+  ja: () => import('./loaders/ja'),
+  ko: () => import('./loaders/ko'),
+  th: () => import('./loaders/th'),
+  id: () => import('./loaders/id'),
+  es: () => import('./loaders/es'),
+  'es-AR': () => import('./loaders/es-AR'),
+  'pt-BR': () => import('./loaders/pt-BR'),
+  'pt-PT': () => import('./loaders/pt-PT'),
+  fr: () => import('./loaders/fr'),
+  hi: () => import('./loaders/hi'),
+  it: () => import('./loaders/it'),
+  bn: () => import('./loaders/bn'),
+  ru: () => import('./loaders/ru'),
+  ur: () => import('./loaders/ur'),
+  gn: () => import('./loaders/gn'),
+  de: () => import('./loaders/de'),
+  pl: () => import('./loaders/pl'),
+  uk: () => import('./loaders/uk'),
 }
+
+let loaded: Promise<CatalogMessages> | undefined
+
+/** The catalog's text in the app's language; a missing translation keeps the text the server sent. */
+export const catalogMessages = () => {
+  if (!loaded) {
+    loaded = loaders[locale]()
+      .then((module) => module.default)
+      .catch(() => ({}))
+  }
+
+  return loaded
+}
+
+export const localizePackageCard = (card: BotPackageCard, messages: CatalogMessages = {}) =>
+  localizeCard(card, messages, t)
 
 export const packageText = {
   complete: () => t('Complete Bots'),
