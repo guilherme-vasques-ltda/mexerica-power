@@ -65,9 +65,16 @@ export async function openProofChrome(profile: string, extension: string, expect
 
     const openWindow = async (url: string) => {
       assert(browser.isConnected(), 'Google Chrome did not remain running after its windows closed')
-      const waiting = context.waitForEvent('page')
-      await session.send('Target.createTarget', { url, newWindow: true })
-      return waiting
+      await promisify(execFile)(executable, [`--user-data-dir=${profile}`, '--new-window', url], {
+        timeout: 5000,
+      })
+      let opened = context.pages().find((page) => page.url() === url)
+      await until('Google Chrome to open the extension in a new window', async () => {
+        opened = context.pages().find((page) => page.url() === url)
+        return opened !== undefined
+      })
+      assert(opened)
+      return opened
     }
 
     return { context, stop, openWindow, isConnected: () => browser.isConnected() }
