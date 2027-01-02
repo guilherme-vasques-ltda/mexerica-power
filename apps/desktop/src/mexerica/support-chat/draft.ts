@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { SupportDraft } from '../../../shared/mexerica/support-chat'
 
@@ -22,11 +23,7 @@ function read(key: string): SupportDraft {
   return draft
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => listeners.delete(listener)
-}
+const subscribe = subscribeTo(listeners)
 
 export const draftKey = (userId: string, id: string | null) => `${userId}:${id ?? 'new'}`
 

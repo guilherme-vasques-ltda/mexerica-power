@@ -60,7 +60,7 @@
     <string name="composer_switching_runtime">Cambio motore IA…</string>
     <string name="composer_runtime_view_only">Puoi vedere il motore IA di questo lavoro, ma non spostarlo.</string>
     <string name="composer_runtime_wait">Attendi la fine del messaggio o del caricamento, poi cambia motore IA.</string>
-    <string name="composer_loading_runtimes">Caricamento tempi di esecuzione...</string>
+    <string name="composer_loading_runtimes">Caricamento dei motori IA…</string>
     <string name="composer_no_runtimes">Nessun motore IA disponibile.</string>
     <string name="composer_no_runtimes_body">Apri Nuphos sul computer per aggiungere una Box o collegare il tuo computer.</string>
     <string name="composer_manage_runtimes">Gestire computer e strumento AI</string>

@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A date is taken for a personal number when a name leaves this computer. The Agent still has to read
 // the one of a document or a page.
-import { redactAxLabel } from './decision-redaction.ts'
+import { LINE_MAX, redactLine } from './decision-redaction.ts'
 
 const DAY = '(?:0?[1-9]|[12]\\d|3[01])'
 const MONTH = '(?:0?[1-9]|1[0-2])'
@@ -50,13 +50,17 @@ const HELD = /[\uE000-\uF8FF]/gu
  * The same, for what the Agent reads on the screen: a date written in digits stays. `birth`: the window
  * speaks of a day of birth somewhere, as the heading of a table does, so one of a past year is covered.
  */
-export function redactKeepingDates(text: string, before = '', birth = false): string {
+export const redactKeepingDates = (text: string, before = '', birth = false) =>
+  redactLineKeepingDates(text, before, birth).slice(0, 160)
+
+/** The same, with nothing cut from a line of up to `LINE_MAX`. */
+export function redactLineKeepingDates(text: string, before = '', birth = false): string {
   const dates: string[] = []
   const old = birth || born(text) || born(before)
   let above = before
   const marked = text
     .normalize('NFKC')
-    .slice(0, 2048)
+    .slice(0, LINE_MAX)
     .replace(HELD, ' ')
     .split(/(\r\n|[\r\n\u2028\u2029])/u)
     .map((line) => {
@@ -72,7 +76,5 @@ export function redactKeepingDates(text: string, before = '', birth = false): st
     })
     .join('')
 
-  return redactAxLabel(marked)
-    .replace(HELD, (mark) => dates[mark.codePointAt(0)! - 0xe000]!)
-    .slice(0, 160)
+  return redactLine(marked).replace(HELD, (mark) => dates[mark.codePointAt(0)! - 0xe000]!)
 }

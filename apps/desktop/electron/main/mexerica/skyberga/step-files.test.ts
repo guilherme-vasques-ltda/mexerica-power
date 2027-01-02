@@ -9,6 +9,8 @@ import { readWorkSteps } from './work-step.ts'
 
 jumpClock()
 
+const read = { action: 'read_file', from: 'Desktop/notes.txt' }
+const write = { action: 'write_file', to: 'Documents/list.txt', text: 'pão' }
 const move = { action: 'move_file', from: 'Desktop/notes.txt', to: 'Documents/budget.txt' }
 const type = (label: string, text: string) => ({ action: 'type', role: 'AXTextField', label, text })
 
@@ -59,4 +61,32 @@ test('a file that is not there stops the list and says so', async () => {
 test('a path outside the three folders never becomes a step', () => {
   assert.equal(readWorkSteps([{ ...move, to: 'Library/budget.txt' }]), null)
   assert.equal(readWorkSteps([{ ...move, ends: 'send' }]), null)
+})
+
+test('what a file says comes back with its step, and a new file counts as saved', async () => {
+  const mac = fakeMac()
+
+  mac.front = null
+  mac.fileText = (step) =>
+    step.action === 'read_file'
+      ? { result: 'done', facts: { text: 'leite' } }
+      : { result: step.action === 'write_file' ? 'done' : 'target_changed' }
+  const { controller, steps } = await fakeSession(mac)
+
+  steps.start(
+    controller.grant()!,
+    'turn',
+    'work',
+    readWorkSteps([read, write, { action: 'find_files', name: 'pão' }])!,
+  )
+  await new Promise<void>((done) => {
+    steps.subscribe(({ status }) => status !== 'running' && done())
+  })
+  const told = steps.current()!.steps.map(({ ms: _ms, ...step }) => step)
+
+  assert.deepEqual(told, [
+    { index: 0, status: 'done', file: { text: 'leite' } },
+    { index: 1, status: 'done', saved: true },
+    { index: 2, status: 'failed', reason: 'target_changed' },
+  ])
 })

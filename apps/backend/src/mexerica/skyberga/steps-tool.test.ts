@@ -25,6 +25,7 @@ async function setup(
     replaceText?: boolean
     replaceField?: boolean
     windows?: boolean
+    fileTexts?: boolean
     steps?: boolean
     answers?: unknown[]
     lost?: boolean
@@ -53,6 +54,7 @@ async function setup(
         replaceText: options.replaceText,
         replaceField: options.replaceField,
         windows: options.windows,
+        fileTexts: options.fileTexts,
       }
     if (op === 'steps') return options.first ?? { status: 'running', steps: [] }
     if (options.lost) throw new Error('lost')
@@ -128,6 +130,21 @@ test('a computer that cannot go to another window of an app gets none of the ste
     expect.stringContaining('does not support switch_window'),
   ])
   expect(old.calls).toEqual([])
+  await ready.run({ steps })
+  expect(ready.calls[1]?.fields?.steps).toEqual(steps)
+})
+
+test('only a computer that takes the steps on files gets them, and never a covered text', async () => {
+  const steps = [{ action: 'write_file', to: 'Desktop/a.txt', text: 'pão' }]
+  const old = await setup()
+  const ready = await setup({ fileTexts: true })
+
+  expect(JSON.stringify(await old.run({ steps }))).toContain('does not support find_files')
+  expect(old.calls).toEqual([])
+  const covered = await ready.run({ steps: [{ ...steps[0], text: 'Ana [redacted]' }] })
+
+  expect(JSON.stringify(covered)).toContain('Do not write it back')
+  expect(ready.calls).toEqual([])
   await ready.run({ steps })
   expect(ready.calls[1]?.fields?.steps).toEqual(steps)
 })

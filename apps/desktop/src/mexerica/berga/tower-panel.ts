@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 /** The Control tower beside BERGA's chat: whether it is open, expanded, and how wide. */
 export type TowerPanelState = { open: boolean; expanded: boolean; width: number }
@@ -53,13 +54,7 @@ export function setTowerPanel(patch: Partial<TowerPanelState>) {
   for (const listener of listeners) listener()
 }
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 export function useTowerPanel(): TowerPanelState {
   return useSyncExternalStore(subscribe, current, () => DEFAULT)

@@ -537,7 +537,8 @@ export function createStepWork(deps: Deps) {
 
         deps.paid?.(true)
         current.tried = index
-        const { outcome, sent, savedOnDesktop, tab, another, askedName, unseen } = await run(step)
+        const result = await run(step)
+        const { outcome, sent, savedOnDesktop, tab, another, askedName, unseen, file } = result
 
         current.unseen = unseen
         deps.paid?.(sent)
@@ -611,7 +612,7 @@ export function createStepWork(deps: Deps) {
         ) {
           if (step.ends === 'send') drafts = afterSend(drafts, step, sentItem)
           if (sentItem && target) deps.addressed.sent(target.window, true)
-          report('done', undefined, { sentItem, savedOnDesktop, askedName, answered })
+          report('done', undefined, { sentItem, savedOnDesktop, askedName, answered, file })
           // Told as done already: only what the page says is still to come.
           if (isForm && !answered && (await responds())) {
             current.report.steps.at(-1)!.answered = true

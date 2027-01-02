@@ -22,6 +22,7 @@ import type { AskPage } from './opened-page.ts'
 import { directOf, nameFieldOf } from './step-name.ts'
 import { createReadBack } from './step-read-back.ts'
 import { aimKey } from './aim.ts'
+import type { FileFacts } from './file-texts.ts'
 import { namesOf } from './beside.ts'
 import { pressesAnswer } from './approve-step.ts'
 import { questionOf } from './step-activity.ts'
@@ -52,6 +53,7 @@ type StepResult = Awaited<ReturnType<typeof finishSave>> & {
   askedName?: true
   /** What came to the front is a page that nobody has seen. */
   unseen?: true
+  file?: FileFacts
 }
 type Deps = ReadBackDeps & {
   /** Whether this computer's helper can read a field back. */
@@ -281,6 +283,7 @@ export function createStepHands(deps: Deps) {
       outcome,
       sent: outcome.ok || outcome.reason === 'unconfirmed' || outcome.reason === 'failed',
       ...(there.unseen && { unseen: true }),
+      ...(there.file && { file: there.file }),
     }
   }
 

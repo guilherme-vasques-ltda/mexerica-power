@@ -17,7 +17,14 @@ export type LiveDoing =
   | 'check'
   | Exclude<
       LiveDirectStep['action'],
-      'menu' | 'name_text' | 'move_file' | 'mac_setting' | 'switch_window'
+      | 'menu'
+      | 'name_text'
+      | 'move_file'
+      | 'find_files'
+      | 'read_file'
+      | 'write_file'
+      | 'mac_setting'
+      | 'switch_window'
     >
 /** What a Live tool is doing or how it ended, before it becomes words in the panel's step line. */
 export type LiveStepLine =
@@ -997,7 +1004,9 @@ export function directLine(step: LiveDirectStep): LiveStepLine {
 
   if (step.action === 'menu') return { kind: 'doing', doing: 'click', label: step.menu }
   if (step.action === 'mac_setting') return { kind: 'doing', doing: 'check', label: '' }
-  if (step.action === 'name_text' || step.action === 'move_file')
+  if (step.action === 'find_files') return { kind: 'doing', doing: 'find', label: step.name }
+  if (step.action === 'read_file') return { kind: 'doing', doing: 'check', label: '' }
+  if (step.action === 'name_text' || step.action === 'move_file' || step.action === 'write_file')
     return { kind: 'doing', doing: 'type', label: '' }
 
   return {

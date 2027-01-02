@@ -10,7 +10,8 @@ export type MoveFileStep = { action: 'move_file'; from: string; to: string }
 export type MoveFileResult = 'done' | 'not_found' | 'target_changed' | 'invalid_request' | 'failed'
 
 const isMissing = (error: unknown) => (error as NodeJS.ErrnoException).code === 'ENOENT'
-const entry = (path: string) =>
+
+export const entry = (path: string) =>
   lstat(path).catch((error: unknown) => {
     if (isMissing(error)) return null
     throw error
@@ -37,7 +38,7 @@ export function readMoveFile(value: Record<string, unknown>): MoveFileStep | nul
 }
 
 /** The nearest folder of `path` that exists has to be inside `root` once every link is followed. */
-async function isInside(root: string, path: string) {
+export async function isInside(root: string, path: string) {
   let folder = dirname(path)
 
   while (folder !== root && !(await entry(folder))) folder = dirname(folder)
@@ -46,13 +47,18 @@ async function isInside(root: string, path: string) {
   return way !== '..' && !way.startsWith(`..${sep}`)
 }
 
-export function createFileMoves(folder: (name: MoveFolder) => string) {
-  const place = (path: string) => {
-    const [root, ...names] = path.replace(/^~\//u, '').split('/')
-    const base = folder(root as MoveFolder)
+export type Folders = (name: MoveFolder) => string
 
-    return { base, path: join(base, ...names) }
-  }
+/** Where a path of these folders is on the disk. */
+export function placeIn(folder: Folders, path: string) {
+  const [root, ...names] = path.replace(/^~\//u, '').split('/')
+  const base = folder(root as MoveFolder)
+
+  return { base, path: join(base, ...names) }
+}
+
+export function createFileMoves(folder: Folders) {
+  const place = (path: string) => placeIn(folder, path)
 
   return async ({ from, to }: MoveFileStep): Promise<MoveFileResult> => {
     const source = place(from)

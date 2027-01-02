@@ -1,4 +1,5 @@
 import { BROWSER_TAB_MUTED_PREF } from '../../../shared/mexerica/browser-audio.ts'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 type BrowserAudio = {
   audible: boolean
@@ -37,11 +38,7 @@ function write(tabId: string, state: BrowserAudio): void {
   for (const listener of subscribers.get(tabId) ?? []) listener()
 }
 
-export function subscribeBrowserAudioPreferences(listener: (tabId: string) => void): () => void {
-  preferenceListeners.add(listener)
-
-  return () => preferenceListeners.delete(listener)
-}
+export const subscribeBrowserAudioPreferences = subscribeTo(preferenceListeners)
 
 export function saveBrowserAudio(tabId: string): SavedBrowserAudio | undefined {
   const { agentToken, userOverride, muted } = getBrowserAudio(tabId)

@@ -175,10 +175,14 @@ test('the turn lists only the actions understood by this computer, with one stat
     files: false,
     settings: false,
     windows: false,
+    fileTexts: false,
   }
   const read = mock(async () => ({ ...status }))
   const deps = { enabled: () => true, status: read }
-  const newer = ['double_click', 'drag', 'menu', 'move_file', 'mac_setting', 'switch_window']
+  const newer = [
+    ...['double_click', 'drag', 'menu', 'move_file', 'mac_setting', 'switch_window'],
+    ...['find_files', 'read_file', 'write_file'],
+  ]
   const basic = actions.filter((action) => !newer.includes(action))
 
   expect(await skybergaTurnLine(own, deps)).toContain(`actions: ${basic.join(', ')}.`)
@@ -189,10 +193,12 @@ test('the turn lists only the actions understood by this computer, with one stat
   status.settings = true
   expect(await skybergaTurnLine(own, deps)).not.toContain('switch_window')
   status.windows = true
+  expect(await skybergaTurnLine(own, deps)).not.toContain('read_file')
+  status.fileTexts = true
   expect(await skybergaTurnLine(own, deps)).toContain(`actions: ${actions.join(', ')}.`)
   status.steps = false
   expect(await skybergaTurnLine(own, deps)).not.toContain('actions:')
-  expect(read).toHaveBeenCalledTimes(6)
+  expect(read).toHaveBeenCalledTimes(7)
 })
 
 test('only a computer with replacement gets the Windows file dialog guidance', async () => {
