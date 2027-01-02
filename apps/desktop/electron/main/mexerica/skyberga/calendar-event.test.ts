@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
+import { eventIn } from './calendar-event.ts'
 import { focusFacts } from './confirm-policy.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { readWorkSteps } from './work-step.ts'
@@ -147,6 +148,25 @@ test('the Return that saves goes out only in the title, and in an event with no 
     [...PLAIN, { role: 'AXStaticText', label: 'bia@aurora.test', inside: 3 }],
   ])
     assert.deepEqual(await run({ editor }), { ...left, pressed: 1 }, JSON.stringify(editor))
+})
+
+test('an editor read only in part, or with no button for guests, is never one with no guest', () => {
+  const shown = (controls: FakeControl[], cut?: true) =>
+    eventIn({
+      bundleId: 'com.apple.iCal',
+      cut,
+      nodes: controls.map(({ inside, ...node }, index) => ({
+        ...node,
+        index,
+        parent_index: inside ?? null,
+      })),
+    } as unknown as Parameters<typeof eventIn>[0])
+  const guests = PLAIN.filter((one) => one.automation_id === 'invitees-button')
+
+  assert.equal(shown(PLAIN), 'plain')
+  assert.equal(shown(PLAIN, true), 'editor')
+  assert.equal(shown(PLAIN.filter((one) => !guests.includes(one))), 'editor')
+  assert.equal(shown([...PLAIN, ...guests]), 'editor')
 })
 
 test('in an event that was open already no Return goes out without a yes', async () => {
