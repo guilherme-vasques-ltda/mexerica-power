@@ -357,6 +357,9 @@ async function postChat(
         )
       }
       if (!conversationForResume) assertAcceptingRuns()
+      // Reserved before it is stored, or a server that dies in between leaves it stored and never run.
+      // Files that live only in this request could not run again on another server.
+      if (queuedItem && !media) await reserveDirect(runOwnerUserId, id, queuedItem)
       const storedTurn = conversationForResume
         ? undefined
         : await persistAppTurn(runOwnerUserId, turn).catch((err: unknown) => {
@@ -369,9 +372,6 @@ async function postChat(
             })
             throw err
           })
-
-      // Files that live only in this request could not run again on another server.
-      if (queuedItem && !media) await reserveDirect(runOwnerUserId, id, queuedItem)
       const chatSpan = startTraceSpan({
         name: 'turn',
         type: 'task',
