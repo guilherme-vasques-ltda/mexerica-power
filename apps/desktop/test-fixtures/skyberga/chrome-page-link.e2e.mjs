@@ -113,6 +113,40 @@ try {
   console.log(
     `Extension pairing and signed read: passed. 30 document rechecks: median ${((timings[14] + timings[15]) / 2).toFixed(1)} ms, max ${timings[29].toFixed(1)} ms`,
   )
+  const otherSite = new URL(origin)
+
+  otherSite.hostname = 'localhost'
+  await page.evaluate(
+    (url) =>
+      new Promise((ready) => {
+        const frame = document.createElement('iframe')
+
+        frame.addEventListener('load', ready, { once: true })
+        frame.src = url
+        document.body.append(frame)
+      }),
+    otherSite.href,
+  )
+  const framedRequest = randomUUID()
+  const framed = transport.begin({ ...PAGE_DISCOVERY, request: framedRequest }, () => true)
+  const framedScope = await framed.call({ phase: 'discover', scope: 'selected' }, signal)
+
+  assert.equal(framedScope.state, 'answered')
+  const withFrame = transport.begin({ request: framedRequest, ...framedScope.data }, () => true)
+  const framedMarker = randomBytes(24).toString('base64url')
+
+  assert.deepEqual(await withFrame.call({ phase: 'mark', marker: framedMarker }, signal), {
+    state: 'answered',
+    data: { ok: true },
+  })
+  assert.deepEqual(await withFrame.call({ phase: 'confirm', marker: framedMarker }, signal), {
+    state: 'answered',
+    data: { ok: true },
+  })
+  assert.deepEqual(await withFrame.call({ phase: 'controls' }, signal), {
+    state: 'answered',
+    data: { ok: false, otherSite: true },
+  })
   const disabled = await popup.evaluate(async () =>
     chrome.runtime.sendMessage({
       type: 'page-permission',

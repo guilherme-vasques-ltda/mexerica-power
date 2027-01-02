@@ -63,8 +63,10 @@ export function chromePageSnapshot(
   readPage: PageRead,
   connected: (grant: SkybergaGrant) => boolean,
   healthy: (grant: SkybergaGrant) => CaptureSurface | null,
+  otherSite: () => void = () => {},
 ) {
   const chosen = new WeakMap<HumanPageAsk, Choice>()
+  const warned = new WeakSet<HumanPageAsk>()
   const current = (grant: SkybergaGrant, byPerson: HumanPageAsk) =>
     chosen.get(byPerson) !== 'chrome' ||
     (connected(grant) &&
@@ -127,6 +129,10 @@ export function chromePageSnapshot(
         return readNative()
       }
       chosen.set(byPerson, 'chrome')
+      if (result.status === 'other_site' && !warned.has(byPerson)) {
+        warned.add(byPerson)
+        otherSite()
+      }
       const observed = snapshot as AxSnapshot | null
 
       if (
