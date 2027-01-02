@@ -136,8 +136,7 @@ export function messageReader(
 
     // The picture only adds doubt, so it is not taken when there already is one.
     if (!told.names) return { text, beside: told }
-    const look = () => readDrawn(pictures, there, around, signal)
-    const drawn = (await look()) ?? (await look())
+    const drawn = await readDrawn(pictures, there, around, signal)
 
     return {
       text,

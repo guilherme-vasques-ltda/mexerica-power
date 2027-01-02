@@ -156,15 +156,21 @@ async function filter(git: Git, staged: Buffer, base: string, record: Copy, max?
       delete file.patch
       file.omitted = binary.has(file.path) ? 'binary' : 'tooLarge'
     }
-  // The old content of a deleted file is not a change anyone needs to read.
-  for (const file of read) if (file.status === 'deleted') delete file.patch
-  const safe = read.filter((file) => !file.patch || !removes(file.patch, lines))
+  let heldBack = 0
+
+  for (const file of read) {
+    // The old content of a deleted file is not a change anyone needs to read.
+    if (file.status === 'deleted') delete file.patch
+    else if (file.patch && removes(file.patch, lines)) {
+      delete file.patch
+      heldBack++
+    }
+  }
 
   return {
     prefix,
-    safe,
-    hidden:
-      inside.length - allowed.length + taken.size + uncompared.size + read.length - safe.length,
+    safe: read,
+    hidden: inside.length - allowed.length + taken.size + uncompared.size + heldBack,
     omittedFiles: Math.max(0, allowed.length - MAX_FILES),
   }
 }

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 type Origin = { sessionId: string; agentId: string; name: string }
 
@@ -18,11 +19,7 @@ export function rememberOrigin(teamId: string, userId: string, agentId: string, 
 
 export function useOrigin(teamId: string, userId: string, agentId: string) {
   return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener)
-
-      return () => listeners.delete(listener)
-    },
+    subscribeTo(listeners),
     () => origins.get(keyOf(teamId, userId, agentId)),
     () => undefined,
   )

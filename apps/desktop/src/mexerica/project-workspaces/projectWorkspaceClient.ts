@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { accountScoped } from '../../app/accountStorage.ts'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { WorkspaceChannel, WorkspaceRequests, WorktreeRecord } from './contract.ts'
 
@@ -41,13 +42,7 @@ export function refreshWorktrees(teamId: string) {
   return request
 }
 
-export function subscribeToWorktrees(listener: () => void) {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+export const subscribeToWorktrees = subscribeTo(listeners)
 
 export function knownConversationWorktree(teamId: string, sessionId: string) {
   return records
