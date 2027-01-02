@@ -5010,16 +5010,19 @@ impl SessionPool {
             return turn.await;
         }
         let _place = self.memory_room.place(thread_id);
-        let mut look = tokio::time::interval(std::time::Duration::from_secs(1));
-        tokio::pin!(turn);
-        loop {
-            tokio::select! {
-                ended = &mut turn => return ended,
-                _ = look.tick() => {
-                    let (bytes, asks) = self.turn_memory(thread_id).await;
-                    self.memory_room.seen(thread_id, bytes, asks);
-                }
+        // Polled beside the turn, never in its stead: the turn may be next in line for the state
+        // this reads, and neither would go on.
+        let watch = async {
+            let mut look = tokio::time::interval(std::time::Duration::from_secs(1));
+            loop {
+                look.tick().await;
+                let (bytes, asks) = self.turn_memory(thread_id).await;
+                self.memory_room.seen(thread_id, bytes, asks);
             }
+        };
+        tokio::select! {
+            ended = turn => ended,
+            () = watch => unreachable!("watching ends with the turn"),
         }
     }
 
@@ -9876,7 +9879,7 @@ for line in sys.stdin:
         let read = move || {
             let blocked = readings.fetch_add(1, std::sync::atomic::Ordering::SeqCst) < full;
             vec![HostMemory {
-                used: if blocked { 3_600_000_000 } else { 1_000_000_000 },
+                used: if blocked { 3_300_000_000 } else { 1_000_000_000 },
                 total: 4_000_000_000,
             }]
         };
@@ -9928,6 +9931,27 @@ for line in sys.stdin:
         })
         .await;
         pool.admit_turn("acp:new").await.unwrap();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn a_turn_that_changes_the_state_while_it_is_measured_goes_on() {
+        let dir = tempfile::tempdir().unwrap();
+        let pool = pool_short_of_memory(&dir, 0);
+        pool.admit_turn("acp:turn").await.unwrap();
+        let reading = pool.state.read().await;
+        let turn = pool.in_its_place("acp:turn", async {
+            // In line before the first look, which then waits behind it.
+            drop(pool.state.write().await);
+        });
+        let release = async {
+            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+            drop(reading);
+        };
+        let both = async { tokio::join!(turn, release) };
+        tokio::time::timeout(std::time::Duration::from_secs(5), both)
+            .await
+            .expect("the turn and its measure wait for each other");
     }
 
     async fn leased_sid(pool: &super::SessionPool, guard: &super::SessionGuard) -> String {

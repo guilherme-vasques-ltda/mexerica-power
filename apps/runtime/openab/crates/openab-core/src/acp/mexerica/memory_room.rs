@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 /// Names the host's `memory-limit.json`; unset, as on a server, nothing is held back.
 const LIMIT_FILE: &str = "MEXERICA_MEMORY_LIMIT_FILE";
 const DEFAULT_LIMIT: u64 = 90;
+const SPARE: u64 = 5;
 const MB: u64 = 1024 * 1024;
 /// What a turn grows to, its commands included: the largest of the last ones, and never less than
 /// this. Light turns say nothing of the next one, which may start a build.
@@ -65,7 +66,7 @@ impl MemoryRoom {
         Self::new(
             std::env::var_os(LIMIT_FILE).map(PathBuf::from),
             Box::new(host_memory),
-            Duration::from_secs(45),
+            Duration::from_secs(30),
         )
     }
 
@@ -82,12 +83,13 @@ impl MemoryRoom {
         }
     }
 
-    /// The share of the host's memory nothing new may pass, or `None` when nothing is held back.
+    /// The share of the host's memory turns are let in up to, or `None` when nothing is held back.
+    /// Below the limit, at which the host starts ending commands.
     pub(crate) fn limit(&self) -> Option<u64> {
         if !cfg!(target_os = "linux") {
             return None;
         }
-        limit_of(self.limit_file.as_deref()?)
+        Some(limit_of(self.limit_file.as_deref()?)?.min(DEFAULT_LIMIT) - SPARE)
     }
 
     fn turns(&self) -> MutexGuard<'_, Turns> {

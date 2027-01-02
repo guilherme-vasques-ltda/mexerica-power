@@ -175,6 +175,10 @@ pub trait DispatchTarget: Send + Sync + 'static {
     /// Whether Stop was asked for `session_key` at or after `since`.
     async fn stopped_since(&self, session_key: &str, since: Instant) -> bool;
 
+    /// Mexerica (MEP-2978): the turn ends before its agent reads it, so its place in the computer's
+    /// memory goes to the next one.
+    fn give_place_back(&self, _session_key: &str) {}
+
     /// Drive one ACP turn with the pre-packed `content_blocks`.
     #[allow(clippy::too_many_arguments)]
     async fn stream_prompt_blocks(
@@ -265,6 +269,10 @@ impl DispatchTarget for AdapterRouter {
 
     async fn stopped_since(&self, session_key: &str, since: Instant) -> bool {
         self.pool().stopped_since(session_key, since).await
+    }
+
+    fn give_place_back(&self, session_key: &str) {
+        self.pool().give_place_back(session_key);
     }
 
     async fn stream_prompt_blocks(
@@ -891,6 +899,7 @@ async fn dispatch_batch(
                         .send_message(&dispatch_channel, &format!("⚠️ {e}"))
                         .await;
                     error!(session_key, error = %e, "workspace directive rejected");
+                    target.give_place_back(&session_key);
                     return;
                 }
 
@@ -932,6 +941,7 @@ async fn dispatch_batch(
     // here, for its session to open, ends it before the agent reads it.
     if target.stopped_since(&session_key, dispatch_start).await {
         info!("turn stopped before it reached the agent");
+        target.give_place_back(&session_key);
         let _ = adapter
             .send_terminal_message(&dispatch_channel, "", Some("cancelled"))
             .await;

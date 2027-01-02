@@ -6,7 +6,7 @@ import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 const QUICK_REFUSALS = 3
 const REFUSED_WAIT_MS = 5 * 60_000
 // Memory frees up whenever a reply ends there, and the computer itself waits before refusing.
-const MEMORY_WAIT_MS = 60_000
+const MEMORY_WAIT_MS = 30_000
 // A reset can come early (a raised limit) with nothing to release the queue; look hourly.
 const USAGE_WAIT_MS = 60 * 60_000
 
