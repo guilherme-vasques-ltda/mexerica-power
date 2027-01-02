@@ -8,6 +8,8 @@ import type { AxFacts } from './confirm-policy.ts'
 const CALC = 'org.libreoffice.script'
 /** What ends a cell in a text with several. */
 const BREAKS = /[\n\r\t\v\f\u0085\u2028\u2029]/u
+/** A character nobody sees and LibreOffice leaves out, joining what is around it. */
+const HIDDEN = /(?![\n\r\t\v\f\u0085])\p{Cc}/u
 const ADDRESS = /^[a-z]{1,3}[1-9]\d{0,6}$/iu
 /** Functions that only count with what is in the sheet, as LibreOffice names them in each language. */
 const COUNTS = new Set(
@@ -28,7 +30,11 @@ const COUNTS = new Set(
  * functions above go, and nothing that names another file.
  */
 export function staysInSheet(typed: string) {
-  const text = typed.normalize('NFKC').trimStart()
+  if (HIDDEN.test(typed)) return false
+  const text = typed
+    .normalize('NFKC')
+    .replace(/\p{Cf}/gu, '')
+    .trimStart()
 
   if (!/^[=+-]/u.test(text)) return true
   const bare = text.replace(/"[^"]*"/gu, ' ')
@@ -124,13 +130,15 @@ const ENTITIES: Record<string, string> = {
 }
 /** A character a page writes in a code that is not one of those above, or that has no end. */
 const UNKNOWN = /&(?!(?:amp|lt|gt|quot|apos|nbsp|#\d+|#x[\da-f]+);)/iu
+const NO_CHARACTER = '\0'
 const decoded = (html: string) =>
   html.replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/giu, (all, ten, sixteen, name) => {
-    const code = ten ? Number(ten) : sixteen ? parseInt(sixteen, 16) : 0
+    if (name) return ENTITIES[name.toLowerCase()] ?? all
+    const code = ten ? Number(ten) : parseInt(sixteen, 16)
 
-    return code > 0 && code <= 0x10ffff
-      ? String.fromCodePoint(code)
-      : (ENTITIES[String(name).toLowerCase()] ?? all)
+    return code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)
+      ? NO_CHARACTER
+      : String.fromCodePoint(code)
   })
 
 /** A cell as Google Sheets names it beside a copied one, counted from there. */
@@ -147,8 +155,10 @@ const OPENS = new RegExp(
 /**
  * Whether a copied text may become a formula that leaves the sheet. Where LibreOffice starts each
  * cell is not guessed: from the first sign that may open a formula on, everything has to be harmless.
+ * With a hidden character, nothing is told for sure.
  */
 function mayLeave(copied: string) {
+  if (HIDDEN.test(copied)) return true
   const text = copied
     .normalize('NFKC')
     .replace(/["\p{Cf}]/gu, '')
