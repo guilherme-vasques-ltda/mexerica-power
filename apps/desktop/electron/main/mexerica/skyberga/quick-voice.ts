@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 365] -- One place decides who holds the microphone. */
+/* eslint max-lines: ["error", 373] -- One place decides who holds the microphone. */
 // The voice on this Mac: wake word, mute, barge-in, one microphone with Live, and corrections.
 import { isClosedCommand } from './voice/closed.ts'
+import { actsInDoubt, beganAlone } from './voice/doubt.ts'
 import { withoutFillers } from './voice/fillers.ts'
 import { parseWhere } from './where.ts'
 import { evaluateVoiceUtterance, reconcileVoiceCorrection } from './voice/veto.ts'
@@ -64,8 +65,8 @@ export type QuickVoiceDeps = {
   onMissed?: () => void
   /** Whether these words are taken now without the wake word. */
   alone?: (text: string) => boolean
-  /** Only part of a request, cut or never heard to the end: nothing acts on it. */
-  onCut?: (text: string) => void
+  /** Only part of a request, cut or never heard to the end: nothing acts on it. `unsure`: a word may be missing. */
+  onCut?: (text: string, unsure: boolean) => void
   onTelemetry?: (event: QuickVoiceTelemetry) => void
   locale?: () => string
   now?: () => number
@@ -112,6 +113,7 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
     source: 'local' | 'live',
     earlyUsed = false,
     cut = false,
+    alone: readonly number[] = [],
   ): Promise<void> {
     if (muted) {
       log(rawText.length, 'muted', earlyUsed)
@@ -129,8 +131,11 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
     }
 
     let text = rawText.trim()
+    const said = text
 
-    if (!text) return
+    if (!text) return wake.doubt(alone.length > 0)
+    const doubted = wake.doubted()
+
     wake.setWakeWord(flags.wakeWord)
 
     // Continuous mode requires wake word before opening a request (except stop/pause/cancel/clear after wake).
@@ -144,13 +149,16 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
       }
       deps.onWake?.()
       if (checked.armedOnly) {
+        wake.doubt(beganAlone(alone, said, ''))
         setPhase('listening')
 
         return
       }
       text = checked.stripped
     }
-    if (cut) return deps.onCut?.(text)
+    if (cut) return deps.onCut?.(text, false)
+    if (((doubted && text === said) || beganAlone(alone, said, text)) && !actsInDoubt(text))
+      return deps.onCut?.(text, true)
     if (deps.answer?.(text)) {
       log(text.length, 'control', earlyUsed)
 
@@ -216,15 +224,15 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
 
       return
     }
-    const said = decision.kind === 'direct' ? decision.text : text
-    const instant = await deps.onInstant(said)
+    const direct = decision.kind === 'direct' ? decision.text : text
+    const instant = await deps.onInstant(direct)
 
     if (instant.handled) {
       log(text.length, 'instant', earlyUsed)
 
       return
     }
-    await deps.onForwardText(said, { correction: false })
+    await deps.onForwardText(direct, { correction: false })
     log(text.length, 'forward', earlyUsed)
   }
 
@@ -249,9 +257,9 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
       return
     }
     if (event.type === 'final') {
-      const { text, earlyUsed = false, cut = false } = event
+      const { text, earlyUsed = false, cut = false, alone } = event
 
-      void processFinalTranscript(text, 'local', earlyUsed, cut).finally(() => {
+      void processFinalTranscript(text, 'local', earlyUsed, cut, alone).finally(() => {
         if (active && !muted) setPhase('listening')
       })
 

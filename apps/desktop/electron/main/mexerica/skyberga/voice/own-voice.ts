@@ -54,7 +54,7 @@ export function withoutOwnVoice(
       const off = asr.onEvent((event) => {
         if (event.type !== 'partial' && event.type !== 'final') return listener(event)
         if (!deaf) {
-          begun = event.type === 'partial'
+          begun = event.type === 'partial' || !event.text
 
           return listener(event)
         }

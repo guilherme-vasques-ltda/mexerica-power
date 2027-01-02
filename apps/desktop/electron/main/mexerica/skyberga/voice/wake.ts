@@ -141,12 +141,15 @@ export function createWakeWordGate(
   /** After an answer, the person may go on without the name. */
   let following = false
   let begun = false
+  /** Since the name, a short voice was heard that nobody wrote: the request may be missing its "no". */
+  let doubted = false
 
   function disarm() {
     clearTimeout(missed)
     missed = undefined
     following = false
     begun = false
+    doubted = false
     armedUntil = -Infinity
   }
   function arm(t: number) {
@@ -189,13 +192,18 @@ export function createWakeWordGate(
     /** Words began to come: a request that starts in time may take as long as it needs. */
     begin() {
       if (now() > armedUntil || (!missed && !following)) return
-      const goesOn = following
+      const [goesOn, inDoubt] = [following, doubted]
 
       if (goesOn && begun) return
       disarm()
       following = goesOn
+      doubted = inDoubt
       begun = true
       armedUntil = now() + REQUEST_MS
+    },
+    doubted: () => now() <= armedUntil && doubted,
+    doubt(next: boolean) {
+      doubted = next && now() <= armedUntil
     },
     reset() {
       disarm()
