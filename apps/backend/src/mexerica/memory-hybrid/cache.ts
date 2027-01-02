@@ -1,11 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { createHash } from 'node:crypto'
+
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { DIMENSIONS, MODEL, validVector } from './rank'
 
 import type { HybridVector } from './rank'
 
-export const fingerprint = (text: string) => createHash('sha256').update(text).digest('hex')
+export const fingerprint = (text: string) => sha256Hex(text)
 
 /** Packed float32 values keep the Mongo cache small and avoid the BSON overhead
  * of hundreds of separate fields. Never include these in APIs or exports. */

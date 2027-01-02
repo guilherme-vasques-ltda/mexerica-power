@@ -1,12 +1,13 @@
 // MEP-2644: what a conversation keeps working with on the destination, before it moves. Pure rules
 // over what was read; nothing here runs a tool, calls a provider or carries a key. Whatever the
 // server cannot prove by reading is `unverified`, never `available`.
-import { createHash } from 'node:crypto'
+
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { policyGrantsAny } from '../connection-policy'
 
-import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
 import type { ConnectionPolicy } from '../connection-policy'
+import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
 
 export type ServiceState = 'available' | 'read_only' | 'unavailable' | 'unverified'
 export type ServiceReason =
@@ -176,9 +177,7 @@ export function destinationServices(
   ])
 
   return {
-    revision: createHash('sha256')
-      .update(JSON.stringify([read.teamId, read.targetId, read.provider, marks, items]))
-      .digest('hex'),
+    revision: sha256Hex(JSON.stringify([read.teamId, read.targetId, read.provider, marks, items])),
     items: items.map((item) => (already(item) ? { ...item, already: true } : item)),
   }
 }

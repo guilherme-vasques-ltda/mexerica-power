@@ -1,4 +1,6 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
+
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import type { Collection } from 'mongodb'
 
@@ -50,8 +52,6 @@ export const audienceKey = ({
   executionId,
 }: DiscoveryAudience) => JSON.stringify([teamId, sessionId, actorId, turnId, executionId])
 
-const digest = (nonce: string) => createHash('sha256').update(nonce).digest('hex')
-
 export function createPresentationProofs(
   store: Store,
   { chatV1Enabled, now = Date.now }: ServerContext,
@@ -63,7 +63,7 @@ export function createPresentationProofs(
 
       await store.insertOne(
         {
-          _id: digest(nonce),
+          _id: sha256Hex(nonce),
           teamId: audience.teamId,
           userId: audience.actorId,
           audienceKey: audienceKey(audience),
@@ -93,7 +93,7 @@ export function createPresentationProofs(
 
       const consumed = await store.findOneAndDelete(
         {
-          _id: digest(nonce),
+          _id: sha256Hex(nonce),
           teamId: sender.audience.teamId,
           userId: sender.audience.actorId,
           audienceKey: audienceKey(sender.audience),

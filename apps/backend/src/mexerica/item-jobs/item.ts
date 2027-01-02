@@ -1,8 +1,9 @@
 // MEP-1783: one job per item, without repeating. What an automation keeps of an item is its id at
 // the source, its version and the job it opened, never its content. This file decides; it reads nothing.
-import { createHash } from 'node:crypto'
 
 import { z } from 'zod'
+
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import type { QuoteAttempt } from './quote-attempt'
 
@@ -85,9 +86,7 @@ export type ItemPlan =
 
 /** One row per automation and item, whatever two runs do at once. */
 export const itemId = (triggerId: string, key: string) =>
-  createHash('sha256')
-    .update(JSON.stringify([triggerId, key]))
-    .digest('hex')
+  sha256Hex(JSON.stringify([triggerId, key]))
 
 /** Its latest job failed, and nobody finished the work there since. */
 export const jobFailed = (row: Pick<TriggerItem, 'state'>, report?: JobReport) =>

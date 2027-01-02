@@ -7,11 +7,13 @@ import { toast } from '../../components/ui/toast'
 import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
+import { askStepUp, stepUpKind } from '../../lib/stepUp'
 
 import { signsInWithApiKey } from './apiKeyProviders'
 import { authorizeUrl, devicePage, unavailableSavedModel } from './runtimeLogin'
 
 import type { SignInMethod } from './ApiKeyEntry'
+import type { StepUpKind } from '../../lib/stepUp'
 import type { RuntimeInstance, RuntimeLoginStatus } from '../../types/runtime'
 
 const activeStates = new Set(['starting', 'awaiting_authorization'])
@@ -36,6 +38,8 @@ export function useRuntimeLogin(
   // The chosen sign-in method; null shows the choice. The footer's Back returns to it.
   const [method, setMethod] = useState(initialMethod)
   const [error, setError] = useState<string | null>(null)
+  // The server asks who this is before it starts the sign-in.
+  const [confirmation, setConfirmation] = useState<StepUpKind | null>(null)
   const [retry, setRetry] = useState(0)
   const [closing, setClosing] = useState(false)
   const [reachable, setReachable] = useState(false)
@@ -96,6 +100,10 @@ export function useRuntimeLogin(
       request.current ??= api.atlasStartRuntimeLogin(teamId, id)
       void request.current.then(receive, (cause: unknown) => {
         if (!stopped) {
+          const kind = stepUpKind(cause)
+
+          setConfirmation(kind)
+          if (kind) return
           setError(t('Could not start sign-in. Please try again.'))
           toast.apiError(t('Could not start sign-in'), cause)
         }
@@ -158,7 +166,12 @@ export function useRuntimeLogin(
     setReachable(false)
     setLogin(null)
     setError(null)
+    setConfirmation(null)
     setRetry((value) => value + 1)
+  }
+  /** Asks who this is, then starts the same sign-in. */
+  async function confirm() {
+    if (confirmation && (await askStepUp(confirmation))) restart()
   }
   async function submitCode(code: string, kind?: 'key') {
     if (!id || !login) return
@@ -193,6 +206,8 @@ export function useRuntimeLogin(
     ...methodChoice(instance, login, method, setMethod),
     cancel,
     restart,
+    /** Set while the server waits for the person to confirm it is them. */
+    confirm: confirmation ? confirm : null,
     submitCode,
   }
 }

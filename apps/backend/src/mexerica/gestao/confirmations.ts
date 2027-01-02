@@ -1,11 +1,12 @@
 // Every change is confirmed by the operator's passkey for that one change: the challenge is tied to
 // the action, its target, what it carries, the operator's session and address, lasts two minutes and
 // is spent on the first answer, right or wrong.
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { addressHash } from './address'
 import { operatorChallenge, verifyOperatorPasskey } from './login'
@@ -44,8 +45,6 @@ const TICKET = /^[A-Za-z0-9_-]{43}$/
 
 export const confirmations = () => db().collection<Confirmation>('mexerica_gestao_confirmations')
 
-const hash = (text: string) => createHash('sha256').update(text).digest('hex')
-
 let indexes: Promise<unknown> | undefined
 
 function ensureIndexes(): Promise<unknown> {
@@ -60,7 +59,7 @@ function ensureIndexes(): Promise<unknown> {
   return indexes
 }
 
-const contentHash = (ticket: string, content: string) => hash(`${ticket}:${content}`)
+const contentHash = (ticket: string, content: string) => sha256Hex(`${ticket}:${content}`)
 
 /** Asks for the passkey for one change. With `content`, the change must carry exactly that. */
 export async function askChange(
@@ -76,7 +75,7 @@ export async function askChange(
 
   await confirmations().insertOne({
     _id: new ObjectId(),
-    ticketHash: hash(ticket),
+    ticketHash: sha256Hex(ticket),
     action: change.action,
     targetId: change.targetId,
     ...(change.content === undefined ? {} : { contentHash: contentHash(ticket, change.content) }),
@@ -106,7 +105,7 @@ export async function takeChange<Action extends string>(
   if (typeof ticket !== 'string' || !TICKET.test(ticket)) return null
   const asked = await confirmations().findOneAndUpdate(
     {
-      ticketHash: hash(ticket),
+      ticketHash: sha256Hex(ticket),
       operatorUserId: asker.userId,
       sessionId: asker.sessionId,
       addressHash: addressHash(ticket, asker.clientIp),

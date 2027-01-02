@@ -22,7 +22,7 @@ export function BarBody({
     <div
       data-bar-body={open ? 'open' : 'needs'}
       data-state={state}
-      className="max-w-full pb-1 empty:hidden"
+      className="max-w-full pb-3 empty:hidden"
     >
       {onClearInk && (
         <Button variant="secondary" size="xs" className="mx-3 my-1" onClick={onClearInk}>

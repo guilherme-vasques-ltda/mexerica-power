@@ -33,6 +33,11 @@ export function RuntimeLoginActions({
       <Button size="sm" variant="secondary" disabled={state.closing} onClick={onClose}>
         {state.failed || !state.login ? t('Close') : t('Cancel sign-in')}
       </Button>
+      {state.confirm && (
+        <Button size="sm" type="button" onClick={() => void state.confirm?.()}>
+          {t('Confirm it’s you')}
+        </Button>
+      )}
       {state.failed && (
         <Button size="sm" type="button" onClick={state.restart}>
           {t('Try again')}

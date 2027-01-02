@@ -1,14 +1,13 @@
-import { createHash } from 'node:crypto'
-
 import { postText } from '@/lib/agent/db/channels'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { hasActiveAgentRunForSession } from '@/lib/agent/run-admission'
 import { stoppedSince } from '@/lib/agent/session-stopped'
 import { agentTokenUsage } from '@/lib/agent/token-usage-db'
-import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { getTeamMembership } from '@/lib/identity'
 import { privateChatFilter } from '@/mexerica/one-to-one-chat'
 import { observerMayReach, reservedViewFor } from '@/mexerica/reserved-bots/boundary'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { missingNamedPart } from './detect'
 
@@ -154,9 +153,9 @@ async function eligible(room: AgentConversation, scope: BriefScope, now: Date) {
     return
 
   return {
-    id: createHash('sha256')
-      .update(JSON.stringify([scope.teamId, scope.userId, room.sessionId, last.request.messageId]))
-      .digest('hex'),
+    id: sha256Hex(
+      JSON.stringify([scope.teamId, scope.userId, room.sessionId, last.request.messageId]),
+    ),
     conversationId: room.sessionId,
     quote,
     missing,

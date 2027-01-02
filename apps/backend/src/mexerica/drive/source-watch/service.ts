@@ -1,7 +1,8 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 import { canReadPinnedPage, pinPageReading, readPinnedPage } from '@/mexerica/research/pinned-page'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { sameHeads, proposalsFor } from './documents'
 import { fingerprint, findProposal, observedFact, olderValues } from './fact'
@@ -111,9 +112,7 @@ export async function createWatch(deps: WatchDeps, owner: WatchOwner, input: Cre
   const pin = await pinPageReading(deps.research, bot, input.url)
 
   if (!pin || pin.access.service !== input.service) throw lost()
-  const _id = createHash('sha256')
-    .update(JSON.stringify([owner, input.botId, pin.url, context, documentIds]))
-    .digest('hex')
+  const _id = sha256Hex(JSON.stringify([owner, input.botId, pin.url, context, documentIds]))
   const watch: SourceWatch = {
     ...owner,
     _id,

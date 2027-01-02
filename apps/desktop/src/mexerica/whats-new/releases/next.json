@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, before a conversation moves to another computer, you see what works there when something would be lost or couldn’t be checked.",
+        "pt-BR": "No Desktop, antes de uma conversa mudar de computador, você vê o que funciona no novo quando algo seria perdido ou não pôde ser conferido.",
+        "pt-PT": "No Desktop, antes de uma conversa mudar de computador, vê o que funciona no novo quando algo se perderia ou não pôde ser verificado.",
+        "es": "En Desktop, antes de llevar una conversación a otro ordenador, ves qué funciona allí cuando algo se perdería o no se pudo comprobar.",
+        "es-AR": "En Desktop, antes de llevar una conversación a otra computadora, ves qué funciona ahí cuando algo se perdería o no se pudo comprobar.",
+        "fr": "Sur Desktop, avant qu’une conversation passe sur un autre ordinateur, vous voyez ce qui y fonctionne si quelque chose serait perdu ou n’a pas pu être vérifié.",
+        "it": "Su Desktop, prima che una conversazione passi a un altro computer, vedi cosa funziona lì quando qualcosa andrebbe perso o non si è potuto verificare.",
+        "de": "Bevor eine Unterhaltung auf einen anderen Computer wechselt, siehst du am Desktop, was dort funktioniert, wenn etwas verloren ginge oder nicht geprüft werden konnte.",
+        "pl": "W aplikacji na komputer, zanim rozmowa przejdzie na inny komputer, zobaczysz, co tam działa, gdy coś mogłoby przepaść lub nie dało się tego sprawdzić.",
+        "ru": "В приложении для компьютера перед переносом разговора на другой компьютер видно, что там будет работать, если что-то пропадёт или это не удалось проверить.",
+        "uk": "У програмі для комп’ютера перед перенесенням розмови на інший комп’ютер видно, що там працюватиме, якщо щось загубиться або це не вдалося перевірити.",
+        "id": "Di Desktop, sebelum percakapan pindah ke komputer lain, Anda melihat apa yang berfungsi di sana bila ada yang akan hilang atau tidak bisa diperiksa.",
+        "ja": "デスクトップでは、会話を別のパソコンに移す前に、失われるものや確認できないものがある場合、移行先で使えるものが表示されます。",
+        "ko": "데스크톱에서 대화를 다른 컴퓨터로 옮기기 전에, 잃게 되거나 확인하지 못한 것이 있으면 그 컴퓨터에서 무엇이 작동하는지 보여 줍니다.",
+        "zh-CN": "在桌面端，对话换到另一台电脑前，如果有功能会丢失或无法确认，你会先看到在那台电脑上哪些可用。",
+        "zh-TW": "在桌面版，對話換到另一台電腦前，如果有功能會遺失或無法確認，你會先看到在那台電腦上哪些可用。",
+        "th": "ในแอปเดสก์ท็อป ก่อนย้ายบทสนทนาไปคอมพิวเตอร์เครื่องอื่น คุณจะเห็นว่าอะไรใช้ได้บนเครื่องนั้น เมื่อมีบางอย่างจะหายไปหรือตรวจสอบไม่ได้",
+        "hi": "डेस्कटॉप पर बातचीत को दूसरे कंप्यूटर पर ले जाने से पहले, अगर कुछ छूटने वाला हो या जाँचा न जा सका हो, तो आप देखते हैं कि वहाँ क्या काम करता है।",
+        "bn": "ডেস্কটপে কথোপকথন অন্য কম্পিউটারে নেওয়ার আগে, কিছু হারানোর সম্ভাবনা থাকলে বা যাচাই করা না গেলে, সেখানে কী কাজ করবে তা দেখতে পাবেন।",
+        "ur": "ڈیسک ٹاپ پر گفتگو کو دوسرے کمپیوٹر پر لے جانے سے پہلے، اگر کچھ کھونے والا ہو یا جانچا نہ جا سکے، تو آپ دیکھتے ہیں کہ وہاں کیا کام کرتا ہے۔",
+        "gn": "Desktop-pe, peteĩ ñomongeta oho mboyve ambue mohendahápe, ehecha mba’épa omba’apo upépe peteĩ mba’e okañytaramo térã ndaikatúiramo ojehechakuaa."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "In the Windows preview, Skyberga can open sites in Edge even when it’s closed and check who a draft is for on supported pages. You still click Send.",
@@ -341,6 +367,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "On Mac, when Safari goes to a tab that already had the address, **Skyberga** waits for the page to load again before doing anything on it. What it writes is no longer lost.",
+        "pt-BR": "No Mac, quando o Safari vai para uma aba que já tinha o endereço, a **Skyberga** espera a página carregar de novo antes de mexer nela. O que ela escreve não se perde mais.",
+        "pt-PT": "No Mac, quando o Safari vai para um separador que já tinha o endereço, a **Skyberga** espera que a página carregue de novo antes de mexer nela. O que escreve já não se perde.",
+        "es": "En el Mac, cuando Safari va a una pestaña que ya tenía la dirección, **Skyberga** espera a que la página se cargue de nuevo antes de hacer nada en ella. Lo que escribe ya no se pierde.",
+        "es-AR": "En la Mac, cuando Safari va a una pestaña que ya tenía la dirección, **Skyberga** espera a que la página se cargue de nuevo antes de hacer algo en ella. Lo que escribe ya no se pierde.",
+        "fr": "Sur Mac, quand Safari va à un onglet qui avait déjà l’adresse, **Skyberga** attend que la page se recharge avant d’y faire quoi que ce soit. Ce qu’il écrit n’est plus perdu.",
+        "it": "Sul Mac, quando Safari va a un pannello che aveva già l’indirizzo, **Skyberga** aspetta che la pagina si ricarichi prima di fare qualcosa. Quello che scrive non va più perso.",
+        "de": "Wenn Safari auf dem Mac zu einem Tab wechselt, der die Adresse schon hatte, wartet **Skyberga**, bis die Seite neu geladen ist, bevor es dort etwas tut. Was es schreibt, geht nicht mehr verloren.",
+        "pl": "Na Macu, gdy Safari przechodzi do karty, która miała już ten adres, **Skyberga** czeka, aż strona wczyta się ponownie, zanim coś na niej zrobi. To, co wpisuje, już nie ginie.",
+        "ru": "Когда Safari на Mac переходит на вкладку, где этот адрес уже был открыт, **Skyberga** ждёт, пока страница загрузится снова, и только потом что-то на ней делает. Введённый текст больше не теряется.",
+        "uk": "Коли Safari на Mac переходить на вкладку, де ця адреса вже була відкрита, **Skyberga** чекає, доки сторінка завантажиться знову, і лише потім щось на ній робить. Введений текст більше не губиться.",
+        "id": "Di Mac, saat Safari berpindah ke tab yang sudah membuka alamat itu, **Skyberga** menunggu halaman dimuat ulang sebelum melakukan apa pun di sana. Yang ditulisnya tidak hilang lagi.",
+        "ja": "Mac で、Safari がすでにそのアドレスを開いていたタブに移ったとき、**Skyberga** はページが読み込み直されるのを待ってから操作します。入力した内容が消えなくなりました。",
+        "ko": "Mac에서 Safari가 이미 그 주소가 열려 있던 탭으로 이동하면, **Skyberga**는 페이지가 다시 로드될 때까지 기다린 뒤 작업합니다. 입력한 내용이 더 이상 사라지지 않습니다.",
+        "zh-CN": "在 Mac 上，当 Safari 转到已打开该网址的标签页时，**Skyberga** 会等页面重新加载后再操作。它写入的内容不会再丢失。",
+        "zh-TW": "在 Mac 上，當 Safari 切換到已開啟該網址的分頁時，**Skyberga** 會等頁面重新載入後再操作。它輸入的內容不會再遺失。",
+        "th": "บน Mac เมื่อ Safari ไปยังแท็บที่เปิดที่อยู่นั้นไว้แล้ว **Skyberga** จะรอให้หน้าโหลดใหม่ก่อนทำอะไรในหน้านั้น สิ่งที่พิมพ์จะไม่หายไปอีก",
+        "hi": "Mac पर, जब Safari ऐसे टैब पर जाता है जिसमें वह पता पहले से खुला था, तो **Skyberga** पेज के दोबारा लोड होने का इंतज़ार करता है और उसके बाद ही उस पर कुछ करता है। उसका लिखा हुआ अब खोता नहीं।",
+        "bn": "Mac-এ, Safari যখন এমন ট্যাবে যায় যেখানে ঠিকানাটি আগে থেকেই খোলা ছিল, তখন **Skyberga** পৃষ্ঠাটি আবার লোড হওয়া পর্যন্ত অপেক্ষা করে, তারপর সেখানে কিছু করে। তার লেখা আর হারিয়ে যায় না।",
+        "ur": "Mac پر، جب Safari ایسے ٹیب پر جاتا ہے جس میں وہ پتا پہلے سے کھلا تھا، تو **Skyberga** صفحے کے دوبارہ لوڈ ہونے کا انتظار کرتا ہے اور اس کے بعد ہی اس پر کچھ کرتا ہے۔ اس کا لکھا ہوا اب ضائع نہیں ہوتا۔",
+        "gn": "Mac-pe, Safari oho jave peteĩ tendayke oguerekóva voi pe kundaharape, **Skyberga** oha’arõ pe kuatiarogue henyhẽ jey peve ojapo mboyve mba’eve ipype. Pe ohaíva noñehundivéima."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "On Mac, when a button closes its own notice, **Skyberga** sees that it worked and goes on, without saying that it is not confirmed.",
         "pt-BR": "No Mac, quando um botão fecha o próprio aviso, a **Skyberga** vê que funcionou e segue, sem dizer que não está confirmado.",
         "pt-PT": "No Mac, quando um botão fecha o próprio aviso, a **Skyberga** vê que funcionou e continua, sem dizer que não está confirmado.",
@@ -466,6 +518,32 @@
         "bn": "**Skyberga** একই অনুরোধে একাধিক জিনিস মুছতে পারে। প্রতিটির জন্য তার নাম বা বার্তার কথা দেখিয়ে জিজ্ঞেস করে।",
         "ur": "**Skyberga** ایک ہی درخواست میں ایک سے زیادہ چیزیں حذف کر سکتا ہے۔ وہ ہر ایک کے بارے میں اس کے نام یا اطلاع کے الفاظ کے ساتھ پوچھتا ہے۔",
         "gn": "**Skyberga** ikatu ombogue hetave mba’e peteĩ jerurépe. Oporandu peteĩteĩ rehe, héra térã marandu he’íva reheve."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, a private automation that runs on Mexerica AI can now read your notes, tasks or People with your permission, and keeps the report just for you.",
+        "pt-BR": "No Desktop, uma automação particular que usa a IA do Mexerica agora pode ler suas notas, tarefas ou Pessoas com sua permissão, e guarda o relatório só para você.",
+        "pt-PT": "No Desktop, uma automação privada que usa a IA do Mexerica já pode ler as suas notas, tarefas ou Pessoas com a sua autorização, e guarda o relatório só para si.",
+        "es": "En Desktop, una automatización privada que usa la IA de Mexerica ya puede leer tus notas, tareas o Personas con tu permiso, y guarda el informe solo para ti.",
+        "es-AR": "En Desktop, una automatización privada que usa la IA de Mexerica ya puede leer tus notas, tareas o Personas con tu permiso, y guarda el informe solo para vos.",
+        "fr": "Sur Desktop, une automatisation privée qui utilise l’IA de Mexerica peut désormais lire vos notes, vos tâches ou Personnes avec votre accord, et garde le rapport pour vous seul.",
+        "it": "Su Desktop, un’automazione privata che usa Mexerica AI ora può leggere note, compiti o Persone con il tuo permesso e conserva il rapporto solo per te.",
+        "de": "Auf dem Desktop kann eine private Automatisierung mit Mexerica KI jetzt mit deiner Erlaubnis Notizen, Aufgaben oder Menschen lesen und behält den Bericht nur für dich.",
+        "pl": "W aplikacji na komputer prywatna automatyzacja korzystająca z Mexerica AI może teraz za Twoją zgodą czytać notatki, zadania lub Ludzi, a raport zachowuje tylko dla Ciebie.",
+        "ru": "В приложении для компьютера личная автоматизация на Mexerica ИИ теперь может с вашего разрешения читать заметки, задачи или раздел «Люди», а отчёт видите только вы.",
+        "uk": "У програмі для комп’ютера приватна автоматизація на Mexerica AI тепер може з вашого дозволу читати нотатки, завдання або розділ «Люди», а звіт бачите лише ви.",
+        "id": "Di Desktop, otomatisasi pribadi yang memakai Mexerica AI kini bisa membaca catatan, tugas, atau Orang dengan izin Anda, dan menyimpan laporannya hanya untuk Anda.",
+        "ja": "デスクトップでは、Mexerica AI を使う非公開の自動化が、許可を得てメモ、タスク、ユーザーを読み取れるようになりました。レポートはあなただけに保存されます。",
+        "ko": "데스크톱에서 Mexerica AI를 쓰는 비공개 자동화가 이제 허락을 받아 메모, 할 일, 사용자를 읽고, 보고서는 나만 볼 수 있게 보관합니다.",
+        "zh-CN": "在桌面端，使用 Mexerica AI 的私人自动化现在可以在你允许后读取笔记、任务或“成员”，报告只有你能看到。",
+        "zh-TW": "在桌面版，使用 Mexerica AI 的私人自動化現在可以在你允許後讀取筆記、任務或「成員」，報告只有你看得到。",
+        "th": "ในแอปเดสก์ท็อป ระบบอัตโนมัติส่วนตัวที่ใช้ Mexerica AI อ่านบันทึก งาน หรือบุคคลของคุณได้เมื่อคุณอนุญาต และเก็บรายงานไว้ให้คุณคนเดียว",
+        "hi": "डेस्कटॉप पर Mexerica ऐ से चलने वाला निजी ऑटोमेशन अब आपकी अनुमति से आपके नोट, कार्य या लोग पढ़ सकता है और रिपोर्ट सिर्फ़ आपके लिए रखता है।",
+        "bn": "ডেস্কটপে Mexerica এআই-চালিত ব্যক্তিগত অটোমেশন এখন আপনার অনুমতি নিয়ে নোট, কাজ বা মানুষ পড়তে পারে এবং রিপোর্ট শুধু আপনার জন্য রাখে।",
+        "ur": "ڈیسک ٹاپ پر Mexerica AI سے چلنے والی نجی آٹومیشن اب آپ کی اجازت سے آپ کے نوٹس، کام یا لوگ پڑھ سکتی ہے اور رپورٹ صرف آپ کے لیے رکھتی ہے۔",
+        "gn": "Desktop-pe, peteĩ automatización ñemigua oipurúva Mexerica AI ikatúma omoñe’ẽ nde notas, tembiaporã térã Tapichakuéra reme’ẽrõ ñemoneĩ, ha oñongatu marandu ndéve g̃uarã añoite."
       }
     },
     {
@@ -882,6 +960,58 @@
         "bn": "Desktop-এ **ফিরে** এখন **কন্ট্রোল টাওয়ার** থেকে বেরিয়ে আপনি আগে যেখানে ছিলেন সেখানে নিয়ে যায়। আগে একই স্ক্রিন আবার খুলত।",
         "ur": "Desktop پر **پیچھے** اب **کنٹرول ٹاور** سے نکل کر آپ کو وہیں لے جاتا ہے جہاں آپ تھے۔ پہلے وہی اسکرین دوبارہ کھل جاتی تھی۔",
         "gn": "Desktop-pe, **Ojevy jey** ko’ág̃a osẽ **Torre de control rehegua**-gui ha nderaha jey reime haguépe. Yma, oipe’a jeýnte pe pantalla."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "**Skyberga** is now one small pill at the top of the screen, with its face, a word for what it is doing and **Stop** always in reach. What you have to read or answer opens whole in a card under it.",
+        "pt-BR": "A **Skyberga** agora é uma pílula pequena no topo da tela, com o rosto dela, uma palavra que diz o que está fazendo e **Parar** sempre à mão. O que você precisa ler ou responder abre inteiro em um cartão logo abaixo.",
+        "pt-PT": "A **Skyberga** é agora uma pílula pequena no topo do ecrã, com o rosto dela, uma palavra que diz o que está a fazer e **Parar** sempre à mão. O que precisa de ler ou responder abre inteiro num cartão logo abaixo.",
+        "es": "**Skyberga** es ahora una pequeña píldora en la parte superior de la pantalla, con su cara, una palabra que dice qué está haciendo y **Parar** siempre a mano. Lo que tienes que leer o responder se abre entero en una tarjeta justo debajo.",
+        "es-AR": "**Skyberga** ahora es una pequeña píldora en la parte superior de la pantalla, con su cara, una palabra que dice qué está haciendo y **Parar** siempre a mano. Lo que tenés que leer o responder se abre entero en una tarjeta justo debajo.",
+        "fr": "**Skyberga** tient désormais dans une petite pastille en haut de l’écran, avec son visage, un mot qui dit ce qu’elle fait et **Arrêter** toujours à portée de main. Ce que vous devez lire ou décider s’ouvre en entier dans une carte juste en dessous.",
+        "it": "**Skyberga** ora è una piccola pillola in cima allo schermo, con il suo volto, una parola che dice cosa sta facendo e **Ferma** sempre a portata di mano. Quello che devi leggere o a cui devi rispondere si apre per intero in una scheda subito sotto.",
+        "de": "**Skyberga** ist jetzt eine kleine Pille oben am Bildschirm, mit Gesicht, einem Wort für das, was gerade passiert, und **Stopp** immer in Reichweite. Was du lesen oder beantworten musst, öffnet sich vollständig in einer Karte darunter.",
+        "pl": "**Skyberga** to teraz mała pigułka u góry ekranu: jej twarz, jedno słowo o tym, co robi, i **Zatrzymaj** zawsze pod ręką. To, co musisz przeczytać lub na co musisz odpowiedzieć, otwiera się w całości na karcie tuż pod nią.",
+        "ru": "**Skyberga** теперь — небольшая плашка вверху экрана: лицо, слово о том, что она делает, и кнопка **Остановить** всегда под рукой. То, что нужно прочитать или на что ответить, открывается целиком в карточке под ней.",
+        "uk": "**Skyberga** тепер — невелика плашка вгорі екрана: обличчя, слово про те, що вона робить, і кнопка **Зупинити** завжди під рукою. Те, що потрібно прочитати або на що відповісти, відкривається повністю в картці під нею.",
+        "id": "**Skyberga** kini berupa pil kecil di bagian atas layar, dengan wajahnya, satu kata tentang apa yang sedang dilakukan, dan **Hentikan** yang selalu mudah dijangkau. Yang perlu Anda baca atau jawab terbuka utuh dalam kartu tepat di bawahnya.",
+        "ja": "**Skyberga** が画面上部の小さなピルになりました。顔と、いま何をしているかを示すひと言が表示され、**停止** はいつでも押せます。読む必要があるものや答えが必要なものは、すぐ下のカードに全文が表示されます。",
+        "ko": "**Skyberga**가 이제 화면 위쪽의 작은 알약 모양으로 바뀌었습니다. 얼굴과 지금 하는 일을 알려 주는 한마디가 보이고, **중지**는 언제든 누를 수 있습니다. 읽거나 답해야 할 내용은 바로 아래 카드에 전부 열립니다.",
+        "zh-CN": "**Skyberga** 现在是屏幕顶部的一个小胶囊：有它的脸、一个说明它在做什么的词，**停止** 始终触手可及。需要你阅读或回答的内容会在下方的卡片中完整打开。",
+        "zh-TW": "**Skyberga** 現在是螢幕頂端的一個小膠囊：有它的臉、一個說明它在做什麼的詞，**停止** 始終觸手可及。需要你閱讀或回答的內容會在下方的卡片中完整開啟。",
+        "th": "ตอนนี้ **Skyberga** เป็นแคปซูลเล็ก ๆ ที่ด้านบนของหน้าจอ มีใบหน้า คำสั้น ๆ ที่บอกว่ากำลังทำอะไร และปุ่ม **หยุด** ที่กดได้เสมอ สิ่งที่คุณต้องอ่านหรือตอบจะเปิดเต็มข้อความในการ์ดด้านล่าง",
+        "hi": "**Skyberga** अब स्क्रीन के ऊपर एक छोटी पिल है, जिसमें उसका चेहरा, वह क्या कर रहा है यह बताने वाला एक शब्द और हमेशा पहुँच में रहने वाला **बंद करें** है। जो आपको पढ़ना या जवाब देना है, वह ठीक नीचे एक कार्ड में पूरा खुलता है।",
+        "bn": "**Skyberga** এখন স্ক্রিনের উপরে একটি ছোট পিল, যেখানে আছে তার মুখ, সে কী করছে তা জানানো একটি শব্দ, আর সব সময় হাতের কাছে **থামান**। আপনাকে যা পড়তে বা উত্তর দিতে হবে, তা ঠিক নিচের একটি কার্ডে পুরোটা খোলে।",
+        "ur": "**Skyberga** اب اسکرین کے اوپر ایک چھوٹی سی گولی کی شکل میں ہے، جس میں اس کا چہرہ، وہ کیا کر رہا ہے یہ بتانے والا ایک لفظ اور ہمیشہ پہنچ میں رہنے والا **روکیں** ہے۔ جو آپ کو پڑھنا ہو یا جس کا جواب دینا ہو، وہ نیچے ایک کارڈ میں پورا کھلتا ہے۔",
+        "gn": "**Skyberga** ko’ág̃a peteĩ píldora michĩva pantalla yvatépe, hova reheve, peteĩ ñe’ẽ he’íva mba’épa ojapo hína ha **Mombyta** akóinte nde po ypýpe. Pe remoñe’ẽ térã rembohovái va’erã ojepe’a tuichakue peteĩ tarjeta iguýpe."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, prepare an image of your team’s last 30 days of activity in **AI usage** and download it.",
+        "pt-BR": "No Desktop, monte em **Uso da IA** uma imagem da atividade da equipe nos últimos 30 dias e baixe.",
+        "pt-PT": "No Desktop, crie em **Uso da IA** uma imagem da atividade da equipa nos últimos 30 dias e transfira-a.",
+        "es": "En Desktop, prepara en **Uso de la IA** una imagen de la actividad del equipo en los últimos 30 días y descárgala.",
+        "es-AR": "En Desktop, prepará en **Uso de la IA** una imagen de la actividad del equipo en los últimos 30 días y descargala.",
+        "fr": "Sur Desktop, préparez dans **Utilisation des tokens** une image de l’activité de votre équipe sur les 30 derniers jours et téléchargez-la.",
+        "it": "Su Desktop, prepara in **Utilizzo Token** un’immagine dell’attività del team negli ultimi 30 giorni e scaricala.",
+        "de": "Auf dem Desktop kannst du unter **Token-Nutzung** ein Bild der Teamaktivität der letzten 30 Tage erstellen und herunterladen.",
+        "pl": "W aplikacji na komputer przygotujesz w sekcji **Użycie tokena** obraz aktywności zespołu z ostatnich 30 dni i go pobierzesz.",
+        "ru": "В приложении для компьютера в разделе **Использование токена** можно подготовить и скачать изображение активности команды за последние 30 дней.",
+        "uk": "У програмі для комп’ютера в розділі **Використання маркера** можна підготувати й завантажити зображення активності команди за останні 30 днів.",
+        "id": "Di Desktop, siapkan gambar aktivitas tim selama 30 hari terakhir di **Penggunaan token** lalu unduh.",
+        "ja": "デスクトップの**トークン使用量**で、チームの直近30日間の活動を画像にしてダウンロードできます。",
+        "ko": "데스크톱의 **토큰 사용량**에서 팀의 최근 30일 활동을 이미지로 만들어 내려받을 수 있습니다.",
+        "zh-CN": "在桌面端的 **Token 用量**中，你可以生成团队最近 30 天活动的图片并下载。",
+        "zh-TW": "在桌面版的 **Token 用量**中，你可以產生團隊最近 30 天活動的圖片並下載。",
+        "th": "ในแอปเดสก์ท็อป สร้างภาพกิจกรรมของทีมในช่วง 30 วันล่าสุดได้ที่ **การใช้โทเค็น** แล้วดาวน์โหลด",
+        "hi": "डेस्कटॉप पर **एआई का उपयोग** में अपनी टीम की पिछले 30 दिनों की गतिविधि की तस्वीर बनाएँ और डाउनलोड करें।",
+        "bn": "ডেস্কটপে **এআই ব্যবহার** থেকে আপনার দলের গত ৩০ দিনের কার্যকলাপের ছবি তৈরি করে ডাউনলোড করুন।",
+        "ur": "ڈیسک ٹاپ پر **AI کا استعمال** میں اپنی ٹیم کی پچھلے 30 دن کی سرگرمی کی تصویر بنائیں اور ڈاؤن لوڈ کریں۔",
+        "gn": "Desktop-pe, ejapo **Token jeporu**-pe peteĩ ta’ãnga nde atypegua rembiapo 30 ára paha rehegua ha emboguejy."
       }
     }
   ]

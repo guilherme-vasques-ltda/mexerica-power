@@ -1,19 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { flushSync } from 'react-dom'
-
 import { savedBarView } from './bar-saved.ts'
 import { FloatingBar } from './FloatingBar'
 import { watchedBar } from './bar-watch.ts'
 import { CropUnsent } from './CropUnsent'
 import { scopeOf } from './bridge.ts'
 import { useHudVoice, useNoDictation } from './dictation.ts'
-import { useContentSize, useHudSettings } from './hud-shell-hooks.ts'
+import { MicButton } from './HudComposer'
+import { useContentSize, useFocusRequests, useHudSettings } from './hud-shell-hooks.ts'
+import { useDraft } from './useDraft.ts'
 import { HudPoint } from './HudPoint'
 import { HudReplyArea } from './HudReply'
 import { pcPanel } from './pc.ts'
 import { PointAndAskCard } from './PointAndAskCard'
-import { canPoint } from './point-rules.ts'
 import { resolveSkybergaPreloadApi } from './preload-adapter.ts'
 import { useEndedJobs } from './useEndedJobs.ts'
 import { SkybergaHudView } from './SkybergaHud'
@@ -72,19 +71,17 @@ export type SkybergaHudAppProps = {
 type ShellProps = Omit<SkybergaHudAppProps, 'api'> & { api: SkybergaPreloadApi }
 
 function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...props }: ShellProps) {
-  const { onSend, onOpenSettings, useDictation = useNoDictation } = props
+  const { onOpenSettings, useDictation = useNoDictation } = props
   const hud = useHudSession(api.session, conversationId, autoStart)
   const { snapshot } = hud
-  const [draft, setDraft] = useState('')
-  const [dictated, setDictated] = useState(0)
+  const { draft, setDraft, shown, send, add } = useDraft(props.onSend)
   const [focusAsked, setFocusAsked] = useState(0)
   const handle = useRef<SkybergaHudHandle>(null)
   const cropRef = useRef<HTMLDivElement>(null)
+  const writeRef = useRef<HTMLInputElement>(null)
   const root = useContentSize(props.onContentSize)
   const settings = useHudSettings(api, focusAsked)
   const theme = useHudTheme(props.theme)
-  // Nothing typed since is ever written over.
-  const send = (text: string) => onSend(text, () => setDraft((kept) => (kept.trim() ? kept : text)))
   const crop = useHudCrop({ api, hud, now, onSend: send, setDraft })
   const { selection, preview } = crop
   const scene = snapshot
@@ -105,12 +102,9 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...prop
 
         if (!said) return
         if (options?.pointing && cropNow.current) setAsked({ of: cropNow.current, text: said })
-        else {
-          setDraft((kept) => (kept.trim() ? `${kept.trimEnd()} ${said}` : said))
-          setDictated((count) => count + 1)
-        }
+        else add(said)
       },
-      [setDraft],
+      [add],
     ),
   })
   const voice = useHudVoice(dictation, scene)
@@ -141,37 +135,32 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...prop
       update: job.update,
       kept: job.kept,
       sending: crop.sending,
+      thinking: bar?.thinking,
     }),
     bar,
   )
-  const pointable = bar !== undefined && canPoint(bar, snapshot?.state)
   const { open, small, setOpen, hover } = useBarShape(
     barState.attention ||
       Boolean(watch && watch.phase !== 'watching') ||
       Boolean(props.localNotice) ||
       crop.unsent,
-    `${snapshot?.state === 'paused_human' ? 'paused' : ''}/${String(bar?.update.home)}/${barState.results.map(({ text }) => text).join()}`,
-    dictated,
-    pointable,
+    `${snapshot?.state === 'paused_human' ? 'paused' : ''}/${barState.results.map(({ text }) => text).join()}`,
+    shown,
+    barState.phase === 'ready',
   )
 
-  // Main asks for the keyboard and names the place. `approval` lands on the approval card and
-  // starts its 250 ms again, or does nothing when there is no card. `composer` lands on the
-  // place to write: the question of the crop being checked, or else the composer. Neither ever
-  // lands on the other's place.
-  useEffect(
-    () =>
-      api.onFocusRequest((target) => {
-        const question = target === 'composer' ? cropRef.current?.querySelector('input') : null
+  const toWrite = useFocusRequests(api, {
+    bar: bar !== undefined,
+    setOpen,
+    cropRef,
+    writeRef,
+    handle,
+    onAsked: setFocusAsked,
+  })
 
-        // The place to write is only on the page while the bar is open.
-        if (bar && target === 'composer' && !question) flushSync(() => setOpen(true))
-        if (question) question.focus()
-        else handle.current?.focus(target)
-        setFocusAsked((count) => count + 1)
-      }),
-    [api, bar, setOpen],
-  )
+  // The button stays where it is for as long as it is held.
+  const hearing =
+    !pcPanel && !open && voice?.available && (voice.recording || barState.phase === 'ready')
 
   // One Stop for everything: Live goes off the air first, then the session ends.
   function stop() {
@@ -187,6 +176,17 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...prop
     } else if (action === 'dismiss') hud.resume()
     else if (action === 'protectedApps') onOpenSettings('protectedApps')
     else if (action === 'openSettings' || action === 'testKey') onOpenSettings('jev')
+  }
+
+  function leave() {
+    setOpen(false)
+    props.onReleaseFocus?.()
+  }
+
+  function write(text: string) {
+    crop.forgetUnsent()
+    leave()
+    send(text)
   }
 
   const view = (
@@ -212,15 +212,9 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...prop
       onResume={hud.resume}
       onModeChange={hud.setMode}
       onApproval={hud.answerApproval}
-      onSend={(text) => {
-        crop.forgetUnsent()
-        send(text)
-      }}
+      onSend={write}
       onAction={onAction}
-      onReleaseFocus={() => {
-        setOpen(false)
-        props.onReleaseFocus?.()
-      }}
+      onReleaseFocus={leave}
     />
   )
 
@@ -232,7 +226,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...prop
       data-theme={theme ?? undefined}
       className={
         bar
-          ? 'flex w-max flex-col items-stretch gap-2'
+          ? 'flex w-max flex-col items-center gap-1.5'
           : 'flex max-h-screen w-full max-w-[444px] flex-col items-stretch gap-2 overflow-y-auto overflow-x-hidden'
       }
     >
@@ -247,8 +241,15 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...prop
           onPause={hud.pause}
           onResume={(bar.update.saved?.yours && bar.onCarryOn) || hud.resume}
           onEnd={barState.end === 'stop' ? stop : props.onClose}
-          onOpen={setOpen}
-          onPoint={pointable ? () => bar.onPoint?.('start') : undefined}
+          onOpen={toWrite}
+          input={{
+            draft,
+            onDraftChange: setDraft,
+            onSend: write,
+            onLeave: leave,
+            inputRef: writeRef,
+          }}
+          mic={hearing && <MicButton voice={voice} now={now} taken={live?.entry.on} />}
           shortcut={settings.shortcuts?.pointAndAsk}
           closeJob={result.dismiss ? undefined : job.close}
         >
@@ -256,7 +257,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...prop
         </FloatingBar>
       )}
       {selection && (
-        <div ref={cropRef} className="min-w-0">
+        <div ref={cropRef} className={bar ? 'w-[400px] min-w-0' : 'min-w-0'}>
           <PointAndAskCard
             selection={selection}
             initialText={asked?.of === selection.selectionId ? asked.text : undefined}
@@ -271,7 +272,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...prop
         </div>
       )}
       <HudPoint point={point} standalone={!selection} now={now} />
-      <HudReplyArea sending={crop.sending} reply={props.reply} result={result} />
+      <HudReplyArea sending={crop.sending && !bar} reply={props.reply} result={result} />
       {props.localNotice && (
         <p role="status" className="rounded-xl bg-surface p-3 text-[12px] text-main">
           {props.localNotice}

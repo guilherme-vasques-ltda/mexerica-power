@@ -7,6 +7,7 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { useEmail } from '@/lib/test/doubles/email'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 const mails: string[] = []
 
@@ -205,7 +206,7 @@ describe.skipIf(!mongoEnabled)('management area sign-in', () => {
 
     await gestaoLogins().insertOne({
       _id: new ObjectId(),
-      tokenHash: createHash('sha256').update(login).digest('hex'),
+      tokenHash: sha256Hex(login),
       userId: owner.toHexString(),
       challenge,
       createdAt: NOW,
@@ -234,7 +235,7 @@ describe.skipIf(!mongoEnabled)('management area sign-in', () => {
 
     await gestaoLogins().insertOne({
       _id: new ObjectId(),
-      tokenHash: createHash('sha256').update(login).digest('hex'),
+      tokenHash: sha256Hex(login),
       userId: owner.toHexString(),
       challenge,
       createdAt: NOW,
@@ -282,7 +283,7 @@ describe.skipIf(!mongoEnabled)('management area sign-in', () => {
 
     await gestaoLogins().insertOne({
       _id: new ObjectId(),
-      tokenHash: createHash('sha256').update(login).digest('hex'),
+      tokenHash: sha256Hex(login),
       userId: owner.toHexString(),
       challenge,
       createdAt: NOW,

@@ -13,6 +13,7 @@ import { HudBody } from './HudBody'
 import { HudComposer } from './HudComposer'
 import { HudHeader, HudLine } from './HudHeader'
 import { LiveStrip } from './LiveStrip'
+import { PillTools } from './PillTools'
 import { useAutoClose } from './useAutoClose.ts'
 import { useHudSession } from './useHudSession.ts'
 import { VerifyNotice } from './VerifyNotice'
@@ -138,24 +139,15 @@ export function SkybergaHudView(props: SkybergaHudViewProps) {
     props.onClose,
   )
 
-  const composer = (
-    <HudComposer
-      live={props.live}
-      draft={controls.draft}
-      onDraftChange={controls.setDraft}
-      onSend={props.onSend}
-      onReleaseFocus={props.onReleaseFocus}
-      mode={controls.mode}
-      modeLocked={view.modeLocked}
-      actAllowed={props.actAllowed ?? true}
-      onModeChange={controls.chooseMode}
-      jev={view.jev}
-      onOpenJev={() => props.onAction?.('openSettings')}
-      voice={props.voice}
-      now={now}
-      inputRef={controls.inputRef}
-    />
-  )
+  const choices = {
+    live: props.live,
+    mode: controls.mode,
+    modeLocked: view.modeLocked,
+    actAllowed: props.actAllowed ?? true,
+    onModeChange: controls.chooseMode,
+    jev: view.jev,
+    onOpenJev: () => props.onAction?.('openSettings'),
+  }
   const { inBar } = props
 
   const body = (
@@ -186,7 +178,7 @@ export function SkybergaHudView(props: SkybergaHudViewProps) {
           <LiveStrip live={props.live} />
         )}
         {inBar.open && inBar.above}
-        {inBar.open && composer}
+        {inBar.open && <PillTools {...choices} onClose={props.onClose} />}
       </BarBody>
     )
   const header = headerOf(view, props)
@@ -214,7 +206,16 @@ export function SkybergaHudView(props: SkybergaHudViewProps) {
       {body}
       {verified}
       {props.live && <LiveStrip live={props.live} />}
-      {composer}
+      <HudComposer
+        {...choices}
+        draft={controls.draft}
+        onDraftChange={controls.setDraft}
+        onSend={props.onSend}
+        onReleaseFocus={props.onReleaseFocus}
+        voice={props.voice}
+        now={now}
+        inputRef={controls.inputRef}
+      />
     </section>
   )
 }
