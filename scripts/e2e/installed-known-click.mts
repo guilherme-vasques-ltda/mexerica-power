@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { fromScratch } from './desktop-sign-in.ts'
 import { artifacts, logPath, until } from './processes.ts'
 import { appDevice, openBar, type } from './skyberga-requests/app.mjs'
-import { get, put } from './skyberga-requests/agent.mjs'
+import { put } from './skyberga-requests/agent.mjs'
 
 import type { Page } from 'playwright-core'
 import type { Stack } from './stack.ts'
@@ -73,15 +73,25 @@ export async function startKnownClick(page: Page, cdp: string, stack: Stack, con
           })
           const result = join(folder, 'result-1.json')
           await until('fixture action result', async () => existsSync(result))
-          const reply = JSON.parse(get(result)[0].text)
+          const record = readFileSync(join(folder, 'events.jsonl'), 'utf8')
+            .trim()
+            .split('\n')
+            .map((line) => JSON.parse(line))
+            .findLast((entry) => entry.event === 'result' && entry.number === 1)
           const elapsed = Math.round(performance.now() - began)
           const fire = routeLog().slice(start)
-          const verified = ['verified', 'done'].includes(reply.steps?.[0]?.status ?? reply.status)
+          const status = record?.steps?.[0]?.status ?? record?.status
+          const reason = record?.steps?.[0]?.reason
+          const word = (value: unknown) =>
+            typeof value === 'string' && /^[a-z_]{1,35}$/u.test(value) ? value : 'unknown'
+          const verified = ['verified', 'done'].includes(status)
           console.log(
             JSON.stringify({
               via,
               observedRoute: fire,
               effects: effects - before,
+              status: word(status),
+              reason: word(reason),
               falseDone: verified && effects === before,
               elapsed,
             }),
