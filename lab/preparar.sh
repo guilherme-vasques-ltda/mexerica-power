@@ -6,7 +6,7 @@ sudo killall coreaudiod; sleep 4; SwitchAudioSource -a; SwitchAudioSource -t inp
 cd apps/desktop
 xcrun swiftc -O -target arm64-apple-macosx14.0 local-runtime/skyberga-asr.swift -o $RT/skyberga-asr || exit 1
 xcrun swiftc -O $R/lab/sala.swift -o $RT/sala || exit 1
-xcrun swiftc -O -target arm64-apple-macosx14.0 local-runtime/skyberga-voice.swift -o $RT/skyberga-voice || exit 1; $RT/skyberga-voice --self-test || exit 1
+xcrun swiftc -Onone -target arm64-apple-macosx14.0 local-runtime/skyberga-voice.swift -o $RT/vteste && $RT/vteste --self-test 2>&1 | grep -iE "ok|fatal|stopped|heard" ; xcrun swiftc -O -target arm64-apple-macosx14.0 local-runtime/skyberga-voice.swift -o $RT/skyberga-voice || exit 1; $RT/skyberga-voice --self-test || exit 1
 xcrun swiftc -O -target arm64-apple-macosx14.0 $R/lab/ouvido.swift -o $RT/ouvido || exit 1
 xcrun swiftc -O -target arm64-apple-macosx14.0 $R/lab/vpio.swift -o $RT/vpio || exit 1
 xcrun swiftc $R/lab/idiomas.swift -o $RT/idiomas

@@ -34,6 +34,9 @@ private let block = 256
 /// left. It learns how the room gives the voice back, and keeps that from one reply to the next.
 private final class Echo {
     private static let parts = 16
+    /// Blocks of its own voice needed to know a room, and to confirm it again in each reply.
+    private static let learns = 125
+    private static let confirms = 30
     private static let size = block * 2
     private static let bins = block + 1
     private static let edges = [5, 7, 8, 11, 14, 19, 24, 32, 41, 54, 70, 92, 120]
@@ -81,11 +84,13 @@ private final class Echo {
         lastOut = [Float](repeating: 0, count: block)
         lastRest = lastOut
         (rest, echo, floor, run) = (nil, nil, nil, 0)
+        (heardPower, restPower) = (0, 0)
+        age = min(age, Self.learns - Self.confirms)
     }
 
     /// The voice follows the filter, or does not come back at all, as with headphones. Otherwise what
     /// is left may be the voice itself, and nothing is told.
-    private var trusted: Bool { age > 125 && (restPower * 4 < heardPower || heardPower < quietest * 4) }
+    private var trusted: Bool { age > Self.learns && (restPower * 4 < heardPower || heardPower < quietest * 4) }
 
     /// True when somebody else is heard. `out` is what was played and `heard` what came back.
     func over(out: [Float], heard: [Float]) -> Bool {
@@ -107,27 +112,29 @@ private final class Echo {
         rest = rest.map { old in (0..<12).map { 0.5 * old[$0] + 0.5 * now[$0] } } ?? now
         echo = echo.map { old in (0..<12).map { max(voice[$0], 0.75 * old[$0]) } } ?? voice
         floor = floor.map { old in (0..<12).map { rest![$0] < old[$0] ? rest![$0] : old[$0] * 1.01 } } ?? rest
-        let votes = (0..<12).filter { rest![$0] > 3 * left[$0] * echo![$0] + 6 * floor![$0] }.count
+        let votes = (0..<12).filter { rest![$0] > 5 * left[$0] * echo![$0] + 6 * floor![$0] }.count
         run = votes >= 4 ? min(12, run + 1) : max(0, run - 1)
         let plays = out.reduce(0) { $0 + $1 * $1 } / Float(block) > 1e-5
         let heardNow = heard.reduce(0) { $0 + $1 * $1 } / Float(block)
         quietest = min(heardNow + 1e-9, quietest * 1.001)
-        if run == 0 {
+        // Before the room is known, a stranger and its own voice look the same: it goes on learning.
+        let known = trusted, learn = !known || run == 0
+        if !known || (run == 0 && votes < 2) {
             for b in 0..<12 where echo![b] > 20 * floor![b] {
                 let share = rest![b] / (echo![b] + 1e-9)
                 left[b] = min(4, max(1e-4, left[b] + (share > left[b] ? 0.3 : 0.01) * (share - left[b])))
             }
-            if plays {
-                heardPower += 0.02 * (heardNow - heardPower)
-                restPower += 0.02 * (remains.reduce(0) { $0 + $1 * $1 } / Float(block) - restPower)
-            }
+        }
+        if learn && plays {
+            heardPower += 0.05 * (heardNow - heardPower)
+            restPower += 0.05 * (remains.reduce(0) { $0 + $1 * $1 } / Float(block) - restPower)
         }
         if plays { age += 1 }
         for k in 0..<Self.bins {
             let sum = past.reduce(Float(0)) { $0 + $1.re[k] * $1.re[k] + $1.im[k] * $1.im[k] }
             power[k] = 0.9 * power[k] + 0.1 * sum
         }
-        let pace: Float = run == 0 ? 0.5 : 0.01
+        let pace: Float = learn ? 0.5 : 0.01
         for p in 0..<Self.parts {
             var step = Self.none
             for k in 0..<Self.bins {
