@@ -25,6 +25,12 @@ try {
   assert.match(paths, /skyberga-corner\.html/u)
   assert.match(paths, /skyberga-corner-preload\.cjs/u)
   summary.packaged = true
+  if (process.env.GITHUB_ACTIONS !== 'true' || process.env.RUNNER_ENVIRONMENT !== 'github-hosted')
+    throw new Error('Permission setup requires a disposable GitHub-hosted Mac')
+  const tcc = '/Library/Application Support/com.apple.TCC/TCC.db'
+  for (const name of ['Accessibility', 'ScreenCapture', 'ListenEvent', 'PostEvent']) {
+    execFileSync('sudo', ['sqlite3', tcc, `insert or replace into access(service,client,client_type,auth_value,auth_reason,auth_version,flags) values('kTCCService${name}','computer.mexerica.desktop',0,2,4,1,0)`])
+  }
   const child = spawn(join(contents, 'MacOS', 'Mexerica'), [], { stdio: 'ignore' })
 
   try {
@@ -62,10 +68,6 @@ try {
   ], { stdio: 'inherit' })
   execFileSync('tar', ['-xzf', join(fixtures, 'mongo.tgz'), '-C', fixtures, '--strip-components', '1'])
   execFileSync(join(fixtures, 'bin/mongod'), ['--version'], { stdio: 'ignore' })
-  const tcc = '/Library/Application Support/com.apple.TCC/TCC.db'
-  for (const name of ['Accessibility', 'ScreenCapture', 'ListenEvent', 'PostEvent']) {
-    execFileSync('sudo', ['sqlite3', tcc, `insert or replace into access(service,client,client_type,auth_value,auth_reason,auth_version,flags) values('kTCCService${name}','computer.mexerica.desktop',0,2,4,1,0)`])
-  }
   const source = join(process.env.HOME, 'src')
   const runner = join(source, 'scripts/e2e/skyberga-requests/corner-run.mjs')
   const stack = join(source, 'scripts/e2e/stack.ts')

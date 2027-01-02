@@ -1,10 +1,10 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { basename, join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { signIn } from '../desktop-sign-in.ts'
-import { app as packagedApp, bring, openApp, quitApp } from '../packaged-mac-app.ts'
+import { app as packagedApp, bring, executable, openApp, quitApp } from '../packaged-mac-app.ts'
 import { artifacts, freePorts, stopAll, until } from '../processes.ts'
 import { startMongo, startStack } from '../stack.ts'
 import { appDevice, openBar, type } from './app.mjs'
@@ -209,8 +209,19 @@ async function startApp() {
   await checkpoint('app')
   let app
   try {
+    launch.priorProcess = isAppRunning()
+    if (launch.priorProcess) await quitApp()
     app = await openApp(stack)
   } catch (error) {
+    launch.runningOnFailure = isAppRunning()
+    const logs = (await Promise.all(['app.log', 'app-errors.log'].map((name) =>
+      readFile(join(artifacts, name), 'utf8').catch(() => ''),
+    ))).join('\n')
+    launch.logPresent = logs.length > 0
+    launch.debuggerListening = /DevTools listening/iu.test(logs)
+    launch.bindFailed = /address already in use|cannot bind|failed to start.*debug|bind\(\) failed/iu.test(logs)
+    launch.denied = /permission denied|operation not permitted/iu.test(logs)
+    launch.crash = /fatal error|segmentation fault|trace\/BPT trap/iu.test(logs)
     const reason = String(error?.message ?? '')
     if (reason.includes('the app window')) throw new Error('app-window-missing')
     if (reason.includes('Timed out waiting for the app')) throw new Error('app-debugger-unavailable')
@@ -259,6 +270,11 @@ const outcomes = []
 let failure
 let foreground
 let refusedHistory
+const launch = {}
+
+function isAppRunning() {
+  return spawnSync('pgrep', ['-f', executable], { stdio: 'ignore' }).status === 0
+}
 
 function isActive(bundle) {
   const front = execFileSync('lsappinfo', ['front'], { encoding: 'utf8' }).trim()
@@ -585,7 +601,7 @@ try {
       !refusedHistory.menuObserved || refusedHistory.keyAttempts !== 3 || refusedHistory.posts !== 0))
     failure = 'refused-history-not-observed'
   await writeFile(join(artifacts, 'corner-cases.json'), `${JSON.stringify({
-    stage, failure, foreground, refusedHistory, counts, outcomes,
+    stage, failure, launch, foreground, refusedHistory, counts, outcomes,
   }, null, 2)}\n`)
   runner?.panel.close()
   await openedApp?.browser.close().catch(() => {})
