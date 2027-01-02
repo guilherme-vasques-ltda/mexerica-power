@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { fromScratch } from './desktop-sign-in.ts'
 import { artifacts, logPath, until } from './processes.ts'
 import { appDevice, openBar, type } from './skyberga-requests/app.mjs'
-import { put } from './skyberga-requests/agent.mjs'
+import { get, put } from './skyberga-requests/agent.mjs'
 
 import type { Page } from 'playwright-core'
 import type { Stack } from './stack.ts'
@@ -68,6 +68,9 @@ export async function startKnownClick(page: Page, cdp: string, stack: Stack, con
         await type(panel, ask)
         try {
           await until('fixture turn', async () => existsSync(join(folder, 'turn.json')))
+          const offered = get(join(folder, 'turn.json'))?.tools?.length ?? 0
+          console.log(`Known request: Skyberga step tools offered=${offered}`)
+          assert.equal(offered, 1)
           put(join(folder, 'call-1.json'), {
             steps: [{ action: 'click', role: 'AXButton', label: 'Contar um ponto' }],
           })
@@ -82,6 +85,11 @@ export async function startKnownClick(page: Page, cdp: string, stack: Stack, con
           const fire = routeLog().slice(start)
           const status = record?.steps?.[0]?.status ?? record?.status
           const reason = record?.steps?.[0]?.reason
+          const reply = JSON.stringify(get(result))
+          const refusal =
+            /\b(policy_denied|invalid_command|comm_error|needs_focus|not_connected|target_changed|approval_required|not_available|unknown_tool|unsupported|no_session)\b/u.exec(
+              reply,
+            )?.[1] ?? 'unknown'
           const word = (value: unknown) =>
             typeof value === 'string' && /^[a-z_]{1,35}$/u.test(value) ? value : 'unknown'
           const verified = ['verified', 'done'].includes(status)
@@ -92,6 +100,7 @@ export async function startKnownClick(page: Page, cdp: string, stack: Stack, con
               effects: effects - before,
               status: word(status),
               reason: word(reason),
+              refusal,
               falseDone: verified && effects === before,
               elapsed,
             }),
