@@ -591,6 +591,29 @@ test('a key that only moves the cursor is confirmed by the cursor, and one that 
     assert.equal(await pressed(keys, ['4:0:40', '5:0:40']), 'unconfirmed', keys)
 })
 
+test('a key that only moves the focus is confirmed by the control that has it', async () => {
+  const name = { role: 'AXTextField', title: 'Name', cursor: '4:0:4' }
+  const day = { role: 'AXRadioButton', title: 'Thursday' }
+  const pressed = async (keys: string, after: typeof name | typeof day | null) => {
+    const r: ReturnType<typeof rig> = rig({
+      nothingSeen: true,
+      focus: () => (r.sent.length ? after : name),
+    })
+
+    return r.run({ action: 'keys', keys })
+  }
+
+  for (const keys of ['tab', 'shift+tab']) {
+    assert.equal(await pressed(keys, day), 'done', keys)
+    // Still in the same control, or in none that says what it is: nothing is claimed.
+    assert.equal(await pressed(keys, name), 'unconfirmed', keys)
+    assert.equal(await pressed(keys, null), 'unconfirmed', keys)
+  }
+  // A key that may send is not confirmed by where the focus went.
+  for (const keys of ['return', 'space', 'cmd+v'])
+    assert.equal(await pressed(keys, day), 'unconfirmed', keys)
+})
+
 test('the cursor of the helper is numbers only', () => {
   const read = (cursor: string) =>
     readFocus(JSON.stringify({ focus: 'control', role: 'AXTextArea', cursor }))

@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { controlIdentityOf } from './control-identity.ts'
 import { driverFrame } from './geometry.ts'
 import { wholeMessageField } from './message-field.ts'
-import { nameless } from './named-alike.ts'
+import { DATES, nameless } from './named-alike.ts'
 import { showsPage } from './recipient.ts'
 import { sameSurface } from './surface-policy.ts'
 import type { ControlIdentity } from './control-identity.ts'
@@ -275,7 +275,7 @@ export function expectedDraft(
     return null
   const { role, redactedLabel } = action.selector
 
-  if (!['AXTextField', 'AXTextArea', 'AXComboBox'].includes(role)) return null
+  if (!['AXTextField', 'AXTextArea', 'AXComboBox'].includes(role) && !DATES.has(role)) return null
   const wanted = plain(redactedLabel)
   const fields = snapshot.nodes.filter((node) => node.role === role && node.enabled !== false)
   const matches = wanted

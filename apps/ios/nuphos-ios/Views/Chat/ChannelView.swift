@@ -293,7 +293,8 @@ struct ChannelView: View {
     private var rows: [ChatRow] {
         ChannelPost.items(posts: channel.posts, events: channel.events, typing: typing,
                           questions: channel.questions.list, cards: cards, fallback: fallbackBot,
-                          replyFailures: channel.showsReplyFailures, approvals: botSession == nil ? [] : channel.approvals.list)
+                          replyFailures: channel.showsReplyFailures, approvals: botSession == nil ? [] : channel.approvals.list,
+                          waitsForMemory: channel.loaded && channel.botId.flatMap { store.observations.value(team: channel.teamId, session: $0) }?.waitsForMemory == true)
             .map { ChatRow.channel(id: $0.id, item: $0.item) }
     }
 
@@ -872,6 +873,10 @@ struct ChannelView: View {
                 HintRow(text: reason.text, isError: true, onRetry: channel.readOnly || channel.resendable == nil ? nil : { channel.retryReplyFailure() })
                     .padding(.horizontal, 12)
                     .accessibilityIdentifier("channel.replyFailed")
+            case .memoryWait:
+                HintRow(text: AgentChatAPI.QueueHold(until: nil, memory: true).notice())
+                    .padding(.horizontal, 12)
+                    .accessibilityIdentifier("channel.memoryWait")
             case .typing(let agents, let fallback):
                 TypingRow(agents: agents, teamId: channel.teamId, fallback: fallback)
             case .card(let card):
