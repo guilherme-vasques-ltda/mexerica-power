@@ -60,6 +60,8 @@ Com o pacote público no GHCR, o `pull` funciona sem autenticação; em registro
 
 Nas imagens com host de dispositivo, o Chromium usa o usuário sem privilégios da imagem. O navegador fica desligado por padrão. Em uma bancada isolada, defina `MEXERICA_MANAGED_BROWSER=on` no servidor e no host gerenciado, e reinicie os dois. O host só anuncia a capacidade depois de conferir o vínculo reservado ao Agente e verificar namespaces de processo e seccomp no Chromium real. Se o ambiente impedir o isolamento, a conversa recebe o motivo da indisponibilidade. Para desligar, remova a variável ou use `MEXERICA_MANAGED_BROWSER=off` e reinicie os dois serviços. Desligar o navegador não libera controle humano do computador.
 
+Computadores gerenciados que executam o CLI direto numa máquina virtual e imagens executadas em contêiner precisam de provas separadas. Na máquina virtual, rode o ensaio com o mesmo usuário e as mesmas restrições do serviço. No contêiner, o perfil padrão pode impedir que o Chromium crie seu próprio isolamento. Nesse caso, o navegador fica indisponível. Não remova o isolamento do contêiner, da máquina ou do Chromium.
+
 Para verificar cada artefato local antes de publicar, execute a partir da raiz deste repositório e substitua `runtime:local` pela imagem final:
 
 ```sh
