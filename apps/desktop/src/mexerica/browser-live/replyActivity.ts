@@ -1,0 +1,117 @@
+import type { Message } from '../../components/agent/panel/model'
+import type { ToolPart } from '../../components/agent/panel/parts'
+
+const actions = new Set([
+  'open',
+  'navigate',
+  'look',
+  'act',
+  'verify',
+  'handoff',
+  'show',
+  'stop',
+  'close',
+  'eval',
+  'fill',
+  'screenshot',
+])
+
+export type BrowserStep = {
+  operation: string
+  action: string
+  state: 'done' | 'failed' | 'working' | 'approval'
+  mode?: 'local' | 'managed'
+  domain?: string
+}
+
+function stepOf(part: ToolPart): BrowserStep | undefined {
+  // This is the service's projection, not the provider echo of the same tool call.
+  if (part.toolName !== 'local_browser' || !part.toolCallId.startsWith('nuphos-')) return
+  const input = part.input as { action?: unknown; mode?: unknown } | undefined
+  const action = input?.action
+  const output = part.output as
+    | {
+        approved?: unknown
+        ok?: unknown
+        isError?: unknown
+        mode?: unknown
+        finished?: unknown
+        domain?: unknown
+        tab?: unknown
+      }
+    | undefined
+
+  if (typeof action !== 'string' || !actions.has(action) || output?.approved === true) return
+  const managed = input?.mode === 'managed'
+  const awaitingDecision =
+    part.state === 'approval-requested' || part.state === 'approval-responded'
+  // Older servers identify a successful local execution only in the redacted result.
+  const localExecution =
+    !awaitingDecision &&
+    !part.approval &&
+    (input?.mode === 'local' ||
+      (input?.mode === undefined && part.state === 'output-available' && output?.ok === true))
+  const mode = managed ? 'managed' : localExecution ? 'local' : undefined
+  const finished = managed && output?.mode === 'managed' ? output.finished === true : undefined
+  const domain =
+    finished &&
+    typeof output?.tab === 'number' &&
+    Number.isSafeInteger(output.tab) &&
+    output.tab > 0 &&
+    typeof output.domain === 'string' &&
+    /^[a-z\d.-]{1,253}$/iu.test(output.domain)
+      ? output.domain
+      : undefined
+  const state =
+    part.state === 'output-error' ||
+    output?.isError === true ||
+    (managed && part.state === 'output-available' && finished !== true)
+      ? 'failed'
+      : part.state === 'output-available'
+        ? 'done'
+        : awaitingDecision
+          ? 'approval'
+          : 'working'
+
+  return {
+    operation: part.toolCallId,
+    action,
+    state,
+    mode,
+    ...(managed ? { domain } : {}),
+  }
+}
+
+export function browserReplyActivity(messages: readonly Message[], runningReply?: string) {
+  const byMessage = new Map<string, BrowserStep[]>()
+  const seen = new Set<string>()
+  const duplicates = new Set<string>()
+  let latest: string | undefined
+  let inCurrentRun = runningReply === undefined
+
+  for (const message of messages) {
+    if (message.id === runningReply) inCurrentRun = true
+    if (message.role === 'user') {
+      latest = undefined
+      continue
+    }
+    // An autonomous run can start after the preceding assistant reply.
+    if (message.turnOrigin === 'autonomous') latest = undefined
+    const steps: BrowserStep[] = []
+
+    for (const part of message.parts) {
+      const step = part.type === 'tool' ? stepOf(part) : undefined
+
+      if (!step) continue
+      if (seen.has(step.operation)) duplicates.add(step.operation)
+      seen.add(step.operation)
+      steps.push(step)
+    }
+    if (steps.length) {
+      if (inCurrentRun) latest = message.id
+      byMessage.set(message.id, steps.slice(-7))
+    }
+  }
+
+  return { byMessage, latest, duplicates }
+}

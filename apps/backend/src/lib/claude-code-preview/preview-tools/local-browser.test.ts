@@ -86,9 +86,10 @@ function deps(overrides: Partial<DeviceToolDeps>): DeviceToolDeps {
 
 describe('local_browser', () => {
   test('sends the action to the browser stream with the team, and returns the result', async () => {
-    const tabs = { content: [{ type: 'text' as const, text: '[{"tab":7}]' }] }
+    const tabs = { content: [{ type: 'text' as const, text: 'Private page title' }] }
     const fake = device(tabs)
     const audits: string[] = []
+    const frames: Record<string, unknown>[] = []
 
     const result = await createLocalBrowserHandler(
       ctx,
@@ -96,6 +97,9 @@ describe('local_browser', () => {
         connect: fake.connect,
         audit: async (entry) => {
           audits.push(entry.command)
+        },
+        publish: async (_ctx, frame) => {
+          frames.push(frame)
         },
       }),
     )({ action: 'eval', tab: 7, script: 'document.title' })
@@ -107,11 +111,18 @@ describe('local_browser', () => {
       t: 'call',
       session: 's1',
       turn: 'turn-1',
+      operationId: frames[0]?.toolCallId,
       action: 'eval',
       team: 't1',
       tab: 7,
       script: 'document.title',
     })
+    expect(frames[0]).toMatchObject({
+      type: 'tool-input-available',
+      input: { action: 'eval', mode: 'local' },
+    })
+    expect(JSON.stringify(frames)).not.toContain('Private page title')
+    expect(JSON.stringify(frames)).not.toContain('document.title')
 
     expect(audits).toEqual(
       skybergaEnabled()
@@ -427,14 +438,13 @@ describe('local_browser fill', () => {
     expect(sent.script).toContain(JSON.stringify(VALUE))
     expect(sent).not.toHaveProperty('fields')
 
-    // Assisted mode also strips the file name and the selector.
+    // The reply gets the action and the operation source, without page details.
     expect(frames).toHaveLength(2)
     expect(frames[0]).toMatchObject({
       type: 'tool-input-available',
-      input: skybergaEnabled()
-        ? { title: 'local_browser' }
-        : { action: 'fill', tab: 7, fields: [{ selector: '#id', path }] },
+      input: { action: 'fill', mode: 'local' },
     })
+    expect(JSON.stringify(frames)).not.toContain(path)
     if (skybergaEnabled()) expect(JSON.stringify([frames, audits])).not.toContain(path)
     expect(JSON.stringify(frames)).not.toContain(VALUE)
     expect(JSON.stringify(audits)).not.toContain(VALUE)

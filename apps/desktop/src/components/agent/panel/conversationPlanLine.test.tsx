@@ -54,15 +54,15 @@ const messages: Message[] = [
   { id: 'a3', role: 'assistant', parts: [{ type: 'text', text: 'De nada.' }] },
 ]
 
-async function render(running: boolean, list: Message[]) {
+async function render(running: boolean, list: Message[], sessionId = 's1') {
   const tab = {
-    id: 't1',
-    sessionId: 's1',
+    id: sessionId,
+    sessionId,
     title: 'Relatório',
     messages: list,
     streaming: running,
     connected: true,
-    streamId: null,
+    streamId: running ? (list.at(-1)?.id ?? null) : null,
     streamStartedAt: null,
     error: null,
     credentialAccess: {},
@@ -85,6 +85,7 @@ async function render(running: boolean, list: Message[]) {
         { client: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
         createElement(ConversationMessageList, {
           tab,
+          visible: true,
           teamId: 'team-1',
           lastMsg: list.at(-1),
           now: 0,
@@ -118,4 +119,71 @@ test('the turn that is still running has no line yet, and a turn without a list 
   const noPlan = await render(false, messages.slice(3))
 
   assert.equal(noPlan.textContent?.includes('step'), false)
+})
+
+test('browser summaries remain in the replies that navigated, even when a later reply arrives', async () => {
+  const browserPart = (id: string, managed = false): Message['parts'][number] => ({
+    type: 'tool',
+    toolCallId: `nuphos-${id}`,
+    toolName: 'local_browser',
+    state: 'output-available',
+    input: { action: 'open', ...(managed ? { mode: 'managed' } : {}) },
+    output: managed ? { mode: 'managed', finished: true, domain: 'example.org' } : { ok: true },
+  })
+  const list: Message[] = [
+    messages[0],
+    { id: 'browser-a', role: 'assistant', parts: [browserPart('a')] },
+    messages[2],
+    messages[3],
+    { id: 'browser-b', role: 'assistant', parts: [browserPart('b', true)] },
+    messages[4],
+  ]
+  const container = await render(false, list)
+  const summaries = [...container.querySelectorAll('[data-message-id]')]
+    .filter((node) => node.textContent?.includes('Agent browserCompleted'))
+    .map((node) => node.getAttribute('data-message-id'))
+
+  assert.deepEqual(summaries, ['browser-a', 'browser-b'])
+})
+
+test('two open conversations keep their browser cards on their own active reply', async () => {
+  const prompt: Message = {
+    id: 'question',
+    role: 'user',
+    parts: [{ type: 'text', text: 'Read a page' }],
+  }
+  const reply = (domain: string, id = 'active-reply'): Message => ({
+    id,
+    role: 'assistant',
+    parts: [
+      {
+        type: 'tool',
+        toolCallId: `nuphos-${id}`,
+        toolName: 'local_browser',
+        state: 'output-available',
+        input: { action: 'open', mode: 'managed' },
+        output: { mode: 'managed', finished: true, domain, tab: 1 },
+      },
+    ],
+  })
+  const a = await render(
+    true,
+    [reply('old-a.example', 'old-reply'), prompt, reply('first.example')],
+    'first',
+  )
+  const b = await render(
+    true,
+    [reply('old-b.example', 'old-reply'), prompt, reply('second.example')],
+    'second',
+  )
+
+  for (const [view, own, other] of [
+    [a, 'first.example', 'second.example'],
+    [b, 'second.example', 'first.example'],
+  ] as const) {
+    assert.ok(view.querySelector('[data-message-id="active-reply"]')?.textContent?.includes(own))
+    assert.ok(!view.querySelector('[data-message-id="old-reply"]')?.textContent?.includes(own))
+    assert.ok(!view.textContent?.includes(other))
+    assert.ok(!view.textContent?.includes('Take over'))
+  }
 })

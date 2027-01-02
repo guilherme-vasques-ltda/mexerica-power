@@ -3,6 +3,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "On Desktop, see what the Agent did in its browser, right below the reply that used it.",
+        "pt-BR": "No Desktop, veja o que o Agente fez no navegador logo abaixo da resposta em que ele o usou.",
+        "pt-PT": "No Desktop, veja o que o Agente fez no navegador logo abaixo da resposta em que o usou.",
+        "es": "En Desktop, puedes ver lo que hizo el Agente en el navegador justo debajo de la respuesta en la que lo usó.",
+        "es-AR": "En Desktop, podés ver lo que hizo el Agente en el navegador justo debajo de la respuesta en la que lo usó.",
+        "fr": "Sur Desktop, voyez ce que l’Agent a fait dans le navigateur, juste sous la réponse qui l’a utilisé.",
+        "it": "Su Desktop, puoi vedere cosa ha fatto l’Agente nel browser, subito sotto la risposta in cui lo ha usato.",
+        "de": "Auf dem Desktop siehst du direkt unter der passenden Antwort, was der Agent im Browser getan hat.",
+        "pl": "W aplikacji na komputer zobaczysz, co Agent zrobił w przeglądarce, tuż pod odpowiedzią, której to dotyczy.",
+        "ru": "В приложении для компьютера действия Агента в браузере видны прямо под ответом, в котором он его использовал.",
+        "uk": "У програмі для комп’ютера дії Агента в браузері видно одразу під відповіддю, у якій він його використав.",
+        "id": "Di Desktop, lihat apa yang dilakukan Agen di browser, tepat di bawah jawaban yang menggunakannya.",
+        "ja": "デスクトップでは、エージェントがブラウザで行った操作を、ブラウザを使った返信のすぐ下で確認できます。",
+        "ko": "데스크톱에서는 에이전트가 브라우저에서 한 작업을 해당 답변 바로 아래에서 확인할 수 있습니다.",
+        "zh-CN": "在桌面端，你可以在智能体使用浏览器的那条回复下方，查看它在浏览器中做了什么。",
+        "zh-TW": "在桌面版，你可以在代理使用瀏覽器的那則回覆下方，查看它在瀏覽器中做了什麼。",
+        "th": "ในแอปเดสก์ท็อป ดูสิ่งที่เอเจนต์ทำในเบราว์เซอร์ได้ใต้คำตอบที่ใช้เบราว์เซอร์นั้น",
+        "hi": "डेस्कटॉप पर एजेंट ने ब्राउज़र में क्या किया, यह उसी जवाब के ठीक नीचे देखें जिसमें उसने ब्राउज़र इस्तेमाल किया।",
+        "bn": "ডেস্কটপে এজেন্ট ব্রাউজারে কী করেছে, তা যে উত্তরে ব্রাউজার ব্যবহার করেছে তার ঠিক নিচে দেখুন।",
+        "ur": "ڈیسک ٹاپ پر دیکھیں کہ ایجنٹ نے براؤزر میں کیا کیا، اسی جواب کے نیچے جس میں اس نے براؤزر استعمال کیا۔",
+        "gn": "Desktop-pe, ehecha mba’épa ojapo Agente kundahápe, pe ñembohovái oipuruhague guýpe."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "On Mac, ask Skyberga to watch one window and let you know when the text you’re waiting for appears. It only notifies you, and you can stop it at any time.",
         "pt-BR": "No Mac, peça à Skyberga para vigiar uma janela e avisar quando aparecer o texto que você espera. Ela só avisa, e você pode parar a vigia quando quiser.",
         "pt-PT": "No Mac, peça à Skyberga para vigiar uma janela e avisar quando aparecer o texto que espera. Ela só avisa, e pode parar a vigia quando quiser.",
