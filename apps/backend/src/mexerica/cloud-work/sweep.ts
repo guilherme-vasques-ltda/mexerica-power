@@ -9,7 +9,9 @@ import { claimRun } from '@/lib/redis'
 import { ref, sweepExpiredCloudMachines } from '../box-drivers/lifecycle'
 import { waitsForKeys } from '../box-drivers/machines'
 
-import { abandonStart, cloudDriver, restartIfNeeded } from './computer'
+import { onlyRenewed, renewBases } from './base'
+import { isBase } from './base-work'
+import { abandonStart, cloudDriver, restartIfNeeded, sleepCloudComputer } from './computer'
 import { copyFiles, deliverWork, saveAndSleep } from './deliver'
 import { cloudWorkDeps } from './deps'
 import { takeBackKeys } from './keys'
@@ -37,7 +39,9 @@ const START_MS = 25 * 60_000
 type Seen = { row: CloudMachine; span: CloudWorkSpan; listed?: ListedCloudMachine }
 
 async function sleepFor(reason: string, { row, span }: Seen, deps: CloudWorkDeps) {
-  if (!(await saveAndSleep(row, span, deps))) return
+  // A base keeps its files on its own disk, which only its person lets go.
+  if (isBase(row)) await sleepCloudComputer(row, deps, span)
+  else if (!(await saveAndSleep(row, span, deps))) return
   logEvent('info', 'mexerica.cloud_work.slept', {
     team_id: row.teamId,
     cloud_machine_id: row._id,
@@ -92,9 +96,11 @@ async function check(seen: Seen, now: Date, deps: CloudWorkDeps): Promise<void> 
     (row.delivering?.until.getTime() ?? 0) > Date.now() ||
     (!waitsForKeys(row) && (await deps.busy(userId, deviceId)))
 
-  if (!busy && (await deliverWork(row, span, deps))) return
+  if (!busy && !isBase(row) && (await deliverWork(row, span, deps))) return
   const lastUse = (await deps.usedAt(userId, deviceId)) ?? 0
   const used = Math.max(lastUse, span.readyAt.getTime())
+
+  if (!busy && onlyRenewed(row, span.from, lastUse)) return sleepFor('renewed', seen, deps)
 
   if (!busy && now.getTime() - used >= IDLE_MS) return sleepFor('idle', seen, deps)
   if (span.untold) await tell(seen, span.until, deps)
@@ -103,7 +109,7 @@ async function check(seen: Seen, now: Date, deps: CloudWorkDeps): Promise<void> 
   const lasts = left >= RENEW_BEFORE_MS || (await renew(seen, now, deps))
 
   if (!lasts && left < STOP_BEFORE_MS) return sleepFor('no_time_left', seen, deps)
-  if (!busy && lastUse > (row.copiedAt?.getTime() ?? 0)) await copyFiles(row, deps)
+  if (!busy && !isBase(row) && lastUse > (row.copiedAt?.getTime() ?? 0)) await copyFiles(row, deps)
 }
 
 /** One the provider runs that nothing here counts; its disk is kept, whoever it is from. */
@@ -169,6 +175,7 @@ async function reconcileManaged(deps: CloudWorkDeps, now: Date) {
   await takeBackKeys({}, deps)
   await checkLeftBehind([...rows.values()], deps)
   await checkUndelivered([...rows.values()], deps)
+  await renewBases([...rows.values()], deps)
 }
 
 /** Keep expiry independent of the managed cloud switch. */

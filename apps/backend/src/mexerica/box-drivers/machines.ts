@@ -60,6 +60,10 @@ export type CloudMachine = {
   unkept?: Unkept
   /** Told that it goes at `until`; holds for the sleep that came after `span`. */
   notice?: EndingNotice
+  /** When a base was last turned on only to keep its disk. */
+  renewedAt?: Date
+  /** The rest whose risk to its files its person was told of (cloud-work/base). */
+  riskTold?: Date
   /** The server taking its files, which says so again and again until it is through. */
   delivering?: { by: string; until: Date; ending?: true }
   /** The size it was ordered or resized to; unknown keeps an account's dollar cap asking. */
@@ -119,6 +123,7 @@ export type CloudMachineStore = {
   setSaved: (id: string, saved: { span: string; sha256: string }) => Promise<boolean>
   clearSaved: (id: string) => Promise<void>
   setCopied: (id: string, copiedAt: Date) => Promise<boolean>
+  setRenewed: (id: string, renewedAt: Date) => Promise<boolean>
   /** Nothing its person was told still holds. */
   clearTold: (id: string) => Promise<void>
   setSize: (id: string, size: string) => Promise<void>
@@ -235,6 +240,7 @@ export function mongoCloudMachineStore(): CloudMachineStore {
       await cloudMachines().updateOne({ _id: id }, { $unset: { saved: '' } })
     },
     setCopied: (id, copiedAt) => setWhileKept(id, { copiedAt }),
+    setRenewed: (id, renewedAt) => setWhileKept(id, { renewedAt }),
     clearTold: async (id) => {
       await cloudMachines().updateOne({ _id: id }, { $unset: { notice: '', unkept: '' } })
     },

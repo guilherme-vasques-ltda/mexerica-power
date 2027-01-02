@@ -218,6 +218,8 @@ async function bringUp(
 export async function startCloudComputer(
   owner: CloudWorkOwner,
   deps: CloudWorkDeps,
+  /** Only so a base keeps its disk: nothing was asked of it. */
+  renewing = false,
 ): Promise<CloudStart> {
   const limits = await deps.limits(owner.teamId, deps.now())
 
@@ -244,6 +246,7 @@ export async function startCloudComputer(
 
     return { refused: 'busy' }
   }
+  if (renewing) await deps.lifecycle.machines.setRenewed(cloudMachineId, span.from)
   await markCloudStart(owner)
 
   return { cloudMachineId, done: bringUp(owner, row, span, deps) }

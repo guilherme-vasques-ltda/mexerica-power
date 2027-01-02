@@ -129,6 +129,7 @@ export function memoryCloudMachineStore(): CloudMachineStore {
       delete rows.get(id)?.saved
     },
     setCopied: (id, copiedAt) => setWhileKept(id, { copiedAt }),
+    setRenewed: (id, renewedAt) => setWhileKept(id, { renewedAt }),
     clearTold: async (id) => {
       const row = rows.get(id)
 

@@ -31,18 +31,23 @@ export function cloudWorkRuntime(owner: CloudWorkOwner): string {
   return localRuntimeId({ userId: owner.userId, deviceId: cloudDeviceId(owner), provider: 'pi' })
 }
 
-/** Registers it with the agent it will report, so it is offered while still offline. */
-export async function plantCloudDevice(owner: CloudWorkOwner, now: Date): Promise<string> {
+/** Registers it with the agent it will report, so it is offered while still offline. `made` when it
+ * was not there. */
+export async function plantNamed(
+  owner: CloudWorkOwner,
+  now: Date,
+  label: string,
+): Promise<{ deviceId: string; made: boolean }> {
   const { workId, teamId, userId } = owner
   const deviceId = cloudDeviceId(owner)
 
-  await agentDevices().updateOne(
+  const { upsertedCount } = await agentDevices().updateOne(
     { userId, deviceId },
     {
       $setOnInsert: {
         userId,
         deviceId,
-        label: LABEL,
+        label,
         platform: 'linux',
         allowLocalExec: true,
         agents: [{ provider: 'pi', signedIn: false, neverSignedIn: true }],
@@ -54,8 +59,11 @@ export async function plantCloudDevice(owner: CloudWorkOwner, now: Date): Promis
     { upsert: true },
   )
 
-  return deviceId
+  return { deviceId, made: upsertedCount > 0 }
 }
+
+export const plantCloudDevice = async (owner: CloudWorkOwner, now: Date): Promise<string> =>
+  (await plantNamed(owner, now, LABEL)).deviceId
 
 /** For a new machine: no other one holds this computer's credential any more. */
 export async function readyCloudDevice(owner: CloudWorkOwner, now: Date): Promise<void> {
