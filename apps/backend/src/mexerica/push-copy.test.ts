@@ -50,6 +50,9 @@ describe('push templates (MEP-402)', () => {
       'limitMovedNotice',
       'limitAskNotice',
       'actedAskNotice',
+      'memoryContinueNotice',
+      'memoryContinueAsk',
+      'memoryAskNotice',
     ]) {
       const said = SUPPORTED_LANGUAGES.map((language) => pushTemplate(language, name))
 

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 
 import { SkeletonReveal } from '../../../components/SkeletonReveal'
 import { Button } from '../../../components/ui/button'
+import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { PageCrumbs } from '../../shell/PageCrumbs'
 
@@ -69,6 +70,7 @@ const undoLabel = (count: number) =>
   count === 1 ? t('Undo 1 file') : t('Undo {count} files', { count })
 
 export function UndoPreviewPage({ page, title }: { page: UndoPageState; title: string }) {
+  const userId = useCurrentUser()?.id
   const { preview, retry } = usePreview(page)
   const [picked, setPicked] = useState<Set<string> | null>(null)
   const [busy, setBusy] = useState(false)
@@ -102,7 +104,7 @@ export function UndoPreviewPage({ page, title }: { page: UndoPageState; title: s
     if (reply?.ok) setDone(reply)
     else if (reply) setProblem({ text: blockText(reply.block), calm: reply.block === 'undoing' })
     else setProblem({ text: t('Could not undo the files. Try again.'), calm: false })
-    if (!page.remote) void refreshTurns(page.sessionId)
+    if (!page.remote) void refreshTurns(userId, page.sessionId)
   }
 
   return (

@@ -60,6 +60,10 @@
       "reason": "Keeps an encrypted copy of recent chats on the computer. Waits for a Desktop version that supports it.",
       "decideBy": "2027-01-31"
     },
+    "MEXERICA_MAIL_FOLLOW_UP_STOCK": {
+      "reason": "A silent preview for stock recorded by the owner. Waits for an authorized inventory source test.",
+      "decideBy": "2027-01-31"
+    },
     "MEXERICA_MAIL_FOLLOW_UPS": {
       "reason": "A preview of email reminders. Waits for a test with real mailboxes.",
       "decideBy": "2027-01-31"

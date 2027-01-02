@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // OS process inspection, Docker stop, and openab idle-reclaim RPC helpers for memory protection.
 
 import { execFile } from 'node:child_process'
@@ -153,15 +154,17 @@ export async function stopRunningDockerContainers(
   return ids.length
 }
 
-/** Asks one openab over its control socket to suspend its oldest idle, resumable worker. */
-export function askReclaimIdle(
+/** Asks one openab over its control socket for something, and whether it did it. */
+function askRuntime(
   socket: SocketLike,
-  minIdleSecs = MIN_IDLE_RECLAIM_SECS,
-  timeoutMs = 3_000,
+  method: string,
+  params: object,
+  field: 'reclaimed' | 'ended',
+  timeoutMs: number,
 ): Promise<boolean> {
   return new Promise((resolve) => {
-    const done = (reclaimed: boolean) => {
-      resolve(reclaimed)
+    const done = (did: boolean) => {
+      resolve(did)
       clearTimeout(timer)
       socket.close()
     }
@@ -171,7 +174,7 @@ export function askReclaimIdle(
 
     socket.addEventListener('open', () => call(1, 'initialize', { protocolVersion: 1 }))
     socket.addEventListener('message', ({ data }) => {
-      let reply: { id?: unknown; result?: { reclaimed?: unknown }; error?: unknown }
+      let reply: { id?: unknown; result?: Record<string, unknown>; error?: unknown }
 
       try {
         reply = JSON.parse(String(data)) as typeof reply
@@ -179,22 +182,36 @@ export function askReclaimIdle(
         return
       }
       if (reply.error) done(false)
-      else if (reply.id === 1) call(2, '_openab/runtime/reclaim_idle', { minIdleSecs })
-      else if (reply.id === 2) done(reply.result?.reclaimed === true)
+      else if (reply.id === 1) call(2, method, params)
+      else if (reply.id === 2) done(reply.result?.[field] === true)
     })
     socket.addEventListener('close', () => done(false))
     socket.addEventListener('error', () => done(false))
   })
 }
 
+/** Asks for its oldest idle, resumable worker to be suspended. */
+export const askReclaimIdle = (
+  socket: SocketLike,
+  minIdleSecs = MIN_IDLE_RECLAIM_SECS,
+  timeoutMs = 3_000,
+) => askRuntime(socket, '_openab/runtime/reclaim_idle', { minIdleSecs }, 'reclaimed', timeoutMs)
+
+/** Mexerica (MEP-2978): asks for the conversation of this agent process to end, keeping its history. */
+export const askEndConversation = (socket: SocketLike, pid: number, timeoutMs = 10_000) =>
+  askRuntime(socket, '_openab/runtime/end_for_memory', { pid }, 'ended', timeoutMs)
+
+const controlSocket = (runtime: RunningRuntime) =>
+  new WebSocket(`ws://127.0.0.1:${String(runtime.port)}/acp`, [
+    `openab.bearer.${runtime.controlKey}`,
+    'acp.v1',
+  ])
+
 export const reclaimIdleRuntime = (runtime: RunningRuntime, minIdleSecs = MIN_IDLE_RECLAIM_SECS) =>
-  askReclaimIdle(
-    new WebSocket(`ws://127.0.0.1:${String(runtime.port)}/acp`, [
-      `openab.bearer.${runtime.controlKey}`,
-      'acp.v1',
-    ]),
-    minIdleSecs,
-  )
+  askReclaimIdle(controlSocket(runtime), minIdleSecs)
+
+export const endConversationOf = (runtime: RunningRuntime, pid: number) =>
+  askEndConversation(controlSocket(runtime), pid)
 
 export type RuntimeStatusShape = {
   agents: Partial<Record<LocalAgentProvider, unknown>>
