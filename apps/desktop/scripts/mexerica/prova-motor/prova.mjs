@@ -370,6 +370,7 @@ async function tarefas(rodada) {
         ['centro do proprio campo', async () => {
           const campo = (await elementos(mesa, janelaWeb)).find((e) => e.element_token && /edit|entry|^text$|text ?field/i.test(e.role ?? ''))
           const onde = { x: Math.round(campo.frame.x + campo.frame.w / 2 - (caixa.x ?? 0)), y: Math.round(campo.frame.y + campo.frame.h / 2 - (caixa.y ?? 0)) }
+          await mesa.chamar('get_window_state', { ...ref(janelaWeb), include_screenshot: true })
           const r = await mesa.chamar('click', { ...ref(janelaWeb), ...onde })
           return JSON.stringify([campo.role, campo.label, campo.frame, caixa, onde]) + ' ' + r.texto.slice(0, 200)
         }],
