@@ -26,6 +26,7 @@ import {
   until,
   ver,
   visto,
+  vista,
   wait,
 } from './apps.mjs'
 import { chrome } from './casos-chrome.mjs'
@@ -149,8 +150,45 @@ export const casos = [
   },
   {
     app: 'Finder',
-    nome: 'clique duplo abre pasta',
+    nome: 'clicar em outro arquivo',
     antes: pasta,
+    passos: () => [C('AXImage', 'ação.txt'), C('AXImage', 'zebra.txt')],
+    valeu: () => until(() => finderSel().length === 1 && finderSel()[0].includes('zebra')),
+  },
+  ...[
+    ['na lista', 'Nlsv'],
+    ['nas colunas', 'clmv'],
+  ].map(([onde, modo]) => ({
+    app: 'Finder',
+    nome: 'clicar em outro arquivo ' + onde,
+    antes: async () => {
+      await vista(modo)
+      await pasta()
+    },
+    passos: () => [C('AXTextField', 'ação.txt'), C('AXTextField', 'zebra.txt')],
+    valeu: () =>
+      until(() => {
+        const s = finderSel()
+        return s.some((x) => x.includes('zebra')) && !s.some((x) => x.normalize('NFC').includes('ação'))
+      }),
+  })),
+  {
+    app: 'Finder',
+    nome: 'lateral não vira escolha',
+    antes: async () => {
+      await vista('icnv')
+      await pasta()
+    },
+    passos: () => [C('AXStaticText', 'Documentos')],
+    valeu: () => true,
+  },
+  {
+    app: 'Finder',
+    nome: 'clique duplo abre pasta',
+    antes: async () => {
+      await vista('icnv')
+      await pasta()
+    },
     passos: () => [C('AXImage', 'Destino', 'double_click')],
     valeu: () => until(() => ver(FINDER)[0]?.title === 'Destino'),
   },

@@ -142,6 +142,7 @@ export function createStepPlace({
   /** Where the page goes to bring the control of this step into view, when it is out of it. */
   const towards = (index: number, sight: Sight) => {
     const to = sight.scrollTo?.(steps[index]!)
+    console.log('VOLTA', sight.longer, JSON.stringify(to), JSON.stringify(away))
 
     if (!to) return
     // The page did not bring it any nearer.
