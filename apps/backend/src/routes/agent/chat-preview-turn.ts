@@ -46,6 +46,7 @@ import {
 import { CUT_STOP_REASON } from '@/mexerica/cut-reply/cut'
 import { pauseWhenShown } from '@/mexerica/decision-cards/pause-when-shown'
 import { pushedRequests } from '@/mexerica/decision-cards/pushed-requests'
+import { tryNextModel } from '@/mexerica/first-model/next-model'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
@@ -640,6 +641,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     const redialing = !compact && !isolated && !wait && handOff.waitsOutRedial(err)
     // Read first: a turn that acted is marked even where nothing below sends it again.
     const made = { ...acc, tools: ranToolCount(toolLog.list()), acted: acting.acted() }
+
+    if (!compact && !timedOut && !isolated && !state.signal.aborted)
+      await tryNextModel(err, made, { sessionId, teamId, channelIds: run.channelIds })
     const sentAgain = !compact && resentAfter(err, args, made)
     const resent =
       redialing ||
