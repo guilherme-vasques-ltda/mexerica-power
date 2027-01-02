@@ -26,6 +26,32 @@ const sensitive = (text: string) => SENSITIVE.some((pattern) => pattern.test(tex
 const namesAddressee = (name: string) => ADDRESSEE.test(plain(name))
 const namesMessage = (name: string) => MESSAGE.test(plain(name))
 const extraAddress = /(?:^|[_.[\]-])(?:to|cc|bcc|recipients?|destinat[aá]rios?)(?:$|[_.[\]-])/iu
+const MESSAGE_TITLES = new Set([
+  'mensagem',
+  'nova mensagem',
+  'enviar mensagem',
+  'responder',
+  'message',
+  'new message',
+  'send message',
+  'reply',
+  'mensaje',
+  'nuevo mensaje',
+  'enviar mensaje',
+  'nouveau message',
+  'envoyer un message',
+  'répondre',
+  'nachricht',
+  'neue nachricht',
+  'nachricht senden',
+  'antworten',
+])
+const FORM_TOKENS = new Set(['csrf', '_token', 'authenticity_token', 'utf8'])
+const OTHER_PATH = [
+  /\b(?:access|acesso|acceso|accès|zugang|grant|owner|members?|membros?|miembros?|membres?|mitglied)\b/u,
+  /\b(?:account|conta|cuenta|compte|konto|order|pedido|commande|bestellung)\b/u,
+  /\b(?:pay|pix|payment|pagamento|pago|paiement|zahlung|funds|membership|admin)\b/u,
+]
 
 const PAGE_FORM = String.raw`async (kind, named) => {
   const root = globalThis
@@ -106,7 +132,14 @@ const safeVisible = (text: string, max: number) =>
 export function messageEvidence(facts: Facts, page: URL): MessageEvidence | null {
   const url = webDestination(facts.action)
   const name = plain(facts.label)
-  const scope = [name, facts.title, facts.context, url?.pathname ?? ''].map(plain).join(' ')
+  let path: string
+
+  try {
+    path = plain(decodeURIComponent(url?.pathname ?? '')).replace(/[-_.]/gu, ' ')
+  } catch {
+    return null
+  }
+  const scope = [name, facts.title, facts.context, path].map(plain).join(' ')
   const care = careOf(scope)
 
   if (
@@ -116,14 +149,14 @@ export function messageEvidence(facts: Facts, page: URL): MessageEvidence | null
     url.hash ||
     !sendsForm(name) ||
     !careOf(name).sends ||
-    !namesMessage(facts.title) ||
+    !MESSAGE_TITLES.has(plain(facts.title)) ||
     care.pays ||
     care.deletes ||
     care.trashes ||
     care.signs ||
     paysNow(scope, true) ||
     sensitive(scope) ||
-    sensitive(decodeURIComponent(url.pathname))
+    OTHER_PATH.some((pattern) => pattern.test(path))
   )
     return null
   const messages = []
@@ -132,14 +165,20 @@ export function messageEvidence(facts: Facts, page: URL): MessageEvidence | null
 
   for (const { name: field, label, value, kind } of facts.entries) {
     if (content.has(lineBreaks(field))) return null
+    if (kind === 'hidden') {
+      if (label || !FORM_TOKENS.has(field)) return null
+      content.append(field, lineBreaks(value))
+
+      continue
+    }
     if (namesSecret(`${field} ${label}`) || sensitive(`${field} ${label}`)) return null
     if (
-      (kind === 'hidden' || kind === 'submit') &&
+      kind === 'submit' &&
       (extraAddress.test(field) || namesAddressee(field) || namesMessage(field))
     )
       return null
     content.append(lineBreaks(field), lineBreaks(value))
-    if (kind === 'hidden' || kind === 'submit' || !value) continue
+    if (kind === 'submit' || !value) continue
     if (namesAddressee(label) && safeVisible(value, MAX_RECIPIENT)) recipients.push(value)
     else if (namesMessage(label) && safeVisible(value, MAX_MESSAGE) && !holdsSecret(value))
       messages.push(value)
