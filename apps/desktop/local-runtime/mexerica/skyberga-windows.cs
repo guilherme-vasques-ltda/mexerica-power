@@ -1319,6 +1319,9 @@ sealed class Executor {
     var frame = Windows.Frame(window);
     if (frame == null || !frame.Value.Contains(place) || (mode == "act" && !Front())) return Refused;
     var item = Find();
+    if (item == null && action == "click" && role == "AXRow" && mode == "act" &&
+        Tools.Get(request, "button", "left") == "left" && Tools.Get<Fields>(request, "drop", null) == null)
+      return ChooseVisiblePageOption();
     if (item == null || !Fits(item)) return Refused;
     if (action == "type_text" || action == "paste") return Type(item);
     if (action == "scroll") {
@@ -1327,6 +1330,18 @@ sealed class Executor {
       return Watch(item, before, mode == "act" ? "hid-events" : "pid-events");
     }
     return action == "click" ? Click(item) : Refused;
+  }
+
+  Fields ChooseVisiblePageOption() {
+    if (!InFront() || !Allowed()) return Refused;
+    using (var app = Program.Find(pid))
+      if (app == null || Windows.FileOf(app.Path) != "msedge") return Refused;
+    var item = Control.Inside(window, place, role, deadline);
+    if (item == null || !Fits(item)) return Refused;
+    var selection = Control.As<SelectionItemPattern>(item, SelectionItemPattern.Pattern);
+    var invoke = Control.As<InvokePattern>(item, InvokePattern.Pattern);
+    var box = selection == null ? null : PageChoice(item, selection);
+    return box == null || invoke == null ? Refused : ChoosePageOption(item, box, invoke);
   }
   Fields Watch(AutomationElement item, State before, string via) {
     for (var i = 0; i < 6; i++) {
@@ -1392,6 +1407,8 @@ sealed class Executor {
       if (mode != "act" || item.Current.IsOffscreen || !item.Current.IsEnabled ||
           item.Current.ControlType != ControlType.ListItem || string.IsNullOrWhiteSpace(item.Current.Name))
         return null;
+      using (var app = Program.Find(pid))
+        if (app == null || Windows.FileOf(app.Path) != "msedge") return null;
       var list = selection.Current.SelectionContainer;
       if (list == null || list.Current.ControlType != ControlType.List) return null;
       var walk = TreeWalker.RawViewWalker;
