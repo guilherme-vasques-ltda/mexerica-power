@@ -5,7 +5,7 @@ description: What the Mexerica runtime image contains and how it works — the O
 tags: [runtime, docker, acp, adapters, claude-code, codex]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2027-01-02T03:44:48.551Z
 sources:
   - id: openwiki-source-c72247bbaea673b3dd5dc93a
     resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/connect.sh
@@ -17,14 +17,12 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
   - id: openwiki-source-c471998757a607047aa18941
     resource: repo://apps/desktop/electron/main/local-runtime/agent-login.test.ts
-  - id: openwiki-source-84516e859349142c7f3a6bad
-    resource: repo://apps/runtime/README.md
-  - id: openwiki-source-5815e161116864777e2ad052
-    resource: repo://apps/runtime/image/Dockerfile
   - id: openwiki-source-7c6b8427f7535b1794b3c276
     resource: repo://apps/runtime/image/acp-shim.mjs
   - id: openwiki-source-d12a16afa9f9481c9015f24e
     resource: repo://apps/runtime/image/cmd-shell.mjs
+  - id: openwiki-source-5815e161116864777e2ad052
+    resource: repo://apps/runtime/image/Dockerfile
   - id: openwiki-source-ffb476bdd188f2d953211813
     resource: repo://apps/runtime/image/mcp-http-bridge.mjs
   - id: openwiki-source-f40ecd2ec35eccc3eaa7a000
@@ -37,14 +35,10 @@ sources:
     resource: repo://apps/runtime/image/runtime-guard.sh
   - id: openwiki-source-5d7e554be7c108fda8ee2f53
     resource: repo://apps/runtime/image/session-home.mjs
-  - id: openwiki-source-07048477ad94cd9bc7dc4b32
-    resource: repo://apps/runtime/test/acp-shim.test.mjs
+  - id: openwiki-source-84516e859349142c7f3a6bad
+    resource: repo://apps/runtime/README.md
   - id: openwiki-source-1cdcfd3cdff5c49870e26387
     resource: repo://apps/runtime/test/cmd-shell.test.mjs
-  - id: openwiki-source-ee2234ff2c2d9c6c7fece3b5
-    resource: repo://apps/runtime/test/mexerica-opencode-shell.test.mjs
-  - id: openwiki-source-019974677a3f37dc051e2bde
-    resource: repo://apps/runtime/test/opencode-initialize-cache.test.mjs
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
