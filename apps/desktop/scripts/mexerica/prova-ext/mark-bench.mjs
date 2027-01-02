@@ -72,12 +72,31 @@ try {
   if (native) await native.check('warm')
   await sleep(2000)
   for (const place of Array.from({ length: 5 }, () => ['same', 'tab', 'same', 'window']).flat()) {
-    const marker = randomBytes(24).toString('base64url')
     const target =
       place === 'same' ? current : place === 'tab' ? otherTab.sessionId : otherWindow.sessionId
     const sameTab = target === current
 
     await foreground(target)
+    if (native) {
+      const start = performance.now()
+      const reading = await native.strict(async () => ({
+        page: {
+          installation: 'fixture',
+          windowId: await windowOf(found.targetId),
+          tabId: 1,
+          documentId: frame.loaderId,
+          origin: new URL(base).origin,
+        },
+        mark: (marker) =>
+          evaluate(`leaveMark(${JSON.stringify(marker)})`, current, executionContextId),
+        confirm: (marker) =>
+          evaluate(`checkMark(${JSON.stringify(marker)})`, current, executionContextId),
+      }))
+
+      grades.push({ place, sameTab, ...reading, ms: Math.round(performance.now() - start) })
+      continue
+    }
+    const marker = randomBytes(24).toString('base64url')
     assert.equal(
       await evaluate(`leaveMark(${JSON.stringify(marker)})`, current, executionContextId),
       true,
@@ -86,14 +105,12 @@ try {
     let reading
 
     do {
-      reading = native
-        ? await native.check(marker)
-        : JSON.parse(
-            execFileSync(join(root, 'mark-ax'), [marker], {
-              encoding: 'utf8',
-              timeout: 2500,
-            }).trim(),
-          )
+      reading = JSON.parse(
+        execFileSync(join(root, 'mark-ax'), [marker], {
+          encoding: 'utf8',
+          timeout: 2500,
+        }).trim(),
+      )
       if (reading.hits > 0 || !sameTab) break
       await sleep(100)
     } while (performance.now() - start < 1500)
@@ -107,8 +124,8 @@ try {
   writeFileSync(join(process.env.LAB_OUT, 'mark.json'), JSON.stringify(grades, null, 2))
   console.log(JSON.stringify(grades))
   assert.ok(
-    grades.every(
-      ({ sameTab, hits, exposed, heading }) => heading && !exposed && hits === (sameTab ? 1 : 0),
+    grades.every(({ sameTab, accepted, hits, exposed, heading }) =>
+      native ? accepted === sameTab : heading && !exposed && hits === (sameTab ? 1 : 0),
     ),
   )
 } finally {
