@@ -81,6 +81,19 @@ async function effortToBringBack(
   return returned && offered ? saved.effort : undefined
 }
 
+/** A model change reported while the user's own `/model` runs is their pick. */
+export const modelPickedBy = (text: string, userId: string): { modelPickedBy?: string } =>
+  /^\/model\s+\S/u.test(text) ? { modelPickedBy: userId } : {}
+
+/**
+ * Who a session's report of its own settings comes from: the agent's own doing, unless a
+ * person's `/model` is what is running.
+ */
+export const reportedBy = (turn?: TeamSession['activeTurn']): SettingsChangeBy =>
+  turn?.modelPickedBy
+    ? { actorId: turn.modelPickedBy, via: 'picker' }
+    : { actorId: 'system', via: 'runtime_reported' }
+
 /**
  * Store what the session runs now. The runtime changes settings on its own
  * (Claude Code turns fast mode off when the account has no extra usage), and a
@@ -93,17 +106,14 @@ export async function recordSessionConfig(
   conversationId: string,
   teamId: string | undefined,
   openabSessionId: string,
+  by = reportedBy(),
 ) {
   try {
     const result = await client.getSessionConfigOptions(openabSessionId)
     const options = parseSessionConfigOptions(result.configOptions)
 
-    // What the session reports after a turn is the agent's own doing.
     if (options.length)
-      await storeSessionConfig(conversationId, teamId, openabSessionId, options, {
-        actorId: 'system',
-        via: 'runtime_reported',
-      })
+      await storeSessionConfig(conversationId, teamId, openabSessionId, options, by)
   } catch {
     // The reply already succeeded; the chip keeps its last stored settings.
   }
@@ -116,7 +126,13 @@ export async function settledTurn(
   result: Record<string, unknown>,
   lastTextChunk: string,
 ): Promise<string> {
-  await recordSessionConfig(client, session.conversationId, session.teamId, session.openabSessionId)
+  await recordSessionConfig(
+    client,
+    session.conversationId,
+    session.teamId,
+    session.openabSessionId,
+    reportedBy(session.activeTurn),
+  )
   emitResponsesAttachmentCoverage(result)
 
   return settledCodexStopReason(session, result, lastTextChunk)

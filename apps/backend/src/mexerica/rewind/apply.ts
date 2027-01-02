@@ -55,6 +55,7 @@ export async function applyToConversation(
       $unset: {
         ...Object.fromEntries(cleared.map((field) => [field, ''])),
         claudeCodePreview: '',
+        forgottenFailure: '',
         claudeCodePreviewContext: '',
         claudeCodePreviewRetractedAt: '',
         claudeCodePreviewWorkLost: '',
