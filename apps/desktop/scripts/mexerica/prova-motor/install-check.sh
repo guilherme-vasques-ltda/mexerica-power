@@ -82,6 +82,13 @@ sudo ditto "$app" "$installed"
 sudo chown -R "$(id -u):$(id -g)" "$installed"
 xattr -dr com.apple.quarantine "$installed" 2>/dev/null || true
 test -s "$installed/Contents/Resources/chrome-extension/page-document.js"
+step=installed-runtime
+for program in cua-driver cua-permission skyberga-guard skyberga-overlay; do
+  test -x "$installed/Contents/Resources/local-runtime/$program" || {
+    printf 'Missing executable runtime helper: %s\n' "$program" >&2
+    exit 1
+  }
+done
 step=keychain
 log=
 previous_default=$(security default-keychain -d user 2>/dev/null | xargs || true)
