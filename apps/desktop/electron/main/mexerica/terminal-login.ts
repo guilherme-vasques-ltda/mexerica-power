@@ -5,6 +5,8 @@ import path from 'node:path'
 import { minimaxSignedIn } from '../../../../runtime/image/minimax-auth.mjs'
 import { agentHomeName, LOGIN_FILE } from '../local-runtime/providers.ts'
 
+import { hermesModel, writeHermesConfig } from './terminal-hermes.ts'
+
 import type { LocalRuntimeState } from '../local-runtime/controller-types.ts'
 import type { LocalAgentProvider } from '../local-runtime/providers.ts'
 
@@ -56,6 +58,7 @@ function candidate(
   const files = provider === 'minimax' ? [file, path.join(path.dirname(file), 'auth.json')] : [file]
   const links: Link[] = []
   const stamps: string[] = [state.userId, provider, agent.cli.path]
+  let model: ReturnType<typeof hermesModel>
 
   for (const name of files) {
     const dest = path.join(relative, name)
@@ -81,12 +84,17 @@ function candidate(
       !/^[ \t]*DEEPSEEK_API_KEY:[ \t]*[^\s#]/mu.test(content.toString('utf8'))
     )
       return
+    if (provider === 'hermes') {
+      model = hermesModel(owner, path.join(data, relative), content.toString('utf8'))
+      if (!model) return
+      stamps.push(createHash('sha256').update(JSON.stringify(model)).digest('hex'))
+    }
     stamps.push(createHash('sha256').update(content).digest('hex'))
     links.push({ from, to })
     stamps.push(from, to, String(stat.dev), String(stat.ino), String(stat.ctimeNs))
   }
 
-  return { links, fingerprint: JSON.stringify(stamps) }
+  return { links, model, home: path.join(data, relative), fingerprint: JSON.stringify(stamps) }
 }
 
 // Desktop IPC only. The renderer sees a short-lived offer id, never a file or credential.
@@ -154,6 +162,7 @@ export function terminalLogins() {
           symlinkSync(link.from, link.to, 'file')
           created.push(link)
         }
+        if (item.model?.next !== undefined) writeHermesConfig(item.home, item.model.next)
         await adopt()
         if (session.signal.aborted) throw new Error('Sign-in unavailable')
       } catch {
@@ -163,6 +172,11 @@ export function terminalLogins() {
           } catch {
             /* Already removed or replaced. */
           }
+        }
+        try {
+          if (item.model?.next !== undefined) writeHermesConfig(item.home, item.model.previous)
+        } catch {
+          /* With no login beside it, the model alone signs nothing in. */
         }
         throw new Error('Sign-in unavailable')
       } finally {

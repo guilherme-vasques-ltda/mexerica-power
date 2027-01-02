@@ -132,6 +132,7 @@ export async function adoptRuntimeHandoff(
     handoff.actorUserId,
     handoff.ownerUserId,
     {
+      runtimeId: endpoint.runtimeId,
       external: endpoint.external,
       backendUrl: endpoint.backendUrl,
       humanTurn: handoff.humanTurn,
