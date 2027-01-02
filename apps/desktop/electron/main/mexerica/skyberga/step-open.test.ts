@@ -90,3 +90,34 @@ for (const [name, loadsMs, shows] of [
     assert.equal(report?.status, 'done')
     assert.ok(report.screen?.controls.some(({ label }) => label === shows))
   })
+
+for (const [name, tab, most] of [
+  ['an address already open in another tab of the same title', '1/a:2:2', 1500],
+  ['the address of the page already in front', '1/a:1:1', 4000],
+  ['an address in a tab that another helper numbered', '1/b:1:1', 4000],
+] as const)
+  test(`${name} is told as open without waiting for a title`, async () => {
+    const mac = fakeMac()
+    const safari = mac.windows.Safari!
+
+    mac.front = 'Safari'
+    safari.site = 'https://lab.test'
+    safari.tab = '1/a:1:1'
+    safari.controls = [{ role: 'AXWebArea', label: 'Orders' }]
+    mac.opened = () => {
+      safari.tab = tab
+    }
+    const { controller, steps } = await fakeSession(mac)
+    const began = performance.now()
+
+    steps.start(
+      controller.grant()!,
+      'turn',
+      'work',
+      readWorkSteps([{ action: 'open_url', url: 'https://lab.test/?order=2' }])!,
+    )
+    const report = await steps.wait('work', 30_000)
+
+    assert.equal(report?.status, 'done')
+    assert.ok(performance.now() - began < most)
+  })

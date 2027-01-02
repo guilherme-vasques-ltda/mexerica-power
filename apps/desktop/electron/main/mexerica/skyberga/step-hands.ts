@@ -11,7 +11,7 @@ import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { windowSelector } from './driver-window.ts'
 import { pauseFor, savesWith, watchFor } from './step-evidence.ts'
 import { sameSurface } from './safety-gate.ts'
-import { inTab } from './step-tab.ts'
+import { inTab, otherTab } from './step-tab.ts'
 import type { InTab } from './step-tab.ts'
 import { placeOf, sightOf } from './window-view.ts'
 import { finishSave, nameAsked } from './save-sheet.ts'
@@ -93,8 +93,39 @@ type Deps = ReadBackDeps & {
 const APPEAR = { watchMs: 8000, pollMs: 250 }
 /** A browser that was closed first starts, then loads the page. */
 const BROWSER_STARTS = { ...APPEAR, watchMs: 40_000 }
+/** The site of an address just opened was in front already, and stays there. */
+const STAYS_MS = 2000
+const showsSite = (state: AxSnapshot | null, url: string) =>
+  state !== null && showsPage(state) && state.site === new URL(url).origin
 const plain = (text: string | undefined) =>
   (text ?? '').normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim()
+
+/**
+ * Tells when an address just opened is in front. A browser may go to a tab that had it already, and
+ * neither the window nor its title says so when both pages are called the same. A new tab takes the
+ * place of the old page at once, so a page of that site that stays is the one that was opened.
+ */
+async function comes(url: string, look: () => Promise<AxSnapshot | null>) {
+  const before = await look()
+  let since: number | null = null
+
+  return async () => {
+    const now = await look()
+
+    if (!showsSite(now, url)) {
+      since = null
+
+      return false
+    }
+    since ??= performance.now()
+
+    return (
+      !showsSite(before, url) ||
+      otherTab(before?.tab, now?.tab, true) ||
+      performance.now() - since > STAYS_MS
+    )
+  }
+}
 
 export function createStepHands(deps: Deps) {
   const readBack = createReadBack(deps)
@@ -107,13 +138,8 @@ export function createStepHands(deps: Deps) {
 
     if (!live) return false
     const either = AbortSignal.any([signal, live])
-    const wanted = new URL(url).origin
     const seen = await watchFor(
-      async () => {
-        const state = await read(grant, either).catch(() => null)
-
-        return state && showsPage(state) && state.site === wanted ? true : null
-      },
+      async () => (showsSite(await read(grant, either).catch(() => null), url) ? true : null),
       either,
       starting ? BROWSER_STARTS : APPEAR,
     )
@@ -232,7 +258,10 @@ export function createStepHands(deps: Deps) {
     if (planned.action !== 'window_scroll') there.moved = place?.binding?.moved
     there.asks = (window, focus) =>
       pressesAnswer(step, focus) || returnThatSends(step, window, () => focus) !== null
-    if (planned.action === 'open_url') starting = (await deps.browserClosed?.()) === true
+    if (planned.action === 'open_url') {
+      starting = (await deps.browserClosed?.()) === true
+      there.came = await comes(planned.url, () => read(grant, either).catch(() => null))
+    }
     const outcome = await deps.direct(action, grant, either, there)
 
     if (either.aborted && !outcome.ok && outcome.reason === 'unconfirmed' && !opens(step))
