@@ -27,11 +27,13 @@ export async function signalDraft(
     return null
   let draft: Draft | null
   let filter: string | undefined
+  let sourceTitle: string | undefined
 
   if (signal.source === 'git') {
     const resource = await deps.gitResource(signal, scope)
 
     draft = resource && gitDraft(signal, resource, words)
+    sourceTitle = resource?.title
   } else {
     const check = await deps.trigger(signal, scope)
 
@@ -53,12 +55,14 @@ export async function signalDraft(
       draft = meetingDraft(signal, check, preferences, now, words, prep)
     } else {
       draft = check && mailDraft(signal, check, words)
+      sourceTitle = check?.name
     }
   }
   if (!draft) return null
 
   return {
     ...draft,
+    ...(sourceTitle === undefined ? {} : { sourceTitle }),
     ...(signal.sessionId ? { sessionId: signal.sessionId } : {}),
     dismissed: Boolean(signal.dismissedIds?.includes(draft.id)),
     ...(signal.answered?.id === draft.id ? { answered: signal.answered.answer } : {}),

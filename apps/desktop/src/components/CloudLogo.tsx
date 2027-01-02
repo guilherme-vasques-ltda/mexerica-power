@@ -55,19 +55,17 @@ const SRC = {
   supabase: '/supabase.svg',
   vercel: '/vercel-dark.svg',
   canva: '/canva-dark.svg',
-  upstash: 'https://cdn.simpleicons.org/upstash/00E9A3',
-  // Resend's mark is monochrome; no local asset, keep the CDN source.
-  resend: 'https://cdn.simpleicons.org/resend/FFFFFF',
+  upstash: '/upstash.svg',
+  resend: '/resend-dark.svg',
   // instabox's own favicon: a white mark on black, legible on both themes.
   instabox: '/instabox.svg',
   tencent: '/tencent.svg',
   aliyun: '/aliyun.svg',
   volcengine: '/volcengine.svg',
-  // Huawei's mark ships in simple-icons; no local asset needed.
-  huawei: 'https://cdn.simpleicons.org/huawei/FF0000',
+  huawei: '/huawei.svg',
   azure: '/azure.svg',
   slack: '/slack.svg',
-  discord: 'https://cdn.simpleicons.org/discord/5865F2',
+  discord: '/discord.svg',
   lark: '/lark.svg',
   whatsapp: '/whatsapp.svg',
 } as const
@@ -83,8 +81,8 @@ const ZEABUR_LIGHT_SRC = '/zeabur-light-bg.svg'
 // Marks with a dark-on-light part: white variant on the dark theme, dark in light theme.
 const THEMED_SRC = {
   notion: { alt: 'Notion', dark: SRC.notion, light: '/notion-light.svg' },
-  resend: { alt: 'Resend', dark: SRC.resend, light: 'https://cdn.simpleicons.org/resend/181717' },
-  trello: { alt: 'Trello', dark: SRC.trello, light: 'https://cdn.simpleicons.org/trello/181717' },
+  resend: { alt: 'Resend', dark: SRC.resend, light: '/resend-light.svg' },
+  trello: { alt: 'Trello', dark: SRC.trello, light: '/trello-light.svg' },
   posthog: { alt: 'PostHog', dark: SRC.posthog, light: '/posthog-light.svg' },
   plaud: { alt: 'Plaud', dark: SRC.plaud, light: '/plaud-light.svg' },
   vercel: { alt: 'Vercel', dark: SRC.vercel, light: '/vercel-light.svg' },

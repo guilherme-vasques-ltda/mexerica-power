@@ -126,3 +126,60 @@ test('does not schedule with a queued message, while still over the limit after 
   )
   expect(store.rearm).toHaveBeenCalledWith(turn.sessionId, usage.model, turn.completedAt)
 })
+
+const scheduled = async (
+  usedTokens: number,
+  model: string,
+  limitTokens: number,
+  settings = DEFAULT_AUTO_COMPACTION,
+) => {
+  const calls = { ...deps(), read: mock(async () => settings) }
+
+  await scheduleContextCompaction(
+    { ...turn, snapshot: Promise.resolve(snapshot({ model, usedTokens, limitTokens })) },
+    calls,
+  )
+
+  return { queued: calls.enqueue.mock.calls.length, rearmed: calls.rearm.mock.calls.length }
+}
+const queued = { queued: 1, rearmed: 0 }
+const below = { queued: 0, rearmed: 1 }
+
+test('a long Codex conversation is summarized before its price step', async () => {
+  expect(await scheduled(239_999, 'gpt-6.2-sol', 500_000)).toEqual(below)
+  expect(await scheduled(240_000, 'gpt-6.2-sol', 500_000)).toEqual(queued)
+  expect(await scheduled(180_000, 'openrouter/x-ai/grok-4.7', 500_000)).toEqual(queued)
+  expect(await scheduled(80_000, 'claude-haiku-5-5[1m]', 1_000_000)).toEqual(queued)
+})
+
+test('a saved limit wins over the price step, 300K included', async () => {
+  for (const compactAtTokens of [300_000, 500_000]) {
+    const saved = { enabled: true, compactAtTokens, automatic: false }
+
+    expect(await scheduled(compactAtTokens - 1, 'gpt-6.2-sol', 1_000_000, saved)).toEqual(below)
+    expect(await scheduled(compactAtTokens, 'gpt-6.2-sol', 1_000_000, saved)).toEqual(queued)
+  }
+})
+
+test('a model without a price step keeps the 300K default', async () => {
+  for (const model of ['claude-opus-5-6', 'github-copilot/gpt-6.2-sol', 'sonnet']) {
+    expect(await scheduled(299_999, model, 1_000_000)).toEqual(below)
+    expect(await scheduled(300_000, model, 1_000_000)).toEqual(queued)
+  }
+})
+
+test('a window that ends before the price step changes nothing', async () => {
+  expect(await scheduled(260_000, 'gpt-6.3-astra', 272_000)).toEqual(below)
+  expect(await scheduled(190_000, 'gemini-3.1-pro-preview', 200_000)).toEqual(below)
+})
+
+test('a price that starts at the step protects a window of exactly that size', async () => {
+  expect(await scheduled(180_000, 'grok-4.7', 200_000)).toEqual(queued)
+  expect(await scheduled(180_000, 'grok-4.7', 199_999)).toEqual(below)
+  expect(await scheduled(180_000, 'grok-build-latest', 500_000)).toEqual(queued)
+})
+
+test("the haiku alias is protected only with Haiku 5.5's window", async () => {
+  expect(await scheduled(80_000, 'haiku', 1_000_000)).toEqual(queued)
+  expect(await scheduled(80_000, 'haiku', 200_000)).toEqual(below)
+})

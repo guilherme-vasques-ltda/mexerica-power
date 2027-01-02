@@ -241,3 +241,10 @@ describe('proposing a reviewed Gmail message', () => {
     })
   })
 })
+
+test('an Agent cannot declare the origin of a recipient', async () => {
+  expect(
+    (await post(JSON.stringify({ ...valid, recipientSource: { message: true } }))).status,
+  ).toBe(400)
+  expect(proposals).toHaveLength(0)
+})

@@ -896,6 +896,25 @@ test('a Live key is refused for another window, another grant or without the wat
   assert.deepEqual(f.gate.key(grant, 'a', window), { kind: 'comm_error' })
 })
 
+test('what macOS itself asks is never read nor pressed', () => {
+  const f = fixture()
+
+  for (const bundleId of [
+    'com.apple.SecurityAgent',
+    'com.apple.UserNotificationCenter',
+    'com.apple.coreservices.uiagent',
+    'com.apple.LocalAuthentication.UIAgent',
+    'com.apple.LocalAuthenticationUIService',
+    'com.apple.accessibility.universalAccessAuthWarn',
+  ]) {
+    f.setSurface({ ...ordinary, bundleId, appName: 'System' })
+    assert.deepEqual(f.gate.capture(grant), denied, bundleId)
+    assert.deepEqual(f.gate.action(intent), denied, bundleId)
+  }
+  f.setSurface({ ...ordinary, bundleId: 'com.apple.finder', appName: 'Finder' })
+  assert.equal(f.gate.capture(grant).kind, 'allowed')
+})
+
 test('a covered window passes only in the background, by every rule of the one in front', () => {
   const own: SkybergaGrant = { ...grant, mode: 'background' }
   const covered = { ...ordinary, focused: false }

@@ -1,4 +1,5 @@
-// How the Inbox and its answers know the card that says a cloud computer is about to go.
+// How the Inbox and its answers know the cards about a cloud computer that is about to go, or whose files could not
+// be kept.
 import { config } from '@/config'
 
 import type { InputRequest } from '@/lib/agent/db/pending-decision'
@@ -11,14 +12,13 @@ export const HOLDS_ENDING_CARD = {
   inputRequests: { $elemMatch: { id: { $regex: `^${ENDING_CARD}` }, status: 'open' as const } },
 }
 
-/** Why the person is asked; the first kind has no name in its id. */
-export type EndingKind = 'left' | 'idle' | 'unkept'
+/** It goes in a day, with its files kept; or they could not be, and it stays. */
+export type EndingKind = 'idle' | 'unkept'
 
-export const endingCardId = (kind: EndingKind, key: string) =>
-  ENDING_CARD + (kind === 'left' ? '' : `${kind}-`) + key
+export const endingCardId = (kind: EndingKind, key: string) => `${ENDING_CARD}${kind}-${key}`
 
 export const endingKind = (id: string): EndingKind =>
-  (['idle', 'unkept'] as const).find((kind) => id.startsWith(`${ENDING_CARD}${kind}-`)) ?? 'left'
+  id.startsWith(endingCardId('idle', '')) ? 'idle' : 'unkept'
 
 export const isEndingCard = ({ id }: Pick<InputRequest, 'id'>) => id.startsWith(ENDING_CARD)
 

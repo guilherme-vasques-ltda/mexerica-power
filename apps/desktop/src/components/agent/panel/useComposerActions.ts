@@ -7,6 +7,7 @@ import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n/index.ts'
 import { keyboardSendMode } from '../../../mexerica/composer-send/mode.ts'
 import { readComposerSendKeyMode } from '../../../mexerica/composer-send/preference.ts'
+import { useHeldEnter } from '../../../mexerica/composer-send/useHeldEnter'
 import { canInsertNextPrompt, useNextPromptActions } from '../../../mexerica/next-prompt/offer'
 import { usePastedSecretGuard } from '../../../mexerica/paste-secret/usePastedSecretGuard'
 import { usePhraseCompletion } from '../../../mexerica/phrase-complete/usePhraseCompletion'
@@ -44,6 +45,7 @@ export function useComposerActions(
     conversationLabel,
     readOnly,
     sendBlocked = false,
+    sendBlockedReason,
     composeOutgoing,
     onClearExtra,
     canSendNow = false,
@@ -63,6 +65,7 @@ export function useComposerActions(
     conversationLabel?: string
     readOnly: boolean
     sendBlocked?: boolean
+    sendBlockedReason?: string | null
     composeOutgoing?: (text: string) => string
     onClearExtra?: (key?: string) => void
     canSendNow?: boolean
@@ -155,6 +158,20 @@ export function useComposerActions(
   const submit = (mode?: ComposerSendMode) => {
     Promise.resolve(rawSubmit(mode ?? keyboardSendMode(readComposerSendKeyMode()))).catch(() => {})
   }
+  const heldEnter = useHeldEnter({
+    sendBlocked,
+    reason: sendBlockedReason,
+    draftKey,
+    draft: () => {
+      const text = state.readText().trim()
+      const files = state.readFilePaths()
+
+      return text || files.length > 0
+        ? JSON.stringify([draftKey, text, files, [...state.folderPaths]])
+        : null
+    },
+    send: submit,
+  })
 
   async function selectFile() {
     if (readOnly) return
@@ -226,6 +243,7 @@ export function useComposerActions(
       recallsOnKeyDown: recalls.onKeyDown,
       insertText,
       submit,
+      onBlocked: (held) => heldEnter.hold(held),
       onNextPrompt: (insert) =>
         state.nextPrompt ? actOnNextPrompt(state.nextPrompt, insert) : false,
       onQuickSendKeyDown: (event, queueOnly) =>
@@ -361,10 +379,12 @@ export function useComposerActions(
     pastes,
     onEdit: () => {
       pastes.edited()
+      heldEnter.edited()
       if (state.readText().trim()) onWrite?.()
     },
     takeBack: recalls.takeBack,
     submit,
+    holdingEnter: heldEnter.holding,
     submitNow: () => submit('steer'),
     submitAndNext: () =>
       runSendAndNext(() => rawSubmit(keyboardSendMode(readComposerSendKeyMode()))),

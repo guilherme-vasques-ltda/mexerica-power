@@ -5,6 +5,7 @@
 import { config } from '@/config'
 import { createSealer } from '@/lib/byos/secrets/shared'
 
+import type { RecipientSource } from './gmail-review-types'
 import type { MailContent } from './approval-edit'
 import type { EncryptedSecret, Sealer } from '@/lib/byos/secrets/shared'
 
@@ -21,6 +22,7 @@ export const gmailReviewSealer: ContentSealer = createSealer({
 type Sealable = {
   _id: string
   content?: MailContent
+  recipientSource?: RecipientSource
   provenanceStamp?: string
   sealed?: EncryptedSecret
 }
@@ -28,9 +30,22 @@ type Sealable = {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-/** The document as stored: content and provenanceStamp sealed under the review's id, never in clear. */
+function isSource(value: unknown): value is RecipientSource {
+  if (!isRecord(value) || typeof value.message !== 'boolean') return false
+  const { outside } = value
+
+  return (
+    outside === undefined ||
+    outside === 'mail' ||
+    outside === 'page' ||
+    outside === 'file' ||
+    outside === 'service'
+  )
+}
+
+/** The message, address evidence and provenance stamp sealed under the review id. */
 export function sealContent<T extends Sealable>(doc: T, sealer: ContentSealer): T {
-  const { content, provenanceStamp, ...rest } = doc
+  const { content, provenanceStamp, recipientSource, ...rest } = doc
 
   if (!content) return rest as T
   const plain = JSON.stringify({
@@ -38,6 +53,7 @@ export function sealContent<T extends Sealable>(doc: T, sealer: ContentSealer): 
     to: content.to,
     subject: content.subject,
     body: content.body,
+    ...(recipientSource ? { recipientSource } : {}),
     ...(provenanceStamp ? { provenanceStamp } : {}),
   })
 
@@ -49,7 +65,13 @@ export function sealContent<T extends Sealable>(doc: T, sealer: ContentSealer): 
  * for this very review. An envelope that does not reads as no content: nothing to send.
  */
 export function openContent<T extends Sealable>(doc: T, sealer: ContentSealer): T {
-  const { sealed, content: _ignored, provenanceStamp: _ignoredStamp, ...rest } = doc
+  const {
+    sealed,
+    content: _ignored,
+    recipientSource: _ignoredSource,
+    provenanceStamp: _ignoredStamp,
+    ...rest
+  } = doc
 
   if (!sealed) return rest as T
   try {
@@ -61,11 +83,13 @@ export function openContent<T extends Sealable>(doc: T, sealer: ContentSealer): 
       typeof value.to === 'string' &&
       typeof value.subject === 'string' &&
       typeof value.body === 'string' &&
+      (value.recipientSource === undefined || isSource(value.recipientSource)) &&
       (value.provenanceStamp === undefined || typeof value.provenanceStamp === 'string')
     ) {
       return {
         ...rest,
         content: { to: value.to, subject: value.subject, body: value.body },
+        ...(value.recipientSource ? { recipientSource: value.recipientSource } : {}),
         ...(typeof value.provenanceStamp === 'string'
           ? { provenanceStamp: value.provenanceStamp }
           : {}),
