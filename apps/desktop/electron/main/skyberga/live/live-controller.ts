@@ -280,6 +280,10 @@ export function createLiveController(options: LiveOptions) {
     publish()
     try {
       if (!check(active, selected)) return failure()
+      if (options.ready) {
+        await options.ready()
+        if (!check(active, selected)) return failure()
+      }
       // Consent and protected-window changes also cancel a pending provider handshake.
       active.timer = setInterval(() => check(active, selected), 100)
       active.timer.unref()

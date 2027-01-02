@@ -229,6 +229,10 @@ private final class SkybergaGuard {
     var lastHealth: (Bool, Bool, Bool)?
     var hadHumanEvent = false
     var personStarted = false
+    /// Live sees and hears on its own, so nothing rests with it on. On until main says otherwise.
+    var live = true
+    var timer: Timer?
+    var settling = false
     var armed: (scope: Scope, process: ProcessIdentity, eventTag: Int64?, target: Destination?)?
     var shared: (target: Destination, until: UInt64)?
     /// The executor a shared key or click cut and the helper that lets its keys go. What they had
@@ -301,7 +305,8 @@ private final class SkybergaGuard {
             if targetsHud(input, keyboard: false) { return false }
             // A quick click with the keys down counts too, before the hold is long enough.
             if !pointing.on {
-                guard phase != "awaiting_approval", pointing.activate(monotonicNow(), after: 0) else { return false }
+                checkSecure()
+                guard !secure, phase != "awaiting_approval", pointing.activate(monotonicNow(), after: 0) else { return false }
                 gesture("begin")
             }
             pointing.from = point
@@ -381,14 +386,45 @@ private final class SkybergaGuard {
         stopExecutor()
     }
 
-    func tick() {
-        let time = monotonicNow()
+    /// Nothing is under way that a password field or a lost tap would have to stop at once.
+    var resting: Bool {
+        !live && ["idle", "stopped", "error"].contains(phase) && armed == nil && stopping == nil &&
+            releasing == nil && acknowledgements.isEmpty && !shutdown && !pointing.on && pointing.started == nil
+    }
+
+    func pace() {
+        let every = resting ? 0.05 : 0.01
+        if timer?.timeInterval == every { return }
+        timer?.invalidate()
+        let next = Timer(timeInterval: every, repeats: true) { [weak self] _ in self?.tick() }
+        RunLoop.main.add(next, forMode: .common)
+        timer = next
+    }
+
+    /// At rest the next tick is far: this tells on time that the person let go.
+    func settle() {
+        guard resting, !settling else { return }
+        settling = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(165)) { [weak self] in
+            guard let self else { return }
+            self.settling = false
+            if monotonicNow() < self.humanUntil { self.settle() } else { self.health() }
+        }
+    }
+
+    func checkSecure() {
         let secureNow = IsSecureEventInputEnabled()
         if secureNow != secure {
             secure = secureNow
             health()
             if secure { event("secureInput", "secureInput") }
         }
+    }
+
+    func tick() {
+        defer { pace() }
+        let time = monotonicNow()
+        checkSecure()
         if tapHealthy, let tap, !CGEvent.tapIsEnabled(tap: tap) {
             tapLost()
         }
@@ -510,6 +546,7 @@ private final class SkybergaGuard {
                 if pointing.begin(time) && phase == "acting" {
                     event("takeover", "eventTap", reason: "pointing")
                 }
+                pace()
                 return
             }
             // Keys let go in the middle of a click: the button coming up still picks.
@@ -540,7 +577,10 @@ private final class SkybergaGuard {
             }
             return
         }
-        if physical || pid != 0 { humanUntil = time + 160 * milliseconds }
+        if physical || pid != 0 {
+            humanUntil = time + 160 * milliseconds
+            settle()
+        }
         if armed == nil && (phase == "idle" || phase == "paused_human" || phase == "stopped" || phase == "error") {
             health()
             return
@@ -576,6 +616,11 @@ private final class SkybergaGuard {
             if self.phase == "pointing" && phase != "pointing" { pointing.finish() }
             self.phase = phase
             personStarted = value["personStarted"] as? Bool == true
+            live = value["live"] as? Bool != false
+        case "live":
+            live = value["on"] as? Bool != false
+            checkSecure()
+            acknowledge(id, tapHealthy && !secure)
         case "arm":
             let tag = value["eventTag"] as? Int64
             let paste = value["protectedPaste"] as? Bool == true
@@ -675,6 +720,10 @@ private final class SkybergaGuard {
                 return
             }
             command(message)
+            if message["op"] as? String != "heartbeat" {
+                checkSecure()
+                pace()
+            }
         }
         if input.count > 8192 { disconnect() }
     }
@@ -710,8 +759,7 @@ private final class SkybergaGuard {
             if data.isEmpty { handle.readabilityHandler = nil }
             DispatchQueue.main.async { self?.receive(data) }
         }
-        let timer = Timer(timeInterval: 0.01, repeats: true) { [weak self] _ in self?.tick() }
-        RunLoop.main.add(timer, forMode: .common)
+        pace()
         RunLoop.main.run()
     }
 }
@@ -1101,6 +1149,7 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
         "windowFrame": ["x": x, "y": y, "width": w, "height": h]
     ]
     if provenNoteApp(bundle, process) { result["noteApp"] = true }
+    if IsSecureEventInputEnabled() { result["secureInput"] = true }
     if let pageApps, [bundle, name].contains(where: {
         $0.range(of: pageApps, options: [.regularExpression, .caseInsensitive]) != nil
     }) {

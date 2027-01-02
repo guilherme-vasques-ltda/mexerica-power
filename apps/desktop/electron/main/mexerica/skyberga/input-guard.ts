@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 360] -- Keep the transport handshake, heartbeat, and guard lifecycle in one owner. */
+/* eslint max-lines: ["error", 371] -- Keep the transport handshake, heartbeat, and guard lifecycle in one owner. */
 import { spawn } from 'node:child_process'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { isAbsolute } from 'node:path'
@@ -28,6 +28,8 @@ export type InputGuardOptions = {
   onPointing: (gesture: Gesture, scope: Scope, aim?: PointAim) => void
   /** The person opened the session: their physical input is theirs to share, not a takeover. */
   personStarted?: () => boolean
+  /** With Live off and nothing under way, the helper of the Mac looks less often. */
+  liveOn?: () => boolean
 }
 
 const noScope = { sessionId: 'skyberga-inactive', generation: 0 }
@@ -91,7 +93,16 @@ export class InputGuard {
       ...this.scope,
       phase: snapshot.state,
       personStarted: this.options.personStarted?.() === true,
+      ...(this.options.liveOn && { live: this.options.liveOn() }),
     })
+  }
+
+  /** Live goes on or off. On, whether it may see and hear, by a new look at the keyboard. */
+  live(on: boolean): Promise<boolean> {
+    // Only the helper of the Mac rests: the others do not know the command.
+    return process.platform === 'darwin'
+      ? this.request({ op: 'live', on }).then((ok) => ok && !this.blockingReason())
+      : Promise.resolve(!this.blockingReason())
   }
 
   setChord(modifiers: Chord): boolean {
