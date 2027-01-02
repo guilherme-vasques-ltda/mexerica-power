@@ -5,7 +5,7 @@ description: Orientation to the Mexerica monorepo and a task-to-page routing map
 tags: [quickstart, overview, navigation]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T05:26:41.280Z
+    at: 2027-01-02T05:28:37.609Z
 sources:
   - id: openwiki-source-18ea51f591fdac987766ed92
     resource: repo://apps/backend/src/config/mexerica-personal-areas.test.ts
@@ -125,8 +125,9 @@ Each product feature has its own page in [features](features/index.md):
 [Cloud computers](features/cloud-computers.md), [Engine](features/engine.md),
 [Inbox and questions](features/inbox-and-questions.md),
 [Pages](features/pages.md), [Project issues](features/project-issues.md),
-[Projects](features/projects.md), [Skyberga](features/skyberga.md) and
-[Web client](features/web-client.md).
+[Projects](features/projects.md), [Skyberga](features/skyberga.md),
+[Web client](features/web-client.md) and
+[Work and delegation](features/work-and-delegation.md).
 
 Compare
 [private tasks, people and notes](architecture/system-overview.md#personal-areas)

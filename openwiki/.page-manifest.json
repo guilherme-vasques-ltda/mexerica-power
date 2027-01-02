@@ -90,8 +90,8 @@
       "pageVersion": "sha256:49c91b04c74a1beca43b82af072a89c6396296328a80e62e5fa8955eead27f21"
     },
     "/openwiki/features/bot-setup.md": {
-      "pageVersion": "sha256:44bf879b18397f8a898c6290ef04b760c0b68d78b1076fd0f222b52258688da7",
-      "gitHead": "9d56e96bdf1d1d671d9ff0d29fad03f5d8c0e86c"
+      "gitHead": "9d56e96bdf1d1d671d9ff0d29fad03f5d8c0e86c",
+      "pageVersion": "sha256:44bf879b18397f8a898c6290ef04b760c0b68d78b1076fd0f222b52258688da7"
     },
     "/openwiki/features/cloud-computers.md": {
       "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
@@ -125,6 +125,10 @@
       "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
       "pageVersion": "sha256:b31f693a871b22c6dcd7f5949d9841fb031b7e1857003aedadeba9faf45e6ac3"
     },
+    "/openwiki/features/work-and-delegation.md": {
+      "pageVersion": "sha256:ff07fc1c0d9117854968c8c236cd3861ae38322edb7fc946f55839bce8fda2c0",
+      "gitHead": "9d56e96bdf1d1d671d9ff0d29fad03f5d8c0e86c"
+    },
     "/openwiki/operations/local-development.md": {
       "gitHead": "f31d9d6d7caa8a6e9ca07669e450ada81f336eee",
       "pageVersion": "sha256:48c6ca3e8280739c77ef890a19bcc68276f706d1f3a45f61b705084b044cfbfe"
@@ -139,7 +143,7 @@
     },
     "/openwiki/quickstart.md": {
       "gitHead": "9d56e96bdf1d1d671d9ff0d29fad03f5d8c0e86c",
-      "pageVersion": "sha256:6c7985ab30d143aa50397ee0143fb7086209b4fb7bece1810cfcb8fd5915ca15"
+      "pageVersion": "sha256:4015d776e1265a7b1ae7a3447f3e3b854a789c8231f09efc252ae1b7ff3b3716"
     },
     "/openwiki/runtime/openab-gateway.md": {
       "gitHead": "95cbd9cb9c1a305410d7954e7cd997aab81e4c02",

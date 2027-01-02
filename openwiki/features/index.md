@@ -9,3 +9,4 @@
 - [Projects](projects.md) - Team Projects on the server — the project record, access rules, the Bot move, groups, the Wiki, Vault choices, the shared conversation, deliverables and issue links.
 - [Skyberga](skyberga.md) - The on-screen assistant — the session in Desktop, its own conversation, step lists, pauses, the questions before sending, deleting or paying, and Live voice.
 - [Web client](web-client.md) - The Mexerica web client — the Desktop screens in a browser, the page server between it and the API, browser sessions in Redis, and the list of API routes the page may call.
+- [Work and delegation](work-and-delegation.md) - How work handed to an Agent is recorded and carried on — the settings a request can set, how a turn ends, agent exchanges, manual compaction, continuing after a usage limit, what survives a restart or a move, and the Desktop views of the work tree, delegation cards, results and local sessions.
