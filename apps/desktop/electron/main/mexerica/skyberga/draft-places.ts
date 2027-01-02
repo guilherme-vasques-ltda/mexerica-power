@@ -10,7 +10,8 @@ export type Places = ReadonlySet<string | null>
  * `site`: that of the page in front. `opened`: the one asked for, while nothing but typing was
  * done since, as an address may lead to another.
  * `front`: the app the steps are really in, as the system names it, while that is known: a step
- * that is not typing may lead to another. `seen`: the place each such app was last in front as.
+ * that is not typing may lead to another. `seen`: the places each such app was in front as, by
+ * whatever name the steps gave it, the last one at the end.
  * `astray`: text was written in a named place with its app not known, so `seen` may not have it.
  */
 export type Drafts = {
@@ -24,7 +25,7 @@ export type Drafts = {
   site?: string | null
   opened?: string
   front?: string
-  seen?: ReadonlyMap<string, string>
+  seen?: ReadonlyMap<string, readonly string[]>
   astray?: boolean
   /** The box that looks for a word was just opened by its shortcut, and only text went to it. */
   finding?: boolean
@@ -49,11 +50,11 @@ const loose = (place: string | null) =>
 export const inFront = (drafts: Drafts, front?: string): Drafts => ({ ...drafts, front })
 /**
  * What a new request of the person starts with: the drafts, not what was done to a page. The person
- * may be in another app by then. The steps start at the place that one was last in front as, and
- * the text written with no app named stays in the app it was written in.
+ * may be in another app by then. The steps start with no place named, as the app in front tells
+ * what is there, and the text written with no app named stays in the app it was written in.
  */
 export function newRequest(drafts: Drafts): Drafts {
-  const { front, seen, astray, waiting, addressed, written } = drafts
+  const { front, astray, waiting, addressed, written } = drafts
   const left = (places: Places) =>
     new Set(
       [...places].map((place) =>
@@ -63,7 +64,7 @@ export function newRequest(drafts: Drafts): Drafts {
 
   return {
     ...drafts,
-    ...(front && !astray && { at: seen?.get(front) ?? null }),
+    ...(front && !astray && { at: null }),
     waiting: left(waiting),
     addressed: left(addressed),
     written: left(written),
@@ -88,8 +89,12 @@ export function without(drafts: Drafts, ...gone: (string | null)[]): Drafts {
  * any of them. What an earlier request left in an app is only there, and so not in the one in
  * front when that is known to be another and the steps named none.
  */
-function here(places: Places, { at, front }: Drafts) {
+function here(places: Places, { at, front, seen }: Drafts) {
+  // The app really in front counts by every place it was in front as, whatever the steps named.
+  if (front && seen?.get(front)?.some((place) => places.has(place))) return true
   if (at === PAGE) return places.has(PAGE)
+  // No place named and the app not known: the text may be right there.
+  if (at === null && !front) return places.size > 0
   const away = (place: string | null) =>
     at === null && !!front && !!place?.startsWith(LEFT) && place !== LEFT + front
 

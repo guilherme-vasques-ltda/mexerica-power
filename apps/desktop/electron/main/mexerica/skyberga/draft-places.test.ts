@@ -23,13 +23,20 @@ const FORM = [
 const NOTE = { action: 'type', role: 'AXTextArea', text: 'manteiga' }
 const MESSAGE = type('AXTextField', 'Message', 'Até já')
 const DELIVER = click('AXButton', 'Deliver')
+const TO = type('AXTextField', 'Para', 'ana@casa.test')
+const BODY = type('AXTextArea', 'Mensagem', 'Pode ser na quinta')
+/** The button as a model calls it when it takes what is written for a form. */
+const SEND = { ...DELIVER, ends: 'send', what: 'form' }
 const HELD = ['recipient_unknown', [], 0]
 
-/** A Mac with a note, a conversation and, in Safari, the page of a form of one field. */
-async function desk() {
+/** A Mac with a note, a conversation and, in Safari, the page of a form of one field or of `mail`. */
+async function desk(mail = false) {
   const mac = fakeMac()
   const safari = mac.windows.Safari!
   const inside = 0
+  const go = (app: keyof FakeMac['windows']) => (now: FakeMac) => {
+    now.front = app
+  }
   const changes = (now: FakeMac, label: string) =>
     now.windows.Safari!.controls.push({ role: 'AXStaticText', label, inside })
   const day: FakeControl = {
@@ -59,20 +66,29 @@ async function desk() {
       },
     },
     // A link of the page that opens the app of the conversation.
-    {
-      role: 'AXLink',
-      label: 'Conversa',
-      inside,
-      press: (now) => {
-        now.front = 'Messenger'
-      },
-    },
+    { role: 'AXLink', label: 'Conversa', inside, press: go('Messenger') },
   ]
+  if (mail)
+    safari.controls = [
+      { role: 'AXWebArea', label: 'Correio' },
+      { role: 'AXTextField', label: 'Para', inside },
+      { role: 'AXTextArea', label: 'Mensagem', inside },
+      {
+        role: 'AXButton',
+        label: 'Deliver',
+        inside,
+        press: (now) => {
+          now.sent.push('mail:' + (now.windows.Safari!.controls[2]!.value ?? ''))
+        },
+      },
+    ]
+  mac.windows.Notes!.controls.push({ role: 'AXLink', label: 'Site', press: go('Safari') })
+  mac.windows.Messenger!.controls.push({ role: 'AXTextField', label: 'To' })
   mac.checkDraft = ({ text }) =>
     Object.values(mac.windows).some(({ controls }) =>
       controls.some(({ value }) => textFingerprint(value ?? '') === text),
     )
-  mac.message = () => safari.controls[1]!.value ?? ''
+  mac.message = () => safari.controls[mail ? 2 : 1]!.value ?? ''
   const { steps, controller, hold } = await fakeSession(mac, { bar: false })
   let asked = 0
 
@@ -135,6 +151,39 @@ test('a message written for one request still counts in its own app, however it 
   await led.ask('Messenger', [MESSAGE])
   await led.ask('Safari', [click('AXLink', 'Conversa')], 'led')
   assert.deepEqual(await led.ask(null, [DELIVER], 'led'), HELD)
+})
+
+test('a message written by the name of its app counts when a click leads back there', async () => {
+  // In a page: who it is for and the text, the text alone, and with a request elsewhere between.
+  for (const [written, between] of [
+    [[TO, BODY], []],
+    [[BODY], []],
+    [[TO, BODY], [NOTE]],
+  ]) {
+    const page = await desk(true)
+
+    await page.ask('Notes', [open('Safari'), ...written!])
+    if (between!.length) await page.ask('Notes', between!)
+    await page.ask('Notes', [click('AXLink', 'Site')], 'back')
+    assert.deepEqual(await page.ask(null, [SEND], 'back'), HELD, JSON.stringify(written))
+  }
+  // In an app: the same two, by a button taken for that of a form and by Return.
+  for (const written of [[type('AXTextField', 'To', 'Bia'), MESSAGE], [MESSAGE]])
+    for (const send of [SEND, { action: 'keys', keys: 'return' }]) {
+      const app = await desk()
+
+      await app.ask('Safari', [open('Messenger'), ...written])
+      await app.ask('Safari', [click('AXLink', 'Conversa')], 'back')
+      assert.deepEqual(await app.ask(null, [send], 'back'), HELD, JSON.stringify([written, send]))
+    }
+})
+
+test('text written with no app named, in an app the steps named before, is at that place', async () => {
+  const page = await desk(true)
+
+  await page.ask('Notes', [open('Safari'), { action: 'window_scroll', direction: 'down' }])
+  await page.ask('Safari', [BODY])
+  assert.deepEqual(await page.ask('Notes', [open('Safari'), SEND]), HELD)
 })
 
 test('a button of an app with no text of this work is pressed as with nothing written before', async () => {

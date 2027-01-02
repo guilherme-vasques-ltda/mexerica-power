@@ -128,10 +128,13 @@ export function afterStep(drafts: Drafts, step: WorkStep): Drafts {
   const finding = stillFinding(drafts, step)
   const { at, seen } = drafts
   const front = step.step?.action === 'type_text' ? drafts.front : undefined
+  const before = seen?.get(drafts.front ?? '') ?? []
   // The place this app is in front as: the person may leave it and come back.
   const known = drafts.front &&
     at !== null &&
-    !opensPlace(step) && { seen: new Map([...(seen ?? []), [drafts.front, at]]) }
+    !opensPlace(step) && {
+      seen: new Map([...(seen ?? []), [drafts.front, [...before.filter((one) => one !== at), at]]]),
+    }
 
   // What is looked for is no draft.
   return { ...(finding ? drafts : draftsAfter(drafts, step)), ...known, front, finding }
@@ -140,7 +143,9 @@ export function afterStep(drafts: Drafts, step: WorkStep): Drafts {
 function draftsAfter(drafts: Drafts, step: WorkStep): Drafts {
   const { direct } = step
   const { at, front, waiting, addressed, written } = drafts
-  const place = at ?? (front ? FRONT + front : null)
+  const mine = (front && drafts.seen?.get(front)) || []
+  // With no app named, the text is in the one in front: at the place the steps last gave it.
+  const place = at ?? mine.at(-1) ?? (front ? FRONT + front : null)
 
   if (direct?.action === 'open_app' || direct?.action === 'switch_app')
     return { ...drafts, at: isBrowser(direct.app) ? PAGE : plain(direct.app) }
@@ -157,7 +162,7 @@ function draftsAfter(drafts: Drafts, step: WorkStep): Drafts {
   if (!step.ends || (direct?.action === 'keys' && step.ends === 'delete'))
     return { ...drafts, opened: undefined }
 
-  return without(drafts, at, null)
+  return without(drafts, at, null, ...mine)
 }
 
 /** A send that went out leaves no message being written. Only one seen sent takes its text along. */
