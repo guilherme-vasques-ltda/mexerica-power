@@ -1125,6 +1125,41 @@ func windowOf(app bundle: String) -> (Int32, Int)? {
     return (row?[kCGWindowNumber as String] as? Int).map { (pid, $0) }
 }
 
+/// The frames of the windows of an app that this sheet hangs from, also through another sheet.
+private func windowsUnder(_ pid: pid_t, _ sheet: CGRect) -> [CGRect] {
+    guard AXIsProcessTrusted() else { return [] }
+    func items(_ item: AXUIElement, _ name: String) -> [AXUIElement] {
+        AXUIElementSetMessagingTimeout(item, 0.05)
+        var value: AnyObject?
+        guard AXUIElementCopyAttributeValue(item, name as CFString, &value) == .success else { return [] }
+        return value as? [AXUIElement] ?? []
+    }
+    func holds(_ item: AXUIElement, _ depth: Int) -> Bool {
+        items(item, kAXChildrenAttribute).contains { child in
+            AXUIElementSetMessagingTimeout(child, 0.05)
+            var role: AnyObject?
+            guard AXUIElementCopyAttributeValue(child, kAXRoleAttribute as CFString, &role) == .success,
+                  role as? String == kAXSheetRole else { return false }
+            return axFrame(child).map { sameFrame($0, sheet) } == true || (depth < 2 && holds(child, depth + 1))
+        }
+    }
+    return items(AXUIElementCreateApplication(pid), kAXWindowsAttribute).filter { holds($0, 0) }.compactMap(axFrame)
+}
+
+/// The title of a window. A plain alert comes as a sheet with none, and stands for the window it hangs
+/// from, so the rules about a title see that one. Anything else with no title stays unknown.
+func titleOf(_ row: [String: Any], in list: [[String: Any]],
+             under: (pid_t, CGRect) -> [CGRect] = windowsUnder) -> String? {
+    if let title = row[kCGWindowName as String] as? String { return title }
+    guard let pid = row[kCGWindowOwnerPID as String] as? pid_t, let frame = rowFrame(row) else { return nil }
+    let windows = under(pid, frame)
+    guard windows.count == 1 else { return nil }
+    let titles = list.filter { other in
+        other[kCGWindowOwnerPID as String] as? pid_t == pid && rowFrame(other).map { sameFrame($0, windows[0]) } == true
+    }.compactMap { $0[kCGWindowName as String] as? String }
+    return titles.count == 1 && !titles[0].isEmpty ? titles[0] : nil
+}
+
 // Native metadata only. An explicit background window is sampled by both PID and CGWindowID.
 // `pageApps` also reports the pages of an app whose bundle or name matches it.
 func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
@@ -1140,7 +1175,7 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
           let bundle = app.bundleIdentifier, let name = app.localizedName,
           let process = ProcessIdentity.find(pid)?.identity,
           let id = window[kCGWindowNumber as String] as? Int,
-          let title = window[kCGWindowName as String] as? String,
+          let title = titleOf(window, in: list),
           let bounds = window[kCGWindowBounds as String] as? [String: Double],
           let x = bounds["X"], let y = bounds["Y"], let w = bounds["Width"], let h = bounds["Height"],
           w > 0, h > 0 else { return nil }
@@ -1584,6 +1619,24 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(work(held, front: 5) == [2] && work(held, front: nil) == [2]) // It is not the app in front.
     reads = 0
     precondition(work([drawn(3, 9, 8), drawn(2, 7, 0)]) == [2] && reads == 0) // Another process never counts.
+    func named(_ row: [String: Any], _ title: String) -> [String: Any] {
+        row.merging([kCGWindowName as String: title]) { $1 }
+    }
+    // A sheet with no title (1) over its window (2), one more of the same app (3) and another app's (4).
+    let alert = drawn(1, 7, 0, 10)
+    let sheets = [alert, named(drawn(2, 7, 0, 300), "Bank"), named(drawn(3, 7, 0, 600), "Notes"), named(drawn(4, 8, 0, 300), "Mail")]
+    func title(_ row: [String: Any], _ list: [[String: Any]]? = nil, over: [CGFloat] = [300]) -> String? {
+        titleOf(row, in: list ?? sheets) { _, _ in
+            reads += 1
+            return over.map { CGRect(x: $0, y: 0, width: 90, height: 90) }
+        }
+    }
+    reads = 0
+    precondition(title(sheets[2]) == "Notes" && title(named(alert, "")) == "" && reads == 0) // It has its own.
+    precondition(title(alert) == "Bank" && reads == 1)
+    precondition(title(alert, over: []) == nil && title(alert, over: [300, 600]) == nil) // No sheet, or of two windows.
+    precondition(title(alert, [alert, drawn(2, 7, 0, 300)]) == nil) // Its window has no title either.
+    precondition(title(alert, [alert, named(drawn(2, 7, 0, 300), "")]) == nil && title(alert, [alert, sheets[3]]) == nil)
     for (bundle, counts) in [("com.apple.finder", true), ("com.apple.dock", false)] {
         let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first
         precondition((personApp(app) != nil) == (counts && app != nil))
