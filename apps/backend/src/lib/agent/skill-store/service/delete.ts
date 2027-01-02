@@ -21,6 +21,7 @@ import {
   requireSkillsStore,
   scopeRelativeKey,
   skillNameFromObjectKey,
+  skillObjectKeyForName,
   validateSkillName,
   validateSkillObjectKey,
 } from './shared'
@@ -121,6 +122,9 @@ export async function deleteSkillObject(
     afterEtags,
     scan: unchanged && scan?.hasEntry ? { digest: scan.digest, policy: scan.policy } : null,
   })
+  if (afterObjects.length === 0) await forgetHeldSkill(normalized, skillName)
+  else if (relKey === skillObjectKeyForName(skillName, 'SKILL.md') && !afterEtags[relKey])
+    await forgetHeldSkill(normalized, skillName, { restorationOnly: true })
   await refreshScopeAfterMutation(normalized)
   if (!unchanged) throw skillSnapshotChanged()
 }
