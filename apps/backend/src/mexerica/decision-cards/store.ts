@@ -9,6 +9,7 @@ import type { PreviewDecision, PreviewWait } from '@/lib/claude-code-preview/dec
 import type { Document } from 'mongodb'
 import type { PaymentMark } from '../payment-card/mark'
 import type { AskedAction } from './asked'
+import type { YesMarks } from './claimed-yes'
 
 export const APPROVAL_RETENTION_MS = 7 * 24 * 60 * 60_000
 export const approvalCutoff = (now = new Date()) => new Date(now.getTime() - APPROVAL_RETENTION_MS)
@@ -19,7 +20,7 @@ export function isLateApprovalNotice(message: PendingUserMessage): boolean {
   return message.source === 'app' && sender?.type === 'system' && sender.id === 'nuphos:decision'
 }
 
-export type ApprovalCard = {
+export type ApprovalCard = YesMarks & {
   waitId: string
   toolCallId: string
   actorUserId: string
@@ -36,8 +37,6 @@ export type ApprovalCard = {
   /** `again`: the person allowed nothing and wants the Bot to ask once more. */
   decision?: 'allow' | 'reject' | 'again'
   delivery?: 'pending' | 'delivered' | 'failed'
-  /** A yes nobody can say reached its call, or whose payment `left`: the Agent is told to check. */
-  unconfirmed?: 'unknown' | 'left'
   /** How often it was asked for in plain words, and since when one is on its way; never the words. */
   explain?: { asked?: number; pendingAt?: Date }
   /** What it asked, with keys masked: kept only while it is expired and not yet answered. */
@@ -59,7 +58,7 @@ export const chatsWithCard = (card: Document) => ({
   approvalCards: { $elemMatch: card },
 })
 
-const waitingCard = (wait: WaitAddress) => ({
+export const waitingCard = (wait: WaitAddress) => ({
   waitId: wait.waitId,
   actorUserId: wait.userId,
   status: 'waiting' as const,

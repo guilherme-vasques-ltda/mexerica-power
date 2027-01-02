@@ -1,8 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isHandedOff } from '@/lib/lifecycle'
-import { claimYes } from '@/mexerica/decision-cards/claimed-yes'
+import { claimYes, closeUnanswered } from '@/mexerica/decision-cards/claimed-yes'
 import {
-  finishApprovalWait,
   markApprovalRuntimeReleased,
   persistApprovalDecision,
   wasApprovalTimedOut,
@@ -103,7 +102,7 @@ async function pollForDecision(args: PreviewDecisionWait, deps: WaitDeps): Promi
     }
     if (isHandedOff(args.signal)) continue
     if (args.signal?.aborted) {
-      if (current.wait?.approvalCard) await finishApprovalWait(args, 'finished')
+      if (current.wait?.approvalCard) await closeUnanswered(args)
       await release(current.wait?.approvalCard)
 
       return { timedOut: true, reason: 'aborted' }
@@ -133,7 +132,7 @@ async function pollForDecision(args: PreviewDecisionWait, deps: WaitDeps): Promi
     }
     // A restarted runtime has no request to answer.
     if (!current.wait) {
-      await finishApprovalWait(args, 'finished').catch(() => undefined)
+      await closeUnanswered(args).catch(() => undefined)
       await markApprovalRuntimeReleased(args).catch(() => undefined)
       if (await wasApprovalTimedOut(args).catch(() => false))
         return { timedOut: true, reason: 'timeout' }

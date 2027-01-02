@@ -7,6 +7,7 @@ import { requireNativeCuaSummary } from './native-cua-summary-receipt'
 import { runtimeRequestStore } from './runtime-request-store'
 
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
+import { noteYes } from '@/mexerica/decision-cards/claimed-yes'
 import { finishApprovalWait, registerApprovalCard } from '@/mexerica/decision-cards/store'
 
 import type { WaitAddress } from './decision-routes'
@@ -166,29 +167,27 @@ export async function listPendingPreviewWaits(
   return (result.waits as PreviewWait[]).sort((a, b) => a.createdAt - b.createdAt)
 }
 
-type ResolveDecision = WaitAddress & {
-  payload: Record<string, unknown>
-  streamId?: string
-}
+type ResolveDecision = WaitAddress & { payload: Record<string, unknown>; streamId?: string }
 
 export async function resolvePreviewDecision(args: ResolveDecision): Promise<boolean> {
   const { decision, reason } = args.payload
+  const yes = decision === 'approved'
 
-  if (decision === 'approved' || (decision === 'rejected' && reason === undefined)) {
-    const wait = await findPendingPreviewWait(args)
+  if (!yes && (decision !== 'rejected' || reason !== undefined)) return settlePreviewDecision(args)
+  const wait = await findPendingPreviewWait(args)
 
-    if (!wait) return false
-    if (decision === 'approved' && Date.now() < (wait.deadlineAt ?? Infinity))
-      await requireNativeCuaSummary(wait)
-    if (wait.deadlineAt !== undefined && Date.now() >= wait.deadlineAt) {
-      if ((await settlePreviewDecision({ ...args, payload: {} }, true)) && wait.approvalCard)
-        await finishApprovalWait(args, 'timed_out', new Date(), wait.toolCall)
+  if (!wait) return false
+  if (yes && Date.now() < (wait.deadlineAt ?? Infinity)) await requireNativeCuaSummary(wait)
+  if (wait.deadlineAt !== undefined && Date.now() >= wait.deadlineAt) {
+    if ((await settlePreviewDecision({ ...args, payload: {} }, true)) && wait.approvalCard)
+      await finishApprovalWait(args, 'timed_out', new Date(), wait.toolCall)
 
-      return false
-    }
+    return false
   }
+  if (!(await settlePreviewDecision(args))) return false
+  if (yes && wait.approvalCard) await noteYes(args, args.payload.resolutionId)
 
-  return settlePreviewDecision(args)
+  return true
 }
 
 export async function settlePreviewDecision(

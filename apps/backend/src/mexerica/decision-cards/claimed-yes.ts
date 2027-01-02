@@ -2,10 +2,17 @@
 // the yeses no turn owns any more.
 import { agentConversations } from '@/lib/agent/db/shared'
 
-import { closeCard } from './store'
+import { closeCard, waitingCard } from './store'
 
 import type { PreviewDecision } from '@/lib/claude-code-preview/decision-waiter'
 import type { WaitAddress } from './store'
+
+export type YesMarks = {
+  /** When the person said yes, until a turn closes the card: their computer forgets it with its turn. */
+  yesAt?: Date
+  /** A yes nobody can say reached its call, or whose payment `left`: the Agent is told to check. */
+  unconfirmed?: 'unknown' | 'left'
+}
 
 /** How long after it closed its card a turn may still let the call run. The cleanup waits much longer. */
 export const YES_LEASE_MS = 60_000
@@ -41,6 +48,29 @@ export async function claimYes(wait: WaitAddress, decision: PreviewDecision) {
     card.resolvedAt
     ? until(card.resolvedAt)
     : 0
+}
+
+/** Before the person hears that their yes was taken: from here on it is never lost in silence. */
+export async function noteYes(wait: WaitAddress, resolutionId?: unknown) {
+  await agentConversations().updateOne(
+    { sessionId: wait.sessionId, approvalCards: { $elemMatch: waitingCard(wait) } },
+    {
+      $set: {
+        'approvalCards.$.yesAt': new Date(),
+        ...(typeof resolutionId === 'string' && { 'approvalCards.$.resolutionId': resolutionId }),
+      },
+    },
+  )
+}
+
+/** A turn that ends without its answer closes its card. One with a yes stays for the cleanup to tell. */
+export async function closeUnanswered(wait: WaitAddress) {
+  const open = { ...waitingCard(wait), yesAt: { $exists: false } }
+
+  await agentConversations().updateOne(
+    { sessionId: wait.sessionId, approvalCards: { $elemMatch: open } },
+    { $set: { 'approvalCards.$.status': 'finished', 'approvalCards.$.resolvedAt': new Date() } },
+  )
 }
 
 /** The computer asks about the call again, so the yes never reached it: a new card takes its place. */

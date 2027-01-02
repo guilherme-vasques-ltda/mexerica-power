@@ -20,6 +20,7 @@ import { YES_LEASE_MS } from './claimed-yes'
 import { doubtYes, sweepLateAnswers } from './late-answer'
 import { reconcileApprovalWaits } from './reconcile'
 import { resumedApprovalWait } from './resumed-wait'
+import { cancelApprovalWaits } from './store'
 
 import type { PaymentMark } from '../payment-card/mark'
 
@@ -33,7 +34,15 @@ const rt = useFakeRuntimeRequests()
 
 usePlanFirst(noPlanFirst)
 useReservedBoundary(noReservedBots)
-useIdentity({ getTeamMembership: async () => ({ role: 'MEMBER' }) as never })
+let directory = true
+
+useIdentity({
+  getTeamMembership: async () => {
+    if (!directory) throw new Error('Membership lookup unavailable')
+
+    return { role: 'MEMBER' } as never
+  },
+})
 const {
   awaitPreviewDecision,
   expirePreviewWait,
@@ -388,3 +397,79 @@ mongo.each(Object.entries(ordinary))(
     expect(await told(sessionId)).toEqual([])
   },
 )
+
+mongo('a yes the computer forgot with its turn is still told, in doubt', async () => {
+  for (const end of [
+    'no turn',
+    'a turn that lost its line',
+    'a turn that finds nothing',
+  ] as const) {
+    const { wait, sessionId } = await approved()
+
+    if (end === 'a turn that lost its line')
+      await waitForPreviewDecision(
+        { ...wait, signal: AbortSignal.abort() },
+        { read: readPreviewRequest, settle: settlePreviewDecision, expire: expirePreviewWait },
+      )
+    rt.records.delete(`${sessionId}:${wait.waitId}`)
+    if (end === 'a turn that finds nothing')
+      expect(await turn(wait)).toEqual({ timedOut: true, reason: 'vanished' })
+    await cleanup()
+    await expectDoubt(sessionId)
+  }
+})
+
+mongo('a yes to a turn the person then stopped is not told', async () => {
+  const { wait, sessionId } = await approved()
+
+  await cancelApprovalWaits({ sessionId, userId, teamId })
+  // Nor does it run: a turn that still reads the yes finds the card closed.
+  expect((await turn(wait)).timedOut).toBe(true)
+  rt.records.delete(`${sessionId}:${wait.waitId}`)
+  await cleanup()
+  expect(await cardOf(sessionId)).toMatchObject({ status: 'finished' })
+  expect(await told(sessionId)).toEqual([])
+})
+
+mongo('a server that dies before it gives the notice leaves it to the next one', async () => {
+  const { wait, sessionId } = await approved()
+
+  await turn(wait)
+  directory = false
+  await cleanup()
+  directory = true
+  expect(await told(sessionId)).toEqual([])
+  await Promise.all([sweepLateAnswers(), sweepLateAnswers()])
+  await expectDoubt(sessionId)
+})
+
+mongo('only the answer that was taken marks the card', async () => {
+  const sessionId = await conversation()
+  const ask = (timeoutMs: number) =>
+    registerPreviewWait({
+      userId,
+      sessionId,
+      kind: 'agent-permission',
+      ref: randomUUID(),
+      toolCall,
+      approvalCard: { toolName: 'pay', chatClosable: false },
+      timeoutMs,
+    })
+  const [refused, late] = [await ask(45_000), await ask(0)]
+  const yes = { decision: 'approved', resolutionId: 'click' }
+
+  await resolvePreviewDecision({ ...refused, payload: { decision: 'rejected' } })
+  expect(await resolvePreviewDecision({ ...refused, payload: yes })).toBe(false)
+  expect(await resolvePreviewDecision({ ...late, payload: yes })).toBe(false)
+  const both = await ask(45_000)
+  const clicks = ['first', 'second'].map((resolutionId) =>
+    resolvePreviewDecision({ ...both, payload: { ...yes, resolutionId } }),
+  )
+  const taken = (await Promise.all(clicks)).indexOf(true)
+  const cards = (await agentConversations().findOne({ sessionId }))?.approvalCards
+
+  expect(cards?.map(({ yesAt }) => Boolean(yesAt))).toEqual([false, false, true])
+  expect(cards?.[2]?.resolutionId).toBe(['first', 'second'][taken])
+  await cleanup()
+  expect(await told(sessionId)).toHaveLength(1)
+})

@@ -58,7 +58,7 @@ export async function reconcileApprovalWaits(now = new Date()) {
             ? card.decision === 'allow'
             : card.status === 'waiting' &&
               !current?.decision?.timedOut &&
-              current?.decision?.payload.decision === 'approved'
+              (card.yesAt !== undefined || current?.decision?.payload.decision === 'approved')
 
         if (yes) {
           const since = card.resolvedAt ?? card.deadlineAt ?? card.askedAt
