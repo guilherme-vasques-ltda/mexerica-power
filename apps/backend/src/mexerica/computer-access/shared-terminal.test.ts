@@ -24,11 +24,12 @@ test('on a bought computer the terminal is for the Agents of whoever manages it'
 })
 
 test('a computer the person lost runs none of their commands', () => {
-  expect(closedTerminal(null, 'bia', TEAM)).toBe(true)
+  expect(closedTerminal(device(), 'bia', TEAM)).toBe(true)
+  expect(closedTerminal(device(), 'ana', 'team-2')).toBe(true)
 })
 
 test('other computers keep their rule', () => {
-  expect(closedTerminal(undefined, 'bia', TEAM)).toBe(false)
+  expect(closedTerminal(null, 'bia', TEAM)).toBe(false)
   expect(closedTerminal(device({ everyone: true }, 'instabox'), 'bia', TEAM)).toBe(false)
 })
 
