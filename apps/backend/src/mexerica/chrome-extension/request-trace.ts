@@ -4,7 +4,6 @@
 // outside event started follows no request, so no stop of a session reaches it.
 import { ObjectId } from 'mongodb'
 
-import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { SCHEDULED_WORK_SENDER } from '@/lib/agent/message-system-sender'
@@ -217,11 +216,7 @@ export async function traceWork(sessionId: string, ownerId: string): Promise<Tra
 }
 
 /** The person wrote into the turn going on: from here on it follows that, whatever opened it. */
-export async function followSteer(
-  sessionId: string,
-  turnKey: string | undefined,
-  typedInApp = false,
-): Promise<void> {
+export async function followSteer(sessionId: string, turnKey: string | undefined): Promise<void> {
   if (!turnKey) return
   await agentConversations().updateOne(
     { sessionId, 'mexericaChromeAsks.turnKey': turnKey },
@@ -230,13 +225,4 @@ export async function followSteer(
       $unset: { 'mexericaChromeAsks.$.apart': '' },
     },
   )
-  if (typedInApp && config.mexericaBotQuestions.enabled)
-    await agentConversations().updateOne(
-      {
-        sessionId,
-        'claudeCodePreviewContext.activeTurnKey': turnKey,
-        mexericaBotPass: { $exists: true },
-      },
-      { $set: { 'mexericaBotPass.passes': 0 } },
-    )
 }

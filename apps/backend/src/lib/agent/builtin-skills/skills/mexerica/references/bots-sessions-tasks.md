@@ -777,7 +777,7 @@ On the card of a message one of your Agents sent to another, or received from it
 
 ### Limits on questions between Agents
 
-Your Agents can pass a question along up to three times in a chain. An Agent can still answer the Agent that asked it. Type a fresh message in the signed-in app to start the count again. Resuming a turn, retrying it, a reminder or answering a decision keeps the count. An independent request from an automation, GitHub or a channel starts its own count.
+Your Agents can pass a question along up to three times in a chain. An Agent can still answer the Agent that asked it. A new message from a person in the signed-in app, Slack, Telegram, or WhatsApp starts a fresh chain, even if the message waits in the queue. A new GitHub delivery or automation run also starts a fresh chain. A retry of the same request, a resumed turn, a reminder, a decision reply, or a message sent by an Agent or the CLI keeps the current count.
 
 By default, each Agent can ask other Agents up to 200 questions per day. The daily allowance resets at midnight UTC. Replies and reports from helper jobs do not use it. A server administrator can change the daily allowance or turn the limits off.
 

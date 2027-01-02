@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db'
+import { withChannelPosts } from '@/lib/agent/channel-wake'
 import { fromOwner } from '@/lib/agent/db/channel-notes'
 import { readChannelMessages } from '@/lib/agent/db/channels'
 import { attributionHeader } from '@/lib/agent/message-metadata'
@@ -256,7 +257,17 @@ describe('a Slack channel that is an external chat', () => {
         }),
       }),
     ])
-    const notice = wakes[0] as { id: string; metadata: unknown }
+    const notice = wakes[0] as {
+      id: string
+      renderedText: string
+      source: string
+      metadata: MessageMetadata
+    }
+    const { messages } = await withChannelPosts('bot', 'owner', [notice])
+
+    expect(await lastRead()).not.toHaveProperty('startsQuestionChain')
+    expect(messages[0]?.metadata).toHaveProperty('startsQuestionChain', [expect.any(String)])
+    expect(attributionHeader(notice.id, messages[0]?.metadata)).not.toContain('startsQuestionChain')
 
     expect(notice.metadata).not.toHaveProperty('resourceUrl')
     // The wake says its posts are already there (#6725); how to answer lives in the system prompt.

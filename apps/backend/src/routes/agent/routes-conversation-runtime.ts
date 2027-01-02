@@ -16,6 +16,7 @@ import { logEvent } from '@/lib/observability'
 import { resolveByReply, steeredReply } from '@/mexerica/chat-connect-reply'
 import { agentWroteWaiting } from '@/mexerica/chrome-extension/agent-wrote'
 import { mayJoinReply } from '@/mexerica/chrome-extension/model-lock'
+import { questionChainStart } from '@/lib/agent/question-chain-start'
 import { followSteer } from '@/mexerica/chrome-extension/request-trace'
 import { closeCardsForAcceptedSend } from '@/mexerica/decision-cards/chat-reply'
 import { fromSignedInApp, insertedUnsigned, keepsOwnerRequest } from '@/mexerica/owner-typed'
@@ -140,13 +141,13 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
 
   if (!keepDirect) await insertedUnsigned(sessionId)
   const agentWritten = agentWroteWaiting(claimed)
-  const typedInApp =
-    Boolean(text) &&
-    keepDirect &&
-    !claimed?.chat?.decisionReplyTo &&
-    !agentWritten &&
-    (!claimed || parseMessageMetadata(claimed.chat?.message?.metadata)?.typedInApp === true)
   const messageId = reserved?.messageId ?? steeringMessageId(groupId)
+  const startsQuestionChain =
+    text && fromSignedInApp(c)
+      ? claimed
+        ? parseMessageMetadata(claimed.chat?.message?.metadata)?.startsQuestionChain
+        : [questionChainStart({ source: 'nuphos' }, messageId)]
+      : undefined
   const acceptedAt = new Date()
 
   // The message may change what is being done on the computer (MEP-1923); never waited on.
@@ -165,7 +166,9 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
       cliToken: c.get('cliToken'),
       keepDirectOwnerProvenance: keepDirect,
       ...(agentWritten ? { agentWritten: true } : {}),
-      ...(typedInApp ? { typedInApp: true } : {}),
+      ...(startsQuestionChain && !agentWritten && !claimed?.chat?.decisionReplyTo
+        ? { startsQuestionChain }
+        : {}),
       expectedTurnKey: conversation.claudeCodePreviewContext?.activeTurnKey,
     },
     messageId,
@@ -187,7 +190,7 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
 
   // Mexerica: a stop in the person's Chrome reaches what they ask for in this turn from here on.
   if (keepDirect && !answers)
-    await followSteer(sessionId, conversation.claudeCodePreviewContext?.activeTurnKey, typedInApp)
+    await followSteer(sessionId, conversation.claudeCodePreviewContext?.activeTurnKey)
 
   // Someone else took it first, as a turn of its own: that turn resolves its request.
   if (claimed && !removed)

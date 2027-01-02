@@ -7,6 +7,7 @@ import { agentMessages } from './db/shared'
 import { noteMentions, resolveMentions } from './mentions'
 import { assertSingleNewUserMessage } from './message-input'
 import { restoreAppMessageMetadata, parseMessageMetadata } from './message-metadata'
+import { questionChainStart } from './question-chain-start'
 
 import type { MessageMetadata } from './message-metadata'
 import type { CliTokenPrincipal } from '@/lib/identity/cli-tokens'
@@ -114,7 +115,7 @@ export async function attributeAppMessages(
       hasComposerText(last) &&
       (last.metadata as { turnKind?: unknown } | undefined)?.turnKind !== 'plan-approval'
     )
-      fresh.typedInApp = true
+      fresh.startsQuestionChain = [questionChainStart(fresh, last.id)]
     const modelHint = parseModelHint(
       (last.metadata as { modelHint?: unknown } | undefined)?.modelHint,
     )
@@ -134,13 +135,6 @@ export async function attributeAppMessages(
   }
 
   restoreAppMessageMetadata(messages, stored, fresh)
-  // App history is a replay, even when it names a message once typed by a person.
-  for (const message of messages) {
-    if (!byId.has(message.id)) continue
-    const metadata = message.metadata as Partial<MessageMetadata>
-
-    delete metadata.typedInApp
-  }
 }
 
 async function attachReplyQuote(

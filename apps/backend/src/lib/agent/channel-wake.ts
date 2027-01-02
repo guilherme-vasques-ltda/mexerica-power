@@ -212,7 +212,18 @@ export async function withChannelPosts<
     if (guestChat(channel, agentSessionId, ownerId)) continue
     // A requeued notice and a newer one of its chat show the same posts: once is enough (MEP-2856).
     if (shown.has(channelId)) continue
-    const page = await readChannelMessages(channel, agentSessionId, ownerId, true)
+    const startsQuestionChain: string[] = []
+    const page = await readChannelMessages(
+      channel,
+      agentSessionId,
+      ownerId,
+      true,
+      undefined,
+      false,
+      (ids) => {
+        startsQuestionChain.push(...ids)
+      },
+    )
 
     if (page.messages.length === 0) continue
     shown.add(channelId)
@@ -230,7 +241,15 @@ export async function withChannelPosts<
     kept.push({
       ...message,
       // What people see of it: the newest post, as the agent got it.
-      ...(channelPost ? { metadata: { ...message.metadata!, channelPost, ...asked } } : {}),
+      ...(message.metadata
+        ? {
+            metadata: {
+              ...message.metadata,
+              ...(channelPost ? { channelPost, ...asked } : {}),
+              ...(startsQuestionChain.length ? { startsQuestionChain } : {}),
+            },
+          }
+        : {}),
       // From the bare notice, so a requeued one does not carry its posts twice.
       renderedText: `${channelNotice(channel)}\n\n${channelPage(page, room)}`,
     })

@@ -13,6 +13,7 @@ import { dropOutsideFire } from '@/mexerica/scheduled-gate/reads/drop'
 import { withTriggerEventSpans } from '@/mexerica/trigger-event-values'
 import { recordGoodRun } from '@/mexerica/trigger-good-run'
 
+import { startQuestionChain } from '@/lib/agent/question-chain-start'
 import { postChannelMessage } from './channel-chat'
 import { buildTriggerRunStamp } from './conversation-trigger-run'
 import { startTriggerOrConversationTurn } from './conversation-turn'
@@ -248,6 +249,10 @@ export async function deliverToTargetSession(
 
   if (delivery.gateConsent && (target.kind === 'channel' || target.botTopicOf))
     return dropOutsideFire(triggerId, messageId, delivery.scheduledFor)
+  const attribution = triggerMetadata(trigger, delivery.trigger.kind)
+  const metadata = delivery.routineRecovery
+    ? attribution
+    : startQuestionChain(attribution, messageId)
   const open = () =>
     openDeliveryNewsRun(trigger, messageId, delivery.trigger.kind, delivery.scheduledFor)
 
@@ -256,7 +261,7 @@ export async function deliverToTargetSession(
     await postChannelMessage(target, {
       id: messageId,
       text,
-      metadata: triggerMetadata(trigger, delivery.trigger.kind),
+      metadata,
       ...(trigger.notifyMode === 'news' ? { newsOnly: true as const } : {}),
     })
     await recordTriggerRan(triggerId, runDeps(), delivery.scheduledFor)
@@ -291,7 +296,7 @@ export async function deliverToTargetSession(
       target,
       text,
       'agent.resource',
-      withTriggerEventSpans(triggerMetadata(trigger, delivery.trigger.kind), delivery.outside),
+      withTriggerEventSpans(metadata, delivery.outside),
     ),
   )
 }

@@ -87,6 +87,7 @@ test('the live turn start hides chain metadata in SSE and in the mirror', async 
     sender: { id: 'sender', displayName: 'Agent', type: 'agent' },
     sentAt: new Date().toISOString(),
     botPass: { passes: 3, waiting: [['private-chain-id']] },
+    startsQuestionChain: ['a'.repeat(64)],
   }
 
   appendAgentRunTurnStart(run, [
@@ -97,6 +98,8 @@ test('the live turn start hides chain metadata in SSE and in the mirror', async 
     expect(sent).toContain('"type":"atlas-turn-start"')
     expect(sent).toContain('"sourceSessionId":"sender"')
     expect(sent).not.toContain('botPass')
+    expect(sent).not.toContain('startsQuestionChain')
+    expect(sent).not.toContain(metadata.startsQuestionChain[0]!)
     expect(sent).not.toContain('private-chain-id')
   }
   expect(metadata.botPass.passes).toBe(3)

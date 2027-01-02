@@ -53,7 +53,6 @@ export function resendFailedPrompt(sessionId: string, prompt: FailedPrompt): voi
     const moved = await getConversationBySessionId(sessionId)
 
     if (!moved?.teamId) return
-    const { typedInApp: _typedInApp, ...metadata } = prompt.metadata
     const { run } = await startConversationTurn(
       {
         userId: moved.userId,
@@ -65,7 +64,7 @@ export function resendFailedPrompt(sessionId: string, prompt: FailedPrompt): voi
       moved,
       prompt.text,
       'agent.thread',
-      { ...metadata, sentAt: new Date().toISOString() },
+      { ...prompt.metadata, sentAt: new Date().toISOString() },
     )
 
     await run

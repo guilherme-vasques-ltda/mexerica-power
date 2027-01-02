@@ -1,4 +1,5 @@
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
+import { startQuestionChain } from '@/lib/agent/question-chain-start'
 import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
 import { pausedTurnKind } from '@/lib/agent/round-continuation'
 import { turnRunner } from '@/lib/agent/turn-runner'
@@ -45,7 +46,10 @@ export async function handleWhatsAppMessage(args: {
     }
     // Blocked, it stays silent; its connection waits for the block to be lifted.
     if (await anyAccountBlocked([agent.userId])) return
-    const metadata = await createMessageMetadata(agent.userId, 'whatsapp')
+    const metadata = startQuestionChain(
+      await createMessageMetadata(agent.userId, 'whatsapp'),
+      message.id,
+    )
     const turn = await runner.admitChannelTurn({
       userId: agent.userId,
       sessionId: agent.sessionId,

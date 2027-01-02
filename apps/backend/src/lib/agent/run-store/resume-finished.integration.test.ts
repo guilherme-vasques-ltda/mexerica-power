@@ -73,7 +73,11 @@ describe.skipIf(!client)('a resume past the end of a finished run', () => {
         messages: [
           {
             id: 'question',
-            metadata: { source: 'agent.thread', botPass: { passes: 3, waiting: [['private']] } },
+            metadata: {
+              source: 'agent.thread',
+              botPass: { passes: 3, waiting: [['private']] },
+              startsQuestionChain: ['a'.repeat(64)],
+            },
           },
         ],
       }),

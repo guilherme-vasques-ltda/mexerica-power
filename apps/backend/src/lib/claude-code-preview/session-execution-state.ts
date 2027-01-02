@@ -6,6 +6,7 @@ import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { attributionHeader } from '@/lib/agent/message-metadata'
 import { recordSteerSender, takeSteerSender } from '@/lib/agent/steer-senders'
 import { AppError } from '@/lib/errors'
+import { stampBotPass } from '@/mexerica/bot-questions/stamp'
 import { isMissingTool } from '@/mexerica/computer-wait/agent-reachability'
 import { deliverFencedSteer } from '@/mexerica/connector-provenance-steer'
 import { ownSteer } from '@/mexerica/own-request/own-request'
@@ -231,7 +232,7 @@ export async function steerConversationRuntime(
     cliToken?: CliTokenPrincipal
     metadata?: MessageMetadata
     keepDirectOwnerProvenance?: boolean
-    typedInApp?: true
+    startsQuestionChain?: string[]
     /** Mexerica: a waiting message that an Agent wrote, whoever sends it in. */
     agentWritten?: boolean
     expectedTurnKey?: string
@@ -267,7 +268,7 @@ export async function steerConversationRuntime(
   const metadata = {
     ...(steer.metadata ??
       (await createMessageMetadata(steer.userId, 'nuphos', steer.deviceId, steer.cliToken))),
-    ...(steer.typedInApp ? { typedInApp: true as const } : {}),
+    ...(steer.startsQuestionChain ? { startsQuestionChain: steer.startsQuestionChain } : {}),
     ...(steer.agentWritten ? { agentWritten: true as const } : {}),
   }
 
@@ -296,12 +297,14 @@ export async function steerConversationRuntime(
         client.steerSession(attachment.openabSessionId, text, messageId, attachments, lead, id, by),
       checkRefused: steerNotInjected,
     })
-
-    return text
   } catch (error) {
     await takeSteerSender(sessionId, messageId)
     throw steerRejected(error)
   } finally {
     client.close()
   }
+  if (turnKey && metadata.startsQuestionChain)
+    await stampBotPass({ sessionId, teamId: conversation.teamId, turnKey }, [{ metadata }])
+
+  return text
 }
