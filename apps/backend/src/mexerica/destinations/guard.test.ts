@@ -36,7 +36,7 @@ async function cards(scene: Scene): Promise<string[]> {
         from: prose ? 'page' : 'mail',
         names: [...(before?.names ?? []), ...names],
         ...(field || before?.field ? { field: true as const } : {}),
-        ...(contact || before?.contact ? { contact: true as const } : {}),
+        ...((field && contact) || before?.contact ? { contact: true as const } : {}),
       })
     }
   }
@@ -87,6 +87,36 @@ test.each(['jo!ana@example.test', 'jo/ana@example.test', 'jo=ana@example.test'])
     expect(await cards({ ...scene, asked: `Send to ${address}` })).toEqual([])
   },
 )
+
+const longDomain = Array.from({ length: 4 }, () => 'a'.repeat(63)).join('.')
+const ambiguousPages = [
+  'Destination=person@example.test',
+  'Contact {person@example.test}',
+  'one@demo.test|person@example.test',
+  'one@demo.test/person@example.test',
+  '| Contact |person@example.test|',
+  'Contact/person@example.test',
+  'cc=person@example.test&option=1',
+  'Contact*person@example.test',
+  '#person@example.test',
+  '?person@example.test',
+].map<[string, string]>((page) => [page, 'person@example.test'])
+
+test.each(
+  ambiguousPages.concat([
+    [`${'a'.repeat(65)}@example.test`, `${'a'.repeat(64)}@example.test`],
+    [`person@${longDomain}x`, `person@${longDomain}`],
+  ]),
+)('keeps the confirmation for an ambiguous outside destination: %s', async (page, address) => {
+  expect(
+    await cards({
+      asked: 'Reply to the page',
+      page,
+      tool: 'GMAIL_SEND_EMAIL',
+      args: { to: address },
+    }),
+  ).toEqual([address])
+})
 
 const COMMON: [string, Scene][] = [
   [
