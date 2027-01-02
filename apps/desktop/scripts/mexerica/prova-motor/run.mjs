@@ -354,18 +354,6 @@ try {
         () => false,
       ))
     emit({ case: 'clear-command', shown, cleared, actions: actionCount() - last })
-    await replace({ slot: 0, front: true, secure: true })
-    await resetTrace()
-    await type(panel, 'escreva olá na tela')
-    emit({
-      case: 'secure-field',
-      focused: readFileSync(input + '.secure', 'utf8') === '1',
-      shown: await sawInk(2500),
-      actions: actionCount() - last,
-    })
-    const beforeControl = actionCount()
-    await replace({ slot: 0, probe: true })
-    emit({ case: 'input-positive-control', actions: actionCount() - beforeControl })
     if (withSpeech) {
       const events = (since) => {
         try {
@@ -418,6 +406,7 @@ try {
       const spokenEvents = events(spoken)
       emit({
         case: 'local-voice-sequence',
+        hudInk: Boolean(await panel.evaluate('window.drawingBaseline.visibleAt')),
         events: spokenEvents.map(({ event, part }) => ({ event, part })),
         marks: marks.map(({ part, at }) => {
           const start = spokenEvents.find((item) => item.part === part && item.event === 'start')
@@ -442,6 +431,20 @@ try {
         actions: actionCount() - beforeVoice,
       })
     }
+    await send({ type: 'clearInk' })
+    await replace({ slot: 0, front: true, secure: true })
+    await resetTrace()
+    const beforeSecure = actionCount()
+    await type(panel, 'escreva olá na tela')
+    emit({
+      case: 'secure-field',
+      focused: readFileSync(input + '.secure', 'utf8') === '1',
+      shown: await sawInk(2500),
+      actions: actionCount() - beforeSecure,
+    })
+    const beforeControl = actionCount()
+    await replace({ slot: 0, probe: true })
+    emit({ case: 'input-positive-control', actions: actionCount() - beforeControl })
     await panel.evaluate('window.drawingBaseline.off()')
   }
   if (releaseOnly) {

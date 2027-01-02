@@ -24,3 +24,19 @@ const fixture = `
     }
 `
 writeFileSync(file, source.replace(anchor, fixture + anchor))
+
+const main = 'apps/desktop/electron/main/mexerica/skyberga/voice/speech.ts'
+const wiring = readFileSync(main, 'utf8')
+const before = '      if (off() || !parts.length) return null'
+if (wiring.split(before).length !== 2) throw new Error('Speech start site changed')
+const tag = '      const folder = process.env.DRAW_PROOF_INK_DIR'
+writeFileSync(
+  main,
+  "import { appendFileSync as proofAppend } from 'node:fs'\n" +
+    wiring.replace(
+      before,
+      `${tag}
+      if (folder) proofAppend(folder + '/voice-events.jsonl', JSON.stringify({ event: off() ? 'request_off' : 'request_on', part: parts.length, at: Date.now() }) + '\\n')
+${before}`,
+    ),
+)
