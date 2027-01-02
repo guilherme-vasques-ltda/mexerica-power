@@ -92,7 +92,9 @@ export function PiMove({
       queryKey: [...queryKey, runtimeId],
       queryFn: async () => (await window.api.engineMove?.({ teamId, sessionId: bot })) ?? null,
       staleTime: 15_000,
-      retry: false,
+      // Right after the app opens, this computer's AI programs are still signing in.
+      retry: 6,
+      retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 5000),
     },
     queryClient,
   )
