@@ -1173,6 +1173,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "On Mac, what you are writing on the **Skyberga** pill stays there while it clicks in another app.",
+        "pt-BR": "No Mac, o que você está escrevendo na pílula da **Skyberga** continua ali enquanto ela clica em outro app.",
+        "pt-PT": "No Mac, o que está a escrever na pílula da **Skyberga** continua ali enquanto ela clica noutra app.",
+        "es": "En Mac, lo que escribes en la píldora de **Skyberga** se queda ahí mientras hace clic en otra app.",
+        "es-AR": "En Mac, lo que escribís en la píldora de **Skyberga** se queda ahí mientras hace clic en otra app.",
+        "fr": "Sur Mac, ce que vous écrivez dans la pastille de **Skyberga** y reste pendant qu’elle clique dans une autre app.",
+        "it": "Su Mac, quello che scrivi nella pillola di **Skyberga** resta lì mentre fa clic in un’altra app.",
+        "de": "Auf dem Mac bleibt das, was Sie in die Pille von **Skyberga** schreiben, dort, während sie in eine andere App klickt.",
+        "pl": "Na Macu to, co piszesz na pigułce **Skyberga**, zostaje tam, gdy klika ona w innej aplikacji.",
+        "ru": "На Mac текст, который вы пишете на плашке **Skyberga**, остаётся там, пока она щёлкает в другом приложении.",
+        "uk": "На Mac текст, який ви пишете на плашці **Skyberga**, залишається там, поки вона клацає в іншій програмі.",
+        "id": "Di Mac, yang Anda tulis di pil **Skyberga** tetap di sana saat ia mengeklik di aplikasi lain.",
+        "ja": "Mac では、**Skyberga** がほかのアプリでクリックしている間も、ピルに入力中の文字はそのままピルに入ります。",
+        "ko": "Mac에서 **Skyberga**가 다른 앱을 클릭하는 동안에도 알약에 쓰던 글은 그대로 알약에 입력됩니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 点按其他应用时，你在胶囊中输入的内容会继续留在胶囊里。",
+        "zh-TW": "在 Mac 上，**Skyberga** 按其他 App 時，你在膠囊中輸入的內容會繼續留在膠囊裡。",
+        "th": "บน Mac ข้อความที่คุณกำลังพิมพ์ในแคปซูลของ **Skyberga** จะยังอยู่ที่เดิมขณะที่คลิกในแอปอื่น",
+        "hi": "Mac पर, जब **Skyberga** किसी दूसरे ऐप में क्लिक करता है, तब भी पिल में आप जो लिख रहे हैं वह वहीं रहता है।",
+        "bn": "Mac-এ **Skyberga** অন্য অ্যাপে ক্লিক করার সময়ও আপনি পিলে যা লিখছেন তা সেখানেই থাকে।",
+        "ur": "Mac پر، جب **Skyberga** کسی دوسری ایپ میں کلک کرتا ہے تو جو آپ گولی میں لکھ رہے ہیں وہ وہیں رہتا ہے۔",
+        "gn": "Mac-pe, pe rehaíva **Skyberga** píldora-pe opyta upépe oikutu aja ambue app-pe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "On the **Skyberga** pill, a written “yes” now answers only the question that was on screen when you started writing. And on Mac, a key it presses in a save window no longer lands in what you are writing there.",
         "pt-BR": "Na pílula da **Skyberga**, um “sim” escrito agora responde só à pergunta que estava na tela quando você começou a escrever. E, no Mac, uma tecla que ela aperta em uma janela de salvar não cai mais no que você está escrevendo ali.",
         "pt-PT": "Na pílula da **Skyberga**, um “sim” escrito responde agora apenas à pergunta que estava no ecrã quando começou a escrever. E, no Mac, uma tecla que ela prime numa janela de guardar já não vai parar ao que está a escrever ali.",
@@ -1350,32 +1376,6 @@
         "bn": "Desktop-এ **ইনবক্স** থেকে **ফিরে** এখন আপনি আগে যে শুরুর স্ক্রিনে ছিলেন সেখানেই নিয়ে যায়, পাশে তার তালিকাসহ।",
         "ur": "Desktop پر **انباکس** سے **پیچھے** اب آپ کو اسی ابتدائی اسکرین پر لے جاتا ہے جہاں آپ تھے، اس کی فہرست ساتھ میں۔",
         "gn": "Desktop-pe, **Ojevy jey** **Bandeja de entrada**-gui ko’ág̃a nderaha jey pe pantalla ñepyrũrã reime haguépe, ilista ijykére."
-      }
-    },
-    {
-      "kind": "fixed",
-      "text": {
-        "en": "On Mac, what you are writing on the **Skyberga** pill stays there while it clicks in another app.",
-        "pt-BR": "No Mac, o que você está escrevendo na pílula da **Skyberga** continua ali enquanto ela clica em outro app.",
-        "pt-PT": "No Mac, o que está a escrever na pílula da **Skyberga** continua ali enquanto ela clica noutra app.",
-        "es": "En Mac, lo que escribes en la píldora de **Skyberga** se queda ahí mientras hace clic en otra app.",
-        "es-AR": "En Mac, lo que escribís en la píldora de **Skyberga** se queda ahí mientras hace clic en otra app.",
-        "fr": "Sur Mac, ce que vous écrivez dans la pastille de **Skyberga** y reste pendant qu’elle clique dans une autre app.",
-        "it": "Su Mac, quello che scrivi nella pillola di **Skyberga** resta lì mentre fa clic in un’altra app.",
-        "de": "Auf dem Mac bleibt das, was Sie in die Pille von **Skyberga** schreiben, dort, während sie in eine andere App klickt.",
-        "pl": "Na Macu to, co piszesz na pigułce **Skyberga**, zostaje tam, gdy klika ona w innej aplikacji.",
-        "ru": "На Mac текст, который вы пишете на плашке **Skyberga**, остаётся там, пока она щёлкает в другом приложении.",
-        "uk": "На Mac текст, який ви пишете на плашці **Skyberga**, залишається там, поки вона клацає в іншій програмі.",
-        "id": "Di Mac, yang Anda tulis di pil **Skyberga** tetap di sana saat ia mengeklik di aplikasi lain.",
-        "ja": "Mac では、**Skyberga** がほかのアプリでクリックしている間も、ピルに入力中の文字はそのままピルに入ります。",
-        "ko": "Mac에서 **Skyberga**가 다른 앱을 클릭하는 동안에도 알약에 쓰던 글은 그대로 알약에 입력됩니다.",
-        "zh-CN": "在 Mac 上，**Skyberga** 点按其他应用时，你在胶囊中输入的内容会继续留在胶囊里。",
-        "zh-TW": "在 Mac 上，**Skyberga** 按其他 App 時，你在膠囊中輸入的內容會繼續留在膠囊裡。",
-        "th": "บน Mac ข้อความที่คุณกำลังพิมพ์ในแคปซูลของ **Skyberga** จะยังอยู่ที่เดิมขณะที่คลิกในแอปอื่น",
-        "hi": "Mac पर, जब **Skyberga** किसी दूसरे ऐप में क्लिक करता है, तब भी पिल में आप जो लिख रहे हैं वह वहीं रहता है।",
-        "bn": "Mac-এ **Skyberga** অন্য অ্যাপে ক্লিক করার সময়ও আপনি পিলে যা লিখছেন তা সেখানেই থাকে।",
-        "ur": "Mac پر، جب **Skyberga** کسی دوسری ایپ میں کلک کرتا ہے تو جو آپ گولی میں لکھ رہے ہیں وہ وہیں رہتا ہے۔",
-        "gn": "Mac-pe, pe rehaíva **Skyberga** píldora-pe opyta upépe oikutu aja ambue app-pe."
       }
     }
   ]
