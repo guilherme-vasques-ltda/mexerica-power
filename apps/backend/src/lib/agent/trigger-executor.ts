@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 import { withRedisLogContext } from '@/lib/redis-op-log'
+import { instructionsDigest } from '@/mexerica/automation-permissions/rule'
 import { markGoogleRead } from '@/mexerica/chrome-extension/web-lock'
 import { openDeliveryNewsRun } from '@/mexerica/news-only/runs'
 import { withAskedBy } from '@/mexerica/own-request/mark'
@@ -279,6 +280,7 @@ export async function deliverToTargetSession(
           ? { triggerTimeoutSeconds: trigger.timeoutSeconds }
           : {}),
         ...(delivery.scheduledFor ? { scheduledFor: delivery.scheduledFor.toISOString() } : {}),
+        automationInstructions: instructionsDigest(trigger.messageTemplate),
         ...(delivery.gateConsent ? { gateConsent: delivery.gateConsent, beforeRun: open } : {}),
         ...(delivery.heldMessage ? { heldMessage: delivery.heldMessage } : {}),
         ...(delivery.reservedFire ? { reservedFire: delivery.reservedFire } : {}),

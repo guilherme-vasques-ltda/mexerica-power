@@ -16,7 +16,8 @@ import { hashed } from './mark'
 
 import type { PaymentMark } from './mark'
 
-type Yes = { waitId: string; payment: PaymentMark }
+/** `doubt`: nobody can say whether the payment it allowed was made, so the same one asks again. */
+type Yes = { waitId: string; payment: PaymentMark; doubt?: boolean }
 
 /** Longer than the card stays open, so that only a server that died leaves it to run out. */
 const OPEN_MS = COMMAND_CARD_WAIT_MS + 15_000
@@ -44,12 +45,12 @@ async function yesesOf(sessionId: string, tool: string): Promise<Yes[]> {
   )
   const name = plain(tool)
 
-  return (row?.approvalCards ?? []).flatMap(({ waitId, payment, decision, status }) =>
+  return (row?.approvalCards ?? []).flatMap(({ waitId, payment, decision, status, unconfirmed }) =>
     payment &&
     decision === 'allow' &&
-    status === 'finished' &&
+    (status === 'finished' || unconfirmed) &&
     (payment.tool.endsWith(name) || name.endsWith(payment.tool))
-      ? [{ waitId, payment }]
+      ? [{ waitId, payment, ...(unconfirmed && { doubt: true }) }]
       : [],
   )
 }
@@ -101,7 +102,7 @@ export async function notAsApproved(
     }
     const turn = (await turnSince(userId, sessionId)) ?? new Date(0)
     const held = yeses.find((one) => one.payment.held && (!one.payment.held.same || same(one)))
-    const left = yeses.find((one) => same(one) && one.payment.usedAt! > turn)
+    const left = yeses.find((one) => same(one) && (one.doubt || one.payment.usedAt! > turn))
     const card = held ?? left ?? unused.at(-1)
 
     if (!card) return {}

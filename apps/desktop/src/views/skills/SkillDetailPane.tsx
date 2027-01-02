@@ -6,6 +6,7 @@ import { DetailSidebarTransition } from '../../components/DetailSidebarTransitio
 import { Button } from '../../components/ui/button'
 import { formatBytes } from '../../grafana/format'
 import { t } from '../../i18n'
+import { RestoreInstructions } from '../../mexerica/skill-approval/RestoreInstructions'
 
 import {
   SkillFilesSection,
@@ -221,6 +222,18 @@ export function SkillDetailPane({
                   </section>
                 )}
 
+                {scope === 'team' &&
+                  canDelete &&
+                  history?.name === skill.name &&
+                  history.scope === `teams/${teamId}` &&
+                  history.preview && (
+                    <RestoreInstructions
+                      key={`${teamId}:${skill.name}:${history.preview.base}`}
+                      teamId={teamId}
+                      name={skill.name}
+                      preview={history.preview}
+                    />
+                  )}
                 {historyEvents.length > 0 && (
                   <SkillHistorySection events={historyEvents} memberName={memberName} />
                 )}

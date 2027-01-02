@@ -1,4 +1,6 @@
 // MEP-1981: which command compacts an agent's session, and what counts as proof that it did.
+import { supportOf } from '@/mexerica/agent-capabilities'
+
 import type { AgentCommand } from '@/lib/claude-code-preview/runtime-execution-snapshot'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import type { ContextUsage } from '@/mexerica/context-usage'
@@ -25,22 +27,15 @@ export type CompactionEvidence = {
   usage?: ContextUsage
 }
 
-/** Agents known to compact. A list that is missing or cut never says that they cannot. */
-const NATIVE: Partial<Record<OpenAbProvider, string>> = {
-  'claude-code': '/compact',
-  codex: '/compact',
-  opencode: '/compact',
-  pi: '/compact',
-  hermes: '/compress',
-}
-
+/** An AI the table calls native compacts even when its list of commands is missing or cut. */
 export function nativeCompactCommand(
   provider: OpenAbProvider,
   commands?: readonly AgentCommand[],
 ): string | undefined {
-  return (
-    NATIVE[provider] ?? (commands?.some(({ name }) => name === 'compact') ? '/compact' : undefined)
-  )
+  if (supportOf(provider, 'compaction') === 'native')
+    return provider === 'hermes' ? '/compress' : '/compact'
+
+  return commands?.some(({ name }) => name === 'compact') ? '/compact' : undefined
 }
 
 const COMPACTION_STEP = /^Context (?:compacting|compacted|compaction failed)$/

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The shapes of a Gmail review (MEP-805), as the store keeps them.
 import type { GMAIL_SEND_KIND, MailContent } from './approval-edit'
+import type { ReadFrom } from './destinations/store'
 import type { ReviewSnapshot } from './gmail-review-snapshot'
 import type { EncryptedSecret } from '@/lib/byos/secrets/shared'
 
@@ -29,6 +30,8 @@ export type OriginBinding = {
   ori: string
 }
 
+export type RecipientSource = { message: boolean; outside?: ReadFrom }
+
 export type GmailReview = ReviewScope & {
   _id: string
   kind: typeof GMAIL_SEND_KIND
@@ -48,6 +51,7 @@ export type GmailReview = ReviewScope & {
   selection: string | null
   /** Only while pending, and only in memory: stored as `sealed`. */
   content?: MailContent
+  recipientSource?: RecipientSource
   /** The content as stored: address, subject and text in one envelope. */
   sealed?: EncryptedSecret
   /** Deterministic provenance footer bound at proposal time, preserved across edit_allow (MEP-900). */

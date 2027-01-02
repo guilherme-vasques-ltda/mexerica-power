@@ -14,6 +14,7 @@ import {
   structuredProblem,
 } from '@/mexerica/browser-actions/tool'
 import { askedByOwner } from '@/mexerica/chrome-extension/asker'
+import { callManagedBrowser } from '@/mexerica/managed-browser/tool'
 
 import { createDeviceToolHandler } from './device-tool'
 import { fillProblem, FillRefused, fillScriptFor, readSecret } from './local-browser-fill'
@@ -137,6 +138,7 @@ const definition = {
     'In Nuphos Desktop, a Bot can keep its own profile. Never assume the user is signed in. On a computer running only `nuphos agent`, each conversation starts signed out, and its logins last only until its last tab closes. ' +
     'Use open (or tabs), then pass the returned tab id. ' +
     'In an isolated profile, eval, legacy fill and recording may be disabled. Never use them for login or to bypass structured actions. Use handoff for personal details. A download stays on the device. ' +
+    'On an Agent-only cloud computer use status, tabs, open, navigate, look and close. Stop at sign-in or a human check. Never switch computers automatically. ' +
     'Use this for web pages; use local_cua for other apps.',
   inputSchema: {
     type: 'object',
@@ -192,6 +194,9 @@ export function createLocalBrowserHandler(
   const plain = createDeviceToolHandler(ctx, browserTool(channels), deps)
 
   return async (args: Record<string, unknown>) => {
+    const managed = await callManagedBrowser(ctx, args)
+
+    if (managed) return managed
     // Group turns also run as the Bot owner. Recheck who actually asked before
     // touching the persistent Bot profile, even if the turn has full access.
     if (ctx.browserBotId && !(await askedByOwner(ctx).catch(() => false)))

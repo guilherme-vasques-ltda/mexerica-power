@@ -18,9 +18,10 @@ import { humanTurnToken } from './runtime-caller'
 
 import type { AuthVariables } from '@/middleware/auth'
 
-/** Device apps and the calendars all answer only the person's own typed message. */
+/** Device apps, calendars and Gmail recipient checks rely on the person's own typed message. */
 export const humanTurnsNeeded = () =>
   config.mexericaDeviceApps.enabled ||
+  (config.mexericaGmailReview.enabled && config.mexericaOutsideCheck.enabled) ||
   agentCalendarEnabled() ||
   googleCalendarAvailable() ||
   feedsAvailable()

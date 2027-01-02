@@ -22,6 +22,7 @@ import type {
 } from './settings-wire.ts'
 import type { Dialog, WebContents, Protocol } from 'electron'
 import type { VoiceConnectionAvailability } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import type { PlanningAiView } from '../../../../../../packages/skyberga/src/planning-ai.ts'
 import type { OpenCredentialDialog } from './credential-window.ts'
 
 import type { SessionOwner as Owner, SkybergaSessionController } from './session-controller.ts'
@@ -47,6 +48,7 @@ export type SettingsOptions = {
   }
   liveKeys?: () => Promise<{ geminiLiveKeySaved: boolean; openaiRealtimeKeySaved: boolean }>
   voiceConnection?: (sender: WebContents, refresh: boolean) => Promise<VoiceConnectionAvailability>
+  planningAi?: (owner: Owner) => PlanningAiView | undefined
   credentials?: ReturnType<typeof import('./decision-credentials.ts').createDecisionCredentials>
   manageDecisionKey?: (
     sender: WebContents,
@@ -154,11 +156,13 @@ export async function settingsView(
   const liveKeys = await options.liveKeys?.()
   const values = await options.load(user)
   const openaiLiveVoiceConnection = await availability
+  const planningAi = options.planningAi?.(user)
   const liveConfig =
     process.platform === 'win32' && values.liveConfig?.credentialSource !== 'cloud'
       ? null
       : (values.liveConfig ?? null)
   const value = {
+    ...(planningAi && { planningAi }),
     ...Object.fromEntries(
       keyStatusFields.filter((key) => Object.hasOwn(keys, key)).map((key) => [key, keys[key]]),
     ),

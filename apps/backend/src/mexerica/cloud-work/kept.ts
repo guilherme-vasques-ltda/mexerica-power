@@ -180,6 +180,21 @@ export async function keptFiles({ workId, teamId, userId }: CloudWorkOwner) {
   }
 }
 
+/** Whether this very package can still be read back whole, which is asked before the only other copy
+ * goes. Throws while the place does not answer. */
+export async function readsBack(
+  { workId, teamId, userId }: CloudWorkOwner,
+  sha256: string,
+): Promise<boolean> {
+  const row = await keptWork().findOne({ workId, teamId, userId, sha256, ready: true })
+
+  // One written elsewhere is not reached by the next computer either.
+  if (!row || row.place !== store().name) return false
+  const found = await storeOf(row).read(objectKey(row))
+
+  return found?.size === row.size && (await digest(found.body)) === sha256
+}
+
 export async function addKeptTasks(owner: CloudWorkOwner, tasks: string[]): Promise<void> {
   const { workId, teamId, userId } = owner
 

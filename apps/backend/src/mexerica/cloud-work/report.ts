@@ -15,6 +15,8 @@ export type CloudWorkReport = {
   /** On or starting now, and how many more sleep with their disk kept. */
   on: number
   asleep: number
+  /** Of those asleep, how many hold files that could not be kept: none of them goes by itself. */
+  unsaved: number
   today: { hours: number; micros: number; limitMicros: number | null }
   month: { hours: number; micros: number }
   /** Teams with time this month, the most first. */
@@ -30,9 +32,10 @@ const untilNow = (span: CloudWorkSpan, now: Date): CloudWorkSpan =>
 export async function cloudWorkReport(now: Date): Promise<CloudWorkReport> {
   const month = monthStart(now)
   const day = dayStart(now)
-  const [found, computers] = await Promise.all([
+  const [found, computers, unsaved] = await Promise.all([
     spansSince(month),
     cloudMachines().countDocuments({ workId: { $exists: true } }),
+    cloudMachines().countDocuments({ workId: { $exists: true }, unkept: { $exists: true } }),
   ])
   const spans = found.map((span) => untilNow(span, now))
   const open = (rows: CloudWorkSpan[]) => rows.filter((span) => !span.to).length
@@ -48,6 +51,7 @@ export async function cloudWorkReport(now: Date): Promise<CloudWorkReport> {
     enabled,
     on,
     asleep: Math.max(0, computers - on),
+    unsaved,
     today: { ...used(spans, day), limitMicros: provider?.dailyMicros ?? null },
     month: used(spans, month),
     teams: [...Map.groupBy(spans, (span) => span.teamId)]

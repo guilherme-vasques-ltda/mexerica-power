@@ -122,7 +122,8 @@ try {
 
         return marker
       }
-      const { opened, button, settings, agree, done } = moveScreen(() => app!, title, String(round))
+      const screen = moveScreen(() => app!, title, String(round))
+      const { opened, button, settings, agree, done } = screen
 
       const before = say(title)
 
@@ -208,6 +209,7 @@ try {
         note(`opened again on ${String(versionHere())}`)
         must(Boolean(versionHere()), 'a whole OpenCode after closing')
         await opened()
+        note(`Send was free ${String(await screen.canSend())} ms after the chat opened`)
         await answered(await typed('After closing'))
         await chat.idle()
         if (versionHere()!.startsWith('1.')) {

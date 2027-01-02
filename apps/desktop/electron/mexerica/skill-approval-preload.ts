@@ -12,6 +12,8 @@ export const skillApprovalPreloadApi = {
     ipcRenderer.invoke('mexerica:skillProposals', teamId, sessionId),
   mexericaSkillApprovalPolicy: (teamId: string, policy: SkillPolicy) =>
     ipcRenderer.invoke('mexerica:skillApprovalPolicy', teamId, policy),
+  mexericaSkillRestore: (teamId: string, name: string, base: number, revision: number) =>
+    ipcRenderer.invoke('mexerica:skillRestore', teamId, name, base, revision),
   mexericaSkillApprovalDecide: (
     teamId: string,
     decision: 'approve' | 'decline',

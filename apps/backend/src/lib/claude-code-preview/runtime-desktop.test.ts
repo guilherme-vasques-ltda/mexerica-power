@@ -19,12 +19,13 @@ import { runtimeDesktopEvents } from './runtime-desktop-stream'
 import { ownComputer } from './session-desktops'
 
 import type { HolderMessage, LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
+import type { AgentDevice } from '@/lib/agent/devices/store'
 import type { WSContext, WSEvents } from 'hono/ws'
 
 const runtimeId = localRuntimeId({ userId: 'owner', deviceId: 'box', provider: 'claude-code' })
 let conversation: Record<string, unknown> | null
 // The owner's registered computers: `box` and `mac`, which has no agent.
-let box: { teamId: string; createdBy?: string } | undefined
+let box: AgentDevice['box']
 // The computer's grants in a team: who uses it, and who manages it.
 let access: { teamId: string; everyone: boolean; userIds: string[]; managerIds: string[] }[] = []
 
@@ -332,7 +333,7 @@ test('a computer with no agent still opens its own desktop, for its owner in its
   })
   await refused('owner', { runtimeId: 'local_owner_gone' })
   // A Box's owner opens it by its runtime like any computer of theirs, only inside its own team.
-  box = { teamId: 'team' }
+  box = { provider: 'instabox', accountId: 'own-account', teamId: 'team' }
   const boxed = { ...mac, box }
 
   expect(await ownComputer(boxed, 'owner', presence)).toEqual({
@@ -341,7 +342,7 @@ test('a computer with no agent still opens its own desktop, for its owner in its
     outdated: 'desktop',
   })
   expect(await openRuntimeDesktop('team', 'owner', own, { presence, open })).toEqual({ display: 0 })
-  box = { teamId: 'other' }
+  box = { provider: 'instabox', accountId: 'own-account', teamId: 'other' }
   await refused('owner')
   expect(opened).toEqual(['owner', 'owner'])
 })
@@ -372,7 +373,7 @@ test("a team Box's own desktop opens for everyone it is shared with there; anyon
   await refused('member')
   expect(await openRuntimeDesktop('team', 'owner', mac, { presence, open })).toEqual({ display: 2 })
   // A team Box: also everyone it is shared with, never a stranger, nor in another team.
-  box = { teamId: 'team', createdBy: 'owner' }
+  box = { provider: 'instabox', accountId: 'own-account', teamId: 'team', createdBy: 'owner' }
   expect(await openRuntimeDesktop('team', 'boss', mac, { presence, open })).toEqual({ display: 2 })
   expect(await openRuntimeDesktop('team', 'member', mac, { presence, open })).toEqual({
     display: 2,
@@ -388,6 +389,11 @@ test("a team Box's own desktop opens for everyone it is shared with there; anyon
       (await ownComputer({ ...device, managesBox: true }, viewer, presence)).desktopRuntimeId,
     ).toBe(mac.runtimeId)
   expect((await ownComputer(device, 'member', presence)).desktopRuntimeId).toBeUndefined()
+  box = { provider: 'instabox', teamId: 'team', createdBy: 'owner' }
+  await refused('owner')
+  await refused('boss')
+  await refused('member')
+  expect(opened).toEqual(['owner', 'boss', 'member'])
 })
 
 const b64 = (bytes: number[] | Buffer) => Buffer.from(bytes).toString('base64')

@@ -107,6 +107,41 @@ describe('run-frame bridge', () => {
     ])
   })
 
+  test('only the matching execution sees scoped browser progress', async () => {
+    const run = fakeRun('owner', 'browser-conversation')
+    const context = { userId: run.userId, sessionId: run.sessionId }
+    const push = { type: 'tool-output-available', output: { mode: 'managed', finished: true } }
+
+    run.executionId = 'second'
+    localRuns.push(run)
+    await bridge.publishPreviewFrame(context, push, 'first')
+    expect(run.frames).toEqual([])
+    await bridge.publishPreviewFrame(context, push, 'second')
+    expect(run.frames).toEqual([`data: ${JSON.stringify(push)}\n\n`])
+
+    const other = fakeRun('one-owner', 'cross-replica')
+    const channel = previewFrameChannel(other.userId, other.sessionId)
+    const unbind = bridge.bindPreviewRunFrameBridge(() => other, other.userId, other.sessionId)
+
+    try {
+      other.executionId = 'new'
+      subscriber.emit(
+        'message',
+        channel,
+        JSON.stringify({ previewExecutionId: 'old', frame: push }),
+      )
+      subscriber.emit(
+        'message',
+        channel,
+        JSON.stringify({ previewExecutionId: 'new', frame: push }),
+      )
+      await Bun.sleep(0)
+      expect(other.frames).toEqual([`data: ${JSON.stringify(push)}\n\n`])
+    } finally {
+      unbind()
+    }
+  })
+
   test('routes a shared-channel actor frame to the conversation owner run', async () => {
     const run = fakeRun('owner-1', 'conv-shared')
 
