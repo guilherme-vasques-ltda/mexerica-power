@@ -477,6 +477,11 @@ test('one wake keeps every authorized event in order, even equal summaries and a
   ])
   expect(turns).toHaveLength(1)
   expect(turns[0]?.[0]).toMatchObject({ messageId: delivery.messageId })
+  expect(turns[0]?.[4]).toHaveProperty('startsQuestionChain', [
+    expect.any(String),
+    expect.any(String),
+    expect.any(String),
+  ])
   expect(turns[0]?.[2]).toBe(
     [
       resource.url + ' — review submitted',

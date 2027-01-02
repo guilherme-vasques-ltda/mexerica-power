@@ -35,6 +35,7 @@ import { createChannelsRoutes } from '@/mexerica/channels/routes'
 import { fromSignedInApp } from '@/mexerica/owner-typed'
 import { assertDirectChannelContact } from '@/mexerica/moderation/blocks'
 import { resolveMentions } from '@/lib/agent/mentions'
+import { questionChainStart } from '@/lib/agent/question-chain-start'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
 import { ownerTopicReply } from '@/mexerica/bot-topics/human-answer'
@@ -315,6 +316,8 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
     resolveMentions(teamId, body.mentions, userId),
   ])
 
+  if (text && fromSignedInApp(c) && !metadata.agentWritten)
+    metadata.startsQuestionChain = [questionChainStart(metadata, `${channel.sessionId}:${id}`)]
   if (mentions.length > 0) metadata.mentions = mentions
   if (Array.isArray(body.botMentions) && body.botMentions.length)
     metadata.botMentions = botMentions(body.botMentions, channel.agentSessionIds ?? [])

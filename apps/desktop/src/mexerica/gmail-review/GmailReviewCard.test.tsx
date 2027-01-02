@@ -450,3 +450,35 @@ test('shows provenanceStamp as an immutable footer outside the editable textarea
   )
   await close(root)
 })
+
+test('address and both sources stay visible through editing, without changing what the person approves', async () => {
+  list!.pending = [{ ...review, recipientSource: { message: true, outside: 'file' } }]
+  const { host, root } = await render()
+
+  expect(host.querySelector('bdi[dir="ltr"]')?.textContent).toBe(review.to)
+  expect(host.textContent).toContain('Your request · File')
+  await click(host, 'Edit')
+  expect(host.textContent).toContain('Your request · File')
+  await type(host.querySelector('textarea')!, 'Updated')
+  await click(host, 'Edit and approve')
+  expect(decisions[0]?.decision).toEqual({
+    decision: 'edit_allow',
+    revision: review.revision,
+    edit: { subject: review.subject, body: 'Updated' },
+  })
+  await close(root)
+})
+
+test('unknown and external addresses still require an explicit decision', async () => {
+  for (const outside of [undefined, 'mail', 'page', 'service'] as const) {
+    list!.pending = [{ ...review, recipientSource: { message: false, outside } }]
+    const { host, root } = await render()
+    const expected = outside
+      ? { mail: 'Email', page: 'Web page', service: 'Connected service' }[outside]
+      : 'Source unknown. Check the address.'
+
+    expect(host.textContent).toContain('Address seen in' + expected)
+    expect(decisions).toHaveLength(0)
+    await close(root)
+  }
+})

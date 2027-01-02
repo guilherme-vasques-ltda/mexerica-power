@@ -264,6 +264,11 @@ printf 'b\n' >scripts/mexerica/lint-changed.mjs
 git add . && git commit --quiet -s -m "lint changed"
 areas_case "the script both lints run through selects both areas" "backend=true desktop=true rtc_host=false local_runtime=false "
 
+mkdir -p packages/agent-capabilities/src
+printf 'b\n' >packages/agent-capabilities/src/agent-capabilities.ts
+git add . && git commit --quiet -s -m "capability table"
+areas_case "the capability table selects backend and Desktop" "backend=true desktop=true rtc_host=false local_runtime=false "
+
 mkdir -p apps/desktop/local-runtime/rtc-host
 printf 'b\n' >apps/desktop/local-runtime/rtc-host/main.go
 git add . && git commit --quiet -s -m "rtc-host"

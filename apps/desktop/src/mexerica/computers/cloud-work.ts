@@ -5,9 +5,30 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { ProjectError, request } from '../projects/client'
 
-export type CloudAvailability = { hoursLeft: number } & (
-  { available: true } | { available: false; reason: 'off' | 'no_plan' | 'no_hours' | 'busy' }
-)
+/** The person's own computer in the cloud, which keeps its files between Tasks. */
+export type CloudBase = {
+  runtimeId: string
+  deviceId: string
+  name: string
+  state: 'on' | 'asleep'
+  starting?: boolean
+  failed?: boolean
+  usedAt?: string
+  lastTaskId?: string
+  /** Hours on this month. */
+  hours: number
+  /** The person is no longer in its team. */
+  left?: boolean
+  /** When its files may be lost, since it could not be turned on. */
+  atRisk?: string
+}
+
+export type CloudAvailability = {
+  hoursLeft: number
+  base?: CloudBase
+  /** Theirs is in another team: each person has one. */
+  baseElsewhere?: boolean
+} & ({ available: true } | { available: false; reason: 'off' | 'no_plan' | 'no_hours' | 'busy' })
 
 const WORK_STATES = ['starting', 'online', 'offline', 'unknown', 'failed'] as const
 
@@ -24,9 +45,21 @@ type CloudWorkStatus = {
   work: CloudWorkRow[]
 }
 
+const isBase = (value: unknown): value is CloudBase => {
+  const base = value as Partial<CloudBase> | null
+
+  return (
+    typeof base?.runtimeId === 'string' &&
+    typeof base.deviceId === 'string' &&
+    typeof base.name === 'string' &&
+    (base.state === 'on' || base.state === 'asleep') &&
+    typeof base.hours === 'number'
+  )
+}
+
 export function parseCloudWorkStatus(value: unknown): CloudWorkStatus {
   const status = value as {
-    availability?: { available?: unknown; hoursLeft?: unknown; reason?: unknown }
+    availability?: { available?: unknown; hoursLeft?: unknown; reason?: unknown; base?: unknown }
     canSend?: unknown
     work?: unknown
   } | null
@@ -39,6 +72,7 @@ export function parseCloudWorkStatus(value: unknown): CloudWorkStatus {
     typeof availability.hoursLeft !== 'number' ||
     !Number.isFinite(availability.hoursLeft) ||
     availability.hoursLeft < 0 ||
+    (availability.base !== undefined && !isBase(availability.base)) ||
     (status.canSend !== undefined && status.canSend !== true) ||
     (!availability.available &&
       (typeof availability.reason !== 'string' ||
@@ -55,6 +89,11 @@ export function parseCloudWorkStatus(value: unknown): CloudWorkStatus {
     throw new Error('Unexpected cloud work status')
 
   return status as CloudWorkStatus
+}
+
+export async function createCloudBase(teamId: string, name: string) {
+  await request(teamId, { kind: 'cloudWorkCreateBase', name })
+  await queryClient.invalidateQueries({ queryKey: cloudWorkKey(teamId) })
 }
 
 async function cloudWorkStatus(teamId: string, projectId?: string) {

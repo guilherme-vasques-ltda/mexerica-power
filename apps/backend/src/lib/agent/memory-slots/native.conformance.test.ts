@@ -12,12 +12,16 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { MEMORY_RECORDS_COLLECTION } from '../memory-native/store'
+import { flushTraceWrites } from '../trace-store/store'
 
 import { describeMemoryProviderConformance } from './conformance'
 
 import type { ConformanceHarness, ConformanceTenant } from './conformance'
 import type { MemoryObserver } from './types'
 import type { ClientSession } from 'mongodb'
+
+// A trace write another suite left retrying would land in this suite's store.
+await flushTraceWrites()
 
 useIdentity({
   getTeamMembership: async () => ({

@@ -33,7 +33,7 @@ import { cloudDeviceId, cloudWorkRuntime } from './device'
 import { dropKept, isKept, keepFiles, keptFiles, keptWork } from './kept'
 import { dropLeftKept } from './left-behind'
 import { wakeCloudComputer } from './place'
-import { openSpanOf } from './spans'
+import { closeSpan, openSpanOf } from './spans'
 import { sweepCloudWork } from './sweep'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -50,7 +50,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
   let broken: '' | 'pack' | 'send' | 'store' = ''
   /** What the computer has before any work, as the provider leaves it. */
   let provided = ''
-  let during: () => unknown = () => undefined
+  let during: (command: string) => unknown = (command) => command
   let bench = cloudBench()
   let work: CloudWorkOwner
   let team = ''
@@ -69,7 +69,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
     mkdirSync(disk(machineId), { recursive: true })
     if (command.startsWith('install'))
       for (const path of provided.split(' ').filter(Boolean)) put(machineId, path, 'provider')
-    during()
+    during(command)
     if (broken === 'pack' && command.includes('--create')) throw new Error('no room')
     if (broken === 'send' && command.includes('--upload-file')) throw new Error('no network')
 
@@ -442,6 +442,321 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
     expect(bench.api.sandboxes.size).toBe(0)
     bench.delivered.clear()
     expect(at((await start()).machineId, `${WORKSPACE}/only.txt`)).toBe('mine')
+  })
+
+  const DAY = 24 * 60
+  const idle = async () => {
+    bench.pass(11)
+    await sweepCloudWork(bench.deps)
+  }
+  const state = (machineId: string) => bench.api.server.machineState(machineId)
+  const copies = () => keptWork().countDocuments({ workId: work.workId, ready: true })
+
+  /** Asleep with its files kept and its person told, which is a day before it goes. */
+  const told = async () => {
+    await idle()
+    bench.pass(13 * DAY)
+    await sweepCloudWork(bench.deps)
+    expect(bench.kinds).toEqual(['idle'])
+  }
+
+  test('asleep with its files kept, its person is told on day 13; it goes on day 14, and the next one starts with them', async () => {
+    const row = await start()
+
+    put(row.machineId, `${WORKSPACE}/draft.txt`, 'half')
+    await idle()
+    expect(state(row.machineId)).toBe('paused')
+    expect(await copies()).toBe(1)
+    bench.pass(12.5 * DAY)
+    await sweepCloudWork(bench.deps)
+    expect(bench.told).toEqual([])
+    bench.pass(0.5 * DAY)
+    await sweepCloudWork(bench.deps)
+    await sweepCloudWork(bench.deps)
+    expect(bench.kinds).toEqual(['idle'])
+    bench.pass(DAY - 5)
+    await sweepCloudWork(bench.deps)
+    expect(state(row.machineId)).toBe('paused')
+    bench.pass(10)
+    await sweepCloudWork(bench.deps)
+    expect(bench.api.sandboxes.size).toBe(0)
+    expect(bench.kinds).toEqual(['idle'])
+    expect(at((await start()).machineId, `${WORKSPACE}/draft.txt`)).toBe('half')
+  })
+
+  test('its person cannot be told: nothing goes, and once told it has a whole day', async () => {
+    const row = await start()
+    const { tellEnding } = bench.deps
+
+    bench.deps.tellEnding = () => Promise.reject(new Error('down'))
+    await idle()
+    for (let days = 0; days < 30; days += 1) {
+      bench.pass(DAY)
+      await sweepCloudWork(bench.deps)
+    }
+    expect(state(row.machineId)).toBe('paused')
+    bench.deps.tellEnding = tellEnding
+    await sweepCloudWork(bench.deps)
+    bench.pass(DAY - 5)
+    await sweepCloudWork(bench.deps)
+    expect(state(row.machineId)).toBe('paused')
+    bench.pass(10)
+    await sweepCloudWork(bench.deps)
+    expect(bench.api.sandboxes.size).toBe(0)
+  })
+
+  test('told, but the notice could not be recorded: nothing goes', async () => {
+    const row = await start()
+
+    bench.machines.setNotice = () => Promise.reject(new Error('unavailable'))
+    await idle()
+    for (let days = 0; days < 30; days += 1) {
+      bench.pass(DAY)
+      await sweepCloudWork(bench.deps)
+    }
+    expect(state(row.machineId)).toBe('paused')
+  })
+
+  test('used again after the notice, it stays past that day and is told anew', async () => {
+    const row = await start()
+
+    await told()
+    await start()
+    put(row.machineId, `${WORKSPACE}/new.txt`, 'new')
+    // What was said could not be taken back as it was on.
+    const { clearTold } = bench.machines
+
+    bench.machines.clearTold = () => Promise.reject(new Error('unavailable'))
+    await idle()
+    bench.pass(2 * DAY)
+    await sweepCloudWork(bench.deps)
+    expect(state(row.machineId)).toBe('paused')
+    expect(bench.kinds).toEqual(['idle'])
+    bench.machines.clearTold = clearTold
+    bench.pass(11 * DAY)
+    await sweepCloudWork(bench.deps)
+    expect(bench.kinds).toEqual(['idle', 'idle'])
+    expect(state(row.machineId)).toBe('paused')
+  })
+
+  test.each(['it was on again and lost', 'the package is gone', 'it ran unseen'])(
+    'kept once, but %s: nothing goes',
+    async (why) => {
+      const row = await start()
+
+      await idle()
+      if (why.startsWith('the')) await dropKept(work)
+      else if (why.endsWith('unseen')) {
+        Object.assign(bench.api.sandboxes.get(row.machineId)!, { state: 'ready' })
+        await sweepCloudWork(bench.deps)
+      } else {
+        await start()
+        put(row.machineId, `${WORKSPACE}/later.txt`, 'mine')
+        bench.providerStops(row.machineId)
+      }
+      await sweepCloudWork(bench.deps)
+      for (let days = 0; days < 30; days += 1) {
+        bench.pass(DAY)
+        await sweepCloudWork(bench.deps)
+      }
+      expect(bench.api.sandboxes.has(row.machineId)).toBe(true)
+      expect(bench.told).toEqual([work.workId])
+    },
+  )
+
+  test('with its hours running out, it stops in time to keep its files', async () => {
+    bench.limits.set(team, { ...LIMITS, teamSeconds: 40 * 60 })
+    const row = await start()
+
+    put(row.machineId, `${WORKSPACE}/half.txt`, 'half')
+    bench.working.add(row.deviceId)
+    for (let minutes = 0; minutes < 34; minutes += 1) {
+      bench.pass(1)
+      await sweepCloudWork(bench.deps)
+    }
+    expect(state(row.machineId)).toBe('running')
+    bench.pass(2)
+    await sweepCloudWork(bench.deps)
+    expect(state(row.machineId)).toBe('paused')
+    expect(await copies()).toBe(1)
+  })
+
+  test.each(['idle', 'delivered'])(
+    'a program that writes after the copy (%s): what it wrote is kept too, or nothing goes',
+    async (how) => {
+      for (const often of [1, 9]) {
+        work = { ...work, workId: `work-${randomUUID()}` }
+        const row = await start()
+        let writes = 0
+
+        during = (command: string) => {
+          bench.pass(0.01)
+          if (!command.includes('--upload-file') || writes >= often) return
+          writes += 1
+          put(row.machineId, `${WORKSPACE}/log.txt`, String(writes))
+        }
+        await (how === 'idle' ? idle() : deliver(row.deviceId))
+        during = () => undefined
+        if (often === 9) {
+          expect(state(row.machineId)).toBe('paused')
+          expect((await bench.machines.find(row._id))?.unkept).toBeDefined()
+          bench.pass(30 * DAY)
+          await sweepCloudWork(bench.deps)
+          expect(bench.api.sandboxes.has(row.machineId)).toBe(true)
+        } else {
+          bench.pass(15 * DAY)
+          await sweepCloudWork(bench.deps)
+          bench.pass(DAY)
+          await sweepCloudWork(bench.deps)
+          expect(bench.api.sandboxes.has(row.machineId)).toBe(false)
+          bench.delivered.clear()
+          const next = await start()
+
+          expect(at(next.machineId, `${WORKSPACE}/log.txt`)).toBe('1')
+        }
+        bench.delivered.clear()
+      }
+    },
+  )
+
+  test('a copy cut short never takes the place of the one before, nor lets the machine go', async () => {
+    const row = await start()
+
+    put(row.machineId, `${WORKSPACE}/a.txt`, 'one')
+    await idle()
+    await start()
+    put(row.machineId, `${WORKSPACE}/a.txt`, 'two')
+    broken = 'store'
+    await idle()
+    broken = ''
+    expect(state(row.machineId)).toBe('paused')
+    expect(await copies()).toBe(1)
+    bench.pass(30 * DAY)
+    await sweepCloudWork(bench.deps)
+    expect(bench.api.sandboxes.has(row.machineId)).toBe(true)
+    expect(at(row.machineId, `${WORKSPACE}/a.txt`)).toBe('two')
+  })
+
+  test('as a request ends its files are copied once, and that alone never lets the machine go', async () => {
+    const row = await start()
+    let copied = 0
+
+    during = (command: string) => {
+      if (command.includes('--create')) copied += 1
+      if (command.includes('--create')) expect(command).not.toContain('systemctl')
+    }
+    put(row.machineId, `${WORKSPACE}/a.txt`, 'one')
+    bench.pass(1)
+    bench.online.set(`person/${row.deviceId}`, bench.now().getTime())
+    bench.pass(1)
+    await sweepCloudWork(bench.deps)
+    await sweepCloudWork(bench.deps)
+    expect(copied).toBe(1)
+    expect(await copies()).toBe(1)
+    expect(state(row.machineId)).toBe('running')
+    during = () => undefined
+    bench.providerStops(row.machineId)
+    await sweepCloudWork(bench.deps)
+    bench.pass(30 * DAY)
+    await sweepCloudWork(bench.deps)
+    expect(bench.api.sandboxes.has(row.machineId)).toBe(true)
+  })
+
+  test.each(['lost', 'changed', 'kept elsewhere now', 'not reached now'])(
+    'the package is %s in the place it was kept: the machine stays',
+    async (how) => {
+      const row = await start()
+
+      put(row.machineId, `${WORKSPACE}/a.txt`, 'mine')
+      await idle()
+      const place = config.mexericaCloudWork.files as { dir: string }
+      const kept = (await keptWork().findOne({ workId: work.workId }))!
+      const file = join(place.dir, `mexerica/v1/cloud-work/kept/${kept._id}/files`)
+      const bytes = readFileSync(file)
+
+      if (how === 'lost') rmSync(file)
+      else if (how === 'changed') writeFileSync(file, Buffer.from(bytes).fill(0, 20, 21))
+      else
+        Object.assign(config.mexericaCloudWork, {
+          files: how.startsWith('not') ? undefined : { dir: join(root, 'kept', randomUUID()) },
+        })
+      bench.pass(15 * DAY)
+      await sweepCloudWork(bench.deps)
+      bench.pass(DAY)
+      await sweepCloudWork(bench.deps)
+      await sweepCloudWork(bench.deps)
+      await sweepCloudWork(bench.deps)
+      expect(bench.api.sandboxes.has(row.machineId)).toBe(true)
+      expect(at(row.machineId, `${WORKSPACE}/a.txt`)).toBe('mine')
+      if (!how.startsWith('not')) return expect(bench.kinds).toEqual(['idle', 'unkept'])
+      // Only out of reach: nothing more is said, and it goes once the place answers.
+      expect(bench.kinds).toEqual(['idle'])
+      Object.assign(config.mexericaCloudWork, { files: place })
+      await sweepCloudWork(bench.deps)
+      expect(bench.api.sandboxes.size).toBe(0)
+    },
+  )
+
+  test('the work is deleted as its files are copied: none of them stays', async () => {
+    const row = await start()
+
+    bench.pass(1)
+    bench.online.set(`person/${row.deviceId}`, bench.now().getTime())
+    const { openStage } = bench.deps
+
+    bench.deps.openStage = async (...args) => {
+      const stage = await openStage(...args)
+
+      return {
+        ...stage,
+        read: async () => {
+          const body = await stage.read()
+
+          await endCloudWork(work, bench.deps)
+
+          return body
+        },
+      }
+    }
+    await sweepCloudWork(bench.deps)
+    expect(bench.api.sandboxes.size).toBe(0)
+    expect(await keptWork().countDocuments({ workId: work.workId })).toBe(0)
+  })
+
+  test('used and lost just as it was about to go: it stays', async () => {
+    const row = await start()
+
+    await idle()
+    bench.pass(15 * DAY)
+    await sweepCloudWork(bench.deps)
+    bench.pass(DAY)
+    const { claimDelivery } = bench.machines
+
+    bench.machines.claimDelivery = async (...args) => {
+      await start()
+      put(row.machineId, `${WORKSPACE}/new.txt`, 'new')
+      bench.pass(1)
+      bench.providerStops(row.machineId)
+      await closeSpan((await openSpanOf(row._id))!._id, bench.now())
+
+      return claimDelivery(...args)
+    }
+    await sweepCloudWork(bench.deps)
+    expect(bench.api.sandboxes.has(row.machineId)).toBe(true)
+  })
+
+  test('two servers, one keeping its files as the other would delete it: nothing is lost', async () => {
+    const row = await start()
+
+    await idle()
+    bench.pass(15 * DAY)
+    await start()
+    put(row.machineId, `${WORKSPACE}/new.txt`, 'new')
+    bench.pass(11)
+    await Promise.all([sweepCloudWork(bench.deps), sweepCloudWork(bench.deps)])
+    expect(bench.api.sandboxes.has(row.machineId)).toBe(true)
+    expect(at(row.machineId, `${WORKSPACE}/new.txt`)).toBe('new')
+    expect(await copies()).toBe(1)
   })
 
   test('work not handed over keeps its computer', async () => {

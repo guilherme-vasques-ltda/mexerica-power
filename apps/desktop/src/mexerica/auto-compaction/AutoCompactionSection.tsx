@@ -15,6 +15,7 @@ import { Switch } from '../../components/ui/Switch'
 import { toast } from '../../components/ui/toast'
 import { isRtlLocale, locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { queryKeys } from '../../lib/query/keys'
 import { teamMembersQuery } from '../../lib/query/team'
 import { AiSettingsPart } from '../ai-for-bots/AiSettingsPart'
 
@@ -105,11 +106,13 @@ export function AutoCompactionSection({
   teamId,
   userId,
   inConversation = false,
+  model,
   modelLimit,
 }: {
   teamId: string
   userId: string
   inConversation?: boolean
+  model?: string
   modelLimit?: number
 }) {
   const membersQuery = useQuery(teamMembersQuery(teamId), queryClient)
@@ -117,7 +120,7 @@ export function AutoCompactionSection({
   const admin = members?.some(
     (member) => member.id === userId && !member.removedAt && member.role === 'ADMINISTRATOR',
   )
-  const query = autoCompactionQuery(teamId, userId)
+  const query = autoCompactionQuery(teamId, userId, model)
   const settingsQuery = useQuery({ ...query, enabled: admin === true }, queryClient)
   const { data: settings } = settingsQuery
   const [draft, setDraft] = useState<number | undefined>(undefined)
@@ -133,7 +136,9 @@ export function AutoCompactionSection({
         return saved
       },
       onSuccess: (saved) => {
-        queryClient.setQueryData(query.queryKey, saved)
+        // A save does not name a price step: keep the one read for this model.
+        queryClient.setQueryData(query.queryKey, (old) => ({ ...old, ...saved }))
+        void queryClient.invalidateQueries({ queryKey: queryKeys.autoCompaction(teamId, userId) })
         setDraft(undefined)
       },
       onError: () => toast.error(t('Could not save')),
@@ -169,7 +174,15 @@ export function AutoCompactionSection({
   }
   const saving = mutation.isPending
   const value = draft ?? settings.compactAtTokens
-  const changed = value !== settings.compactAtTokens
+  // On the default, saving the value already shown (300K) is still a choice.
+  const changed =
+    draft !== undefined && (settings.automatic === true || draft !== settings.compactAtTokens)
+  // Switched off, nothing is summarized: say nothing about when.
+  const automatic = settings.enabled && settings.automatic === true && draft === undefined
+  const { priceStep } = settings
+  // Every step depends on the window: promise nothing until it is known.
+  const reaches = priceStep && modelLimit !== undefined && modelLimit >= priceStep.minWindow
+  const step = inConversation && automatic && reaches ? priceStep : undefined
 
   return (
     <AiSettingsPart
@@ -199,7 +212,25 @@ export function AutoCompactionSection({
           disabled={!settings.enabled || saving}
           onChange={setDraft}
         />
-        {inConversation && modelLimit !== undefined && value >= modelLimit && (
+        {automatic && !inConversation && (
+          <p className="text-xs text-secondary">
+            {t(
+              'On the default, a model that charges more for long conversations is summarized before the higher price starts. A limit you save applies to every model.',
+            )}
+          </p>
+        )}
+        {step && (
+          <p className="text-xs text-secondary" role="status">
+            {t(
+              'From about {above} tokens, this model charges more for each token. On the default, its conversations are summarized at {at} tokens.',
+              {
+                above: step.above.toLocaleString(locale),
+                at: step.compactAt.toLocaleString(locale),
+              },
+            )}
+          </p>
+        )}
+        {inConversation && modelLimit !== undefined && (step?.compactAt ?? value) >= modelLimit && (
           <p className="text-xs text-secondary" role="status">
             {t('This model follows its own limit of {limit} tokens.', {
               limit: modelLimit.toLocaleString(locale),
@@ -218,8 +249,18 @@ export function AutoCompactionSection({
           <Button
             size="sm"
             variant="ghost"
-            disabled={saving || (settings.enabled && value === defaultLimit && !changed)}
-            onClick={() => mutation.mutate(DEFAULT_AUTO_COMPACTION)}
+            disabled={
+              saving ||
+              (settings.enabled && !changed && (settings.automatic ?? value === defaultLimit))
+            }
+            onClick={() =>
+              mutation.mutate(
+                // An older server rejects `null`.
+                settings.automatic === undefined
+                  ? DEFAULT_AUTO_COMPACTION
+                  : { enabled: true, compactAtTokens: null },
+              )
+            }
           >
             {t('Restore default ({value})', { value: compactNumber.format(defaultLimit) })}
           </Button>

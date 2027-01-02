@@ -18,6 +18,8 @@ export type DeviceCredential = {
   credential: string
   /** The backend joined this computer as a Box; a person's computer never has it. */
   box?: true
+  /** Issued by the backend for a computer reserved for Agents. */
+  agentOnly?: true
 }
 
 /** Only a Box is Nuphos's whole computer, so only there may its default agents' logins go. */

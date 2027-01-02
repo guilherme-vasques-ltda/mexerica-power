@@ -233,6 +233,7 @@ export async function handleThreadMessage(envelope: SlackEventEnvelope): Promise
       messageId: `slack-${event.event_ts ?? event.ts ?? randomUUID()}`,
       renderedText,
       carried: claim.carried,
+      startsQuestionChain: claim.startsQuestionChain,
       actorUserId: senderMapping.nuphosUserId,
       attachmentParts: threadAttachments.parts,
       origin: messageOrigin,

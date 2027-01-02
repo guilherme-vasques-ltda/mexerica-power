@@ -1,5 +1,6 @@
 const TICKET_PATH = /(\/mexerica-storage\/objects\/)[^/?#\s"'`]+/gu
 const PUBLIC_LINK_PATH = /(\/mexerica-storage\/public\/)[^/?#\s"'`]+/gu
+const GUEST_INVITE_PATH = /(\/mexerica-guest\/[^/?#\s]+\/enter\/)[^/?#\s"'\x60]+/gu
 const BRIDGE_KEY_PATH = /(\/mexerica-bot-bridge\/k\/)[^/?#\s"'`]+/gu
 
 /**
@@ -16,5 +17,15 @@ export function maskStorageTickets(value: string): string {
   if (masked.includes('/mexerica-bot-bridge/k/'))
     masked = masked.replace(BRIDGE_KEY_PATH, '$1[key]')
 
-  return masked
+  // Traces can see the raw URL before routing interprets percent-encoded path characters.
+  const guestPath = masked.includes('%')
+    ? masked.replace(/%([0-9a-f]{2})/giu, (escaped, hex: string) => {
+        const char = String.fromCharCode(Number.parseInt(hex, 16))
+
+        return /[\w.~-]/u.test(char) ? char : escaped
+      })
+    : masked
+  const guestMasked = guestPath.replace(GUEST_INVITE_PATH, '$1[invite]')
+
+  return guestMasked === guestPath ? masked : guestMasked
 }

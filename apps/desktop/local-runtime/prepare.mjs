@@ -33,6 +33,7 @@ import { parseArgs } from 'node:util'
 import { patchDesktopAdapter, patchDesktopBridge, patchDesktopShim } from './adapter-patches.mjs'
 import { deviceAppsHelperArgs } from './mexerica/device-apps-helper.mjs'
 import { moduleFiles } from './mexerica/module-files.mjs'
+import { stageSecretRule } from './mexerica/secret-rule.mjs'
 import { namePiKeyModels } from './mexerica/pi-acp-models.mjs'
 import { markPiNotices } from './mexerica/pi-acp-notices.mjs'
 import { checkPi, stagePi } from './mexerica/pi-package.mjs'
@@ -60,8 +61,10 @@ export const ADAPTERS = {
     // Mexerica: the image's WhatsApp, guest and toolless turn profiles, reported the way the image does.
     profile: 'mexerica/whatsapp-turn-profile.mjs',
     voiceProfile: 'mexerica/voice-turn-profile.mjs',
+    // Mexerica: a project conversation's turn reads the project's own copy here, and nothing else.
+    projectFiles: 'mexerica/project-files/turn.mjs',
     version:
-      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-guest-turn.2+mexerica-toolless-turn.1+mexerica-voice-turn.1+mexerica-plan-first.1',
+      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-guest-turn.2+mexerica-toolless-turn.1+mexerica-voice-turn.1+mexerica-plan-first.1+mexerica-project-files.1',
   },
   codex: {
     dir: 'codex-acp',
@@ -235,6 +238,8 @@ async function buildAdapter(provider) {
   writeFileSync(target, patchDesktopAdapter(readFileSync(target, 'utf8'), provider))
   if (adapter.voiceProfile)
     run(process.execPath, [join(work, adapter.voiceProfile), target], adapterDir)
+  if (adapter.projectFiles)
+    run(process.execPath, [join(work, adapter.projectFiles), target], adapterDir)
   rmSync(out, { recursive: true, force: true })
   mkdirSync(out, { recursive: true })
   rmSync(join(adapterDir, 'node_modules', '.bin'), { recursive: true, force: true })
@@ -244,6 +249,13 @@ async function buildAdapter(provider) {
   })
   cpSync(join(adapterDir, 'package.json'), join(out, 'package.json'))
   cpSync(join(work, 'mcp-http-bridge.mjs'), join(out, 'mcp-http-bridge.mjs'))
+  if (adapter.projectFiles) {
+    const files = join(out, 'mexerica-project-files')
+
+    stageSecretRule(files)
+    for (const name of ['server.mjs', 'names.mjs'])
+      cpSync(join(work, 'mexerica/project-files', name), join(files, name))
+  }
   writeFileSync(join(out, '.complete'), '')
   rmSync(work, { recursive: true, force: true })
 

@@ -11,6 +11,7 @@ import {
   readPreviewRequest,
 } from '@/lib/claude-code-preview/decision-waiter'
 
+import { dropUnheardYes } from './claimed-yes'
 import { finishApprovalWait, markApprovalRuntimeReleased } from './store'
 
 import type { PreviewDecision, PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
@@ -78,9 +79,11 @@ export async function resumedApprovalWait(asked: AskedAgain): Promise<PreviewWai
       kept = wait
       continue
     }
+    const unheard = await dropUnheardYes(address)
+
     await finishApprovalWait(address, 'finished')
     if (wait) await expirePreviewWait(address)
-    await markApprovalRuntimeReleased(address)
+    if (!unheard) await markApprovalRuntimeReleased(address)
   }
   if (kept) await storePreviewRoute(kept)
 

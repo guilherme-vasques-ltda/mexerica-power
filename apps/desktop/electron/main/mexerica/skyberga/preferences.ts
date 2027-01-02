@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
+import { isPlanningPreference } from '../../../../../../packages/skyberga/src/planning-ai.ts'
 import {
   asksAnyQuickEnable,
   asksChildQuickEnable,
@@ -135,6 +136,16 @@ export function preferences(dir: string) {
 
   return {
     load,
+    planningPreference(account: string) {
+      load(account)
+      try {
+        const saved = readFileSync(`${path}.planning`, 'utf8')
+
+        return isPlanningPreference(saved) ? saved : 'agent'
+      } catch (error) {
+        return (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'fast' : 'agent'
+      }
+    },
     windowWatch: (account: string, setting?: boolean) => feature(account, 'window-watch', setting),
     cornerBrowser: (account: string, setting?: boolean) =>
       feature(account, 'corner-browser', setting),
@@ -164,6 +175,7 @@ export function preferences(dir: string) {
         consent,
         shortcuts,
         liveConsentFor,
+        planningPreference,
         quick,
         ...rest
       } = patch
@@ -222,6 +234,10 @@ export function preferences(dir: string) {
         consentRevision++
       writeFileSync(path + '.new', JSON.stringify(next), { mode: 0o600 })
       renameSync(path + '.new', path)
+      if (planningPreference !== undefined) {
+        writeFileSync(`${path}.planning.new`, planningPreference, { mode: 0o600 })
+        renameSync(`${path}.planning.new`, `${path}.planning`)
+      }
       if (patch.enabled !== undefined) writeFileSync(chosen(path), '', { mode: 0o600 })
       current = next
 

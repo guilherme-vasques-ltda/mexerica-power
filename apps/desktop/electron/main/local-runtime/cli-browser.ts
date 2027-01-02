@@ -6,7 +6,17 @@ import { join } from 'node:path'
 
 import { discardRecording, startRecording, stopRecording } from './browser-recording.ts'
 import { LocalBrowserStream } from './browser-stream.ts'
-import { Cdp, helperPage, launchChromium, NO_SCREEN, recorder } from './cli-chromium.ts'
+import {
+  Cdp,
+  helperPage,
+  launchChromium,
+  LOAD_TIMEOUT_MS,
+  loaded,
+  loadPage,
+  NO_SCREEN,
+  recorder,
+  within,
+} from './cli-chromium.ts'
 import { failed } from './cua-host.ts'
 import { HELD, humanHolds } from './desktop-pool.ts'
 
@@ -24,8 +34,6 @@ type Tab = RecordedTab & {
 }
 
 // As on Desktop (browser-tabs.ts).
-const LOAD_TIMEOUT_MS = 20_000
-const CALL_TIMEOUT_MS = 30_000
 const VIEWPORT = { width: 1440, height: 900 }
 /** Each tab is a whole page kept in memory, so a conversation keeps a bounded number open. */
 const MAX_TABS = 10
@@ -42,29 +50,19 @@ const TAB_ACTIONS = new Set([
 const isHttp = (url: string | undefined): url is string =>
   url !== undefined && /^https?:\/\//i.test(url)
 
-const text = (value: unknown): CuaToolResult => ({
-  content: [
-    {
-      type: 'text',
-      text: typeof value === 'string' ? value : JSON.stringify(value ?? null, null, 2),
-    },
-  ],
-})
+function text(value: unknown): CuaToolResult {
+  const body = typeof value === 'string' ? value : JSON.stringify(value ?? null, null, 2)
 
-/** Fails `work` once `ms` pass, as a page that never answers would otherwise hang the call. */
-function within<T>(work: Promise<T>, ms = CALL_TIMEOUT_MS): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(
-      () => reject(new Error(`The call did not finish within ${String(ms / 1000)}s.`)),
-      ms,
-    )
-
-    work.finally(() => clearTimeout(timer)).then(resolve, reject)
-  })
+  return { content: [{ type: 'text', text: body }] }
 }
 
 /** Runs `local_browser` calls on one browser, started on the first and again after it exits. */
-export function createCliBrowser(launch: () => Browser, harDir: string, pool?: string | null) {
+export function createCliBrowser(
+  launch: () => Browser,
+  harDir: string,
+  pool?: string | null,
+  managed = false,
+) {
   let connection: Cdp | undefined
   const tabs = new Map<number, Tab>()
   // Each conversation's tabs share a browser context of their own, so a sign-in or cookie in
@@ -80,10 +78,13 @@ export function createCliBrowser(launch: () => Browser, harDir: string, pool?: s
   const forget = (tab: Tab) => {
     tabs.delete(tab.id)
     discardRecording(tab)
-    if (held(tab.conversation) > 0) return
-    const context = contexts.get(tab.conversation)
+    disposeIfEmpty(tab.conversation)
+  }
+  const disposeIfEmpty = (conversation: string) => {
+    if (held(conversation) > 0) return
+    const context = contexts.get(conversation)
 
-    contexts.delete(tab.conversation)
+    contexts.delete(conversation)
     void context
       ?.then((browserContextId) =>
         connection?.send('Target.disposeBrowserContext', { browserContextId }),
@@ -120,25 +121,15 @@ export function createCliBrowser(launch: () => Browser, harDir: string, pool?: s
 
     return cdp
   }
-  /** Resolves once the page stops loading, or after the timeout either way. */
-  const loaded = (tab: Tab) =>
-    tab.loading
-      ? new Promise<void>((resolve) => {
-          tab.stopped.add(resolve)
-          setTimeout(resolve, LOAD_TIMEOUT_MS)
-        })
-      : Promise.resolve()
-  const go = async (cdp: Cdp, tab: Tab, url: string) => {
-    tab.loading = true
-    const { errorText } = await cdp.send<{ errorText?: string }>(
-      'Page.navigate',
-      { url },
-      tab.sessionId,
-    )
-
-    // A failed load leaves the tab on its error page, which `describe` reports.
-    if (errorText) tab.loading = false
-    await loaded(tab)
+  const navigate = async (cdp: Cdp, tab: Tab, url: string) => {
+    try {
+      await within(loadPage(cdp, tab, url, managed), LOAD_TIMEOUT_MS)
+    } catch (error) {
+      if (!managed) return
+      forget(tab)
+      await cdp.send('Target.closeTarget', { targetId: tab.targetId }).catch(() => false)
+      throw error
+    }
   }
   const describe = async (cdp: Cdp, tab: Tab) => {
     const { targetInfo } = await cdp.send<{ targetInfo: { url: string; title: string } }>(
@@ -157,6 +148,7 @@ export function createCliBrowser(launch: () => Browser, harDir: string, pool?: s
 
       if (left > 0) opening.set(conversation, left)
       else opening.delete(conversation)
+      if (managed) disposeIfEmpty(conversation)
     }
   }
   const openTab = async (cdp: Cdp, conversation: string, url: string) => {
@@ -164,7 +156,12 @@ export function createCliBrowser(launch: () => Browser, harDir: string, pool?: s
       contexts.get(conversation) ??
       cdp
         .send<{ browserContextId: string }>('Target.createBrowserContext')
-        .then(({ browserContextId }) => browserContextId)
+        .then(async ({ browserContextId }) => {
+          if (managed)
+            await cdp.send('Browser.setDownloadBehavior', { behavior: 'deny', browserContextId })
+
+          return browserContextId
+        })
         .catch((error: unknown) => {
           // The next open tries again instead of waiting on this failure.
           contexts.delete(conversation)
@@ -197,7 +194,8 @@ export function createCliBrowser(launch: () => Browser, harDir: string, pool?: s
       { ...VIEWPORT, deviceScaleFactor: 1, mobile: false },
       sessionId,
     )
-    await go(cdp, tab, url)
+    if (managed) await navigate(cdp, tab, url)
+    else await loadPage(cdp, tab, url, managed)
 
     return tab
   }
@@ -229,7 +227,7 @@ export function createCliBrowser(launch: () => Browser, harDir: string, pool?: s
       )
     if (call.action === 'navigate') {
       if (!isHttp(call.url)) return failed('url must be an http(s) URL.')
-      await within(go(cdp, tab, call.url), LOAD_TIMEOUT_MS).catch(() => {})
+      await navigate(cdp, tab, call.url)
 
       return text(await describe(cdp, tab))
     }

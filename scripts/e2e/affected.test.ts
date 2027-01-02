@@ -60,6 +60,7 @@ test('a scenario file runs only the shards that load it', () => {
   assert.ok(shards.includes('1b'))
   assert.ok(!shards.includes('2b'))
   assert.deepEqual(affectedShards(['scripts/e2e/run-host-cli.ts']), ['standalone'])
+  assert.deepEqual(affectedShards(['scripts/e2e/run-sleep-review.ts']), ['standalone'])
 })
 
 // Chain 1 calls connectorSharingFlow inside a scenario it writes inline.

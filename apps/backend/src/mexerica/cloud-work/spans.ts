@@ -43,7 +43,7 @@ export type SpanAnswer = { until: Date } | { refused: SpanRefusal }
 
 /** How long a computer is granted at a time, and the least worth starting for. */
 export const LEASE_SEC = 30 * 60
-export const LEAST_LEASE_SEC = 5 * 60
+export const LEAST_LEASE_SEC = 10 * 60
 
 const GATE = 'gate'
 
@@ -91,6 +91,12 @@ export const spansSince = (start: Date, teamId?: string, session?: ClientSession
       },
       session ? { session } : {},
     )
+    .toArray()
+
+/** Every span of one machine that ran after `start`. */
+export const spansOf = (cloudMachineId: string, start: Date) =>
+  cloudWorkSpans()
+    .find({ cloudMachineId, $or: [{ to: { $gt: start } }, { to: { $exists: false } }] })
     .toArray()
 
 /** Seconds that still fit both limits, with this machine's own open span counted only to now. */
@@ -244,7 +250,7 @@ export async function lastSpans(cloudMachineId: string) {
   const last = (ready: object) =>
     cloudWorkSpans().findOne(
       { cloudMachineId, to: { $exists: true }, ...ready },
-      { sort: { to: -1 } },
+      { sort: { to: -1, from: -1 } },
     )
   const [on, tried] = await Promise.all([last({ readyAt: { $exists: true } }), last({})])
 
