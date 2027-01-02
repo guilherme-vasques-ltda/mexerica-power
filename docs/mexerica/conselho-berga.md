@@ -6,6 +6,8 @@ Uma loja precisa decidir entre manter o preço e oferecer um desconto. Abra **Pe
 
 O primeiro parecer favorece o desconto. O segundo aponta risco para a margem. Abra a objeção e veja qual informação mudaria a recomendação. A recomendação pode contrariar ambos. Duas perspectivas do mesmo modelo não são uma votação nem duas fontes independentes. Experimente também com um só Agente disponível. A revisão separada exige dois perfis elegíveis.
 
+Enquanto o Conselho prepara a segunda leitura, o Berga e a Torre mostram apenas o andamento. Assim que ambas estiverem prontas, mostram os dois pareceres juntos. Para conferir uma ausência, simule a falha da segunda leitura ou termine a rodada sem esperar. O primeiro parecer aparece como resultado parcial. A consulta informa o que faltou e não apresenta uma síntese dos dois.
+
 O Diretor só faz o convite para uma escolha pendente com alternativas. Uma senha, uma simples pergunta, o pedido de uma assinatura ou uma autorização de pagamento ficam fora. Adiar, dispensar, perder acesso ou resolver a pergunta em outro aparelho deve impedir a confirmação antiga. Uma solicitação manual continua disponível com o Diretor desligado.
 
 ## Colocar o resultado à prova

@@ -29,7 +29,7 @@ const TASK: Record<CouncilStage, string> = {
   reply_b:
     'Reassess your own opinion once, considering both opinions, the objection and the evidence. Say whether you kept or changed your position and why.',
   judge:
-    'Give a conditional recommendation, its decisive fact or reasoning, the strongest remaining objection and what would change the recommendation. You may conclude there is insufficient evidence. Distinguish a calculation, user-reported inputs and opinions. A margin calculation cannot prove demand.',
+    'Give a conditional recommendation, its decisive fact or reasoning, the strongest remaining objection and what would change the recommendation. Keep disagreement about the choice or its assumptions explicit. Your recommendation is not a vote or consensus. Say when a requested critique or reply is missing. You may conclude there is insufficient evidence. Distinguish a calculation, user-reported inputs and opinions. A margin calculation cannot prove demand.',
 }
 
 function scrub(value: string) {
