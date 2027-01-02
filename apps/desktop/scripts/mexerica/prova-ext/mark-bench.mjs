@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
@@ -27,6 +27,7 @@ const native = process.env.LAB_NATIVE ? await import('./mark-reader.mjs') : null
 const base = 'http://127.0.0.1:' + server.address().port
 const browser = chrome()
 const grades = []
+let relay
 try {
   await sleep(4500)
   const targets = (await browser.send('Target.getTargets')).targetInfos
@@ -64,6 +65,18 @@ try {
   const actual = process.env.LAB_BOUND ? await extension(browser, join(root, 'ext')) : null
 
   if (!actual) await evaluate(code, current, executionContextId)
+  else {
+    const desktop = process.env.LAB_SRC + '/apps/desktop/'
+    const { chromePageServer } = await import(
+      desktop + 'electron/main/mexerica/skyberga/chrome-page-server.ts'
+    )
+    const { pageKeyPair } = await import(desktop + 'shared/mexerica/skyberga-chrome-wire.ts')
+
+    relay = await chromePageServer(await pageKeyPair())
+    const code = relay.invite(async () => true)
+
+    assert.ok(await actual(`connect(${JSON.stringify(`${code.port}.${code.secret}`)})`))
+  }
   const foreground = async (session) => {
     await browser.send('Page.bringToFront', {}, session)
     execFileSync('/usr/bin/open', ['-a', 'Google Chrome'])
@@ -87,14 +100,34 @@ try {
         let marked = false
 
         assert.equal(address?.origin, new URL(base).origin)
+        const scope = { ...address, request: randomUUID() }
+        let wake = () => {}
+        const exchange = relay.begin(
+          scope,
+          () => true,
+          () => wake(),
+        )
+        const call = async (phase, marker) => {
+          const ready = new Promise((resolve) => {
+            wake = resolve
+          })
+          const signal = AbortSignal.timeout(2200)
+          const result = exchange.call({ phase, marker }, signal)
+          const queued = await Promise.race([ready.then(() => true), result.then(() => false)])
+
+          if (!queued || !(await actual(`execute(${JSON.stringify(scope)})`))) return false
+          const answered = await result
+
+          return answered.state === 'answered' && answered.data === true
+        }
         const reading = await native.strict(async () => ({
           page: { installation: 'fixture', ...address },
           async mark(marker) {
-            marked = await actual(`message('mark',${JSON.stringify(marker)})`)
+            marked = await call('mark', marker)
             if (!sameTab) await foreground(target)
             return marked
           },
-          confirm: (marker) => actual(`message('confirm',${JSON.stringify(marker)})`),
+          confirm: (marker) => call('confirm', marker),
         }))
 
         grades.push({
@@ -157,6 +190,7 @@ try {
   )
   if (actual) assert.ok(grades.every(({ marked }) => marked))
 } finally {
+  relay?.close()
   await native?.close()
   browser.child.kill()
   server.closeAllConnections()
