@@ -168,7 +168,7 @@ function mapStrings(value: unknown, prefix = ''): unknown {
   return maskedObject(
     Object.entries(value).map(([key, inner]) => [
       redactTokenShapesSync(key),
-      mapStrings(inner, fieldPrefix(key)),
+      mapStrings(inner, fieldPrefix(key, value)),
     ]),
   )
 }

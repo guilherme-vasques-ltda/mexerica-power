@@ -1,8 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import {
+  AWS_SECRET_JOINT,
+  AWS_SECRET_JOINT_SO_FAR,
+  AWS_SECRET_NAMES,
+} from '@/lib/secrets/aws-secret-names'
+
 import { escapesAsSpace, percentAsSpace } from './escaped-text'
 import { PROVIDER_STARTS } from './provider-shapes'
 
-const AWS_NAMES = ['aws_secret_access_key', 'secretaccesskey', 'aws_session_token', 'sessiontoken']
 // How the key shapes in lib/secrets/nuphos-rule.ts begin.
 const STARTS = [
   'AKIA',
@@ -43,7 +48,7 @@ const KEY_START = new RegExp(
 )
 const LAST_WORD = /(?<!\w)\w[\w-]*$/
 const AWS_VALUE = new RegExp(
-  String.raw`(?:${NOT_IN_WORD}(?:${AWS_NAMES.join('|')})|secret_?access_?key)\\?["']?\s*(?:=>|[=:])?\s*\\?["']?[a-z0-9/+=]*$`,
+  String.raw`(?:${NOT_IN_WORD}(?:${AWS_SECRET_NAMES.join('|')})(?:${AWS_SECRET_JOINT}[a-z0-9/+=]*|${AWS_SECRET_JOINT_SO_FAR})|secret_?access_?key\\?["']?\s*(?:=>|[=:])?\s*\\?["']?[a-z0-9/+=]*)$`,
   'i',
 )
 const BEARER_VALUE = /(?<![A-Za-z0-9])Bearer\s+[^\s"']*$/
@@ -148,7 +153,7 @@ function pendingStart(text: string, next = '', ended = false): number {
 
     if (
       STARTS.some((start) => start.startsWith(opening)) ||
-      AWS_NAMES.some((name) => name.startsWith(opening.toLowerCase()))
+      AWS_SECRET_NAMES.some((name) => name.startsWith(opening.toLowerCase()))
     )
       starts.push(text.length - opening.length)
   }

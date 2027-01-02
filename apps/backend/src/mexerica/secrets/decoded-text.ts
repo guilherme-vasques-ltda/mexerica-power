@@ -1,9 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { AWS_SECRET_NAMES } from '@/lib/secrets/aws-secret-names'
 
 // These AWS values have no recognizable shape without the surrounding field.
-const named = /^(?:aws_secret_access_key|secretaccesskey|aws_session_token|sessiontoken)$/i
+const named = new RegExp(`(?:^|_)(?:${AWS_SECRET_NAMES.join('|')})$`, 'i')
 
-export const fieldPrefix = (field = '') => (named.test(field) ? `${field}=` : '')
+/** What names the value of `key` in `object`: the key, or the `name` or `key` beside a `value`. */
+export function fieldPrefix(key: string, object: object): string {
+  const beside = object as Record<string, unknown>
+  const names = /^value$/i.test(key) ? [beside.name, beside.Name, beside.key, beside.Key] : [key]
+  const name = names.find((each): each is string => typeof each === 'string' && named.test(each))
+
+  return name ? `${name}=` : ''
+}
 
 /** Include property names and carry a field's context through nested lists. */
 export function decodedText(value: unknown): string {
@@ -17,7 +25,7 @@ export function decodedText(value: unknown): string {
     } else if (item && typeof item === 'object') {
       for (const [key, inner] of Object.entries(item)) {
         found.push(key)
-        pending.push([inner, fieldPrefix(key)])
+        pending.push([inner, fieldPrefix(key, item)])
       }
     }
   }
