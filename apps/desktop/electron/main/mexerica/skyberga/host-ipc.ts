@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 358] -- Both ways a request leaves the panel stay side by side. */
+/* eslint max-lines: ["error", 367] -- Both ways a request leaves the panel stay side by side. */
 import { ipcMain } from 'electron'
 
 import { raiseWindow } from '../../../window-raise.ts'
@@ -94,7 +94,12 @@ export function registerPanelHost(
     if (hud && !hud.isDestroyed())
       hud.webContents.mainFrame.send(HOST_IPC, { type: 'notice', code: 'yes_unconfirmed' })
   })
-  /** The question in view when the microphone button was pressed, for the voice of the account. */
+  /** The question in view when the microphone button was last pressed, for the voice of the account. */
+  let pressing: string | null = null
+  /**
+   * The same, once the chat is recording that press. Until then, what comes is the text of an
+   * earlier one. After it, the chat drops the earlier ones.
+   */
   let pressed: string | null = null
 
   /** What the person wrote or said: done here when it is an instant command, or else sent on. */
@@ -206,6 +211,7 @@ export function registerPanelHost(
 
       if (sessionId !== grant.sessionId || !isVoiceUpdate(request) || panel.isDestroyed())
         return null
+      if (request.type === 'phase' && request.phase === 'recording') pressed = pressing
       if (request.type !== 'transcript' || !request.send) {
         panel.webContents.mainFrame.send(HOST_IPC, request)
 
@@ -309,7 +315,10 @@ export function registerPanelHost(
       return process.platform !== 'darwin' && !state.hud.win.isFocused()
         ? state.hud.setFocus('composer')
         : null
-    if (request.type === 'startVoice') pressed = hold.inView()
+    if (request.type === 'startVoice') {
+      pressing = hold.inView()
+      pressed = null
+    }
     if (
       (request.type === 'startVoice' ||
         request.type === 'stopVoice' ||
