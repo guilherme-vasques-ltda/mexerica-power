@@ -106,7 +106,7 @@ export function createCornerWindow(
     try {
       front = loadNativeGestures().isFrontmostApp()
     } catch {}
-    console.log(`CORNER_FOCUS ${event} ${Number(win.isFocused())} ${Number(app.isActive())} ${Number(front)}`)
+    console.log(`CORNER_FOCUS ${Date.now()} ${event} ${Number(win.isFocused())} ${Number(app.isActive())} ${Number(front)}`)
   }
   const windowFocused = () => {
     observeFocus('window')
