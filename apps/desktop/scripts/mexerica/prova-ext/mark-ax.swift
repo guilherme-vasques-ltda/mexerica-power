@@ -11,8 +11,13 @@ func attribute(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
 
 guard CommandLine.arguments.count == 2,
       let app = NSWorkspace.shared.frontmostApplication,
-      app.bundleIdentifier == "com.google.Chrome",
-      let raw = attribute(AXUIElementCreateApplication(app.processIdentifier), kAXFocusedWindowAttribute),
+      app.bundleIdentifier == "com.google.Chrome" else { exit(2) }
+let application = AXUIElementCreateApplication(app.processIdentifier)
+if CommandLine.arguments[1] == "--enable" {
+    AXUIElementSetAttributeValue(application, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
+    exit(0)
+}
+guard let raw = attribute(application, kAXFocusedWindowAttribute),
       CFGetTypeID(raw) == AXUIElementGetTypeID() else { exit(2) }
 let marker = CommandLine.arguments[1]
 let window = unsafeBitCast(raw, to: AXUIElement.self)

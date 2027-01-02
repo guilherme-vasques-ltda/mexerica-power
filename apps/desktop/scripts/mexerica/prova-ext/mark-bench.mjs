@@ -46,6 +46,9 @@ try {
     execFileSync('/usr/bin/open', ['-a', 'Google Chrome'])
     await sleep(200)
   }
+  await foreground(current)
+  execFileSync(join(root, 'mark-ax'), ['--enable'], { encoding: 'utf8', timeout: 2500 })
+  await sleep(2000)
   for (let i = 0; i < 10; i++) {
     const marker = randomBytes(24).toString('base64url')
     const target = i % 2 === 0 ? current : other
