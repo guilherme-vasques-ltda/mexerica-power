@@ -665,6 +665,7 @@ struct ChannelView: View {
                     set: { editedDraft.set($0, in: scope) }),
                 canSend: canSend,
                 photoDraftScope: scope,
+                keptDraft: scope,
                 maySendPreparedDraft: { _ in canSend },
                 editRequest: $channel.unsent,
                 replies: replyChat,

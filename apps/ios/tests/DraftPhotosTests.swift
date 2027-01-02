@@ -3,6 +3,7 @@ import Foundation
 @main @MainActor
 enum DraftPhotosTests {
     static func main() async {
+        ComposerDrafts.open(nil)
         await latePhotoStaysWithOriginalDraft()
         await failedPhotoCanBeRetriedOrRemoved()
         await discardCannotBeUndoneByAnImport()

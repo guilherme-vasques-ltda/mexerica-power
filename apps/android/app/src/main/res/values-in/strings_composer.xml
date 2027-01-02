@@ -122,4 +122,5 @@
     <string name="composer_connect_computer">Hubungkan komputer ke tim Anda di Nuphos untuk menggunakannya di sini.</string>
     <string name="composer_connect_credentials">Hubungkan akun cloud dan integrasi di Nuphos untuk menggunakannya di sini.</string>
     <string name="composer_loading_credentials">Memuat kredensial…</string>
+    <string name="composer_only_text_restored">Hanya teks yang kembali. Tambahkan lampiran lagi.</string>
 </resources>

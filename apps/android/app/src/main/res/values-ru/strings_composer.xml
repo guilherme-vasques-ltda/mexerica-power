@@ -123,4 +123,5 @@
     <string name="composer_connect_computer">Подключите компьютер к команде в Nuphos, чтобы использовать его здесь.</string>
     <string name="composer_connect_credentials">Подключите облачные аккаунты и интеграции в Nuphos, чтобы использовать их здесь.</string>
     <string name="composer_loading_credentials">Загрузка учётных данных…</string>
+    <string name="composer_only_text_restored">Восстановился только текст. Добавьте вложения снова.</string>
 </resources>

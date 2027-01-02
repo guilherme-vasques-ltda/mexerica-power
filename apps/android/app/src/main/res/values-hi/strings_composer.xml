@@ -123,4 +123,5 @@
     <string name="composer_connect_computer">यहाँ उपयोग करने के लिए Nuphos में अपनी टीम से कंप्यूटर जोड़ें।</string>
     <string name="composer_connect_credentials">यहाँ उपयोग करने के लिए Nuphos में क्लाउड खाते और एकीकरण जोड़ें।</string>
     <string name="composer_loading_credentials">क्रेडेंशियल लोड हो रहे हैं…</string>
+    <string name="composer_only_text_restored">सिर्फ़ आपका टेक्स्ट वापस आया है। अटैचमेंट दोबारा जोड़ें।</string>
 </resources>

@@ -122,4 +122,5 @@
     <string name="composer_connect_computer">在 Nuphos 中将电脑连接到你的团队，即可在这里使用。</string>
     <string name="composer_connect_credentials">在 Nuphos 中连接云账号和集成服务，即可在这里使用。</string>
     <string name="composer_loading_credentials">正在加载凭据…</string>
+    <string name="composer_only_text_restored">只恢复了文字。请重新添加附件。</string>
 </resources>

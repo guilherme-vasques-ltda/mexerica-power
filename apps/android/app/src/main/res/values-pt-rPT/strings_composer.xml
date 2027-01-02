@@ -123,4 +123,5 @@
     <string name="composer_connect_computer">Conecte um computador à sua equipa no Mexerica para usá-lo aqui.</string>
     <string name="composer_connect_credentials">Conecte contas na nuvem e integrações no Mexerica para usá-las aqui.</string>
     <string name="composer_loading_credentials">A carregar contas…</string>
+    <string name="composer_only_text_restored">Só o texto voltou. Adicione os anexos outra vez.</string>
 </resources>

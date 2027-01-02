@@ -115,6 +115,7 @@ fun AccountDeletionSheet(onDismiss: () -> Unit) {
                             if (!current()) return@launch
                             val response = AccountApi(token).requestDeletion(confirmation, password = password.takeIf { passwordMode }, code = code.takeIf { !passwordMode })
                             if (current()) {
+                                auth.composerDrafts.forgetAll()
                                 clearSecrets()
                                 status = response.request?.status
                                 requestedAt = response.request?.requestedAt.orEmpty()

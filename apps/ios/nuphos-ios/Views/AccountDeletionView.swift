@@ -123,6 +123,7 @@ struct AccountDeletionView: View {
         do {
             let result: Envelope = try await AccountAPI.request("account-deletion", method: "POST", token: token, body: ["confirmation": confirmation, usePassword ? "password" : "code": usePassword ? password : code])
             request = result.request
+            ComposerDrafts.forgetAll()
         } catch { self.error = error.localizedDescription; sent = false }
     }
 }

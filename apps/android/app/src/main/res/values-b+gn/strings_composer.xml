@@ -123,4 +123,5 @@
     <string name="composer_connect_computer">Embojoaju peteĩ computadora ne atýpe Nuphos-pe reiporu hag̃ua ápe.</string>
     <string name="composer_connect_credentials">Embojoaju cuenta nube ha integraciones Nuphos-pe reiporu hag̃ua ápe.</string>
     <string name="composer_loading_credentials">Ojehupi hína credenciales…</string>
+    <string name="composer_only_text_restored">Ne moñe’ẽrã año ou jey. Embojoapy jey umi marandurenda.</string>
 </resources>

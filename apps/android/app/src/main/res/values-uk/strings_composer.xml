@@ -123,4 +123,5 @@
     <string name="composer_connect_computer">Підключіть комп’ютер до команди в Nuphos, щоб використовувати його тут.</string>
     <string name="composer_connect_credentials">Підключіть хмарні облікові записи та інтеграції в Nuphos, щоб використовувати їх тут.</string>
     <string name="composer_loading_credentials">Завантаження облікових даних…</string>
+    <string name="composer_only_text_restored">Відновився лише текст. Додайте вкладення ще раз.</string>
 </resources>

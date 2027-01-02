@@ -122,4 +122,5 @@
     <string name="composer_connect_computer">เชื่อมต่อคอมพิวเตอร์กับทีมของคุณใน Nuphos เพื่อใช้งานที่นี่</string>
     <string name="composer_connect_credentials">เชื่อมต่อบัญชีคลาวด์และการผสานรวมใน Nuphos เพื่อใช้งานที่นี่</string>
     <string name="composer_loading_credentials">กำลังโหลดข้อมูลรับรอง…</string>
+    <string name="composer_only_text_restored">กู้คืนได้เฉพาะข้อความ โปรดเพิ่มไฟล์แนบอีกครั้ง</string>
 </resources>
