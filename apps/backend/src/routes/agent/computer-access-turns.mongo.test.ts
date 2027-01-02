@@ -634,9 +634,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('losing a computer', () => {
     const tunnel = await tunnelTo(device)
 
     try {
-      connects(device)
+      await connects(device)
       await Bun.sleep(500)
-      connects(device)
+      await connects(device)
       await Bun.sleep(500)
       expect(tunnel.opened).toEqual(['claude-code'])
       const stored = await agentConversations().findOne({
