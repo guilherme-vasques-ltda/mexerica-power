@@ -31,7 +31,8 @@ const SHORT = /^\P{L}*(?:\p{L}\P{L}*){1,2}$/u
 /** Scripts in which one or two characters are a whole word. */
 const WHOLE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
 /** The AI says what is there and, after a ";", what it does. */
-const tellsUse = (sees: string) => /;.*\p{L}/su.test(sees.normalize('NFKC'))
+const tellsUse = (sees: string) =>
+  /\p{L}/u.test(sees.normalize('NFKC').split(';').slice(1).join(' '))
 
 const contains = (frame: Bounds, { x, y }: SeenAt) =>
   x >= frame.x && y >= frame.y && x < frame.x + frame.width && y < frame.y + frame.height
