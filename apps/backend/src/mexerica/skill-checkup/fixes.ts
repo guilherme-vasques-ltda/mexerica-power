@@ -106,12 +106,17 @@ async function save(
   if (current.digest !== digest) throw skillSnapshotChanged()
   const { path, text } = change(current.files)
   const kept = (await scopeAlerts(scope)).some(
-    (alert) => alert.name === name && alert.digest === digest && alert.decision === 'keep',
+    (alert) =>
+      alert.name === name &&
+      alert.digest === digest &&
+      alert.reason === 'remote_execution' &&
+      alert.decision === 'keep',
   )
   const [saved] = await putSkillObjects(
     scope,
     [{ key: `skills/${name}/${path}`, body: Buffer.from(text), contentType: 'text/markdown' }],
-    // Somebody already accepted what it runs, and this edit adds nothing to it.
+    // Somebody already accepted that it downloads and runs a program, and this edit adds nothing to
+    // it. Keeping the skill for another reason does not say so.
     { ...context, acceptsRemoteCode: kept ? [name] : [] },
     { expectedEtags: current.etags },
   )
