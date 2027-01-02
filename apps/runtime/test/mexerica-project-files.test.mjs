@@ -31,10 +31,11 @@ test.after(() => rmSync(scratch, { recursive: true, force: true }))
 
 const staged = join(scratch, 'staged')
 stageSecretRule(staged)
-cpSync(
-  fileURLToPath(new URL('../image/mexerica/project-files/server.mjs', import.meta.url)),
-  join(staged, 'server.mjs'),
-)
+for (const name of ['server.mjs', 'write.mjs']) {
+  const source = new URL(`../image/mexerica/project-files/${name}`, import.meta.url)
+
+  cpSync(fileURLToPath(source), join(staged, name))
+}
 const { redact } = await import(join(staged, 'secret-rule.mjs'))
 
 function copyOfProject() {
