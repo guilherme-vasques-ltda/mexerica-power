@@ -2,7 +2,9 @@
 /** What the Agent is told about doing several steps on the person's computer. */
 export const STEPS_DESCRIPTION =
   "Act on the person's computer in an open Skyberga session. Open a requested app or URL directly. " +
-  'Batch known steps on a stable target. End the list at a focus, menu, window or tab change. ' +
+  'Put every step you can foresee in one call, also the ones that come after a step opens a menu, a list of choices, a dialog or another window of the same app: ' +
+  'name the control that will be there, and its step waits for it and does nothing if it does not come. ' +
+  'Go one screen ahead at most, and never mark with ends a step on a screen you have not seen. ' +
   'In Background on Mac, switch_app may leave that app behind the window in front: go on, the next steps go to it. ' +
   'screen.windows lists the other open windows of the app in front. switch_window brings one of them to the front by that title, and the next steps in the same list go to it. ' +
   'There, not_found means no open window has that title, and target_changed that more than one has it. ' +
