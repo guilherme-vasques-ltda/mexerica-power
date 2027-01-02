@@ -68,7 +68,7 @@ sealed class ChatRow {
             val reason = raw["reason"]?.stringValue?.takeIf { it in setOf("cancelled", "timeout", "error") } ?: "error"
             return Interruption(id, reason, message, raw["createdAt"]?.stringValue.orEmpty(),
                 raw["code"]?.stringValue == "reply_cut", raw["continueWith"]?.stringValue,
-                raw["code"]?.stringValue in setOf("limit_waits", "limit_moved"))
+                raw["code"]?.stringValue in setOf("limit_waits", "limit_moved", "memory_waits"))
         }
 
         fun failureReport(rowId: String, messages: List<ChatMessage>): String? {

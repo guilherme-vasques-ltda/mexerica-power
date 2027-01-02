@@ -190,3 +190,5 @@ Ao selecionar texto comum de uma resposta concluída no Desktop, o menu oferece 
 ### Agendar uma pergunta em um grupo no Desktop
 
 No grupo interno, **Perguntas agendadas** abre um painel com o nome da conversa, a escolha do Agente, a mensagem e o horário com fuso. O histórico da pessoa mostra se enviou, cancelou ou se a pergunta ficou pendente de conferência. Antes de o envio começar, a pessoa pode cancelar na lista. Se o grupo ou o Agente mudar, conservar o motivo no histórico.
+
+Se duas conversas mexerem na mesma pasta ao mesmo tempo, as alterações ficam na página da conversa, sem cartão em uma resposta específica. Não atribua a autoria pelo horário.

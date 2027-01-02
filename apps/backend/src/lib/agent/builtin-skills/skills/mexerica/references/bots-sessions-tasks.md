@@ -129,6 +129,8 @@ If Desktop cannot confirm what happened to a message or the reply took too long,
 
 If the Agent's computer loses its connection for a moment before the Agent has your message, the message waits and goes by itself when the computer is back. If the computer stays away, the conversation says the message was not sent. If the connection drops during the reply, the reply goes on from where it stopped once the computer is back. This last part needs an up-to-date Mexerica on the Agent's computer.
 
+On Desktop, if you press Enter while the computer is still connecting, as right after you open the app, the message waits in the box and goes by itself once the computer connects. If you change or erase the text, or open another conversation, it does not go by itself. If the computer does not connect within about 20 seconds, the app says why and the text stays in the box.
+
 If the wait for an offline computer expires, choose **Prepare a draft to resend** to bring the text back to that conversation's message box. In a narrow Desktop window, look below the notice. Preparing a draft does not send it.
 
 When you ask an Agent about a dashboard panel, the question goes after the text already waiting in that chat, including messages that failed to send. Opening the chat this way does not send anything.

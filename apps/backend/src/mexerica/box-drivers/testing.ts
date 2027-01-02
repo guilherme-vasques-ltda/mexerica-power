@@ -123,15 +123,13 @@ export function memoryCloudMachineStore(): CloudMachineStore {
       if (row) row.tasks = [...new Set([...(row.tasks ?? []), ...sessionIds])]
     },
     setUnkept: (id, unkept) => setWhileKept(id, { unkept }),
-    setNotice: (id, notice) => setWhileKept(id, { notice }),
-    clearTold: async (id) => {
-      const row = rows.get(id)
-
-      delete row?.notice
-      delete row?.unkept
+    setSaved: (id, saved) => setWhileKept(id, { saved }),
+    clearSaved: async (id) => {
+      delete rows.get(id)?.saved
     },
-    clearExpiresAt: async (id) => {
-      delete rows.get(id)?.expiresAt
+    setCopied: (id, copiedAt) => setWhileKept(id, { copiedAt }),
+    clearTold: async (id) => {
+      delete rows.get(id)?.unkept
     },
     setSize: async (id, size) => {
       const row = rows.get(id)
