@@ -26,8 +26,9 @@ const OTHER_COMPUTERS = [
   'com.utmapp.UTM',
   'org.virtualbox',
 ]
-const HUMAN =
-  /captcha|turnstile|\b(?:robot|robo|(?:you are|you're|i am|i'm|voce e|sou|eres|es|soy) (?:a )?human[oa]?)\b/u
+const ROBOT = /captcha|turnstile|\b(?:robot|robo)\b/u
+const HUMAN = /\b(?:you are|you're|i am|i'm|voce e|sou|eres|es|soy) (?:a )?human[oa]?\b/u
+const testsPerson = (text: string) => ROBOT.test(text) || HUMAN.test(text)
 /** A colour, as an app of drawing writes it, is no secret. Of digits only, just a grey: "#482913" may be a code. */
 const COLOUR = /(?<![\p{L}\p{N}#])#(?:(?=\d*[a-f])[0-9a-f]{6}|(\d\d)\1\1)(?![\p{L}\p{N}])/giu
 const plainCode = (text: string) => text.replace(COLOUR, '').replace(/#(?=\d)/gu, '')
@@ -61,7 +62,7 @@ export function pictureArea(snapshot: AxSnapshot): Bounds | null {
 
   if (
     showsTotal(texts) ||
-    texts.some((text) => HUMAN.test(normalize(text)) || holdsSecret(plainCode(text)))
+    texts.some((text) => testsPerson(normalize(text)) || holdsSecret(plainCode(text)))
   )
     return null
   // A field with no name goes by the text before it.
