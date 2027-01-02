@@ -326,6 +326,52 @@ test('largest-RSS-first stops immediately once memory drops <= 90% and respects 
   assert.equal(dockerCalls, 0)
 })
 
+test('above 90% every conversation at rest goes before a program of one that works', async () => {
+  const run = async (idle: number, frees: number) => {
+    let percent = 93
+    const order: string[] = []
+    const program: HostProcess = { pid: 400, ppid: 300, args: 'npm run build', rssBytes: 9 }
+
+    await enforceMemoryProtection({
+      preferences: () => ({ enabled: true, stopDocker: false }),
+      readMemoryPercent: async () => percent,
+      runtimes: () => [{ pid: 100, provider: 'pi', port: 1, controlKey: 'k' } as RunningRuntime],
+      selfPid: 10,
+      reclaimIdle: async (_runtime, minIdleSecs) => {
+        if (minIdleSecs > 0 || idle === 0) return false
+        idle--
+        percent -= frees
+        order.push('idle')
+
+        return true
+      },
+      listProcesses: async () => [
+        { pid: 100, ppid: 10, args: 'openab run' },
+        { pid: 200, ppid: 100, args: 'node pi-acp' },
+        { pid: 300, ppid: 200, args: 'pi' },
+        program,
+      ],
+      readProcess: async (pid) => (pid === program.pid ? program : null),
+      signal: () => {
+        order.push('program')
+        percent = 80
+
+        return true
+      },
+      waitMs: async () => {},
+    })
+
+    return order
+  }
+
+  assert.deepEqual(await run(4, 1), ['idle', 'idle', 'idle'], 'enough memory came back')
+  assert.deepEqual(
+    (await run(3, 0.1)).slice(0, 4),
+    ['idle', 'idle', 'idle', 'program'],
+    'all of them, however little each one frees',
+  )
+})
+
 test('above 95% restarts all openab runtimes after tier 1 and tier 2, and respects backoff cooldown', async () => {
   const openabProc: HostProcess = { pid: 100, ppid: 50, args: 'openab', startTime: '2' }
   const signals: [number, 'SIGTERM' | 'SIGKILL'][] = []

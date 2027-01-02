@@ -28,6 +28,17 @@ export type CloudMachine = {
   endingAt?: Date
   /** It ends alone: its work goes on, and the computer waits for the next machine. */
   delivered?: true
+  /** The project's keys: asked of its person, given by a device of theirs, or done without. */
+  keys?: {
+    state: 'asked' | 'given' | 'none'
+    at: Date
+    /** The computer's own, X25519 in base64. */
+    publicKey: string
+    projectId: string
+    items: { id: string; name: string; updatedAt: Date }[]
+    /** The device of the person's Vault that gave them. */
+    by?: string
+  }
   /** When its work's files could not be kept, and the Tasks named when the person was
    * told so, the one it was said in first. */
   unkept?: { at: Date; told?: string[] }
@@ -50,6 +61,9 @@ export const goes = (row: CloudMachine | null) =>
   !row ||
   row.endingAt !== undefined ||
   (row.delivering?.ending === true && row.delivering.until.getTime() > Date.now())
+
+/** Waiting for its person to answer about the keys, when nothing needs the computer on. */
+export const waitsForKeys = ({ keys }: CloudMachine) => keys?.state === 'asked'
 
 export type CloudMachineStore = {
   insert: (machine: CloudMachine) => Promise<void>

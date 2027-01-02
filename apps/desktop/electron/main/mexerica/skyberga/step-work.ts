@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 812] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 840] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -64,8 +64,10 @@ import {
   typedIn,
 } from './work-step.ts'
 
+import type { createAddressed } from './addressed.ts'
 import type { DownloadAsk } from './download-ask.ts'
 import type { SkybergaHold } from './hold.ts'
+import type { UntoldNote } from './notes/told.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
 import type { createStepHands } from './step-hands.ts'
@@ -94,10 +96,13 @@ type Deps = ReturnType<typeof createStepHands> & {
   mayAnswer: (grant: SkybergaGrant, site?: string) => boolean
   /** The person said no to a payment. */
   declined?: () => void
+  /** Who the messages not sent yet were written to. */
+  addressed: ReturnType<typeof createAddressed>
   /** A job is over, however it ended. */
   over?: (job: Pick<Job, 'id' | 'grant' | 'turnId' | 'steps' | 'report' | 'absent'>) => void
   /** Told whether a step may have gone out, and before each one that nothing is known of it. */
   paid?: (sent: boolean) => void
+  untoldNote?: UntoldNote
 }
 
 type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
@@ -132,6 +137,15 @@ export function createStepWork(deps: Deps) {
   let shown: ReturnType<typeof shownAfter> | null = null
   /** The last time the person stopped the Bot or wrote to it, and the turns stopped for good. */
   const dropped = { at: -1, turns: new Set<string>() }
+
+  /** Whether the Agent gets with this report a note it did not have. A saved request has no Agent. */
+  function tellNote({ saved, report, turnId }: Job, window?: StepWindow) {
+    const note = saved ? null : deps.untoldNote?.(turnId, window?.bundleId)
+
+    if (note) report.personNote = note
+
+    return !!note
+  }
 
   async function perform(current: Job, signal: AbortSignal): Promise<Ending | null> {
     const attempted = effects
@@ -289,6 +303,8 @@ export function createStepWork(deps: Deps) {
 
           return fail('screen_unavailable')
         }
+        if (!opens(step) && !offScreen(step) && tellNote(current, target?.window))
+          return fail('read_note')
         if (!step.ends && attempted.pressedAgain(step, target, () => deps.cursor(target!.window))) {
           report('failed', 'already_handled')
 
@@ -445,6 +461,7 @@ export function createStepWork(deps: Deps) {
             picked: on && on !== 'many' ? on.name : null,
             checkout: place.checked()?.checkout,
             body: hasBody(drafts),
+            people: (sure) => (target ? deps.addressed.at(target.window, sure) : []),
           })
 
           if (question.kind === 'pay' && deps.mayPay?.() === false) return fail('locked')
@@ -477,6 +494,14 @@ export function createStepWork(deps: Deps) {
         deps.paid?.(sent)
         if (!sent) delete current.tried
         if (sent && !askedName) attempted.add(step, target)
+        // A form with no text yet was asked about with no names: nobody saw them.
+        if (
+          sent &&
+          step.ends === 'send' &&
+          target &&
+          (step.mark?.what !== 'form' || hasBody(drafts))
+        )
+          deps.addressed.sent(target.window, false)
         if (sent && moves(step)) picked = outcome.ok ? pickedBy(step) : null
         if (sent) names.sent(step, target?.window.bundleId)
         if (sent && !offScreen(step))
@@ -485,6 +510,7 @@ export function createStepWork(deps: Deps) {
         if (sent && !step.ends && !step.name && !offScreen(step)) {
           place.written(step, outcome.ok, tab)
           drafts = afterStep({ ...drafts, site: target?.window.site }, step)
+          if (target) deps.addressed.typed(step, target.window)
         }
 
         const event =
@@ -535,6 +561,7 @@ export function createStepWork(deps: Deps) {
           (step.keepsGoing && outcome.reason === 'unconfirmed')
         ) {
           if (step.ends === 'send') drafts = afterSend(drafts, step, sentItem)
+          if (sentItem && target) deps.addressed.sent(target.window, true)
           report('done', undefined, { sentItem, savedOnDesktop, askedName, answered })
           // Told as done already: only what the page says is still to come.
           if (isForm && !answered && (await responds())) {
@@ -661,6 +688,7 @@ export function createStepWork(deps: Deps) {
       const { cut, ...screen } = told.screen
 
       current.report.screen = ending === 'failed' && cut ? told.screen : screen
+      if (!current.report.personNote) tellNote(current, told.window)
     }
     if (sight?.event === 'plain' || sight?.event === 'editor') current.report.unsaved = true
     if (sight) shown = shownAfter(sight, current, safariForm(sight))

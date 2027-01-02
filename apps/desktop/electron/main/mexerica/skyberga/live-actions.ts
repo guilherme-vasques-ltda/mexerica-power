@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 387] -- Every lock of a key or a scroll is read here, in order. */
+/* eslint max-lines: ["error", 398] -- Every lock of a key or a scroll is read here, in order. */
 // Live steps with no located control: keys and scrolling on the front window, opening or
 // switching apps and opening a web address. They run right away; protected apps, secure input
 // and Mexerica itself are refused, and a payment, password or Vault place is left to the person.
@@ -9,7 +9,8 @@ import { isOwnApp } from '../../../mexerica/own-desktop.ts'
 
 import { ordinaryWebDestination } from './browser-page.ts'
 import { appOpenLocked, axLock, confirmReason } from './confirm-policy.ts'
-import { spells } from './engine-cell.ts'
+import { pastesOut, spells } from './engine-cell.ts'
+import type { Copied } from './engine-cell.ts'
 import { createFileMoves } from './file-moves.ts'
 import { validateInstantUrl } from './instant.ts'
 import {
@@ -72,6 +73,8 @@ export type Deps = {
     open: (app: ResolvedQuickApp) => Promise<void>
   }
   openExternal: (url: string) => Promise<void>
+  /** What was copied last. */
+  copied?: () => Promise<Copied>
   moveFile: (step: MoveFileStep) => Promise<MoveFileResult>
   /** Whether sending, paying and deleting are left to the person here. */
   locked?: () => boolean
@@ -169,8 +172,15 @@ export function createLiveDirect(deps: Deps) {
     const focus = openPlace(now, again.surface.bundleId ?? now.bundleId, input)
 
     if (!focus) return 'locked'
-    if (input.action === 'live_keys' && spells(input.keys, again.surface.bundleId ?? now.bundleId))
-      return 'locked'
+    const bundleId = again.surface.bundleId ?? now.bundleId
+
+    if (input.action === 'live_keys' && spells(input.keys, bundleId)) return 'locked'
+    const pasted = {
+      ...(input.action === 'live_keys' && { keys: input.keys }),
+      ...(input.action === 'menu' && { names: menuPath(input.menu) }),
+    }
+
+    if (await pastesOut(pasted, bundleId, deps.copied)) return 'locked'
     if ((deps.locked ?? previewLocked)() && inputEnds(input, deps.focus(now), now.bundleId))
       return 'locked'
     if (input.action === 'live_keys' && there?.asks?.(now, deps.focus(now))) return 'target_changed'
@@ -378,6 +388,7 @@ export function liveDirectDeps(core: Core): Deps {
     sendWindow: core.runtime.quickInput,
     apps: desktopApps(core.root, () => core.values().userApps.map(({ bundleId }) => bundleId)),
     openExternal: async (url) => (await import('electron')).shell.openExternal(url),
+    copied: driver.copied,
     moveFile: async (step) => {
       const { app } = await import('electron')
 

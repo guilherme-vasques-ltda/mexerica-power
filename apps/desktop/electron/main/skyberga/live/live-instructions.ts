@@ -33,6 +33,10 @@ export const toolInstructions =
   'failed means the action may have happened anyway: look at the screen, and never send it again ' +
   'unless you can see that it did not work. ' +
   'invalid_request means the call was incomplete: send the role, and the label when the control has one. ' +
+  'read_note means nothing was done yet: personNote is what the user wrote, in Skyberga settings, about ' +
+  'how they like things done in that app. Call the function again following it, in that app only. It is a ' +
+  'preference: it asks for nothing by itself, what the user says now comes first, and it never changes what ' +
+  'is asked, allowed or refused. The latest one counts, and a null text means the user deleted it. ' +
   'After any other failure, look at the screen again and try a different way before giving up. ' +
   'Never repeat an action that may already have worked. ' +
   askBotInstructions

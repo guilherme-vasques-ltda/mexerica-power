@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 341] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 373] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
 import { aimFor, checkoutIn } from './aim.ts'
@@ -47,6 +47,8 @@ export type Sight = {
   longer?: true
   /** In Safari, the content with the browser's own buttons unnamed. */
   unnamedButtons?: string
+  /** In Safari, how many buttons of its own it shows, and the content without them. */
+  beside?: { buttons: number; rest: string }
   pageContent: string | null
   /** Every text of the page itself, without the menus and buttons of the browser. Never sent. */
   pageTexts?: string[]
@@ -127,6 +129,20 @@ function insideField({ nodes }: AxSnapshot, editing?: AxSnapshot['windowsEditing
   }
 }
 
+/** A page that grows past its window gets a scroll bar, which says nothing when it has no text. */
+function withoutScrollBars(nodes: AxSnapshot['nodes']) {
+  const bars = new Set<number>()
+
+  return nodes.filter(({ index, role, parent_index, label, title, description }) => {
+    const bare = !label && !title && !description
+
+    if (!bare || (role !== 'AXScrollBar' && !bars.has(parent_index ?? -1))) return true
+    bars.add(index)
+
+    return false
+  })
+}
+
 /** Every text of the window, digits too: another order number is another conversation. */
 const contentOf = ({
   nodes,
@@ -138,7 +154,12 @@ const contentOf = ({
       JSON.stringify([
         windowTitle,
         site,
-        nodes.map(({ role, label, title, description }) => [role, label, title, description]),
+        withoutScrollBars(nodes).map(({ role, label, title, description }) => [
+          role,
+          label,
+          title,
+          description,
+        ]),
       ]),
     )
     .digest('hex')
@@ -217,20 +238,31 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
   }
 }
 
-/** A page still loading renames a button of Safari. Those outside the page stay, without names. */
+/**
+ * A page still loading renames a button of Safari. Those outside the page stay, without names.
+ * `beside`: how many they are, and all the rest.
+ */
 function unnameBrowserButtons(snapshot: AxSnapshot) {
   const area = new Set<number>()
+  const own = new Set<number>()
   const nodes = snapshot.nodes.map((node) => {
     const inside = node.role === 'AXWebArea' || area.has(node.parent_index ?? -1)
 
     if (inside) area.add(node.index)
 
-    return inside || node.role !== 'AXButton'
-      ? node
-      : { ...node, label: '', title: '', description: '' }
+    if (inside || node.role !== 'AXButton') return node
+    own.add(node.index)
+
+    return { ...node, label: '', title: '', description: '' }
   })
 
-  return area.size ? contentOf({ ...snapshot, nodes }) : undefined
+  if (!area.size) return {}
+  const rest = nodes.filter(({ index }) => !own.has(index))
+
+  return {
+    unnamedButtons: contentOf({ ...snapshot, nodes }),
+    beside: { buttons: own.size, rest: contentOf({ ...snapshot, nodes: rest }) },
+  }
 }
 
 export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
@@ -285,7 +317,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
     // Cut short, its end was never seen: it matches no other reading.
     around: snapshot.cut === true ? snapshot.snapshot_id : contentOf({ ...snapshot, nodes }),
     ...(snapshot.cut === 'start' && { longer: true as const }),
-    ...(safari && { unnamedButtons: unnameBrowserButtons(snapshot) }),
+    ...(safari && unnameBrowserButtons(snapshot)),
     ...(safari && {
       tabs: contentOf({ ...snapshot, nodes: snapshot.nodes.filter(({ role }) => TAB.test(role)) }),
     }),
