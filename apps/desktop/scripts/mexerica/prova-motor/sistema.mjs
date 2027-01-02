@@ -34,6 +34,8 @@ function mac(pasta) {
     editor: { bundle_id: 'com.apple.TextEdit' },
     editorNome: 'textedit',
     abrirEditor: (arquivo) => ({ bundle_id: 'com.apple.TextEdit', urls: [arquivo] }),
+    /** Opens the file without the driver, so the rest of a task is still measured when it refuses. */
+    abrirFora: (arquivo) => silencioso('open', ['-a', 'TextEdit', arquivo]),
     calc: existsSync(office) ? [{ bundle_id: id(office) }] : [],
     soffice: `${office}/Contents/MacOS/soffice`,
     navegadores: ['com.google.Chrome', 'com.microsoft.edgemac'].map((bundle_id) => ({ bundle_id })),

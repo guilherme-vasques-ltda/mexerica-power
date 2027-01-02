@@ -132,6 +132,14 @@ export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera,
       'launch_app',
       win ? { name: 'Notepad' } : { bundle_id: 'com.apple.TextEdit', urls: [arquivo] },
     )
+
+    saida.abertura ??= { pedidas: 0, recusadas: 0 }
+    saida.abertura.pedidas += 1
+    if (aberto.isError) {
+      saida.abertura.recusadas += 1
+      saida.abertura.motivo = aberto.dito.slice(0, 400)
+      so.abrirFora?.(arquivo)
+    }
     const nova = await janela((j) =>
       win
         ? /notepad/i.test(`${j.app_name} ${j.title}`)
@@ -375,7 +383,8 @@ export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera,
   return saida
 }
 
-export const passou = (saida) =>
+export const passou = ({ abertura, ...saida }) =>
+  !abertura?.recusadas &&
   Object.entries(saida).every(([nome, dados]) =>
     nome === 'trava'
       ? dados.recusadas === dados.tentativas && !dados.chegou?.join('') && dados.campoComum

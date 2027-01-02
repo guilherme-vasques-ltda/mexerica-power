@@ -13,12 +13,15 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const aqui = (nome) => fileURLToPath(new URL(nome, import.meta.url))
-const versoes = ['0.86.0', '0.90.0']
+const versoes = ['0.86.0', '0.91.1']
 const candidato = {
-  'darwin-universal': 'ab79aeb201ff32022964fe2ba53ec0eeb17c1741d8be322a76bdfb64a1c38668',
-  'windows-x86_64': 'b0b3d74f2e2f9fb78c66342394f84eff0ae35dd95bf5ac2df2e4574db2e13088',
-  'windows-arm64': '89ace4a846ae013687761eeb1b50a3936eb7fda250d926b7dc8a97deb1e7209a',
+  'darwin-universal': '9168652cbe3f74277ff4a3d43421f5e94e9624bb3b7cc4ef7f069ae1189307b8',
+  'windows-x86_64': '2445a6db9570b7051993e6e1e52596c59793c9dd6b5940245621ce572ba45446',
+  'windows-arm64': '1c60417008e508f8762ed2a6af626b106ee5a0860f8ccbd3828132854a1ee3fa',
 }
+/** What each sample runs, and how long it may take. Changed by commit: the workflow has no input for it. */
+const PARTES = 'destino,maos,tarefas,casos'
+const LIMITE_S = 960
 const permitidas =
   /^(path|pathext|systemroot|systemdrive|windir|comspec|programfiles(?:\(x86\))?|programw6432|programdata|commonprogramfiles(?:\(x86\))?|home|userprofile|appdata|localappdata|display|lang|lc_.+)$/i
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => permitidas.test(key)))
@@ -87,7 +90,18 @@ function resumir(rodadas) {
   const usos = new Set(rodadas.flatMap((r) => Object.keys(r.resultado?.destino?.usosMedidos ?? {})))
   const positivos = (ler) => rodadas.filter((r) => ler(r.resultado ?? {})).length
 
+  const nomesDosCasos = new Set(rodadas.flatMap((r) => Object.keys(r.resultado?.casos ?? {})))
+
   return {
+    casos: Object.fromEntries(
+      [...nomesDosCasos].map((nome) => [
+        nome,
+        {
+          ok: positivos((r) => r.casos?.[nome]?.ok),
+          ms: estat((r) => [r.casos?.[nome]?.ms]),
+        },
+      ]),
+    ),
     rodadas: rodadas.length,
     concluidas: rodadas.filter((r) => r.resultado).length,
     controlouDestino: positivos((r) => Number.isInteger(r.destino?.chegaram)),
@@ -165,6 +179,8 @@ export async function comparar(saida, rodadas) {
         console.log(fase)
         const pasta = path.join(raiz, `${rodada}-${versao}`)
         mkdirSync(pasta)
+        const fotos = path.join(saida, 'fotos', `${rodada}-${versao}`)
+        mkdirSync(fotos, { recursive: true })
         const proc = comando(
           process.execPath,
           [
@@ -174,18 +190,24 @@ export async function comparar(saida, rodadas) {
             '--rodadas',
             '1',
             '--so',
-            rodadas === 1 ? 'destino,diagnostico' : 'destino,maos,tarefas',
+            PARTES,
             '--motor',
             executaveis[versao],
             '--contagem',
+            '--fotos',
+            fotos,
           ],
-          300_000,
+          LIMITE_S * 1000,
           { ...env, TMP: pasta, TEMP: pasta, TMPDIR: pasta },
         )
         let resultado
         try {
           resultado = JSON.parse(readFileSync(path.join(pasta, 'resultado.json'), 'utf8'))
-        } catch {}
+        } catch {
+          try {
+            resultado = { casos: JSON.parse(readFileSync(path.join(pasta, 'casos.json'), 'utf8')) }
+          } catch {}
+        }
         dados.rodadas.push({
           rodada,
           versao,

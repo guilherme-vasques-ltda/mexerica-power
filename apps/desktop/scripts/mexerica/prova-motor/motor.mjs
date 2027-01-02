@@ -239,6 +239,12 @@ export class Motor {
     return { ms, erro, texto, dados }
   }
 
+  async ferramentas() {
+    const resposta = await this.pedir('tools/list', {})
+
+    return (resposta.result?.tools ?? []).map(({ name }) => name).toSorted()
+  }
+
   fechar() {
     return new Promise((resolve) => {
       if (this.processo.exitCode !== null) return resolve()

@@ -8,6 +8,7 @@ import { parseArgs } from 'node:util'
 import { createServer } from 'node:http'
 
 import { medicaoSegura } from './diagnostico.mjs'
+import { casos } from './casos.mjs'
 import { comoOBot, passou } from './maos.mjs'
 import { baixarMotor, Motor, soNavegador, trava } from './motor.mjs'
 import { paginaDe, trazerCodigo } from './pagina.mjs'
@@ -21,6 +22,8 @@ const { values: opcoes } = parseArgs({
     motor: { type: 'string' },
     so: { type: 'string', default: 'destino,causa,maos,tarefas,rede' },
     contagem: { type: 'boolean', default: false },
+    fotos: { type: 'string' },
+    prazo: { type: 'string', default: '330' },
   },
 })
 const pasta = path.resolve(opcoes.saida)
@@ -38,7 +41,7 @@ const programa = opcoes.motor ?? baixarMotor(pasta)
 const partes = opcoes.so.split(',')
 const diagnostico = partes.includes('diagnostico') ? {} : null
 const so = sistema(pasta)
-if (opcoes.contagem) so.foto = () => {}
+if (opcoes.contagem && !opcoes.fotos) so.foto = () => {}
 const linhas = []
 const dizer = (linha) => {
   if (opcoes.contagem) return
@@ -59,6 +62,19 @@ const ate = async (olhar, prazo = 8000) => {
 }
 const abertos = []
 const navegadoresNovos = new Set()
+/** Every time the driver was asked to open a file, and why it refused. */
+const aberturas = { pedidas: 0, recusadas: 0, motivo: undefined, deFora: false }
+const abrirNoEditor = async (mesa, arquivo) => {
+  const r = await mesa.chamar('launch_app', so.abrirEditor(arquivo))
+
+  aberturas.pedidas += 1
+  aberturas.deFora = r.erro
+  if (r.erro) {
+    aberturas.recusadas += 1
+    aberturas.motivo = r.texto.slice(0, 400)
+    so.abrirFora?.(arquivo)
+  }
+}
 const abrir = async (env) => {
   const motor = await Motor.abrir(programa, env, registro)
 
@@ -116,7 +132,7 @@ async function destino() {
     const vazio = path.join(pasta, 'destino.txt')
 
     writeFileSync(vazio, '')
-    await mesa.chamar('launch_app', so.abrirEditor(vazio))
+    await abrirNoEditor(mesa, vazio)
   }
   const editor = await janelaDe(so.editorNome)
   const alvo = await janelaDe('alvo')
@@ -343,7 +359,9 @@ async function tarefas(rodada) {
       Math.round(total),
       Math.round(web.ms + mesa.ms - antes.ms),
       ok === true,
+      aberturas.deFora && /editor|six|dies/.test(titulo),
     ])
+    if (ok !== true) (resultado.falhas ??= {})[titulo] = JSON.stringify(prova)?.slice(0, 500)
 
     dizer(
       `${ok === true ? 'ok  ' : 'NO  '} ${titulo.padEnd(34)} ${total.toFixed(0).padStart(6)} ms, driver ${(web.ms + mesa.ms - antes.ms).toFixed(0).padStart(6)} ms, ${String(web.chamadas + mesa.chamadas - antes.chamadas).padStart(2)} calls | ${JSON.stringify(prova)?.slice(0, 400)}`,
@@ -450,7 +468,7 @@ async function tarefas(rodada) {
     const antigas = new Set((await janelas()).map((janela) => janela.window_id))
 
     if (!so.salvarComo) writeFileSync(arquivo, '')
-    await mesa.chamar('launch_app', so.abrirEditor(arquivo))
+    await abrirNoEditor(mesa, arquivo)
     editor = await ate(
       async () =>
         (await janelas()).find(
@@ -781,6 +799,21 @@ if (partes.includes('tarefas')) {
     }
   }
 }
+if (partes.includes('casos')) {
+  const guardar = (feitos) =>
+    writeFileSync(path.join(pasta, 'casos.json'), JSON.stringify(feitos, null, 2))
+
+  resultado.ferramentas = await leitor.ferramentas()
+  try {
+    resultado.casos = await casos({
+      ...{ abrir, so, pasta, ate, espera, guardar },
+      fotos: opcoes.fotos,
+      prazo: Number(opcoes.prazo) * 1000,
+    })
+  } catch (erro) {
+    resultado.casosFalha = String(erro).slice(0, 600)
+  }
+}
 so.matarEditor()
 await Promise.all(abertos.map((motor) => motor.fechar()))
 for (const pid of navegadoresNovos)
@@ -789,10 +822,13 @@ for (const pid of navegadoresNovos)
   } catch {}
 const resumoSeguro = () => {
   const { destino, maos, tarefas, tempos } = resultado
-  const { trava, falhou, ...acoes } = maos ?? {}
+  const { trava, falhou, abertura, ...acoes } = maos ?? {}
 
   return {
     diagnostico: diagnostico ?? undefined,
+    ...{ aberturas, casos: resultado.casos, casosFalha: resultado.casosFalha },
+    ...{ ferramentas: resultado.ferramentas, falhas: resultado.falhas, maosFalha: falhou },
+    destinoFalha: destino?.falhou,
     destino: destino?.falhou ? false : destino,
     maos: falhou
       ? false
@@ -802,6 +838,8 @@ const resumoSeguro = () => {
             { vezes, falhas, tempos },
           ]),
         ),
+    maosAbertura: abertura,
+    protecaoFalha: trava?.falhou,
     protecao: trava && {
       tentativas: trava.tentativas ?? 0,
       recusadas: trava.recusadas ?? 0,
