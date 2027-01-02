@@ -1349,6 +1349,9 @@ sealed class Executor {
         var toggle = Control.As<TogglePattern>(item, TogglePattern.Pattern);
         var select = Control.As<SelectionItemPattern>(item, SelectionItemPattern.Pattern);
         var expand = Control.As<ExpandCollapsePattern>(item, ExpandCollapsePattern.Pattern);
+        var choice = role == "AXRow" && select != null && invoke != null
+          ? PageChoice(item, select) : null;
+        if (choice != null) return ChoosePageOption(item, choice, invoke);
         if (select != null && role == "AXRow") press = select.Select;
         else if (invoke != null) press = invoke.Invoke;
         else if (toggle != null) press = toggle.Toggle;
@@ -1382,6 +1385,47 @@ sealed class Executor {
       Send.Mouse(to, up, 0, tag);
     }
     return Watch(item, before, "hid-events");
+  }
+
+  AutomationElement PageChoice(AutomationElement item, SelectionItemPattern selection) {
+    try {
+      if (mode != "act" || item.Current.IsOffscreen || !item.Current.IsEnabled ||
+          item.Current.ControlType != ControlType.ListItem || string.IsNullOrWhiteSpace(item.Current.Name))
+        return null;
+      var list = selection.Current.SelectionContainer;
+      if (list == null || list.Current.ControlType != ControlType.List) return null;
+      var walk = TreeWalker.RawViewWalker;
+      var box = walk.GetParent(list);
+      if (box == null || box.Current.ControlType != ControlType.ComboBox) return null;
+      var expand = Control.As<ExpandCollapsePattern>(box, ExpandCollapsePattern.Pattern);
+      if (expand == null || expand.Current.ExpandCollapseState != ExpandCollapseState.Expanded)
+        return null;
+      var top = AutomationElement.FromHandle(window);
+      bool foundList = false, foundBox = false;
+      var node = walk.GetParent(item);
+      for (var depth = 0; depth < 24 && node != null && !Automation.Compare(node, top); depth++, node = walk.GetParent(node)) {
+        if (node.Current.ProcessId != pid || node.Current.IsPassword) return null;
+        if (Automation.Compare(node, list)) foundList = true;
+        if (node.Current.ControlType == ControlType.ComboBox) {
+          if (foundBox || !foundList || !Automation.Compare(node, box)) return null;
+          foundBox = true;
+        }
+        if (node.Current.ControlType == ControlType.Document && foundBox) return box;
+      }
+    } catch (Exception) { }
+    return null;
+  }
+
+  Fields ChoosePageOption(AutomationElement item, AutomationElement box, InvokePattern invoke) {
+    var requested = item.Current.Name;
+    var before = Control.Value(box);
+    if (before == null || before == requested || !InFront() || !May(item) || !InFront()) return Refused;
+    Do(invoke.Invoke);
+    for (var i = 0; i < 6 && InFront(); i++) {
+      Thread.Sleep(40);
+      if (InFront() && Control.Value(box) == requested) return Told("ax-press", "selection_changed", true);
+    }
+    return Told("ax-press", "unconfirmed");
   }
 
   static string Lines(string text) { return text.Replace("\r\n", "\n").Replace('\r', '\n'); }
