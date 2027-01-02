@@ -60,7 +60,7 @@ function rig(width = 800, height = 600) {
       ) => {
         drawn.push({ request, holdMs })
 
-        return { ok: true }
+        return { ok: true, drawnIds: (request.ops as unknown[]).map((_, index) => String(index)) }
       },
     },
   } as unknown as Core

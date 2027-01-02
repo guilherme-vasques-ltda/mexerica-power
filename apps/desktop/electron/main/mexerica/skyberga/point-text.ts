@@ -38,7 +38,7 @@ export async function pointAtText(
     const quick = effectiveQuickSettings(core.values())
 
     return (
-      Boolean(grant) &&
+      !!grant &&
       (annotation?.allowed() ?? true) &&
       quick.enabled &&
       quick.instant &&
@@ -111,5 +111,10 @@ export async function pointAtText(
   if (!ops.length) return false
   const drawn = await core.ink.submit({ ...ticket, ops }, grant, turnId, POINT_MS)
 
-  return drawn.ok
+  if (annotation?.note && drawn.ok && drawn.drawnIds.length !== ops.length) {
+    await core.ink.clear('session', ticket.frameId)
+
+    return false
+  }
+  return drawn.ok && drawn.drawnIds.length > 0
 }
