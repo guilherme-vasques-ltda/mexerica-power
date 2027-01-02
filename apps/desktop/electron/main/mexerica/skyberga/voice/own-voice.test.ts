@@ -10,7 +10,7 @@ import type { SpeechEvent } from './speech.ts'
 function rig(text: string) {
   let hear: (event: AsrEvent) => void = () => {}
   let follow: (event: SpeechEvent) => void = () => {}
-  const state = { saying: null as string | null, stopped: 0, forgot: 0 }
+  const state = { saying: null as string | null, stopped: 0, forgot: 0, answered: 0 }
   const tell = (event: SpeechEvent['event'], saying: string | null) => {
     state.saying = saying
     follow({ speechId: 's', part: 0, event })
@@ -42,6 +42,9 @@ function rig(text: string) {
 
         return () => {}
       },
+    },
+    () => {
+      state.answered++
     },
     20,
   )
@@ -75,6 +78,7 @@ test('what it says itself is never heard as a request, nor the sound left after 
   assert.equal(r.state.forgot, 0)
   await tail()
   assert.equal(r.state.forgot, 1)
+  assert.equal(r.state.answered, 1)
   r.say('Ei Berga')
   assert.deepEqual(r.heard.at(-1), 'Ei Berga')
 })
@@ -90,5 +94,6 @@ test('"pare" and "obrigado" over its voice make it stop', async () => {
     assert.ok(r.state.stopped >= 1)
     await tail()
     assert.equal(r.state.forgot, 1)
+    assert.equal(r.state.answered, 0)
   }
 })

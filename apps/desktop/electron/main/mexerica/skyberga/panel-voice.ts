@@ -14,6 +14,9 @@ import type { VoiceErrorCode } from '../../../../../../packages/skyberga/src/qui
 /** After macOS closes the microphone for a password field, the wake word waits this long. */
 const WAKE_RETRY_MS = 2000
 
+/** After an answer, this long to go on without the name. */
+const FOLLOW_MS = 8000
+
 type Mode = 'hold' | 'point' | 'wake'
 type Take = { mode: Mode; session: string; ending: boolean; words: string }
 /** `early`: the button was still held, so the recognizer finished before the person did. */
@@ -253,6 +256,10 @@ export function createPanelVoice(options: PanelVoiceOptions) {
       // The microphone waiting for the name opens again, to learn the words the person changed.
       if (take?.mode === 'wake' && take.words !== String(settings().quick.words)) close()
       refresh()
+    },
+    /** Skyberga finished answering what was said: the person may go on without the name. */
+    answered() {
+      if (waiting) voice.follow(FOLLOW_MS)
     },
     /** The panel's microphone button. False hands it to the voice of the conversation. */
     request(type: 'startVoice' | 'stopVoice' | 'cancelVoice'): boolean {

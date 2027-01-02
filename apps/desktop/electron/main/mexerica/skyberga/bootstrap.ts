@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 499] -- Skyberga's features share the panel lifecycle. */
+/* eslint max-lines: ["error", 501] -- Skyberga's features share the panel lifecycle. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -261,6 +261,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const asr = withoutOwnVoice(
     createAppleSpeechAsrEngine({ executable: join(core.root, 'skyberga-asr') }),
     core.speech,
+    () => state.answered?.(),
   )
   const voice = createPanelVoice({
     asr,
@@ -310,6 +311,8 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     onHearsStop: () => state.barMoved?.(),
     locale: activeLocaleCode,
   })
+
+  state.answered = voice.answered
   const removeHost = registerPanelHost(state, core, trusted, {
     away: screenAway.away,
     onQuickText: onText,
