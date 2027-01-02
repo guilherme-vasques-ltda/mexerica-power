@@ -27,7 +27,11 @@ function samePage({ native, ...page }: FrontPage, now: FrontPage): boolean {
   )
 }
 
-export function frontPageLease(proved: FrontPage, expires: number, clock = Date.now) {
+export function frontPageLease(
+  proved: FrontPage,
+  expires: number,
+  clock = () => performance.now(),
+) {
   const page = { ...proved, native: { ...proved.native } }
   const sent = new Set<string>()
   let revoked = false
