@@ -53,7 +53,12 @@ export async function skillsArea(context: AreaContext) {
   }
   const remove = (name: string) => server.as('DELETE', `${team}/skills/skill?name=${name}`)
   const dialog = page.getByRole('dialog')
-  const press = (name: string) => dialog.getByRole('button', { name, exact: true }).click()
+  const notices = page.locator('button[aria-label="Dismiss"]:visible')
+  const press = async (name: string) => {
+    // A notice stays over the corner of the dialog until the person closes it.
+    for (const notice of await notices.all()) await notice.click({ timeout: 2_000 }).catch(() => {})
+    await dialog.getByRole('button', { name, exact: true }).click()
+  }
   const find = async (source: string) => {
     await page.getByRole('button', { name: 'Install from GitHub' }).click()
     await dialog.getByRole('textbox').fill(source)
