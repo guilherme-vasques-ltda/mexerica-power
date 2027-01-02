@@ -14,6 +14,7 @@ import { queuedAnswers } from '@/lib/agent/pending-queue'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { notifyNudge } from '@/lib/push/notify-entry'
 import { plainText, truncate } from '@/lib/push/turn-outcome'
+import { isCloudCard } from '@/mexerica/cloud-work/ending-card'
 import { decisionFilesEnabled } from '@/mexerica/decision-files'
 import { releaseSettingsCardById } from '@/mexerica/chat-settings/release'
 import { correctedOptionDetails } from '@/mexerica/option-images/correction'
@@ -45,6 +46,7 @@ type RequestFollowUp = {
 
 const NOT_OPEN =
   'No open question has this requestId: it was answered, dismissed or withdrawn. Any answer or dismissal reaches you as a message. Do not ask it again.'
+const NOT_THE_AGENTS = 'Mexerica asks this, not you: only the person answers it, in the app.'
 const CLOSED =
   'The person already answered or dismissed this question; `notice` is what they said. Act on it now and do not ask it again. The same notice also arrives as a message after this turn.'
 
@@ -71,6 +73,7 @@ const requestFollowUps = {
         'Pass question, body, options, multiSelect, questions or optionDetails to change.',
       )
 
+    if (isCloudCard({ id: requestId })) return toolError(NOT_THE_AGENTS)
     const closed = await closedNotice(ctx, requestId)
 
     if (closed) return closed
@@ -103,6 +106,7 @@ const requestFollowUps = {
     return toolResult({ ok: true, requestId, status: 'updated' })
   },
   withdraw_user_decision: async (ctx: PreviewToolContext, { requestId }: RequestFollowUp) =>
+    (isCloudCard({ id: requestId }) ? toolError(NOT_THE_AGENTS) : undefined) ??
     (await closedNotice(ctx, requestId)) ??
     (await explanationCall({ sessionId: ctx.sessionId, userId: requestOwner(ctx) }, requestId)) ??
     ((await releaseSettingsCardById(ctx.sessionId, requestOwner(ctx), requestId)) &&

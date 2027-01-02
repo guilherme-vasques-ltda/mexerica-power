@@ -9,7 +9,10 @@ import { AppError } from '@/lib/errors'
 import { isMissingTool } from '@/mexerica/computer-wait/agent-reachability'
 import { deliverFencedSteer } from '@/mexerica/connector-provenance-steer'
 import { ownSteer } from '@/mexerica/own-request/own-request'
+import { heldOnPi } from '@/mexerica/engine/pi-switch'
 import { sharedSessionState } from '@/mexerica/shared-control/session-state'
+import { joinAgentWriting } from '@/mexerica/chrome-extension/agent-wrote'
+import { beforeVaultSteer } from '@/mexerica/vault-openings/turn'
 import { withZipContents } from '@/mexerica/zip/attached-zips'
 
 import { resolveConversationChatRuntime } from './conversation-chat-route'
@@ -66,7 +69,9 @@ export async function conversationExecutionState(
       : ({ state: code === -32601 ? 'unsupported' : 'disconnected' } as const)
   })
 
-  return withSessionDesktops(state, conversation)
+  const shown = await withSessionDesktops(state, conversation)
+
+  return (await heldOnPi(conversation)) ? { ...shown, modelOff: true } : shown
 }
 
 /**
@@ -226,6 +231,8 @@ export async function steerConversationRuntime(
     cliToken?: CliTokenPrincipal
     metadata?: MessageMetadata
     keepDirectOwnerProvenance?: boolean
+    /** Mexerica: a waiting message that an Agent wrote, whoever sends it in. */
+    agentWritten?: boolean
     expectedTurnKey?: string
   },
   messageId: string,
@@ -256,9 +263,16 @@ export async function steerConversationRuntime(
     steer.text,
     files.map((file) => file.name),
   )
-  const metadata =
-    steer.metadata ??
-    (await createMessageMetadata(steer.userId, 'nuphos', steer.deviceId, steer.cliToken))
+  const metadata = {
+    ...(steer.metadata ??
+      (await createMessageMetadata(steer.userId, 'nuphos', steer.deviceId, steer.cliToken))),
+    ...(steer.agentWritten ? { agentWritten: true as const } : {}),
+  }
+
+  const turnKey = steer.expectedTurnKey ?? conversation.claudeCodePreviewContext?.activeTurnKey
+
+  await joinAgentWriting(conversation.sessionId, turnKey, metadata)
+  await beforeVaultSteer(conversation, metadata)
   const client = await OpenAbAcpClient.connect({
     ...endpoint,
     connectTimeoutMs: 3_000,
@@ -273,8 +287,7 @@ export async function steerConversationRuntime(
     await client.initialize()
     await deliverFencedSteer({
       sessionId,
-      expectedTurnKey:
-        steer.expectedTurnKey ?? conversation.claudeCodePreviewContext?.activeTurnKey,
+      expectedTurnKey: turnKey,
       messageId,
       keepDirectOwnerProvenance: steer.keepDirectOwnerProvenance,
       send: (id) =>

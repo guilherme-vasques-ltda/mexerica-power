@@ -9,7 +9,7 @@ import { AppError } from '@/lib/errors'
 import { MEXERICA_AI_PROVIDER as PROVIDER } from '@/mexerica/pi-mexerica-ai'
 
 import { engineDefaultModel, requireEmbedded, requireLiveTarget, unavailable } from './choice'
-import { piMoveOn } from './removal'
+import { piOn } from './pi-switch'
 import { ENGINE } from './report'
 
 import type { EngineSummary } from './report'
@@ -64,11 +64,26 @@ export const piTopics = (bot: AgentConversation, piId: string, engineId: string)
     })
     .toArray()
 
+/** Every private topic of the Agent still on this Pi, wherever it came from. */
+export const allPiTopics = (bot: AgentConversation, piId: string) =>
+  agentConversations()
+    .find({
+      teamId: bot.teamId,
+      userId: bot.userId,
+      botTopicOf: bot.sessionId,
+      agentRuntime: 'pi',
+      runtimeId: piId,
+      archivedAt: { $exists: false },
+    })
+    .toArray()
+
 const notOffered = () =>
   new AppError(409, 'model_not_offered', 'The destination does not offer this Agent’s model.')
 
 export const picked = (row: AgentConversation) => {
-  const pick = row.claudeCodePreview ? storedPick(row.claudeCodePreview) : row.initialSessionConfig
+  const pick = row.claudeCodePreview
+    ? storedPick(row.claudeCodePreview, row.agentRuntime)
+    : row.initialSessionConfig
 
   return pick?.model === 'default' ? { ...pick, model: undefined } : (pick ?? {})
 }
@@ -109,7 +124,7 @@ async function toPi(
   target: RuntimeInstance,
   models: PiModels,
 ) {
-  if (!piMoveOn()) throw unavailable()
+  if (!piOn(row.teamId)) throw unavailable()
   const engine = requireEmbedded(source, row.userId)
   const prefix = piPrefix(engine)
 
@@ -135,23 +150,42 @@ async function toPi(
   return { config: kept, workspace: saved?.workspace }
 }
 
-function toEngine(row: AgentConversation, target: RuntimeInstance) {
-  const saved = row.mexericaPiMove
+/** How the engine's model is found: `keep` only on the AI the Agent is on, `model` the one picked. */
+export type EnginePick = { keep?: boolean; model?: string }
 
-  if (saved?.runtimeId !== target.id) throw unavailable()
+function toEngine(
+  row: AgentConversation,
+  target: RuntimeInstance,
+  { keep, model: asked }: EnginePick = {},
+) {
+  const saved = row.mexericaPiMove?.runtimeId === target.id ? row.mexericaPiMove : undefined
+
+  if (!saved && !keep && !asked) throw unavailable()
   const engine = requireEmbedded(target, row.userId)
   const prefix = piPrefix(engine)
   const offered = [...(engine.models ?? [engine.model]), ...(engine.hiddenModels ?? [])]
   const current = picked(row).model
-  // A model only Pi has cannot go back: the engine continues on the one it had.
-  const model = [
-    prefix && current?.startsWith(prefix) ? current.slice(prefix.length) : undefined,
-    saved.config?.model ?? engineDefaultModel(engine),
-  ].find((id) => id && offered.includes(id))
+  const same = prefix && current?.startsWith(prefix) ? current.slice(prefix.length) : undefined
+  // A model only Pi has cannot go back: the engine continues on the one it had, if its owner asked
+  // to go. Nobody asked for another AI when the Agent returns by itself.
+  const model = (
+    asked
+      ? [asked]
+      : [same, keep ? undefined : (saved?.config?.model ?? engineDefaultModel(engine))]
+  ).find((id) => id && offered.includes(id))
 
   if (!model) throw notOffered()
 
-  return { config: { ...saved.config, model }, workspace: undefined }
+  return { config: { ...saved?.config, model }, workspace: undefined }
+}
+
+/** Whether this engine has the very AI the conversation is on. */
+export function keepsModel(row: AgentConversation, target: RuntimeInstance) {
+  try {
+    return Boolean(toEngine(row, target, { keep: true }))
+  } catch {
+    return false
+  }
 }
 
 /** Where the conversation goes, on which settings, and what it needs to come back. */
@@ -160,14 +194,15 @@ export async function choosePi(
   source: RuntimeInstance | undefined,
   target: RuntimeInstance,
   models: PiModels,
+  pick?: EnginePick,
 ) {
   requireSameComputer(row, source, target)
   if (!source) throw unavailable()
   const entering = target.provider === ENGINE
   const { config: next, workspace } = entering
-    ? toEngine(row, target)
+    ? toEngine(row, target, pick)
     : await toPi(row, source, target, models)
-  const pick = picked(row)
+  const config = picked(row)
 
   return {
     selection: {
@@ -180,7 +215,7 @@ export async function choosePi(
     workspace,
     back: {
       runtimeId: source.id,
-      config: pick,
+      config,
       ...(entering && row.workspace ? { workspace: row.workspace } : {}),
     },
   }

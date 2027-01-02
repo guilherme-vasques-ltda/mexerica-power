@@ -5,6 +5,7 @@ import { reserveForCheckout } from '../cloud-checkout/reserve'
 import { sameQuote } from '../cloud-stock/commerce'
 import { stockOrders } from '../cloud-stock/store'
 
+import computerNames from './computer-name.json'
 import { matchesReviewed } from './customer-input'
 import { customerPurchaseView } from './purchase-read'
 import { cloudReturnTarget } from './return-target'
@@ -21,6 +22,7 @@ export async function reserveCloudPurchase(
     userId: string
     seatsUsed: number
     request: CloudReserveRequest
+    language: keyof typeof computerNames
   },
   settings: CustomerReadSettings,
 ) {
@@ -65,6 +67,7 @@ export async function reserveCloudPurchase(
       expiresAt: new Date(now.getTime() + RESERVATION_TTL_MS),
       returnTo: target.name,
       returnUrl: target.url,
+      computerName: computerNames[args.language],
     },
     now,
   )

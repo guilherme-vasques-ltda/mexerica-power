@@ -8,6 +8,7 @@ import {
 import { runtimeAddress, sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { logEvent } from '@/lib/observability'
 import { savedOutputMeta } from '@/mexerica/calm-shutdown/saved-output'
+import { noteLineBack } from '@/mexerica/local-turn-disconnect'
 import { HandoffContentionError, admitSessionResumeGeneration } from '@/mexerica/handoff-admission'
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 import { assertMachineMemoryRoom } from '@/mexerica/machine-memory/admission'
@@ -192,7 +193,7 @@ export async function attachOpenAbSession(
           openab_session_id: stored.openabSessionId,
         })
         await markConversationWorkLost(conversationId, teamId, 'session_lost')
-      }
+      } else if (endpoint.local) void noteLineBack(conversationId, teamId)
 
       return {
         openabSessionId: stored.openabSessionId,

@@ -38,6 +38,8 @@ const OWN_STEP = [
 ]
 
 const STAYS: Record<string, string[]> = {
+  'the Vault sweep first asks the computer to remove the open file, then removes the row (MEP-3002)':
+    ['mexerica_vault_openings'],
   'channelId is a Slack channel, not a Mexerica conversation': [
     'mexerica_inbox_slack_sweeps',
     'mexerica_inbox_slack_threads',

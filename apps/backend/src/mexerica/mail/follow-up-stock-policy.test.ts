@@ -93,4 +93,6 @@ test('a client can specify only the stock terms for its own direct request', () 
     followUpBody.safeParse({ ...observation, observedAt: time(2).toISOString() }).success,
   ).toBe(false)
   expect(followUpBody.safeParse({ ...observation, available: -1 }).success).toBe(false)
+  expect(followUpBody.safeParse({ ...observation, available: null }).success).toBe(false)
+  expect(followUpBody.safeParse({ ...observation, available: undefined }).success).toBe(false)
 })

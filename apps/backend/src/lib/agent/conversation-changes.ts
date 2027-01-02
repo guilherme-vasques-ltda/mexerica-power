@@ -19,13 +19,20 @@ import type { ChangeStreamDocument } from 'mongodb'
 export type ChangedConversation = Pick<
   AgentConversation,
   'sessionId' | 'teamId' | 'userId' | 'generalAccess' | 'kind' | 'participantIds' | 'avatar'
-> & { transcriptUpdatedAt?: Date; groupPhotoChanged?: true; listedRow?: ListedRow }
+> & {
+  transcriptUpdatedAt?: Date
+  groupPhotoChanged?: true
+  runtimeMoved?: true
+  listedRow?: ListedRow
+}
 
 /** What a viewer hears: which conversation changed, never what it says. */
 export type ConversationChange = {
   sessionId: string
   revision: string
   groupPhotoChanged?: true
+  /** It runs somewhere else now, which its details and its model show. */
+  runtimeMoved?: true
   listedRow?: ListedRow
 }
 
@@ -98,6 +105,7 @@ export function relay(
   publish({
     ...conversation,
     ...(groupPhotoChanged && { groupPhotoChanged: true }),
+    ...('runtimeMigration' in (updated ?? {}) && { runtimeMoved: true }),
     ...(listedRow && { listedRow }),
   })
   if (!SHOWN_IN_CHATS.some((field) => updated && field in updated)) return
@@ -122,6 +130,7 @@ export const onConversationChange = teamChangeWatcher<AgentConversation, Changed
               { operationType: 'insert' },
               { 'updateDescription.updatedFields.groupPhoto': { $exists: true } },
               { 'updateDescription.removedFields': 'groupPhoto' },
+              { 'updateDescription.updatedFields.runtimeMigration': { $exists: true } },
               REQUEST_LIST_CHANGE,
               LISTED_ROW_CHANGE,
               ...WATCHED.map((field) => ({
@@ -133,6 +142,7 @@ export const onConversationChange = teamChangeWatcher<AgentConversation, Changed
         {
           $project: Object.fromEntries([
             ['updateDescription.updatedFields.groupPhoto', 1],
+            ['updateDescription.updatedFields.runtimeMigration.movedAt', 1],
             ['updateDescription.removedFields', 1],
             ['listedRow', LISTED_ROW],
             ...GRANTS.map((field) => [`fullDocument.${field}`, 1] as const),
@@ -245,6 +255,7 @@ export function conversationChangesBody({
           // Only who has the chat in their own list reads that list again.
           ...(listed && {
             ...(conversation.groupPhotoChanged && { groupPhotoChanged: true }),
+            ...(conversation.runtimeMoved && { runtimeMoved: true }),
             ...(conversation.listedRow && { listedRow: conversation.listedRow }),
           }),
         }

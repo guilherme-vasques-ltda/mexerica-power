@@ -51,7 +51,7 @@ export function detailsConfirm(
       ? { icon: createElement(FolderInput, { className: 'h-4 w-4', strokeWidth: 2 }) }
       : {}),
     onConfirm: () => {
-      if (services) keptOpen.add(key)
+      keptOpen.add(key)
 
       return confirmMove(key, () => shown === key)
     },

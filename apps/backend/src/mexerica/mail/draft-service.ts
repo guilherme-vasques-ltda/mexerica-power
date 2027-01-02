@@ -112,7 +112,7 @@ export function createDraftService(
 
       return { state: 'uncertain', draft: draftView({ ...row, state: 'uncertain' }, account) }
     }
-    await recorded('sent', dropDraft(row))
+    await recorded('sent', dropDraft(row, 'sending'))
     const run = { signal, guard }
     const [savedToSent] = await Promise.all([
       mailbox.keepSent(account, run, raw).catch(() => false),

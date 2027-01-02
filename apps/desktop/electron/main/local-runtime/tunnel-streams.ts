@@ -18,6 +18,8 @@ export type SocketLike = {
   bytesReceived?(): number | undefined
   addEventListener(type: string, listener: (event: SocketEvent) => void): void
 }
+import type { PiSwitch } from '../mexerica/pi-switch.ts'
+
 export type TunnelClientDeps = {
   /** Opens the backend tunnel as the signed-in user; `reclaim` only takes a free computer. */
   connectBackend: (reclaim: boolean) => SocketLike
@@ -27,6 +29,8 @@ export type TunnelClientDeps = {
     provider: LocalAgentProvider,
     instanceId?: string,
   ) => SocketLike | null
+  /** Mexerica: the server's switch for the Pi this app carries. */
+  pi?: Pick<PiSwitch, 'relays' | 'follow'>
   instances?: (request: unknown) => Promise<unknown>
   connectFile?: (instanceId?: string, provider?: LocalAgentProvider) => SocketLike | null
   connectAttachments?: (instanceId?: string) => SocketLike | null

@@ -58,6 +58,29 @@ export type SalePayment = {
 
 export type SalePaymentPage = { payments: SalePayment[]; nextCursor: string | null }
 
+export type FailedRefund = {
+  /** Ours, as with payments: the provider's own number never leaves the server. */
+  id: string
+  paymentId: string
+  amountMinor: number
+  currency: string
+}
+
+/** `returned` also has payments returned in part, which still read as paid. */
+export type SalePaymentGroup = 'paid' | 'open' | 'returned'
+
+export type SalePaymentList = {
+  payments: (SalePayment & { purchaseId: string })[]
+  nextCursor: string | null
+}
+
+export type CreditBalance = {
+  /** What the plan gives each period; null when it gives none. */
+  monthly: { granted: number; remaining: number } | null
+  /** Bought or given: they do not end with the period. */
+  purchased: number
+}
+
 export type PlanChangePreview = {
   quote: StockQuote
   amountMinor: number
@@ -88,17 +111,27 @@ export type SalePorts = {
   find: (orderId: string) => Promise<ProviderCheckout | 'absent'>
   /** Payment data is read from this provider and is never copied into application records. */
   payments?: (purchaseId: string, cursor: string | undefined) => Promise<SalePaymentPage>
+  /** Every purchase's payments, newest first. Throws `Invalid billing cursor` for a cursor it did not make. */
+  allPayments?: (query: {
+    group: SalePaymentGroup | undefined
+    cursor: string | undefined
+  }) => Promise<SalePaymentList>
+  /** The approved offers, one for each audience and number of people. */
+  offers?: () => Promise<RegionalOffer[]>
+  creditBalance?: (teamId: string) => Promise<CreditBalance>
   unappliedReviewWaitMs?: number
   /**
    * Returns the money of `invoiceId` and of no other invoice. Finds an existing refund for it
    * before creating one (keys may expire), and returns `refunded` only when money is back and the
-   * subscription and plan are ended.
+   * subscription and plan are ended. `refused` is final: the customer's bank sent the money back.
    */
   refund: (
     orderId: string,
     idempotencyKey: string,
     invoiceId?: string,
-  ) => Promise<'pending' | 'refunded'>
+  ) => Promise<'pending' | 'refunded' | 'refused'>
+  /** Every refund of this purchase that the customer's bank sent back. */
+  failedRefunds?: (orderId: string) => Promise<FailedRefund[]>
   /** Preview from the approved offer and the provider's proration calculation. */
   previewPlanChange?: (
     order: StockOrder,

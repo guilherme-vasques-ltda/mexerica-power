@@ -19,6 +19,7 @@ import { movedFilesBlock } from '@/mexerica/conversation-move/prompt'
 import { languageBlockFor } from '@/mexerica/language-prompt'
 import { brandForModel } from '@/mexerica/model-brand'
 import { projectPrompt } from '@/mexerica/projects/prompt'
+import { lostProjectBlock } from '@/mexerica/projects/reach'
 import { openingRulesGiven } from '@/mexerica/projects/rule-receipt'
 import { demoteEmbeddedH1 } from '@/mexerica/prompt-hygiene'
 import { renderResponseStyle } from '@/mexerica/response-style/prompt'
@@ -127,7 +128,7 @@ async function renderFor(
   const extra =
     worker +
     (topicRoot || engine ? '' : mexericaRole(conversation, teamOid.toHexString(), userId)) +
-    (project?.text ?? '') +
+    (project?.text ?? (await lostProjectBlock(conversation))) +
     (conversation ? movedFilesBlock(conversation) : '') +
     languageSection +
     (rule ? `\n\n${rule}` : '')

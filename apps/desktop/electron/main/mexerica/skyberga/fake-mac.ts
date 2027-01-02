@@ -1,16 +1,18 @@
-/* eslint max-lines: ["error", 555] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 585] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
-import { createAxResolver } from './ax-resolver.ts'
+import { createPointed } from './click-here.ts'
 import { createBehind } from './behind.ts'
 import { createLiveDirect } from './live-actions.ts'
 import { createHold } from './hold.ts'
 import { longReads } from './driver-read.ts'
 import { display, fakeRead } from './fake-reading.ts'
 import { createPurchase } from './purchase.ts'
+import { createAddressed } from './addressed.ts'
 import { asksFirst } from './click-question.ts'
 import { SkybergaSessionController } from './session-controller.ts'
+import type { DownloadAsk } from './download-ask.ts'
 import type { readDisplayMessage } from './step-draft.ts'
 import { createStepHands } from './step-hands.ts'
 import { createStepWork } from './step-work.ts'
@@ -56,13 +58,21 @@ export type FakeWindow = {
   /** How many of its controls a short read gets to. */
   short?: number
   /** What a key, or `scroll`, does here. */
-  key?: (mac: FakeMac, key: string) => void
+  key?: (mac: FakeMac, key: string, amount?: number) => void
 }
-export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'> & {
+export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow' | 'copied'> & {
   displayed?: () => object[]
   checkDraft?: (draft: DraftCheck) => boolean
+  /** What the field about to be sent holds, when it can be read. */
+  message?: () => string | null
   /** As a computer whose helper has no way to read a field back: it answers that none matches. */
   readsNoFields?: boolean
+  /** As on the preview of Windows: sending, paying and deleting are left to the person. */
+  locked?: boolean
+  /** What Safari asks about a download, over its page. */
+  downloadAsk?: () => DownloadAsk | null
+  /** The person protected the app in front, or it is a bank. */
+  guarded?: boolean
   /** Whether the browser is closed when an address is about to open. */
   browserClosed?: boolean
   /** Called when an address was handed to the browser. */
@@ -185,11 +195,13 @@ export async function fakeSession(
     holdMs = 5,
     bar = true,
     over,
+    untoldNote,
     ...overrides
   }: Partial<SessionDependencies> & {
     holdMs?: number
     bar?: boolean
     over?: Parameters<typeof createStepWork>[0]['over']
+    untoldNote?: Parameters<typeof createStepWork>[0]['untoldNote']
   } = {},
 ) {
   const owner = { deviceId: 'mac', userId: 'person', conversationId: 'chat' }
@@ -222,6 +234,7 @@ export async function fakeSession(
   const checkCapture = (grant?: SkybergaGrant): CaptureAdmission => {
     // The real gate refuses the grant from before a pause.
     if (grant && controller.signalFor(grant) === null) return { kind: 'policy_denied', status: 403 }
+    if (mac.guarded) return { kind: 'policy_denied', status: 403 }
     const front = surface()
 
     // The real gate answers this when macOS reports no window in front.
@@ -262,11 +275,14 @@ export async function fakeSession(
     effect()
     mac.spent.act += performance.now() - start
   }
+  const pointed = createPointed(async () => ({ ok: false, reason: 'consent_required' }))
+  const locked = () => mac.locked === true
   const runner = createActionRunner({
+    locked,
     browser: {} as never,
     current: () => true,
     admit: () => ({ kind: 'allowed' }),
-    resolver: createAxResolver(async () => ({ ok: false, reason: 'consent_required' })),
+    resolver: pointed.resolver,
     front: () => surface(),
     look: async () => {
       mac.looking?.()
@@ -325,6 +341,7 @@ export async function fakeSession(
       }
     },
   })
+  const addressed = createAddressed()
   const purchase = createPurchase(
     () => controller.grant()?.sessionId,
     () => hold,
@@ -364,7 +381,7 @@ export async function fakeSession(
     confirmCrop: () => {},
     startMode: () => 'act',
     atLock: purchase.atLock,
-    question: asksFirst(() => hold),
+    question: asksFirst(() => hold, addressed),
     ...overrides,
   })
 
@@ -391,6 +408,7 @@ export async function fakeSession(
         : { role: mac.focusRole?.() ?? 'AXTextArea' }
   }
   const liveDeps: DirectDeps = {
+    locked,
     platform: 'darwin',
     current: (grant) => controller.signalFor(grant) !== null,
     checkCapture,
@@ -420,7 +438,9 @@ export async function fakeSession(
             : 'keys' in input && input.keys
       const what = typed || 'scroll'
 
-      await act((window?.app ?? '') + ':' + what, () => window?.key?.(mac, what))
+      await act((window?.app ?? '') + ':' + what, () =>
+        window?.key?.(mac, what, 'amount' in input ? input.amount : undefined),
+      )
 
       return 'sent'
     },
@@ -436,6 +456,7 @@ export async function fakeSession(
 
       return 'done'
     },
+    copied: mac.copied,
     openExternal: async () => {
       await open('com.apple.Safari')
       mac.opened?.()
@@ -501,9 +522,11 @@ export async function fakeSession(
     })
   const hands = createStepHands({
     knownWindow: mac.knownWindow,
+    copied: mac.copied,
     focus,
     browserClosed: async () => mac.browserClosed === true,
     readsBack: !mac.readsNoFields,
+    readMessage: async () => mac.message?.() ?? null,
     checkDraft: async (_, draft) => !mac.readsNoFields && mac.checkDraft?.(draft) !== false,
     allowAct: () => true,
     appsAllowed: () => true,
@@ -525,11 +548,17 @@ export async function fakeSession(
     ...behind,
   })
   const steps = createStepWork({
+    addressed,
+    locked,
     work,
     hold,
     sessions: controller,
     over,
+    untoldNote,
     mayPay: purchase.mayPay,
+    declined: purchase.declined,
+    downloadAsk: async () => mac.downloadAsk?.() ?? null,
+    mayAnswer: (grant) => checkCapture(grant).kind === 'allowed',
     paid: purchase.settled,
     ...hands,
     async appears(step, grant, signal) {
@@ -551,5 +580,6 @@ export async function fakeSession(
     hold,
     steps,
     purchase,
+    pointed,
   }
 }

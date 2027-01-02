@@ -2,6 +2,7 @@
 // The renderer names an operation; only main builds the path (`projectRequest`), so none crosses IPC.
 import { parseRules } from '../../../shared/mexerica/project-home.ts'
 import { isRepoName } from '../../../shared/mexerica/repo-name.ts'
+import { cloudWorkRequest } from '../computers/cloud-work-request.ts'
 
 import { checkedNote } from './note-contract.ts'
 import type { NoteDraft } from './note-contract.ts'
@@ -15,6 +16,7 @@ import type { ProjectRule } from '../../../shared/mexerica/project-home.ts'
 import type { RoutedElsewhere } from './area-contract.ts'
 import type { ProjectCategory } from './category-contract.ts'
 import type { ProjectHttpRequest } from './http-request.ts'
+import type { CloudWorkOperation } from '../../../shared/mexerica/cloud-work.ts'
 import type { SelectedProjectDraft } from './selected-project.ts'
 import { selectedProjectRequest } from './selected-project.ts'
 
@@ -50,6 +52,7 @@ export type ProjectDraft = Pick<
 
 export type ProjectOperation =
   | { kind: 'capabilities' }
+  | CloudWorkOperation
   | { kind: 'wikiSelection'; sessionId: string; messageId: string; text: string }
   | { kind: 'list' }
   | { kind: 'create'; project: ProjectDraft }
@@ -161,6 +164,10 @@ export function projectRequest(teamId: string, op: ProjectOperation): ProjectHtt
   switch (unchecked?.kind) {
     case 'capabilities':
       return { method: 'GET', path: `${base}/capabilities` }
+    case 'cloudWorkStatus':
+    case 'cloudWorkControl':
+    case 'cloudWorkSend':
+      return cloudWorkRequest(teamId, unchecked, projectId)
     case 'wikiSelection': {
       const { sessionId, messageId, text } = unchecked
 

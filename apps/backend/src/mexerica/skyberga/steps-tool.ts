@@ -5,17 +5,17 @@ import { toolError } from '@/lib/mcp/protocol'
 import { endOf, missingReport, noSession, reportOf, stepResult } from './step-report'
 import type { Closed } from './session-status'
 import { STEPS_DESCRIPTION } from './steps-tool-description'
+import { isWorkId } from './steps-request'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
 
+export { onlyAsksForWork } from './steps-request'
+
 const MAX_STEPS = 20
-/** One call answers well before the caller gives up on it. The work goes on without it. */
 const ANSWER_MS = 40_000
-/** The connection to the computer may drop and come back in the middle of a request. */
 const AGAIN_MS = 1500
 const TRIES = 8
-/** What an older Mexerica on the computer does not know, and would refuse the whole list for. */
 const NEWER_ACTIONS = new Set<unknown>(['double_click', 'drag', 'menu'])
 const FILE_ACTIONS = new Set<unknown>(['move_file'])
 
@@ -67,6 +67,12 @@ export const stepsToolDefinition = {
               description:
                 "For type. Keep the person's wording and identifiers intact. Do not abbreviate or " +
                 'drop details to fit a field. Only an AXTextArea takes line breaks.',
+            },
+            replace: {
+              type: 'boolean',
+              description:
+                'For type, on Windows only. On Mac leave it out: in the window that saves a file, ' +
+                'the name typed already takes the place of the suggested one.',
             },
             keys: { type: 'string', description: 'For keys: one press: return, cmd+n, opt+right.' },
             menu: {
@@ -137,12 +143,12 @@ export function stepActions(pointer: boolean, files = false) {
 }
 
 type Device = {
-  /** Missing only when the computer is asked about work while it shows no session. */
   grant?: SkybergaGrant
   steps: boolean
   stepResult?: boolean
   pointer?: boolean
   files?: boolean
+  replaceText?: boolean
   request: (op: string, fields?: Record<string, unknown>) => Promise<unknown>
 }
 type Params = {
@@ -155,7 +161,6 @@ type Params = {
     device: string | undefined,
     closed?: Closed,
   ) => Promise<Device | null | undefined>
-  /** The computer itself: paused, it shows no session, and its work is still asked for. */
   open?: (...to: Parameters<Params['resolveLink']>) => Promise<Pick<Device, 'request'> | null>
   mark: (ctx: PreviewToolContext, turnId: string) => Promise<void>
   now?: () => number
@@ -163,21 +168,6 @@ type Params = {
 }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
-const isWorkId = (value: unknown): value is string =>
-  typeof value === 'string' && /^[a-zA-Z0-9._:-]{1,128}$/.test(value)
-
-/** A call that only asks how work already started is doing: it can start nothing. */
-export function onlyAsksForWork(input: unknown) {
-  if (!input || typeof input !== 'object') return false
-  const { work, device, ...rest } = input as Record<string, unknown>
-
-  return (
-    isWorkId(work) &&
-    (device === undefined || typeof device === 'string') &&
-    Object.keys(rest).length === 0
-  )
-}
 
 export async function handleSkybergaSteps(params: Params) {
   const { raw, ctx, enabled, resolveLink, open, mark, now = Date.now, wait = pause } = params
@@ -233,6 +223,15 @@ export async function handleSkybergaSteps(params: Params) {
       return toolError(
         'Nothing ran. This computer does not support double_click, drag or menu. Use the other actions.',
       )
+    if (
+      steps.some(
+        (step) =>
+          step &&
+          Object.hasOwn(step, 'replace') &&
+          (!link.replaceText || step.action !== 'type' || step.replace !== true),
+      )
+    )
+      return toolError('Nothing ran. Only a type on Windows takes replace. Leave it out here.')
     if (!link.files && steps.some((step) => FILE_ACTIONS.has(step?.action)))
       return toolError(
         'Nothing ran. This computer does not support move_file. Use the other actions.',

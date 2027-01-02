@@ -16,6 +16,7 @@ import { transcriptionErrorText } from './voice/transcription-text.ts'
  */
 export function localizedServerError(code: string | undefined, message: string): string {
   if (isNotConfiguredCode(code)) return t('This service is not active here yet.')
+  if (code === 'cloud_keys_changed') return t('This request changed. Look at it again.')
   if (code === 'disposable_email_not_allowed')
     return t('Temporary email addresses are not accepted. Use another email address.')
   if (code === 'google_signup_needs_code')

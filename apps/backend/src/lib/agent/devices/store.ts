@@ -65,12 +65,17 @@ export type AgentDevice = DeviceAgentRecords & {
   /** Remote settings as last reported; the computer keeps them. */
   autoInstall?: boolean
   computerAccess?: { screen?: boolean; apps?: boolean; terminal?: boolean } // MEP-393; absent = all off
+  /** The Pi it runs is the one the app carries, not one the person installed. */
+  carriedPi?: boolean
   memoryProtection?: { enabled: boolean; stopDocker: boolean }
   platform: string
   /** The machine's model as the OS names it, e.g. "MacBook Pro"; absent for a Box. */
   model?: string
   allowLocalExec: boolean
   box?: AgentDeviceBox
+  driverMachine?: { teamId: string; provider: string; accountId: string; cloudMachineId: string }
+  /** The work whose cloud computer this is, started when something is sent to it (cloud-work). */
+  cloudWork?: { workId: string; teamId: string; failedAt?: Date }
   /** Who besides its owner may use or manage it, one grant per team; see box-access. */
   access?: DeviceGrant[]
   /** Who lost use through sharing and is not yet confirmed cut off; see mexerica/computer-access. */
@@ -316,7 +321,8 @@ export async function teamOrderingVcpus(teamId: string, since: Date): Promise<nu
 export async function deleteAgentDevice(userId: string, deviceId: string): Promise<boolean> {
   const removed = await agentDevices().findOneAndDelete({ userId, deviceId })
 
-  if (removed?.box) await releaseBoxKeys(userId, deviceId)
+  if (removed?.box || removed?.cloudWork || removed?.driverMachine)
+    await releaseBoxKeys(userId, deviceId)
 
   return forgotten.keep(removed)
 }

@@ -1,18 +1,20 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 306] -- What a step is, and what it does, is read in one place. */
+/* eslint max-lines: ["error", 374] -- What a step is, and what it does, is read in one place. */
 // One step of a longer job, as the Bot writes it: the same fields as a Live `act`, plus whether
 // it sends or deletes for good.
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'
 import { WORK_KINDS, isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
 
-import { sendsForm } from './form-buttons.ts'
-import { endingOfDrop, endingOfLabel } from './label-ending.ts'
+import { ofPage, sendsForm } from './form-buttons.ts'
+import { endingOfButton, endingOfDrop, endingOfLabel } from './label-ending.ts'
+import { namesOf } from './beside.ts'
 import { paysNow } from './pay-labels.ts'
 import { readMoveFile } from './file-moves.ts'
 import { menuPath } from './live-keys.ts'
 import { savesWith } from './step-evidence.ts'
-import { afterStep, hasDraft, isDraft, NO_DRAFTS } from './recipient.ts'
+import { afterStep, hasDraft, isBrowser, isDraft, NO_DRAFTS } from './recipient.ts'
 
+import type { Aim } from './aim.ts'
 import type { EndingKind } from './hold.ts'
 import type { Drafts } from './recipient.ts'
 import type { LiveDirectStep } from './live-actions.ts'
@@ -43,15 +45,21 @@ export type WorkStep = (
   marked: boolean
   /** For the person to read. Null for a step on the way. */
   mark: WorkMark | null
+  /** The name of its control, once a window said how much of it is only what the app added. */
+  called?: string
   /** In a saved request, the name of what it approves, without its count. */
   approves?: string
   /** In a saved request, a key that presses whatever has the cursor. */
   presses?: true
+  /** The names of the button with the cursor that this key sends or deletes with. */
+  under?: string
+  /** The button it reaches, as the question before it says. */
+  aim?: Aim | null
   /** Right after a password: the only place where this press may land. */
   lands?: Landing
   saveAs?: string
   chooseDesktop?: true
-  /** The step as it was asked, when `ends` was only supposed from a Return after a text. */
+  /** The step as it was asked, when what a Return does was only supposed from what came before. */
   asked?: WorkStep
   /** A Return that only searches or starts a new line. */
   stays?: true
@@ -128,6 +136,7 @@ function endingOf(
   { direct, step, selector }: NonNullable<ReturnType<typeof readCall>>,
   said: unknown,
   what: unknown,
+  name: string,
 ): EndingKind | null {
   if (direct?.action === 'keys') {
     const parts = direct.keys.split('+')
@@ -140,17 +149,24 @@ function endingOf(
     if ((cmd || shift) && (key === 'delete' || key === 'backspace' || key === 'forwarddelete'))
       return 'delete'
   }
-  if (said === 'send' || said === 'delete') return said
   const item = direct?.action === 'menu' ? menuPath(direct.menu).at(-1) : undefined
+  const pressed = item
+    ? endingOfLabel(item, 'AXMenuItem')
+    : step?.action === 'click' && !step.args.to
+      ? endingOfButton({ role: selector.role, label: name })?.ends
+      : null
 
-  if (item) return endingOfLabel(item, 'AXMenuItem')
+  // What the button says it does comes before what the Bot says of it.
+  if (pressed) return pressed
+  if (said === 'send' || said === 'delete') return said
+
   if (step?.action !== 'click') return null
   if (step.args.to) return endingOfDrop(step.args.to.redactedLabel)
 
-  const ends = endingOfLabel(selector.redactedLabel, selector.role)
+  const ends = endingOfLabel(name, selector.role)
   const inForm = what === 'form' && selector.role === 'AXButton' && step.args.button !== 'right'
 
-  return ends ?? (inForm && sendsForm(selector.redactedLabel) ? 'send' : null)
+  return ends ?? (inForm && sendsForm(name) ? 'send' : null)
 }
 
 export function shortcutAt(step: WorkStep, bind: () => Place | null): WorkStep {
@@ -185,7 +201,8 @@ export function shortcutAt(step: WorkStep, bind: () => Place | null): WorkStep {
   return ordinaryShortcut(step, draft ? { ...direct, draft } : direct)
 }
 
-function readStep(value: unknown, place: string | null): WorkStep | null {
+/** `called`: the name of its control, when a window already said it. */
+function readStep(value: unknown, place: string | null, called?: string): WorkStep | null {
   if (!record(value)) return null
   const move = readMoveFile(value)
 
@@ -216,22 +233,54 @@ function readStep(value: unknown, place: string | null): WorkStep | null {
   const keepsGoing = until === true
 
   if (keepsGoing && direct?.action !== 'window_scroll') return null
-  const ends = endingOf(call, said, what)
-  const pays = ends === 'send' && !!selector && paysNow(selector.redactedLabel, false)
+  const [{ name, ends, pays }] = namesOf({ selector, called })
+    .map((name) => {
+      const ends = endingOf(call, said, what, name)
+
+      return { name, ends, pays: ends === 'send' && paysNow(name, false) }
+    })
+    .toSorted((a, b) => weight(b) - weight(a)) as [{ name: string } & Effect]
   // Of a payment it is how much and to whom, and of a deletion what goes: no window has to show
   // either as the person it writes to.
   const recipient = pays || ends === 'delete' ? null : (to?.trim() ?? null)
   const marked = ends === 'send' && !pays && (said === 'send' || direct?.action === 'keys')
+  // By its name it is no message, also when the Bot did not say what it is.
+  const signs = ends === 'send' && !pays && ofPage(name)
   const mark =
     ends || what
-      ? { ends, what: (what as WorkKind | undefined) ?? 'other', to: to?.trim() ?? place }
+      ? {
+          ends,
+          what: (what as WorkKind | undefined) ?? (signs ? 'form' : 'other'),
+          to: to?.trim() ?? place,
+        }
       : null
 
-  const rest = { said: value, ends, recipient, marked, mark, keepsGoing }
+  const rest = {
+    said: value,
+    ends,
+    recipient,
+    marked,
+    mark,
+    keepsGoing,
+    ...(called !== undefined && { called }),
+  }
 
   if (direct) return { direct, selector: null, step: null, ...rest }
 
   return step ? { direct: null, selector, step, ...rest } : null
+}
+
+type Effect = { ends: EndingKind | null; pays: boolean }
+const weight = ({ ends, pays }: Effect) => (pays ? 3 : ends === 'delete' ? 2 : ends ? 1 : 0)
+
+/** The step by the name its control has in the window: what it does may be less than it seemed. */
+export function asCalled(step: WorkStep, called: string): WorkStep {
+  const read = readStep(step.said, step.mark?.to ?? null, called)
+
+  if (!read) return step
+  const { ends, recipient, marked, mark } = read
+
+  return { ...step, ends, recipient, marked, mark, called }
 }
 
 /** Null when any step is malformed: nothing runs from a list only half understood. */
@@ -251,14 +300,24 @@ export function readWorkSteps(value: unknown): WorkStep[] | null {
   return sendsOnReturn(steps, NO_DRAFTS)
 }
 
+const PLAIN_RETURN = /^(?:return|enter)$/iu
+
 /** Where text is written and never sent, by bundle id and by the name the person's Mac shows. */
 const WRITING_APPS = new Set(
   (
     'com.apple.notes|com.apple.textedit|com.apple.iwork.pages|com.microsoft.word|notes|notas|note|' +
     'notizen|catatan|заметки|нотатки|notatki|メモ|메모|备忘录|備忘錄|โน้ต|textedit|editor de texto|' +
-    'edición de texto|pages|word|microsoft word|notepad|wordpad|winword'
+    'edición de texto|pages|word|microsoft word|notepad|wordpad|winword|' +
+    // There a Return adds an event or a reminder of the person's own.
+    'com.apple.ical|com.apple.reminders|calendar|calendário|calendario|calendrier|kalender|kalendarz|' +
+    'календарь|календар|カレンダー|캘린더|日历|行事曆|ปฏิทิน|कैलेंडर|ক্যালেন্ডার|کیلنڈر|reminders|lembretes|' +
+    'recordatorios|rappels|promemoria|erinnerungen|przypomnienia|напоминания|нагадування|pengingat|' +
+    'リマインダー|미리 알림|提醒事项|提醒事項|เตือนความจำ'
   ).split('|'),
 )
+
+export const isCalendar = (bundleId = '') => /^com\.apple\.(?:ical|reminders)$/iu.test(bundleId)
+export const isWriting = (bundleId = '') => WRITING_APPS.has(bundleId.toLowerCase())
 
 /**
  * Return after a text may send it, also a text from the call before. Right after a search box it
@@ -272,26 +331,35 @@ export function sendsOnReturn(steps: readonly WorkStep[], drafts: Drafts, app = 
   return steps.map((given) => {
     const said = given.asked ?? given
 
+    const keys = said.direct?.action === 'keys' ? said.direct.keys : ''
+
+    const finding = now.finding && (!front || isBrowser(front))
+
     if (said.step?.action === 'type_text') searching = !isDraft(said)
     else if (!returns(said.direct)) searching = false
     if (said.direct?.action === 'open_url') front = ''
     if (said.direct?.action === 'open_app' || said.direct?.action === 'switch_app')
       front = said.direct.app.trim()
-    // A model often marks the Return of a search as sending a form. With an addressee it is not one.
-    const search =
-      searching &&
-      said.direct?.action === 'keys' &&
-      /^(?:return|enter)$/i.test(said.direct.keys) &&
-      said.mark?.what === 'form' &&
-      !said.recipient
-    const plainReturn = said.direct && (!said.ends || search) && returns(said.direct)
-    const stays = plainReturn && (searching || WRITING_APPS.has(front.toLowerCase()))
+    // A model often marks such a Return as sending a form. With an addressee it is not one.
+    const writing = WRITING_APPS.has(front.toLowerCase())
+    const unaddressed = PLAIN_RETURN.test(keys) && !said.recipient
+    const ordinary =
+      unaddressed && (writing || finding || (searching && said.mark?.what === 'form'))
+    const plainReturn = said.direct && (!said.ends || ordinary) && returns(said.direct)
+    const stays = plainReturn && (searching || writing || !!finding)
     const sends = plainReturn && !stays && hasDraft(now)
     const mark: WorkMark = { what: 'other', to: said.recipient, ...said.mark, ends: 'send' }
     const step: WorkStep = sends
       ? { ...said, ends: 'send', mark, asked: said }
       : stays
-        ? { ...said, ends: null, marked: false, mark: said.ends ? null : said.mark, stays }
+        ? {
+            ...said,
+            ends: null,
+            marked: false,
+            mark: said.ends ? null : said.mark,
+            stays,
+            asked: said,
+          }
         : said
 
     now = afterStep(now, step)

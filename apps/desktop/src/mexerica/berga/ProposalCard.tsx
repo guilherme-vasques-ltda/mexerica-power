@@ -91,12 +91,19 @@ export function ProposalCard({
       <p className="mt-0.5 font-semibold text-primary">
         {handoff ? t('Pass to {name}', { name: proposal.name }) : proposal.name}
       </p>
-      {proposal.role && <p className="mt-0.5 text-secondary">{proposal.role}</p>}
+      {handoff && proposal.role ? (
+        <div className="mt-2">
+          <p className="text-tertiary">{t('Instructions')}</p>
+          <p className="whitespace-pre-wrap break-words text-secondary">{proposal.role}</p>
+        </div>
+      ) : (
+        proposal.role && <p className="mt-0.5 text-secondary">{proposal.role}</p>
+      )}
       <p className="mt-0.5 text-tertiary">{shortTime(proposal.createdAt)}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         <Button
           size="xs"
-          disabled={answer.isPending}
+          disabled={answer.isPending || (handoff && !proposal.role)}
           onClick={() => (handoff ? void send(true) : setConfirm(true))}
         >
           {handoff ? t('Approve handoff') : t('Create without connections')}

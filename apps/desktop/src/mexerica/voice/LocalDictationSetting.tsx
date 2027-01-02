@@ -1,21 +1,18 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 
 import { Button } from '../../components/ui/button'
 import { Switch } from '../../components/ui/Switch'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
-import { saveLocalDictation, useLocalDictationOn } from './local-dictation'
-import { SettingsRow } from './SettingsCard'
+import { saveLocalDictation } from './local-dictation'
+import { SettingsCard, SettingsRow } from './SettingsCard'
+import { LOCAL_DICTATION_KEY, useLocalDictation } from './use-local-dictation'
 
 import type {
   LocalDictationAction,
   LocalDictationProblem,
-  LocalDictationStatus,
 } from '../../../shared/mexerica/voice/local-dictation'
-
-const queryKey = ['mexerica', 'local-dictation']
-const POLL_MS = 500
 
 const megabytes = (bytes: number) => `${String(Math.round(bytes / 1_000_000))} MB`
 
@@ -31,30 +28,18 @@ function problemText(problem: LocalDictationProblem, size: string): string {
 
 /** Dictation made by this computer: nothing shows in a version of the app without the engine. */
 export function LocalDictationSetting({ account }: { account: string | null }) {
-  const on = useLocalDictationOn(account)
-  const query = useQuery(
-    {
-      queryKey,
-      queryFn: async (): Promise<LocalDictationStatus> =>
-        (await window.api.mexericaLocalDictation?.()) ?? { state: 'off' },
-      networkMode: 'always',
-      retry: false,
-      refetchInterval: ({ state }) => (state.data?.state === 'downloading' ? POLL_MS : false),
-    },
-    queryClient,
-  )
+  const { on, status, shown } = useLocalDictation(account)
   const change = useMutation(
     {
       mutationFn: async (action: LocalDictationAction) =>
         window.api.mexericaLocalDictation?.(action),
       networkMode: 'always',
-      onSuccess: (status) => queryClient.setQueryData(queryKey, status),
+      onSuccess: (status) => queryClient.setQueryData(LOCAL_DICTATION_KEY, status),
     },
     queryClient,
   )
-  const status: LocalDictationStatus = query.data ?? { state: 'off' }
 
-  if (!account || (status.state === 'off' && !on)) return null
+  if (!account || !shown) return null
   if (status.state === 'off')
     return (
       <SettingsRow
@@ -162,5 +147,16 @@ export function LocalDictationSetting({ account }: { account: string | null }) {
         })}
       </p>
     </SettingsRow>
+  )
+}
+
+/** The same row in a card of its own, where the server offers no voice and so no dictation block. */
+export function LocalDictationCard({ account }: { account: string | null }) {
+  if (!useLocalDictation(account).shown) return null
+
+  return (
+    <SettingsCard title={t('Dictation (microphone)')}>
+      <LocalDictationSetting account={account} />
+    </SettingsCard>
   )
 }

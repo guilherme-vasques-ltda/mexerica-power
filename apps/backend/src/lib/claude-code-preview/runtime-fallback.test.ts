@@ -7,6 +7,7 @@ import { requeueTurnQueue, waitingOutRefusal } from '@/lib/agent/session-release
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { useConversationRuntimeMove } from '@/lib/test/doubles/conversation-runtime-move'
 import { useDb } from '@/lib/test/doubles/db'
@@ -14,6 +15,7 @@ import { useModels } from '@/lib/test/doubles/models'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useRuntimeCatalog } from '@/lib/test/doubles/runtime-catalog'
 import { continuationOf } from '@/mexerica/limit-continuation/note'
+import { cloudDeviceId, cloudWorkRuntime } from '@/mexerica/cloud-work/device'
 
 import type { moveConversationRuntime } from './conversation-runtime-move'
 import type { RuntimeInstance } from './runtime-instances'
@@ -27,6 +29,7 @@ const TEAM_ID = '69e989027ab63e8d6a0ffcb6'
 const HOUR = 60 * 60_000
 
 let list: string[]
+let fallbackSource: string
 let conversation: AgentConversation
 let usedPercent: Record<string, number>
 let offline: boolean
@@ -67,7 +70,7 @@ useModels({
     find: () => ({
       toArray: async () =>
         list.map((fallbackRuntimeId, index) => ({
-          runtimeId: index ? list[index - 1] : 'a',
+          runtimeId: index ? list[index - 1] : fallbackSource,
           fallbackRuntimeId,
         })),
     }),
@@ -128,9 +131,11 @@ const { fallBackAfterFailure, fallBackBeforeTurn, lowOnUsage, runtimeFailed } =
   await import('./runtime-fallback')
 const { OpenAbRpcError } = await import('./openab-acp-errors')
 const { markTurnActed } = await import('./runtime-refusal')
+const installDeviceStore = useAgentDeviceStore({})
 
 beforeEach(() => {
   list = ['b', 'c']
+  fallbackSource = 'a'
   usedPercent = {}
   offline = false
   offlineCode = 'runtime_offline'
@@ -158,6 +163,47 @@ beforeEach(() => {
     teamId: TEAM_ID,
     runtimeId: 'a',
   } as AgentConversation
+})
+
+test('an offline Mexerica Cloud work stays on its explicitly selected computer', async () => {
+  const cloud = cloudWorkRuntime({
+    teamId: TEAM_ID,
+    userId: conversation.userId,
+    workId: conversation.sessionId,
+  })
+
+  fallbackSource = cloud
+  conversation = { ...conversation, runtimeId: cloud, agentRuntime: 'pi' }
+  offline = true
+  expect(await fallBackBeforeTurn(conversation, conversation.userId)).toBe(conversation)
+  expect(moves).toEqual([])
+  expect(listedFor).toEqual([])
+})
+
+test('a fallback cannot use a computer reserved for another Mexerica Cloud work', async () => {
+  const owner = { teamId: TEAM_ID, userId: conversation.userId, workId: 'cloud-work' }
+  const cloud = cloudWorkRuntime(owner)
+  const deviceId = cloudDeviceId(owner)
+  const createdAt = new Date()
+
+  installDeviceStore({
+    getAgentDevice: () =>
+      Promise.resolve({
+        deviceId,
+        userId: owner.userId,
+        label: 'Mexerica Cloud',
+        platform: 'linux',
+        allowLocalExec: true,
+        createdAt,
+        updatedAt: createdAt,
+        cloudWork: { workId: owner.workId, teamId: TEAM_ID },
+      }),
+  })
+  list = [cloud, 'c']
+  instances = [instance('a'), computer(cloud), instance('c')]
+  offline = true
+  expect((await fallBackBeforeTurn(conversation, conversation.userId))?.runtimeId).toBe('c')
+  expect(moves.map(({ to }) => to)).toEqual(['c'])
 })
 
 afterEach(resetTurnRunner)

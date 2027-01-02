@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 
+import { onlineManager } from '@tanstack/react-query'
 import { beforeEach, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
@@ -33,6 +34,7 @@ let followUpStock = false
 let holdRetry: Promise<void> | undefined
 let emailNotices = true
 let failList = false
+let failDetail = false
 let detailSource: typeof source
 
 beforeEach(() => {
@@ -42,6 +44,7 @@ beforeEach(() => {
   followUpStock = false
   emailNotices = true
   failList = false
+  failDetail = false
   items = []
   detailSource = source
 })
@@ -87,8 +90,11 @@ Object.assign(dom, {
 
         return { items, emailNotices }
       }
-      if (body.action === 'detail')
+      if (body.action === 'detail') {
+        if (failDetail) throw new Error('Read lost')
+
         return { ok: true, current: true, source: detailSource, state: 'pending' }
+      }
       if (body.action === 'stockSource')
         return { ok: true, stockRecord: { revision: 5, observedAt: date, available: 0 } }
       if (body.action === 'retry') {
@@ -952,34 +958,34 @@ test('a repeated clock hour cannot be authorized until the exact moment is chose
   }
 })
 
+const restocked: FollowUpCard = {
+  ...held,
+  mode: 'mine',
+  state: 'scheduled',
+  reference: undefined,
+  stockCondition: {
+    sourceId: 'stock',
+    item: 'Maré',
+    variant: 'Blue 38',
+    minimum: 1,
+    expiresAt: date,
+  },
+  stockNotice: {
+    enabled: true,
+    token: 'token',
+    proof: {
+      peer: 'ana@example.org',
+      episode: 'episode',
+      revision: 2,
+      available: 1,
+      observedAt: date,
+    },
+  },
+}
+
 test('restock is a single private action, distinct from ending a watch', async () => {
   managed = true
-  items = [
-    {
-      ...held,
-      mode: 'mine',
-      state: 'scheduled',
-      reference: undefined,
-      stockCondition: {
-        sourceId: 'stock',
-        item: 'Maré',
-        variant: 'Blue 38',
-        minimum: 1,
-        expiresAt: date,
-      },
-      stockNotice: {
-        enabled: true,
-        token: 'token',
-        proof: {
-          peer: 'ana@example.org',
-          episode: 'episode',
-          revision: 2,
-          available: 1,
-          observedAt: date,
-        },
-      },
-    },
-  ]
+  items = [restocked]
   const view = await mount()
 
   try {
@@ -1086,5 +1092,52 @@ test('a stock suggestion is private until saved once and never sends from the re
     )
   } finally {
     await view.close()
+  }
+})
+
+test('a failed request check clears the old restock when access was lost', async () => {
+  managed = true
+  items = [restocked]
+  const view = await mount()
+
+  try {
+    const open = Array.from(view.node.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Open request',
+    )
+
+    assert.ok(open)
+    failDetail = true
+    items = []
+    await act(async () => open.click())
+    await settle()
+    assert.doesNotMatch(view.node.textContent ?? '', /Back in stock|Blue 38/)
+    assert.match(view.node.textContent ?? '', /No email follow-ups/)
+  } finally {
+    await view.close()
+  }
+})
+
+test('a failed request check hides the restock while the connection is down', async () => {
+  managed = true
+  items = [restocked]
+  const view = await mount()
+
+  try {
+    const open = Array.from(view.node.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Open request',
+    )
+
+    assert.ok(open)
+    failDetail = true
+    items = []
+    await act(async () => {
+      onlineManager.setOnline(false)
+      open.click()
+    })
+    await settle()
+    assert.doesNotMatch(view.node.textContent ?? '', /Back in stock|Blue 38/)
+  } finally {
+    await view.close()
+    onlineManager.setOnline(true)
   }
 })

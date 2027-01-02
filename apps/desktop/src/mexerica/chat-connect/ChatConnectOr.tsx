@@ -4,8 +4,10 @@ import {
   CardConversationContext,
   ConnectCardContext,
 } from '../../components/agent/panel/connectCardContext'
+import { parseCloudKeys } from '../../../shared/mexerica/cloud-keys'
 import { ChatSettingsOr } from '../chat-settings/ChatSettingsCard'
 import { parseChatSettingsCard } from '../chat-settings/contract'
+import { CloudKeysCard } from '../cloud-keys/CloudKeysCard'
 import { catalogStartRoute } from '../composio/contract'
 import { useCatalogCapabilities, useCatalogServices } from '../composio/use-catalog'
 
@@ -18,7 +20,7 @@ import type { DecisionCardRef } from '../../components/agent/panel/replyTarget'
 import type { ReactNode } from 'react'
 
 /**
- * Draws the Mexerica Plugins card, or the settings authorization card, where the open request this card asked is one (as the server
+ * Draws the Mexerica Plugins card, the settings authorization card or the cloud keys card, where the open request this card asked is one (as the server
  * keeps it, so a card rebuilt for the Inbox draws it too), the server answers it (version 2) and
  * the service is in the catalog. Any other case, or once the card is no longer open, shows
  * `fallback`: the plain question an older app draws. The answer names the open request's own id.
@@ -34,7 +36,8 @@ export function ChatConnectOr({
   open: boolean
   fallback: ReactNode
 }) {
-  const openQuestions = useContext(ConnectCardContext)?.openQuestions
+  const ctx = useContext(ConnectCardContext)
+  const openQuestions = ctx?.openQuestions
   const request = open && openQuestions ? openRequest(card, openQuestions) : undefined
   const asked = request
     ? parseChatConnectCard({ category: 'preference', mexericaConnect: request.mexericaConnect })
@@ -43,6 +46,17 @@ export function ChatConnectOr({
     ? parseChatSettingsCard({ category: 'preference', mexericaSettings: request.mexericaSettings })
     : null
 
+  const cloudKeys = request ? parseCloudKeys(request.cloudKeys) : null
+
+  if (request && cloudKeys)
+    return (
+      <CloudKeysCard
+        teamId={teamId}
+        requestId={request.id}
+        ask={cloudKeys}
+        onWithout={() => ctx?.answer?.({ choices: request.options?.slice(0, 1) }, card)}
+      />
+    )
   if (request && settings)
     return (
       <ChatSettingsOr

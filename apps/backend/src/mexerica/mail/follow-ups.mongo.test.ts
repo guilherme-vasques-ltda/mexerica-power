@@ -969,6 +969,8 @@ test('a scoped stock record integrates with Gmail, survives ordinary schedule ed
   await closeDb()
   await connectDb()
   expect(await proof(4)).toEqual(first)
+  await expect(write(3, 7, 2)).rejects.toMatchObject({ code: 'mail_not_found' })
+  expect(await proof(4)).toEqual(first)
 
   await create(18, record.version)
   const saved = (await list())[0]!
@@ -1063,6 +1065,15 @@ test('20 labeled privacy, cancellation and concurrency cases keep the stock resu
   await run({ ...write, revision: 1, available: 2 }, scope, stockClock(2))
   expect(await proof(3)).toBeDefined()
   const another = await newPerson()
+  const otherAddress = 'another-owner@example.test'
+  const otherAccount = await saveAccount(
+    await newDirectAccount(
+      scope,
+      'gmail',
+      { address: otherAddress, displayName: '' },
+      { subject: otherAddress, access: ['read'], tokens: {} },
+    ),
+  )
   const readAt = (action: FollowUpAction = read, person = scope) =>
     run(action, person, stockClock(3))
   const testThread = async (...messages: typeof thread) => {
@@ -1109,10 +1120,10 @@ test('20 labeled privacy, cancellation and concurrency cases keep the stock resu
   const subject = forwarded.payload?.headers?.find(({ name }) => name === 'Subject')
 
   if (subject) subject.value = 'Fwd: Fictitious request'
-  const cases: [string, () => Promise<unknown>][] = [
-    ['other team', () => readAt(read, { ...scope, teamId: another.teamId })],
-    ['other member', () => readAt(read, { ...scope, userId: another.userId })],
-    ['other account', () => readAt({ ...read, accountId: crypto.randomUUID() })],
+  const cases: [string, () => Promise<unknown>, string?][] = [
+    ['other team', () => readAt(read, { ...scope, teamId: another.teamId }), 'mail_inactive'],
+    ['other member', () => readAt(read, { ...scope, userId: another.userId }), 'mail_inactive'],
+    ['other account', () => readAt({ ...read, accountId: otherAccount._id })],
     ['other message', () => readAt({ ...read, messageId: 'ffee' })],
     ['other stock source', () => readAt({ ...read, sourceId: crypto.randomUUID() })],
     ['old wait version', () => readAt({ ...read, version: crypto.randomUUID() })],
@@ -1143,8 +1154,10 @@ test('20 labeled privacy, cancellation and concurrency cases keep the stock resu
   const start = performance.now()
   const leaked = []
 
-  for (const [reason, action] of cases) {
-    const result = await action().catch(() => undefined)
+  for (const [reason, action, code = 'mail_not_found'] of cases) {
+    const result = await action().catch((error: unknown) => {
+      expect(error, reason).toMatchObject({ code })
+    })
 
     if (result) leaked.push(reason)
   }
@@ -1336,4 +1349,46 @@ test('a restock draft binds the exact request, balance and recipient without sen
     if (old === undefined) delete process.env[name]
     else process.env[name] = old
   }
+})
+
+test('changing stock terms or reconnecting Gmail does not reuse the previous balance', async () => {
+  const record = await createStockWatch()
+
+  await run({ action: 'recordStock', ...record, revision: 0, available: 0 }, scope, stockClock(1))
+  await run({ action: 'recordStock', ...record, revision: 1, available: 2 }, scope, stockClock(2))
+  expect(await proof(3)).toMatchObject({ available: 2, variant: 'azul 38' })
+  await run(
+    {
+      action: 'save',
+      ...target(record.version),
+      mode: 'mine',
+      peer,
+      dueAt: at(17),
+      timeZone: 'UTC',
+      sentConsent: true,
+      stockCondition: { item: 'SHOE', variant: 'azul 39', minimum: 2, expiresAt: at(42) },
+    },
+    scope,
+    stockClock(3),
+  )
+  const changed = (await list())[0]!
+  const sourceId = changed.stockCondition!.sourceId
+  const read = { action: 'stockSource', ...target(changed.version), sourceId } as const
+
+  expect(sourceId).not.toBe(record.sourceId)
+  expect(await run(read, scope, stockClock(4))).toMatchObject({ stockRecord: undefined })
+  expect(await proof(4)).toBeUndefined()
+
+  const reconnected = await saveAccount(
+    await newDirectAccount(
+      scope,
+      'gmail',
+      { address: owner, displayName: '' },
+      { subject: owner, access: ['read'], tokens: {} },
+    ),
+  )
+
+  expect(reconnected._id).toBe(accountId)
+  expect(await list()).toEqual([])
+  await expect(run(read, scope, stockClock(5))).rejects.toMatchObject({ code: 'mail_not_found' })
 })

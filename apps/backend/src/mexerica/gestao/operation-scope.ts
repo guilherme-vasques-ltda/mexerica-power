@@ -1,5 +1,4 @@
-import { config } from '@/config'
-
+import { cloudSaleEnabled } from '../cloud-sale/runtime'
 import { supportChatOn } from '../support-chat/switch'
 
 import {
@@ -51,7 +50,7 @@ export function operationScope(
       if (operation.capability === PAGES_READ) return pagesGranted
       if (publicationReviewOperation(key)) return review
       if (isBillingCapability(operation.capability)) {
-        if (config.mexericaCloudSale.mode !== 'simulated') return false
+        if (!cloudSaleEnabled()) return false
         if (operator) return true
       }
       if (operator && isStockCapability(operation.capability)) return true
@@ -74,9 +73,7 @@ export function operationScope(
       if (operator)
         return [
           ...restrictedCapabilities(review, people),
-          ...(config.mexericaCloudSale.mode === 'simulated' &&
-          userId === operator &&
-          role === 'owner'
+          ...(cloudSaleEnabled() && userId === operator && role === 'owner'
             ? ([BILLING_READ, BILLING_ACT] as const)
             : []),
           ...(tickets ? TICKET_CAPABILITIES : []),
@@ -85,17 +82,14 @@ export function operationScope(
           (capability) =>
             (!isStockCapability(capability) || (userId === operator && role === 'owner')) &&
             (!isBillingCapability(capability) ||
-              (config.mexericaCloudSale.mode === 'simulated' &&
-                userId === operator &&
-                role === 'owner')),
+              (cloudSaleEnabled() && userId === operator && role === 'owner')),
         )
 
       const granted = (people ? current : current.filter((cap) => !isPeopleCapability(cap))).filter(
-        (capability) =>
-          config.mexericaCloudSale.mode === 'simulated' || !isBillingCapability(capability),
+        (capability) => cloudSaleEnabled() || !isBillingCapability(capability),
       )
 
-      return config.mexericaCloudSale.mode === 'simulated' && role === 'owner'
+      return cloudSaleEnabled() && role === 'owner'
         ? [...granted, BILLING_READ, BILLING_ACT]
         : granted
     },

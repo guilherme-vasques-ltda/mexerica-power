@@ -1,21 +1,21 @@
-import { getConversationBySessionId } from '@/lib/agent/db'
-import { isBot } from '@/lib/agent/db/access'
-import { taskReports } from '@/lib/agent/task-reports'
-import { AppError } from '@/lib/errors'
-import { sameBoundary } from '@/mexerica/reserved-bots/boundary'
-
 import { isProjectBot } from '../projects/bot-marker'
 
 import { clip, LIMITS } from './dispatch-store'
 import { BERGA_SOURCE } from './marker'
 import { mayGiveProjectWork } from './project-bots'
 
-import type { ReviewerPick } from './reviewer-pick'
 import type { BergaRequestDoc, BergaRoute, BergaScope, StoredStep } from './dispatch-store'
+import type { ReviewerPick } from './reviewer-pick'
 import type { executeConversationTurn } from '@/lib/agent/conversation-turn'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { ThreadActor, ThreadTurn } from '@/lib/agent/thread-bridge'
 import type { prepareThread } from '@/lib/agent/thread-delegation'
+
+import { getConversationBySessionId } from '@/lib/agent/db'
+import { isBot } from '@/lib/agent/db/access'
+import { taskReports } from '@/lib/agent/task-reports'
+import { AppError } from '@/lib/errors'
+import { sameBoundary } from '@/mexerica/reserved-bots/boundary'
 
 type RouteAsk = Pick<
   StoredStep,
@@ -41,6 +41,12 @@ export const bergaDispatchDeps = {
   },
   executeTurn: async (...args: Parameters<typeof executeConversationTurn>) =>
     (await import('@/lib/agent/conversation-turn')).executeConversationTurn(...args),
+  forecastRoute: async (
+    scope: BergaScope,
+    bot: AgentConversation,
+    step: RouteAsk,
+    locale: string,
+  ): Promise<BergaRoute> => (await import('./routing')).forecastRoute(scope, bot, step, locale),
   pickRoute: async (
     scope: BergaScope,
     bot: AgentConversation,
@@ -114,14 +120,15 @@ export const botActor = (doc: BergaRequestDoc, botId: string): ThreadActor => ({
 
 /** On what a request sends: where it was asked, and whether a report in it is not only the owner's (own-request/mark.ts). */
 export async function requestMarks(doc: BergaRequestDoc) {
-  const report = await taskReports().findOne(
-    { sessionId: { $in: doc.steps.map((step) => step.sessionId) }, askedByOthers: true },
-    { projection: { _id: 1 } },
-  )
+  const sessionId = { $in: doc.steps.map((step) => step.sessionId) }
+  const marked = (mark: 'askedByOthers' | 'agentWritten') =>
+    taskReports().findOne({ sessionId, [mark]: true }, { projection: { _id: 1 } })
+  const [others, written] = await Promise.all([marked('askedByOthers'), marked('agentWritten')])
 
   return {
     askedFrom: { sessionId: doc.originSessionId, at: doc.createdAt.toISOString() },
-    ...(report ? { askedByOthers: true as const } : {}),
+    ...(others ? { askedByOthers: true as const } : {}),
+    ...(written ? { agentWritten: true as const } : {}),
   }
 }
 

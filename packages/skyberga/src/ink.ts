@@ -265,7 +265,7 @@ export function containsSecretRequest(text: string): boolean {
 
 /** Strips HTML, images and clickable links while preserving plain labels (and safe markdown for answer). */
 export function sanitizeInkText(raw: string, multiline: boolean): string {
-  let out = raw.replace(/\r\n?/g, '\n')
+  let out = raw.replace(/\r\n?/g, '\n').replace(/\p{Cf}/gu, '')
 
   // Drop markup and any remaining delimiters; ink is never interpreted as HTML.
   out = out.replace(/<(?:!--[\s\S]*?-->|\/?[a-zA-Z][^<>]*>)?|>/gu, '')
@@ -275,15 +275,8 @@ export function sanitizeInkText(raw: string, multiline: boolean): string {
   out = out.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
   // Remove raw URLs / dangerous schemes.
   out = out.replace(/\b(?:https?|file|javascript|data|vbscript):[^\s)>'"]+/gi, '')
-  // Strip ASCII control characters except newline when multiline is allowed.
   out = Array.from(out)
-    .filter((ch) => {
-      const code = ch.charCodeAt(0)
-
-      if (code === 10) return multiline
-      if (code === 9) return true
-      return code >= 32 && code !== 127
-    })
+    .filter((ch) => ch === '\n' || ch === '\t' || !/\p{Cc}/u.test(ch))
     .join('')
 
   if (!multiline) out = out.replace(/\s+/g, ' ')
@@ -662,15 +655,15 @@ function validateTextField(
 ): { ok: true; text: string } | { ok: false; error: InkErrorCode; detail: string } {
   if (typeof raw !== 'string')
     return { ok: false, error: 'ink_invalid_op', detail: 'Expected text string' }
-  if (containsSecretRequest(raw)) {
+  const clean = sanitizeInkText(raw, multiline)
+
+  if (containsSecretRequest(clean.normalize('NFKC').replace(/\s+/gu, ' '))) {
     return {
       ok: false,
       error: 'ink_secret_request',
       detail: 'Annotation text must not request passwords or verification codes',
     }
   }
-  const clean = sanitizeInkText(raw, multiline)
-
   if (clean.length === 0)
     return { ok: false, error: 'ink_invalid_op', detail: 'Annotation text is empty' }
   if (clean.length > limit) {

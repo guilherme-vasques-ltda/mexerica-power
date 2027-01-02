@@ -129,7 +129,7 @@ function PendingJob({
       >
         <ChevronRight
           aria-hidden
-          className={`mt-0.5 size-3.5 shrink-0 text-tertiary ${open ? 'rotate-90' : 'rtl:rotate-180'}`}
+          className={`mt-0.5 size-3.5 shrink-0 text-tertiary ${open ? 'rotate-90' : ''}`}
         />
         <span className="min-w-0 flex-1">
           {front.ask?.text ? (

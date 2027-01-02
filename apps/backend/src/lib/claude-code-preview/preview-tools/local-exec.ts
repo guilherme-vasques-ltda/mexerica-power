@@ -5,6 +5,7 @@
 // tools-list/call rather than baked into a static module like the other
 // local tools. It is relayed to the owner's device, so unlike those tools it
 // does not depend on the sending client's `localTools` capability.
+import { nestedAllowed } from '@/mexerica/sandbox-nested/command'
 import { wakeBox } from '@/lib/agent/devices/box-instabox'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { requireShellAccess } from '@/lib/agent/devices/manage-access'
@@ -14,6 +15,7 @@ import { createLocalExecTool } from '@/lib/agent/tools-skilled/local-tools'
 import { createLocalUploadTool } from '@/lib/agent/tools-skilled/local-upload'
 import { createVaultTools } from '@/lib/agent/tools-skilled/local-vault'
 import { commandApproval, gateComputerTools } from '@/mexerica/computer-access/command-approval'
+import { reachableComputers } from '@/mexerica/vault-openings/turn'
 import { getAgentCredentialOptions } from '@/routes/agent/credential-options'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 
@@ -49,6 +51,7 @@ export async function resolveAvailableLocalExecDevices(
   ctx: PreviewToolContext,
   purpose: ShellPurpose = 'exec',
   selection: ReturnType<typeof deviceSelection> = deviceSelection(ctx),
+  includeNested = false,
 ): Promise<AvailableDevice[]> {
   const userId = ctx.conversationOwnerUserId ?? ctx.userId
   const [access, options] = await selection
@@ -65,7 +68,12 @@ export async function resolveAvailableLocalExecDevices(
           () => null,
         )
 
-        if (!target?.allowLocalExec) return null
+        if (
+          !target ||
+          (!target.allowLocalExec &&
+            !(includeNested && purpose === 'exec' && nestedAllowed(target)))
+        )
+          return null
         // Only a computer whose runtime can open a terminal is offered one; a Box's cannot.
         if (purpose === 'terminal') {
           const presence = await runtimePresenceStore().get(target.userId, device.deviceId)
@@ -96,7 +104,10 @@ export async function resolveAvailableLocalExecDevices(
       }),
   )
 
-  return devices.filter((device): device is LocalExecDevice => device !== null)
+  return reachableComputers(
+    ctx,
+    devices.filter((device): device is LocalExecDevice => device !== null),
+  )
 }
 
 export async function localExecToolModule(ctx: PreviewToolContext): Promise<PreviewToolModule> {

@@ -16,7 +16,7 @@ Paths: `engine/` is `apps/desktop/electron/main/mexerica/engine/`, `server/` is
 - an updated Desktop saves a new key only on this computer's Pi, stops offering to adopt a saved key
   or to turn Mexerica AI on inside the engine, and no longer prefers the engine for a new Agent;
 - an Agent on the engine keeps working and its owner is offered the way to Pi, as with
-  `MEXERICA_ENGINE_PI_MOVE`;
+  `MEXERICA_PI`;
 - an OpenCode the person never used gives way to any other agent on the same computer, and never
   sends the work to another one, on the server
   (`runtime-routing.ts`) and for a new chat on Desktop. Pinned conversations do not change engine.

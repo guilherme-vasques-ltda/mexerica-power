@@ -2,8 +2,13 @@
 // Vault and a payment, where the action waits on the approval card. No setting turns it off.
 // Main asks here with the raw local facts, before any redaction, and the trusted bundle id;
 // only the class leaves. Protected apps and secure input stay refused before.
+import { books, finishes } from './booking-labels.ts'
 import { paysNow } from './pay-labels.ts'
 import {
+  CARD_FIELDS,
+  CARD_SCRIPTS,
+  OTHER_CARDS,
+  OTHER_SCRIPTS,
   PAYMENT_BUNDLES,
   PAYMENT_DOMAINS,
   PAYMENT_FIELDS,
@@ -77,6 +82,8 @@ export type AxFacts = {
   description?: string
   /** The field where Finder edits a name. */
   nameField?: true
+  /** The title of an event, in the editor of Calendar. */
+  eventTitle?: true
   /** Where the cursor is in a text, how much is selected and how long the text is. */
   cursor?: string
 }
@@ -92,6 +99,7 @@ const FOCUS_KEYS = new Set([
   'title',
   'description',
   'nameField',
+  'eventTitle',
   'cursor',
 ])
 
@@ -101,7 +109,7 @@ const FOCUS_KEYS = new Set([
  */
 export function focusFacts(value: unknown): AxFacts | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
-  const { focus, role, label, title, description, nameField, cursor } = value as Record<
+  const { focus, role, label, title, description, nameField, eventTitle, cursor } = value as Record<
     string,
     unknown
   >
@@ -113,7 +121,9 @@ export function focusFacts(value: unknown): AxFacts | null {
     typeof role !== 'string' ||
     !/^AX[A-Za-z]{1,48}$/.test(role) ||
     names.includes(null) ||
-    (nameField !== undefined && (nameField !== true || role !== 'AXTextField')) ||
+    [nameField, eventTitle].some(
+      (mark) => mark !== undefined && (mark !== true || role !== 'AXTextField'),
+    ) ||
     (cursor !== undefined && !(typeof cursor === 'string' && /^\d+:\d+:\d+$/.test(cursor)))
   )
     return null
@@ -125,6 +135,7 @@ export function focusFacts(value: unknown): AxFacts | null {
     ...(t && { title: t }),
     ...(d && { description: d }),
     ...(nameField === true && { nameField }),
+    ...(eventTitle === true && { eventTitle }),
     ...(typeof cursor === 'string' && { cursor }),
   }
 }
@@ -145,13 +156,33 @@ export const axLock = ({ role, label, title, description }: AxFacts, place: AxPl
 /** `clickLock` is for a click only: it lands on another button, drawn at the center of this one. */
 type AxLocks = { lock: ConfirmReason | null; clickLock: ConfirmReason | null }
 
+const CARD_FIELD = /^AX(?:TextField|ComboBox)$/u
+
+/** Whether the window has a field for a card: a button that books, orders or finishes there pays. */
+export const asksCard = (nodes: readonly AxFacts[]) =>
+  nodes.some(({ role, label, title, description }) => {
+    if (!CARD_FIELD.test(role)) return false
+    const name = [label, title, description].filter(Boolean).join(' ')
+    const named = (list: readonly string[], scripts: readonly string[]) =>
+      hasWord(words(name), list) || scripts.some((word) => name.includes(word))
+
+    return named(CARD_FIELDS, CARD_SCRIPTS) && !named(OTHER_CARDS, OTHER_SCRIPTS)
+  })
+
 /** The locks of one window: a control's own, or the one of the button a press on it reaches. */
 export function axLocks(nodes: readonly (AxFacts & Pressed)[], place: AxPlace) {
   const locks = pressLocks(nodes, (node) => axLock(node, place))
+  const card = asksCard(nodes)
+  const charges = pressLocks(nodes, ({ role, label, title, description }) => {
+    const pays = (name?: string) =>
+      !!name && (books(name) || (role === 'AXButton' && finishes(name)))
+
+    return card && [label, title, description].some(pays) ? 'payment' : null
+  })
 
   return (node: AxFacts & Pressed, parents: readonly (AxFacts & Pressed)[]): AxLocks => ({
     lock: axLock(node, place) ?? locks.around(parents),
-    clickLock: locks.under(node),
+    clickLock: locks.under(node) ?? charges.around([node, ...parents]) ?? charges.under(node),
   })
 }
 

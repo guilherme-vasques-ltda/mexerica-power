@@ -25,7 +25,7 @@ export function SidebarGroupTitle({
       onClick={onToggle}
       className="flex h-6 min-w-0 flex-1 items-center gap-1 rounded-md px-2 text-start text-[11.5px] font-normal text-tertiary outline-none hover:text-secondary focus-visible:ring-1 focus-visible:ring-line-focus"
     >
-      <Chevron className={`size-3 shrink-0 ${collapsed ? 'rtl:-scale-x-100' : ''}`} aria-hidden />
+      <Chevron className="size-3 shrink-0" aria-hidden />
       <span className="min-w-0 truncate">{name}</span>
       {count !== undefined && (
         <span className="shrink-0 tabular-nums text-tertiary/80">{count}</span>

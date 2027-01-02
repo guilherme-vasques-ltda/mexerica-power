@@ -13,7 +13,7 @@ export const JOB_LIMITS = {
   leaseGraceMs: 15_000,
 } as const
 
-/** The job may already have changed something outside. It is never run again; it becomes a pending item. */
+/** The job may already have made a change. It is held until someone verifies the result. */
 export class UncertainEffect extends Error {
   constructor() {
     super('uncertain_effect')
@@ -34,6 +34,31 @@ export type JobsDeps = {
   activity?: ActivitySink
   now?: () => number
   owner?: string
+}
+
+export async function runJob(
+  run: (signal: AbortSignal) => Promise<unknown>,
+  timeoutMs: number,
+): Promise<{ ok: true } | { ok: false; error: unknown }> {
+  const controller = new AbortController()
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  try {
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error('timeout'))
+        controller.abort()
+      }, timeoutMs)
+    })
+
+    await Promise.race([timeout, run(controller.signal)])
+
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, error }
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 export const teamKey = (row: Pick<JobRow, 'teamId' | 'pluginId' | 'instanceId'>): InstanceKey => ({

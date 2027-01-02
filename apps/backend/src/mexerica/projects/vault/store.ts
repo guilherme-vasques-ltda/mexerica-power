@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
+import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 
 import { canSeeProject } from '../access'
@@ -24,6 +25,21 @@ type VaultChoice = VaultOwner & {
   alone?: true
   /** Others came to see that project, so its person's items stopped until they choose. */
   opened?: true
+  /** In the project, and turned off. */
+  off?: string[]
+  /** What other people in the project may use too. A server from before this gives none of it. */
+  shared?: SharedItem[]
+  /** Counts the writes, so two at once do not lose one. */
+  rev?: number
+}
+
+export type SharedItem = {
+  item: string
+  on: boolean
+  /** When its owner said yes to who may use it: whoever joined the team later was not in that. */
+  at: Date
+  /** Who that was; absent for the whole team, whoever joins it later included. */
+  with?: string[]
 }
 
 /** When the people already in each project were written down. */
@@ -32,12 +48,14 @@ type Beginning = { _id: 'vault_choices'; at: Date; done?: true }
 export const vaultChoices = () => db().collection<VaultChoice>('mexerica_project_vault_choices')
 const beginnings = () => db().collection<Beginning>('mexerica_project_beginnings')
 
+/** No row has it, so a row someone else just made is never written over. */
+const NEVER = new Date(0)
 const OPENED = { items: [] as string[], opened: true as const }
 
 const idOf = ({ teamId, projectId, userId }: VaultOwner) =>
   createHash('sha256').update([teamId, projectId, userId].join('\0')).digest('hex')
 
-async function joinedAt(teamId: string): Promise<Map<string, Date>> {
+export async function joinedAt(teamId: string): Promise<Map<string, Date>> {
   const team = await teams().findOne({ _id: new ObjectId(teamId), deletedAt: { $exists: false } })
 
   return new Map(
@@ -71,12 +89,45 @@ export async function choicesOf(
   )
 }
 
+type Kept = Required<Pick<VaultChoice, 'items' | 'off' | 'shared'>>
+
+const TRIES = 5
+
+/** Writes one person's row from what stands of it now. Undefined for what stood means none. */
+export async function changeChoice(
+  owner: VaultOwner,
+  change: (row: VaultChoice | null) => Promise<Kept> | Kept,
+): Promise<void> {
+  const _id = idOf(owner)
+
+  for (let tried = 1; ; tried++) {
+    const row = await vaultChoices().findOne({ _id })
+    const kept = await change(row)
+
+    try {
+      const { matchedCount, upsertedCount } = await vaultChoices().updateOne(
+        row ? { _id, at: row.at, rev: row.rev ?? { $exists: false } } : { _id, at: NEVER },
+        {
+          $set: { ...owner, ...kept, at: new Date(), rev: (row?.rev ?? 0) + 1 },
+          $unset: { alone: '', opened: '' },
+        },
+        { upsert: !row },
+      )
+
+      if (matchedCount + upsertedCount > 0) return
+    } catch (error) {
+      if ((error as { code?: unknown }).code !== 11000) throw error
+    }
+    if (tried === TRIES) throw new AppError(409, 'vault_choice_changed', 'It changed; try again')
+  }
+}
+
 export async function chooseVaultItems(owner: VaultOwner, items: string[]): Promise<void> {
-  await vaultChoices().replaceOne(
-    { _id: idOf(owner) },
-    { ...owner, items, at: new Date() },
-    { upsert: true },
-  )
+  await changeChoice(owner, (row) => ({
+    items,
+    off: (row?.off ?? []).filter((id) => !items.includes(id)),
+    shared: row?.shared ?? [],
+  }))
 }
 
 /** After a change to who sees the project. What fails here is caught again at each reading. */
@@ -87,13 +138,29 @@ export async function keepVaultOfViewers(project: ProjectDoc): Promise<void> {
       { $set: OPENED, $unset: { alone: '' } },
     )
   if (project.visibility === 'team') return
-  await vaultChoices().deleteMany({
-    teamId: project.teamId,
-    projectId: project._id,
-    userId: {
-      $nin: [project.createdBy, ...(project.visibility === 'members' ? project.memberIds : [])],
-    },
-  })
+  const viewers = [
+    project.createdBy,
+    ...(project.visibility === 'members' ? project.memberIds : []),
+  ]
+  const { teamId, _id: projectId } = project
+
+  await vaultChoices().deleteMany({ teamId, projectId, userId: { $nin: viewers } })
+  // Let in again later, they wait for another yes.
+  await vaultChoices().updateMany(
+    { teamId, projectId, 'shared.with': { $exists: true } },
+    { $pull: { 'shared.$[one].with': { $nin: viewers } } } as never,
+    { arrayFilters: [{ 'one.with': { $exists: true } }] },
+  )
+}
+
+/** An account that is gone leaves what others said yes to. */
+export async function eraseVaultChoicesOf(userId: string): Promise<void> {
+  await vaultChoices().deleteMany({ userId })
+  await vaultChoices().updateMany(
+    { 'shared.with': userId },
+    { $pull: { 'shared.$[one].with': userId } } as never,
+    { arrayFilters: [{ 'one.with': { $exists: true } }] },
+  )
 }
 
 export async function removeProjectVault(teamId: string, projectId: string): Promise<void> {

@@ -31,6 +31,7 @@ static class Native {
   [StructLayout(LayoutKind.Explicit)] public struct InputBody { [FieldOffset(0)] public MouseInput Mouse; [FieldOffset(0)] public KeyInput Key; }
   [StructLayout(LayoutKind.Sequential)] public struct Input { public uint Kind; public InputBody Body; }
   [StructLayout(LayoutKind.Sequential)] public struct ProcessInfo { public IntPtr A, B, C, D, Id, Parent; }
+  [StructLayout(LayoutKind.Sequential)] public struct LastInput { public uint Size, Time; }
   public delegate IntPtr Hook(int code, IntPtr kind, IntPtr data);
 
   [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr value);
@@ -43,6 +44,8 @@ static class Native {
   [DllImport("user32.dll")] public static extern bool GetWindowDisplayAffinity(IntPtr window, out uint affinity);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+  [DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(int pid);
+  [DllImport("user32.dll")] public static extern bool GetLastInputInfo(ref LastInput input);
   [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(Point at);
   [DllImport("user32.dll")] public static extern IntPtr GetMenu(IntPtr window);
   [DllImport("user32.dll")] public static extern IntPtr GetSubMenu(IntPtr menu, int at);
@@ -158,6 +161,7 @@ static class Windows {
 
   public static int PidOf(IntPtr window) { int pid; Native.GetWindowThreadProcessId(window, out pid); return pid; }
   static string Kind(IntPtr window) { var text = new StringBuilder(256); Native.GetClassName(window, text, 256); return text.ToString(); }
+  public static bool IsDialog(IntPtr window) { return Kind(window) == "#32770"; }
   public static string Title(IntPtr window) { var text = new StringBuilder(1024); Native.GetWindowText(window, text, 1024); return text.ToString(); }
   public static IntPtr At(int x, int y) {
     return Native.GetAncestor(Native.WindowFromPoint(new Native.Point { X = x, Y = y }), 2);
@@ -229,6 +233,61 @@ static class Windows {
         if (app != null && (file != "" ? FileOf(app.Path) == file : string.Equals(NameOf(app.Path), name, StringComparison.CurrentCultureIgnoreCase))) return next;
     }
     return IntPtr.Zero;
+  }
+  static uint? LastInput() {
+    var sample = new Native.LastInput { Size = (uint)Marshal.SizeOf(typeof(Native.LastInput)) };
+    return Native.GetLastInputInfo(ref sample) ? (uint?)sample.Time : null;
+  }
+  public static Fields EdgeContext() {
+    var front = Native.GetForegroundWindow();
+    var input = LastInput();
+    if (front == IntPtr.Zero || !input.HasValue || Tools.Owner <= 1) return null;
+    var pid = PidOf(front);
+    using (var app = Program.Find(pid)) {
+      if (app == null) return null;
+      Native.AllowSetForegroundWindow(Tools.Owner);
+      return new Fields {
+        { "front", front.ToInt64() }, { "pid", pid }, { "start", app.StartTime }, { "input", input.Value },
+        { "since", DateTime.UtcNow.ToFileTimeUtc().ToString(CultureInfo.InvariantCulture) },
+      };
+    }
+  }
+  public static bool FocusEdge(Fields request) {
+    var path = Tools.Text(request, "path");
+    var front = new IntPtr(Tools.Get(request, "front", 0L));
+    var pid = Tools.Get(request, "pid", 0);
+    var input = Tools.Get(request, "input", uint.MaxValue);
+    var since = Tools.Get(request, "since", 0L);
+    var until = Tools.Now() + 6000;
+    if (string.IsNullOrEmpty(path) || !Path.IsPathRooted(path) || FileOf(path) != "msedge" ||
+        front == IntPtr.Zero || pid <= 1 || since <= 0) return false;
+    using (var previous = Program.Find(pid)) {
+      if (previous == null || previous.StartTime != Tools.Text(request, "start")) return false;
+      while (Tools.Now() < until && previous.Alive && LastInput() == input) {
+        var edge = IntPtr.Zero;
+        for (var next = Native.GetTopWindow(IntPtr.Zero); next != IntPtr.Zero; next = Native.GetWindow(next, 2)) {
+          if (Kind(next) != "Chrome_WidgetWin_1" || Native.GetWindow(next, 4) != IntPtr.Zero ||
+              (Native.GetWindowLong(next, -20) & (Topmost | ToolWindow)) != 0 || Cloaked(next) ||
+              Frame(next) == null || Title(next) == "") continue;
+          using (var app = Program.Find(PidOf(next))) {
+            if (app == null || app.Started < since || !string.Equals(app.Path, path, StringComparison.OrdinalIgnoreCase)) continue;
+          }
+          if (edge != IntPtr.Zero) return false;
+          edge = next;
+        }
+        var now = Native.GetForegroundWindow();
+        if (edge != IntPtr.Zero && now == edge) return true;
+        if (now != front || PidOf(front) != pid || LastInput() != input) return false;
+        if (edge != IntPtr.Zero) {
+          using (var app = Program.Find(PidOf(edge))) {
+            if (app == null || app.Started < since || !string.Equals(app.Path, path, StringComparison.OrdinalIgnoreCase)) return false;
+            return Native.SetForegroundWindow(edge) && Native.GetForegroundWindow() == edge;
+          }
+        }
+        Thread.Sleep(100);
+      }
+      return false;
+    }
   }
   /** Store apps draw inside a frame of the system: the app is the one inside it. */
   public static Program AppOf(IntPtr window) {
@@ -407,6 +466,12 @@ static class Control {
       case "Document": return item.Current.AutomationId == "RootWebArea" ? "AXWebArea" : "AXTextArea";
       case "Hyperlink": return "AXLink";
       case "Text": return "AXStaticText";
+      case "Button":
+        if (item.Current.AutomationId == "DropDown") {
+          var parent = TreeWalker.RawViewWalker.GetParent(item);
+          if (parent != null && parent.Current.ControlType == ControlType.ComboBox) return "AXMenuButton";
+        }
+        return "AXButton";
       case "ListItem": case "DataItem": case "TreeItem": return "AXRow";
       case "DataGrid": case "Table": return "AXTable";
       case "Tree": return "AXOutline";
@@ -1143,11 +1208,95 @@ sealed class Executor {
   }
 
   static string Lines(string text) { return text.Replace("\r\n", "\n").Replace('\r', '\n'); }
+  AutomationElement ReplaceField(AutomationElement item) {
+    if (role != "AXComboBox") return item;
+    if (!Windows.IsDialog(window)) return null;
+    var id = item.Current.AutomationId == "FileNameControlHost" ? "1001" :
+      item.Current.AutomationId == "1148" ? "1148" : null;
+    if (id == null) return null;
+    var children = item.FindAll(TreeScope.Children, new AndCondition(
+      new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit),
+      new PropertyCondition(AutomationElement.AutomationIdProperty, id)));
+    return children.Count == 1 ? children[0] : null;
+  }
+  bool SameField(AutomationElement item, AutomationElement field) {
+    var now = ReplaceField(item);
+    var bounds = Control.Frame(field);
+    return now != null && Automation.Compare(now, field) && bounds != null &&
+      (role != "AXComboBox" || place.Contains(bounds.Value)) &&
+      field.Current.ProcessId == pid && field.Current.IsEnabled && !field.Current.IsPassword &&
+      InFront() && May(item);
+  }
+  string WholeValue(AutomationElement field) {
+    try {
+      if (field.Current.IsPassword) return null;
+      var value = Control.As<ValuePattern>(field, ValuePattern.Pattern);
+      var text = value == null ? Control.As<TextPattern>(field, TextPattern.Pattern) : null;
+      var full = value != null ? value.Current.Value : text == null ? null : text.DocumentRange.GetText(4097);
+      return full != null && full.Length <= 4096 ? full : null;
+    } catch (Exception) { return null; }
+  }
+  bool HasFocus(AutomationElement field) {
+    var focused = Focused();
+    return focused != null && Automation.Compare(focused, field) && field.Current.HasKeyboardFocus;
+  }
+  Fields ReplaceText(AutomationElement item, string text) {
+    if (mode != "act" || action != "type_text" || (role != "AXTextArea" && text.Contains("\n"))) return Refused;
+    var field = ReplaceField(item);
+    if (field == null || !SameField(item, field)) return Refused;
+    var before = WholeValue(field);
+    if (before == null) return Refused;
+    if (Lines(before) == text) return Told("ax-value", "unconfirmed");
+    var value = Control.As<ValuePattern>(field, ValuePattern.Pattern);
+    if (value != null) {
+      if (value.Current.IsReadOnly || !SameField(item, field) || WholeValue(field) != before) return Refused;
+      try {
+        value.SetValue(text.Replace("\n", "\r\n"));
+      } catch (NotSupportedException) {
+        if (!SameField(item, field) || WholeValue(field) != before) return Told("ax-value", "unconfirmed");
+        return ReplaceUsingSelection(item, field, before, text);
+      } catch (Exception) {
+        return Told("ax-value", "unconfirmed");
+      }
+      return ReadReplacement(item, field, text, "ax-value");
+    }
+    return ReplaceUsingSelection(item, field, before, text);
+  }
+  Fields ReplaceUsingSelection(AutomationElement item, AutomationElement field, string before, string text) {
+    if (text.Contains("\n")) return Refused;
+    var pattern = Control.As<TextPattern>(field, TextPattern.Pattern);
+    if (pattern == null || !SameField(item, field) || WholeValue(field) != before) return Refused;
+    try {
+      var range = pattern.DocumentRange;
+      field.SetFocus();
+      if (!SameField(item, field) || WholeValue(field) != before || !HasFocus(field)) return Refused;
+      range.Select();
+      var selection = pattern.GetSelection();
+      if (selection.Length != 1 ||
+          selection[0].CompareEndpoints(TextPatternRangeEndpoint.Start, range, TextPatternRangeEndpoint.Start) != 0 ||
+          selection[0].CompareEndpoints(TextPatternRangeEndpoint.End, range, TextPatternRangeEndpoint.End) != 0 ||
+          !SameField(item, field) || WholeValue(field) != before || !HasFocus(field)) return Refused;
+    } catch (Exception) { return Refused; }
+    if (!Send.Text(text, tag)) return Told("pid-events", "unconfirmed");
+    return ReadReplacement(item, field, text, "pid-events");
+  }
+  Fields ReadReplacement(AutomationElement item, AutomationElement field, string text, string via) {
+    for (var i = 0; i < 15 && InTime(1200); i++) {
+      Thread.Sleep(30);
+      if (!InFront() || field.Current.IsPassword) break;
+      var now = ReplaceField(item);
+      if (now == null || !Automation.Compare(now, field) || !Fits(item)) break;
+      var current = WholeValue(field);
+      if (current != null && Lines(current) == text) return Told(via, "value_changed", true);
+    }
+    return Told(via, "unconfirmed");
+  }
   Fields Type(AutomationElement item) {
     var text = Lines(Tools.Text(request, "text") ?? "");
     if (text.Length == 0 || text.Length > 4096 || text.Any(c => char.IsControl(c) && c != '\n')) return Refused;
     if (action != "paste" && !Control.IsText(role)) return Refused;
     if (text.Contains("\n") && role == "AXTextField") return Refused;
+    if (Tools.Get(request, "replace", false)) return ReplaceText(item, text);
     var before = Control.Value(item);
     if (before == null) return Refused;
     if (mode == "background") {
@@ -1442,6 +1591,15 @@ static class Skyberga {
       case "--watch-surface": Follow(pageApps, false); return 0;
       case "--probe-surface": Follow(pageApps, true); return 0;
       case "--release-input": return Send.Clean(new uint[0]) ? 0 : 1;
+      case "--edge-context": {
+        var context = Windows.EdgeContext();
+        if (context == null) return 1;
+        Tools.Print(context);
+        return 0;
+      }
+      case "--focus-edge":
+        try { return Windows.FocusEdge(Tools.Json.Deserialize<Fields>(Console.In.ReadLine() ?? "{}")) ? 0 : 1; }
+        catch (Exception) { return 1; }
       case "--written": return 0;
       case "--give-back": return Windows.GiveBack() ? 0 : 1;
       case "--capture": return Picture.Take();

@@ -7,6 +7,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { answerDecision } from '../../views/inbox/useInbox'
 import { atRevision } from '../decision-revision'
+import { questionGoneText } from '../notification-target/texts'
 
 import { QuickAnswer } from './QuickAnswer'
 import { isQuickQuestion } from './quickQuestion'
@@ -38,14 +39,19 @@ export default function WorkQuestion({
   }, [opened])
   const answer = async (given: DecisionAnswer, requestId = inputRequest.id) => {
     onClose?.()
+    let gone = false
     const taken = await answerDecision(
       teamId,
       conversation.sessionId,
       requestId,
       atRevision(given, inputRequest),
+      (code) => {
+        gone = code === 'decision_already_answered'
+      },
     )
 
     if (taken) toast.success(t('Answer sent'))
+    else if (gone) toast.info(questionGoneText())
     else toast.error(t('Could not send your answer. Try again.'))
   }
 
