@@ -74,16 +74,16 @@
       "pageVersion": "sha256:76db849273dffe7f487268955b108b1a042ff5e5dbe70a10ff5f4241fa87fd5d"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:1c621e17933cab3481e29db9979f0353a07528c23ceb0943b32e522031057e23"
+      "pageVersion": "sha256:9666e4e0512fa664fcfd8028c40b1b7dc14d27809676d04a6a0cab1eee1394de",
+      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f"
     },
     "/openwiki/desktop/electron-architecture.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
       "pageVersion": "sha256:7aee1d81071ed6599339e78474a7d4a97a86e906e93dff033dabf21b1aa228f5"
     },
     "/openwiki/desktop/infrastructure-panes.md": {
-      "pageVersion": "sha256:d4491ce19a8c67edf9c4cd3b92d3357011dc448479e87897ec8b1bee9cdd9a66",
-      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f"
+      "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
+      "pageVersion": "sha256:d4491ce19a8c67edf9c4cd3b92d3357011dc448479e87897ec8b1bee9cdd9a66"
     },
     "/openwiki/desktop/local-runtime.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
