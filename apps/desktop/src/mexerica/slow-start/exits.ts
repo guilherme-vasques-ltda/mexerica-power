@@ -1,6 +1,7 @@
 // The composer holds the text and the model picker, the notice sits in the transcript:
 // this is where they meet, one entry per conversation (MEP-1796).
 import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { AgentMessageMention } from '../../api/agent-types'
 
@@ -11,11 +12,7 @@ const exits = new Map<string, StopAndSwitch>()
 const kept = new Set<string>()
 const listeners = new Set<() => void>()
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => listeners.delete(listener)
-}
+const subscribe = subscribeTo(listeners)
 
 const changed = () => listeners.forEach((listener) => listener())
 

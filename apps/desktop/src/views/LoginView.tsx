@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { codeInputClasses } from '../components/CodeInput'
 import { Button } from '../components/ui/button'
-import { toast } from '../components/ui/toast'
 import { useErrorShake } from '../hooks/useErrorShake'
 import { useStableCallback } from '../hooks/useStableCallback'
 import { useTextSwap } from '../hooks/useTextSwap'
@@ -17,6 +16,7 @@ import { mfaChallenge } from '../lib/stepUp'
 import { BRAND_NAME } from '../mexerica/brand'
 import { brandLogo } from '../mexerica/brandAssets'
 import { MadeInBrazilFooter } from '../mexerica/MadeInBrazilFooter'
+import { useSignInNotices } from '../mexerica/sign-in/useSignInNotices'
 import { pendingWebMfa } from '../mexerica/webSignIn'
 
 import { LoginAccounts } from './LoginAccounts'
@@ -53,6 +53,7 @@ export function LoginView({ onLogin, accounts = [], notice, onCancel, switching 
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState<'send' | 'verify' | null>(null)
+  const notices = useSignInNotices(busy !== null)
   const { ref: emailRef, shake: shakeEmail } = useErrorShake<HTMLInputElement>()
   const {
     ref: codeRef,
@@ -97,7 +98,7 @@ export function LoginView({ onLogin, accounts = [], notice, onCancel, switching 
 
     if (emailError) {
       shakeEmail()
-      toast.error(t('Invalid email'), emailError)
+      notices.error(t('Invalid email'), emailError)
 
       return
     }
@@ -112,7 +113,7 @@ export function LoginView({ onLogin, accounts = [], notice, onCancel, switching 
       clearCodeError()
     } catch (e) {
       if (id !== attempt.current) return
-      toast.apiError(t('Failed to send code'), e, {
+      notices.apiError(t('Failed to send code'), e, {
         fallback: t('Check your internet connection and try again.'),
       })
     } finally {
@@ -130,7 +131,7 @@ export function LoginView({ onLogin, accounts = [], notice, onCancel, switching 
     } catch (e) {
       setBusy(null)
       if (askForMfa(e, 'email')) return
-      toast.apiError(t('Sign-in failed'), e, {
+      notices.apiError(t('Sign-in failed'), e, {
         fallback: t('Check your internet connection and try again.'),
       })
       shakeCode()

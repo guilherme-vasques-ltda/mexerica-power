@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 
 import { usePaneId } from '../../../app/workspace/WorkspacePaneContext'
+import { subscribeTo } from '../../../../shared/mexerica/subscribe-to.ts'
 
 import type { ReactNode } from 'react'
 
@@ -39,13 +40,7 @@ function publish(paneId: string, id: MenuEntryId, entry: MenuEntry | undefined) 
   listeners.forEach((listener) => listener())
 }
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 export function useMenuEntries(): Entries {
   const paneId = usePaneId()

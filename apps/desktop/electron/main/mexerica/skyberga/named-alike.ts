@@ -50,23 +50,51 @@ export function favoriteFolder<
     : null
 }
 
-type Item = {
+type Item = Named & {
   index: number
   parent_index: number | null
-  role: string
   frame?: { x: number; y: number }
 }
 
-/** The choices of a closed list, all in the same place. The ones to click are in the open menu. */
-export function foldedItems(nodes: readonly Item[]): Set<number> {
-  const places = new Map<string, number[]>()
+/**
+ * The items of each menu, by the place each one is in. One with no name is not a choice: a menu
+ * keeps such items, switched off, in the place of the one that follows them.
+ */
+function placed(nodes: readonly Item[]) {
+  const menus = new Map<number | null, Map<string, number[]>>()
 
-  for (const { index, parent_index, role, frame } of nodes) {
-    if (role !== 'AXMenuItem' || !frame) continue
-    const place = [parent_index, frame.x, frame.y].join()
+  for (const node of nodes) {
+    const { index, parent_index, role, frame } = node
 
-    places.set(place, [...(places.get(place) ?? []), index])
+    if (role !== 'AXMenuItem' || !frame || nameless(node)) continue
+    const places = menus.get(parent_index) ?? new Map<string, number[]>()
+    const place = [frame.x, frame.y].join()
+
+    menus.set(parent_index, places.set(place, [...(places.get(place) ?? []), index]))
   }
 
-  return new Set([...places.values()].filter((items) => items.length > 1).flat())
+  return [...menus.values()]
+}
+
+/**
+ * In an open menu, an item in the place of the one before it is what that one turns into while
+ * Option is held, as "Duplicate Exactly" for "Duplicate". Only the first is on the screen.
+ */
+export const optionTwins = (nodes: readonly Item[]): Set<number> =>
+  new Set(
+    placed(nodes).flatMap((places) =>
+      places.size > 1 ? [...places.values()].flatMap((items) => items.slice(1)) : [],
+    ),
+  )
+
+/**
+ * The items nothing can click. In a closed list the choices are all in the same place, and the ones
+ * to click are in the open menu. In an open one, those only shown while Option is held.
+ */
+export function foldedItems(nodes: readonly Item[]): Set<number> {
+  const closed = placed(nodes).flatMap((places) =>
+    places.size === 1 ? [...places.values()].filter((items) => items.length > 1).flat() : [],
+  )
+
+  return new Set([...closed, ...optionTwins(nodes)])
 }

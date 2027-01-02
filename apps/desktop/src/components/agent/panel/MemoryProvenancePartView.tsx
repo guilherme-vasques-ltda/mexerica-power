@@ -4,7 +4,7 @@ import { Brain, ChevronRight, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { t } from '../../../i18n'
-import { appliedCount, provenanceSummary } from '../../../lib/memoryRibbonSummary'
+import { appliedCount, lookedUpSummary, provenanceSummary } from '../../../lib/memoryRibbonSummary'
 import { MemoryEntryRow } from '../../../mexerica/memory-provenance/MemoryEntryRow'
 import { useLiveMemories } from '../../../mexerica/memory-provenance/useLiveMemories'
 
@@ -157,9 +157,7 @@ function MemoryProvenanceEntries({
   const usedCount = appliedCount(shown, tiers)
   const summary =
     section === 'lookedUp'
-      ? shown.length === 1
-        ? t('Looked up 1 memory')
-        : t('Looked up {n} memories', { n: shown.length })
+      ? lookedUpSummary(shown.length)
       : provenanceSummary({
           automatic,
           indexRide,

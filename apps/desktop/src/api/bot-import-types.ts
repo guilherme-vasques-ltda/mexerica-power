@@ -76,5 +76,15 @@ export type BotTemplate = {
   summary: string
   highlights: string[]
   examples: string[]
-  integrations: { name: string; required: boolean; reason: string }[]
+  integrations: { provider?: string; name: string; required: boolean; reason: string }[]
+  routines?: { key: string; name: string }[]
+}
+
+/** The template the person picked, with the app-language texts to write into its bundle. */
+export type BotTemplateChoice = {
+  id: string
+  version: string
+  name?: string
+  schedules?: Record<string, string>
+  reasons?: Record<string, string>
 }

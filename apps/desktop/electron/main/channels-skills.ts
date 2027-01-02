@@ -8,7 +8,7 @@ import { importLocalSkills } from './local-skill-import'
 import { listLocalSkills } from './local-skills'
 
 import type { GithubSkillUpdateInput } from '../../shared/types/plan-types'
-import type { LocalSkillImportPick } from './local-skill-import'
+import type { LocalSkillPick } from '../../shared/types/app-types'
 import type { LocalSkillReviewedFile } from './local-skills'
 import type { SkillScope } from '../atlas'
 
@@ -34,7 +34,7 @@ export const skillChannels = {
     _e: unknown,
     teamId: string,
     scope: SkillScope | undefined,
-    picks: LocalSkillImportPick[],
+    picks: LocalSkillPick[],
   ) => importLocalSkills(teamId, scope, picks),
   'teamSkills:deleteObject': (_e: unknown, teamId: string, key: string, scope?: SkillScope) =>
     atlas.teamSkillsDeleteObject(teamId, key, scope),
@@ -45,7 +45,7 @@ export const skillChannels = {
   'teamSkills:githubInstall': (
     _e: unknown,
     teamId: string,
-    input: { source: string; commitSha: string; names: string[] },
+    input: { source: string; commitSha: string; names: string[]; accepted?: string[] },
     scope?: SkillScope,
   ) => atlas.teamSkillsGithubInstall(teamId, input, scope),
   'teamSkills:githubUpdates': (_e: unknown, teamId: string, scope?: SkillScope, review?: string) =>

@@ -8,6 +8,7 @@ import { queryClient } from '../../lib/query/client'
 import { describeMailError } from './errors'
 import { mailKeys } from './queries'
 import { askAgain } from './refusals'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { MailAccount, SignInReturn } from '../../../shared/mexerica/mail-contract'
 import type { MailScope } from './client'
@@ -15,13 +16,7 @@ import type { MailScope } from './client'
 const forms = new Set<(result: SignInReturn) => void>()
 
 /** For a form waiting on the browser. The app hands each return to a single listener, the page's. */
-export function onSignInReturn(hear: (result: SignInReturn) => void) {
-  forms.add(hear)
-
-  return () => {
-    forms.delete(hear)
-  }
-}
+export const onSignInReturn = subscribeTo(forms)
 
 /** The browser came back: the main process already finished the sign-in. */
 export function useSignInReturn(scope: MailScope, onConnected: () => void) {

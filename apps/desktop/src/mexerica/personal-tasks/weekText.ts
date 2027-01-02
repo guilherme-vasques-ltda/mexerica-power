@@ -1,16 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { locale, t } from '../../i18n'
+import { plural } from '../../i18n/plural'
 
 import type { Week, WeekCause } from './contract'
-
-/** The plural form of the language: languages with more than two need their own "few". */
-function plural(count: number, one: () => string, few: () => string, many: () => string) {
-  const form = new Intl.PluralRules(locale).select(count)
-
-  if (form === 'one') return one()
-
-  return form === 'few' ? few() : many()
-}
 
 /** The week's count in words. */
 export function weekSentence({ opening, current, entries, exits, since }: Week, zone: string) {

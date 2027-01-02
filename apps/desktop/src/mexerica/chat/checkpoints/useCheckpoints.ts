@@ -5,6 +5,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { TURN_UNDO_ENABLED } from '../../../../shared/mexerica/turn-undo'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { runtimeIsExecuting } from '../../../lib/runtimeExecution'
+import { subscribeTo } from '../../../../shared/mexerica/subscribe-to.ts'
 
 import type {
   CheckpointsReply,
@@ -45,11 +46,7 @@ export async function refreshTurns(userId: string | undefined, sessionId: string
   for (const listener of listeners) listener()
 }
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-
-  return () => listeners.delete(listener)
-}
+const subscribe = subscribeTo(listeners)
 
 /** The conversation's rounds, oldest first; read again whenever `version` changes. */
 export function useTurns(sessionId: string | undefined, version: string): UndoTurn[] {

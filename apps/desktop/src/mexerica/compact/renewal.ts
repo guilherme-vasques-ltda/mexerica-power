@@ -1,5 +1,6 @@
 // MEP-1981: an AI with no known way to compact is restarted only after the person says yes, in the chat it is about.
 import { useSyncExternalStore } from 'react'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 type Question = { names: string[]; answer: (yes: boolean) => void }
 
@@ -23,13 +24,7 @@ export const askToRenew = (sessionId: string, names: string[]) =>
     changed()
   })
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 export const pendingRenewal = (sessionId: string) => questions.get(sessionId)
 

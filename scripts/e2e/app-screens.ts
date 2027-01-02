@@ -2,6 +2,7 @@
 // button does nothing, it shows nothing or an error, another button stays marked as the one in view,
 // a list on it does not open, or Back does not return to where the person was.
 import { openSettings } from './app-areas-steps.ts'
+import { closeNotices } from './app-notices.ts'
 import { openStats } from './ui.ts'
 import { until } from './wikis-app-open.ts'
 
@@ -51,11 +52,8 @@ async function listsOpen(page: Page, within: Locator): Promise<string[]> {
     'button[aria-haspopup]:visible:enabled, [role="combobox"]:visible:enabled, select:visible:enabled',
   )
 
-  // A notice stays over the corner of the screen until the person closes it.
-  const notices = page.locator('button[aria-label="Dismiss"]:visible')
-
   for (const opener of await openers.elementHandles()) {
-    for (const notice of await notices.all()) await notice.click({ timeout: 2_000 }).catch(() => {})
+    await closeNotices(page)
     // A list opened before may have taken this one off the screen.
     if (!(await opener.isVisible())) continue
     const { name, tag } = await opener.evaluate((node) => ({

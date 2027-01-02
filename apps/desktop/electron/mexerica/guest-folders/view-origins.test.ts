@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict'
 import { appendFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { test } from 'node:test'
+import { mock, test } from 'node:test'
 
 import { fixture, git, lines, write } from './__fixtures__/repo.ts'
-import { guestView } from './view.ts'
+
+import type { Git } from './changes.ts'
+
+const originsModule = await import('./origins.ts')
+const { MAX_FILE_BYTES, takenFrom } = originsModule
+const classify = mock.fn(takenFrom)
+
+mock.module('./origins.ts', { namedExports: { ...originsModule, takenFrom: classify } })
+const { guestView } = await import('./view.ts')
 
 async function published(record: Parameters<typeof guestView>[0], limit?: number) {
   const view = await guestView(record, limit)
@@ -92,6 +100,56 @@ for (const { title, origin, name, moment, rules, limit, destination, edit } of c
     assert.doesNotMatch(text, /SECRET-MARK origin/)
   })
 
+for (const [title, before, after, source, expected] of [
+  ['empty text', 'ordinary draft line\n', '', 'ordinary draft line\n', 'line'],
+  [
+    'empty text and large source',
+    'ordinary draft line\n',
+    '',
+    `${'padding\n'.repeat(MAX_FILE_BYTES / 7 + 1)}ordinary draft line\n`,
+    'line',
+  ],
+  ['binary base', 'draft\0data', 'ordinary draft line\n', '', 'binary'],
+  ['oversized base', 'x'.repeat(MAX_FILE_BYTES + 1), '', '', 'uncompared'],
+] as const)
+  test(`the origin check compares both sides: ${title}`, async () => {
+    const blobs = new Map([
+      ['before', before],
+      ['after', after],
+    ])
+    const git: Git = Object.assign(
+      async ([, command]: string[], options?: { input?: string | Buffer }) => {
+        const requested = String(options?.input).trim().split('\n')
+
+        return Buffer.from(
+          requested
+            .map((oid) => {
+              const data = blobs.get(oid) ?? ''
+
+              return command === '--batch-check'
+                ? `${oid} blob ${Buffer.byteLength(data)}\n`
+                : `${oid} blob ${Buffer.byteLength(data)}\n${data}\n`
+            })
+            .join(''),
+        )
+      },
+      {
+        text: async function* () {
+          for (let start = 0; start < source.length; start += 64 * 1024) {
+            yield source.slice(start, start + 64 * 1024)
+          }
+        },
+      },
+    )
+    const result = await takenFrom(git, [{ path: 'draft.txt', oid: 'after', own: 'before' }], {
+      sources: new Set(),
+      secret: ['source'],
+    })
+
+    if (expected === 'line') assert.ok(result.lines.has('ordinary draft line'))
+    else assert.ok(result[expected].has('draft.txt'))
+  })
+
 test('a file too big to compare shows only its name and counts as held back', async (t) => {
   const long = lines('a long file of its own').repeat(4)
   const { record, site } = await fixture(t, {
@@ -158,4 +216,47 @@ test('an outside file that looks like the one it replaces stays', async (t) => {
   await writeFile(path.join(site, 'package.txt'), `${lines('shared settings')}name: SECRET-MARK\n`)
 
   assert.deepEqual((await published(record)).paths, [])
+})
+
+test('ordinary edits keep their patches, including a file emptied in place', async (t) => {
+  const { record, site } = await fixture(t, {
+    'apps/site/emptied.txt': 'an ordinary draft line\n',
+    'apps/site/edited.txt': 'another ordinary draft line\n',
+  })
+
+  await write(site, { 'emptied.txt': '', 'edited.txt': 'revised draft line\n' })
+
+  assert.deepEqual((await published(record)).withContent.sort(), ['edited.txt', 'emptied.txt'])
+})
+
+test('files whose patches remove classified lines are listed without content', async (t) => {
+  const line = 'example line from a draft'
+
+  // Supply the classifier's answer so this also tests the publication rule on its own.
+  classify.mock.mockImplementationOnce(async (...args) => ({
+    ...(await takenFrom(...args)),
+    lines: new Set([line]),
+  }))
+  const names = ['removed.txt', 'replaced.txt']
+  const { record, site } = await fixture(
+    t,
+    Object.fromEntries(
+      names.map((name) => [`apps/site/${name}`, `first line\n${line}\nlast line\n`]),
+    ),
+  )
+
+  await write(site, {
+    'removed.txt': 'first line\nlast line\n',
+    'replaced.txt': 'first line\nthe revised example\nlast line\n',
+  })
+  const { view, paths, withContent } = await published(record)
+
+  assert.deepEqual(paths, names)
+  assert.deepEqual(withContent, [])
+  assert.equal(view.hidden, names.length)
+  for (const file of view.files) {
+    assert.equal(file.status, 'modified')
+    assert.equal(file.patch, undefined)
+    assert.equal(file.omitted, undefined)
+  }
 })

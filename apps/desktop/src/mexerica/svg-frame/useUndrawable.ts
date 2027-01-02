@@ -1,17 +1,14 @@
 import { useMemo, useSyncExternalStore } from 'react'
 
 import { isHeavyDrawing } from './heavyDrawing'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 const KEPT = 50
 // A card leaves the screen and comes back; what had to be closed is not tried again.
 const closed = new Set<string>()
 const listeners = new Set<() => void>()
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => listeners.delete(listener)
-}
+const subscribe = subscribeTo(listeners)
 
 function close(content: string) {
   if (closed.size >= KEPT) closed.delete(closed.values().next().value ?? '')

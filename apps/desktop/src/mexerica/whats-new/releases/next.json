@@ -237,6 +237,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "On Agents that use Pi, a PDF, recording or video sent in the Agent's chat now asks before the file goes to the AI. On Desktop, you can also send videos there.",
+        "pt-BR": "Nos Agentes que usam o Pi, um PDF, áudio ou vídeo enviado no chat do Agente agora pergunta antes de o arquivo ir para a IA. No Desktop, você também já pode enviar vídeos ali.",
+        "pt-PT": "Nos Agentes que usam o Pi, um PDF, áudio ou vídeo enviado no chat do Agente pergunta agora antes de o ficheiro ir para a IA. No Desktop, também já pode enviar vídeos ali.",
+        "es": "En los Agentes que usan Pi, un PDF, audio o vídeo enviado en el chat del Agente ahora pregunta antes de que el archivo vaya a la IA. En Desktop, también puedes enviar vídeos ahí.",
+        "es-AR": "En los Agentes que usan Pi, un PDF, audio o video enviado en el chat del Agente ahora pregunta antes de que el archivo vaya a la IA. En Desktop, también podés enviar videos ahí.",
+        "fr": "Pour les Agents qui utilisent Pi, un PDF, un enregistrement ou une vidéo envoyé dans le chat de l’Agent demande désormais votre accord avant que le fichier parte vers l’IA. Sur Desktop, vous pouvez aussi y envoyer des vidéos.",
+        "it": "Negli Agenti che usano Pi, un PDF, un audio o un video inviato nella chat dell’Agente ora chiede conferma prima che il file vada all’IA. Su Desktop puoi inviare lì anche i video.",
+        "de": "Bei Agenten, die Pi verwenden, wirst du bei einem PDF, einer Aufnahme oder einem Video im Chat des Agenten jetzt gefragt, bevor die Datei an die KI geht. Auf dem Desktop kannst du dort auch Videos senden.",
+        "pl": "W przypadku Agentów korzystających z Pi plik PDF, nagranie lub film wysłany na czacie Agenta wymaga teraz Twojej zgody, zanim trafi do AI. Na Desktopie możesz tam też wysyłać filmy.",
+        "ru": "У Агентов, которые используют Pi, PDF, запись или видео, отправленные в чат Агента, теперь требуют вашего согласия, прежде чем файл попадёт к ИИ. В Desktop там можно отправлять и видео.",
+        "uk": "В Агентів, які використовують Pi, PDF, запис або відео, надіслані в чат Агента, тепер потребують вашої згоди, перш ніж файл потрапить до ШІ. У Desktop там можна надсилати й відео.",
+        "id": "Pada Agen yang memakai Pi, PDF, rekaman, atau video yang dikirim di chat Agen kini meminta izin sebelum file dikirim ke AI. Di Desktop, Anda juga bisa mengirim video di sana.",
+        "ja": "Pi を使うエージェントでは、チャットで送った PDF、録音、動画が AI に渡る前に確認が表示されるようになりました。デスクトップでは、そこで動画も送れます。",
+        "ko": "Pi를 사용하는 에이전트의 채팅에 PDF, 녹음 또는 동영상을 보내면 이제 파일이 AI로 가기 전에 먼저 물어봅니다. 데스크톱에서는 그곳에서 동영상도 보낼 수 있습니다.",
+        "zh-CN": "对于使用 Pi 的智能体，在其聊天中发送的 PDF、录音或视频现在会先询问你，再把文件发给 AI。在桌面版中，你也可以在那里发送视频。",
+        "zh-TW": "對於使用 Pi 的智慧體，在其聊天中傳送的 PDF、錄音或影片現在會先詢問你，再把檔案傳給 AI。在桌面版中，你也可以在那裡傳送影片。",
+        "th": "สำหรับเอเจนต์ที่ใช้ Pi เมื่อส่ง PDF ไฟล์เสียง หรือวิดีโอในแชทของเอเจนต์ ตอนนี้จะถามก่อนที่ไฟล์จะไปถึง AI บนเดสก์ท็อปคุณส่งวิดีโอที่นั่นได้ด้วย",
+        "hi": "Pi का उपयोग करने वाले एजेंट की चैट में भेजी गई PDF, रिकॉर्डिंग या वीडियो अब AI तक जाने से पहले आपसे पूछती है। डेस्कटॉप पर आप वहाँ वीडियो भी भेज सकते हैं।",
+        "bn": "Pi ব্যবহার করা এজেন্টের চ্যাটে পাঠানো PDF, রেকর্ডিং বা ভিডিও এখন AI-এর কাছে যাওয়ার আগে আপনাকে জিজ্ঞাসা করে। ডেস্কটপে আপনি সেখানে ভিডিওও পাঠাতে পারেন।",
+        "ur": "Pi استعمال کرنے والے ایجنٹ کی چیٹ میں بھیجی گئی PDF، ریکارڈنگ یا ویڈیو اب AI تک جانے سے پہلے آپ سے پوچھتی ہے۔ ڈیسک ٹاپ پر آپ وہاں ویڈیوز بھی بھیج سکتے ہیں۔",
+        "gn": "Umi Agente oipurúvape Pi, peteĩ PDF, ñe’ẽ ñongatupyre térã vidéo remondóva Agente ñomongetápe oporandu ko’ág̃a oho mboyve pe marandurenda IA-pe. Desktop-pe ikatu avei remondo vidéo upépe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "If the connection to the server drops right after you approve something, the Agent is told that it is not confirmed and checks what happened before repeating it.",
         "pt-BR": "Se a conexão com o servidor cair logo depois de você aprovar algo, o Agente fica sabendo que aquilo não foi confirmado e confere o que aconteceu antes de repetir.",
         "pt-PT": "Se a ligação ao servidor cair logo depois de aprovar algo, o Agente fica a saber que isso não foi confirmado e verifica o que aconteceu antes de repetir.",
@@ -1067,6 +1093,58 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, before a skill is installed you see whether it is good to use, why, and which of your AIs it works in. One that downloads and runs a program now comes in only if you choose to install it anyway.",
+        "pt-BR": "No Desktop, antes de instalar uma skill você vê se pode usar, por quê e em quais das suas IAs ela funciona. A que baixa e roda um programa agora só entra se você escolher instalar mesmo assim.",
+        "pt-PT": "No Desktop, antes de instalar uma skill vês se pode usar-se, porquê e em quais das tuas IAs funciona. A que transfere e executa um programa só entra se escolheres instalar mesmo assim.",
+        "es": "En Desktop, antes de instalar una skill ves si se puede usar, por qué y en cuáles de tus IA funciona. La que descarga y ejecuta un programa ahora solo entra si eliges instalarla de todos modos.",
+        "es-AR": "En Desktop, antes de instalar una skill ves si se puede usar, por qué y en cuáles de tus IA funciona. La que descarga y ejecuta un programa ahora solo entra si elegís instalarla de todos modos.",
+        "fr": "Sur Desktop, avant d’installer une skill, vous voyez si elle est utilisable, pourquoi, et dans lesquelles de vos IA elle fonctionne. Celle qui télécharge et exécute un programme n’entre que si vous choisissez de l’installer quand même.",
+        "it": "Su Desktop, prima di installare una skill vedi se si può usare, perché e in quali delle tue IA funziona. Quella che scarica ed esegue un programma ora entra solo se scegli di installarla comunque.",
+        "de": "Am Desktop siehst du vor der Installation eines Skills, ob er genutzt werden kann, warum und in welchen deiner KIs er funktioniert. Einer, der ein Programm herunterlädt und ausführt, kommt nur herein, wenn du ihn trotzdem installierst.",
+        "pl": "W aplikacji na komputer przed instalacją umiejętności widzisz, czy można jej używać, dlaczego i w których twoich AI działa. Taka, która pobiera i uruchamia program, zostanie dodana tylko wtedy, gdy zdecydujesz się zainstalować ją mimo to.",
+        "ru": "На компьютере перед установкой навыка видно, можно ли его использовать, почему и в каких ваших ИИ он работает. Навык, который скачивает и запускает программу, теперь добавляется, только если вы решите всё равно его установить.",
+        "uk": "На комп’ютері перед встановленням навички видно, чи можна її використовувати, чому і в яких ваших ШІ вона працює. Навичка, яка завантажує й запускає програму, тепер додається, лише якщо ви вирішите все одно її встановити.",
+        "id": "Di Desktop, sebelum memasang skill Anda melihat apakah bisa dipakai, alasannya, dan di AI mana saja milik Anda skill itu berfungsi. Skill yang mengunduh dan menjalankan program kini hanya masuk jika Anda memilih tetap memasangnya.",
+        "ja": "Desktop では、スキルをインストールする前に、使用できるか、その理由、どの AI で動作するかを確認できます。プログラムをダウンロードして実行するスキルは、それでもインストールすると選んだ場合にだけ追加されます。",
+        "ko": "Desktop에서 스킬을 설치하기 전에 사용해도 되는지, 그 이유와 어떤 AI에서 작동하는지 볼 수 있습니다. 프로그램을 내려받아 실행하는 스킬은 이제 그래도 설치하기로 선택한 경우에만 추가됩니다.",
+        "zh-CN": "在桌面端，安装技能前你可以看到它是否可以使用、原因，以及它能在你的哪些 AI 中使用。会下载并运行程序的技能，现在只有在你选择仍要安装时才会加入。",
+        "zh-TW": "在桌面版，安裝技能前你可以看到它是否可以使用、原因，以及它能在你的哪些 AI 中使用。會下載並執行程式的技能，現在只有在你選擇仍要安裝時才會加入。",
+        "th": "บน Desktop ก่อนติดตั้งสกิล คุณจะเห็นว่าใช้ได้หรือไม่ เพราะอะไร และใช้ได้ใน AI ใดของคุณ สกิลที่ดาวน์โหลดและเรียกใช้โปรแกรมจะเข้ามาได้ก็ต่อเมื่อคุณเลือกติดตั้งต่อไป",
+        "hi": "Desktop पर स्किल इंस्टॉल करने से पहले आप देखते हैं कि उसे इस्तेमाल कर सकते हैं या नहीं, क्यों, और वह आपके किन AI में काम करती है। प्रोग्राम डाउनलोड करके चलाने वाली स्किल अब तभी आती है जब आप उसे फिर भी इंस्टॉल करना चुनें।",
+        "bn": "Desktop-এ স্কিল ইনস্টলের আগে আপনি দেখেন সেটি ব্যবহার করা যায় কি না, কেন, এবং আপনার কোন কোন AI-তে কাজ করে। যে স্কিল প্রোগ্রাম ডাউনলোড করে চালায়, তা এখন শুধু আপনি তবুও ইনস্টল করতে চাইলে আসে।",
+        "ur": "Desktop پر اسکل انسٹال کرنے سے پہلے آپ دیکھتے ہیں کہ اسے استعمال کر سکتے ہیں یا نہیں، کیوں، اور وہ آپ کے کن AI میں کام کرتی ہے۔ پروگرام ڈاؤن لوڈ کر کے چلانے والی اسکل اب تبھی آتی ہے جب آپ اسے پھر بھی انسٹال کرنا چنیں۔",
+        "gn": "Desktop-pe, remboguapy mboyve peteĩ katupyry rehecha ikatúpa reipuru, mba’érepa ha mba’e IA-pe omba’apo. Pe omboguejýva ha omomba’apóva peteĩ programa oike reiporavóramo añoite remboguapy jepe."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, Analyze all checks the skills you already have: which ones have a problem, look repeated or do not load. You can fix them right there, and nothing changes before you confirm.",
+        "pt-BR": "No Desktop, Analisar todas confere as skills que você já tem: quais têm problema, parecem repetidas ou não carregam. Dá para consertar ali mesmo, e nada muda antes de você confirmar.",
+        "pt-PT": "No Desktop, Analisar todas verifica as skills que já tens: quais têm problemas, parecem repetidas ou não carregam. Podes corrigi-las ali mesmo, e nada muda antes de confirmares.",
+        "es": "En Desktop, Analizar todas revisa las skills que ya tienes: cuáles tienen un problema, parecen repetidas o no cargan. Puedes arreglarlas ahí mismo, y nada cambia antes de que confirmes.",
+        "es-AR": "En Desktop, Analizar todas revisa las skills que ya tenés: cuáles tienen un problema, parecen repetidas o no cargan. Podés arreglarlas ahí mismo, y nada cambia antes de que confirmes.",
+        "fr": "Sur Desktop, Tout analyser vérifie les skills que vous avez déjà : lesquelles ont un problème, semblent répétées ou ne se chargent pas. Vous pouvez les corriger sur place, et rien ne change avant votre confirmation.",
+        "it": "Su Desktop, Analizza tutte controlla le skill che hai già: quali hanno un problema, sembrano ripetute o non si caricano. Puoi sistemarle lì, e nulla cambia prima della tua conferma.",
+        "de": "Am Desktop prüft „Alle analysieren“ die Skills, die du schon hast: welche ein Problem haben, doppelt wirken oder nicht laden. Du kannst sie gleich dort beheben, und nichts ändert sich, bevor du bestätigst.",
+        "pl": "W aplikacji na komputer „Przeanalizuj wszystkie” sprawdza umiejętności, które już masz: które mają problem, wyglądają na powtórzone lub się nie wczytują. Możesz je od razu naprawić, a nic się nie zmieni bez twojego potwierdzenia.",
+        "ru": "На компьютере «Проверить все» проверяет навыки, которые у вас уже есть: у каких есть проблема, какие похожи на повторы или не загружаются. Их можно исправить там же, и ничего не изменится без вашего подтверждения.",
+        "uk": "На комп’ютері «Перевірити всі» перевіряє навички, які у вас уже є: які мають проблему, схожі на повтори або не завантажуються. Їх можна виправити там само, і нічого не зміниться без вашого підтвердження.",
+        "id": "Di Desktop, Analisis semua memeriksa skill yang sudah Anda miliki: mana yang bermasalah, tampak berulang, atau tidak dimuat. Anda dapat memperbaikinya di sana, dan tidak ada yang berubah sebelum Anda mengonfirmasi.",
+        "ja": "Desktop の「すべて分析」で、すでにあるスキルのうち、問題があるもの、重複していそうなもの、読み込まれないものを確認できます。その場で直すことができ、確認するまで何も変わりません。",
+        "ko": "Desktop의 모두 분석은 이미 있는 스킬 중 문제가 있거나, 중복되어 보이거나, 불러오지 못하는 것을 확인합니다. 그 자리에서 고칠 수 있으며, 확인하기 전에는 아무것도 바뀌지 않습니다.",
+        "zh-CN": "在桌面端，“全部分析”会检查你已有的技能：哪些有问题、看起来重复或无法加载。你可以直接在那里修复，确认之前不会有任何更改。",
+        "zh-TW": "在桌面版，「全部分析」會檢查你已有的技能：哪些有問題、看起來重複或無法載入。你可以直接在那裡修正，確認之前不會有任何變更。",
+        "th": "บน Desktop วิเคราะห์ทั้งหมดจะตรวจสกิลที่คุณมีอยู่แล้วว่าอันไหนมีปัญหา ดูซ้ำกัน หรือโหลดไม่ได้ คุณแก้ไขได้ตรงนั้นเลย และไม่มีอะไรเปลี่ยนก่อนที่คุณจะยืนยัน",
+        "hi": "Desktop पर, सभी का विश्लेषण करें आपकी मौजूदा स्किल जाँचता है: किनमें समस्या है, कौन-सी दोहराई हुई लगती हैं या लोड नहीं होतीं। आप उन्हें वहीं ठीक कर सकते हैं, और आपकी पुष्टि से पहले कुछ नहीं बदलता।",
+        "bn": "Desktop-এ সব বিশ্লেষণ করুন আপনার থাকা স্কিলগুলো যাচাই করে: কোনগুলোতে সমস্যা আছে, পুনরাবৃত্ত মনে হয় বা লোড হয় না। সেখানেই ঠিক করতে পারেন, আর আপনি নিশ্চিত করার আগে কিছুই বদলায় না।",
+        "ur": "Desktop پر، سب کا تجزیہ کریں آپ کی موجودہ اسکلز جانچتا ہے: کن میں مسئلہ ہے، کون سی دہرائی ہوئی لگتی ہیں یا لوڈ نہیں ہوتیں۔ آپ انہیں وہیں ٹھیک کر سکتے ہیں، اور آپ کی تصدیق سے پہلے کچھ نہیں بدلتا۔",
+        "gn": "Desktop-pe, Ehesaʼỹijo opavave ohecha umi katupyry reguerekóva: mávapa oguereko apañuái, ojojogua térã noñemyenyhẽi. Ikatu remyatyrõ upépe voi, ha mbaʼeve noñambuéi remoneĩ mboyve."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "When a skill you already use no longer passes the check, it keeps working and Mexerica asks you what to do. Only a skill that steals keys or hides orders stops by itself, and you are told.",
@@ -1168,6 +1246,32 @@
         "bn": "**Skyberga** এখন স্ক্রিনের উপরে একটি ছোট পিল, যেখানে আছে তার মুখ, সে কী করছে তা জানানো একটি শব্দ, আর সব সময় হাতের কাছে **থামান**। আপনাকে যা পড়তে বা উত্তর দিতে হবে, তা ঠিক নিচের একটি কার্ডে পুরোটা খোলে।",
         "ur": "**Skyberga** اب اسکرین کے اوپر ایک چھوٹی سی گولی کی شکل میں ہے، جس میں اس کا چہرہ، وہ کیا کر رہا ہے یہ بتانے والا ایک لفظ اور ہمیشہ پہنچ میں رہنے والا **روکیں** ہے۔ جو آپ کو پڑھنا ہو یا جس کا جواب دینا ہو، وہ نیچے ایک کارڈ میں پورا کھلتا ہے۔",
         "gn": "**Skyberga** ko’ág̃a peteĩ píldora michĩva pantalla yvatépe, hova reheve, peteĩ ñe’ẽ he’íva mba’épa ojapo hína ha **Mombyta** akóinte nde po ypýpe. Pe remoñe’ẽ térã rembohovái va’erã ojepe’a tuichakue peteĩ tarjeta iguýpe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On the **Skyberga** pill, a written “yes” now answers only the question that was on screen when you started writing. And on Mac, a key it presses in a save window no longer lands in what you are writing there.",
+        "pt-BR": "Na pílula da **Skyberga**, um “sim” escrito agora responde só à pergunta que estava na tela quando você começou a escrever. E, no Mac, uma tecla que ela aperta em uma janela de salvar não cai mais no que você está escrevendo ali.",
+        "pt-PT": "Na pílula da **Skyberga**, um “sim” escrito responde agora apenas à pergunta que estava no ecrã quando começou a escrever. E, no Mac, uma tecla que ela prime numa janela de guardar já não vai parar ao que está a escrever ali.",
+        "es": "En la píldora de **Skyberga**, un “sí” escrito ahora responde solo a la pregunta que estaba en pantalla cuando empezaste a escribir. Y, en Mac, una tecla que pulsa en una ventana de guardar ya no cae en lo que estás escribiendo ahí.",
+        "es-AR": "En la píldora de **Skyberga**, un “sí” escrito ahora responde solo a la pregunta que estaba en pantalla cuando empezaste a escribir. Y, en Mac, una tecla que aprieta en una ventana de guardar ya no cae en lo que estás escribiendo ahí.",
+        "fr": "Dans la pastille de **Skyberga**, un « oui » écrit ne répond désormais qu’à la question affichée quand vous avez commencé à écrire. Et sur Mac, une touche pressée dans une fenêtre d’enregistrement ne tombe plus dans ce que vous y écrivez.",
+        "it": "Nella pillola di **Skyberga**, un “sì” scritto ora risponde solo alla domanda che era sullo schermo quando hai iniziato a scrivere. E su Mac un tasto che preme in una finestra di salvataggio non finisce più in quello che stai scrivendo lì.",
+        "de": "In der Pille von **Skyberga** beantwortet ein geschriebenes „Ja“ jetzt nur noch die Frage, die zu sehen war, als du zu schreiben begonnen hast. Und auf dem Mac landet eine Taste für ein Sichern-Fenster nicht mehr in dem, was du dort gerade schreibst.",
+        "pl": "W pigułce **Skyberga** napisane „tak” odpowiada teraz tylko na pytanie, które było na ekranie, gdy zaczęto pisać. A na Macu klawisz naciśnięty w oknie zapisu nie trafia już do tego, co tam piszesz.",
+        "ru": "В плашке **Skyberga** написанное «да» теперь отвечает только на тот вопрос, который был на экране, когда вы начали писать. А на Mac клавиша, нажатая в окне сохранения, больше не попадает в то, что вы там пишете.",
+        "uk": "У плашці **Skyberga** написане «так» тепер відповідає лише на те запитання, яке було на екрані, коли ви почали писати. А на Mac клавіша, натиснута у вікні збереження, більше не потрапляє в те, що ви там пишете.",
+        "id": "Di pil **Skyberga**, “ya” yang ditulis kini hanya menjawab pertanyaan yang tampil di layar saat Anda mulai menulis. Di Mac, tombol yang ditekannya di jendela simpan tidak lagi masuk ke tulisan Anda di sana.",
+        "ja": "**Skyberga** のピルで入力した「はい」は、書き始めたときに画面に出ていた質問だけへの答えになりました。Mac では、保存ウインドウで押されるキーが、ピルに入力中の文章に入ることもなくなりました。",
+        "ko": "**Skyberga** 알약에 적은 “예”는 이제 쓰기 시작했을 때 화면에 있던 질문에만 답합니다. Mac에서는 저장 창에서 누르는 키가 그곳에 쓰고 있는 글에 더 이상 들어가지 않습니다.",
+        "zh-CN": "在 **Skyberga** 胶囊中写下的“是”，现在只回答你开始书写时屏幕上的那个问题。在 Mac 上，它在存储窗口中按下的按键也不会再落入你正在那里书写的内容。",
+        "zh-TW": "在 **Skyberga** 膠囊中寫下的「是」，現在只回答你開始書寫時螢幕上的那個問題。在 Mac 上，它在儲存視窗中按下的按鍵也不會再落入你正在那裡書寫的內容。",
+        "th": "ในแคปซูลของ **Skyberga** คำว่า “ใช่” ที่พิมพ์จะตอบเฉพาะคำถามที่อยู่บนหน้าจอตอนที่คุณเริ่มพิมพ์ และบน Mac ปุ่มที่กดในหน้าต่างบันทึกจะไม่เข้าไปอยู่ในข้อความที่คุณกำลังพิมพ์ตรงนั้นอีก",
+        "hi": "**Skyberga** की पिल में लिखा गया “हाँ” अब सिर्फ़ उसी सवाल का जवाब देता है जो आपके लिखना शुरू करते समय स्क्रीन पर था। और Mac पर, सेव विंडो में दबाई गई कुंजी अब वहाँ आपके लिखे जा रहे टेक्स्ट में नहीं जाती।",
+        "bn": "**Skyberga**-র পিলে লেখা “হ্যাঁ” এখন শুধু সেই প্রশ্নের উত্তর দেয়, যেটি আপনি লেখা শুরু করার সময় স্ক্রিনে ছিল। আর Mac-এ সেভ উইন্ডোতে চাপা কোনো কী আর সেখানে আপনার লেখার মধ্যে ঢোকে না।",
+        "ur": "**Skyberga** کی گولی میں لکھا گیا “ہاں” اب صرف اسی سوال کا جواب دیتا ہے جو آپ کے لکھنا شروع کرتے وقت اسکرین پر تھا۔ اور Mac پر، محفوظ کرنے والی ونڈو میں دبایا گیا بٹن اب وہاں آپ کی لکھی جانے والی تحریر میں نہیں جاتا۔",
+        "gn": "**Skyberga** píldora-pe, pe “heẽ” ojehaíva ombohovái ko’ág̃a peteĩ porandu añónte, pe oĩva’ekue pantalla-pe reñepyrũrõ guare rehai. Ha Mac-pe, pe tecla ombotýva oñeñongatu hag̃ua ventána-pe ndohovéima pe rehaíva hína upépe."
       }
     },
     {
@@ -1301,6 +1405,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, the complete Agents in New Agent → Start from a template now show their names, descriptions, examples and details in the app's language.",
+        "pt-BR": "No Desktop, os Agentes completos em Novo Agente → Começar com um modelo agora mostram nomes, descrições, exemplos e detalhes no idioma do app.",
+        "pt-PT": "No Desktop, os Agentes completos em Novo Agente → Começar com um modelo mostram agora os nomes, descrições, exemplos e detalhes no idioma da app.",
+        "es": "En Desktop, los Agentes completos en Nuevo Agente → Empezar con una plantilla ahora muestran sus nombres, descripciones, ejemplos y detalles en el idioma de la app.",
+        "es-AR": "En Desktop, los Agentes completos en Nuevo Agente → Empezar con una plantilla ahora muestran sus nombres, descripciones, ejemplos y detalles en el idioma de la app.",
+        "fr": "Sur Desktop, les Agents complets dans Nouvel Agent → Partir d’un modèle affichent désormais leurs noms, descriptions, exemples et détails dans la langue de l’app.",
+        "it": "Su Desktop, gli Agenti completi in Nuovo Agente → Inizia da un modello mostrano ora nomi, descrizioni, esempi e dettagli nella lingua dell’app.",
+        "de": "Auf dem Desktop zeigen die vollständigen Agenten in Neuer Agent → Beginne mit einer Vorlage jetzt Namen, Beschreibungen, Beispiele und Details in der Sprache der App.",
+        "pl": "W aplikacji Desktop kompletni Agenci w Nowy Agent → Zacznij od szablonu pokazują teraz nazwy, opisy, przykłady i szczegóły w języku aplikacji.",
+        "ru": "В приложении Desktop готовые Агенты в разделе «Новый Агент → Начните с шаблона» теперь показывают названия, описания, примеры и подробности на языке приложения.",
+        "uk": "У програмі Desktop готові Агенти в розділі «Новий Агент → Почніть із шаблону» тепер показують назви, описи, приклади й подробиці мовою програми.",
+        "id": "Di Desktop, Agen lengkap di Agen Baru → Mulai dari templat kini menampilkan nama, deskripsi, contoh, dan detailnya dalam bahasa aplikasi.",
+        "ja": "デスクトップでは、「新しいエージェント → テンプレートから始める」のすぐ使えるエージェントが、名前、説明、例、詳細をアプリの言語で表示するようになりました。",
+        "ko": "데스크톱에서 새 에이전트 → 템플릿으로 시작의 완성된 에이전트가 이제 이름, 설명, 예시, 세부 정보를 앱 언어로 표시합니다.",
+        "zh-CN": "在桌面端，新建智能体 → 从模板开始中的完整智能体现在会用应用的语言显示名称、说明、示例和详情。",
+        "zh-TW": "在桌面版，新增智慧體 → 從範本開始中的完整智慧體現在會以應用程式語言顯示名稱、說明、範例與詳細資料。",
+        "th": "บนเดสก์ท็อป เอเจนต์แบบครบชุดในเอเจนต์ใหม่ → เริ่มจากเทมเพลตจะแสดงชื่อ คำอธิบาย ตัวอย่าง และรายละเอียดในภาษาของแอป",
+        "hi": "डेस्कटॉप पर, नया एजेंट → एक टेम्पलेट से प्रारंभ करें में पूरे एजेंट अब ऐप की भाषा में उनके नाम, विवरण, उदाहरण और जानकारी दिखाते हैं।",
+        "bn": "ডেস্কটপে, নতুন এজেন্ট → একটি টেমপ্লেট থেকে শুরু করুন-এর সম্পূর্ণ এজেন্টগুলো এখন অ্যাপের ভাষায় তাদের নাম, বিবরণ, উদাহরণ ও বিস্তারিত দেখায়।",
+        "ur": "ڈیسک ٹاپ پر، نیا ایجنٹ → ایک ٹیمپلیٹ سے شروع کریں میں مکمل ایجنٹ اب ایپ کی زبان میں اپنے نام، وضاحتیں، مثالیں اور تفصیلات دکھاتے ہیں۔",
+        "gn": "Desktop-pe, umi Agente oĩmbáva Agente pyahu → Eñepyrũ peteĩ plantilla-gui ohechauka ko’ág̃a héra, he’íva, techapyrã ha mba’emombe’u app ñe’ẽme."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "On Desktop, **Back** from the **Inbox** now returns to the same start screen you were on, with its list beside it.",
@@ -1324,6 +1454,110 @@
         "bn": "Desktop-এ **ইনবক্স** থেকে **ফিরে** এখন আপনি আগে যে শুরুর স্ক্রিনে ছিলেন সেখানেই নিয়ে যায়, পাশে তার তালিকাসহ।",
         "ur": "Desktop پر **انباکس** سے **پیچھے** اب آپ کو اسی ابتدائی اسکرین پر لے جاتا ہے جہاں آپ تھے، اس کی فہرست ساتھ میں۔",
         "gn": "Desktop-pe, **Ojevy jey** **Bandeja de entrada**-gui ko’ág̃a nderaha jey pe pantalla ñepyrũrã reime haguépe, ilista ijykére."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Desktop, a notice no longer covers **Send**: it now sits above the message box. The one that says signing in failed leaves when you try again.",
+        "pt-BR": "No Desktop, um aviso não cobre mais o **Enviar**: agora ele fica acima da caixa de mensagem. O que diz que não deu para entrar some quando você tenta de novo.",
+        "pt-PT": "No Desktop, um aviso já não tapa o **Enviar**: agora fica acima da caixa de mensagem. O que diz que não foi possível entrar desaparece quando tentas de novo.",
+        "es": "En Desktop, un aviso ya no tapa **Enviar**: ahora queda encima del cuadro de mensaje. El que dice que no se pudo iniciar sesión desaparece cuando lo intentas de nuevo.",
+        "es-AR": "En Desktop, un aviso ya no tapa **Enviar**: ahora queda arriba del cuadro de mensaje. El que dice que no se pudo iniciar sesión desaparece cuando lo intentás de nuevo.",
+        "fr": "Sur Desktop, une notification ne cache plus **Envoyer** : elle se place maintenant au-dessus de la zone de message. Celle qui signale un échec de connexion disparaît quand vous réessayez.",
+        "it": "Su Desktop, un avviso non copre più **Invia**: ora sta sopra la casella del messaggio. Quello che segnala un accesso non riuscito sparisce quando riprovi.",
+        "de": "Auf dem Desktop verdeckt ein Hinweis **Senden** nicht mehr: Er steht jetzt über dem Nachrichtenfeld. Der Hinweis auf eine fehlgeschlagene Anmeldung verschwindet, wenn du es erneut versuchst.",
+        "pl": "W aplikacji Desktop powiadomienie nie zasłania już przycisku **Wyślij**: pojawia się teraz nad polem wiadomości. To o nieudanym logowaniu znika, gdy próbujesz ponownie.",
+        "ru": "В Desktop уведомление больше не закрывает кнопку **Отправить**: теперь оно появляется над полем сообщения. Уведомление о неудачном входе исчезает, когда вы пробуете снова.",
+        "uk": "У Desktop сповіщення більше не закриває кнопку **Надіслати**: тепер воно з’являється над полем повідомлення. Сповіщення про невдалий вхід зникає, коли ви пробуєте знову.",
+        "id": "Di Desktop, pemberitahuan tidak lagi menutupi **Kirim**: kini letaknya di atas kotak pesan. Pemberitahuan gagal masuk hilang saat Anda mencoba lagi.",
+        "ja": "Desktop で、お知らせが**送信**を隠さなくなりました。メッセージ欄の上に表示されます。サインインに失敗したというお知らせは、もう一度試すと消えます。",
+        "ko": "Desktop에서 알림이 더 이상 **보내기**를 가리지 않고 메시지 입력란 위에 표시됩니다. 로그인 실패 알림은 다시 시도하면 사라집니다.",
+        "zh-CN": "在 Desktop 上，通知不再遮住**发送**，而是显示在消息框上方。登录失败的通知会在你重试时消失。",
+        "zh-TW": "在 Desktop 上，通知不再遮住**傳送**，而是顯示在訊息框上方。登入失敗的通知會在你重試時消失。",
+        "th": "บน Desktop การแจ้งเตือนจะไม่บังปุ่ม **ส่ง** อีกต่อไป แต่จะอยู่เหนือช่องข้อความ ส่วนการแจ้งเตือนว่าเข้าสู่ระบบไม่สำเร็จจะหายไปเมื่อคุณลองใหม่",
+        "hi": "Desktop पर सूचना अब **भेजें** को नहीं ढकती: वह संदेश बॉक्स के ऊपर दिखती है। साइन इन न हो पाने की सूचना दोबारा कोशिश करने पर हट जाती है।",
+        "bn": "Desktop-এ কোনো বিজ্ঞপ্তি আর **পাঠান** ঢেকে দেয় না: এখন তা বার্তার বাক্সের উপরে থাকে। সাইন ইন ব্যর্থ হওয়ার বিজ্ঞপ্তি আবার চেষ্টা করলে সরে যায়।",
+        "ur": "Desktop پر اطلاع اب **بھیجیں** کو نہیں ڈھانپتی: یہ پیغام کے خانے کے اوپر دکھائی دیتی ہے۔ سائن اِن ناکام ہونے کی اطلاع دوبارہ کوشش کرنے پر ہٹ جاتی ہے۔",
+        "gn": "Desktop-pe, peteĩ marandu ndojaho’ivéima **Omondo**: ko’ág̃a opyta ñe’ẽmondo ryru ári. Pe he’íva ndaikatúi hague reike oho reñeha’ã jeývo."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, when **Skyberga** chooses an item of an open menu with the keyboard, it now asks before one that deletes or sends, as it does with a click.",
+        "pt-BR": "No Mac, quando a **Skyberga** escolhe pelo teclado um item de um menu aberto, ela agora pergunta antes de um que apaga ou envia, como já faz com o clique.",
+        "pt-PT": "No Mac, quando a **Skyberga** escolhe com o teclado um item de um menu aberto, agora pergunta antes de um que apaga ou envia, como já faz com o clique.",
+        "es": "En el Mac, cuando **Skyberga** elige con el teclado un elemento de un menú abierto, ahora pregunta antes de uno que elimina o envía, como ya hace con el clic.",
+        "es-AR": "En la Mac, cuando **Skyberga** elige con el teclado una opción de un menú abierto, ahora pregunta antes de una que elimina o envía, como ya hace con el clic.",
+        "fr": "Sur Mac, quand **Skyberga** choisit au clavier un élément d’un menu ouvert, une question s’affiche désormais avant un élément qui supprime ou envoie, comme pour un clic.",
+        "it": "Sul Mac, quando **Skyberga** sceglie con la tastiera una voce di un menu aperto, ora chiede conferma prima di una voce che elimina o invia, come fa già con il clic.",
+        "de": "Wenn **Skyberga** auf dem Mac einen Menüpunkt in einem geöffneten Menü mit der Tastatur wählt, fragt es jetzt vorher, wenn der Menüpunkt löscht oder sendet, wie schon beim Klick.",
+        "pl": "Na Macu, gdy **Skyberga** wybiera klawiaturą pozycję w otwartym menu, pyta teraz przed pozycją, która usuwa lub wysyła, tak jak przy kliknięciu.",
+        "ru": "На Mac, выбирая пункт открытого меню с клавиатуры, **Skyberga** теперь спрашивает перед пунктом, который удаляет или отправляет, как и при щелчке.",
+        "uk": "На Mac, вибираючи пункт відкритого меню з клавіатури, **Skyberga** тепер запитує перед пунктом, який видаляє або надсилає, як і під час клацання.",
+        "id": "Di Mac, saat **Skyberga** memilih item di menu yang terbuka dengan keyboard, kini ia bertanya dulu sebelum item yang menghapus atau mengirim, seperti saat mengeklik.",
+        "ja": "Mac で、**Skyberga** が開いているメニューの項目をキーボードで選ぶとき、削除や送信をする項目の前に、クリックのときと同じように確認するようになりました。",
+        "ko": "Mac에서 **Skyberga**가 열려 있는 메뉴의 항목을 키보드로 고를 때, 삭제하거나 보내는 항목이면 클릭할 때처럼 먼저 묻습니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 用键盘选择已打开菜单中的项目时，遇到会删除或发送的项目，现在会像点按时一样先问你。",
+        "zh-TW": "在 Mac 上，**Skyberga** 用鍵盤選擇已打開選單中的項目時，遇到會刪除或傳送的項目，現在會像點按時一樣先問你。",
+        "th": "บน Mac เมื่อ **Skyberga** เลือกรายการในเมนูที่เปิดอยู่ด้วยแป้นพิมพ์ ตอนนี้จะถามก่อนรายการที่ลบหรือส่ง เหมือนกับตอนคลิก",
+        "hi": "Mac पर, जब **Skyberga** खुले मेन्यू का कोई विकल्प कीबोर्ड से चुनता है, तो अब मिटाने या भेजने वाले विकल्प से पहले पूछता है, जैसे क्लिक पर पूछता है।",
+        "bn": "Mac-এ **Skyberga** খোলা মেনুর কোনো আইটেম কিবোর্ড দিয়ে বেছে নিলে, মুছে ফেলা বা পাঠানোর আইটেমের আগে এখন জিজ্ঞেস করে, ক্লিকের বেলায় যেমন করে।",
+        "ur": "Mac پر، جب **Skyberga** کھلے مینو کا کوئی آئٹم کی بورڈ سے چنتا ہے تو اب حذف کرنے یا بھیجنے والے آئٹم سے پہلے پوچھتا ہے، جیسے کلک پر پوچھتا ہے۔",
+        "gn": "Mac-pe, **Skyberga** oiporavóramo teclado rupive peteĩ mba’e menú ojepe’áva pegua, ko’ág̃a oporandu ombogue térã omondóva mboyve, clic-pe ojapoháicha."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, **Skyberga** can now click an item of a menu opened with the right button when that item has a variant for the Option key, such as “Compress” or “Duplicate” in Finder.",
+        "pt-BR": "No Mac, a **Skyberga** agora consegue clicar em um item de um menu aberto com o botão direito quando esse item tem uma variante da tecla Option, como “Comprimir” ou “Duplicar” no Finder.",
+        "pt-PT": "No Mac, a **Skyberga** já consegue clicar num item de um menu aberto com o botão direito quando esse item tem uma variante da tecla Option, como “Comprimir” ou “Duplicar” no Finder.",
+        "es": "En el Mac, **Skyberga** ya puede hacer clic en un elemento de un menú abierto con el botón derecho cuando ese elemento tiene una variante de la tecla Opción, como “Comprimir” o “Duplicar” en el Finder.",
+        "es-AR": "En la Mac, **Skyberga** ya puede hacer clic en una opción de un menú abierto con el botón derecho cuando esa opción tiene una variante de la tecla Opción, como “Comprimir” o “Duplicar” en el Finder.",
+        "fr": "Sur Mac, **Skyberga** peut désormais cliquer sur un élément d’un menu ouvert avec le bouton droit quand cet élément a une variante pour la touche Option, comme « Compresser » ou « Dupliquer » dans le Finder.",
+        "it": "Sul Mac, **Skyberga** ora riesce a fare clic su una voce di un menu aperto con il tasto destro quando quella voce ha una variante per il tasto Opzione, come “Comprimi” o “Duplica” nel Finder.",
+        "de": "Auf dem Mac kann **Skyberga** jetzt einen Menüpunkt in einem mit der rechten Maustaste geöffneten Menü anklicken, wenn dieser Menüpunkt eine Variante für die Wahltaste hat, etwa „Komprimieren“ oder „Duplizieren“ im Finder.",
+        "pl": "Na Macu **Skyberga** potrafi teraz kliknąć pozycję w menu otwartym prawym przyciskiem, gdy ta pozycja ma wariant dla klawisza Option, na przykład „Kompresuj” lub „Powiel” w Finderze.",
+        "ru": "На Mac **Skyberga** теперь может нажать пункт меню, открытого правой кнопкой, если у этого пункта есть вариант для клавиши Option, например «Сжать» или «Дублировать» в Finder.",
+        "uk": "На Mac **Skyberga** тепер може натиснути пункт меню, відкритого правою кнопкою, якщо цей пункт має варіант для клавіші Option, наприклад «Стиснути» або «Дублювати» у Finder.",
+        "id": "Di Mac, **Skyberga** kini bisa mengeklik item di menu yang dibuka dengan tombol kanan saat item itu punya varian untuk tombol Option, seperti “Kompres” atau “Duplikatkan” di Finder.",
+        "ja": "Mac で、**Skyberga** は右クリックで開いたメニューの項目に Option キー用の別の項目がある場合でも、その項目をクリックできるようになりました。Finder の「圧縮」や「複製」などです。",
+        "ko": "Mac에서 **Skyberga**가 오른쪽 버튼으로 연 메뉴의 항목에 Option 키용 변형이 있어도 그 항목을 클릭할 수 있습니다. Finder의 ‘압축’이나 ‘복제’가 그런 항목입니다.",
+        "zh-CN": "在 Mac 上，用右键打开的菜单中，即使某个项目带有 Option 键的变体，**Skyberga** 现在也能点按它，例如访达中的“压缩”或“复制”。",
+        "zh-TW": "在 Mac 上，用右鍵打開的選單中，即使某個項目帶有 Option 鍵的變體，**Skyberga** 現在也能點按它，例如 Finder 中的「壓縮」或「複製」。",
+        "th": "บน Mac ตอนนี้ **Skyberga** คลิกรายการในเมนูที่เปิดด้วยปุ่มขวาได้แล้ว แม้รายการนั้นจะมีอีกแบบสำหรับปุ่ม Option เช่น “บีบอัด” หรือ “ทำสำเนา” ใน Finder",
+        "hi": "Mac पर, **Skyberga** अब दाएँ बटन से खुले मेन्यू का वह विकल्प भी क्लिक कर सकता है जिसका Option कुंजी वाला दूसरा रूप होता है, जैसे Finder में “संपीड़ित करें” या “डुप्लिकेट”।",
+        "bn": "Mac-এ **Skyberga** এখন ডান বোতামে খোলা মেনুর এমন আইটেমেও ক্লিক করতে পারে, যার Option কী-র জন্য আলাদা রূপ আছে, যেমন Finder-এর “সংকুচিত করুন” বা “প্রতিলিপি”।",
+        "ur": "Mac پر، **Skyberga** اب دائیں بٹن سے کھلے مینو کے اس آئٹم پر بھی کلک کر سکتا ہے جس کی Option کلید والی دوسری شکل ہو، جیسے Finder میں “کمپریس کریں” یا “نقل بنائیں”۔",
+        "gn": "Mac-pe, **Skyberga** ko’ág̃a ikatu ojopy peteĩ mba’e menú ojepe’áva votõ akatuáva rupive pegua, upe mba’e oguerekóramo ambue háicha tecla Option-pe g̃uarã, “Comprimir” térã “Duplicar” ramigua Finder-pe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Desktop, the question before moving a conversation to another computer now appears only once, and a screen reader can reach its buttons.",
+        "pt-BR": "No Desktop, a pergunta antes de mudar uma conversa de computador agora aparece uma vez só, e o leitor de tela alcança os botões.",
+        "pt-PT": "No Desktop, a pergunta antes de mudar uma conversa de computador agora aparece só uma vez, e o leitor de ecrã chega aos botões.",
+        "es": "En Desktop, la pregunta antes de llevar una conversación a otro ordenador ahora aparece una sola vez, y el lector de pantalla llega a sus botones.",
+        "es-AR": "En Desktop, la pregunta antes de llevar una conversación a otra computadora ahora aparece una sola vez, y el lector de pantalla llega a sus botones.",
+        "fr": "Sur Desktop, la question posée avant de déplacer une conversation vers un autre ordinateur n’apparaît plus qu’une fois, et un lecteur d’écran atteint ses boutons.",
+        "it": "Su Desktop, la domanda prima di spostare una conversazione su un altro computer ora compare una sola volta, e lo screen reader raggiunge i pulsanti.",
+        "de": "Auf dem Desktop erscheint die Frage vor dem Umzug einer Unterhaltung auf einen anderen Computer jetzt nur noch einmal, und ein Screenreader erreicht ihre Schaltflächen.",
+        "pl": "W aplikacji na komputer pytanie przed przeniesieniem rozmowy na inny komputer pojawia się teraz tylko raz, a czytnik ekranu dociera do jego przycisków.",
+        "ru": "В приложении для компьютера вопрос перед переносом разговора на другой компьютер теперь появляется только один раз, и программа чтения с экрана видит его кнопки.",
+        "uk": "У програмі для комп’ютера запитання перед перенесенням розмови на інший комп’ютер тепер з’являється лише раз, і програма читання з екрана бачить його кнопки.",
+        "id": "Di Desktop, pertanyaan sebelum memindahkan percakapan ke komputer lain kini hanya muncul sekali, dan pembaca layar dapat menjangkau tombolnya.",
+        "ja": "デスクトップで、会話を別のパソコンに移す前の確認が一度だけ表示されるようになり、スクリーンリーダーでボタンを操作できます。",
+        "ko": "데스크톱에서 대화를 다른 컴퓨터로 옮기기 전의 확인 창이 이제 한 번만 나타나며, 화면 낭독기로 버튼을 사용할 수 있습니다.",
+        "zh-CN": "在桌面端，将对话移到另一台电脑前的确认现在只出现一次，屏幕阅读器可以找到其中的按钮。",
+        "zh-TW": "在桌面版，將對話移到另一台電腦前的確認現在只會出現一次，螢幕閱讀器可以找到其中的按鈕。",
+        "th": "ในแอปเดสก์ท็อป คำถามก่อนย้ายบทสนทนาไปคอมพิวเตอร์เครื่องอื่นจะปรากฏเพียงครั้งเดียว และโปรแกรมอ่านหน้าจอเข้าถึงปุ่มได้",
+        "hi": "डेस्कटॉप पर बातचीत को दूसरे कंप्यूटर पर ले जाने से पहले का सवाल अब सिर्फ़ एक बार आता है, और स्क्रीन रीडर उसके बटन तक पहुँच सकता है।",
+        "bn": "ডেস্কটপে কথোপকথন অন্য কম্পিউটারে নেওয়ার আগের প্রশ্নটি এখন একবারই আসে, আর স্ক্রিন রিডার তার বোতামগুলোতে পৌঁছাতে পারে।",
+        "ur": "ڈیسک ٹاپ پر گفتگو کو دوسرے کمپیوٹر پر لے جانے سے پہلے کا سوال اب صرف ایک بار آتا ہے، اور اسکرین ریڈر اس کے بٹنوں تک پہنچ سکتا ہے۔",
+        "gn": "Desktop-pe, porandu oñembohasa mboyve ñomongeta ambue computadora-pe osẽ peteĩ jey añoite, ha pantalla moñe’ẽha ohupyty umi botón."
       }
     }
   ]

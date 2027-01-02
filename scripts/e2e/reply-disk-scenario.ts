@@ -1,6 +1,7 @@
 // A reply preview and a runtime warning must occupy separate space in a real Desktop chat.
 import { join } from 'node:path'
 
+import { confirmMove } from './confirm-move.ts'
 import { fixtureRuntimeId } from './backend-log.ts'
 import { client, must } from './binding-access-scenarios.ts'
 import { diskPressure, laptopOnline, LAPTOP } from './laptop-fixture.ts'
@@ -119,7 +120,7 @@ export async function replyDiskScenario(page: Page, stack: Stack) {
       await (await settingButton(page, /^AI:/)).click()
       await page.getByRole('menu').getByText('E2E fixture agent').first().click()
       await pickInSubmenu(page, page.getByRole('menuitem', { name: /^Claude Code/ }).last())
-      await (await settingButton(page, /^AI: .*E2E fixture agent/)).waitFor()
+      await confirmMove(page, await settingButton(page, /^AI: .*E2E fixture agent/))
     }
     await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
     await row.waitFor({ state: 'hidden' })

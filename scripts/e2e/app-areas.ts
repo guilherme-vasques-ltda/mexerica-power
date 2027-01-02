@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { ANSWERS, AREAS } from './app-areas-steps.ts'
+import { noticesClear } from './app-notices.ts'
 import { launch, signIn } from './pi-installed-app.ts'
 import { startServer } from './pi-installed-server.ts'
 import { artifacts, stopAll } from './processes.ts'
@@ -70,6 +71,7 @@ async function prove(name: string, run: () => Promise<unknown>) {
     steps.push(what)
     console.log(`  ${what}`)
     await action()
+    await noticesClear(context.app.page)
     await shot(`${name}-${String(steps.length)}`)
   }
   let error: string | undefined
