@@ -4,7 +4,9 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { parseArgs } from 'node:util'
 
-const { values } = parseArgs({ options: { saida: { type: 'string' }, rodadas: { type: 'string' } } })
+const { values } = parseArgs({
+  options: { saida: { type: 'string' }, rodadas: { type: 'string' } },
+})
 const head = '4fba081d08496e24602cb813c9131e384acd852a'
 if (process.platform !== 'win32' || values.rodadas !== '1') throw new Error('Use one Windows build')
 const published = path.resolve(values.saida)
@@ -44,7 +46,12 @@ function run(stage, command, args, cwd = source, capture = false) {
 }
 
 const pnpm = (stage, args) =>
-  run(stage, cmd, ['/d', '/c', 'npm.cmd', 'exec', '--yes', '--package', 'pnpm@10.34.9', '--', 'pnpm', ...args], desktop)
+  run(
+    stage,
+    cmd,
+    ['/d', '/c', 'npm.cmd', 'exec', '--yes', '--package', 'pnpm@10.34.9', '--', 'pnpm', ...args],
+    desktop,
+  )
 
 try {
   fs.mkdirSync(source)
@@ -59,7 +66,12 @@ try {
   if (run('source-verify', 'git', ['rev-parse', 'HEAD'], source, true) !== head)
     throw new Error('Incorrect candidate revision')
   pnpm('dependencies', ['install', '--frozen-lockfile'])
-  run('native', process.execPath, ['local-runtime/prepare.mjs', '--targets', 'win32-x64', '--require'], desktop)
+  run(
+    'native',
+    process.execPath,
+    ['local-runtime/prepare.mjs', '--targets', 'win32-x64', '--require'],
+    desktop,
+  )
   pnpm('app', ['exec', 'vite', 'build'])
   pnpm('installer', ['exec', 'electron-builder', '--win', 'nsis:x64', '--publish', 'never'])
 
