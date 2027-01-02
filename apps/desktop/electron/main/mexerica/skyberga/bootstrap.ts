@@ -22,7 +22,7 @@ import { createQuickHostHooks } from './quick-host.ts'
 import { createNumbersHost } from './numbers/host.ts'
 import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
 import { createIdleStop } from './idle-stop.ts'
-import { fadesOut, slidesIn } from './slides-in.ts'
+import { slidesIn } from './slides-in.ts'
 import { staysBehind } from './stays-behind.ts'
 import { createPanelVoice } from './panel-voice.ts'
 import { createAppleSpeechAsrEngine } from './voice/asr.ts'
@@ -398,7 +398,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
 
     state.hud = undefined
     state.measured = false
-    fadesOut(old?.win)
+    if (old && !old.win.isDestroyed()) old.win.destroy()
     overlay.dispose()
   }
   const offUse = live.onUse?.(idle.used)
