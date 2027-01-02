@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 337] -- Both ways a request leaves the panel stay side by side. */
+/* eslint max-lines: ["error", 361] -- Both ways a request leaves the panel stay side by side. */
 import { ipcMain } from 'electron'
 
 import { raiseWindow } from '../../../window-raise.ts'
@@ -85,8 +85,26 @@ export function registerPanelHost(
       hud.webContents.mainFrame.send(INK_STATE_IPC, { type: 'inkState', visible })
   })
 
+  const offUnconfirmed = hold.onUnconfirmed(() => {
+    const hud = state.hud?.win
+
+    if (hud && !hud.isDestroyed())
+      hud.webContents.mainFrame.send(HOST_IPC, { type: 'notice', code: 'yes_unconfirmed' })
+  })
+  /** The question in view when the microphone button was last pressed, for the voice of the account. */
+  let pressing: string | null = null
+  /**
+   * The same, once the chat is recording that press. Until then, what comes is the text of an
+   * earlier one. After it, the chat drops the earlier ones.
+   */
+  let pressed: string | null = null
+
   /** What the person wrote or said: done here when it is an instant command, or else sent on. */
-  async function deliver({ sender, senderFrame }: IpcMainInvokeEvent, text: string) {
+  async function deliver(
+    { sender, senderFrame }: IpcMainInvokeEvent,
+    text: string,
+    answer: typeof hold.answer = hold.answer,
+  ) {
     const { source } = state
     const panel = state.hud?.win
     const context = active()
@@ -94,7 +112,7 @@ export function registerPanelHost(
 
     if (!source || !panel || !context || !grant) return null
     // Something else than yes or no is a new request, and the question ended as a no.
-    const said = hold.answer(text)
+    const said = answer(text)
 
     if (said === 'answered') return null
     if (await hooks?.watch?.text(text)) return null
@@ -187,12 +205,13 @@ export function registerPanelHost(
 
       if (sessionId !== grant.sessionId || !isVoiceUpdate(request) || panel.isDestroyed())
         return null
+      if (request.type === 'phase' && request.phase === 'recording') pressed = pressing
       if (request.type !== 'transcript' || !request.send) {
         panel.webContents.mainFrame.send(HOST_IPC, request)
 
         return null
       }
-      const code = await deliver(event, request.text)
+      const code = await deliver(event, request.text, (text) => hold.hear(text, pressed))
 
       if (code && !panel.isDestroyed())
         panel.webContents.mainFrame.send(HOST_IPC, { type: 'notice', code })
@@ -290,6 +309,10 @@ export function registerPanelHost(
       return process.platform !== 'darwin' && !state.hud.win.isFocused()
         ? state.hud.setFocus('composer')
         : null
+    if (request.type === 'startVoice') {
+      pressing = hold.inView()
+      pressed = null
+    }
     if (
       (request.type === 'startVoice' ||
         request.type === 'stopVoice' ||
@@ -327,6 +350,7 @@ export function registerPanelHost(
 
   return () => {
     offInk()
+    offUnconfirmed()
     offWork()
     offHalt()
     offLive?.()

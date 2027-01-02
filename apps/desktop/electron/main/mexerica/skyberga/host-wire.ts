@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 313] -- One place checks what crosses from the panel. */
+/* eslint max-lines: ["error", 321] -- One place checks what crosses from the panel. */
 import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { fields } from './settings-wire.ts'
 import { isWatchFrame, isWatchRequest } from '../../../../../../packages/skyberga/src/watch.ts'
@@ -197,9 +197,17 @@ export type VoiceUpdate =
   /** `send`: the person let go and it was heard to the end, so main acts on it or sends it. */
   | { type: 'transcript'; text: string; send?: true }
 /** A spoken request that was not sent. `request_unsure` may be missing its last words. */
-type RequestNotice = 'request_missed' | 'request_too_long' | 'request_unsure'
+type RequestNotice =
+  | 'request_missed'
+  | 'request_too_long'
+  | 'request_unsure'
+  /** A yes said out loud that does not count: the question is still open. */
+  | 'yes_unconfirmed'
 const isRequestNotice = (v: unknown): v is RequestNotice =>
-  v === 'request_missed' || v === 'request_too_long' || v === 'request_unsure'
+  v === 'request_missed' ||
+  v === 'request_too_long' ||
+  v === 'request_unsure' ||
+  v === 'yes_unconfirmed'
 
 /** What main says of the voice on this Mac. Only main sends these, and only to the panel. */
 export type PanelVoiceUpdate =
