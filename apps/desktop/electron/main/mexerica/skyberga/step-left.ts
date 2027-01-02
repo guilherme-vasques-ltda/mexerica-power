@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 367] -- What is told of a list of steps is kept in one place. */
+/* eslint max-lines: ["error", 370] -- What is told of a list of steps is kept in one place. */
 // What a work that stopped still has to do, from its own record and not from what the Bot remembers.
 import { namesUnder, pressedNames } from './approve-step.ts'
 import { targetIn } from './label-ending.ts'
 import { textFingerprint } from './step-draft.ts'
 import { norm } from './named-alike.ts'
+import { isPlace } from './other-windows.ts'
 import { DRAFT_SHORTCUTS, saves } from './work-step.ts'
 
 import type { Aim } from './aim.ts'
@@ -361,7 +362,9 @@ export function stepsLeft(
   if (!first || appOf(first) || first.direct?.action === 'open_url') return left
   const window =
     first.direct?.action !== 'switch_window' &&
-    before.slice(place + 1).findLast(({ direct }) => direct?.action === 'switch_window')?.said
+    before
+      .slice(place + 1)
+      .findLast(({ direct }) => direct?.action === 'switch_window' && !isPlace(direct.window))?.said
 
   return [...(app ? [{ action: 'switch_app', app }] : []), ...(window ? [window] : []), ...left]
 }

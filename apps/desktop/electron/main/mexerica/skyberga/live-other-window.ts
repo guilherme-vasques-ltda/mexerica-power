@@ -2,7 +2,7 @@
 import { isOwnApp } from '../../../mexerica/own-desktop.ts'
 import { OPEN_WATCH } from './live-open-url.ts'
 import { norm } from './named-alike.ts'
-import { leftToPerson, titled } from './other-windows.ts'
+import { leftToPerson, titled, windowAt } from './other-windows.ts'
 import { showsPage } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { watchFor } from './step-evidence.ts'
@@ -12,8 +12,8 @@ import type { Deps, LiveDirectResult } from './live-actions.ts'
 import type { CaptureAdmission } from './safety-gate.ts'
 
 /**
- * Brings another window of the app in front to the front, by its title. It never leaves the app, so
- * one that is left to the person stays so, and the page of a browser is not gone to by its title.
+ * Brings another window of the app in front to the front, by its title, or by its place in a browser.
+ * It never leaves the app, so one that is left to the person stays so.
  */
 export function liveOtherWindow(
   deps: Pick<Deps, 'checkCapture' | 'surface' | 'windows'>,
@@ -35,10 +35,12 @@ export function liveOtherWindow(
     const { appPid, bundleId, appName } = front
 
     if (isOwnApp({ pid: appPid, bundleId, name: appName })) return 'protected_app'
-    if (!windows || showsPage(front)) return 'not_found'
-    const [one, other] = titled(await windows.list(front), wanted)
+    if (!windows) return 'not_found'
+    const browser = showsPage(front)
+    const open = await windows.list(front)
+    const [one, other] = browser ? [windowAt(front, open, wanted)] : titled(open, wanted)
 
-    if (titled([{ ...front, title: front.windowTitle }], wanted).length)
+    if (!browser && titled([{ ...front, title: front.windowTitle }], wanted).length)
       return one ? 'target_changed' : 'done'
     if (!one) return 'not_found'
     if (other) return 'target_changed'
@@ -61,6 +63,7 @@ export function liveOtherWindow(
 
     if (!now) return 'unconfirmed'
 
-    return norm(now.windowTitle) === norm(one.title) ? 'done' : 'target_changed'
+    // A page changes its own title while it stays the same window.
+    return browser || norm(now.windowTitle) === norm(one.title) ? 'done' : 'target_changed'
   }
 }

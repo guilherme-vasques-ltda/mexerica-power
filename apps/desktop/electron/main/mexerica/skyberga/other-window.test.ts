@@ -90,19 +90,45 @@ for (const title of ['Nubank', 'Chase', 'Internet Banking', 'Online banking', 'B
     assert.ok(screen && !('windows' in screen))
   })
 
-test('the other windows of a browser are not named, nor brought to the front', async () => {
-  const mac = editor(['Loja', 'Exame de sangue'], { app: 'Safari', bundle: 'com.apple.Safari' })
+const SAFARI = { app: 'Safari', bundle: 'com.apple.Safari' }
+
+test('the other windows of a browser are told by their place, never by their titles', async () => {
+  const mac = editor(['Loja', 'Exame de sangue', 'Nubank', 'Receitas'], SAFARI)
   const { screen, steps } = await run(mac, [go('Exame de sangue')])
 
   assert.deepEqual([steps.at(-1)?.reason, mac.front], ['not_found', 'w0'])
-  assert.ok(screen && !('windows' in screen))
+  assert.deepEqual(screen?.windows, ['window 2', 'window 3'])
   const nameOnly = {
     screen: { ...screen, app: 'Google Chrome', title: 'Loja' },
     window: { appPid: 70, windowId: 700 },
   } as Parameters<typeof withWindows>[0]
   const list = async () => [{ appPid: 70, windowId: 701, title: 'Exame de sangue' }]
 
-  assert.ok(!('windows' in (await withWindows(nameOnly, list))))
+  assert.deepEqual((await withWindows(nameOnly, list)).windows, ['window 2'])
+})
+
+test('a browser window is gone to by its place, though its page changes its title', async () => {
+  for (const [place, front] of [
+    ['window 2', 'w1'],
+    ['Window 3', 'w3'],
+    ['window 4', 'w0'],
+    ['window 1', 'w0'],
+  ] as const) {
+    const mac = editor(['Loja', 'Exame de sangue', 'Nubank', 'Receitas'], SAFARI)
+
+    mac.raised = () => {
+      mac.windows[mac.front!]!.title = '(1) Chegou'
+    }
+    const { steps } = await run(mac, [go(place)])
+
+    assert.equal(mac.front, front, place)
+    assert.equal(steps.at(-1)?.status, front === 'w0' ? 'failed' : 'done')
+  }
+  const mac = editor(['Loja', 'Receitas'], SAFARI)
+
+  mac.guarded = true
+  assert.equal((await run(mac, [go('window 2')])).steps.at(-1)?.reason, 'protected_app')
+  assert.equal(mac.front, 'w0')
 })
 
 test('the window in front is the one asked for, unless another goes by its title', async () => {
@@ -131,6 +157,8 @@ test('what is left begins with the way back to the window it was for', () => {
   assert.deepEqual(left([go('a'), write], 1), [go('a'), write])
   assert.deepEqual(left([open, go('a'), go('b')], 2), [back, go('b')])
   assert.deepEqual(left([go('a'), open, write], 2), [back, write])
+  // A place is another window by then.
+  assert.deepEqual(left([open, go('window 2'), write], 2), [back, write])
 })
 
 test('in an app left to the person, no other window comes to the front', async () => {

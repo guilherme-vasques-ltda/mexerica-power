@@ -47,8 +47,26 @@ export function otherWindows(executable: string) {
 }
 
 /**
- * The screen with the titles of the other windows of its app. Those of a browser are pages nobody
- * asked about, and one that would be left to the person is not named either.
+ * The other windows of a browser by their place, the second being the one right behind: their titles
+ * are pages nobody asked about. A place is good only until another window comes to the front.
+ */
+const placed = (at: number) => `window ${String(at + 2)}`
+
+export const isPlace = (window: string) => /^window \d+$/u.test(norm(window))
+
+/** The other window at this place of a browser. One left to the person has no place. */
+export const windowAt = (
+  { appName, bundleId }: { appName: string; bundleId?: string },
+  windows: readonly OtherWindow[],
+  wanted: string,
+) =>
+  windows
+    .filter(({ title }) => !leftToPerson({ appName, bundleId, windowTitle: title }))
+    .find((_, at) => placed(at) === norm(wanted))
+
+/**
+ * The screen with the titles of the other windows of its app, or only how many a browser has. One
+ * that would be left to the person is not told.
  */
 export async function withWindows(
   { screen, window }: Pick<Sight, 'screen' | 'window'>,
@@ -56,15 +74,18 @@ export async function withWindows(
 ): Promise<Sight['screen']> {
   const { bundleId } = window
 
-  if (!list || showsPage({ appName: screen.app, bundleId })) return screen
-  const windows = (await list(window))
-    // A notice over a window goes by the title of that window, which is no other one.
-    .filter(({ title }) => norm(title) !== norm(screen.title))
-    .filter(({ title }) => !leftToPerson({ appName: screen.app, bundleId, windowTitle: title }))
-    .flatMap(({ title }) => redactAxLabel(title) || [])
-    .slice(0, MOST)
+  if (!list) return screen
+  const others = (await list(window)).filter(
+    ({ title }) => !leftToPerson({ appName: screen.app, bundleId, windowTitle: title }),
+  )
+  const windows = showsPage({ appName: screen.app, bundleId })
+    ? others.map((_, at) => placed(at))
+    : others
+        // A notice over a window goes by the title of that window, which is no other one.
+        .filter(({ title }) => norm(title) !== norm(screen.title))
+        .flatMap(({ title }) => redactAxLabel(title) || [])
 
-  return windows.length ? { ...screen, windows } : screen
+  return windows.length ? { ...screen, windows: windows.slice(0, MOST) } : screen
 }
 
 /** Those with this title, as the app or as the Agent knows it. */
