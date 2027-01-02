@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { removeTestTeam, seedActiveTeam } from '@/lib/test/team-membership-fixture'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 
@@ -10,7 +11,7 @@ import { readAgentExchange } from './read'
 import { undeliveredMark } from './undelivered-mark'
 
 const sessions: string[] = []
-const scope = { userId: 'dona', teamId: 'loja' }
+const scope = { userId: new ObjectId().toHexString(), teamId: new ObjectId().toHexString() }
 let index = 0
 
 async function conversation(title: string, extra: Record<string, unknown> = {}) {
@@ -79,6 +80,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the messages between two Agents'
 
   beforeAll(async () => {
     await connectDb()
+    await seedActiveTeam(scope.teamId, scope.userId)
     // Three participants, two of them with the same name.
     a = await conversation('Atendente')
     b = await conversation('Atendente')
@@ -102,6 +104,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the messages between two Agents'
   afterAll(async () => {
     await agentMessages().deleteMany({ sessionId: { $in: sessions } })
     await agentConversations().deleteMany({ sessionId: { $in: sessions } })
+    await removeTestTeam(scope.teamId)
     await closeDb()
   })
 

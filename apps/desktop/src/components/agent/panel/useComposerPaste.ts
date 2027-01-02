@@ -6,7 +6,6 @@ import { t } from '../../../i18n/index.ts'
 import { toast } from '../../ui/toast'
 
 import { clipboardFiles, saveClipboardFiles } from './composerClipboard'
-import { removePastedTextChip } from './composerPastedText'
 import { insertChipIntoEditor } from './composerSerialize'
 
 import type { ComposerSendMode } from './composerMentionChips'
@@ -151,7 +150,7 @@ export function useComposerPaste(
         marker.dataset.pendingImage = ''
         marker.className = 'atlas-mention'
         marker.textContent = '…'
-        insertChipIntoEditor(editor, marker)
+        insertChipIntoEditor(editor, marker, { exact: true })
         item.marker = marker
         state.syncEmpty()
       }
@@ -165,7 +164,7 @@ export function useComposerPaste(
     cancelSend()
     const item = pending.current.find((entry) => entry.id === id)
 
-    if (item?.marker) removePastedTextChip(item.marker)
+    item?.marker?.remove()
     pending.current = pending.current.filter((entry) => entry.id !== id)
     state.syncEmpty()
     drain()

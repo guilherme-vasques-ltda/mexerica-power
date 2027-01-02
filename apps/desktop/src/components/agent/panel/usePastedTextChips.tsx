@@ -1,8 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
-import { splitPastedText } from '../../../lib/pastedText'
-
-import { removePastedTextChip } from './composerPastedText'
 import { PastedTextDialog } from './PastedTextDialog'
 
 import type { MouseEvent } from 'react'
@@ -17,10 +15,10 @@ export function usePastedTextChips() {
 
     if (!chip) return
     if (target.closest('[data-pasted-text-remove]')) {
-      removePastedTextChip(chip)
+      chip.remove()
       // The composer's own input handling updates the empty state and the draft.
       e.currentTarget.dispatchEvent(new Event('input', { bubbles: true }))
-    } else setViewing(splitPastedText(chip.dataset.pastedText ?? '')[0].text)
+    } else setViewing(chip.dataset.pastedText ?? '')
   }
 
   return { onClick, dialog: <PastedTextDialog text={viewing} onClose={() => setViewing(null)} /> }

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { removeTestTeam, seedActiveTeam } from '@/lib/test/team-membership-fixture'
 import { config } from '@/config'
 import { startConversationTurn } from '@/lib/agent/conversation-turn'
 import { agentConversations, agentMessages } from '@/lib/agent/db'
@@ -69,10 +70,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('recovery after search preparatio
     if (config.mongoUri !== process.env.TEST_MONGODB_URI || !/test/iu.test(config.mongoDb))
       throw new Error('Use an isolated test database.')
     await connectDb()
+    await seedActiveTeam(teamId, userId)
     config.auth.jwtSecret = randomUUID()
   })
   afterAll(async () => {
     config.auth.jwtSecret = previousJwt
+    await removeTestTeam(teamId)
     await closeDb()
   })
 

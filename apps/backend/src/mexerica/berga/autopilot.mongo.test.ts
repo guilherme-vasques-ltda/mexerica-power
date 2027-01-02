@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'b
 import { Hono } from 'hono'
 import { Collection, ObjectId } from 'mongodb'
 
+import { removeTestTeam, seedActiveTeam } from '@/lib/test/team-membership-fixture'
 import { config } from '@/config'
 import { mexericaBergaAutopilotConfig } from '@/config/mexerica-berga-autopilot'
 import { setSessionBypass } from '@/lib/agent/auto-mode/store'
@@ -134,6 +135,7 @@ const sampleNudge: AutopilotClassification = {
 }
 
 async function openNudge(now: Date) {
+  await seedActiveTeam(scope.teamId, scope.userId)
   const task = privateTask('Assisted delivery')
   const { sessionId } = task
   const lastHumanMessageId = randomUUID()
@@ -183,6 +185,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () 
   afterAll(closeDb)
 
   afterEach(async () => {
+    await removeTestTeam(scope.teamId)
     await Promise.all(BERGA_TEAM_DATA.map((entry) => entry.eraseTeam?.(scope.teamId)))
     await agentConversations().deleteMany({ teamId: scope.teamId })
     await agentMessages().deleteMany({ userId: scope.userId })

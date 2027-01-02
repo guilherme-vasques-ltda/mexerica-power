@@ -1901,6 +1901,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "On Desktop, choosing an Antigravity AI in **Subscription usage** now shows its week in the chart. Before, the chart stayed on another AI.",
+        "pt-BR": "No Desktop, escolher uma IA do Antigravity em **Uso da assinatura** agora mostra a semana dela no gráfico. Antes, o gráfico continuava em outra IA.",
+        "pt-PT": "No Desktop, escolher uma IA do Antigravity em **Uso da assinatura** mostra agora a semana dela no gráfico. Antes, o gráfico ficava noutra IA.",
+        "es": "En Desktop, al elegir una IA de Antigravity en **Uso de la suscripción**, el gráfico ahora muestra su semana. Antes se quedaba en otra IA.",
+        "es-AR": "En Desktop, al elegir una IA de Antigravity en **Uso de la suscripción**, el gráfico ahora muestra su semana. Antes quedaba en otra IA.",
+        "fr": "Sur Desktop, choisir une IA Antigravity dans **Utilisation de l’abonnement** affiche maintenant sa semaine dans le graphique. Avant, il restait sur une autre IA.",
+        "it": "Su Desktop, scegliendo un’IA di Antigravity in **Utilizzo dell'abbonamento**, il grafico ora mostra la sua settimana. Prima restava su un’altra IA.",
+        "de": "Wenn du am Desktop unter **Abonnementnutzung** eine Antigravity-KI auswählst, zeigt das Diagramm jetzt ihre Woche. Vorher blieb es bei einer anderen KI.",
+        "pl": "W aplikacji na komputer po wybraniu AI z Antigravity w **Wykorzystanie subskrypcji** wykres pokazuje teraz jej tydzień. Wcześniej zostawał na innej AI.",
+        "ru": "В приложении для компьютера при выборе ИИ Antigravity в разделе **Использование подписки** график теперь показывает его неделю. Раньше он оставался на другом ИИ.",
+        "uk": "У застосунку для комп’ютера, коли вибрати ШІ Antigravity в розділі **Використання підписки**, графік тепер показує його тиждень. Раніше він лишався на іншому ШІ.",
+        "id": "Di Desktop, memilih AI Antigravity di **Penggunaan langganan** kini menampilkan minggunya di grafik. Sebelumnya, grafik tetap pada AI lain.",
+        "ja": "Desktop の **サブスクリプションの使用量** で Antigravity の AI を選ぶと、その週の使用量がグラフに表示されるようになりました。以前は別の AI のままでした。",
+        "ko": "Desktop의 **구독 사용량**에서 Antigravity AI를 선택하면 이제 그래프에 해당 AI의 한 주가 표시됩니다. 이전에는 그래프가 다른 AI에 머물렀습니다.",
+        "zh-CN": "在 Desktop 的**订阅用量**中选择 Antigravity 的 AI 时，图表现在会显示它这一周的用量。以前图表会停在另一个 AI 上。",
+        "zh-TW": "在 Desktop 的**訂閱用量**中選擇 Antigravity 的 AI 時，圖表現在會顯示它這一週的用量。以前圖表會停在另一個 AI 上。",
+        "th": "บน Desktop เมื่อเลือก AI ของ Antigravity ใน **การใช้งานการสมัครสมาชิก** กราฟจะแสดงสัปดาห์ของ AI นั้นแล้ว ก่อนหน้านี้กราฟค้างอยู่ที่ AI อื่น",
+        "hi": "Desktop पर **सदस्यता का उपयोग** में Antigravity का AI चुनने पर चार्ट अब उसका सप्ताह दिखाता है। पहले चार्ट किसी दूसरे AI पर ही रहता था।",
+        "bn": "Desktop-এ **সদস্যতা ব্যবহার**-এ Antigravity-এর AI বেছে নিলে চার্ট এখন তার সপ্তাহ দেখায়। আগে চার্ট অন্য AI-তেই থেকে যেত।",
+        "ur": "Desktop پر **سبسکرپشن کا استعمال** میں Antigravity کا AI چننے پر چارٹ اب اس کا ہفتہ دکھاتا ہے۔ پہلے چارٹ کسی اور AI پر ہی رہتا تھا۔",
+        "gn": "Desktop-pe, eiporavóvo peteĩ IA Antigravity mba’éva **Suscripción jeporu**-pe, gráfico ohechauka ko’ág̃a isemána. Yma, gráfico opyta ambue IA-pe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "After reopening the app, **Go back to the built-in AI** is offered again.",
         "pt-BR": "Depois de reabrir o app, **Voltar para a IA do Mexerica** volta a aparecer.",
         "pt-PT": "Depois de reabrir a aplicação, **Voltar à IA do Mexerica** volta a aparecer.",

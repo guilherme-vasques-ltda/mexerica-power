@@ -37,9 +37,27 @@ test('reads the OpenCode Go windows: 5-hour, week and month, a limited one as us
     plan: 'go',
     onCredits: true,
     windows: [
-      { id: 'rolling', label: '5-hour', usedPercent: 42, resetsAt: '2026-12-05T14:00:00.000Z' },
-      { id: 'weekly', label: 'Weekly', usedPercent: 10, resetsAt: '2026-12-08T00:00:00.000Z' },
-      { id: 'monthly', label: 'Monthly', usedPercent: 100, resetsAt: '2027-01-01T00:00:00.000Z' },
+      {
+        id: 'rolling',
+        label: '5-hour',
+        hours: 5,
+        usedPercent: 42,
+        resetsAt: '2026-12-05T14:00:00.000Z',
+      },
+      {
+        id: 'weekly',
+        label: 'Weekly',
+        hours: 168,
+        usedPercent: 10,
+        resetsAt: '2026-12-08T00:00:00.000Z',
+      },
+      {
+        id: 'monthly',
+        label: 'Monthly',
+        hours: 720,
+        usedPercent: 100,
+        resetsAt: '2027-01-01T00:00:00.000Z',
+      },
     ],
   })
 })
@@ -79,8 +97,8 @@ test('a reset OpenCode cannot date is unknown rather than a failed reading', () 
   const odd = { rolling: { percent: 5, resetsAt: 9e20 }, weekly: { percent: 5, resetsAt: 'soon' } }
 
   expect(normalizeOpenCodeUsage(opencode, { go: odd }, fetchedAt).windows).toEqual([
-    { id: 'rolling', label: '5-hour', usedPercent: 5, resetsAt: null },
-    { id: 'weekly', label: 'Weekly', usedPercent: 5, resetsAt: null },
+    { id: 'rolling', label: '5-hour', hours: 5, usedPercent: 5, resetsAt: null },
+    { id: 'weekly', label: 'Weekly', hours: 168, usedPercent: 5, resetsAt: null },
   ])
 })
 
