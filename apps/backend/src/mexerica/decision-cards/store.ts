@@ -2,6 +2,7 @@
 import { agentConversations } from '@/lib/agent/db/shared'
 
 import { askedAction } from './asked'
+import { keptCall } from './shown-cut'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
@@ -76,9 +77,8 @@ export async function registerApprovalCard(wait: PreviewWait) {
     actorUserId: wait.userId,
     askedAt: new Date(wait.createdAt),
     ...(wait.deadlineAt !== undefined && { deadlineAt: new Date(wait.deadlineAt) }),
-    ...(wait.call && { call: wait.call }),
-    // Kept from the start: the computer that holds the request may go away with it.
-    ...(action && { action }),
+    // Kept from the start, as the computer that holds the request may go away, and only if it is whole.
+    ...(action && keptCall(action) && { call: wait.call, action }),
     status: 'waiting',
   }
 

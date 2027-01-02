@@ -13,26 +13,30 @@ export function shownStatus({ status, cut, delivery }: Shown): ApprovalCard['sta
   return status === 'answered' && delivery !== 'failed' ? 'finished' : status
 }
 
-const whole = (text = '') => !text.endsWith('…')
+const cutShort = (text?: string) => text?.endsWith('…')
 
-/** The call as an open request shows it. One kept only in part is a text, which no app lets be allowed. */
-function keptCall({ title = '', description, command, input, payment }: AskedAction) {
-  const given = (fields: unknown) => ({ title, input: fields, ...(payment && { payment }) })
-
+/** The call as an open request shows it. None when the record holds only a part: nobody may allow what they cannot read. */
+export function keptCall({ title = '', description, command, input, payment, risk }: AskedAction) {
+  if ([command, description].some(cutShort)) return undefined
   try {
     const rest: unknown = input === undefined ? {} : JSON.parse(input)
 
-    if (whole(command) && whole(description) && rest && typeof rest === 'object')
-      return given({
+    if (!rest || typeof rest !== 'object') return undefined
+
+    return {
+      title,
+      input: {
         ...rest,
         ...(command !== undefined && { command }),
         ...(description !== undefined && { description }),
-      })
+      },
+      ...(payment && { payment }),
+      ...(risk && { risk }),
+    }
   } catch {
     // Cut to fit the record.
+    return undefined
   }
-
-  return given([command, input].filter(Boolean).join('\n'))
 }
 
 /**

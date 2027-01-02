@@ -29,7 +29,7 @@ type Asking = { userId: string; sessionId: string; toolCallId: string; call: str
 /** Undefined for a call that does not say what it was given: another one would look the same. */
 export async function callMark(
   sessionId: string,
-  { title, kind, rawInput, realPath, diffs, grantRoot }: OpenAbPermissionRequest['toolCall'],
+  { title, name, kind, rawInput, realPath, diffs, grantRoot }: OpenAbPermissionRequest['toolCall'],
 ): Promise<string | undefined> {
   const given = rawInput && typeof rawInput === 'object' ? Object.keys(rawInput).length : rawInput
 
@@ -45,6 +45,7 @@ export async function callMark(
     at.runtimeId,
     at.workspace,
     title,
+    name,
     kind,
     rawInput,
     realPath,

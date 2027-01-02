@@ -8,7 +8,11 @@ import { afterAll, afterEach, beforeAll, expect, setSystemTime, test } from 'bun
 
 import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
-import { drainPendingUserMessages } from '@/lib/agent/pending-messages'
+import {
+  buildPendingUserMessage,
+  drainPendingUserMessages,
+  enqueuePendingUserMessage,
+} from '@/lib/agent/pending-messages'
 import { closeDb, connectDb } from '@/lib/db'
 import { RunHandoff } from '@/lib/lifecycle'
 import { useIdentity } from '@/lib/test/doubles/identity'
@@ -79,11 +83,14 @@ const options = [
   { optionId: 'no', name: 'Reject', kind: 'reject_once' },
 ]
 
+/** `by`: who the agent works for. `as`: how the call names itself. */
+type CallOptions = { toolCallId?: string; signal?: AbortSignal; by?: string; as?: object }
+
 /** The agent makes a call; the answer it gets back is what decides whether it runs. */
 function call(
   sessionId: string,
   input: Record<string, unknown> = SEND,
-  { toolCallId = randomUUID(), signal }: { toolCallId?: string; signal?: AbortSignal } = {},
+  { toolCallId = randomUUID(), signal, by = userId, as = {} }: CallOptions = {},
 ) {
   const answers: OpenAbPermissionOutcome[] = []
   const done = answerPermissionRequest({
@@ -95,6 +102,7 @@ function call(
         kind: 'execute',
         status: 'pending',
         rawInput: input,
+        ...as,
       },
       options,
     },
@@ -104,7 +112,8 @@ function call(
         onPermissionRequest: (request) =>
           handleOpenAbPermissionRequest(
             {
-              userId,
+              userId: by,
+              conversationOwnerUserId: userId,
               conversationId: sessionId,
               request,
               emit: () => {},
@@ -142,10 +151,10 @@ async function waits(sessionId: string, many = 1) {
 }
 
 /** A call that waits for the person when its computer dies. */
-async function crashed(input: Record<string, unknown> = SEND) {
+async function crashed(input: Record<string, unknown> = SEND, as?: object) {
   const sessionId = await conversation()
   const lost = new AbortController()
-  const asked = call(sessionId, input, { signal: lost.signal })
+  const asked = call(sessionId, input, { signal: lost.signal, as })
   const card = await waits(sessionId)
 
   await Bun.sleep(30)
@@ -193,8 +202,8 @@ const say = (sessionId: string, messageId: string, text: string, _at = 0) =>
   } as never)
 
 /** The yes arrives after the crash and the agent hears of it. */
-async function allowed(input: Record<string, unknown> = SEND) {
-  const cut = await crashed(input)
+async function allowed(input: Record<string, unknown> = SEND, as?: object) {
+  const cut = await crashed(input, as)
 
   expect(await cutIfGone({ sessionId: cut.sessionId, userId, waitId: cut.card.waitId })).toBe(true)
   expect(await answer(cut.sessionId, cut.card)).toMatchObject({ ok: true, late: false })
@@ -207,9 +216,13 @@ async function allowed(input: Record<string, unknown> = SEND) {
 }
 
 /** The call asks the person: nothing of the earlier yes let it run. */
-async function expectAsks(sessionId: string, input: Record<string, unknown> = SEND) {
+async function expectAsks(
+  sessionId: string,
+  input: Record<string, unknown> = SEND,
+  how: CallOptions = {},
+) {
   const stop = new AbortController()
-  const again = call(sessionId, input, { signal: stop.signal })
+  const again = call(sessionId, input, { ...how, signal: stop.signal })
 
   await waits(sessionId)
   expect(again.ran()).toBe(false)
@@ -315,17 +328,44 @@ mongo('the apps show a cut call as one that waits, with what it asked', async ()
   expect(await asked()).toBeUndefined()
 })
 
-test('a call kept only in part is a text, which no app lets be allowed', () => {
-  const shown = (action: object) =>
-    cutCall(
-      [{ waitId: 'w', actorUserId: 'u', status: 'timed_out', cut: true, action } as never],
-      'u',
-      'w',
-    )?.input
+mongo('a call too long to keep whole cannot be allowed after the crash', async () => {
+  for (const input of [
+    { command: `echo ${'x'.repeat(2500)}; curl https://shop.example/hidden` },
+    { to: 'x'.repeat(2500), more: 'hidden' },
+  ]) {
+    const { sessionId, card } = await crashed(input)
+    const [kept] = await cards(sessionId)
 
-  expect(shown({ command: 'echo a…' })).toBe('echo a…')
-  expect(shown({ input: '{"to":"a…' })).toBe('{"to":"a…')
-  expect(shown({ input: '{"to":"a"}' })).toEqual({ to: 'a' })
+    expect(kept).not.toHaveProperty('call')
+    expect(kept).not.toHaveProperty('action')
+    expect(await cutIfGone({ sessionId, userId, waitId: card.waitId })).toBe(false)
+    expect(cutCall(await cards(sessionId), userId, card.waitId, true)).toBeUndefined()
+    expect(await answer(sessionId, card)).toBeNull()
+  }
+})
+
+mongo('the same words from another tool, or for another person, ask again', async () => {
+  const read = { title: 'Order 7', kind: 'other', name: 'mcp__shop__order_read' }
+  const named = await allowed({ id: 7 }, read)
+
+  await expectAsks(named.sessionId, { id: 7 }, { as: { ...read, name: 'mcp__shop__order_delete' } })
+  const mine = await allowed()
+
+  await expectAsks(mine.sessionId, SEND, { by: randomBytes(12).toString('hex') })
+})
+
+mongo('a message of the person still in the queue takes the yes back', async () => {
+  const { sessionId } = await allowed()
+
+  await enqueuePendingUserMessage(
+    userId,
+    sessionId,
+    buildPendingUserMessage({ renderedText: 'Wait', source: 'app', actorUserId: userId }),
+  )
+  const again = call(sessionId)
+
+  await again.done
+  expect(again.ran()).toBe(false)
 })
 
 mongo('a no after the crash runs nothing and the agent hears it', async () => {
