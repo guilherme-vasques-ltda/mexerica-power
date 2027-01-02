@@ -1,48 +1,64 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c948fa2cdb431ddcd8112dd8b722495667a6071678fe5e3e682a184ab44bc87a",
+  "pageVersion": "sha256:0324d5d904174b148d1da5100dfbb4a5029b723713d9b5a68d45cadad2689ca4",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
       "statement": "The Docker Compose stack runs mongo as a single-node replica set required by transactions, RustFS S3 storage, one backend replica built from apps/backend/Dockerfile and a runtime image, with no Redis so the backend runs in single-replica in-memory mode.",
       "evidence": [
         {
-          "resource": "repo://deploy/compose/README.md",
-          "version": "repo-file-v1:sha256:c35051cf4a374d8c0ad8835abc600b1b60db6877b73f859f74fa395e8b9ae521"
+          "resource": "repo://deploy/compose/README.md#L9-L12",
+          "version": "repo-lines-v1:sha256:90c6cbc760a39e958ade01fb243529effe0700a16effb23f068821fe2d0c8c72:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDdiZThkOTAxNmQ5YjVhYjRkNmY4YThiMzE4Y2VkNzk0ODVlZmY0MmZiN2Q3NzQyMjgyMTUwNjkxNjYxZGYyZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2IwMGJlN2RlNjUzYjJkNTQ4NjdkNjE1ZGE1YTQzM2Y0NjUxZmQyMTNhM2YzNjE0YzdiMWI2NzE5NDJmZmQwYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjJlMmU0NzEwOGEwNDRhMGRiOWE4NTk1ZWJiMWE4OWUwYjFjYzUyYjA3NGU3MGZiNmY2MWIyNWE4MmYwOGM3ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTBmMDFkMzA5YTFhNTQzZDI0ZDE3Nzg2ZjNiYWM2Y2ZlZTYxODZlY2ExZjVmYWFiM2VjZmZhN2JhYTdlODA3ZCJ9"
+        },
+        {
+          "resource": "repo://deploy/compose/README.md#L16-L16",
+          "version": "repo-lines-v1:sha256:c0cd028c952fca21e0f79f3359cb05e236052f09eb0b1110565b5f0c2db1151a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzBjZDAyOGM5NTJmY2EyMWUwZjc5ZjMzNTljYjA1ZTIzNjA1MmYwOWViMGIxMTEwNTY1YjVmMGMyZGIxMTUxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzBjZDAyOGM5NTJmY2EyMWUwZjc5ZjMzNTljYjA1ZTIzNjA1MmYwOWViMGIxMTEwNTY1YjVmMGMyZGIxMTUxYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTBmMDFkMzA5YTFhNTQzZDI0ZDE3Nzg2ZjNiYWM2Y2ZlZTYxODZlY2ExZjVmYWFiM2VjZmZhN2JhYTdlODA3ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTVjMmVjNjdjOWJjMDFjZDRlM2JhZTVjYzgyMGUyZmM1ZmFjNTNiM2I4N2FlYTQyOTgzNWUwMzYyZWVkOTY3YyJ9"
         }
       ]
     },
     {
       "id": "claim_48557e3808cc4c26b67d91c1594a9740",
-      "statement": "In the Compose stack Mongo is only on the internal data network and the runtime, which executes agent code, is not on it; the runtime pairs with a team via a single-use code from its console and signs in to Claude itself.",
+      "statement": "In the Compose stack Mongo is only on the internal data network and the runtime, which executes agent code, is not on it; the runtime joins the team with a one-time join token and signs in to Claude itself, once.",
       "evidence": [
         {
-          "resource": "repo://deploy/compose/README.md",
-          "version": "repo-file-v1:sha256:c35051cf4a374d8c0ad8835abc600b1b60db6877b73f859f74fa395e8b9ae521"
+          "resource": "repo://deploy/compose/README.md#L18-L18",
+          "version": "repo-lines-v1:sha256:70e3e1b91ff44dcff8f2c9934be9b1bde976a75ace6d9f58ace28e82718e8b71:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBlM2UxYjkxZmY0NGRjZmY4ZjJjOTkzNGJlOWIxYmRlOTc2YTc1YWNlNmQ5ZjU4YWNlMjhlODI3MThlOGI3MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBlM2UxYjkxZmY0NGRjZmY4ZjJjOTkzNGJlOWIxYmRlOTc2YTc1YWNlNmQ5ZjU4YWNlMjhlODI3MThlOGI3MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTBjMWQ2ZjY1ZTg3M2Q0MzE4MDA1MmMwY2FmMWNjZWU3NWVlZmEzNDQyYjZkMzhiN2M0NjkyMDExNTVmNzI0NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2E1NDlmMDExYWE2Mzc1ZTY4ZDQ2NTZhZDE1ZTZmMWYwN2ViODhkMjllODcyNTZlYzQzODdiNWU5Y2JkZGY3YiJ9"
+        },
+        {
+          "resource": "repo://deploy/compose/README.md#L20-L20",
+          "version": "repo-lines-v1:sha256:2e210ad1153a56b5147f7f11d0887796fec52fc07429c1b401e6896e744349b0:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmUyMTBhZDExNTNhNTZiNTE0N2Y3ZjExZDA4ODc3OTZmZWM1MmZjMDc0MjljMWI0MDFlNjg5NmU3NDQzNDliMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmUyMTBhZDExNTNhNTZiNTE0N2Y3ZjExZDA4ODc3OTZmZWM1MmZjMDc0MjljMWI0MDFlNjg5NmU3NDQzNDliMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTVjMmVjNjdjOWJjMDFjZDRlM2JhZTVjYzgyMGUyZmM1ZmFjNTNiM2I4N2FlYTQyOTgzNWUwMzYyZWVkOTY3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmRjZDIzMGMzOWQ1YzA5MTI3YzkyNGE4NGZhNDBkMjgzYzgwMWRjNzI2MjE3ZDAxNjdmZjZjNzNiYzVlNmU2MyJ9"
         }
       ]
     },
     {
       "id": "claim_176dfbef09884b9dae5fa3602867db39",
-      "statement": "The Helm chart deploys authenticated single-node MongoDB, RustFS, the released backend and an optional Claude Code runtime without Redis, needing three TLS hostnames because presigned file URLs name the storage host.",
+      "statement": "The Helm chart deploys authenticated single-node MongoDB, RustFS, the released backend and an optional Claude Code runtime without Redis, and needs two TLS hostnames, backend and storage, because presigned file URLs name the storage host.",
       "evidence": [
         {
-          "resource": "repo://deploy/helm/README.md",
-          "version": "repo-file-v1:sha256:a9edc8fbf90855c27657ae0caa54c9b0e503a28c38f122692fa0b72b0639910a"
+          "resource": "repo://deploy/helm/README.md#L5-L7",
+          "version": "repo-lines-v1:sha256:97a7c7f03893a9bb28fac9a01775fc5a538f950de00dc71f3162106c4fe3c0e2:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjBjMDdiZjJjYzlmNDY2MjZmZjMwMDgxOGRlZGE1MzBhYjExZWZmNTZjODNmNWQ3ZjU4ZmEwZGUxNjRmMmQ0NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQxODM1MGVmYWJmMTQxYTg1YjUxODc3MzM2MmQ0N2JmOGQ4YjJlYzIyNjhjOWI1Y2E5NjQ5NTA2OGU4MWY0OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmEyNTQ0ZjIxZjIyZTE1OTAzYmU5YjdhNTIyMTRjZGQyOTg1ZDY2MDkwZjAzN2YzYmVhM2M5ZDk5ZTc2YTlmMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODY4OTRhZWI2MmRmZTdiZDJkMGJlYzJmZGQzNzJmZGQ4ZTM1ZDM0NjdkYTBmNmZhMjFjZTA1YzFiZTE5Y2E4NiJ9"
+        },
+        {
+          "resource": "repo://deploy/helm/README.md#L12-L13",
+          "version": "repo-lines-v1:sha256:c4195d099f8ffe89d5372ea36ca274a20f0acbb99aae3e03e2a4fb2878677e39:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTM3ODFlYjkxMGIyNDI2ZTAxOTA2NDdiZGUyNmI2NjVjNjZhMGEyNTlmZGU4OTBiNGMxY2I2M2VjZDViMTdlNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjgzMDQxNmI1NWFjYWY4NDk5N2I5ZWVjZjBmMWM4ZGE0YTJhZjllODY1MDMyNTIwNDVjMTc0ODZhMzgzZDkyMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNThjNGI4ZTFiMGM1YjBlYzk2ODU2YTViZDAzZTg4NDVmNjMwNmNlYTkzYmVkYzFiYWM3MDdhZWYwODBhNGVhNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjYyZWRiODlmOTFjMjU1OWViNTMxYThjNDRjZDUwYjEzMzZjYmIwYjU3M2RmNTE5YWRjYjFlYTkyOGFlNTFhMiJ9"
         }
       ]
     },
     {
       "id": "claim_cea6e5ba6cb7445b931de377a4f8675d",
-      "statement": "nuphos-admin bootstrap creates the first user and team, printing the team id, a 10-minute sign-in code and an ATLAS_ADMIN_TEAM_ID line, and is idempotent.",
+      "statement": "mexerica-admin bootstrap creates the first user and team, prints the team id, a 10-minute sign-in code and an ATLAS_ADMIN_TEAM_ID line, and reuses both when run again.",
       "evidence": [
         {
-          "resource": "repo://deploy/compose/README.md",
-          "version": "repo-file-v1:sha256:c35051cf4a374d8c0ad8835abc600b1b60db6877b73f859f74fa395e8b9ae521"
+          "resource": "repo://deploy/compose/README.md#L62-L62",
+          "version": "repo-lines-v1:sha256:5b04371958abf6199ee97a572d9ae4e1dba06dbccd5af4f886cd62f82c81ad51:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWIwNDM3MTk1OGFiZjYxOTllZTk3YTU3MmQ5YWU0ZTFkYmEwNmRiY2NkNWFmNGY4ODZjZDYyZjgyYzgxYWQ1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWIwNDM3MTk1OGFiZjYxOTllZTk3YTU3MmQ5YWU0ZTFkYmEwNmRiY2NkNWFmNGY4ODZjZDYyZjgyYzgxYWQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGYxODQ3YTUxMzkyMjQ4ZjU4MWZkMzQwNTBlNTYxNDRlYjU3ZTU4MjgyNGVjYzM4MTk1ZTc5YmRjMDk1MTkzMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWVhODk4Mzc5YjM1M2MwMzc4NDcxNGY3OWFmOGQ5OTIwYzQyMWU1OTBmOTQ1ODIxNWZkMTIzOWJmYmNjYzJjNiJ9"
         },
         {
-          "resource": "repo://deploy/helm/README.md",
-          "version": "repo-file-v1:sha256:a9edc8fbf90855c27657ae0caa54c9b0e503a28c38f122692fa0b72b0639910a"
+          "resource": "repo://deploy/compose/README.md#L65-L66",
+          "version": "repo-lines-v1:sha256:78ce02b4fc2250f58ba703a30d179a3fa38b5660bedf7c87efe9848cbc91422a:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGJkNzUwMTUxOWFhZGVmOGY2OTk5YjM3ZDk5NzY5NjNkYzE1ZTQ1OWE1ZDVlM2ExMWU0Mzg0YjljMWE5ZDVjYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjE2OTMwZGJkNjM3ODQxNWEyNGUzMTBhNzI5ZjUxNjdiNWUyNGM1NWRiYjRiNjM2ODMxMjVkMjcyNDgxMTY0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDY0MzY3NGQxOGM5ZTRhZTU2NDZlMDMyZjcxZDY4NGM0MWZhM2ZmNmY2NzIyNWZkMzQ0ZDg5NzQ0ZTJlM2ZjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTg3Y2ExODE0YWM1YmNkYzA5ZTY2ZjY4ZTNmNmNhMGFmYTU3N2MwYTRhOWRmZGE5ZjkyNDM3YmNjZDA1NDY1ZSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/scripts/nuphos-admin.ts#L33-L34",
+          "version": "repo-lines-v1:sha256:4583213ea9e137b8b0b93237bf3ca379cbcc8f3ad6c3be43ff568bf52b753253:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODQ4ZmMwMjM1NzdkZjhiYWZiN2RhMjMwODFjMDM5YTFlNDMxN2ZjMDcxMzI2ODJiMzExMzBjZGUyMGQzNjBiOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjFhYmU0ZDdiMWJlMjI2OWZkOGQ1NWQzZGIyNmE3M2JkZmQyMzFkMTc4NTdlMzljZWFmNDUwY2Y3NTNhOGViNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWE0ZTI0MDVmYzE5M2UyMmMyNDc1MzA4OTU3ZjVmZWFhMTU0ZWVlNWUwMDNiYTFjMzQzYzk5ODA3NzJiMTNjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzMyMzk0MWMyM2NlN2QwMmYwZTY1NmMxM2QyNTY5MGZiNDcxZGYwZTNkMzdkYjFjYzg0ODBkOTU4NGQ4MzI4NSJ9"
         }
       ]
     },
@@ -51,26 +67,30 @@
       "statement": "The backend image installs mexerica-admin and nuphos-admin, which both run scripts/nuphos-admin.ts.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/Dockerfile",
-          "version": "repo-file-v1:sha256:a8b417725526cf9d85f466ac0ee2592d69089251087a66949b743294eb6f30d5"
+          "resource": "repo://apps/backend/Dockerfile#L51-L52",
+          "version": "repo-lines-v1:sha256:c0359f4409cadc9517cb276ededb2c2021d2bc7eeef0ee14efe25e70b21a0ae4:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzdkZDIxNDJjMDQ2OTY4NTFkMWYyYjJhZjQ5OGUyYzMxMWRjYmQxOTg0MTg4ZWYzMWM5OTZmNjFkOTljYTZmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODQ2NmQzMDAwNzNlMmZkY2I0YmM3Nzk3ZmIwZTRkMzFiNmI1NTgyM2YyMDYxMzk0ZjU1NDA3Zjk4MmEzOTA4NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzM1NDFiNDNjMTMwNjE0OWNkZDNhN2E5ZDk4MTU0MDg1MTVjMTlmZGM5YzRkMTk4MTE0NjQ0NmZkMmMwODMzNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2I4NDYwYmYxN2ZjNzU4NWMwNTFiOTdjYTJmMmIxMTgyZGE0NjRjMWYwYjk5OTNjNTg5ZTk5ZDAwMDE5YjA3NCJ9"
         },
         {
-          "resource": "repo://apps/backend/bin/nuphos-admin",
-          "version": "repo-file-v1:sha256:0eef10388896e1dae35cfe8aa61b2fcd70b3fc1a2018ce51e51f489d6095d7ee"
+          "resource": "repo://apps/backend/bin/mexerica-admin#L3-L3",
+          "version": "repo-lines-v1:sha256:1b07a3b71cefb1a5faa567bdba6b7bd41c1bc14e3cd58e6afb5641feade9a6a2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWIwN2EzYjcxY2VmYjFhNWZhYTU2N2JkYmE2YjdiZDQxYzFiYzE0ZTNjZDU4ZTZhZmI1NjQxZmVhZGU5YTZhMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWIwN2EzYjcxY2VmYjFhNWZhYTU2N2JkYmE2YjdiZDQxYzFiYzE0ZTNjZDU4ZTZhZmI1NjQxZmVhZGU5YTZhMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGIzZTJhMjMxMDUwNmNmYjY5YzI4ZGExNTdhYzI2Nzk4MGRlYTM1MjBmYzUxYjkwMGY4NjA2MWExN2UxYWZmZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         },
         {
-          "resource": "repo://apps/backend/bin/mexerica-admin",
-          "version": "repo-file-v1:sha256:10916b5653f877f39eb9e670f74804793a41056c533563508fbd2b3c11285141"
+          "resource": "repo://apps/backend/bin/nuphos-admin#L4-L4",
+          "version": "repo-lines-v1:sha256:1b07a3b71cefb1a5faa567bdba6b7bd41c1bc14e3cd58e6afb5641feade9a6a2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWIwN2EzYjcxY2VmYjFhNWZhYTU2N2JkYmE2YjdiZDQxYzFiYzE0ZTNjZDU4ZTZhZmI1NjQxZmVhZGU5YTZhMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWIwN2EzYjcxY2VmYjFhNWZhYTU2N2JkYmE2YjdiZDQxYzFiYzE0ZTNjZDU4ZTZhZmI1NjQxZmVhZGU5YTZhMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjg1YTA4Y2I1NGVlNmI0NTEzOGQxOWE3ZGJjMmYyOGRhNTg2YzlhMWM3ZGUwY2Q2MzNmNmMwNGM1ZmY1ZDZkMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     },
     {
       "id": "claim_b831925b85f748569434f341b31a88e1",
-      "statement": "nuphos-admin join-token issues a one-time token that joins a server as the team owner's computer via mexerica agent --join.",
+      "statement": "mexerica-admin join-token issues a one-time token that joins a server as the team owner's computer; the joining side runs mexerica agent --join.",
       "evidence": [
         {
-          "resource": "repo://deploy/compose/README.md",
-          "version": "repo-file-v1:sha256:c35051cf4a374d8c0ad8835abc600b1b60db6877b73f859f74fa395e8b9ae521"
+          "resource": "repo://deploy/compose/README.md#L79-L83",
+          "version": "repo-lines-v1:sha256:38db666ef3467878c9fe1a62d404f2504eeb5b1b39db126215645a1394406bf0:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODE5Zjk3NjliYjZmNTU5NDcyZDNjODhkODQ0NDMwNjMxOGZlOGYwYWNhYjE1NDdjZDVjYzM1NWI1MTIyZTE4NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzEyYjRmODJmYTljZTg3NTBlM2JhM2U0NDZlZGRlN2ZlN2ZiMzRkMmEwMjgwYmIyOWQyY2MzYjVkNjQyYjZmYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmM0ODZhNGMwNGE1ZGU0ZTNmYjc3MGFlNzZhMTBjYTFlMGFlZGNkMWU3Y2ZiNWYxNGY4Mjg1ZjNhYjE2NDM3MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzQ5YTdmNzI1ZDMwNDM4YTdhZjVhNThjYmVkMzg4NWRmMzRjNTRhNjc0YjYzMWIwNjFjNzI2MjM1MGJjNTQ5MSJ9"
+        },
+        {
+          "resource": "repo://apps/cli/src/shared.rs#L13-L13",
+          "version": "repo-lines-v1:sha256:690784623f8cfe19193b32b942e92a6d800836c99e61f9f6d9da3068340b75d6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjkwNzg0NjIzZjhjZmUxOTE5M2IzMmI5NDJlOTJhNmQ4MDA4MzZjOTllNjFmOWY2ZDlkYTMwNjgzNDBiNzVkNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjkwNzg0NjIzZjhjZmUxOTE5M2IzMmI5NDJlOTJhNmQ4MDA4MzZjOTllNjFmOWY2ZDlkYTMwNjgzNDBiNzVkNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmQ3ZDRmMTdmZDk3OTM2MTI4NTRjYzBlODc2ZWRkZGU2ZGEyYTY1YzM3NTRkODAxYjA5NWRhMGI4Y2Q2M2E4ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmFmYTZmMGUzMmQ3ZmRjY2FiY2VkZTY0NGFiN2M4MTU4MjVlMGJkMmEwZjk1ZDJhZDQ5YzFkYjk2OTdjN2Q1MiJ9"
         }
       ]
     },
@@ -79,26 +99,26 @@
       "statement": "The Railway templates define a data project (backend, MongoDB replica set, RustFS) and a separate runtime project, with no Redis.",
       "evidence": [
         {
-          "resource": "repo://deploy/railway/README.md",
-          "version": "repo-file-v1:sha256:c606e248c9beb983b09ca84779d5ba8065eebdf3a613a3aeba1225a6a392aff1"
+          "resource": "repo://deploy/railway/README.md#L6-L11",
+          "version": "repo-lines-v1:sha256:d00ea423a28b9c88abc8b56cec2c2c77178b01d51ff392873c94289bd86690fa:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjBmMTBjMjU0ZTkwMjkwZWI5MTVjZDc0YWZhM2QzZjEzOTIyYWRhN2ZlMzM3NmQwZDI2YzI4NzMwMDg2ODI3NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzY5MTI5MzFhNzc3MGIzZjkyZDIxMWQwYjA2ZjdkNDczYzNkNTdkZDZhMGI2MzczMjJkNjkzNTM3N2ZjOWFhOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmNlZWNhOTZlYzc4OGJhODU2YWQ2ZTQxOWVhYmVlYTU0MTE1NzgyZjYzMjliYWU3ODYyOGQ2NjMyN2MwZDA0MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmEwZjg0N2ZhZDdiNjU5OWU3YWRlZjA1OWI3MTQxZGJlOWU4NGVjYmE4MDc4NDZkZjIzYTY2ZWM0YTg4MjkzYSJ9"
         }
       ]
     },
     {
       "id": "claim_b35cbeeafb77584faeefa317a77a820a",
-      "statement": "Follow [the deployment recipe](../../deploy/mexerica/README.md) for the Mexerica overlay. Compare `env.exemplo` with `docker-compose.override.yml`: an option in the environment file only reaches the backend if it is passed through. Check the backend configuration, default and client capability before enabling a feature. For example, [team-only Boxes](../backend/devices-and-runtimes.md#boxes) require a connected team account. Keep real values outside the repository.",
+      "statement": "Follow the deployment recipe for the Mexerica overlay. Compare env.exemplo with docker-compose.override.yml: a setting in the environment file reaches the backend only when the override passes it through. Check the backend configuration, default and client capability before enabling a feature.",
       "evidence": [
         {
-          "resource": "repo://deploy/mexerica/README.md",
-          "version": "repo-file-v1:sha256:b9ab1fc911af7f6bfa9464c92f48837660c9a1a530b58a369361c02878535d67"
+          "resource": "repo://deploy/mexerica/env.exemplo#L32-L32",
+          "version": "repo-lines-v1:sha256:a5c954795e2f2eae44b42bea651c46e31da6b24457be46a5e1978a3f52b5a447:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTVjOTU0Nzk1ZTJmMmVhZTQ0YjQyYmVhNjUxYzQ2ZTMxZGE2YjI0NDU3YmU0NmE1ZTE5NzhhM2Y1MmI1YTQ0NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTVjOTU0Nzk1ZTJmMmVhZTQ0YjQyYmVhNjUxYzQ2ZTMxZGE2YjI0NDU3YmU0NmE1ZTE5NzhhM2Y1MmI1YTQ0NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWRkMDlkZDM0NTQ1ZTQ4ZTRlNzNlOWRiNWVkZmVjNWVhZDYwYTJiZDE2YzBlMjVhNzlhNDA3NDM2MjM2OGVhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Q1Nzg3NDVlZTFjZDM4MGExN2FmYjU1YWY3ZjIwMjJhZGM4OGZmYjQ2NmQ2MWFlNDIzNTZlY2UxNDI2MTkwNiJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:c3282457810c1f10858096369199dab9bfa52794507238c770d554c49460e9d5"
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L98-L98",
+          "version": "repo-lines-v1:sha256:d350eb1d395ce2eafed93eeda922f8e10ddd649155006fcbaf30e5c37a9ba10b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDM1MGViMWQzOTVjZTJlYWZlZDkzZWVkYTkyMmY4ZTEwZGRkNjQ5MTU1MDA2ZmNiYWYzMGU1YzM3YTliYTEwYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDM1MGViMWQzOTVjZTJlYWZlZDkzZWVkYTkyMmY4ZTEwZGRkNjQ5MTU1MDA2ZmNiYWYzMGU1YzM3YTliYTEwYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmFmMzc2OTJhNmU1YTA2MDUxMGNiYTNlMmFjNGMzNDU5OTVmNjZjMmVkNDM0OTY4YTY5MjAwMjIzODYyMjFjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGZkNDQzOTFhNWMzMmI5NTE3NmQ2YWRlYzk1YjQ2YTdmZWViNzE0MzJmOTk3ZWYwYTA3OGI4OGZiMDMyN2JjYSJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:e767dce8d3e5ef67d18687f459802f02b0869612fdeff42c03f910cbffbaf72f"
+          "resource": "repo://deploy/mexerica/README.md#L17-L17",
+          "version": "repo-lines-v1:sha256:fd65b6bc6f381034b3b5a0dde8d2040bceae7e3fea3aa1ca88abc1c1fa8057eb:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQ2NWI2YmM2ZjM4MTAzNGIzYjVhMGRkZThkMjA0MGJjZWFlN2UzZmVhM2FhMWNhODhhYmMxYzFmYTgwNTdlYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQ2NWI2YmM2ZjM4MTAzNGIzYjVhMGRkZThkMjA0MGJjZWFlN2UzZmVhM2FhMWNhODhhYmMxYzFmYTgwNTdlYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTdjZjEzNzE1ZGFkMTExNDAwMDBhYTU3NTYzNTUxNjQ4MWNjOGVhYjE3OGMyZWE4M2QwOTJlYmYwMzliY2NmZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjdmNzgyZjA4ZjZhNjVjOWVmNDNlYjQ1ZGRiZjUwZmUwZjQ3MjEzZWVlYTYwN2VhNmIzNmNmOTg4YjMwZWQzOCJ9"
         }
       ]
     },
@@ -107,12 +127,12 @@
       "statement": "Typed entries are disabled by default and the deployment overlay passes the switch to the backend.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config/mexerica-vault-entries.ts",
-          "version": "repo-file-v1:sha256:c96c1f80f621b8b4d178ee6b421ef568e7ab18d89ae9f0e695ac84a08eec842a"
+          "resource": "repo://apps/backend/src/config/mexerica-vault-entries.ts#L25-L28",
+          "version": "repo-lines-v1:sha256:5a564da69898951cfbc7b7efb3739eb3832f40f2f943711f8579c23985de69ea:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjFmZmFkNzQ3ZjFiM2ZiMjg4ZTc3Yjc3ZWI3YmNmOGE0Nzc3MTM5MjIxY2M2YzJiOTcwNWZhNTg3ZjExYThlNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjk5MTFkYWEzMWJjODU2NDEwZDRhN2QzN2QxMDY0NWNkMmE4Y2IyNWJmODk5OTIxYzM2YWUxZDExOGNhZGI5MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWExNjQ0Y2ViODU5Y2NlZDcwZjFlNDg5YzFjMDM4YWMzNzE3YjEwY2U3N2QyYWE5OTY1NjRhZDllZGZkODRlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:c3282457810c1f10858096369199dab9bfa52794507238c770d554c49460e9d5"
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L392-L392",
+          "version": "repo-lines-v1:sha256:5099d73c716e4495b282ee168ac209165e7d2b6f5e61be8feaad64421f6bc3e2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTA5OWQ3M2M3MTZlNDQ5NWIyODJlZTE2OGFjMjA5MTY1ZTdkMmI2ZjVlNjFiZThmZWFhZDY0NDIxZjZiYzNlMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTA5OWQ3M2M3MTZlNDQ5NWIyODJlZTE2OGFjMjA5MTY1ZTdkMmI2ZjVlNjFiZThmZWFhZDY0NDIxZjZiYzNlMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjUyYzQxMjVlZmYwZjVlMjMyNDUyMWZmMDlkZjEzMzMxNDljYzgxYmUwZjI0M2Y0NDJkYTJiMjg5MzllYTM5ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTNjNjJkOThjNGVmOWRiZmI5OTRlY2FlZDVmZDZkMDhjZjdmN2UwYzk3M2E2NTc3ODhhNTkyMDhjOTU3ZGVjNyJ9"
         }
       ]
     },
@@ -121,34 +141,26 @@
       "statement": "The deployment overlay forwards the development plugin team allowlist and disabled service list, both checked by the recipe guard.",
       "evidence": [
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:c3282457810c1f10858096369199dab9bfa52794507238c770d554c49460e9d5"
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L417-L418",
+          "version": "repo-lines-v1:sha256:8cca9f0c8ab27c144e0104174d12cf4cfc40b1a2777be4e5dbaa52e0241de7e4:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmQ4MThlYTQ0ZWZkNjEyYjk3NzVkZTQ4NDI4ZmFhMTkyNzJjM2I5YTdiMWZmNDE2OTRjNzk3N2VjNTFhOTBlYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzgzMjI4YmY2MTIxZGUxNjE4MDEyNDU1NThhYWQ1ZjgxNDVlMmFlMWEzNmZjMzA3NDk2ZGJhMDk2M2E5ZDM3OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGVkMmFiZThmNjk3MGU0OThmZTAxZjIxMDdhNTI5MjIzMWRjZjU4ZWZjYTc1MDI4Y2ZmN2UxYTkxOGZmYWQxNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGVkYTM3MzcwODZkMGVlN2JkYjgxNmZkYzMwMWE0YWIzMzcwYmJiZGJjMjE4Mzc4MDc1NmQ4Y2U5Y2ZjZDQxOSJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:e767dce8d3e5ef67d18687f459802f02b0869612fdeff42c03f910cbffbaf72f"
+          "resource": "repo://apps/backend/src/config.ts#L292-L293",
+          "version": "repo-lines-v1:sha256:9ccc1748bbbc44ea119c1cc95856ac3c7880353981786e71fd8b344aa6f23818:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjE5YzJlZjc1OTc1NWM0YTAwOGY1NjgxMDM2OGQ5NTJlODIwMjdjNjFhZTRjYTlkYzRlOTc4MzM1MmUxZmU3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODc0ZWIxMTYzNjFhY2Y2ZGQ2M2Q0MzY4YjhiMmQ0OTczYjM3NTgyMmFjMjhhZDVmNTJlMWVkY2JiMDE4NmVhZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTA1MTcwNjU5N2QyNzdjZGFiZTI2NTU0Mzc2OWM0OTM3ODQyMjBmMTUwMDY3Y2RhMDE1ZDRmMTgyMWJiOGIzOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2U5MDVmOTEwNTA3YjM2M2YzMWE3OWNjZjBhNWRlMzdhNjNlMGY5NDQyMjczZmNmZTE4NmJmMzI1NmIzZWFhMyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:351716560a1e081608e5c0f28d7ba04ce8949208a3a3e7879af3fbf9cd8cf961"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/plugins/README.md",
-          "version": "repo-file-v1:sha256:cdfc9a127c1ba11d88cf02fccf87823187c755c38ae54f325dce44e6f7dbbe5b"
-        },
-        {
-          "resource": "repo://scripts/mexerica/receita-flags.sh",
-          "version": "repo-file-v1:sha256:ba55aef4585c3f4a15545a9c8315a767e2c52890f6d2e56b2ba912ee13ebdaa8"
+          "resource": "repo://scripts/mexerica/receita-flags.sh#L112-L112",
+          "version": "repo-lines-v1:sha256:8c6da86470ed5f1bb34c5b9b28d5c21e2b4de9fc5244070842c9b40373f28f87:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGM2ZGE4NjQ3MGVkNWYxYmIzNGM1YjliMjhkNWMyMWUyYjRkZTlmYzUyNDQwNzA4NDJjOWI0MDM3M2YyOGY4NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGM2ZGE4NjQ3MGVkNWYxYmIzNGM1YjliMjhkNWMyMWUyYjRkZTlmYzUyNDQwNzA4NDJjOWI0MDM3M2YyOGY4NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGJkODgzZjExNjQ3MWVmOGRlNTZkN2IzZTVmM2E3OGQ2NTAzZTAzZTE1N2ZkNzJiNGRlYmQ3ZmJmZTQyYzkwNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzJhMjYyYWVmNjcxODY5MjJkM2QzNjM2ZTI4OGFjNzEzYjk4Y2Q0Y2ExYmU4Njk1NDY1N2FiZjc4NmRiMGJlMiJ9"
         }
       ]
     },
     {
       "id": "claim_d54ed6ecfb0dc981f8c4a29aeab81bef",
-      "statement": "Compatible Desktop clients expose the typed entry screens when the capability is present.",
+      "statement": "Desktop shows the typed entry screens under Settings, Vault only when its availability check returns true.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx",
-          "version": "repo-file-v1:sha256:fba7fc60325ebde95c97772a4f8367790932becfe4712ab16af2d1c7836ac1f9"
+          "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx#L48-L52",
+          "version": "repo-lines-v1:sha256:87ac6fc6aca340ac66768b1f31b7d94443b5933d22d26bdcf2af3a47c8b2e460:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjEwZDcyYTNmNTg5ODQxODI3NDUxYzA1NGJlMTkyYmFjMmIzNzViNjZjNTZkZTQ5NzVhMDZhYjBjZDM0ZjFlNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTVmODlkNGNkNDczOTQ5NjZiOGY1MjMyMTk3YzgxZjdkMTEwZGE3ZDMyZjZmNTBmMDQ3MWIzYmU1Y2VlZDQ3ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2I1Yzk2YWM0NDEyNDk3NjMwOGE0OTExMzQ2YTQ1ZDY4MGU0ODBmNmJkZWE3ZDYwYTlkNTNlYzlmOTMxN2YwZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGQwOGE0NjY4OTlhNDdkZTU0YTE4YmY0Yzk0NjI1ZmNiNmM1YmQyOWUwNmQ4NTdmOTllMjE1Mzg4ZWMyYzcyYyJ9"
         }
       ]
     },
@@ -157,30 +169,26 @@
       "statement": "The scheduler process defaults to enabled; individual schedules default to off.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config/mexerica-berga-autopilot.ts",
-          "version": "repo-file-v1:sha256:49d401d9683387576e71fb63e9c97b4ea8b27193fc6357c7eb5bcfc3c7f5fc47"
+          "resource": "repo://apps/backend/src/config/mexerica-berga-autopilot.ts#L6-L9",
+          "version": "repo-lines-v1:sha256:c65f4a0e2d6e1913fd9926fe58568fe78796a41a35e8e8e585f27de12045184f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmI5ZWFiNWEwNTU4ZmMxMzE3MzlmNGRhOWEwYjE4OTQzMGI5NDY3MGM4ZDAzZGMyYmM0ZjVkMmFmMDM3MDJiOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmY3MzQ0MjE5MmZiNmI5ZTI4MGUwNjQyZDg3MDZiYjQ1ZGU5MjUyNGEwMGEwOWI4NzNmYzA2ODc0MTllZWQ5OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWJiZmFjZjQ3MDc4YzlhOTEzYzZhMTMxZDhmMTVjOGM5Y2NhOTExZDUzNDVkZGU0Yjk3NjcxZGY3NmYzNzgyMCJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:c3282457810c1f10858096369199dab9bfa52794507238c770d554c49460e9d5"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts",
-          "version": "repo-file-v1:sha256:66a906a952e30371ddad4646a2bc265ed98e812a4559cf72057ca38c2183266f"
+          "resource": "repo://apps/backend/src/config/mexerica-berga-autopilot.ts#L13-L13",
+          "version": "repo-lines-v1:sha256:53de39f6c7b2f23ed0ffa9704b66e92b048eb9d9803b56f60c2b6bc5f758ede8:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTNkZTM5ZjZjN2IyZjIzZWQwZmZhOTcwNGI2NmU5MmIwNDhlYjlkOTgwM2I1NmY2MGMyYjZiYzVmNzU4ZWRlOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTNkZTM5ZjZjN2IyZjIzZWQwZmZhOTcwNGI2NmU5MmIwNDhlYjlkOTgwM2I1NmY2MGMyYjZiYzVmNzU4ZWRlOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWJiZmFjZjQ3MDc4YzlhOTEzYzZhMTMxZDhmMTVjOGM5Y2NhOTExZDUzNDVkZGU0Yjk3NjcxZGY3NmYzNzgyMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTk2YjM1ODEzOTI3Y2NhMzY3ZmZiYjI2MTNiN2RiMzYwODk2ZGY4MmJkOWE2YjBkMjA1NTY2MzRjNzk4ODJkZCJ9"
         }
       ]
     },
     {
       "id": "claim_6337c803cdebc4f83084fd8d779899f2",
-      "statement": "Document support requires dedicated durable storage with bucket precedence and no Bot storage fallback.",
+      "statement": "Document support needs durable storage of the Vault's own: a bucket when it is named with all five settings, otherwise a folder; with neither, the server offers no documents.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config/mexerica-vault-entries.test.ts",
-          "version": "repo-file-v1:sha256:05ed46511c1cdddd662928101c6db94309f08e9f1b5e25bcbfdc09563ae8bc2e"
+          "resource": "repo://apps/backend/src/config/files-place.ts#L19-L26",
+          "version": "repo-lines-v1:sha256:d7a75f8abc3944730fe63cec3ed65bc2e2fff0b616d14741138c6ed26bb11589:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTdlN2I0ZDM0ODE5NzA4NGRjOTI2YWE0NWY5NTFhM2M1OTE1Nzk1MzBhODIyMDQ1ZGY4YWMxOTU4ZmJlNjhmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWY5M2RlNTEyZjhiZmNhNDQ2NTFhOGViNGViYzg1ZjhiMTQ2ZDg4ODAyZTg4NjNkNzZlNTEyZDZiZjQ0ODY0NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2FhZTRhYzIwM2Q4YTQwNjAxYzM0YjNhNDA0MTA0ODVkOTBmNWI4MzA4OGRlZDdkN2UyNTZmY2E0N2M3ZDA3NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts",
-          "version": "repo-file-v1:sha256:103f90ca3bc1862f1a82322c2e5524ea3a8b86a9bed3989574138a4ac408f32f"
+          "resource": "repo://apps/backend/src/config/mexerica-vault-entries.ts#L9-L11",
+          "version": "repo-lines-v1:sha256:c45226fa5c858b99b6f6965d81b7d4a11a574b80dc351034430003a9418142c8:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzI1NTM0YTFkODAxMGQzMGRlYWUyY2VlN2YwYTY1N2Y4NzEzZjhjY2U5MjRmNWY3ZDI1ZmUwZjA5ZmMyNDk5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcwNWZlNGExNWE5MWM4YjA4ZTY0YjA3MmM4YzYzY2UxYTIxYTM5OWFkZjFiY2NjMDVmYjVlZmEwM2NiYjhjYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmFjYWQ4YzkxNjcyYzNiMmQxNTg4ZTQwZWQyYTMzZDZhNjhiNWM2NjhmOTNiMjBjMWQ1M2E4MGRkZDAwN2RlMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWU3NGVlODYwYmQzODc2ZjAwODkzZDFiMjJiYjgyZjRjNDZiMjUxOTljZWQ0NzhjZTEyYmY2NDAyMDY3YmFhMCJ9"
         }
       ]
     },
@@ -189,16 +197,16 @@
       "statement": "The Mexerica deployment recipe and the standalone backend both enable automatic replies by default. Scheduling is independent and individual consent is still required.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config/mexerica-berga-autopilot.ts",
-          "version": "repo-file-v1:sha256:49d401d9683387576e71fb63e9c97b4ea8b27193fc6357c7eb5bcfc3c7f5fc47"
+          "resource": "repo://apps/backend/src/config/mexerica-berga-autopilot.ts#L7-L9",
+          "version": "repo-lines-v1:sha256:d548eeb66c96f14b16bae957a1092cbbc14502f7eaca2502322f99be0061d12a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGQ3ZDg2ZDZhNWY1MmM5YTQ1NTVhOThkODhhMTUzZDNhMWViOGQ5N2UxZjQ1YTEzZTcxZDc5ZDFhOTlhNzg0YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmI5ZWFiNWEwNTU4ZmMxMzE3MzlmNGRhOWEwYjE4OTQzMGI5NDY3MGM4ZDAzZGMyYmM0ZjVkMmFmMDM3MDJiOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTI2MzFlYzc0NzUxYzg0ZTA0OTE3YjE3MzNiZDdjYjk5NzkyZGQ2MTdiMDI1YzY1NmVmZmY0ZjQwYTViNzIyNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWJiZmFjZjQ3MDc4YzlhOTEzYzZhMTMxZDhmMTVjOGM5Y2NhOTExZDUzNDVkZGU0Yjk3NjcxZGY3NmYzNzgyMCJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:c3282457810c1f10858096369199dab9bfa52794507238c770d554c49460e9d5"
+          "resource": "repo://apps/backend/src/config/mexerica-berga-autopilot.ts#L14-L14",
+          "version": "repo-lines-v1:sha256:a335e74838276d49a7da617387f8228860c563be0bafd957dfcabd8b8d58e31c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTMzNWU3NDgzODI3NmQ0OWE3ZGE2MTczODdmODIyODg2MGM1NjNiZTBiYWZkOTU3ZGZjYWJkOGI4ZDU4ZTMxYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTMzNWU3NDgzODI3NmQ0OWE3ZGE2MTczODdmODIyODg2MGM1NjNiZTBiYWZkOTU3ZGZjYWJkOGI4ZDU4ZTMxYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzY5N2Q0MjRmOWZmNDU2YTU5MGExMzdlOWU3Y2ViOWI4YWFlMzM5ZTM1YjA5MWU0MThlMGExMzEwMTQwYjU5NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzQzZDAzZDQ2MWRiNWUwMTM1MWMzNDg2M2U2NjRjNTlmMzMwMThhMzM0YjYzYjExZjYyMjI3M2IxOTg1MmMwMyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts",
-          "version": "repo-file-v1:sha256:079b97ef3d8ea217058e7d514af7c382fe8e46b3ef9f2aa8d92a361afa509da2"
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L463-L463",
+          "version": "repo-lines-v1:sha256:b8002a1f5a492277e3bbb57de4eee619509c70472b455f49335885e5a02a9c19:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjgwMDJhMWY1YTQ5MjI3N2UzYmJiNTdkZTRlZWU2MTk1MDljNzA0NzJiNDU1ZjQ5MzM1ODg1ZTVhMDJhOWMxOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjgwMDJhMWY1YTQ5MjI3N2UzYmJiNTdkZTRlZWU2MTk1MDljNzA0NzJiNDU1ZjQ5MzM1ODg1ZTVhMDJhOWMxOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzIwMWM2ZTI5OGQyNjc5ODA1NjJlYTUxYmZmMTA3NDY4MTIyYjhhODllZDNhZGNhYTQ2ZGY2OTEwMTUxOGVjNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGE2Y2UzNjRmYWExNWM4NDRlNmViODE0NDYxNDYxZTZjYmIzYjk5YmVhMGE2NjMxNGExN2EyZmZmNDA2OTQ1MCJ9"
         }
       ]
     },
@@ -207,20 +215,24 @@
       "statement": "The project area defaults on in the backend and Compose overlay. Setting MEXERICA_PROJECTS_AREA to false omits its capability and routes. Desktop keeps the page closed on older servers that do not advertise it.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config/mexerica-memory.ts",
-          "version": "repo-file-v1:sha256:4e9e24e3562527dcf8e582e05c3d20ad40dc2d45b1eed9f156e93d4b449e8d3a"
+          "resource": "repo://apps/backend/src/config/mexerica-memory.ts#L15-L16",
+          "version": "repo-lines-v1:sha256:5772311a4416c05b533fe6a06fdfd918a21a7a51c04afd28592edf76895ba141:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTAwOTg5NjY1NDI2ODVlMTc0YTgxMmZkNWJiOTJiNDJjMDZhNDAyMTgxODE0MTc4NTA5YzczOTNmYTk2M2U2YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzJhZDZkMjczMTFiNTc1NTNjZTM5OWY4ZWNjMjFiMTAzMDE2ODFiZmU2ODJiY2YwMDhlMTEwZWM2NWIwNjVmZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDY4MjY0NjY3OTg5NTFmNDU0YjI1ZTQ5ZjFlZDFlMzBkZDE5YjQ5MDJhZTlkNzg5MTZjNGZjNjQxNzI0ZTgwNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjA3NDVjYzZlMWRlMDM1MWZmMjU2OGFiNWYwMTgyM2ViNThiYmJiOWM1YzViODkxNzY4M2IyYzBhYTQyZWI0NyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/projects/area-routes.ts",
-          "version": "repo-file-v1:sha256:e84ae6a226d0fd24f93c1a376a9c76a5fb8db7a05f7e36b03bf85066c62370a3"
+          "resource": "repo://apps/backend/src/mexerica/projects/capabilities.ts#L31-L33",
+          "version": "repo-lines-v1:sha256:78703584050b63ccba5f5f63f0d7d0bac64fe111841979a68fb001f7aedaac6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTAyYWVjN2ZjM2ZkMTkzZGRhZDQxNDI0ZjE2NGRlOGMzNjNhN2NhNTdlNWZiYTZiOTgwOTMzMDA0NjI5ZmQzNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDQ3Y2NiYzdkNjY3MGNkMWZiZGFjZWU5OWUyODVkNGNlNDBjYTk1ZmIzZmQ0Nzk0NjkxNDlhMjk4MWM5OTQ0MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWE3NTM1MTZkMDE0MDgwMmE2ZDZkM2I3MDBlZDFlMWFkNTAyZGU5NDMzN2E3NDIyMGFmNjEwZGYwYjhkMjA1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmY2NmI2ZGMzN2ZiYmY1NWIwN2FhZTc1MTQ4NTkyNzllNTZiODcyYzkxZWYyMzAwN2U2ZGE3NjAwN2EyOGZlYyJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
-          "version": "repo-file-v1:sha256:6335299e7d1c3b9fc55ed281c352dfd42ac8bf84dfdc6d7c01e6c8f1aba3cdd0"
+          "resource": "repo://apps/backend/src/mexerica/projects/area-routes.ts#L42-L42",
+          "version": "repo-lines-v1:sha256:5a355170c93803abc9a9dde955ee276ba1e061a1bb6396c414153fd97ba99be4:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWEzNTUxNzBjOTM4MDNhYmM5YTlkZGU5NTVlZTI3NmJhMWUwNjFhMWJiNjM5NmM0MTQxNTNmZDk3YmE5OWJlNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWEzNTUxNzBjOTM4MDNhYmM5YTlkZGU5NTVlZTI3NmJhMWUwNjFhMWJiNjM5NmM0MTQxNTNmZDk3YmE5OWJlNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzBkMDczZWYwOTI0NWJkNjkwMWI2ZTViNGM2OGExMTI1NmI4OTZjMTRhZWNkMTYxMTAwNzg0MDA0NzAzOThjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzA3NmQxYjg1ZTExOThhNjE1NTJkNzhiNWVlMzk5NDIzNWNmM2NlYzdlN2ZmYTBhNmFhMzdkZGJhMGYzZTdkNyJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:c3282457810c1f10858096369199dab9bfa52794507238c770d554c49460e9d5"
+          "resource": "repo://apps/desktop/src/mexerica/projects/capabilities.ts#L2-L3",
+          "version": "repo-lines-v1:sha256:177cb0122253d500134796a050e2db9adacea35008fd2c65cf270d32b6cf227e:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzJhNDJmZmYzM2UxOWFhOWY4NDFiOTJkYzc4MzUwZTg2MDZmZGY1MjliNzZlNWRkNzkzM2Q3YTQzMTJkODdkOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTdjMzg2MWZmZTRkMWIzOTZmN2M2MzMwNTM4Njg0ZjViZGRkODI0YzRmZWFkM2EzMjY5YjQyY2UxNWNmM2ZiOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjIxY2Y5YzE3MDk0MzcyODg3NDVkYzhmMGE3YzdlNGUxY2EwYmVjM2QwMWJhMzM1NjZlMGU2YmQ0ZjZhZDczMyJ9"
+        },
+        {
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L363-L363",
+          "version": "repo-lines-v1:sha256:cba96ba5064cf9c0ddc2b0b2f7a620305afc00008c2ed158a6ffa356671bedfe:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2JhOTZiYTUwNjRjZjljMGRkYzJiMGIyZjdhNjIwMzA1YWZjMDAwMDhjMmVkMTU4YTZmZmEzNTY2NzFiZWRmZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2JhOTZiYTUwNjRjZjljMGRkYzJiMGIyZjdhNjIwMzA1YWZjMDAwMDhjMmVkMTU4YTZmZmEzNTY2NzFiZWRmZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDQ0MzRjZjM2MmQ1ZjY1MTMyMTI1OGExYTg5ZWMyNjQyZDkzNTYwOWJlNjA5NDQ5NTM5MTU1OGMwYTU1M2FiMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGEwMTU3MGFmMmY4YmQ0ODZkMWM4NWViMDFkZmY5ZTlhNDBjZTRhNTU0OGUwYzI4NGIxODQyNTQyNTdhNzBkZSJ9"
         }
       ]
     },
@@ -229,12 +241,12 @@
       "statement": "The Compose recipe creates the Vault file volume on the first start. Local storage needs a one-time ownership change and a write check before use.",
       "evidence": [
         {
-          "resource": "repo://deploy/mexerica/README.md",
-          "version": "repo-file-v1:sha256:b9ab1fc911af7f6bfa9464c92f48837660c9a1a530b58a369361c02878535d67"
+          "resource": "repo://deploy/mexerica/README.md#L287-L287",
+          "version": "repo-lines-v1:sha256:b6a8e41e4b074c11bdf4d73ca47466b2f078e397f6016581e7980495bad6dcee:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjZhOGU0MWU0YjA3NGMxMWJkZjRkNzNjYTQ3NDY2YjJmMDc4ZTM5N2Y2MDE2NTgxZTc5ODA0OTViYWQ2ZGNlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjZhOGU0MWU0YjA3NGMxMWJkZjRkNzNjYTQ3NDY2YjJmMDc4ZTM5N2Y2MDE2NTgxZTc5ODA0OTViYWQ2ZGNlZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjI1NTVhY2EwYTkzZjFkNDZhYjVlNWI4ZDg1NjY1NzE2ZDFlNGVlODFlY2Y3ZDhkYTA4OWFmMTA1NjdkMTY2ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWRiNTljOTU1MjRkNjU3NGIyZjY4NGJkODY1NzAyMDVjYmY1MDgxNjRiMDQzZWUzZDg1MmY2ODAyMWE5ZDYxZSJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:c3282457810c1f10858096369199dab9bfa52794507238c770d554c49460e9d5"
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L411-L411",
+          "version": "repo-lines-v1:sha256:44602772f7e64deb94fadf072b20d4a02993094a88a19574950ec74a8fbadcc4:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDQ2MDI3NzJmN2U2NGRlYjk0ZmFkZjA3MmIyMGQ0YTAyOTkzMDk0YTg4YTE5NTc0OTUwZWM3NGE4ZmJhZGNjNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDQ2MDI3NzJmN2U2NGRlYjk0ZmFkZjA3MmIyMGQ0YTAyOTkzMDk0YTg4YTE5NTc0OTUwZWM3NGE4ZmJhZGNjNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzZmMjhkNGJjYWMwNzllNzYyNDI4YzJiMTFkZWJhZjFjZjI4ZTg1ZDZjZWVhODQ1YjgwMmI5MDBjZGYzNjc5MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGNiNDBiMDI2MjExNDQxMWVlY2Q5Y2Y2YjczNzllNTdmMmY5MTJjZDNjNTY5ZDdjZjJiNGE3ZDk3Y2Y4MTEzNSJ9"
         }
       ]
     },
@@ -243,24 +255,20 @@
       "statement": "Desktop builds enable the engine by default but the server must opt in. Turning it off does not migrate existing sessions.",
       "evidence": [
         {
-          "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:e8ee64eacaf2ffb209cffc06ed725fa0bba9bcf0a5b25017f1c7af096308eb50"
+          "resource": "repo://docs/mexerica/engine-desktop.md#L5-L9",
+          "version": "repo-lines-v1:sha256:d14c572472ae4c095a13ce49d1f7b721e43ec2a39374b29e5f402f6c0a6633f9:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFjNWZjOTFlNDE4NjRhN2FlODJkZTgwMTc2MjM0N2YyMTM3YzNkOWQwMjg0ZTIyMTEzNjc3NzczNDRhZThmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjllYWY3Y2M5N2Y3MmU1MTFmMTVhZDA3YjFkZjAwYWI2ZjhhZTE3NWE1ODMzY2Q3MTE0Yjg0MmU5NGQ0ZDJlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2U5NDRlZjIxOWNmY2EyMDVlMDYyMWM4MTUxM2UxNjg4NDRlMjFiMmVhODQwOTk3ZGMzNWQ3OWU2ZTg2YjcwZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmM4ZmE3ZjAxZTJkNGRkZTlkMDVjYWNjOWQyODJhNGNlZWM4NWFhMzk0MmNlZTk1MTQ0MGQ2YzA2OTcxODc0OCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
-          "version": "repo-file-v1:sha256:fadabba4d19174c4e794e460a2e2e78d28a662724b07a9a055e4c5d7c0e0e031"
+          "resource": "repo://docs/mexerica/engine-desktop.md#L19-L22",
+          "version": "repo-lines-v1:sha256:5f9b47d0f8d74a07fd449aeb7b3686fbf6554a7b1744c04a4bd06250e030497f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjA2MzcxZDA1OGMxMjk0MzliYjllZGQwNzEwM2VjM2VmNGIwYWMxOTEwODU1MjA4NzhiMmM3MWY5ZjUxYTcwZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDY4ZWU2ZWY2NjIyYjlhNzE1MjBmYmVlNDk5MDk4YmJiY2JlN2VhZTJjNTk5NzU1NjUzZGJmZWVlNzlhY2ZhZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDRhYWY4MjVhNGZkZDRkMTc2YmRkYzQxZGE1MDk4MTk2MDM3NWJhNzMzOTU2YTY2ODM0YWI1YzE3ZTg5M2I3NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWM1MjBmNzk2N2RmMDRkYmM3MDI0ZjdlNTE3MWVmOGYzZTFiMDIzYjE3MDYzNDFiZTIwNjYwYzM3ZGJkYjc3ZiJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/availability.ts",
-          "version": "repo-file-v1:sha256:878bf8510df86f4120a07470a9a8c0c5d12c752e8fb2d0ba909a22ca1cd3bdfa"
+          "resource": "repo://apps/desktop/src/mexerica/availability.ts#L40-L40",
+          "version": "repo-lines-v1:sha256:9ade88619557679093ba1c631011022e0a7f019126d31daf9e8a57ea107a3c70:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWFkZTg4NjE5NTU3Njc5MDkzYmExYzYzMTAxMTAyMmUwYTdmMDE5MTI2ZDMxZGFmOWU4YTU3ZWExMDdhM2M3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWFkZTg4NjE5NTU3Njc5MDkzYmExYzYzMTAxMTAyMmUwYTdmMDE5MTI2ZDMxZGFmOWU4YTU3ZWExMDdhM2M3MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTZlMDZjMGJjMmQ0OTk3NzUwNDYxYzQxYzA3MGIzMWFiMzE5ZDEwYzE1MTgyYTQzZGE4ZTVmODAwOWUwZmNmOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjhlYWU5N2VkYjRhM2YyYmYzMTUzMjQzYzQyZWU1YzNkOGY0MjkxYzNiNWI0MzgxYzljNzA4ODdmMGUyNGUzMyJ9"
         },
         {
-          "resource": "repo://apps/ios/nuphos-ios/Mexerica/RuntimeEngine.swift",
-          "version": "repo-file-v1:sha256:1c194b991192a0ce0b59a8ed1651a616782f734488568e7627663399d0a9730a"
-        },
-        {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/RuntimeEngine.kt",
-          "version": "repo-file-v1:sha256:6b3294f6f89d947184b2dc64cd611808fee5757fbb59d7051a667e46e41b6cb2"
+          "resource": "repo://apps/backend/src/config.ts#L185-L185",
+          "version": "repo-lines-v1:sha256:7953b54504a1ab2ebb0ecc9110dece8214640279391223b7a5903dbec4bc068b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk1M2I1NDUwNGExYWIyZWJiMGVjYzkxMTBkZWNlODIxNDY0MDI3OTM5MTIyM2I3YTU5MDNkYmVjNGJjMDY4YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk1M2I1NDUwNGExYWIyZWJiMGVjYzkxMTBkZWNlODIxNDY0MDI3OTM5MTIyM2I3YTU5MDNkYmVjNGJjMDY4YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODBlY2JmOWJhMzhkMTZmN2FkMzgyMTEzYTJkN2Q1MzBlODMwMzBjNTg4ZGIwNWFjN2UzMmY4NWRkYzU3ZDQyYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDQ3NmI2ZGQzZTQyNTg1MjU4N2ZkNGViZjhhNDAxZTkwNmU1MDc0YTQwZmFjMDZiODVmZTMxYTE0YzhmZTZkZCJ9"
         }
       ]
     },
@@ -273,16 +281,16 @@
           "version": "repo-lines-v1:sha256:e48181451fdf96c769c0b08cb1e3f250aee09bac322a1a461b8cd9863eb2e537:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxN2YxNjc2NjdmOWVmNTU5ZjkzMDZmYTU1ZjBjODNiN2E1YmJjZTQwYmI2M2IyZWQ2MWY0NDE0NzEwZDE2MTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NjlkMjM3Y2Q0MjBiOWQzOGI5ODFhMGE0ZjY3NzAxOTBhNGE4M2RjYTFmZTU2YzRmNWJhMWUyY2JjMGVmNzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhZjA3YjBkZmRkMDAzODEyOTY5MDFiYjY5OGY2NmQ5ZGZmM2Q0MjhmNTlmMTc2ZTEzNDE5ODczYWE5ODVkMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyNDhjMTM4MjY3ZTM1NTZjYmNlMjhiYTJlODJhZDVmNTg3Yjk2N2YzMDgwZjA3M2NmYzFlNDY4NmYzNTg2NjAifQ"
         },
         {
-          "resource": "repo://deploy/mexerica/backup/lib.sh#L258-L260",
-          "version": "repo-lines-v1:sha256:130cd83cac20cff7024f84bbb0e4e4294b769329eed65f7b5caad3262b440393:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjY1N2JjODI2NWI3ZDg3NDNiMTk3NzY1YmU4NWYxZWVhMTU1YmU1ODFiNjUzZWE2YTk5ZTA1OWEzMzQxODNhNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzM5NmZjNDFmMTZiOTRmM2E4MDM0Y2E4Mjg3OGY1ZWIwOTU3MWQ0ZjQxYmI3ZWYwNmM0ZmVhZTE0ZjVmODIwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTU1YTI4YmE3NGI5MGIzZDE4MWRmMzk2Zjg1YmNkYTZlZjAzMWQ2ZGZkZDNhOWJkZDdkNzdiYTk2YTAyN2VjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjkxMzk5NjJmZGMzYjEyMzI3NjY5MTY1YjkzNjZiZjgwZGVhOWRiMTA3NTNjYzc4ZmJmNzUwMjM4MTZjMWVmNSJ9"
+          "resource": "repo://deploy/mexerica/backup/lib.sh#L273-L278",
+          "version": "repo-lines-v1:sha256:99ce4e7a0dcb1841b066dbd48fd8a9e64b98366e9de5eeb141567b620a563684:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzYyN2I3ZDc1MjVlYWViODg2NzM5YzVjN2ExOWE1ZTVlYzQwMDk5OWRlNzBkMzQzODI5MDI3Y2ZiZDBhZGFlNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODY2Nzk3NzNlOGZjM2UxZTFjMzcyYmI2OGNmMmU5M2Q0M2IxM2E3OTdiZDlhYzA4MmE1YTBlY2IzZThhYTQ1NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWJiMDUwYzcxYzFiNDFiNDlkZjdjNDMzNGJjN2IzY2I3NWY0ZTk2N2E4MTgwZGYxNjg1YTk0ZTExODU4YTBlZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjg5NDdhOTE0ZjRhMWIyMzk3NTk2YzViYzExNjJlNTcyOTM5NWJjNTJjNjA3YjEwNTJmZDllYzI1MmI0ODE3ZSJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/backup/restaurar.sh#L230-L234",
-          "version": "repo-lines-v1:sha256:13e121a437291a811db961531f93ac73f0bf481ea1d760fbd0d4afcfd41f3f4e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjg0ZWYyNzAxOTNhMjRhZDdmOTJiMzBkODU0MTcwZDQyYWRiMzU0MDNiMDBjZjY0Mzg2OGUxOGRmMTQ5OGQzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmRkNjMwOGFiYzllOTM0MmI4NGQ0MTkzYzE0ZjY1YzFlMDI1MWYzOWQ2NDI4MDAwZmE4ZTQyNzU5Y2RhNDVjZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2Y4ZTk1Mjg3ZTFmMjAzNzZjOWFlNzBmNjdkMzcxMTVmNjQ3NTk1MjdkZWQ0ZTdlZTE4ZTlhYzYyMjJlZGIxOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzFiM2ZmZjJlMGRmOTBkZDdmMGNjMThjZmY1OGZhY2RkM2IzZjQ5NzkyZTFlYjQ3MDBlZjcyZGQwNjc4YWNhYyJ9"
+          "resource": "repo://deploy/mexerica/backup/testes/arquivos-dos-bots.test.sh#L183-L186",
+          "version": "repo-lines-v1:sha256:3a7d814a1b4189ec0be026007ee13d36ffc120c9b8d65020cff5c1aa68e0d940:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTcwOGFhYTdiZTMwNmQ5MmUxYzFiZDVkYjMyN2U2YmM3MjgxMWViNGM2MGQ5ZjExMmQ0NTMzZWNmZWRkNDY0ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTU2MzA0NmY3ODM1YWViYzBjMjMxZTZkNzNmMTAzYWI4MTI1NzNjZjkwYmUzYjU0M2E5M2I2YmJkYWFkNmE3ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTVhN2Q3YzFkYjhjM2FmNjNkMDRhY2RmMmNiNmY2MTFiMzdhZDhjMGMyNDdjOGI2ZmIxMzc3MTVmMjJiZGI2OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDRhMzA4YzM1MTdiOWIwZDQ5MzA1MGY3ZTY1OTBjZjU3Nzg5NjljNTE0MjQ5ODkyNzIxZTk0ODkxNmYwNTdiZCJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/backup/testes/arquivos-dos-bots.test.sh",
-          "version": "repo-file-v1:sha256:5f61f580617ceb538656ab2093229fa670117bd11e634cd3102da117c3de1d60"
+          "resource": "repo://deploy/mexerica/backup/testes/arquivos-dos-bots.test.sh#L232-L232",
+          "version": "repo-lines-v1:sha256:833d092eff89e8cb5a1c0f9e213b0f75c9e27c0ddd262c01becb20bcab8784e3:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODMzZDA5MmVmZjg5ZThjYjVhMWMwZjllMjEzYjBmNzVjOWUyN2MwZGRkMjYyYzAxYmVjYjIwYmNhYjg3ODRlMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODMzZDA5MmVmZjg5ZThjYjVhMWMwZjllMjEzYjBmNzVjOWUyN2MwZGRkMjYyYzAxYmVjYjIwYmNhYjg3ODRlMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzdjZDhmOGJhZWQzMTc1ZjhiNDJjZDBhYTNmZmU5NDIxNTVhMzcxZTI2YjNkYWRjZjBkZTFlOGU4MmE1YmEwNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDk0NGI2NDJlM2U3ZDczZGZkNGE5YjllZDZlZGI0YzUyMWJkMDI5YzZjMTc1NTFkMjI0Y2FmMDRmMTJjNTNlNiJ9"
         }
       ]
     },
@@ -291,34 +299,30 @@
       "statement": "Vault restart and approval v2 default to off. Approval v2 requires restart to be enabled and is independent of typed entries.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.ts",
-          "version": "repo-file-v1:sha256:700761c754c9960e2c65d57b8252930a9d3db6828a3b3f45f07fc381b5aca232"
+          "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.ts#L27-L27",
+          "version": "repo-lines-v1:sha256:af6e4a2bf70a8ff7bdd0e1c70a9fb2293ee8aff50d38f039858307ac061de8bb:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWY2ZTRhMmJmNzBhOGZmN2JkZDBlMWM3MGE5ZmIyMjkzZWU4YWZmNTBkMzhmMDM5ODU4MzA3YWMwNjFkZThiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWY2ZTRhMmJmNzBhOGZmN2JkZDBlMWM3MGE5ZmIyMjkzZWU4YWZmNTBkMzhmMDM5ODU4MzA3YWMwNjFkZThiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmJmOTAwZTE4MTc5Zjg1MTRjOWZjZjhmMzFhYjg2NGU1ZTBlNzU0OGYyOTdmNGZhZDZkYzBiNDQxMjNiODFjNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzM4ZjYwMWRmNjRhNDViZmI1ZDgwMWEwMDZiZTcxY2IyZjc4ZjlhZjdjNzY4NzdjYWU3NTMxNGUxMmE5ZDYzNyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts#L106-L115",
-          "version": "repo-lines-v1:sha256:7e8118c32da0a325561de70c34bec195fc20ff47289c913d28bd34b914594655:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlMzZmNzhhMTIwZWFjNjNiMjM0MTYwNGIyMTg2NjIxZmY5NjFlNWY4MGYzZWRjMDM5MjY1MTQ4N2E2MzhhMDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ODkzMTFiMjM0NjM1ZWJhOTIwNTljNTIzZmUxZWE4YzU4ZmI1NDZlMDk1ZDAyNDBhY2RiZjNkODk3ZDQxODgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5ZDU0MDE0OWQ2ZWQ4ZWQxODg5OTVlZTQwNjYzYTE1MTg0NzcxNTVhMTIxZWRmMGU1YzQ2YzFjZGEwZDQwYWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1MjJiZmEzNGUyYmFmNmU5NWE2NTUxMDAxZTc2MGVhNDlhNWNlZTk0NTkyZTU1ZGI2NDQ0MjQ2ZWZkMjU5MmIifQ"
+          "resource": "repo://apps/backend/src/mexerica/vault-restart/generation.ts#L16-L16",
+          "version": "repo-lines-v1:sha256:90c64d3d58370edbe52cab3b905fce9ff44ae09b2ea3e1e75353b98b7b032bfe:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTBjNjRkM2Q1ODM3MGVkYmU1MmNhYjNiOTA1ZmNlOWZmNDRhZTA5YjJlYTNlMWU3NTM1M2I5OGI3YjAzMmJmZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTBjNjRkM2Q1ODM3MGVkYmU1MmNhYjNiOTA1ZmNlOWZmNDRhZTA5YjJlYTNlMWU3NTM1M2I5OGI3YjAzMmJmZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTEwOWYzNjI4Y2E1ZjA2ZWQzODczMzgyZmZmMzc2MTBlZWNjYmY2ZjZjNTBmZjU4NDdiYThlNmM5M2VlMWRlMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTU4NGMxODIwNzdlOGNkNzgyMzE5NzUyODA0MmFiMDgzNWQ3NGRiZGI3NzA2OTM1OGVmODIwYWQxZTQ1ZGE2NiJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L320-L321",
-          "version": "repo-lines-v1:sha256:33b28db4d44f26226c001562ae9b552a635b269097476e3d005d96d7881a4360:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjM3YzliZjJiMWFhMTQ5MzNjYzRmMGFjY2EyOTJmZmFiNWI5NjY5MzA0MjAzNzZiNTA3YjZiYTEzMzVlYzQwYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDU4ZDk2NzgyN2NlZjUxYjkxZTdmZDY5NzU2ODU4ZjIwYzBmMGViNWVmOThjM2YyYzliNzhmZGJlMjU5ZjFiZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGNiNDBiMDI2MjExNDQxMWVlY2Q5Y2Y2YjczNzllNTdmMmY5MTJjZDNjNTY5ZDdjZjJiNGE3ZDk3Y2Y4MTEzNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWZhMzczZDgyYTQwOWUwMTYyNzAyMjMxNGQ0ZDYxMWYyMDFjYTgyM2Q0YTJlMmQwZThkYzI5MGIzNzg2N2QxZCJ9"
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L393-L394",
+          "version": "repo-lines-v1:sha256:eddcf2bb0d7d1d0080ca88c2f09542c5a8194edcbf42b9b7174279f64501a216:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWJjNTQ2OTEyOGM2ZGRjYmIyMmIxMTk4MzA1MjJjMDcwNDUyYjdiMTg2MWFjNWIwN2VlZmY2NDg2MzRkNjQ3NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDI5MTU3OTc2MzM0M2U3ZDk3ZDA5ODgxNzNiYzdhMzlhY2EyOGRhY2JhZGI5ZTZmMzI3OGVkNjg1ZmQzNGYyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzAwNTE3YWJlNTBlOWQ5ZGRmYzdhNTUwMmVlYmFmZDg4MTQ2MjdlNjU4ODExZjczNmZhYmUwZjc3MjU0MDY4MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGNmY2NiZTAwYzIxOTA4NTAyMzhkZTJkMDUzNjc5MjE3YmZlY2Y5ZTMzNDMxZmY5YTBhOWYwNjBjN2E5MjY5MSJ9"
         }
       ]
     },
     {
       "id": "claim_bae7d24581cdfdf165d7a9a26bc98628",
-      "statement": "Restore validates volume archives before touching destinations and supports empty file inventories while preserving directory metadata.",
+      "statement": "Restore checks each volume archive's checksums before it clears any destination, and the volume copies keep owner and permissions.",
       "evidence": [
         {
-          "resource": "repo://deploy/mexerica/backup/restaurar.sh",
-          "version": "repo-file-v1:sha256:f598c2b2939c492e9d112d169ade9e463ec3430636f3c130e8ba2feef11cc995"
+          "resource": "repo://deploy/mexerica/backup/restaurar.sh#L221-L221",
+          "version": "repo-lines-v1:sha256:cac0ffa9cb327d21ee92e8cfbb09d54693eb99143466f67f3be1616141af554b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2FjMGZmYTljYjMyN2QyMWVlOTJlOGNmYmIwOWQ1NDY5M2ViOTkxNDM0NjZmNjdmM2JlMTYxNjE0MWFmNTU0YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2FjMGZmYTljYjMyN2QyMWVlOTJlOGNmYmIwOWQ1NDY5M2ViOTkxNDM0NjZmNjdmM2JlMTYxNjE0MWFmNTU0YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGQwMWY1ZmMyOTNjODM1ZjMxZmZkYTVhMWQ0ZDEwMmRhNzA1MTYwZTk3NDBiMTUwMWQyMTc2NWI5NGYzMDk5OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzA1MzJjOGI5NmUxYWIzNjBjZjE2Y2JlNTNhODYxZWE2MGZlZmU4ZjFjZjQzOTc3MWNlZjdhYmUzOWYzOTMzMiJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/backup/testes/arquivos-dos-bots.test.sh",
-          "version": "repo-file-v1:sha256:5f61f580617ceb538656ab2093229fa670117bd11e634cd3102da117c3de1d60"
-        },
-        {
-          "resource": "repo://deploy/mexerica/backup/README.md#L187-L189",
-          "version": "repo-lines-v1:sha256:a04fb1233c1dd02f467401353213f3b66db6ce91d51e7d32bfd102da864c847f:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2I5ZWNkOTlkZDY1YTkyNjgxMzQ0NGY2Yjc3OWI2NGFmYzQzZTAzNzRjYTA0YmJkYmUzODc1YTgyOThkYWFkZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGNjYTNhYjE1Y2Q0OThmMGI1MjhhZTUzZGRjZGU4ZGYwMzIzNjFjNzEyYzMwMDhlYjg4NDRmMTNjNTM0OTYxMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjA3ZTI0MDU0OTcxNTAyODNjZmMxNWY2ZGE1NDhhNWIxNzI2YTI1ZWYzMGFjNTE4MTQ2NGEzZWM2ODBmMWU1ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzI1Y2U0ZWUwZjY1YjgwZjY0ODcyMzk3ZDFjNGEwMzQ1OTgzMWIzODU0ZmQ2NzRiZWExZTZkM2I5NGVhY2YwOSJ9"
+          "resource": "repo://deploy/mexerica/backup/restaurar.sh#L528-L528",
+          "version": "repo-lines-v1:sha256:5e3fe485b5dc26f472e065b7d473cd17dbc4e112b4d772bf9bdd845835443ea0:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWUzZmU0ODViNWRjMjZmNDcyZTA2NWI3ZDQ3M2NkMTdkYmM0ZTExMmI0ZDc3MmJmOWJkZDg0NTgzNTQ0M2VhMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWUzZmU0ODViNWRjMjZmNDcyZTA2NWI3ZDQ3M2NkMTdkYmM0ZTExMmI0ZDc3MmJmOWJkZDg0NTgzNTQ0M2VhMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDM5ODFiNWQ1MDM4NWIxMDE0ZWQyZTMyYjg1NTI2YTczYjkwOWRhOGMwMzIwMGQzNjA3N2VhN2E3MmIxMDBlMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmRlNDI1YTgxYWJmZWE2ZjZhNjdlMjcxYTZiNTc4Yzk4ZjcwYzEwNzg1ZTQyMjQzOWI1NGQ0OWY0Zjc5M2M0ZiJ9"
         }
       ]
     },
@@ -327,12 +331,16 @@
       "statement": "The optional Computer Use app list requires device enforcement and disables whole-screen capture and JavaScript.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config/mexerica-computer-use.ts",
-          "version": "repo-file-v1:sha256:e6a838bfcc6a8fa2b1300009d884e0b4dc6021a6aeb7f262375ba5c2b347c67c"
+          "resource": "repo://apps/backend/src/mexerica/computer-use/cua-guard.ts#L4-L6",
+          "version": "repo-lines-v1:sha256:769b6ecd433bfeb3f5ab5652528313fc53272028a520b1e9dbbbe80d912aad07:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjhlYjJjYjcyZmM0MWNhZTcwZmE5NDFkYjExMzJmMjRiZmFjYWYzNGEwZmMwNDdiZTViOWNkNjViMTgyN2Y1MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWQ0NDMyMmVkZDVhNjVmMzI1MzAzMmIyZDFlZGE3MGVlMmRiYTc5ODZjZjg0MmFlZWMwZTk3MjViMTgxNTJlMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmFhZTg3MzY2Njg5NTA3YjQ5NTA1MTc5NzlhMjc0YzkxMWUwNWQ1MTg1ZTkyNGVmMDQxMDU0YTQ0MTg3MjAzOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2E1NDVhMGJhZmMwNmEzYzM5MzNlN2E4ZmZhZTVhYTk2NTMyMjkxOGQxYzRlZjM0OTRjYTkxMjE3MWZjZGZmYSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/computer-use/cua-guard.ts",
-          "version": "repo-file-v1:sha256:0964fbe819e18a213c7d958cdb722f0fa7d172673c68149a8d6181deb36b4b26"
+          "resource": "repo://apps/backend/src/mexerica/computer-use/cua-guard.ts#L88-L90",
+          "version": "repo-lines-v1:sha256:2f17653d43e52545ed306e1a75433971242ae8ff23daa93d676dfec1dc41c47c:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzZlMTFkNzE3NjE2NDYxNjM2OWQzNDhkN2E1MDM3OWJmODFlZGY2ODI5MjFkZmRhYTBkYzlhYTU5NjJjMGFlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWNkMjViZjI4ZGQ1ZmY4M2M0YjVkYzJlY2E4NjI4NDI5ZjM0ODczNjMyMThhNzQ2OTkxODQ4NWY2ZTkwMjA1YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWMzYzQwMjM1NDEyNmVlYWVmODAwOTJjNmFjZGEzYTBmMDE2Yzg4YzRiNDQyYjdjZTU4ZmZmYzU4NjAyOWU0YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWNmMjVhODBiOTg1MDkwM2VhZTQ3YzE0ZWYzMWVmNDUxOTMwOTVlMTQzNTFjZjQ1Y2IzYjMzYjM5YjllYzQ5YiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-use/cua-guard.ts#L121-L127",
+          "version": "repo-lines-v1:sha256:09d5e2ab7702c55708206ec2bfe9ed089320ff8eb0998a52c2a86d2ffd7145f7:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWVlZTUyMTcwMWI5NWNhMDRiZTA5ZTg2MTQ1NjIwZjhhZDQ1MmEzNjQ5M2Y1NDNmY2YyOTU1NmI3MjEzYjNiNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTk1YTVmZDMzMGNiY2NjMTJmMWFlNDFmODRmMDZmZjNhN2YyODliZWM3ZmEyYTZkOGQxMjIwNDY0MWEwNWVhMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzdhNjhlMDI1Y2JkNGNjMWVhNzMzM2YzYTJiZDMwZTY5NjFkMTNmNmVkYWIyMjZjZDRmMjdmZjE5NWY1YjJlOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWQxYTM0NGQ0ODExYTI1MjU3OTBjNTg1ZTUyYWE0NzdkOGU4ZGVlYmU0OWMyNzdjMzk4Y2ExMTEwMDcwZGU3OCJ9"
         }
       ]
     },
@@ -341,16 +349,12 @@
       "statement": "Gateway context pruning is disabled by default and passed through by the overlay.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config/mexerica-ai-gateway.ts",
-          "version": "repo-file-v1:sha256:9232d84163dc0332218c80a88f1ab267ea3af56422209b3e733fa5395b8b5a0a"
+          "resource": "repo://apps/backend/src/config/mexerica-ai-gateway.ts#L151-L151",
+          "version": "repo-lines-v1:sha256:b700ff56e2e4e06154446652193fa44f4d8639664a6fc25907435c3e87461c4a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjcwMGZmNTZlMmU0ZTA2MTU0NDQ2NjUyMTkzZmE0NGY0ZDg2Mzk2NjRhNmZjMjU5MDc0MzVjM2U4NzQ2MWM0YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjcwMGZmNTZlMmU0ZTA2MTU0NDQ2NjUyMTkzZmE0NGY0ZDg2Mzk2NjRhNmZjMjU5MDc0MzVjM2U4NzQ2MWM0YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTQ4M2Q0NjMxODVmNmY4ZGFhMjE0YzI5MGU0YmE3MDI4ZTdlNDExZmNkNmNjNWJlYWNlODg3ZmFjOTRmZWM3NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmYyY2M4MWVmZTMwMzQ2NWQ3OWQyMjIwNzMwZDc4ZTFkZTEzZTUwZTE1MzAxODZlMGMzYzNiOWY1N2NiYTM3NiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/config/mexerica-ai-gateway.test.ts",
-          "version": "repo-file-v1:sha256:c0fc5f8a37dc1f083957c93790cccf0de577e6da7a4c8a52a53bf0dc73b042cd"
-        },
-        {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:c3282457810c1f10858096369199dab9bfa52794507238c770d554c49460e9d5"
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L219-L219",
+          "version": "repo-lines-v1:sha256:88f2a725c244230eb6d48bfe3a3c929d8a90201ece956ba10c04d5531a688bb5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODhmMmE3MjVjMjQ0MjMwZWI2ZDQ4YmZlM2EzYzkyOWQ4YTkwMjAxZWNlOTU2YmExMGMwNGQ1NTMxYTY4OGJiNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODhmMmE3MjVjMjQ0MjMwZWI2ZDQ4YmZlM2EzYzkyOWQ4YTkwMjAxZWNlOTU2YmExMGMwNGQ1NTMxYTY4OGJiNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGQxZmJkMWU5OTQ3NjQ2MTk2MWQ5MzU0OTczNjkwMzdiMDhmNmY2NzI5NTQ0YzQ2ZjlkY2E1ZDQyMzM1YjU4YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTFhM2Y0NjI5NTliNzMzZTNhYzFmNzkzZDNmNzY1ZjVkMWExNDFkMzY5NGU4YjFjM2QxZDg1NmI3OGM3ZTk0NiJ9"
         }
       ]
     },
@@ -359,16 +363,16 @@
       "statement": "The shared meeting account defaults to no teams. Defaults limit simultaneous and daily joins and waiting and live call duration.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config/meetings.ts",
-          "version": "repo-file-v1:sha256:ae5fbff3f4b70db3278926b36b84326df466062e3fa4f1a7bb561da6f5ed5446"
+          "resource": "repo://apps/backend/src/config/meetings.ts#L9-L12",
+          "version": "repo-lines-v1:sha256:08b44caca8ccfed0565ce208a54e76c4f512331bb473ae1d4d53ae7c5e5abcc5:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTFkODRjNzdhYzFlNzZlOWRmNDc3NjI5YmU4ZTNjZTJkZjE4MWM5YjU4YmM4MTI3NTlhYWQ0YWFlMmM3OTljYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmIyYzI2MWZiNmQ1YWI4MjBkYmE0MzBiZTU4ZTY4ZTc5YmRkMWNhNzkyYTEyODk3MjY4MDM0ODk1MjQzYjNmOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmU2ODZiODY2MGFiODNkNjc3Y2ZiZDFiZDE5YTViMjljODg1Y2EwM2FiYTc1OTJkMzkzZTBjMjkwMjY3ZWQ4MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzQ3ZDFhZTFlMDU5M2MwYjU0M2M5YjU3YTQ5YzkzYmJlNGJkYmFjMDcyZDBjODNkNWUzOTI4NGQzMWI3NzgzYSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/config/meetings.test.ts",
-          "version": "repo-file-v1:sha256:b1cd7854f829d567ae3f672f0aba18ab9982674b017905a100857b3258fee498"
+          "resource": "repo://apps/backend/src/config/meetings.ts#L42-L45",
+          "version": "repo-lines-v1:sha256:01687284f1769ee1e15d8c7def525d66c34f5bc990086cb4b7a3be5074d122e2:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjQ0MDczZjJjZDc3MDZmMmU5OWI5NjJjZjQxYTNhNjZmZjBhN2FlZTdmM2YzNmEwNjA0Y2E0MzE3MzVmYTIxMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDM3MzgwYTIyM2JiNDczMjVlMjMxZmQ4YjJlMDY4M2YzYjE3YTNjNDkyNjZmMTMzYWRlMmY0YWY3YjFkYzhlZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDliZmQzNTlmYWM0N2FhMTRmYmEyNTc2NWM1MDVkZDQzMTVhYTA2MmNkZjE2MjE3Y2MyNGZhNzIwZTY0Zjc2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzk4YzczYmI1ZWY0MTQxZTViM2U3YzE2ZjMzNWFkNTVlN2I1ZTljMzRkNDljMjE1OWJlNjZkZmY1ZGFiMmFjNSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/meetings/meetings-join.test.ts",
-          "version": "repo-file-v1:sha256:44ecf4fd2f58bb4b90bd0661888a2f3551bdbd284b26dcdc32fc4ef6a424335e"
+          "resource": "repo://apps/backend/src/config/meetings.ts#L125-L125",
+          "version": "repo-lines-v1:sha256:60e41e1b17f1f4a8f811261327588bed0552b5017ee20ff5618897a614ca31b9:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjBlNDFlMWIxN2YxZjRhOGY4MTEyNjEzMjc1ODhiZWQwNTUyYjUwMTdlZTIwZmY1NjE4ODk3YTYxNGNhMzFiOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjBlNDFlMWIxN2YxZjRhOGY4MTEyNjEzMjc1ODhiZWQwNTUyYjUwMTdlZTIwZmY1NjE4ODk3YTYxNGNhMzFiOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjQzMjYwMjUxMzIzZGIwMjI4MTgyNGE0MmNiZTI0OWRhMmIwZTk1YzAyY2JmY2M0ZmNmYWQ5ZmJmYjc3MDI0MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjNjMzU1N2JlNWE3OWMxMzI4NTE1YWExNDk2OGM5NzhmZTk2OGFhNGE0YzQ0M2FmZDFmNDA0M2I1YmY5ZmMzNCJ9"
         }
       ]
     },
@@ -377,30 +381,22 @@
       "statement": "The Gmail review feature defaults off and the deployment overlay forwards its setting.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config/mexerica-gmail-review.ts",
-          "version": "repo-file-v1:sha256:af67143a1720c50f599f7f2a3c2e7423c5a271832f92b42788c5442f526e0fe9"
+          "resource": "repo://apps/backend/src/config/mexerica-gmail-review.ts#L7-L7",
+          "version": "repo-lines-v1:sha256:4d2002d5bda13207986433f69cebe4e9c961e7c8ed25664f5d44de302a7fabee:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQyMDAyZDViZGExMzIwNzk4NjQzM2Y2OWNlYmU0ZTljOTYxZTdjOGVkMjU2NjRmNWQ0NGRlMzAyYTdmYWJlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQyMDAyZDViZGExMzIwNzk4NjQzM2Y2OWNlYmU0ZTljOTYxZTdjOGVkMjU2NjRmNWQ0NGRlMzAyYTdmYWJlZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjllODZkOGMwZjVjNWJkZWE0M2FiNDY1YmZhZjcyMmJjNWFiOWQwYWNhZDhlMDRmMGMwOWRmMjU2NDJhNzU5MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY3MzlhMDZjMWNiYjEyNDRlMzM2M2QzOGJjZjlmYTUwY2U4NGZlZDM5OWMyMTkzYTNjN2YwOGQ1OTkxOGIyYSJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:c3282457810c1f10858096369199dab9bfa52794507238c770d554c49460e9d5"
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L226-L226",
+          "version": "repo-lines-v1:sha256:e6b8a50fdd182c15923f25562290253480cccb2d8ab00b82f5ad64491e023ea4:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiOGE1MGZkZDE4MmMxNTkyM2YyNTU2MjI5MDI1MzQ4MGNjY2IyZDhhYjAwYjgyZjVhZDY0NDkxZTAyM2VhNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiOGE1MGZkZDE4MmMxNTkyM2YyNTU2MjI5MDI1MzQ4MGNjY2IyZDhhYjAwYjgyZjVhZDY0NDkxZTAyM2VhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzZmZTBhMjFiOTIwMWYwZTkyMjUzMGEzMmY2YjMwOWU3YzI3NDFlNTJhODc1M2U3NjMxZDMxMTE3MDIxNmVhOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmM3YmM2ODc5MTgyMzc2MGQxMTgzY2RlNmIwN2MxZjI0MTNkNDhlMjNlNzE2MDEwZmU0ZDgwNzliZGU0ODUwZCJ9"
         }
       ]
     },
     {
       "id": "claim_a23ba55c689fb55641d1e0531dfcfd80",
-      "statement": "Server availability defaults on independently from account preference and action consent.",
+      "statement": "MEXERICA_SKYBERGA_ENABLED makes Skyberga available on the server and defaults to on.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config/mexerica-skyberga.ts",
-          "version": "repo-file-v1:sha256:f5e94f486ae1bc617730affc252f2695c6651a01832b446fe3c8528773678538"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/skyberga/session-policy.test.ts",
-          "version": "repo-file-v1:sha256:0abc2471516b7d2583a24322ae07bc99fd3b4f13d7c2d82b086556d9c956d197"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:36693c2b4a7a30fa7c05a978234c08b51eeb2e5cb7123b683c7217a0cccb4d5f"
+          "resource": "repo://apps/backend/src/config/mexerica-skyberga.ts#L16-L19",
+          "version": "repo-lines-v1:sha256:1b126c763898990ecdca7426dc89a7eb60526ec6681d8fb6d504a6e1077b8230:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQ5NzMzNmYxYTY0MWIzZGIzZWFmYzEyODA1NmU3NTA0ZjVkODAzY2NjNjc5MzY1NjMyMjJkYTBiZjM0OTdmZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjFlM2VkNGQ5ZTE5MDM0Y2NlNzI1ZTVlMmE0OTJjZDc1YmNkNTUzN2I1Y2VjNDZlMjNjNDRmYjM0OGU3MWM4MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjY3YmM4NGVkOThlM2M0Mzc5Y2M1MTNlMjU2MTIwNjRlMmQ5NGNhZjg4NjBhMzgwMzk2Njg1YWExYjhhYzk2OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODVjMTkzOTQwMTY2YjM0ZDFhODM2ZGVjMzFjMTViYWI1ZDQxODUwZGMwMzhjZmE5OGYxNmJhMjMxZDdhMzhjMiJ9"
         }
       ]
     },
@@ -409,44 +405,8 @@
       "statement": "Meeting transcription uses multilingual recognition on a mixed stream by default and supports a per-call language.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/meetings/recall.test.ts",
-          "version": "repo-file-v1:sha256:3266f6f4854062bd0b6f59383c71c0a7e5f396b7d94bb8b74eb6a9b9221dc9e6"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/meetings/recall.ts",
-          "version": "repo-file-v1:sha256:2aae728ec5563092e5188322f162933467cf5c938c2390e90bfa5ab11c6a4fae"
-        },
-        {
-          "resource": "repo://apps/backend/src/config/meetings.test.ts",
-          "version": "repo-file-v1:sha256:b1cd7854f829d567ae3f672f0aba18ab9982674b017905a100857b3258fee498"
-        }
-      ]
-    },
-    {
-      "id": "claim_7e74c951fe2ca0d4a543d22c0e36ac5a",
-      "statement": "Administrators can manage a team meeting account from General settings. Other members have read-only access. Rejection does not switch silently to the server account.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/src/mexerica/meetings/RecallByokCard.test.tsx",
-          "version": "repo-file-v1:sha256:0f9161d9562c9f31302ca1127f624619491632a727924d37324cb1e9ec0e0814"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/meetings/byok-recall.test.ts",
-          "version": "repo-file-v1:sha256:a7d130cc10a0defd9dff7b7c5516724a2e7cf3e70cc1642cd451abe242b7b573"
-        }
-      ]
-    },
-    {
-      "id": "claim_90a5864ca71535ba9d61d65e5af55020",
-      "statement": "Meeting speech output supports ten locales independently of the language selected for transcription.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/config/meetings.ts",
-          "version": "repo-file-v1:sha256:ae5fbff3f4b70db3278926b36b84326df466062e3fa4f1a7bb561da6f5ed5446"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/meetings/voice-output.test.ts",
-          "version": "repo-file-v1:sha256:fedb0ed554f97e0ad89133cb45606499343abd7667f5f89624aead9b73ba5f22"
+          "resource": "repo://apps/backend/src/config/meetings.ts#L15-L16",
+          "version": "repo-lines-v1:sha256:ad9001cd11e19f0042041f1cfa3a600ad4179a9fd94b3c5423c7cef905906a11:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGNhNmNjNTZmNmQ1Njc0NjkyYmM0ZTNjZjE1ODY3ZTFkMDQ1Zjk0ZjdmZmM1NTdlODhmZGI5MWVjYzU2NjYxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWMyMTVkYWI0MTEyYzQxZTc5OGY5OGE1NDMwZmM1YWJhMjFjMzYxNWFkODYxODZhZDY0ZjViMTU3NzU0ZDM3MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmIxNGJlOGY0YmNiZTgxZmU1M2Q0NzEzZDQ4MDgzNTFhOWE0ZGUxNTlhNDRkNTNmOWU2NjhhNzAxYzE3MzNjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWUyNTJhNmIwZGZkNjMxOTY0ODM3NTBiYTI4N2MwN2FhMTRlMmE3Y2E0NWVmMTlmM2I2YjllZjc0YTlmMjVlYSJ9"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts#L44-L55",
@@ -455,42 +415,74 @@
       ]
     },
     {
-      "id": "claim_43ddbc6acc30037381dc5fcc097f6d25",
-      "statement": "The optional workspace credit card is absent on unconfigured self-hosted deployments. Checkout requires a signed-in administrator.",
+      "id": "claim_7e74c951fe2ca0d4a543d22c0e36ac5a",
+      "statement": "Administrators can add, change or remove the team's Recall.ai account; other members see a read-only notice, and a rejected key is flagged.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/tool-credits.ts",
-          "version": "repo-file-v1:sha256:e0c7eea95967445f53d6dc366c8ed45e21fa40f919dc995a439d8437d25b1cd1"
+          "resource": "repo://apps/desktop/src/mexerica/meetings/RecallByokCard.tsx#L133-L140",
+          "version": "repo-lines-v1:sha256:b651a7cc4f9473dd813ceb53679d2871c8e6d49a43738a33e0b0484fd49e78bb:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmZmODM3MWQ2YWFhYjIzNmU4YjBiN2MyYzA3YjJiY2I0YWZlMTQ0MjJmMWQzZDcwZGUyNDZmYzU0MTk4MDUyMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTU4ZjkyMjIyZWI4YTFkZGM1MWNjYWE4ZjI4ZWI2NmNjZmZkNTA0NzgzYWExYjFhYWIyZWFhZjgyNTFhYjEzMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDMwMmZiYjE2MDlmNTIzOTZkYzczY2JmYjc3MTVkZjRkYWNkOGRmNTNkYjcwMjliNzFmMmQ4ZjY2NjRjYjI0MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTQ3ZjJjODUxMjVjNjFmMWZhMWQxYmFlNjZkZGNmZDQwMzkzNzM5NGUwZWEyMjFhZjRjNGRhMDZlZWQ2NTQzNyJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/billing/ToolCreditsCard.test.tsx",
-          "version": "repo-file-v1:sha256:289a2e3d23a349df3f3e932e3f5b47972444b4d8c6abaa52c08614ebef3099c4"
+          "resource": "repo://apps/desktop/src/mexerica/meetings/RecallByokCard.tsx#L149-L149",
+          "version": "repo-lines-v1:sha256:8c679ec663a6920ceadef2714b7a000a19cd392c1d326a7d740a2eb6b683f6d5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGM2NzllYzY2M2E2OTIwY2VhZGVmMjcxNGI3YTAwMGExOWNkMzkyYzFkMzI2YTdkNzQwYTJlYjZiNjgzZjZkNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGM2NzllYzY2M2E2OTIwY2VhZGVmMjcxNGI3YTAwMGExOWNkMzkyYzFkMzI2YTdkNzQwYTJlYjZiNjgzZjZkNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjViYjQ3MjEzNzE3MTE2MzVjMzdjMDRmZWZhZTMxOGNlY2QwNmFmMjYzYmNjYzQ3YjE2Zjk3MzcwMzZiOTczMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODgzMjI5YjU4OTllYmMyMzg0YzRmNDY5NGEyNThiODIxMzNmZTlmYzk5MmNiODA2MjQ4ODRiOWFkODU3ZTczMiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/meetings/credits.test.ts",
-          "version": "repo-file-v1:sha256:41a6973865498ccb070d832f7de69c9aa40755097a87bcf151ce5853de79586d"
+          "resource": "repo://apps/desktop/src/mexerica/meetings/RecallByokCard.tsx#L253-L258",
+          "version": "repo-lines-v1:sha256:e8c14434e4e40aa720284c16d97475942bd1e17e51429400f8bd88bf8eb80c09:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2E5ZTUwNThhNjk0MTc4OTU2OWUxNjA0NjkzYzJiOWI2ZTY3ZmY1YTRhZmM0YTI2NjU2MzczMTY0ZWNjNmM4YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjY2YTEwYjJhMjliY2Y4MDBiOWI4OTNlMWY3M2NhZTk1NjlkY2ZlYmE1MmNjOTA4ZTAwMDU1OWM0MzJlYmQ0MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2Q4ODI0YmY2ZTk2NzZhOWVmYTFmZjEwNzk0NDQxN2JiYjMzYjRlYmJkODk3YTU3YTUwMDA3ODVkZTc3M2JkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjk1ODQzM2VjODhlNzI4YjgzYmM5OTY0MWY2NTJlOTljNjBlZWE1NDA3ZWMzZjNjNzRjMjc2NWRlZTg1MTEyMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_90a5864ca71535ba9d61d65e5af55020",
+      "statement": "Meeting speech output has a voice for each of the 21 meeting locales, independently of the language selected for transcription.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/notice.ts#L5-L27",
+          "version": "repo-lines-v1:sha256:9fbd77954fec58ccd03bb52f8b837320dfa70e0bb4139c74c89665b9887bf452:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0YzZjNDFmOWI3OWFhMDY3NmE0YTVhOTRiYmM0MmQ5MWFlMDZiOWRlMWVlZWIyNTcxMmIwZmY1MzgyMTlkOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1MWU5MTk1MzAyMmZiMjBlNTA0ZTg1MjFmOWJiZmJhNTE4Y2VmZTNmNTYwODA0NzU5ZWY1MjczYTY1NTk4ZWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3ZDkxMDA5NGQ2YzU2YjRlMzg4YzQ5ZWI0Mzk0ZGEzNjFiZWIyZDVlNjYwNTYzNTk0ZmMxMGNmZWU1OGQxYWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxYWQyYzYzNjAwYjJiM2MzYzQ1ZDQwYTM2MTIwYTEwYTA3ZDhjOTlhMDMxYThkNjA2NDdkNmNhZWU4M2UwNjYifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/voice-output.ts#L54-L56",
+          "version": "repo-lines-v1:sha256:a52dcd84fa18012744c2126478b6998c63f1e9c6cc9cf455699c99da9de30620:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjliNDAxOGVlNjEzMDViZTdjNzgxZjYxZTg2MDQ0MjY5ZTdkNTk0NjhkY2JiMjBiYWNmYmQzYzMzMmY5MTlmMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTIzZjNlNzQ5ZTczNjljZTk1MGI1ZTNjNjg1YzgzODU4MzQwZGU1ODYwNzQ4OWE4ODNhNDNmZDU0N2JmNmU3ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjE1MDRmMmJlNjI1ZGRhNjE5OGI5N2NjZGIxYjNjNTZkYWY0ZmFjMGQ5NjVjYWNkMjgzZTViYTVlN2I2ZDdiZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWZlYmZkODY2NGY0N2VjNzA4M2JiZmJlZmZlMzNkYTg0NTYwMTI4ODkxMjg5OTgxYmNkZmNjNzIwMjQyMWMxZiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/voice-output.ts#L79-L80",
+          "version": "repo-lines-v1:sha256:de031ea08f6fe24e0eb1eba6d1c8d29afc06cd047b13d15fbdbb3c0f9d3bfe9b:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWY1ODA2OGIwMjhhYzY0OTRkN2IxNTFmNDU5NWUwN2U2MGM1MjA2ZWY2Yzg0NWZhMThmN2FiYWE3YzVhNTg0MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmFlNGIwMzA4ZDRmYjg2MzJkYzM1NTVhOGM4MjBiMDA1Yjg0MTY3YWZmOGEyYmQwMTVlNjA3YWZlODc3ZTQ5ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjZjMzUyMjk4YzU3YTZkYjE0MjMyOGYzNWM5YzdlNDVhNzQ2OTA5ZTY2MjgzN2Q5ZmUzZjFiZTMxNDM1Y2IyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzMxMTRlYWQwOGI3N2YzNzgzM2ZlN2I1ODdjMzJhYjFmNWNkZjQwNzQxZjEzNzA1NzYxZmMwNGEwYjVhNzNiYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_43ddbc6acc30037381dc5fcc097f6d25",
+      "statement": "Without MEXERICA_BILLING_URL the tool-credits route reports the card disabled, and checkout requires a team administrator.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/tool-credits.ts#L81-L86",
+          "version": "repo-lines-v1:sha256:5053d7caf2f157a98db6146489068d64f5d528ea0b99935272081912dba4246a:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmYwYmM4N2RiMGU4ODIyNDQxOWQwZTI1NTE2YTc3MmE0OGU2NWQ5OGQ0OTY3MjVlZTMyMWUzZDI5YzQ5ZTVhNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQ3NWU5NGE5MDRhYzQ5YjMxNTRkNDY3MmE2NmU4NjI5Yjg2ZGFjNzRlM2UyOTM3YmU2OTI3YWUzZGExMWM1MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzgxYmI1NmQ4NGRjYzM5NmMwMWExNGQ1OWZhZmE4OWQ2YWM0MzFjZGU1ZjA0MTYzZGQ2YzJlZDk5YmM3YmFlOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2U1NzYyNjhhYjIyY2QyMjU4YWNhZjQxZmMyNDkxNWYwMzhiZDVmOWU4YmY3YWMwNTM4ZjVkNjhjMTE2ZDVkNSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/tool-credits.ts#L132-L133",
+          "version": "repo-lines-v1:sha256:b25ae1532260c64b02f2fbb3edfdabbf4cbca5767e73844d36985b1de040768b:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDUzMDY4YmMyYzg2YTlmYWMyOTRkNWZhNzZiNDM0MDA3N2M5YjBmOWE5N2NlZTliNzU4YmVjM2M5MTk5M2FiZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjE2MTYxMDU4OWU3NzhiNjhmYzc2YjE5NDNjYWQ5OTEzMDZiOGNmMjg0YzFiNDUxZGM1NTYzZTRhZjE0YjMyNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTcyYmI2NWQwNWEwYTUzNGJkMmE0YzE5ZTg4OTc0NzhhMGNjNTFmNTE5M2UwMjUxODZjOWMxZDU4ZGE2MDg0NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTE0MjNjMzUzMmMxOTFlMGVjOTVkNGNiZjExZTFjOWRlM2YyODE4MGQ5NDEzNzVkNzZkMWFmMjA3NWQxYTI3MSJ9"
         }
       ]
     },
     {
       "id": "claim_8376b3ada5b76fd90cd873552b22a834",
-      "statement": "The deployment overlay forwards meeting settings to the backend. The recipe check requires the maintenance pause to default to true and other meeting examples to remain blank.",
+      "statement": "The deployment overlay forwards the meeting settings to the backend; the recipe check requires MEETING_NEW_JOINS_PAUSED to default to true in the overlay and the other meeting examples to stay blank.",
       "evidence": [
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:c3282457810c1f10858096369199dab9bfa52794507238c770d554c49460e9d5"
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L449-L450",
+          "version": "repo-lines-v1:sha256:eb507ba9d4b0b2d6f949da87339587e84477d8242670362379498df142d5c6d6:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2E3ZjFjNmIyYWYwMmMzNmI2MGI3NzJjNGU5NjZkN2Y2OTM0ZTE3YWQ5MWE0ODc0NDU4N2ZkYjhlMWQwZjY0ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzk3NTkxOTk1NmMzMTU2YWRlNDkxMzQzNGIxZTU1MDZmNWI3Nzc4Njk4NDc5Y2MxMDQwNDQ3NDdjYjIxM2Q3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTQwMzQ4YjIxZDk5YjIzYjY3NzBmZmFiMzViYjg2MDM5ZGQ0MjIwZDk3NGNmNzIyYzdkNDUzNWNjNWJkZGU4ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODRkMGI2OTZjODAzMzg1OTVjMTdmMjc1ZjlhY2UzYzc3OGVlNmI1Mzg1MmExM2I4ZGJiOGJiNTZmYTYyZWZkYiJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:e767dce8d3e5ef67d18687f459802f02b0869612fdeff42c03f910cbffbaf72f"
+          "resource": "repo://scripts/mexerica/receita-flags.sh#L135-L137",
+          "version": "repo-lines-v1:sha256:8ef3e8d234b99ef860760d9185323f8b02b72a46388d9b43c9d197a315aa37bd:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzY2OTQ0ODNjZWZjMjA3MWZkOGFlMDY1ZGFkZjY2MGNmYmE3NjJhMTBhNDc3ZDhiM2YyN2U4NmMxMDBiNWQwZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDdkM2I4MGQyYTc0NzA0ZWRhOGI2MDI1NDhmNTgyZTU2NzhiOWMzODNhZjJmYWUyMWE4YWRjMThhZDM2YjYwZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2NjMzBhODA0ZDYyZGMzNTRlZTZmN2QyNTA1OTEwNGE4ZTA1OGI1YjM2OWE3ZTY3OWEzYWI5M2JhOTk5Nzc1NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGUxMjY3OWZmNzM4MDllYjgwNTNhYzQzYzEwOGFmOGM0NTU1MjExODkzNmQ2OTcyODI0MTJlNDNkMTZjMGQzYSJ9"
         },
         {
-          "resource": "repo://scripts/mexerica/receita-flags.sh",
-          "version": "repo-file-v1:sha256:ba55aef4585c3f4a15545a9c8315a767e2c52890f6d2e56b2ba912ee13ebdaa8"
+          "resource": "repo://scripts/mexerica/receita-flags.sh#L154-L154",
+          "version": "repo-lines-v1:sha256:55dd6dd91d3ed5d20ab2f0fd2598e678897fe5a99801b5d564f841f5f7aab539:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTVkZDZkZDkxZDNlZDVkMjBhYjJmMGZkMjU5OGU2Nzg4OTdmZTVhOTk4MDFiNWQ1NjRmODQxZjVmN2FhYjUzOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTVkZDZkZDkxZDNlZDVkMjBhYjJmMGZkMjU5OGU2Nzg4OTdmZTVhOTk4MDFiNWQ1NjRmODQxZjVmN2FhYjUzOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTJhNjQxNTE3MGY3OTI5NmJiODRlZTY0NGQ3ODgzYTU4Y2FlZjA2ZmNmNDVlNzYxNDVjMWZhODE0MGM5YmNjNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2FiOWM3MDFjMzI2ZjFhZTViODUyMGIwZTc2Mzg5MzA3MWEwMjc0ZDk1MGFkZTc4ZWFkZTIwMjkyMTgwMzFlYiJ9"
         },
         {
-          "resource": "repo://scripts/mexerica/pr-checks.test.sh",
-          "version": "repo-file-v1:sha256:85111d8594181e95b06d8bd49edc6bdb3f5f6fe79515e119b4feb60c031fa642"
+          "resource": "repo://deploy/mexerica/env.exemplo#L680-L682",
+          "version": "repo-lines-v1:sha256:d7bafdbdfea863e2c766a35ce60259e738543db05fb1678f79a3b90054f0feda:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmE4OTc4NzI0MGQ1YmRhMjMyN2ZlZTI3NTM2YTE1M2NlMTZlNTlmNDUxZThlOTk0ZGFiZTQzODg3Yzk0NGFmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2VlYTBjOTgzMzFhMzY1NWFmNDA0MGFlODUwMTJmYjA0ZDQ1NGE0ZmNlNzEzNTUxOTY0NWRkZDQ4OTUzZGYzYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjc2NmQ3YTM1MTdjODc2ZjA0YzhjNmRjYzIxMzg3ZmZmMWVkM2E3OWZmMzlmOGRiYjAyMTU0ZDRlNTgzMDcxOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDI0NTAxNzhjMWI3Yjc0NDQ1YTE1MDE4N2VlZDU3N2U3NDkwYzMzOTMxODFmYjg1ODg2MmJlOWEwMTIyMWVhYiJ9"
         }
       ]
     },
@@ -499,16 +491,8 @@
       "statement": "The backend image includes the shared Skyberga source.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/Dockerfile",
-          "version": "repo-file-v1:sha256:a8b417725526cf9d85f466ac0ee2592d69089251087a66949b743294eb6f30d5"
-        },
-        {
-          "resource": "repo://scripts/mexerica/backend-image-smoke.sh",
-          "version": "repo-file-v1:sha256:cc0378551c4516ea03dda875f77ae361b70cf7b41cc9a984318df2b986c45747"
-        },
-        {
-          "resource": "repo://scripts/release-workflows.test.mjs",
-          "version": "repo-file-v1:sha256:4e50cd61172f00fdaade57e8f1244afb37460946fd6c4280eeff26a8e0dfc961"
+          "resource": "repo://apps/backend/Dockerfile#L40-L40",
+          "version": "repo-lines-v1:sha256:c8df6c675a710cbf6e7e6a8fe59a77b7eb9e86f7a0ff91516c400c06974dbc96:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzhkZjZjNjc1YTcxMGNiZjZlN2U2YThmZTU5YTc3YjdlYjllODZmN2EwZmY5MTUxNmM0MDBjMDY5NzRkYmM5NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzhkZjZjNjc1YTcxMGNiZjZlN2U2YThmZTU5YTc3YjdlYjllODZmN2EwZmY5MTUxNmM0MDBjMDY5NzRkYmM5NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWZjYjIyYzQ3Zjc5ZTg4MWIwZjM4YWQ0OTc3MjFjN2QwY2U5MjI5NzRlZDkzYzM0MWRkYzMwODI0ZmI4NzM5YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGY5Mzg0MjgzMjc5Y2NiNjU5M2M1YjY3OWYwODFiOTNiZDc3MmRhYTg4ZGEzYTE2M2I0NWQ5MDA2NjUxOThkZSJ9"
         }
       ]
     },
@@ -517,12 +501,8 @@
       "statement": "Without the overlay, missing, blank, false and zero values do not pause new joins. Other nonempty values pause them.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config/meetings.ts",
-          "version": "repo-file-v1:sha256:ae5fbff3f4b70db3278926b36b84326df466062e3fa4f1a7bb561da6f5ed5446"
-        },
-        {
-          "resource": "repo://apps/backend/src/config/meetings.test.ts",
-          "version": "repo-file-v1:sha256:b1cd7854f829d567ae3f672f0aba18ab9982674b017905a100857b3258fee498"
+          "resource": "repo://apps/backend/src/config/meetings.ts#L105-L107",
+          "version": "repo-lines-v1:sha256:4db96afd7a33438e85a4be2abb9eaa4aaf1c59b8832016924707fd4b5d429c51:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGZjOTIzZjRiNWFhYjk0Y2U1YjE4ZjRiMzgwNzQxNzA2MGNkZDMxMDFjMzFmYTE2NTRiNjE3ZDZjN2IyZTA3NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODdlMTFiZmE3ZTNiMTkwYmJjZmE2N2UzZjQ5YmRjNmEyMzA0NDdiN2ZkM2Q4M2IyYzZhNzVlYzVmMDQ4ZTcwNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmQ1YTJiMzI4Zjg3Y2Q5YjFlNmQxMjBlMzZiYWFiNjgzYzIyN2YwZTA4NTBmNDQ1Zjc3YmE0OWQ2NTg0MGNhOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTM1OWIxMmIzOTI4OTc0YTc1Y2FkZDJjZjQyYTZjYTNlM2Y5NjUwYzcyOTlhOTE4YTJiYjRiNzZmZjU5NDgxZSJ9"
         }
       ]
     },
@@ -531,30 +511,34 @@
       "statement": "The backend and Compose enable the Mexerica base prompt by default; disabling it restores the original template.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:351716560a1e081608e5c0f28d7ba04ce8949208a3a3e7879af3fbf9cd8cf961"
+          "resource": "repo://apps/backend/src/config.ts#L179-L179",
+          "version": "repo-lines-v1:sha256:3f863bdeba6aa74ca1fa567f693444776f7c53442b9a53ac1bc411a5d664888c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Y4NjNiZGViYTZhYTc0Y2ExZmE1NjdmNjkzNDQ0Nzc2ZjdjNTM0NDJiOWE1M2FjMWJjNDExYTVkNjY0ODg4YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Y4NjNiZGViYTZhYTc0Y2ExZmE1NjdmNjkzNDQ0Nzc2ZjdjNTM0NDJiOWE1M2FjMWJjNDExYTVkNjY0ODg4YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWJiZjVjODM2YTg1MDhkZGRjOWQ3NjE5MWZiYjkwNGQ0OThiZWU5MzNmN2Y3ZDA2MjM3ZjI1YTAwMWFkYmQ0ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTBlMGNlYjJiZDU2OTJlYWY1ODUxN2FmMGRhMTUzYTQyMjVjYWI5OTk2OGM0ZGRiZTM5ZWUzYWNjZGZhYzMxZCJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:c3282457810c1f10858096369199dab9bfa52794507238c770d554c49460e9d5"
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L261-L261",
+          "version": "repo-lines-v1:sha256:cb4adc260203cde90e86a21dbf81c384e1cc4f66a2a66f4b13c48fe134921181:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2I0YWRjMjYwMjAzY2RlOTBlODZhMjFkYmY4MWMzODRlMWNjNGY2NmEyYTY2ZjRiMTNjNDhmZTEzNDkyMTE4MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2I0YWRjMjYwMjAzY2RlOTBlODZhMjFkYmY4MWMzODRlMWNjNGY2NmEyYTY2ZjRiMTNjNDhmZTEzNDkyMTE4MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzY0OTZiMDM0MjU1NDcyNDIwZTQyNmEyODEwYjZkOWEwOTc3ZDYwNGQ4MDI3NzQwNzc3ZjJjODFlNDg5NmMyNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWM2YTg5ZTFlZjQ3MzIzZjE5MjkwNGYyYzRiMmM3NzZkZjEyYjI2ZGUxYjk4M2YzNDVlMjY4N2ExMTEzMGMyNCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.test.ts",
-          "version": "repo-file-v1:sha256:75b2e3a9500d14dd80d900bfd96d1cfe8ae67a08b73e951e8de2e5405cc9c1bf"
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.ts#L83-L83",
+          "version": "repo-lines-v1:sha256:0b26e5da0838fe560e68d6a230792735180f10bdb96f0f13983a56e2bf7dfe8e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGIyNmU1ZGEwODM4ZmU1NjBlNjhkNmEyMzA3OTI3MzUxODBmMTBiZGI5NmYwZjEzOTgzYTU2ZTJiZjdkZmU4ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGIyNmU1ZGEwODM4ZmU1NjBlNjhkNmEyMzA3OTI3MzUxODBmMTBiZGI5NmYwZjEzOTgzYTU2ZTJiZjdkZmU4ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2JiYWE0MTE4NzlmMzRmYWViYzkyMTJlNmNmNDA0NWQ0Mjg1YmViZjAwZTJiZTg4OGJlYjY5MjQ0MWY3NWFjYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTUwNGVkMzViODUzODE5NmY1MzgyYWMzZDMzOGI0ODBlZmRlMzY2MmRmOTNlZGMzOWY0ZmZkNjlkYzc4MjY2NyJ9"
         }
       ]
     },
     {
       "id": "claim_60d61448f913b9a56f70576167520f7f",
-      "statement": "The external Bot bridge is disabled by default and requires an exact team and holder pair.",
+      "statement": "The Grok Bot bridge is on by default in production and off elsewhere unless MEXERICA_GROK_BRIDGE_ENABLED is true; an allowlist must hold exact team and holder id pairs.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config/bot-bridge.ts",
-          "version": "repo-file-v1:sha256:757bb4d6510413119ad019c605aa9c26219a4f9c5343c7c9361dccadb0c1697a"
+          "resource": "repo://apps/backend/src/config/bot-bridge.ts#L22-L25",
+          "version": "repo-lines-v1:sha256:fe8f87b068700b7e933d0b8f69e07170c6018003bb4259b5c39e0f964760e398:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzFmYTYzOWQ2YjkxZWE1M2ZjMmY2Yzg4OTVhZmFkOGE4MmIxZDRmZmZlOTI3YzMyZjA1OWY0NzgzMjY0Y2MzMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZThlY2Q2YThjZjVkYTNlMjhjZTc0YWI1NjA3Yzg0OGYwNjYzYzlkYjNmMGY3NjMxYzU0YmNkZjU0NmFjOGRlOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWJiYjc0NDIyOTdjZTE1M2FjYjMwM2MzNzE5ZjM2MTUwMzVjOTZmNWUzYjM1NjkzMjJlMGY5YmQzNjNiYmQ2ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGFjNmIwMTI3ZTkzNzAwZTk0OTBlZTM2YTQ0NWQ4MGMwOTc5YjUxZjk3NmI2MTI0M2E4ZjYwMGEwODY3ZTM0OSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/config/bot-bridge.test.ts",
-          "version": "repo-file-v1:sha256:81740057c069dca2b8d4a95f67e09c5c0de777846db9b0accca72cd47b54e31a"
+          "resource": "repo://apps/backend/src/config/bot-bridge.ts#L33-L33",
+          "version": "repo-lines-v1:sha256:e23c85bccd5fc084bc52b7e4b7a6a3c2e3acef11101a4fc580f73c00ca568577:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTIzYzg1YmNjZDVmYzA4NGJjNTJiN2U0YjdhNmEzYzJlM2FjZWYxMTEwMWE0ZmM1ODBmNzNjMDBjYTU2ODU3NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTIzYzg1YmNjZDVmYzA4NGJjNTJiN2U0YjdhNmEzYzJlM2FjZWYxMTEwMWE0ZmM1ODBmNzNjMDBjYTU2ODU3NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzQyMmM4NjVhNTU1NDE3ODA3ODhiZTY2YmEwNDNjYTUwNzZlNmNjMTQwNDUwZDJjN2U0MTQxZDEwZTY4YjgzYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzEyZTU2NmE4MTFjYjFiMDJkYTg3MjQyYjE0MTY2MmUyZjRiMTliMGFlZjY2NzRiNjIyZTQ3YTE2NDdlOTQwMSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/config/bot-bridge.ts#L36-L42",
+          "version": "repo-lines-v1:sha256:3d6a2b4cc716fd89680ab4a0e7672fbe294bdd428e419bfe382359684ce7c42a:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg3NjUzNzFhZWExY2M3ZDQ2ZWM2ZWZjY2JiZTllOWU3M2M5MTg5NGYwZDA2YzcxZjEyNWFjOGJlMjU1YjdiYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2UwNGEzY2I1NTMwMDA0NDUyMmZhNjUwMmZkOGQyNjhmMDRjZDAyNDliNjM5M2FkMDBhMzg2MDUwNmFlM2RmNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjIwNmNkMDE0ZDlmZmQ5ZTRlMmNiMTIwYmQ3ODY0ODUyZTA4NTU3YmNjNzM5YWU5MTY4Y2FiMWU3NTRkZGQ3YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDlhZjQ4NzViMTQzZWRiYzBkZjVjM2YxNzlhYzViYzlhMWRkNmFiNjEwYTU0ZGJmNDA1ODNjMGE1ZTFlY2MxZiJ9"
         }
       ]
     },
@@ -563,52 +547,48 @@
       "statement": "The backend and Compose enable outside content notes by default.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:351716560a1e081608e5c0f28d7ba04ce8949208a3a3e7879af3fbf9cd8cf961"
+          "resource": "repo://apps/backend/src/config.ts#L181-L181",
+          "version": "repo-lines-v1:sha256:26c343f1b75dee56bda742ea111d42face047003b0adcde466f641a8ee0323f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjZjMzQzZjFiNzVkZWU1NmJkYTc0MmVhMTExZDQyZmFjZTA0NzAwM2IwYWRjZGU0NjZmNjQxYThlZTAzMjNmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjZjMzQzZjFiNzVkZWU1NmJkYTc0MmVhMTExZDQyZmFjZTA0NzAwM2IwYWRjZGU0NjZmNjQxYThlZTAzMjNmNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDEzMDlmNmE1MzgyYzkzMzdjYzNiYWVkODI5OGFkMTBkZWE1MjFjOTQ0OGVmMWZkNTdmYmQwYmI4YzI5Y2UwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODBlY2JmOWJhMzhkMTZmN2FkMzgyMTEzYTJkN2Q1MzBlODMwMzBjNTg4ZGIwNWFjN2UzMmY4NWRkYzU3ZDQyYiJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:c3282457810c1f10858096369199dab9bfa52794507238c770d554c49460e9d5"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/outside-content.ts",
-          "version": "repo-file-v1:sha256:abf3b5d3dc43409a5d402f30f2260495aea352bcaa85db83a5ee23afc68146c8"
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L264-L264",
+          "version": "repo-lines-v1:sha256:958cb1aa27d6ff85235254d7a57006288f44e435ef318cd979043e72b26a8872:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTU4Y2IxYWEyN2Q2ZmY4NTIzNTI1NGQ3YTU3MDA2Mjg4ZjQ0ZTQzNWVmMzE4Y2Q5NzkwNDNlNzJiMjZhODg3MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTU4Y2IxYWEyN2Q2ZmY4NTIzNTI1NGQ3YTU3MDA2Mjg4ZjQ0ZTQzNWVmMzE4Y2Q5NzkwNDNlNzJiMjZhODg3MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTNlNjExNGVjMmJjYWU1YzkwMjdiMjk4N2E0ZDdmYzJjZTliNmQzMDdmOTcyMzhlMjM2ZjBmZTkxN2IzZTRmOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWEzNWY4Y2JjODIyZDI2MDI1MjM0MjBkZTY2NTk5MWNhODVkYjE0MWY2YTQ4M2E3YmFlMWRjNjdiMjE4ZDM3MyJ9"
         }
       ]
     },
     {
       "id": "claim_0446b73f59d6937cab91061a5810c090",
-      "statement": "The catalog index defaults on and the stored catalog is read again from the provider once a day; until a stored copy exists, the index answers that the catalog is being prepared.",
+      "statement": "The catalog index is on by default and keeps a stored copy of the full catalog, refreshed when the copy is missing or a day old; until the first copy exists it answers HTTP 503 while the catalog is being prepared.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/composio-catalog.test.ts",
-          "version": "repo-file-v1:sha256:2204913324e3d11041954fb8c2f10e5d1084969659ab9d14b7f9d99323913a8d"
+          "resource": "repo://apps/backend/src/config/byos-integrations.ts#L14-L14",
+          "version": "repo-lines-v1:sha256:a1e9db25ff5b8cfc1ea8ee793a070401b9b9da5c36f77407daad7394b375840d:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTFlOWRiMjVmZjViOGNmYzFlYThlZTc5M2EwNzA0MDFiOWI5ZGE1YzM2Zjc3NDA3ZGFhZDczOTRiMzc1ODQwZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTFlOWRiMjVmZjViOGNmYzFlYThlZTc5M2EwNzA0MDFiOWI5ZGE1YzM2Zjc3NDA3ZGFhZDczOTRiMzc1ODQwZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWFiYmZjZjVmYzkyNjgxMzc0NjA4MTExNzY3ZGEwMDVlZjI3YzkyYjA4NDBhODc0NmYwMzFiYjQ4OWY5YTNiMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDcyMmI5MDQ5YTJiMWU4YTAyMzVlOGUwYmJjMjQ0NjdkMjY2NGZiNTgxOWQ2NDFmZGIyMDMyM2M3NzY0NzRiNyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/composio-catalog-index.ts",
-          "version": "repo-file-v1:sha256:a43e9bf919b16b82ca1243c918e617e475cec4ec84e89ae81c282db54e0bf702"
+          "resource": "repo://apps/backend/src/mexerica/daily-refresh.ts#L20-L21",
+          "version": "repo-lines-v1:sha256:d7d5931f4122577f20a0124dfafaf538f68bdf1ca87245e9e38e62deb6ee9013:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzVmNTc0YzEyYTNjZjYwZDFiZDUyNDIzZTU2MTEyODlkOGZmMGU4YjMzZWVjNmQ4ZGQzOWUzMTEzODdhOTk2YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjgyZmZjOTUzNTNlYzJkNTZkMjk0ODQ0Mzg2Mjc2ZjZlN2RhZDBkMjRiMzk0MDE4ODFlNGQ0YzFjM2M4MTg2OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzc5MjllOTFlMGY5OWMzZTgyNWRlNjliNDM1ZmI2NDg0ZDFiMGExZGYyZjQ2NTYxYWJmMWEyOWYwNDE4OGI4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzg2MmQwOWM0MzgyNmE4OWQwNGMzN2Q5N2U1ZjQ2YzRjNjUwZGE0YzdlOGEzZWQzOTkzM2Y0OWY3NDg2OWQ1NSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/composio-catalog-refresh.ts",
-          "version": "repo-file-v1:sha256:1e770cf8c53e6df9cf0d9e6e16de0dbf1aff9885d47a449eff6bba8e8f46465b"
+          "resource": "repo://apps/backend/src/mexerica/composio-catalog-index.ts#L80-L80",
+          "version": "repo-lines-v1:sha256:9ddcb492a8974975cd8fb245d8cb4cea6a4af9569744298d04efb4ae53443803:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWRkY2I0OTJhODk3NDk3NWNkOGZiMjQ1ZDhjYjRjZWE2YTRhZjk1Njk3NDQyOThkMDRlZmI0YWU1MzQ0MzgwMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWRkY2I0OTJhODk3NDk3NWNkOGZiMjQ1ZDhjYjRjZWE2YTRhZjk1Njk3NDQyOThkMDRlZmI0YWU1MzQ0MzgwMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWQ0YmRhYzczOWJkNjM0NDljNjYyNjEyZDRlZDBlNjRlOTJjODk1ZTQyYTBmMGFhMjkwOGRkZWQ5NDE2N2EzOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWM2NmFkOWU4MTUxMjEyOTEwMTAwOTA1YTI0Nzc1ODU3ZTAyYjg1ZTI0NWM0MmI2ZGE0OGU0MDE3NTVhM2JlNCJ9"
         }
       ]
     },
     {
       "id": "claim_9ad7641f82fbbdfde505348e96aebe0f",
-      "statement": "Follow-up end notes default on and are independent of trigger expiration.",
+      "statement": "Follow-up end notes default on; turning them off suppresses the note written when a follow-up ends, not the expiry itself.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:351716560a1e081608e5c0f28d7ba04ce8949208a3a3e7879af3fbf9cd8cf961"
+          "resource": "repo://apps/backend/src/config.ts#L183-L183",
+          "version": "repo-lines-v1:sha256:fe0308b4dc4a4df1a8c99379eb559fa072ca84dda8366d1256234d96acf5406a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmUwMzA4YjRkYzRhNGRmMWE4Yzk5Mzc5ZWI1NTlmYTA3MmNhODRkZGE4MzY2ZDEyNTYyMzRkOTZhY2Y1NDA2YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmUwMzA4YjRkYzRhNGRmMWE4Yzk5Mzc5ZWI1NTlmYTA3MmNhODRkZGE4MzY2ZDEyNTYyMzRkOTZhY2Y1NDA2YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTBlMGNlYjJiZDU2OTJlYWY1ODUxN2FmMGRhMTUzYTQyMjVjYWI5OTk2OGM0ZGRiZTM5ZWUzYWNjZGZhYzMxZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODRkOTk4Nzk0NGQ5YWE2YWViYmRlZDZhOTUxZDE3Y2JkMmIyOWFjNDNkYmFjMTQ3ZWRmNGVkY2JlMzJmZTNhNyJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:c3282457810c1f10858096369199dab9bfa52794507238c770d554c49460e9d5"
+          "resource": "repo://apps/backend/src/mexerica/follow-up-end.ts#L48-L48",
+          "version": "repo-lines-v1:sha256:3bc2cf871677f17dd6669dca7843bd630b07eccab836b7237155ea74a09bb084:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2JjMmNmODcxNjc3ZjE3ZGQ2NjY5ZGNhNzg0M2JkNjMwYjA3ZWNjYWI4MzZiNzIzNzE1NWVhNzRhMDliYjA4NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2JjMmNmODcxNjc3ZjE3ZGQ2NjY5ZGNhNzg0M2JkNjMwYjA3ZWNjYWI4MzZiNzIzNzE1NWVhNzRhMDliYjA4NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTYwNDVhNzg3M2U5YWFlOTA1OWQ3NDZjMTVhYjJkYTU5N2M2ZGE4NjU1N2UzMThlZGNmMTU0OTIzMTU3OWNmOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTZhMGFiMzg1NTM3ZmE1M2VlOWQ2YzY1NWIxMGJkZjVmM2FhZDdkYTA5NzA5OGVjMGM2MTA5ODdlNWNiZGE1MiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/agent/trigger-service/read.ts",
-          "version": "repo-file-v1:sha256:f30309e2989fb856e04f2e8c40bf8c3581a050bbfb61d27433e5dc70494e8eaf"
+          "resource": "repo://apps/backend/src/lib/agent/trigger-service/read.ts#L163-L164",
+          "version": "repo-lines-v1:sha256:d95bfacd433602b12da9c83dbabfe31ea6a52630204399e72945d1cd3be7f9c0:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjEzY2FiNTA1NGFjOWM4YjhjYjI3ODg5YzU1NjI1NjhiMzJjMTU2OTY3NDBjZTk0MjRkNmUxYTcxNmFmMWRmOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWNmOGI4NTcyMDllNjgwOGU3ZjEwNzMwNjE5MGU0ZGQwNWNkMzY4MzNhY2I5NWYzNjM1NTcyMTg2YzM2MTY1NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjIwODgwM2E3YWQ3OTZhY2YxOTYzMzliN2EwM2M0NzMyNmM2ZjNjODIxYjUwOTU1NmNmODExZmNkNGNmYjYwNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjYxMTMyMjdiNzhlZDk2ODk4OTVhNjc0ZWQ2ODkxNDE3MTZmOWRmYWRkNTdjNmU1MTcyMjJkNTk2ZjFkZGFlMyJ9"
         }
       ]
     },
@@ -617,12 +597,12 @@
       "statement": "The deployment overlay forwards the own-account plugin catalog setting, which defaults to true.",
       "evidence": [
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L159-L159",
-          "version": "repo-lines-v1:sha256:953980e012cbf985ca7bd02d7eb2fbc8125d5019d54b696aed07ec5a753829ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTUzOTgwZTAxMmNiZjk4NWNhN2JkMDJkN2ViMmZiYzgxMjVkNTAxOWQ1NGI2OTZhZWQwN2VjNWE3NTM4MjlhYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTUzOTgwZTAxMmNiZjk4NWNhN2JkMDJkN2ViMmZiYzgxMjVkNTAxOWQ1NGI2OTZhZWQwN2VjNWE3NTM4MjlhYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGQ2YWZlNzZkZGU5N2ZjZjViOWUyYzNlMWEwOTE0YjY1YTViNmEyZjg5ODgwOTIxNjhlNDhmMTdlMDE5NzEwNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTU5YmYwNzk1N2RjOTI4OWFlNjQ1YTk5OWI4YTUyOGIwMjhhMWIwMDBmNWVmYjM3NWU4ZjlhNGY1MDI4NjcxOSJ9"
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L161-L161",
+          "version": "repo-lines-v1:sha256:953980e012cbf985ca7bd02d7eb2fbc8125d5019d54b696aed07ec5a753829ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTUzOTgwZTAxMmNiZjk4NWNhN2JkMDJkN2ViMmZiYzgxMjVkNTAxOWQ1NGI2OTZhZWQwN2VjNWE3NTM4MjlhYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTUzOTgwZTAxMmNiZjk4NWNhN2JkMDJkN2ViMmZiYzgxMjVkNTAxOWQ1NGI2OTZhZWQwN2VjNWE3NTM4MjlhYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGQ2YWZlNzZkZGU5N2ZjZjViOWUyYzNlMWEwOTE0YjY1YTViNmEyZjg5ODgwOTIxNjhlNDhmMTdlMDE5NzEwNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzVmYjAxYjU4MjljM2NmMDE2NjllZWE2ZTI3Y2JhZjljZjJmOWI0MzkzN2VhOGY4MDMyMTg4N2Y3YTA2OThiNiJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:e767dce8d3e5ef67d18687f459802f02b0869612fdeff42c03f910cbffbaf72f"
+          "resource": "repo://apps/backend/src/config/byos-integrations.ts#L16-L16",
+          "version": "repo-lines-v1:sha256:c08b79fad0189184c84fbfe3627ebb1c7b2b7ddde1589aa513375fee1ec4b3b9:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzA4Yjc5ZmFkMDE4OTE4NGM4NGZiZmUzNjI3ZWJiMWM3YjJiN2RkZGUxNTg5YWE1MTMzNzVmZWUxZWM0YjNiOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzA4Yjc5ZmFkMDE4OTE4NGM4NGZiZmUzNjI3ZWJiMWM3YjJiN2RkZGUxNTg5YWE1MTMzNzVmZWUxZWM0YjNiOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDk2Mjg5YjFkYTcwMTYwYWM2YzY3ZTIwMmJlNGY2YmY1ZDZkZDY3YjM4ODBiOWFhMzdkYWFhZTIzZDU5ZjM3MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGQ4Mzc5OWEyNjExZjc1ODAxMzAwNDcyZTM4MmI5OGQ3Y2QwZDk2YzA2MzcxYTlkNDE5MGI5MDY1MmFlZGM2NiJ9"
         }
       ]
     },
@@ -631,36 +611,64 @@
       "statement": "The lean tool list for Codex and OpenCode is on by default and is switched off by its deployment setting.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/lean-tools.ts",
-          "version": "repo-file-v1:sha256:b84fea8212dc13d8babbe8f9e5a08b9d6fe98ccd9cd9e3989d5dde35210b1c98"
+          "resource": "repo://apps/backend/src/config.ts#L184-L184",
+          "version": "repo-lines-v1:sha256:f25002fa45ade2119c67c2ea19ee0c1be9b2701417244d0c126164f4b6c8f2db:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjI1MDAyZmE0NWFkZTIxMTljNjdjMmVhMTllZTBjMWJlOWIyNzAxNDE3MjQ0ZDBjMTI2MTY0ZjRiNmM4ZjJkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjI1MDAyZmE0NWFkZTIxMTljNjdjMmVhMTllZTBjMWJlOWIyNzAxNDE3MjQ0ZDBjMTI2MTY0ZjRiNmM4ZjJkYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGVhMDk0ZTllMjI5MjVhMjY5OWI1MjI4Y2M2NmVmYmUyMGM0NTFjNTllMjgxYTdlMmMxNTMwZTJkOWUzODcyMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGNiNDk2ZTUwY2Y1MTRmOGYxZWM5ZjAwYWU0OWU4NzQ1MTUxZWExMDc3MGIwYjkzMGMzMDM1NDZlYTEyOTEyZCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/lean-tools.test.ts",
-          "version": "repo-file-v1:sha256:08dd7357baacc4e2ee73b933672842bbf8d2474b688c58aea171781bc3c71717"
+          "resource": "repo://apps/backend/src/mexerica/lean-tools.ts#L20-L22",
+          "version": "repo-lines-v1:sha256:028f5e076119b8d31e1c16cb29b1fc64e38efee3f5587262a63c8de74fcbfb78:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjM1MjkyZGRkYTY5MDY0OTE0MmM1N2UyYWE4ZDkzYzVjYWVmYzMxNjNjMDRmZTkwYTgzOTI0Y2RjOTM1M2U3NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODg3MzA4MDc5ODQ4MjkyYjdjZGNlYzJhMGUyYmNjOWM5ZGE0MmFjYTE0YmY5YjdjZWYwNDEyMjFkODg1M2M2ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTBkYWEzZGE5ZjdkZmVjMzA3OGU2MWZkYzRmYmJmMjllNmRkMDkwYmJlYjViODVhY2M4ZTNjNzBiZmUzZjQ0OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGM2ODM3YTkyNWNmNDc0ZjM1MTM3NmJkNjk2OTNiZGIzZjZjODdlOGNjNzcyODc5ZDAyNzBjM2EyNGQxYjQyZSJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:e767dce8d3e5ef67d18687f459802f02b0869612fdeff42c03f910cbffbaf72f"
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L267-L267",
+          "version": "repo-lines-v1:sha256:6ce4ab454c0096b719413d28afa696072b8959c59e80a0c73b1732fbcef2ebe3:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNlNGFiNDU0YzAwOTZiNzE5NDEzZDI4YWZhNjk2MDcyYjg5NTljNTllODBhMGM3M2IxNzMyZmJjZWYyZWJlMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNlNGFiNDU0YzAwOTZiNzE5NDEzZDI4YWZhNjk2MDcyYjg5NTljNTllODBhMGM3M2IxNzMyZmJjZWYyZWJlMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWFhMjBmMDFiZGU3NjMzMGJjYjU0ZmI1NmE1M2YyMDNiNmI4NTQ1NDc3NmY4NDk3NDZlYzk4MWExODU4ODI0ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDJlMDJkMmJmYjc3NjA3YmU5OTYyZTdkNTc5ZDEyYWMyYmUxYWE3NzA2ZjA1YWE4MTc5NzMyNTQwZGNhZTViMyJ9"
         }
       ]
     },
     {
       "id": "claim_8e1df4cf27618a35fefac2969aae543f",
-      "statement": "The Grok Bot bridge is controlled by MEXERICA_GROK_BRIDGE_ENABLED, MEXERICA_GROK_BRIDGE_ALLOWLIST (up to 16 exact team:account pairs) and MEXERICA_GROK_BRIDGE_DISABLED_TEAMS, and the Compose overlay forwards all three.",
+      "statement": "The Grok Bot bridge is controlled by MEXERICA_GROK_BRIDGE_ENABLED, MEXERICA_GROK_BRIDGE_ALLOWLIST (up to 16 exact team and holder pairs) and MEXERICA_GROK_BRIDGE_DISABLED_TEAMS, and the Compose overlay forwards all three.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config/bot-bridge.ts",
-          "version": "repo-file-v1:sha256:757bb4d6510413119ad019c605aa9c26219a4f9c5343c7c9361dccadb0c1697a"
+          "resource": "repo://apps/backend/src/config/bot-bridge.ts#L38-L40",
+          "version": "repo-lines-v1:sha256:35bdca7517cf52234a9ff61aae0ad8cfafde90e4e923dfc99a05ed009ceed4a4:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2RjM2M0MzhhNDI1MTZiNmM1ZmJiMTFjOGYwNDU4ZDQxOGMwZGZhY2RkMDI0ZmM0ZGRjZGQwYTMyZjdlNDM2NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmYwYmM3NWE4ZTNjM2I1ZGI0ZGI3ZTU5NWIzYzZiYjcyN2JmMjhiMGFiY2MzOWQ2YTQ2ZDFiMzBmNmI2ZWU4MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmEwZDY4MTVmNjNiNWM1Yzc4ZDc0ZGRjMjU3MzE0MDU0YjI3NzYyNzRjNjA1MWMxODgxMjQ5NjdhMTEwODg3MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWJkNTIxOTgwYWQ0MGQzODAxMGNlMzkzOGU4YjE2MWNkYzY2OGU3N2VlZjVlMTEwNTI2MTliODFhOTU2OWJkMiJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:c3282457810c1f10858096369199dab9bfa52794507238c770d554c49460e9d5"
+          "resource": "repo://apps/backend/src/config/bot-bridge.ts#L62-L64",
+          "version": "repo-lines-v1:sha256:e91ced1c4c34f634f74e9286d13f6078e5a3f51bf1cc876a44550130e1d14db6:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmI3YWI0OGUzMTJmNjY5MWM3MzE2ZGZlZWY0MzcyODFiNzU1YjE3OTMyNDZkNmEyMWQ2YTYzNWQ0MzM5ZGQ4OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWYxMTc2YmRlMTRkMGExNzZkYTQzNDNiYzc0ZTA3MDdjZGIxYTExMWNjNzQzOWI2MmI1ZTdhNzdhZTM4OWY4YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjYwNDUxNTI5MDBhYTk2OTI5YWY0ZjY5Y2VkZDhkNDBkYmE1ZGQxNTE5Yjg5MTgxYWQyOTljNWFkNTk0OGM0ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjIyMTBiZjlmMWFhZTM4OTc2YzRkZTdlMjMzZDk2NjlkOGZlOWY1YWQ1OWJhOTNhNDU3MWI0N2RjMDE4NzVhYSJ9"
+        },
+        {
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L93-L95",
+          "version": "repo-lines-v1:sha256:8798af747690e95b9f3ee9d36cf12620293f0d7696d22a9e4af2519762b88493:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjNjYzc0YzA5YzJmMzg2NDk3MmZkZTJiZmMxMzQ5ZWUyYzAzZmM3NzZiMDBkYTVkMzhiODZlMDk1NWQ1ZmFjNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTc4ZDdmMjZjNGE3MTk4YjZjNmVlNDAwZTZhNjBmMzc1Y2Q2ZDM4YzZiYzk1ZjMxMGZiNjUyNjAwMmFjOTIyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmIzNzQ3OTc4MmI0OTRiYjVmYzMyZWQwMTliOWRmOTA2YmY0NjdjY2ZjYmQ5MGQwYmYwYjJkZjFiMjg1YjdjNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmQ3Y2I3MjA1MTMzOWQxZjY0ZTYzYjZkZTczNWE3MjRlZTVlNzkzNDg3MzEzOGVjMzJmZGIzNTRjYTQ3ZDIxNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e4b0715a8afb42179594be35dc78f274",
+      "statement": "MEXERICA_CAPY_FILES defaults to true and lets a file a Capy captain delivers be saved to Drive.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/bot-bridge.ts#L68-L68",
+          "version": "repo-lines-v1:sha256:74eedb06bf4654afb46a809faedde53680c5a67c155323f5f97953d21aa04aef:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzRlZWRiMDZiZjQ2NTRhZmI0NmE4MDlmYWVkZGU1MzY4MGM1YTY3YzE1NTMyM2Y1Zjk3OTUzZDIxYWEwNGFlZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzRlZWRiMDZiZjQ2NTRhZmI0NmE4MDlmYWVkZGU1MzY4MGM1YTY3YzE1NTMyM2Y1Zjk3OTUzZDIxYWEwNGFlZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjIyMTBiZjlmMWFhZTM4OTc2YzRkZTdlMjMzZDk2NjlkOGZlOWY1YWQ1OWJhOTNhNDU3MWI0N2RjMDE4NzVhYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY3MzlhMDZjMWNiYjEyNDRlMzM2M2QzOGJjZjlmYTUwY2U4NGZlZDM5OWMyMTkzYTNjN2YwOGQ1OTkxOGIyYSJ9"
+        },
+        {
+          "resource": "repo://deploy/mexerica/env.exemplo#L30-L32",
+          "version": "repo-lines-v1:sha256:1db75e30105e173da06ec76607bdae63d7fac7c74aedea96072ef69b3e327f9a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTcxZjFlMDg2Y2E1MDIwMzY1NzVkNTgxNzc1NTkyMzNlMmFjOWM1YTUxZWRlMzZjM2IxZjExZDFkM2Y0OTM2OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTVjOTU0Nzk1ZTJmMmVhZTQ0YjQyYmVhNjUxYzQ2ZTMxZGE2YjI0NDU3YmU0NmE1ZTE5NzhhM2Y1MmI1YTQ0NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDBlMzNhYjU2NTUyMjRkYTNlYjVkNTVjZmU2NzNmZjc1OGQzYTU1Y2Q5NGZiNmJhNzcwNjVlNzY4MTA1YjRhNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Q1Nzg3NDVlZTFjZDM4MGExN2FmYjU1YWY3ZjIwMjJhZGM4OGZmYjQ2NmQ2MWFlNDIzNTZlY2UxNDI2MTkwNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_31f2b8af6aca4d90a94169f063f30d00",
+      "statement": "MEXERICA_WEB defaults to false; the browser client runs only after its values are filled in and deploy/mexerica/web.compose.yml is added to the stack.",
+      "evidence": [
+        {
+          "resource": "repo://deploy/mexerica/env.exemplo#L62-L65",
+          "version": "repo-lines-v1:sha256:9e672ccd6619bc40a7d5d1b03066f9506de9ef9a0ca21122078a55d45d3d7273:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWMzZTNmZGEyYzA0ODIzOGJlYzlhMTFjYzc1ZDEwYzA0OGY0MjQ2MTA4M2M1ZDNkZWExYWM4Y2RkNmY4NmRhMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjU4MzU5MTUxODRhZGNiNzFkNzA4YzQxM2FkZjc1N2QxYzg5YTgwZjNmMGM0MzU3NzNlNjM2YjBiOTVlN2Q0MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzYzY2U1ZWZhYjJmY2M2Y2IxZTEwYjdjNWQzNDQxMGJlYjgyOThjNWI1ODNjOTM4OWRmNDE0NWRhNzUwN2QyZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTU1NDQ2YmJhN2Q2NzdlMWE0ODIwZTFlY2Q1MzQ0ZTY0ZDUwZDM0YThlMzlhMjZjOTU4Njk1ZDdmMWZkYzRhMiJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-16T19:42:30.984Z"
+    "at": "2027-01-02T04:57:57.888Z"
   }
 }
