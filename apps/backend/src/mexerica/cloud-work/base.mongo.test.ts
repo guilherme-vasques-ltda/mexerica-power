@@ -76,13 +76,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the base computer with MongoDB',
     const row = await create()
 
     expect(await read()).toMatchObject({ name: 'Base', state: 'on', deviceId: row.deviceId })
-    expect(createCloudBase(person, 'Other', bench.deps)).rejects.toMatchObject({
+    await expect(createCloudBase(person, 'Other', bench.deps)).rejects.toMatchObject({
       code: 'cloud_base_exists',
     })
     const elsewhere = { ...person, teamId: `team-${randomUUID()}` }
 
     bench.limits.set(elsewhere.teamId, LIMITS)
-    expect(createCloudBase(elsewhere, 'Other', bench.deps)).rejects.toMatchObject({
+    await expect(createCloudBase(elsewhere, 'Other', bench.deps)).rejects.toMatchObject({
       code: 'cloud_base_exists',
     })
     expect(await cloudBase(elsewhere, bench.deps)).toBeUndefined()
@@ -102,7 +102,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the base computer with MongoDB',
 
   test('with no hours nothing is left behind, and it can be asked for later', async () => {
     bench.limits.set(person.teamId, { ...LIMITS, teamSeconds: 0 })
-    expect(createCloudBase(person, 'Base', bench.deps)).rejects.toMatchObject({
+    await expect(createCloudBase(person, 'Base', bench.deps)).rejects.toMatchObject({
       code: 'box_unavailable',
     })
     expect(await read()).toBeUndefined()

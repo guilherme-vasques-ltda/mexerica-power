@@ -8,6 +8,8 @@ import { agentDevices } from '@/lib/agent/devices/store'
 import { joinDriverMachine } from '../box-drivers/join'
 import { mongoCloudMachineStore } from '../box-drivers/machines'
 
+import { baseWork } from './base-work'
+
 import type { CloudWorkOwner } from './computer'
 
 const LABEL = 'Mexerica Cloud'
@@ -30,6 +32,13 @@ export function cloudDeviceId({ workId, teamId, userId }: CloudWorkOwner): strin
 export function cloudWorkRuntime(owner: CloudWorkOwner): string {
   return localRuntimeId({ userId: owner.userId, deviceId: cloudDeviceId(owner), provider: 'pi' })
 }
+
+/** On the computer of this very Task, or on its person's base: its files are there, so it never moves
+ * by itself. */
+export const staysInCloud = (runtimeId: string, owner: CloudWorkOwner) =>
+  [owner.workId, baseWork(owner.userId)].some(
+    (workId) => runtimeId === cloudWorkRuntime({ ...owner, workId }),
+  )
 
 /** Registers it with the agent it will report, so it is offered while still offline. `made` when it
  * was not there. */

@@ -22,6 +22,7 @@ import type { CloudWorkOwner } from './computer'
 import type { CloudWorkDeps } from './deps'
 
 const DAY_MS = 24 * 60 * 60_000
+
 /** Turned on this long after it was last on, which leaves days to try again. */
 export const RENEW_AFTER_MS = 10 * DAY_MS
 const TOLD_AFTER_MS = 13 * DAY_MS
@@ -163,10 +164,11 @@ async function renew(row: CloudMachine, deps: CloudWorkDeps): Promise<void> {
     now.getTime() - tried.to.getTime() >= RETRY_MS
   ) {
     const start = (await deps.isMember(userId, teamId))
-      ? await startCloudComputer({ workId, teamId, userId }, deps, true)
+      ? await startCloudComputer({ workId, teamId, userId }, deps)
       : { refused: 'off' as const }
 
     if (!('refused' in start)) {
+      await deps.lifecycle.machines.setRenewed(_id, deps.now())
       logEvent('info', 'mexerica.cloud_work.base_renewed', {
         team_id: teamId,
         cloud_machine_id: _id,
