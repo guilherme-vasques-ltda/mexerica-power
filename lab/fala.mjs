@@ -9,16 +9,19 @@ list.forEach((v, i) => words.forEach((w, j) => execFileSync('/usr/bin/say', ['-v
 const text = ['Sua agenda de amanhã tem reuniões de manhã e de tarde.', 'A primeira é às nove, com a equipe de vendas.', 'Depois do almoço você tem o dentista, e no fim do dia a aula de inglês.', 'O Rui pediu para mudar a reunião de quinta para sexta.', 'Separei também três hotéis perto da praia, com café da manhã.', 'O mais barato fica a dez minutos do centro e aceita cachorro.']
 const long = (n) => Array.from({ length: n }, (_, i) => text[i % text.length])
 
+
 const dir = process.env.LAB_OUT
 for (const [name, eco] of [['baixo', 0.3], ['alto', 1]]) {
-  const p = spawn(RT + '/skyberga-voice', [], { stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, DUMP: `${dir}/${name}.f32`, SEM_PARAR: '1' } }); let got = [], tape = []
-  createInterface({ input: p.stdout }).on('line', (l) => { const o = JSON.parse(l); o.type === 'fita' ? tape.push([Date.now(), o.desvio, o.n, o.hz]) : got.push([Date.now(), o.type, o.part]) })
-  const tell = (o) => p.stdin.write(JSON.stringify(o) + '\n'); sala.stdin.write(`eco ${eco}\n`); tell({ op: 'warm', locale: 'pt-BR' }); await wait(4000)
-  tell({ op: 'say', speechId: 'a', locale: 'pt-BR', parts: long(28), listen: true }); const t = Date.now(); while (got.filter((g) => g[1] === 'end').length < 28 && Date.now() - t < 170000) await wait(50)
-  console.log('SOZINHA', name, JSON.stringify({ de: t, ate: Date.now(), fita: tape.slice(0, 40), fitas: tape.length })); await wait(1000)
-  for (let b = 0; b < 2; b++) { got = []; tell({ op: 'say', speechId: 'b' + b, locale: 'pt-BR', parts: long(18), listen: true }); await wait(4000)
-    for (let i = 0; i < 16; i++) { const v = i % list.length, w = (i + b) % words.length; console.log('FALA', JSON.stringify({ name, em: Date.now(), v: list[v].slice(0, 8), w: words[w], ganho: b ? 0.5 : 1 })); sala.stdin.write(`play /tmp/u${v}${w}.aiff ${b ? 0.5 : 1}\n`); await wait(3300) }
-    tell({ op: 'stop' }); await wait(1000) }
+  const p = spawn(RT + '/skyberga-voice', [], { stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, DUMP: `${dir}/${name}.f32` } }); let got = [], n = 0
+  createInterface({ input: p.stdout }).on('line', (l) => { const o = JSON.parse(l); got.push([Date.now(), o.type, o.part]) })
+  const tell = (o) => p.stdin.write(JSON.stringify(o) + '\n'), say = (k) => { got = []; tell({ op: 'say', speechId: 's' + ++n, locale: 'pt-BR', parts: long(k), listen: true }); return Date.now() }
+  const ended = (k) => got.some((g) => g[1] === 'over') || got.filter((g) => g[1] === 'end').length >= k, until = async (f, ms) => { const t = Date.now(); while (!f() && Date.now() - t < ms) await wait(10) }
+  sala.stdin.write(`eco ${eco}\n`); tell({ op: 'warm', locale: 'pt-BR' }); await wait(4000); const cpu = () => execFileSync('/bin/bash', ['-c', `ps -o time=,rss= -p ${p.pid}`]).toString().trim()
+  const begin = Date.now(); while (Date.now() - begin < 300000) { const c = cpu(), t = say(8); await until(() => ended(8), 60000); console.log('SOZINHA', JSON.stringify({ name, em: t, s: (Date.now() - t) / 1000, over: got.find((g) => g[1] === 'over')?.[0] - t || null, cpu: [c, cpu()] })); await wait(600) }
+  for (const gain of [1, 0.5]) for (let i = 0; i < 20; i++) {
+    say(8); await until(() => got.some((g) => g[1] === 'start'), 5000); await wait(1500 + (i * 370) % 2500); const early = got.some((g) => g[1] === 'over'), t = Date.now(), v = i % list.length, w = i % words.length; sala.stdin.write(`play /tmp/u${v}${w}.aiff ${gain}\n`)
+    await until(() => got.some((g) => g[1] === 'over'), 2500); const o = got.find((g) => g[1] === 'over'); console.log('CORTA', JSON.stringify({ eco, gain, em: t, v: list[v].slice(0, 8), w: words[w], cedo: early, ms: o ? o[0] - t : null })); tell({ op: 'stop' }); await wait(700)
+  }
   p.stdin.end(); await wait(800); p.kill()
 }
 sala.kill(); process.exit(0)

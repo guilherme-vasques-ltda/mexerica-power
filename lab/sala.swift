@@ -18,7 +18,8 @@ let size = 1 << 18
 let ring = UnsafeMutablePointer<Float>.allocate(capacity: size); ring.initialize(repeating: 0, count: size)
 var w = 0, r = -1
 var leak: Float = 0.5
-var jumps = 0, holes = 0, w0 = 0, t0 = 0.0
+let lock = UnsafeMutablePointer<os_unfair_lock>.allocate(capacity: 1); lock.initialize(to: os_unfair_lock())
+var jumps = 0, far = 0, holes = 0, w0 = 0, t0 = 0.0
 let mic = AVAudioEngine(), player = AVAudioPlayerNode()
 var proc: AudioDeviceIOProcID?
 let speaker = device("Falante 2ch")
@@ -26,7 +27,7 @@ let made = AudioDeviceCreateIOProcIDWithBlock(&proc, speaker, nil) { _, list, wh
     let b = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: list)); guard b.count > 0, let p = b[0].mData?.assumingMemoryBound(to: Float.self) else { return }
     let step = Int(b[0].mNumberChannels), n = Int(b[0].mDataByteSize) / 4 / step
     for i in 0..<n { ring[(w + i) & (size - 1)] = p[i * step] }
-    (w0, t0) = (w, AVAudioTime.seconds(forHostTime: when.pointee.mHostTime)); w += n
+    os_unfair_lock_lock(lock); (w0, t0) = (w, AVAudioTime.seconds(forHostTime: when.pointee.mHostTime)); w += n; os_unfair_lock_unlock(lock)
 }
 print("ouvindo o falante", made, AudioDeviceStart(speaker, proc))
 use(mic.outputNode.audioUnit!, device("BlackHole 2ch"))
@@ -35,8 +36,9 @@ let mono = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1)!
 let taps: [(Int, Float)] = [(0, 1), (173, 0.5), (431, 0.35), (1103, 0.25), (2311, 0.15)]
 let source = AVAudioSourceNode(format: mono) { _, when, n, list in
     let p = UnsafeMutableAudioBufferListPointer(list)[0].mData!.assumingMemoryBound(to: Float.self)
-    let goal = w0 + Int((AVAudioTime.seconds(forHostTime: when.pointee.mHostTime) - t0) * 48000) - 4800
-    if r < 0 || abs(goal - r) > 48 { if r >= 0 { jumps += 1 }; r = max(0, goal) }
+    os_unfair_lock_lock(lock); let goal = w0 + Int((AVAudioTime.seconds(forHostTime: when.pointee.mHostTime) - t0) * 48000) - 4800; os_unfair_lock_unlock(lock)
+    far = abs(goal - r) > 480 ? far + 1 : 0
+    if r < 0 || far > 5 { if r >= 0 { jumps += 1 }; r = max(0, goal); far = 0 }
     for i in 0..<Int(n) {
         if r >= w { p[i] = 0; holes += 1; continue }
         var s: Float = 0; for (d, g) in taps where r - d >= 0 { s += ring[(r - d) & (size - 1)] * g }
