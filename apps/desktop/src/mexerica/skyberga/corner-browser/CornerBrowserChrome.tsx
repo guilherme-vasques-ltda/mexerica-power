@@ -42,6 +42,7 @@ type Props = {
   view: CornerBrowserView
   copy: CornerCopy
   onAction: (action: CornerBrowserAction) => void
+  focusWarning?: string
 }
 
 function statusOf(state: CornerBrowserState, copy: CornerCopy) {
@@ -55,7 +56,7 @@ function statusOf(state: CornerBrowserState, copy: CornerCopy) {
 
 const noDrag = '[-webkit-app-region:no-drag]'
 
-export function CornerBrowserChrome({ view, copy, onAction }: Props) {
+export function CornerBrowserChrome({ view, copy, onAction, focusWarning }: Props) {
   const { state, site, host, expanded } = view
   const final = isCornerResult(state)
   const end = final ? copy.close : copy.stop
@@ -164,6 +165,7 @@ export function CornerBrowserChrome({ view, copy, onAction }: Props) {
         <SendQuestion
           key={state.question.id}
           question={state.question}
+          focusWarning={focusWarning === state.question.id}
           answer={(yes) => onAction({ type: 'answer', id: state.question.id, yes })}
         />
       )}
