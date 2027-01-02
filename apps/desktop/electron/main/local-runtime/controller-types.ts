@@ -124,6 +124,12 @@ export type LocalRuntimeControllerDeps = {
   /** Makes sure the backend knows this device before its tunnel connects. */
   registerDevice: () => Promise<void>
   createProcess: () => RuntimeProcess
+  /** Mexerica: replaced in tests. */
+  prepareHermes?: (run: {
+    cliPath: string
+    agentHome: string
+    env: NodeJS.ProcessEnv
+  }) => Promise<boolean>
   /** Asks an adapter which models it offers, without starting a conversation. */
   probeModels: (run: ProbeModelsRun) => Promise<LocalModelCatalog>
   createTunnel: (
@@ -148,6 +154,8 @@ export type Agent = {
   process?: RuntimeProcess
   runtime: RunningRuntime | null
   cli: AgentCliStatus | null
+  /** Mexerica (MEP-2914): Hermes getting its dependencies, or having failed to. */
+  preparation?: 'running' | 'failed'
   /** The provider's own usage body, kept across a refusal until a newer one
    *  arrives, with the instant this computer read it. */
   usage?: unknown
@@ -269,6 +277,7 @@ export async function stopAgentProcess(agent: Agent, changed: () => void): Promi
   clearTimeout(agent.restartTimer)
   agent.runtime = null
   agent.models = undefined
+  agent.preparation = undefined
   agent.error = undefined
   const process = agent.process
 
