@@ -19,6 +19,7 @@ export type DraftCheck = {
   role: string
   bounds: AxSnapshot['windowFrame']
   identity: ControlIdentity
+  plainMessage?: true
 }
 
 export type PendingDraft = Place & { turnId: string }
@@ -295,5 +296,6 @@ export function expectedDraft(
     role,
     bounds: field.frame,
     identity,
+    ...(privateMessage && { plainMessage: true }),
   }
 }

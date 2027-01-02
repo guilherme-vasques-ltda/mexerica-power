@@ -1555,7 +1555,8 @@ static class Draft {
   public static bool Matches(IntPtr window, Fields draft, AutomationElement focused, bool keys) {
     try {
       var field = Field(window, draft, focused, keys);
-      return field != null && Tools.Hash(Control.Value(field)) == Tools.Text(draft, "text");
+      if (field == null || Tools.Hash(Control.Value(field)) != Tools.Text(draft, "text")) return false;
+      return !Tools.Get(draft, "plainMessage", false) || OnlyText(field);
     } catch (Exception) { return false; }
   }
   public static string Message(IntPtr window, Fields draft, int pid) {
