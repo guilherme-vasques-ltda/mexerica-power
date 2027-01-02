@@ -21,7 +21,7 @@
     <string name="chat_menu_unwatch">Non seguire più</string>
     <string name="chat_menu_watch">Guarda</string>
     <string name="chat_menu_rename">Rinominare</string>
-    <string name="chat_switch_runtime">Cambia tempo di esecuzione</string>
+    <string name="chat_switch_runtime">Cambia motore IA</string>
     <string name="chat_menu_restore">Ripristina</string>
     <string name="chat_menu_archive">Archivio</string>
     <string name="chat_rename_task_title">Rinomina lavoro</string>
@@ -118,7 +118,7 @@
     <string name="chat_new_task">Nuovo lavoro</string>
     <string name="chat_task_fallback_title">Lavoro</string>
     <string name="chat_show_task_triggers">Mostra trigger lavoro</string>
-    <string name="chat_runtime_description">Durata: %1$s</string>
+    <string name="chat_runtime_description">Motore IA: %1$s</string>
     <string name="chat_back">Indietro</string>
     <string name="chat_delivery_check_needed">Controlla lo stato di invio del messaggio prima di inviare di nuovo.</string>
     <string name="chat_check_delivery">Controlla la consegna</string>

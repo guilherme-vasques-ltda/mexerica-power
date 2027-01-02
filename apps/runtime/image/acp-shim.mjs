@@ -55,6 +55,16 @@ import {
 import { forgetOpenCode2Prompt, openCode2Refused } from './mexerica/opencode-forget.mjs'
 import { openCodeImported } from './mexerica/opencode-import.mjs'
 import { openCodeSessionPolicy } from './mexerica/opencode-shell.mjs'
+import {
+  inOwnFolder,
+  noteStartedHere,
+  openCodeDatabase,
+  ownFolder,
+  ownFolderLaunch,
+  ownFolderRule,
+  startedHere,
+  withOwnAttachments,
+} from './mexerica/own-folder.mjs'
 import { openCodeSubagents, subagentTitle } from './mexerica/opencode-subagents.mjs'
 import {
   openCode2LostMcp,
@@ -129,6 +139,8 @@ const SESSION_ENV = new Set([
   'MEXERICA_RESENDS_HISTORY',
   // Mexerica: the server answers before a search or a page (mexerica/search-asks.mjs).
   'MEXERICA_WEB_SEARCH_ASKS',
+  // Mexerica: the agent works only in its own folder (mexerica/own-folder.mjs).
+  'MEXERICA_OWN_FOLDER',
   // The backend clears these for a selected connector, so the runtime's own do
   // not beat it. Codex needs none of them: its shells inherit nothing.
   'AWS_ACCESS_KEY_ID',
@@ -227,6 +239,7 @@ export const PROVIDERS = {
       if (sessionHome) shareModelList(runtimeHome, sessionHome)
       return {
         OPENCODE_DISABLE_AUTOUPDATE: '1',
+        ...(inOwnFolder(session) ? { OPENCODE_DB: openCodeDatabase(runtimeHome)[0] } : {}),
         // Mexerica: OpenCode's own shell stays off unless the runtime turns it on (mexerica/opencode-shell.mjs).
         ...openCodeSessionPolicy(
           openCodeSessionConfig(
@@ -237,6 +250,7 @@ export const PROVIDERS = {
           servers,
           searchAsks(session),
           session?.MEXERICA_PLAN_FIRST === '1',
+          inOwnFolder(session) ? ownFolderRule(sessionHome) : undefined,
         ),
       }
     },
@@ -247,6 +261,7 @@ export const PROVIDERS = {
         servers,
         searchAsks(session),
         session?.MEXERICA_PLAN_FIRST,
+        session?.MEXERICA_OWN_FOLDER,
       ]),
     // OpenCode keeps its login (auth.json) and its sessions in XDG_DATA_HOME/opencode,
     // and provider settings such as Bedrock's region in XDG_CONFIG_HOME/opencode. Only
@@ -255,6 +270,9 @@ export const PROVIDERS = {
     // Mexerica: the configuration is not shared; each start reads only the runtime's
     // provider settings (mexerica/opencode-config-home.mjs).
     shared: [join('.local', 'share', 'opencode')],
+    // Mexerica: what it writes in the conversation's home when held to a folder (own-folder.mjs).
+    files: openCodeDatabase,
+    keeps: ['.cache/opencode', '.local/state/opencode', '.local/share/opencode'],
     // No system prompt parameter over ACP: the instructions lead the first prompt.
     instruct: null,
     // A prompt sent while a turn runs joins that turn instead of starting its own.
@@ -405,7 +423,7 @@ export function agentEnv(provider, context, runtimeEnv = process.env, servers = 
     ),
   )
   const sessionHome = nuphosSessionHomeEnv(env, runtimeEnv)
-  if (sessionHome.NUPHOS_SESSION_HOME)
+  if (sessionHome.NUPHOS_SESSION_HOME && !inOwnFolder(env))
     for (const path of PROVIDERS[provider].shared ?? [])
       shareFromRuntimeHome(path, sessionHome.NUPHOS_SESSION_HOME, runtimeHome)
   // The provider's home is pinned to the runtime's, after the session home moves HOME.
@@ -699,6 +717,8 @@ export function runShim({
   const opening = new Set()
   // Mexerica: the session asked for is gone, so the next prompt goes back for the history.
   let historyGone = false
+  // Where this program put the team's skills for the session.
+  let skillsFolder
   // A prompt's turn can end before its answer reaches the client, and a wakeup can
   // start in between; until the answer, the session's later updates wait here.
   const held = new Map()
@@ -911,10 +931,22 @@ export function runShim({
     let child
     try {
       if (validateCompatible) await validateCompatible(cwd)
-      child = spawnAgent(
+      const launch = ownFolderLaunch(
         endpoint
           ? [executable, ...args, '--hostname', '127.0.0.1', '--port', String(endpoint.port)]
           : [executable, ...args],
+        env,
+        runtimeEnv,
+        {
+          keeps: spec.keeps,
+          files: spec.files?.(runtimeEnv.HOME || homedir()),
+          config: configHome?.env.XDG_CONFIG_HOME,
+          skills: skillsFolder,
+        },
+      )
+      env = launch.env
+      child = spawnAgent(
+        launch.command,
         warm
           ? {
               ...env,
@@ -926,7 +958,7 @@ export function runShim({
           : env,
         warm,
         provider === 'opencode',
-        folder,
+        launch.cwd ?? folder,
       )
     } catch (error) {
       closeProviders()
@@ -1460,6 +1492,18 @@ export function runShim({
 
   const openSession = async (message) => {
     const context = sessionContext(message.params)
+    // Mexerica: this computer chooses the folder, whatever one was asked for.
+    const held = inOwnFolder(context?.env) ? context.env : undefined
+    if (held) {
+      message = { ...message, params: { ...message.params, cwd: ownFolder(held, runtimeEnv) } }
+      const { sessionId } = message.params
+      if (sessionId && !startedHere(held, runtimeEnv, sessionId))
+        return write({
+          jsonrpc: '2.0',
+          id: message.id,
+          error: { code: -32002, message: 'Session not found' },
+        })
+    }
     spec.checkSession?.(context?.env, message)
     const { [SPAWN_ENV_META]: spawnEnv, ...openMeta } = message.params?._meta ?? {}
     // This process's own, which its credential bridge and skill sync read.
@@ -1467,7 +1511,8 @@ export function runShim({
     // Read by the skills sync, here and on Desktop.
     if (context && spec.personalSkills) context.personalSkills = true
     // Before the agent starts under this session's home: some read their skills only then.
-    const { skills: teamSkills } = await nuphosSyncRuntimeSkills(message.params)
+    const { skills: teamSkills, folder: teamFolder } = await nuphosSyncRuntimeSkills(message.params)
+    skillsFolder = teamFolder
     const servers =
       provider === 'opencode'
         ? [
@@ -1563,6 +1608,7 @@ export function runShim({
       // A loaded or resumed session gets the current instructions too.
       const sessionId = reply.result?.sessionId ?? params.sessionId
       if (sessionId && typeof params.cwd === 'string') sessionDirectories.set(sessionId, params.cwd)
+      if (held && sessionId) noteStartedHere(held, runtimeEnv, sessionId)
       // A new session's first prompt can come before the agent reports it is connecting.
       if (spec.mcpReady && !params.sessionId && params.mcpServers.length) mcpWait(sessionId)
       if (sessionId && !instructed) {
@@ -1740,6 +1786,14 @@ export function runShim({
       historyGone = false
       return write({ jsonrpc: '2.0', id: message.id, error: HISTORY_GONE })
     }
+    if (inOwnFolder(agentEnvironment))
+      message = {
+        ...message,
+        params: {
+          ...message.params,
+          prompt: withOwnAttachments(message.params.prompt, agentEnvironment, runtimeEnv),
+        },
+      }
     if (awaitingModel.has(sessionId))
       return write({
         jsonrpc: '2.0',

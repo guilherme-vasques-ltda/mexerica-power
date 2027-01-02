@@ -38,8 +38,10 @@ minute of a team getting it, it joins by itself and starts that team's Agents, a
 `mexerica-agent`: without administrator rights and without access to the machine's own key. On
 OpenCode they may run commands there: each asks in the conversation, unless the person turned on
 Full Access, and a destructive one always asks. When more than one person uses the computer, only the
-Agents of whoever manages it run commands. On an empty Ubuntu 24.04 or Debian 12 or 13 x86_64 server,
-as root, with `install-machine.sh` beside `install.sh`:
+Agents of whoever manages it run commands, and everyone else's Agent works only in its own folder. Linux
+itself keeps it there (kernel 6.2 or newer: Ubuntu 24.04 or Debian 13); on Debian 12 those Agents do not
+start. The programs belong to root and change only with a new install. On an empty Ubuntu 24.04 or
+Debian 12 or 13 x86_64 server, as root, with `install-machine.sh` beside `install.sh`:
 
 ```sh
 sh install-machine.sh --server URL

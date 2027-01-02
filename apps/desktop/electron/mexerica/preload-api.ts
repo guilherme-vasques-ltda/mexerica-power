@@ -71,6 +71,8 @@ import { sessionRecentsPreloadApi } from './session-recents-preload'
 import { sharedTasksPreloadApi } from './shared-tasks-preload'
 import { skillApprovalPreloadApi } from './skill-approval-preload'
 import { skillAlertsPreloadApi } from './skill-alerts-preload'
+import { skillCheckupPreloadApi } from './skill-checkup-preload'
+import { skillTrialPreloadApi } from './skill-trial-preload'
 import { skillLinksPreloadApi } from './skill-links-preload'
 import { skillsDiscoverPreloadApi } from './skills-discover-preload'
 import { storagePreloadApi } from './storage-preload'
@@ -406,6 +408,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...homePreloadApi,
     ...mcpIconsPreloadApi,
     ...skillAlertsPreloadApi,
+    ...skillCheckupPreloadApi,
+    ...skillTrialPreloadApi,
     ...skillLinksPreloadApi,
     ...skillsDiscoverPreloadApi,
     ...skillApprovalPreloadApi,

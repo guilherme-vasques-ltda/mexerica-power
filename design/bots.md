@@ -83,6 +83,14 @@ A revisão espera meio segundo sem digitação e mantém a anterior enquanto a n
 
 `mexerica/skill-verdict/SkillVerdictCard.tsx`, em Descobrir e Instalar do GitHub. Uma faixa com ícone, palavra e motivo: **Pode usar** (verde), **Atenção** (âmbar) ou **Não recomendada** (vermelho). **Ver onde** começa fechado e abre arquivo, linha e trecho. Embaixo, em quais IAs da pessoa a skill carrega, com um gomo por IA; só entram IAs cuja regra foi conferida. Em Atenção, o botão é **Instalar mesmo assim**, secundário. Em lista, `SkillVerdictLine` traz a palavra e o primeiro motivo, e a skill em Atenção não vem marcada.
 
+### Analisar todas as Skills
+
+`mexerica/skill-checkup/`, na página de Skills. A faixa no topo traz a roda de gomos, a contagem por grupo e o botão **Analisar todas**; nada é analisado antes do clique. O resultado toma o lugar da lista, em grupos que abrem e fecham: **Atenção**, **Repetida**, **Não carrega** e **Pode usar** (fechado). Cada linha tem um botão só, que abre um diálogo com o que vai mudar; só o botão do diálogo muda a skill. Em Repetida, a pessoa escolhe qual fica, e o botão vermelho diz o nome da que será excluída. O X volta à lista.
+
+### Ela ajuda mesmo?
+
+`mexerica/skill-trial/`, no painel de uma Skill. **Testar a skill** abre um diálogo com quem responde, os três pedidos da pessoa, quanto gasta e o que é enviado; o rodapé diz “Nada foi enviado ainda.” até o clique em **Testar**. As respostas aparecem lado a lado como **Resposta A** e **Resposta B**, com **Certa** e **Errada**, e só depois da última marca o diálogo diz qual usou a skill. O resultado fica no painel: um gomo por pedido, com a skill e sem ela, uma frase, **Ver respostas**, **Testar de novo** e o gasto do plano. Sem número da IA, a tela diz que ela não informa; nunca uma estimativa.
+
 ### Revisar a atualização de uma Skill vinculada
 
 No painel da Skill, **Revisar atualização** busca a versão atual do GitHub. **Sua versão** e **Nova versão** alinham os trechos alterados, em duas colunas, com contraste também no modo de cores para daltonismo. **Suas edições desde a instalação** só aparece quando o ponto de partida pôde ser conferido. A lista de arquivos continua visível para indicar anexos e scripts. Os arquivos alterados aqui aparecem pelo nome, em aviso, porque a atualização substitui ou remove cada um. Se uma alteração aguarda aprovação da equipe, o painel explica e não atualiza. **Manter minha versão** conserva os arquivos e mostra **Revisar de novo** no mesmo lugar. A troca de uma Skill editada exige confirmação. Se o texto não puder ser exibido ou uma versão mudar durante a leitura, o painel mantém a versão atual. A lista de atualizações em lote encaminha Skills com edições ao painel de revisão individual.

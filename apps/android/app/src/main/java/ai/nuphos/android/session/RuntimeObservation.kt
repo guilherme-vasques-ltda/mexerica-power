@@ -36,6 +36,14 @@ data class RuntimeObservation(val snapshot: JsonValue, val observedAt: Double) {
             snapshot?.get("state")?.stringValue == "active" &&
                 snapshot["phase"]?.stringValue != "resume_disconnected"
 
+        /**
+         * Desktop's `waitsForMemory`: the agent's computer had no free memory for the message. Nothing
+         * ran, and the server sends it again by itself.
+         */
+        fun waitsForMemory(snapshot: JsonValue?): Boolean =
+            snapshot?.get("phase")?.stringValue == "failed" &&
+                snapshot["lastOutcome"]?.get("error")?.get("data")?.get("reason")?.stringValue == "machine_memory_full"
+
         /** True when the active turn explicitly targets one or more specific chats. */
         fun hasChannelTargets(snapshot: JsonValue?): Boolean =
             snapshot?.get("channelIds")?.arrayValue?.isNotEmpty() == true

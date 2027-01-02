@@ -1,10 +1,12 @@
-// Mexerica: bringing a skill in, from GitHub, Discover and this computer. One that downloads and runs
+// Mexerica: bringing a skill in, from GitHub, Discover and this computer, and analyzing all. One that downloads and runs
 // a program waits for the person, and a harmful one never enters. Needs the internet: the GitHub
 // skills are public and Discover asks skills.sh.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { openSettings } from './app-areas-steps.ts'
+import { analyzeAll } from './app-skills-checkup.ts'
+import { connectTrialAi, tryTheSkill } from './app-skills-trial.ts'
 import { must } from './binding-access-scenarios.ts'
 
 import type { AreaContext } from './app-areas-steps.ts'
@@ -80,7 +82,10 @@ export async function skillsArea(context: AreaContext) {
     await page.keyboard.press('Enter')
     await page.getByRole('button', { name: 'Install from GitHub' }).waitFor()
   })
+  const ai = await connectTrialAi(context)
+
   for (let round = 1; round <= ROUNDS; round += 1) {
+    await tryTheSkill(context, { ai, press })
     await step('Look for a skill with nothing wrong: it is good to use', async () => {
       await find(CLEAN.source)
       await dialog.getByText('Good to use').waitFor()
@@ -159,7 +164,10 @@ export async function skillsArea(context: AreaContext) {
       must((await decisionOn('e2e-runs')) === 'keep', 'the decision to be kept')
       await press('Done')
     })
-    for (const name of [CLEAN.name, RUNS.name, 'e2e-clean', 'e2e-runs']) await remove(name)
+    const analyzed = await analyzeAll(context, { stored, press })
+
+    for (const name of [CLEAN.name, RUNS.name, 'e2e-clean', 'e2e-runs', ...analyzed])
+      if ((await stored()).includes(name)) await remove(name)
     must(
       (await stored()).every((name) => name === 'e2e-receipt'),
       'the store to be as it was',
@@ -173,5 +181,6 @@ export async function skillsArea(context: AreaContext) {
       classList.toggle('light', dark)
     })
   }
+  ai.close()
   await step('Leave Settings', () => page.getByRole('button', { name: 'Back to app' }).click())
 }

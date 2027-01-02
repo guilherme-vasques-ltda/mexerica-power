@@ -1,5 +1,6 @@
 import { PLUGINS_BRAND_NAME, pluginsBrandText } from './brand'
 import { normalizeLanguage } from './error-copy'
+import { CUT_ANSWER } from './mcp-cut-copy'
 
 import type { SupportedLanguage } from './error-copy'
 
@@ -219,6 +220,8 @@ export type ConnectorFailureDiagnostic = {
   shared?: true
   httpStatus?: number
   category: Category
+  /** The app's answer was cut before its end. */
+  incomplete?: true
   userMessage: string
   retryable: boolean
   reconnectable: boolean
@@ -254,6 +257,7 @@ export function connectorDiagnostic(input: {
   category?: Category
   mayProbe?: boolean
   mayReconnect?: boolean
+  incomplete?: boolean
 }): ConnectorFailureDiagnostic {
   const category = input.category ?? categoryFor(input.httpStatus)
   const index = categories.indexOf(category)
@@ -267,9 +271,11 @@ export function connectorDiagnostic(input: {
     ...(input.shared ? { shared: true } : {}),
     ...(input.httpStatus ? { httpStatus: input.httpStatus } : {}),
     category,
-    userMessage: messages[language][index]!,
+    ...(input.incomplete ? { incomplete: true } : {}),
+    userMessage: input.incomplete ? CUT_ANSWER[language] : messages[language][index]!,
     retryable: Boolean(
       input.mayProbe &&
+      !input.incomplete &&
       (category === 'rate_limited' ||
         category === 'unreachable' ||
         category === 'outcome_unknown' ||

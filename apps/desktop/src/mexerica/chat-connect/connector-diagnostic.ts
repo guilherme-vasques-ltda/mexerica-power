@@ -11,6 +11,8 @@ const categories = [
 export type ConnectorDiagnostic = {
   provider: 'mcp' | 'mexerica_plugins'
   category: (typeof categories)[number]
+  /** The app's answer was cut before its end. */
+  incomplete?: true
   appName: string
   connectionId?: string
   httpStatus?: number
@@ -63,6 +65,7 @@ export function readConnectorDiagnostic(output: unknown): ConnectorDiagnostic | 
 
   return {
     category,
+    ...(data.incomplete === true ? { incomplete: true as const } : {}),
     provider,
     appName,
     probeAt,

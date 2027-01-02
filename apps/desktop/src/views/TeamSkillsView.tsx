@@ -21,6 +21,8 @@ import { useTeamSkills } from './skills/useTeamSkills'
 import { useSkillLinkParts } from '../mexerica/skill-links/skillLinkParts'
 import { skillScopeFor } from '../mexerica/skill-scope'
 import { useSkillAlerts } from '../mexerica/skill-alerts/useSkillAlerts'
+import { useSkillCheckup } from '../mexerica/skill-checkup/useSkillCheckup'
+import { SkillTrialSection } from '../mexerica/skill-trial/SkillTrialSection'
 import { useSkillApproval } from '../mexerica/skill-approval/useSkillApproval'
 
 import type { SkillScope, TeamSkillSummary } from '../api'
@@ -150,6 +152,23 @@ export function TeamSkillsView({
   )
   const showSkill = linkParts.show
   const alerts = useSkillAlerts(teamId, scope, state)
+  const checkup = useSkillCheckup(teamId, scope, {
+    list: state,
+    rows,
+    all: state.kind === 'ready' ? state.manifest.skills : rows,
+    origin: linkParts.origin,
+    canEdit,
+    canDelete,
+    changed: showSkill,
+    open: (name, missing) => {
+      const skill = rows.find((row) => row.name === name)
+
+      // The pane starts on the skill's folder; a missing file goes where the skill looks for it.
+      if (skill)
+        void loadSkillDetail(skill).then(() => missing && setUploadKey(`skills/${name}/${missing}`))
+    },
+    menu: setMenu,
+  })
   const approval = useSkillApproval(teamId, scope === 'team', members, {
     changed: () => showSkill(null),
     view: showSkill,
@@ -236,6 +255,7 @@ export function TeamSkillsView({
           selectedSkill ? 'flex-1 min-w-0 border-r border-line-control/60' : 'flex-1 min-w-0',
         )}
       >
+        {rows.length > 0 && checkup.strip}
         {state.kind === 'ready' && rows.length === 0 && !filter.trim() ? (
           <EmptyState
             icon={BookOpen}
@@ -267,6 +287,8 @@ export function TeamSkillsView({
             }
             onOpenAgentChat={onOpenAgentChat}
           />
+        ) : checkup.results && state.kind === 'ready' ? (
+          checkup.results
         ) : (
           <Table<TeamSkillSummary>
             loading={state.kind === 'loading'}
@@ -308,6 +330,12 @@ export function TeamSkillsView({
             <>
               {alerts.pane(selectedSkill.name)}
               {linkParts.pane(selectedSkill.name)}
+              <SkillTrialSection
+                key={`${scope} ${selectedSkill.name}`}
+                teamId={teamId}
+                scope={scope}
+                name={selectedSkill.name}
+              />
             </>
           }
           onClose={() => {

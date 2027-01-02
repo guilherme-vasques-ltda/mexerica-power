@@ -76,10 +76,14 @@ const overLimit = () =>
 export const reserveInterview = (userId: string) =>
   reserveKeyCheck(bucket(userId), INTERVIEWS_PER_DAY, DAY_MS)
 
+/** Whether the day still has this many calls, without using any. */
+export const interviewsLeft = (userId: string, calls: number) =>
+  keyCheckLeft(bucket(userId), INTERVIEWS_PER_DAY - calls + 1, DAY_MS)
+
 /** Refuses, without using any of the budget, what could not make a single call. */
 export async function assertCanSpend(bot: InterviewBot) {
   if (!canInterview(bot)) throw interviewFailed('unsupported')
-  if (!(await keyCheckLeft(bucket(bot.userId), INTERVIEWS_PER_DAY, DAY_MS))) throw overLimit()
+  if (!(await interviewsLeft(bot.userId, 1))) throw overLimit()
 }
 
 export async function spendInterview(bot: InterviewBot) {

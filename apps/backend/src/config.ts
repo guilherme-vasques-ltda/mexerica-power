@@ -96,7 +96,7 @@ import { mexericaSearchConfig } from './config/mexerica-search'
 import { mexericaXBotConfig } from './config/mexerica-x-bot'
 import { mexericaSupportTicketsConfig } from './config/mexerica-support-tickets'
 import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-releases'
-import { mexericaSkillLinksConfig } from './config/mexerica-skill-links'
+import { mexericaSkillsConfig } from './config/mexerica-skill-links'
 import { mexericaCalendlyConfig } from './config/mexerica-calendly'
 import { mexericaTodoistConfig } from './config/mexerica-todoist'
 import { mexericaPersonalInboxConfig } from './config/mexerica-personal-inbox'
@@ -271,7 +271,7 @@ export const config = {
   mexericaPersonalInbox: mexericaPersonalInboxConfig(),
   mexericaSleepReview: mexericaSleepReviewConfig(),
   mexericaOpenAIAsync: mexericaOpenAIAsyncConfig(),
-  mexericaSkillLinks: mexericaSkillLinksConfig(),
+  ...mexericaSkillsConfig(),
   mexericaLinear: mexericaLinearConfig(),
   mexericaBotPacks: mexericaBotPacksConfig(),
   mexericaMail: mexericaMailConfig(),
