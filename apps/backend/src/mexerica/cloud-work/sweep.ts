@@ -7,11 +7,15 @@ import { logError, logEvent } from '@/lib/observability'
 import { claimRun } from '@/lib/redis'
 
 import { ref, sweepExpiredCloudMachines } from '../box-drivers/lifecycle'
+import { waitsForKeys } from '../box-drivers/machines'
 
 import { abandonStart, cloudDriver, restartIfNeeded, sleepCloudComputer } from './computer'
+import { deliverWork } from './deliver'
 import { cloudWorkDeps } from './deps'
-import { checkLeftBehind } from './left-behind'
+import { takeBackKeys } from './keys'
+import { checkLeftBehind, dropLeftKept } from './left-behind'
 import { closeSpan, markSpanReady, markSpanTold, openSpanOf, openSpans, renewSpan } from './spans'
+import { checkUndelivered } from './undelivered'
 
 import type { CloudMachine } from '../box-drivers/machines'
 import type { ListedCloudMachine } from '../box-drivers/types'
@@ -19,6 +23,7 @@ import type { CloudWorkDeps } from './deps'
 import type { CloudWorkSpan } from './spans'
 
 const SWEEP_MS = 60_000
+const KEPT_SWEEP_MS = 60 * 60_000
 
 /** Without use or work for this long, it goes to sleep. */
 export const IDLE_MS = 10 * 60_000
@@ -82,7 +87,11 @@ async function check(seen: Seen, now: Date, deps: CloudWorkDeps): Promise<void> 
   // Whoever left the team stops using its hours, even with work going on.
   if (!(await deps.isMember(userId, row.teamId))) return sleepFor('left_team', seen, deps)
   if (!deviceId) return
-  const busy = await deps.busy(userId, deviceId)
+  const busy =
+    (row.delivering?.until.getTime() ?? 0) > Date.now() ||
+    (!waitsForKeys(row) && (await deps.busy(userId, deviceId)))
+
+  if (!busy && (await deliverWork(row, span, deps))) return
   const used = Math.max((await deps.usedAt(userId, deviceId)) ?? 0, span.readyAt.getTime())
 
   if (!busy && now.getTime() - used >= IDLE_MS) return sleepFor('idle', seen, deps)
@@ -114,6 +123,15 @@ async function stopForgotten(
 
 export async function sweepCloudWork(deps: CloudWorkDeps): Promise<void> {
   const now = deps.now()
+
+  try {
+    await reconcileManaged(deps, now)
+  } finally {
+    await sweepExpiredCloudMachines(deps.lifecycle, now)
+  }
+}
+
+async function reconcileManaged(deps: CloudWorkDeps, now: Date) {
   // Listed first: one started after this has its span open by the time the spans are read.
   const listed = (await cloudDriver(deps).listOwn?.()) ?? []
   const spans = await openSpans()
@@ -139,19 +157,29 @@ export async function sweepCloudWork(deps: CloudWorkDeps): Promise<void> {
     }
   }
   await stopForgotten(listed, new Set(spans.map((span) => span.cloudMachineId)), deps)
+  await takeBackKeys({}, deps)
   await checkLeftBehind([...rows.values()], deps)
-  await sweepExpiredCloudMachines(deps.lifecycle, now)
+  await checkUndelivered([...rows.values()], deps)
 }
 
-/** Runs while the provider is configured, also switched off, so nothing is left on. */
+/** Keep expiry independent of the managed cloud switch. */
 export function startCloudWorkSweep(): () => void {
-  if (!config.mexericaCloudWork.provider) return () => undefined
   let running = false
   const sweep = async () => {
     if (running || !(await claimRun('mexerica:cloud-work-sweep', SWEEP_MS - 5_000))) return
     running = true
     try {
-      await sweepCloudWork(cloudWorkDeps())
+      const deps = cloudWorkDeps()
+
+      // Team-owned SDK machines expire even without a managed Boat account.
+      if (!config.mexericaCloudWork.provider) {
+        await sweepExpiredCloudMachines(deps.lifecycle, deps.now())
+
+        return
+      }
+      await sweepCloudWork(deps)
+      if (await claimRun('mexerica:cloud-kept-sweep', KEPT_SWEEP_MS))
+        await dropLeftKept(cloudWorkDeps())
     } finally {
       running = false
     }

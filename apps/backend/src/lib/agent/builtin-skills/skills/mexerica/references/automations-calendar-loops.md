@@ -220,7 +220,7 @@ When a scheduled automation runs with nobody there, a step that needs your permi
 - **Only in that automation:** it does not apply to your chat with the Agent, to another automation or to another Agent it calls. If someone writes in the conversation during the run, the rest of that run asks as usual.
 - **It works right away, without saving the form,** and so does removing it, even in the middle of a run. When the instructions, the conversation or the computer change, it stops until you choose **Allow again**. Changing only the name or the time keeps it.
 - **Only the owner,** signed in to the app, can allow or remove. An Agent never can.
-- **Which Agents:** those that run on Claude Code. Other AIs do not ask before each action in the same way, so the editor says the list does not apply. It also does not count while the Agent has full access. Folders need an up-to-date Mexerica on the Agent's computer; with an older one, the step is skipped and the conversation says so.
+- **Which Agents:** those that run on Claude Code. Other AIs do not follow this list, and the editor says so. It also does not count while the Agent has full access. Folders need an up-to-date Mexerica on the Agent's computer; with an older one, the step is skipped and the conversation says so.
 - It is on **Desktop**. **Run now** and the schedule on any device follow the same list. The section is hidden when the server is too old to support it. Webhook and account event automations do not have it.
 
 ### What was left out
@@ -228,9 +228,10 @@ When a scheduled automation runs with nobody there, a step that needs your permi
 At the end of that section, **What was left out** shows the latest runs (up to 5, kept for 30 days) that skipped a step because nobody could allow it or nobody answered in time.
 
 - A folder or site has **Allow**, which adds it to the list for the next runs, or says **Allowed now**.
-- Commands, sending, deleting and connected apps appear as **An action that always needs you**, without saying which one; the conversation has the details. They cannot be allowed here.
+- On Claude Code, commands, sending, deleting and connected apps appear as **An action that always needs you**, without saying which one; the conversation has the details. They cannot be allowed here.
 - A step skipped after the Agent read something written by others, or after someone else spoke during the run, shows only its kind and **It cannot be allowed here**. The owner can still add the folder or site to the list by hand.
 - **Another channel:** a run may only post, read and react in the channel that called it. On Pi and OpenCode, trying it in another one appears as **Post in another channel** or **Read or react in another channel**, with **Change access**. Turning on **Full Access** for that Agent lets it happen on its own. The conversation says the same, with the same button, whatever called the Agent. On iPhone, Android and older apps, the text is in the details of the step, without the button.
+- **A command or a file on Pi and OpenCode:** these AIs have no list of what an automation can do alone, so without **Full Access** a run skips every command and file change that asks for approval. It appears as **Run a command** or **Edit a file**, with **Change access**, and the conversation says the same under the answer.
 - What you denied yourself is not listed.
 - **There is no way to redo only that step.** **Run now** repeats the whole job, including what already worked, so check first whether that would send or save something twice.
 

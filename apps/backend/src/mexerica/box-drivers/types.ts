@@ -18,12 +18,13 @@ export type BoxDriverAction =
   | 'expose_port'
 
 /** Which machine, on which of the team's accounts with the provider. */
-export type CloudMachineRef = { machineId: string; accountId?: string }
+export type CloudMachineRef = { teamId?: string; machineId: string; accountId?: string }
 
 /** How the machine starts the computer's host: the command and what it needs in its environment. */
 export type HostStart = { command: string; envs: Record<string, string> }
 
 export type CreateCloudMachine = {
+  teamId?: string
   accountId?: string
   label: string
   /** Names this order at the provider: asked again with the same one, it is the same machine. */
@@ -81,7 +82,14 @@ export type BoxDriver = {
   /** True once the machine is gone, also when it already was; false when it may still run. */
   destroy: (machine: CloudMachineRef) => Promise<boolean>
   state: (machine: CloudMachineRef) => Promise<CloudMachineState>
+  /** Runs a command on a machine that is on and answers what it wrote; throws when it failed. */
+  run?: (machine: CloudMachineRef, step: HostStart) => Promise<string>
   /** Every machine this server ordered that still exists there, recorded here or not. */
+  recoverOrder?: (request: {
+    teamId: string
+    accountId: string
+    requestId: string
+  }) => Promise<string | null>
   listOwn?: () => Promise<ListedCloudMachine[]>
   snapshot?: (machine: CloudMachineRef, name?: string) => Promise<{ snapshotId: string }>
   /** Only this machine's snapshots. */

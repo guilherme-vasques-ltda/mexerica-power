@@ -1,9 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 354] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 367] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { atRest, cellCall, leavesSheet, pastesOut } from './engine-cell.ts'
+import type { Copied } from './engine-cell.ts'
 import { actionOutcome } from '../../skyberga/live/live-tool-bridge.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { windowSelector } from './driver-window.ts'
@@ -14,10 +16,11 @@ import type { InTab } from './step-tab.ts'
 import { placeOf, sightOf } from './window-view.ts'
 import { finishSave, nameAsked } from './save-sheet.ts'
 import type { fileMark } from './save-sheet.ts'
-import { showsPage } from './recipient.ts'
+import { waitForOpenedOrigin } from './live-open-url.ts'
 import { directOf, nameFieldOf } from './step-name.ts'
 import { createReadBack } from './step-read-back.ts'
 import { aimKey } from './aim.ts'
+import { namesOf } from './beside.ts'
 import { pressesAnswer } from './approve-step.ts'
 import { questionOf } from './step-activity.ts'
 import type { Seen } from './step-activity.ts'
@@ -61,6 +64,8 @@ type Deps = ReadBackDeps & {
   seen?: (state: AxSnapshot) => void
   /** What was chosen behind in another request is no longer the place of this one. */
   turn?: (turnId: string) => void
+  /** What was copied last. */
+  copied?: () => Promise<Copied>
   metadata: (target: WindowAddress) => (Parameters<typeof windowSelector>[0] & Seen) | null
   snapshot: LongReads &
     ((
@@ -82,6 +87,7 @@ type Deps = ReadBackDeps & {
   finishTurn: (grant: SkybergaGrant, turnId: string) => void
   /** Whether the browser that opens addresses is closed right now. */
   browserClosed?: () => Promise<boolean>
+  coldOpenProof?: boolean
 }
 
 /** A page or an app may take this long to show what the next step needs. */
@@ -101,19 +107,13 @@ export function createStepHands(deps: Deps) {
     const live = deps.signalFor(grant)
 
     if (!live) return false
-    const either = AbortSignal.any([signal, live])
-    const wanted = new URL(url).origin
-    const seen = await watchFor(
-      async () => {
-        const state = await read(grant, either).catch(() => null)
 
-        return state && showsPage(state) && state.site === wanted ? true : null
-      },
-      either,
+    return waitForOpenedOrigin(
+      url,
+      AbortSignal.any([signal, live]),
+      (active) => read(grant, active),
       starting ? BROWSER_STARTS : APPEAR,
     )
-
-    return seen === true
   }
 
   async function read(grant: SkybergaGrant, signal: AbortSignal): Promise<AxSnapshot | null> {
@@ -156,6 +156,12 @@ export function createStepHands(deps: Deps) {
     }
 
     if (!isActionIntent(intent)) return nothing('invalid_request')
+    // A formula that may take the sheet elsewhere is for the person to type.
+    if (leavesSheet(intent, metadata.bundleId)) return nothing('locked')
+    if (await pastesOut({ names: [selector.redactedLabel] }, metadata.bundleId, deps.copied))
+      return nothing('locked')
+    if (cellCall(intent, metadata.bundleId, {}) && !atRest(deps.focus(target)))
+      return nothing('person_busy')
     let locked = false
 
     try {
@@ -222,11 +228,13 @@ export function createStepHands(deps: Deps) {
     there.asks = (window, focus) =>
       pressesAnswer(step, focus) || returnThatSends(step, window, () => focus) !== null
     if (planned.action === 'open_url') starting = (await deps.browserClosed?.()) === true
+    if (planned.action === 'open_url' && starting && deps.coldOpenProof) there.cold = true
     const outcome = await deps.direct(action, grant, either, there)
 
     if (either.aborted && !outcome.ok && outcome.reason === 'unconfirmed' && !opens(step))
       return { outcome: refused('cancelled'), sent: true }
     if (planned.action === 'open_url' && (outcome.ok || outcome.reason === 'unconfirmed')) {
+      if (there.cold) return { outcome, sent: true }
       const opened = await arrives(planned.url, grant, signal)
 
       return { outcome: opened ? toolDone : refused('unconfirmed'), sent: true }
@@ -291,13 +299,15 @@ export function createStepHands(deps: Deps) {
 
       return admitted.kind === 'allowed' ? admitted.surface : null
     },
-    async appears({ selector }: WorkStep, grant: SkybergaGrant, signal: AbortSignal) {
+    async appears(step: WorkStep, grant: SkybergaGrant, signal: AbortSignal) {
+      const { selector } = step
+
       if (!selector) {
         await pauseFor(APPEAR.pollMs * 2, signal)
 
         return !signal.aborted
       }
-      const wanted = plain(selector.redactedLabel)
+      const wanted = plain(namesOf(step).at(-1)!)
       const seen = await watchFor(
         async () => {
           const state = await read(grant, signal).catch(() => null)

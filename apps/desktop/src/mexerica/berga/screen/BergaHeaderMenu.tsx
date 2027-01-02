@@ -98,7 +98,7 @@ export function BergaHeaderMenu({
           <MenuSubmenu>
             <MenuSubmenuTrigger
               icon={<Eye className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />}
-              chevron={<ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden />}
+              chevron={<ChevronRight className="h-3.5 w-3.5" aria-hidden />}
             >
               {t('Technical activity')}
             </MenuSubmenuTrigger>

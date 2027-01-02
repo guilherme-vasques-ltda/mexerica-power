@@ -73,6 +73,22 @@ test('the memory Chrome adds to the name of a tab does not make another page', (
   assert.equal(named('Shop', {}).content === named('Cart', {}).content, false)
 })
 
+test('the button of Chrome to sign in, which goes back to a short name, does not make another page', () => {
+  const tab = { tab: 'one:1:1' }
+  const button = (label: string, more: Partial<AxSnapshot> = tab, inPage = false) =>
+    form({ role: 'AXButton', label, inPage }, more)
+
+  assert.deepEqual(same(button('Sign in to Chrome?'), button('You')), [true, true])
+  // One more or one less is something that came up, or left.
+  assert.equal(button('You').content === form(undefined, tab).content, false)
+  // A button of the page, another tab, site or title, and a window with no number still count.
+  assert.equal(button('Send', tab, true).content === button('Delete', tab, true).content, false)
+  assert.equal(button('You', {}).content === button('Sign in to Chrome?', {}).content, false)
+  for (const other of [{ site: 'https://other.example' }, { windowTitle: 'Cart' }])
+    assert.equal(button('You').content === button('You', { ...tab, ...other }).content, false)
+  assert.notEqual(button('You').tab, button('You', { tab: 'one:2:2' }).tab)
+})
+
 test('the offer of a browser to keep a password is not a page that asks for one', () => {
   const field = { role: 'AXSecureTextField', label: '' }
 

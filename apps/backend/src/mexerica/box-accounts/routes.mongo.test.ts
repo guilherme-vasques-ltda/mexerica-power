@@ -230,6 +230,9 @@ describe.skipIf(!mongoEnabled)('cloud machine accounts with MongoDB', () => {
     const id = (await boxAccountsCollection().findOne({ teamId }))?._id ?? ''
 
     machinesOn[id] = ['d1']
+    expect(
+      (await send('ADMINISTRATOR', 'PATCH', `/${id}`, { apiKey: 'replacement-key' })).status,
+    ).toBe(409)
     expect((await send('ADMINISTRATOR', 'DELETE', `/${id}`)).status).toBe(409)
     machinesOn[id] = []
     expect((await send('EDITOR', 'DELETE', `/${id}`)).status).toBe(403)

@@ -60,7 +60,7 @@ export function ProjectRow({
         onClick={onToggle}
         className="absolute end-[3px] flex size-7 items-center justify-center rounded-lg text-tertiary outline-none hover:bg-state-hover hover:text-main focus-visible:ring-1 focus-visible:ring-line-focus"
       >
-        <Chevron aria-hidden className={clsx('size-4 shrink-0', !open && 'rtl:-scale-x-100')} />
+        <Chevron aria-hidden className="size-4 shrink-0" />
       </button>
     </div>
   )

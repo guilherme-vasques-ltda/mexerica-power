@@ -78,7 +78,7 @@ function WorkLine({
           )}
         </span>
       </span>
-      <ChevronRight aria-hidden className="size-4 shrink-0 text-tertiary rtl:-scale-x-100" />
+      <ChevronRight aria-hidden className="size-4 shrink-0 text-tertiary" />
     </button>
   )
 }

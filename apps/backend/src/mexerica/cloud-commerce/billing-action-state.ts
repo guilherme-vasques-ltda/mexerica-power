@@ -37,6 +37,8 @@ export function billingActionFingerprint(
       scheduledChange: sale.scheduledChange ?? null,
       operatorCancellation: sale.operatorCancellation ?? null,
       resumeAttempt: sale.resumeAttempt ?? null,
+      failedRefunds: sale.failedRefunds ?? null,
+      returnedByHand: sale.returnedByHand ?? null,
     },
     computers: orders.map((order) => ({
       id: order._id,

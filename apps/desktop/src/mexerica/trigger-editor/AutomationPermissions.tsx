@@ -39,7 +39,7 @@ const stateText = (state: Permissions['state']) =>
   state === 'full_access'
     ? t('This Bot has full access and does not ask. The list counts when full access is off.')
     : state === 'not_applied'
-      ? t('The AI of this Bot does not ask before each action, so this list does not apply to it.')
+      ? t('The AI of this Bot does not follow this list, so it does not apply to it.')
       : t('Send the Bot a first message to choose what this automation can do alone.')
 
 type Props = {

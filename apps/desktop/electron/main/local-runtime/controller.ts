@@ -284,15 +284,17 @@ export class LocalRuntimeController {
     const workspace = userDir(this.deps.dataDir(), run.userId, 'workspace')
 
     agent.process = process
-    agent.runtime = await startOpenab(this.deps, process, run, { bundle, adapter, workspace })
+    const runtime = await startOpenab(this.deps, process, run, { bundle, adapter, workspace })
     const startedAt = Date.now()
 
+    // Mexerica: a newer start may be up already, and this one must not take its place.
     if (!run.current()) {
       await process.stop()
 
       return
     }
-    if (!agent.runtime) {
+    agent.runtime = runtime
+    if (!runtime) {
       scheduleAgentRestart(agent, run, () => this.startProcess(run))
 
       return

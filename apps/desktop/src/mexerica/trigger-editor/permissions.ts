@@ -22,6 +22,8 @@ export type LeftOutStep = {
   allowed: boolean
   /** It was for another channel, which Full Access lets the Bot use. */
   otherChannel?: 'post' | 'use'
+  /** A command or a file, which Full Access lets the Bot run or change. */
+  ownWork?: 'command' | 'file'
 }
 
 export type LeftOutRun = { id: string; at: string; steps: LeftOutStep[] }
@@ -53,6 +55,7 @@ function parseStep(value: unknown): LeftOutStep {
     unanswered,
     allowed,
     otherChannel,
+    ownWork,
   } = (value ?? {}) as Record<string, unknown>
   const kind = PERMISSION_KINDS.find((each) => each === raw)
 
@@ -62,6 +65,7 @@ function parseStep(value: unknown): LeftOutStep {
     unanswered: unanswered === true,
     allowed: allowed === true,
     ...(otherChannel === 'post' || otherChannel === 'use' ? { otherChannel } : {}),
+    ...(ownWork === 'command' || ownWork === 'file' ? { ownWork } : {}),
   }
 }
 

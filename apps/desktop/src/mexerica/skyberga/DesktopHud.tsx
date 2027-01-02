@@ -32,6 +32,7 @@ const NOTICE: Partial<Record<Notice, SkyKey>> = {
   quick_paused: 'Skyberga is paused. Resume before running commands.',
   quick_protected_app: 'This screen is protected. Do this part yourself, then ask me for the rest.',
   quick_not_allowed: 'Switch to Act mode to run this instant command.',
+  quick_corner_disabled: 'The corner browser is off in Skyberga settings.',
   quick_not_repeated: 'Skyberga did not repeat that. Say or type the whole command.',
   quick_undone: 'I put the earlier text back. Clicks, sends and saved files stay as they are.',
   quick_undo_none:
@@ -193,7 +194,7 @@ export function DesktopHud() {
 
   return (
     <HudErrorBoundary onFail={() => host.request({ type: 'close' })}>
-      <ThemeProvider isolated>
+      <ThemeProvider isolated followAppAppearance>
         <SkybergaHudApp
           cornerStatus
           bar={bar}

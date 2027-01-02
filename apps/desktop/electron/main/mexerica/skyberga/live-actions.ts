@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 384] -- Every lock of a key or a scroll is read here, in order. */
+/* eslint max-lines: ["error", 398] -- Every lock of a key or a scroll is read here, in order. */
 // Live steps with no located control: keys and scrolling on the front window, opening or
 // switching apps and opening a web address. They run right away; protected apps, secure input
 // and Mexerica itself are refused, and a payment, password or Vault place is left to the person.
@@ -7,10 +7,10 @@
 // before anything is sent; a place that cannot be classified is locked too.
 import { isOwnApp } from '../../../mexerica/own-desktop.ts'
 
-import { ordinaryWebDestination } from './browser-page.ts'
 import { appOpenLocked, axLock, confirmReason } from './confirm-policy.ts'
+import { pastesOut, spells } from './engine-cell.ts'
+import type { Copied } from './engine-cell.ts'
 import { createFileMoves } from './file-moves.ts'
-import { validateInstantUrl } from './instant.ts'
 import {
   fitsNameInput,
   isLiveShortcut,
@@ -23,6 +23,9 @@ import { inputEnds, previewLocked } from './preview-lock.ts'
 import { sameSurface } from './safety-gate.ts'
 import { pauseFor, savesWith, showsSaved, watchFor, windowTrace } from './step-evidence.ts'
 import { desktopApps } from './windows-apps.ts'
+import { liveOpenUrl, OPEN_WATCH } from './live-open-url.ts'
+import { prepareColdEdge, windowsOpened } from './windows-open.ts'
+import { nativeHelper } from './windows.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
@@ -71,6 +74,15 @@ export type Deps = {
     open: (app: ResolvedQuickApp) => Promise<void>
   }
   openExternal: (url: string) => Promise<void>
+  /** What was copied last. */
+  copied?: () => Promise<Copied>
+  prepareColdPage?: (url: string, signal: AbortSignal) => ReturnType<typeof prepareColdEdge>
+  coldPage?: (
+    url: string,
+    before: Surface | null,
+    grant: SkybergaGrant,
+    signal: AbortSignal,
+  ) => Promise<boolean>
   moveFile: (step: MoveFileStep) => Promise<MoveFileResult>
   /** Whether sending, paying and deleting are left to the person here. */
   locked?: () => boolean
@@ -81,10 +93,9 @@ export type StillThere = ((surface: Surface) => Promise<boolean>) &
   import('./step-tab.ts').TabWatch & {
     /** Whether this key has to be asked about first, now that the cursor is known. */
     asks?: (surface: Surface, focus: AxFacts | null) => boolean
+    cold?: true
   }
 
-/** An app or a browser that was closed takes seconds to show its first window. */
-const OPEN_WATCH = { watchMs: 10_000, pollMs: 250 }
 /** The reading before a key or a scroll never holds it for longer than this. */
 const TRACE_MS = 400
 const FOLDER_PATHS = {
@@ -168,6 +179,15 @@ export function createLiveDirect(deps: Deps) {
     const focus = openPlace(now, again.surface.bundleId ?? now.bundleId, input)
 
     if (!focus) return 'locked'
+    const bundleId = again.surface.bundleId ?? now.bundleId
+
+    if (input.action === 'live_keys' && spells(input.keys, bundleId)) return 'locked'
+    const pasted = {
+      ...(input.action === 'live_keys' && { keys: input.keys }),
+      ...(input.action === 'menu' && { names: menuPath(input.menu) }),
+    }
+
+    if (await pastesOut(pasted, bundleId, deps.copied)) return 'locked'
     if ((deps.locked ?? previewLocked)() && inputEnds(input, deps.focus(now), now.bundleId))
       return 'locked'
     if (input.action === 'live_keys' && there?.asks?.(now, deps.focus(now))) return 'target_changed'
@@ -260,37 +280,7 @@ export function createLiveDirect(deps: Deps) {
     }
   }
 
-  async function url(grant: SkybergaGrant, raw: string, signal: AbortSignal) {
-    const checked = validateInstantUrl(raw)
-
-    if (!checked.ok) return 'invalid_request'
-    const admitted = deps.checkOpen(grant)
-
-    if (admitted.kind !== 'allowed') return refusal(admitted.kind)
-    if (!ordinaryWebDestination(checked.url)) return 'locked'
-    if (!ready(grant, signal)) return 'live_paused'
-    const before = deps.surface()
-
-    try {
-      await deps.openExternal(checked.url)
-      const seen = await watchFor(
-        () => {
-          const front = deps.surface()
-
-          return front &&
-            (!before || !sameSurface(before, front) || front.windowTitle !== before.windowTitle)
-            ? true
-            : null
-        },
-        signal,
-        OPEN_WATCH,
-      )
-
-      return seen ? 'done' : 'unconfirmed'
-    } catch {
-      return 'failed'
-    }
-  }
+  const url = liveOpenUrl(deps, ready, refusal)
 
   return async (
     step: LiveDirectStep,
@@ -321,7 +311,7 @@ export function createLiveDirect(deps: Deps) {
       case 'switch_app':
         return app(grant, step.app, true, signal)
       case 'open_url':
-        return url(grant, step.url, signal)
+        return url(grant, step.url, signal, there)
       case 'move_file': {
         const admitted = deps.checkOpen(grant)
 
@@ -375,6 +365,13 @@ export function liveDirectDeps(core: Core): Deps {
     sendWindow: core.runtime.quickInput,
     apps: desktopApps(core.root, () => core.values().userApps.map(({ bundleId }) => bundleId)),
     openExternal: async (url) => (await import('electron')).shell.openExternal(url),
+    copied: driver.copied,
+    ...(process.platform === 'win32' && {
+      prepareColdPage: (url, signal) =>
+        prepareColdEdge(nativeHelper(core.root, 'executor'), url, signal),
+      coldPage: (url, before, grant, signal) =>
+        windowsOpened(url, before, signal, driver.probe, () => core.runtime.checkCapture(grant)),
+    }),
     moveFile: async (step) => {
       const { app } = await import('electron')
 

@@ -25,6 +25,8 @@ export function useBotChatFailure(
   send: ((text: string) => void) | undefined,
   /** The messages without those still on their way, which a chat opened again shows too. */
   stored = messages,
+  /** False while the chat is being read: an empty list then says nothing about its posts. */
+  loaded = true,
 ): TimelineRow[] {
   const reason = runtimeFailureReason(botState)
   const post = useMemo(() => unansweredPost(messages, viewerId), [messages, viewerId])
@@ -33,10 +35,13 @@ export function useBotChatFailure(
   const failure = failureOf(botState)
   const [seen, setSeen] = useState(() => ({
     failure,
+    loaded,
     postId: unansweredPost(stored, viewerId)?.id,
   }))
 
-  if (seen.failure !== failure) setSeen({ failure, postId: post?.id })
+  if (seen.failure !== failure) setSeen({ failure, loaded, postId: post?.id })
+  else if (loaded && !seen.loaded)
+    setSeen({ failure, loaded, postId: unansweredPost(stored, viewerId)?.id })
   const retry = useStableCallback(() => {
     if (post?.resend) send?.(post.resend)
   })
@@ -44,7 +49,7 @@ export function useBotChatFailure(
   const canRetry = Boolean(send && shown?.resend)
   // A new Bot's first turn, its introduction, no person wrote: its chat is empty, and nobody
   // else would say why (MEP-559).
-  const opening = reason && messages.length === 0
+  const opening = reason && loaded && messages.length === 0
 
   return useMemo(
     () =>

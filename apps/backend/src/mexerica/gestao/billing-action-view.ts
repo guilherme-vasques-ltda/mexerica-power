@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb'
 import { teams } from '@/lib/identity/shared'
 
 import { billingActionFingerprint } from '../cloud-commerce/billing-action-state'
+import { returnedMinor } from '../cloud-checkout/refund-failed'
 import { cloudCheckouts } from '../cloud-checkout/store'
 import { ordersInPurchase } from '../cloud-stock/orders'
 import { seatsUsed } from '../plans'
@@ -248,7 +249,10 @@ export async function makeBillingActionView(
     if (found.status === 'disputed') return failure('payment_disputed')
     if (!['paid', 'refunded', 'refund_pending'].includes(found.status))
       return failure('payment_changed')
-    const refundedMinor = found.refundedMinor ?? (found.status === 'paid' ? 0 : found.amountMinor)
+    const refundedMinor =
+      found.status === 'paid' || found.refundedMinor
+        ? returnedMinor(sale, found)
+        : found.amountMinor
 
     if (asked > found.amountMinor - refundedMinor) return failure('amount_too_high')
     amountMinor = asked

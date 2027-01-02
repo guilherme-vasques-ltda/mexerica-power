@@ -135,7 +135,7 @@ function RuleList({ rules, onOpen }: { rules: ProjectRule[]; onOpen: (id: string
               <span className="block truncate">{rule.text}</span>
               {rule.expiry && <RuleValidityText expiry={rule.expiry} />}
             </span>
-            <ChevronRight aria-hidden className="size-4 shrink-0 text-tertiary rtl:rotate-180" />
+            <ChevronRight aria-hidden className="size-4 shrink-0 text-tertiary" />
           </button>
         </li>
       ))}
