@@ -1,6 +1,7 @@
 // Runs the driver the Desktop ships on real windows: everyday tasks, and calls that name one
 // window and point at another. Fixed script, no model. The manual workflow
 // mexerica-prova-motor.yml runs it on Windows and macOS.
+import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
@@ -18,7 +19,7 @@ const { values: opcoes } = parseArgs({
     saida: { type: 'string', default: 'prova-motor-saida' },
     rodadas: { type: 'string', default: '3' },
     motor: { type: 'string' },
-    so: { type: 'string', default: 'destino,causa,maos,tarefas,rede' },
+    so: { type: 'string', default: 'tarefas' },
   },
 })
 const pasta = path.resolve(opcoes.saida)
@@ -354,12 +355,25 @@ async function tarefas(rodada) {
     const atalho = async (tecla) => {
       const token = await ficha(mesa, janelaWeb, /edit|entry|^text$|text ?field/i)
 
-      return await mesa.chamar('hotkey', {
-        ...ref(janelaWeb),
-        element_token: token,
-        keys: [so.mod, tecla],
-        ...frente,
-      })
+      const manda = async (nova) =>
+        await mesa.chamar('hotkey', { ...ref(janelaWeb), element_token: nova, keys: [so.mod, tecla], ...frente })
+      const primeiro = await manda(token)
+
+      if (!primeiro.erro) return primeiro
+      const quem = () => process.platform === 'darwin' ? execFileSync('osascript', ['-e', 'tell application "System Events" to get {name, unix id} of first process whose frontmost is true'], { encoding: 'utf8' }).trim() : ''
+      const estado = async () => (await janelas()).filter((j) => j.pid === janelaWeb.pid).map((j) => `${j.window_id} ${j.title} ${JSON.stringify(j.bounds)} ${j.is_on_screen}`).join(' ; ')
+      try { dizer(`  SONDA ${tecla} frente ${quem()} | chrome ${janelaWeb.pid} ${await estado()}`) } catch (e) { dizer(`  SONDA quem ${String(e).slice(0, 200)}`) }
+      await espera(700)
+      const deNovo = await manda(await ficha(mesa, janelaWeb, /edit|entry|^text$|text ?field/i))
+
+      dizer(`  SONDA de novo ${deNovo.erro ? 'recusou' : 'foi'} ${deNovo.texto.slice(0, 120)}`)
+      if (!deNovo.erro) return deNovo
+      const clique = await mesa.chamar('click', { ...ref(janelaWeb), element_token: await ficha(mesa, janelaWeb, /edit|entry|^text$|text ?field/i), ...frente })
+      const depois = await manda(await ficha(mesa, janelaWeb, /edit|entry|^text$|text ?field/i))
+
+      dizer(`  SONDA clique ${clique.erro ? 'recusou' : 'foi'} ${clique.texto.slice(0, 160)} | tecla ${depois.erro ? 'recusou' : 'foi'} ${depois.texto.slice(0, 120)}`)
+
+      return depois
     }
     const ativa = async () => (await abas()).tabs?.map((aba) => aba.active)
     const nova = await atalho('t')
