@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, mock, setSystemTime, test } from 'bun:test'
+import { stepResult } from './step-report'
 import { stepsToolDefinition } from './steps-tool'
 import { skybergaModules } from './wiring'
 
@@ -552,4 +553,25 @@ test('the note of the person goes with its rule, and only when it is one', async
     expect(report).not.toHaveProperty('personNote')
     expect(report).not.toHaveProperty('note')
   }
+})
+
+test('the Agent reads one line for each control, whatever the version of the computer', async () => {
+  const controls = [
+    { role: 'AXRadioButton', label: 'Friday', on: false },
+    { role: 'AXCheckBox', label: 'News "today"', on: true },
+    { role: 'AXTextArea', label: '', text: 'Milk\nEggs' },
+    { role: 'AXButton', label: 'Book' },
+  ]
+  const { text } = stepResult({
+    status: 'done',
+    steps: [],
+    screen: { app: 'Safari', controls },
+  }).content[0] as { text: string }
+
+  expect(JSON.parse(text).screen).toEqual({
+    app: 'Safari',
+    controls:
+      'AXRadioButton "Friday" off\nAXCheckBox "News \\"today\\"" on\n' +
+      'AXTextArea "" = "Milk\\nEggs"\nAXButton "Book"',
+  })
 })

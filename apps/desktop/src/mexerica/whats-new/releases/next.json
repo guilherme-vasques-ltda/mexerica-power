@@ -53,6 +53,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, **Skyberga** now tells buttons with the same name apart by the row or card each one is in, reads a long page to its end and sees which options are already chosen.",
+        "pt-BR": "No Mac, a **Skyberga** agora separa botões de mesmo nome pela linha ou pelo cartão em que cada um está, lê uma página longa até o fim e vê quais opções já estão marcadas.",
+        "pt-PT": "No Mac, a **Skyberga** distingue agora botões com o mesmo nome pela linha ou pelo cartão em que cada um está, lê uma página longa até ao fim e vê que opções já estão marcadas.",
+        "es": "En el Mac, **Skyberga** ahora distingue los botones con el mismo nombre por la fila o la tarjeta en que está cada uno, lee una página larga hasta el final y ve qué opciones ya están marcadas.",
+        "es-AR": "En la Mac, **Skyberga** ahora distingue los botones con el mismo nombre por la fila o la tarjeta en que está cada uno, lee una página larga hasta el final y ve qué opciones ya están marcadas.",
+        "fr": "Sur Mac, **Skyberga** distingue désormais les boutons de même nom par la ligne ou la carte où se trouve chacun, lit une longue page jusqu’au bout et voit quelles options sont déjà choisies.",
+        "it": "Sul Mac, **Skyberga** ora distingue i pulsanti con lo stesso nome dalla riga o dalla scheda in cui si trova ciascuno, legge una pagina lunga fino in fondo e vede quali opzioni sono già scelte.",
+        "de": "Auf dem Mac unterscheidet **Skyberga** gleichnamige Tasten jetzt nach der Zeile oder Karte, in der sie stehen, liest lange Seiten bis zum Ende und sieht, welche Optionen schon gewählt sind.",
+        "pl": "Na Macu **Skyberga** rozróżnia teraz przyciski o tej samej nazwie po wierszu lub karcie, w której jest każdy z nich, czyta długą stronę do końca i widzi, które opcje są już zaznaczone.",
+        "ru": "На Mac **Skyberga** теперь различает кнопки с одинаковым названием по строке или карточке, в которой находится каждая, читает длинную страницу до конца и видит, какие варианты уже выбраны.",
+        "uk": "На Mac **Skyberga** тепер розрізняє кнопки з однаковою назвою за рядком або карткою, де розташована кожна, читає довгу сторінку до кінця й бачить, які варіанти вже вибрано.",
+        "id": "Di Mac, **Skyberga** kini membedakan tombol bernama sama dari baris atau kartu tempat tombol itu berada, membaca halaman panjang sampai akhir, dan melihat opsi mana yang sudah dipilih.",
+        "ja": "Mac で、**Skyberga** が同じ名前のボタンをそれぞれの行やカードで見分け、長いページを最後まで読み、選択済みの項目がわかるようになりました。",
+        "ko": "Mac에서 **Skyberga**가 이름이 같은 버튼을 각각이 있는 행이나 카드로 구분하고, 긴 페이지를 끝까지 읽고, 이미 선택된 항목을 알아봅니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在能根据按钮所在的行或卡片区分同名按钮，会把长页面读到最后，并看得出哪些选项已选中。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在能根據按鈕所在的列或卡片區分同名按鈕，會把長頁面讀到最後，並看得出哪些選項已選取。",
+        "th": "บน Mac ตอนนี้ **Skyberga** แยกปุ่มที่ชื่อเหมือนกันได้จากแถวหรือการ์ดที่ปุ่มนั้นอยู่ อ่านหน้าที่ยาวจนจบ และเห็นว่าตัวเลือกใดถูกเลือกแล้ว",
+        "hi": "Mac पर **Skyberga** अब एक ही नाम वाले बटनों को उनकी पंक्ति या कार्ड से अलग पहचानता है, लंबा पेज अंत तक पढ़ता है और देखता है कि कौन से विकल्प पहले से चुने हैं।",
+        "bn": "Mac-এ **Skyberga** এখন একই নামের বোতামগুলোকে তাদের সারি বা কার্ড দেখে আলাদা করে, লম্বা পেজ শেষ পর্যন্ত পড়ে এবং কোন বিকল্প আগে থেকেই বাছা আছে তা দেখে।",
+        "ur": "Mac پر **Skyberga** اب ایک ہی نام والے بٹنوں کو ان کی قطار یا کارڈ سے الگ پہچانتا ہے، لمبا صفحہ آخر تک پڑھتا ہے اور دیکھتا ہے کہ کون سے اختیارات پہلے سے چنے ہوئے ہیں۔",
+        "gn": "Mac-pe, **Skyberga** ohechakuaa ko'ág̃a umi votõ héra joja oĩháicha peteĩteĩ fila térã tarjeta-pe, omoñe'ẽ peteĩ página puku ipaha peve ha ohecha mba'e opción-pa ojeporavóma."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "Each project can have a **Wiki**: your AI writes a small book about what the project is, what it does, its parts and its decisions. It updates by itself, only where something changed, and never overwrites what a person wrote. Open it in the project's settings.",
@@ -2312,6 +2338,32 @@
         "bn": "উর্দুতে, পেছনে ও পরের তীরচিহ্ন এখন Desktop-এর সব স্ক্রিনে সঠিক দিকে থাকে।",
         "ur": "اردو میں، واپس اور اگلے کے تیر اب Desktop کی ہر اسکرین پر درست سمت میں ہیں۔",
         "gn": "Urdu-pe, umi hu'y jevy ha upeigua ohechauka ko'ág̃a hendaitépe opaite Desktop pantállape."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "In email, a draft you reopen is no longer erased, along with its attachments, when the earlier send is confirmed late.",
+        "pt-BR": "No e-mail, o rascunho que você reabre não é mais apagado, junto com os anexos, quando o envio anterior é confirmado com atraso.",
+        "pt-PT": "No e-mail, o rascunho que reabre já não é apagado, com os anexos, quando o envio anterior é confirmado com atraso.",
+        "es": "En el correo, el borrador que vuelves a abrir ya no se borra, con sus adjuntos, cuando el envío anterior se confirma tarde.",
+        "es-AR": "En el correo, el borrador que volvés a abrir ya no se borra, con sus adjuntos, cuando el envío anterior se confirma tarde.",
+        "fr": "Dans les e-mails, un brouillon rouvert n’est plus effacé, avec ses pièces jointes, quand l’envoi précédent est confirmé en retard.",
+        "it": "Nella posta, la bozza che riapri non viene più cancellata, con i suoi allegati, quando l’invio precedente è confermato in ritardo.",
+        "de": "In E-Mail wird ein erneut geöffneter Entwurf samt Anhängen nicht mehr gelöscht, wenn der frühere Versand verspätet bestätigt wird.",
+        "pl": "W poczcie ponownie otwarty szkic nie jest już usuwany razem z załącznikami, gdy wcześniejsze wysłanie potwierdzi się z opóźnieniem.",
+        "ru": "В почте повторно открытый черновик больше не удаляется вместе с вложениями, когда прежняя отправка подтверждается с опозданием.",
+        "uk": "У пошті повторно відкрита чернетка більше не видаляється разом із вкладеннями, коли попереднє надсилання підтверджується із запізненням.",
+        "id": "Di email, draf yang Anda buka lagi tidak lagi terhapus beserta lampirannya saat pengiriman sebelumnya terlambat dikonfirmasi.",
+        "ja": "メールで開き直した下書きは、以前の送信の確認が遅れて届いても、添付ファイルごと削除されなくなりました。",
+        "ko": "메일에서 다시 연 임시 보관 메일은 이전 전송이 늦게 확인되어도 첨부 파일과 함께 삭제되지 않습니다.",
+        "zh-CN": "在邮件中，即使之前的发送结果迟到确认，你重新打开的草稿及其附件也不会再被删除。",
+        "zh-TW": "在郵件中，即使先前的傳送結果延遲確認，你重新開啟的草稿及其附件也不會再被刪除。",
+        "th": "ในอีเมล ฉบับร่างที่คุณเปิดใหม่จะไม่ถูกลบพร้อมไฟล์แนบอีกต่อไป เมื่อการส่งครั้งก่อนได้รับการยืนยันล่าช้า",
+        "hi": "ईमेल में, दोबारा खोला गया ड्राफ़्ट अब पहले भेजे गए संदेश की पुष्टि देर से आने पर अटैचमेंट समेत नहीं मिटता।",
+        "bn": "ইমেইলে, আগের পাঠানোর নিশ্চিতকরণ দেরিতে এলেও আপনার আবার খোলা খসড়া আর সংযুক্তিসহ মুছে যায় না।",
+        "ur": "ای میل میں، دوبارہ کھولا گیا مسودہ اب پچھلی ترسیل کی تصدیق دیر سے آنے پر منسلکات سمیت نہیں مٹتا۔",
+        "gn": "Ñe’ẽveve-pe, pe jehaipyrãngue rembojeruáva jey noñemboguevéima, umi oñemoirũva ndive, oñemoneĩ ramo tapykue pe ñemondo ymaguare."
       }
     }
   ]

@@ -1,4 +1,5 @@
 import { cloudCheckouts } from '../cloud-checkout/store'
+import { SETTLING_MS } from '../cloud-commerce/renewal'
 import { readLinkedSubscription } from '../cloud-commerce/renewal-state'
 import { ordersInPurchase, teamOrder, purchaseIdOf } from '../cloud-stock/orders'
 
@@ -46,7 +47,9 @@ function lifecycle(subscription: CloudSubscription, now: Date): CustomerSubscrip
       ...(subscription.keepUntil ? { keepUntil: subscription.keepUntil.toISOString() } : {}),
     }
   if (phase === 'ending') return { ...status('ending'), periodEnd }
-  if (cycle.periodEnd <= now) return due
+  // Still active after the end: the renewal is being charged, unless nobody looked for hours.
+  if (subscription.graceUntil <= now || cycle.periodEnd.getTime() + SETTLING_MS <= now.getTime())
+    return due
 
   return { ...status('active'), periodEnd }
 }

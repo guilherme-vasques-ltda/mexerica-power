@@ -102,6 +102,34 @@ function personNoteOf(value: unknown) {
     : undefined
 }
 
+type Control = { role: string; label: string; on?: boolean; text?: string }
+
+/** One line for each control, a third of what it takes as JSON. */
+const asLines = (controls: Control[]) =>
+  controls
+    .map(({ role, label, on, text }) =>
+      [
+        role,
+        JSON.stringify(label),
+        on === undefined ? '' : on ? 'on' : 'off',
+        text && `= ${JSON.stringify(text)}`,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    )
+    .join('\n')
+
+/** The screen as the Agent reads it. */
+function readable(screen: unknown) {
+  if (!screen || typeof screen !== 'object' || !('controls' in screen)) return screen
+
+  const { controls } = screen
+
+  return Array.isArray(controls) && controls.length
+    ? { ...screen, controls: asLines(controls) }
+    : screen
+}
+
 export function stepResult({ personNote: sent, ...report }: Record<string, unknown>) {
   if (!Array.isArray(report.steps)) return toolResult(report)
   const personNote = personNoteOf(sent)
@@ -121,5 +149,13 @@ export function stepResult({ personNote: sent, ...report }: Record<string, unkno
     return result
   })
 
-  return toolResult({ ...report, steps, ...(personNote && { personNote }), ...(note && { note }) })
+  const result = {
+    ...report,
+    steps,
+    ...('screen' in report && { screen: readable(report.screen) }),
+    ...(personNote && { personNote }),
+    ...(note && { note }),
+  }
+
+  return toolResult(result, 'compact')
 }

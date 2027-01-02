@@ -428,6 +428,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
     },
   )
 
+  test('delivered, but its sessions cannot be ended: it stays, and goes the next time', async () => {
+    const row = await start()
+    const { endSessions } = bench.deps
+
+    put(row.machineId, `${WORKSPACE}/only.txt`, 'mine')
+    bench.deps.endSessions = () => Promise.reject(new Error('unavailable'))
+    await deliver(row.deviceId)
+    bench.deps.endSessions = endSessions
+    expect(bench.api.sandboxes.has(row.machineId)).toBe(true)
+    expect((await bench.machines.find(row._id))?.endingAt).toBeUndefined()
+    await sweepCloudWork(bench.deps)
+    expect(bench.api.sandboxes.size).toBe(0)
+    bench.delivered.clear()
+    expect(at((await start()).machineId, `${WORKSPACE}/only.txt`)).toBe('mine')
+  })
+
   test('work not handed over keeps its computer', async () => {
     const row = await start()
 
