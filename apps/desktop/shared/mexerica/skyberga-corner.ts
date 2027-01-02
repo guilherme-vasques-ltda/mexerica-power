@@ -25,6 +25,7 @@ export const isCornerResult = (
 ): state is Extract<CornerBrowserState, { result: string }> => 'result' in state
 
 export const CORNER_PAGE_IPC = 'skyberga-corner-page'
+export const CORNER_SEND_SETTLE_MS = 700
 
 export type CornerBrowserPage = {
   current: () => Promise<CornerBrowserView | null>

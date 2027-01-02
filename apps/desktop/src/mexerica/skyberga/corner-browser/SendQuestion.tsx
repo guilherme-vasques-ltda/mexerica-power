@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '../../../components/ui/button.tsx'
 import { t } from '../../../i18n/index.ts'
+import { CORNER_SEND_SETTLE_MS } from '../../../../shared/mexerica/skyberga-corner.ts'
 import type { CornerBrowserState } from '../../../../shared/mexerica/skyberga-corner.ts'
 
 type Question = Extract<CornerBrowserState, { mode: 'asking' }>['question']
@@ -15,7 +16,14 @@ export function SendQuestion({
   focusWarning?: boolean
 }) {
   const [expanded, setExpanded] = useState(false)
+  const [settled, setSettled] = useState(false)
   const send = question.send
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(true), CORNER_SEND_SETTLE_MS)
+
+    return () => clearTimeout(timer)
+  }, [])
 
   if (!send) return null
   const units = Array.from(new Intl.Segmenter().segment(send.message))
@@ -70,7 +78,7 @@ export function SendQuestion({
         <Button variant="secondary" size="sm" onClick={() => answer(false)}>
           {t("Don't send|support report")}
         </Button>
-        <Button size="sm" disabled={clipped} onClick={() => answer(true)}>
+        <Button size="sm" disabled={clipped || !settled} onClick={() => answer(true)}>
           {t('Send message')}
         </Button>
       </div>
