@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { afterEach, test } from 'node:test'
 
-import { afterEach, test } from 'bun:test'
 import { Window } from 'happy-dom'
 
 import { markWindowAway } from './windowAway.ts'
@@ -37,9 +37,11 @@ test('the page knows when the person is in another app, and when they come back'
 test('every endless movement of the fruit rests with the window away', () => {
   const css = readFileSync(new URL('./bot-motion.css', import.meta.url), 'utf8')
   const rest = css.slice(css.indexOf('html.window-away'))
-  const endless = [...css.matchAll(/([^{}]+)\{[^{}]*infinite[^{}]*\}/g)].map(([, selector]) =>
-    selector!.trim(),
-  )
+  const endless = css
+    .split('}')
+    .map((rule) => rule.split('{'))
+    .filter((rule) => rule.at(-1)!.includes('infinite'))
+    .map((rule) => rule.at(-2)!.trim())
 
   assert.ok(endless.length >= 11)
   assert.match(rest, /animation-play-state: paused/)
