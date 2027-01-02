@@ -56,6 +56,7 @@
     "DELETE /slack/mappings/:workspaceId/:channelId/bots/:botSessionId",
     "DELETE /teams/:teamId",
     "DELETE /teams/:teamId/agent-reminders/:reminderId",
+    "DELETE /teams/:teamId/agent-runtimes/:runtimeId/login",
     "DELETE /teams/:teamId/aliyun-accounts/:accountId",
     "DELETE /teams/:teamId/architecture-diagrams/:diagramId",
     "DELETE /teams/:teamId/asana-accounts/:bindingId",
@@ -416,6 +417,7 @@
     "GET /teams/:teamId/agent-runtimes",
     "GET /teams/:teamId/agent-runtimes/:runtimeId/files",
     "GET /teams/:teamId/agent-runtimes/:runtimeId/files/content",
+    "GET /teams/:teamId/agent-runtimes/:runtimeId/login",
     "GET /teams/:teamId/agent-runtimes/:runtimeId/metrics",
     "GET /teams/:teamId/agent-runtimes/:runtimeId/model-config",
     "GET /teams/:teamId/agent-runtimes/:runtimeId/status",
@@ -1075,6 +1077,8 @@
     "POST /teams/:teamId/agent-reminders/:reminderId/ack",
     "POST /teams/:teamId/agent-runtimes",
     "POST /teams/:teamId/agent-runtimes/:runtimeId/files/transfer",
+    "POST /teams/:teamId/agent-runtimes/:runtimeId/login",
+    "POST /teams/:teamId/agent-runtimes/:runtimeId/login/code",
     "POST /teams/:teamId/agent-runtimes/:runtimeId/update",
     "POST /teams/:teamId/aliyun-accounts",
     "POST /teams/:teamId/architecture-diagrams",
@@ -1478,13 +1482,9 @@
     "PUT /teams/:teamId/usage-spike"
   ],
   "refused": {
-    "Signing an AI in on a computer belongs to a later part of the web client": [
+    "Asking for, or removing, an AI’s sign-in belongs to a later part of the web client": [
       "DELETE /agent/devices/:deviceId/agents/:provider/sign-in",
-      "DELETE /teams/:teamId/agent-runtimes/:runtimeId/login",
       "DELETE /teams/:teamId/agent-runtimes/:runtimeId/sign-in-requests",
-      "GET /teams/:teamId/agent-runtimes/:runtimeId/login",
-      "POST /teams/:teamId/agent-runtimes/:runtimeId/login",
-      "POST /teams/:teamId/agent-runtimes/:runtimeId/login/code",
       "POST /teams/:teamId/agent-runtimes/:runtimeId/sign-in-requests"
     ],
     "Signing in, which the page’s server does itself so that no token reaches the page": [

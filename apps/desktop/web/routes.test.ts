@@ -39,7 +39,7 @@ void test('no route that makes a credential or another way in is on the list', (
     'GET /teams/:teamId/onprem-clusters/:clusterId/kubeconfig',
     'POST /vault/devices',
     'POST /auth/mfa/passkeys',
-    'POST /teams/:teamId/agent-runtimes/:runtimeId/login',
+    'POST /teams/:teamId/agent-runtimes/:runtimeId/sign-in-requests',
     'POST /teams/:teamId/migration/export',
     'PUT /mexerica-vault/password',
     'PUT /teams/:teamId/mexerica-projects/notes/key',

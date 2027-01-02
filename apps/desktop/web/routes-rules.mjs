@@ -83,8 +83,8 @@ export const REFUSED = {
   'Adding a passkey needs the local return of the Desktop app': [
     /^POST \/auth\/mfa\/(?:passkeys(?:\/options)?|passkey-options)$/u,
   ],
-  'Signing an AI in on a computer belongs to a later part of the web client': [
-    /\/agent-runtimes\/:[^/]+\/(?:login(?:\/code)?|sign-in-requests)$/u,
+  'Asking for, or removing, an AI’s sign-in belongs to a later part of the web client': [
+    /\/agent-runtimes\/:[^/]+\/sign-in-requests$/u,
     /\/agents\/:[^/]+\/sign-in$/u,
   ],
   'Takes all of a team’s data out, or brings a team in': [/\/migration(?:\/|$)/u],
