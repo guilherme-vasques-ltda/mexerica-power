@@ -32,6 +32,8 @@ function called(step: Step, offered: string[]) {
     ({ tool, arguments: args } = args as { tool: string; arguments: Record<string, unknown> })
   const bare = { ...args }
 
+  // Older versions offer each of them on Pi, without the dispatcher.
+  if (offered.includes(`${TOOLS}${tool}`)) return { name: `${TOOLS}${tool}`, args: bare }
   // Only the server's tools take a label; the built-in AI's refuse it.
   delete bare.label
 
@@ -93,7 +95,10 @@ export async function startMoveAi(models: string[]) {
 
       const got = { key: String(request.headers.authorization).slice(-4), model, messages }
 
-      appendFileSync(join(artifacts, 'own-key-ai.jsonl'), `${JSON.stringify(got)}\n`)
+      appendFileSync(
+        join(artifacts, 'own-key-ai.jsonl'),
+        `${JSON.stringify({ ...got, tools: tools?.map((t) => t.function.name) })}\n`,
+      )
       // The app also asks without tools, to suggest what the person types next: not a turn.
       if (tools?.length)
         requests.push({ key: String(request.headers.authorization), model, messages })
