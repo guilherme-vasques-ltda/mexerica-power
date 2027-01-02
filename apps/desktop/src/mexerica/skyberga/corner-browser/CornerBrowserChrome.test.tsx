@@ -61,6 +61,7 @@ async function mount(
   const container = dom.document.createElement('div')
   const root = createRoot(container as unknown as HTMLElement)
   const actions: CornerBrowserAction[] = []
+
   dom.document.body.append(container)
 
   try {
