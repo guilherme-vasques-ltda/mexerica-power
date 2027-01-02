@@ -31,6 +31,7 @@ static class Native {
   [StructLayout(LayoutKind.Explicit)] public struct InputBody { [FieldOffset(0)] public MouseInput Mouse; [FieldOffset(0)] public KeyInput Key; }
   [StructLayout(LayoutKind.Sequential)] public struct Input { public uint Kind; public InputBody Body; }
   [StructLayout(LayoutKind.Sequential)] public struct ProcessInfo { public IntPtr A, B, C, D, Id, Parent; }
+  [StructLayout(LayoutKind.Sequential)] public struct LastInput { public uint Size, Time; }
   public delegate IntPtr Hook(int code, IntPtr kind, IntPtr data);
 
   [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr value);
@@ -43,6 +44,8 @@ static class Native {
   [DllImport("user32.dll")] public static extern bool GetWindowDisplayAffinity(IntPtr window, out uint affinity);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+  [DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(int pid);
+  [DllImport("user32.dll")] public static extern bool GetLastInputInfo(ref LastInput input);
   [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(Point at);
   [DllImport("user32.dll")] public static extern IntPtr GetMenu(IntPtr window);
   [DllImport("user32.dll")] public static extern IntPtr GetSubMenu(IntPtr menu, int at);
@@ -230,6 +233,61 @@ static class Windows {
         if (app != null && (file != "" ? FileOf(app.Path) == file : string.Equals(NameOf(app.Path), name, StringComparison.CurrentCultureIgnoreCase))) return next;
     }
     return IntPtr.Zero;
+  }
+  static uint? LastInput() {
+    var sample = new Native.LastInput { Size = (uint)Marshal.SizeOf(typeof(Native.LastInput)) };
+    return Native.GetLastInputInfo(ref sample) ? (uint?)sample.Time : null;
+  }
+  public static Fields EdgeContext() {
+    var front = Native.GetForegroundWindow();
+    var input = LastInput();
+    if (front == IntPtr.Zero || !input.HasValue || Tools.Owner <= 1) return null;
+    var pid = PidOf(front);
+    using (var app = Program.Find(pid)) {
+      if (app == null) return null;
+      Native.AllowSetForegroundWindow(Tools.Owner);
+      return new Fields {
+        { "front", front.ToInt64() }, { "pid", pid }, { "start", app.StartTime }, { "input", input.Value },
+        { "since", DateTime.UtcNow.ToFileTimeUtc().ToString(CultureInfo.InvariantCulture) },
+      };
+    }
+  }
+  public static bool FocusEdge(Fields request) {
+    var path = Tools.Text(request, "path");
+    var front = new IntPtr(Tools.Get(request, "front", 0L));
+    var pid = Tools.Get(request, "pid", 0);
+    var input = Tools.Get(request, "input", uint.MaxValue);
+    var since = Tools.Get(request, "since", 0L);
+    var until = Tools.Now() + 6000;
+    if (string.IsNullOrEmpty(path) || !Path.IsPathRooted(path) || FileOf(path) != "msedge" ||
+        front == IntPtr.Zero || pid <= 1 || since <= 0) return false;
+    using (var previous = Program.Find(pid)) {
+      if (previous == null || previous.StartTime != Tools.Text(request, "start")) return false;
+      while (Tools.Now() < until && previous.Alive && LastInput() == input) {
+        var edge = IntPtr.Zero;
+        for (var next = Native.GetTopWindow(IntPtr.Zero); next != IntPtr.Zero; next = Native.GetWindow(next, 2)) {
+          if (Kind(next) != "Chrome_WidgetWin_1" || Native.GetWindow(next, 4) != IntPtr.Zero ||
+              (Native.GetWindowLong(next, -20) & (Topmost | ToolWindow)) != 0 || Cloaked(next) ||
+              Frame(next) == null || Title(next) == "") continue;
+          using (var app = Program.Find(PidOf(next))) {
+            if (app == null || app.Started < since || !string.Equals(app.Path, path, StringComparison.OrdinalIgnoreCase)) continue;
+          }
+          if (edge != IntPtr.Zero) return false;
+          edge = next;
+        }
+        var now = Native.GetForegroundWindow();
+        if (edge != IntPtr.Zero && now == edge) return true;
+        if (now != front || PidOf(front) != pid || LastInput() != input) return false;
+        if (edge != IntPtr.Zero) {
+          using (var app = Program.Find(PidOf(edge))) {
+            if (app == null || app.Started < since || !string.Equals(app.Path, path, StringComparison.OrdinalIgnoreCase)) return false;
+            return Native.SetForegroundWindow(edge) && Native.GetForegroundWindow() == edge;
+          }
+        }
+        Thread.Sleep(100);
+      }
+      return false;
+    }
   }
   /** Store apps draw inside a frame of the system: the app is the one inside it. */
   public static Program AppOf(IntPtr window) {
@@ -1533,6 +1591,15 @@ static class Skyberga {
       case "--watch-surface": Follow(pageApps, false); return 0;
       case "--probe-surface": Follow(pageApps, true); return 0;
       case "--release-input": return Send.Clean(new uint[0]) ? 0 : 1;
+      case "--edge-context": {
+        var context = Windows.EdgeContext();
+        if (context == null) return 1;
+        Tools.Print(context);
+        return 0;
+      }
+      case "--focus-edge":
+        try { return Windows.FocusEdge(Tools.Json.Deserialize<Fields>(Console.In.ReadLine() ?? "{}")) ? 0 : 1; }
+        catch (Exception) { return 1; }
       case "--written": return 0;
       case "--give-back": return Windows.GiveBack() ? 0 : 1;
       case "--capture": return Picture.Take();

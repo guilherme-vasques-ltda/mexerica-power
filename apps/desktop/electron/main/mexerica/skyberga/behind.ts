@@ -89,6 +89,7 @@ export function createBehind(core: Core, deps: Deps) {
   }
 
   return {
+    coldOpenProof: Boolean(deps?.coldPage),
     checkCapture,
     cursor: (target: WindowAddress) => driver.focus(target, true),
     metadata: (target: WindowAddress) =>

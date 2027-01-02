@@ -43,8 +43,13 @@ describe('box driver registry', () => {
     expect(() => boxDriverRegistry([fakeBoxDriver('k8s').driver])).toThrow()
   })
 
-  test('ships with no provider yet, so nothing changes for instabox and k8s', () => {
-    expect(BOX_DRIVERS.boxProviders()).toEqual([])
+  test('advertises the SDK cloud accounts without offering managed or local drivers', () => {
+    const ids = BOX_DRIVERS.boxProviders().map(({ id }) => id)
+
+    expect(new Set(ids).size).toBe(19)
+    for (const id of ids) expect(BOX_DRIVERS.boxDriver(id)?.account).toBeDefined()
+    for (const id of ['instabox', 'boat', 'stock', 'docker', 'k8s', 'agentos'])
+      expect(ids).not.toContain(id)
     expect(BOX_DRIVERS.boxDriver('instabox')).toBeUndefined()
   })
 })

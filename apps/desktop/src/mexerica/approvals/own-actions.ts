@@ -57,6 +57,8 @@ const NAMES: Record<string, () => string> = {
   lark_list_destinations: () => t('See where it can post in Lark'),
   lark_post: () => t('Send a message in Lark'),
   list_agent_runtimes: () => t('See which AIs are available'),
+  sandbox_targets: () => t('See your Agents’ computers'),
+  sandbox_run: () => t('Run a command'),
   list_boxes: () => t('See your Agents’ computers'),
   list_credentials: () => t('See which access keys it can use'),
   list_session_resources: () => t('See the items linked to this conversation'),

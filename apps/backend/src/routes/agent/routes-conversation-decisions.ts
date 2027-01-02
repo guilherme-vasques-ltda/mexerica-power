@@ -22,7 +22,7 @@ import { fromSignedInApp, isAgentCaller } from '@/mexerica/berga/guard'
 import { answerableTopicDecision, openTopicDecisionFilter } from '@/mexerica/bot-topics/decisions'
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { setChatConnectPublisher } from '@/mexerica/chat-connect-publisher'
-import { isEndingCard } from '@/mexerica/cloud-work/ending-card'
+import { isCloudCard } from '@/mexerica/cloud-work/ending-card'
 import { resolveByReply } from '@/mexerica/chat-connect-reply'
 import { answerBody } from '@/mexerica/decision-answer-files/schema'
 import { answerHasAttachments } from '@/mexerica/decision-answer-files/validate'
@@ -37,7 +37,7 @@ function assertEndingAnswer(
   byOwner: boolean,
   resolution?: 'answered' | 'dismissed',
 ) {
-  if (isEndingCard({ id: requestId }) && (!byOwner || resolution === 'answered'))
+  if (isCloudCard({ id: requestId }) && (!byOwner || resolution === 'answered'))
     throw new AppError(403, 'decision_not_answerable', 'Only the owner can answer this, in the app')
 }
 

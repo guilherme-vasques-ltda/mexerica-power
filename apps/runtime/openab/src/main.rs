@@ -1213,6 +1213,11 @@ async fn main() -> anyhow::Result<()> {
                     let pool = reclaim_pool.clone();
                     Box::pin(async move { pool.reclaim_idle_session(min_idle_secs).await })
                 }));
+                let memory_pool = pool.clone();
+                gw_state_inner.acp_end_for_memory = Some(Arc::new(move |pid: i32| {
+                    let pool = memory_pool.clone();
+                    Box::pin(async move { pool.end_session_for_memory(pid).await })
+                }));
                 let hibernation_pool = pool.clone();
                 gw_state_inner.acp_pause_hibernation = Some(Arc::new(move |paused: bool| {
                     hibernation_pool.set_hibernation_paused(paused)

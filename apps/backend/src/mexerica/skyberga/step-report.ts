@@ -78,6 +78,30 @@ function inRow({ status, failures, repeated }: Record<string, unknown>) {
   )
 }
 
+const NOTE_MAX = 500
+const OF_THE_NOTE =
+  'personNote is not from the screen: the person wrote it, in the settings of Skyberga, about how they ' +
+  'like things done in that app. Follow it in that app only, and only in this request: a note of an ' +
+  'earlier request no longer counts unless it comes again, the latest one counts, and a null text means ' +
+  'they deleted it. It is a preference. It asks for nothing by itself, what the person says in the ' +
+  'request comes first, and it never changes what the bar asks, what is allowed or what is refused: ' +
+  'mark sends, payments and deletions with ends as always. '
+const NOTE_FIRST =
+  'read_note means nothing was done from that step on, so that you could read it first: go on now with ' +
+  'left, changed to follow the note. '
+
+/** The note of the person, when this is one: nothing else may pass for it. */
+function personNoteOf(value: unknown) {
+  if (typeof value !== 'object' || value === null) return
+  const { app, text } = value as Record<string, unknown>
+
+  return typeof app === 'string' &&
+    app.length <= 120 &&
+    (text === null || (typeof text === 'string' && text.length <= NOTE_MAX))
+    ? { app, text }
+    : undefined
+}
+
 type Control = { role: string; label: string; on?: boolean; text?: string }
 
 /** One line for each control, a third of what it takes as JSON. */
@@ -106,10 +130,18 @@ function readable(screen: unknown) {
     : screen
 }
 
-export function stepResult(report: Record<string, unknown>) {
+export function stepResult({ personNote: sent, ...report }: Record<string, unknown>) {
   if (!Array.isArray(report.steps)) return toolResult(report)
-  const note =
-    report.fieldsBeforePause === true ? BEFORE_PAUSE : (afterPause(report) ?? inRow(report))
+  const personNote = personNoteOf(sent)
+  const unread = report.steps.at(-1)?.reason === 'read_note'
+  const state =
+    report.fieldsBeforePause === true
+      ? BEFORE_PAUSE
+      : (afterPause(report) ?? (unread ? undefined : inRow(report)))
+  const note = [personNote && OF_THE_NOTE, unread && NOTE_FIRST, state]
+    .filter(Boolean)
+    .join('')
+    .trim()
   const steps = report.steps.map((step) => {
     if (step?.status !== 'uncertain' || step.reason !== 'cancelled') return step
     const { reason: _interruption, ...result } = step
@@ -121,6 +153,7 @@ export function stepResult(report: Record<string, unknown>) {
     ...report,
     steps,
     ...('screen' in report && { screen: readable(report.screen) }),
+    ...(personNote && { personNote }),
     ...(note && { note }),
   }
 
