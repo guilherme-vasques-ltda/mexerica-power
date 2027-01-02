@@ -1,27 +1,28 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { createBot } from '@/lib/agent/bots'
 import { archiveIdleConversations } from '@/lib/agent/conversation-auto-archive'
 import { agentConversations, agentMessages, getConversations } from '@/lib/agent/db'
+import { conversationAccess } from '@/lib/agent/db/access'
 import { setConversationArchived } from '@/lib/agent/db/archive'
 import { addChannelAgent, setBotPublic } from '@/lib/agent/db/bot-membership'
 import { upsertConversationShell } from '@/lib/agent/db/conversations'
 import { setConversationAvatar, setConversationParent } from '@/lib/agent/db/maintenance'
 import { getConversationTranscriptForAgent } from '@/lib/agent/db/transcript-read'
-import { conversationAccess } from '@/lib/agent/db/access'
-import { createBot } from '@/lib/agent/bots'
 import { availableTo } from '@/lib/agent/memory-native/store/availability'
 import { authorizeThreadDelivery } from '@/lib/agent/thread-bridge'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { BERGA_SOURCE } from '../berga/marker'
 import { isBotTopicRoot } from '../bot-topics/root'
-import { reservedMemoryGate } from '../reserved-bots/memory'
 import { observerMayReach, sameBoundary } from '../reserved-bots/boundary'
+import { reservedMemoryGate } from '../reserved-bots/memory'
 
 import { openProjectBot, releaseProjectBot, renameProjectBot } from './bot'
 import { projectWorkOf } from './bot-marker'
@@ -32,8 +33,8 @@ import { projectBlock } from './prompt'
 import { createProject, deleteProject, updateProject } from './service'
 import { mongoProjectStore, projects } from './store'
 
-import type { ProjectActor, ProjectDeps } from './service'
 import type { ProjectDoc } from './schema'
+import type { ProjectActor, ProjectDeps } from './service'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const teamOid = new ObjectId()
@@ -65,7 +66,7 @@ const botsOf = (project: ProjectDoc) =>
 
 /** The id a project's Bot had when it was worked out from the team and the project. */
 function guessable(project: ProjectDoc) {
-  const hex = createHash('sha256').update(`project-bot:${team}:${project._id}`).digest('hex')
+  const hex = sha256Hex(`project-bot:${team}:${project._id}`)
 
   return [
     hex.slice(0, 8),

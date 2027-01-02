@@ -1,4 +1,4 @@
-import { createHash, createHmac } from 'node:crypto'
+import { createHmac } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
@@ -6,6 +6,7 @@ import { db, mongo, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
 import { isDuplicateKey } from '@/mexerica/duplicate-key'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { fenceRow } from '../team-data/fence'
 
@@ -30,9 +31,7 @@ export type PersonalTasksRepository = {
 }
 
 function ownerKey({ server, teamId, userId }: Owner) {
-  return createHash('sha256')
-    .update(JSON.stringify([server, teamId, userId]))
-    .digest('hex')
+  return sha256Hex(JSON.stringify([server, teamId, userId]))
 }
 
 type Stored = RecordState & { _id: string; userId: ObjectId; teamId: ObjectId }

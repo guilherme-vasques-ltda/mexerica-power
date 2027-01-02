@@ -1,7 +1,9 @@
 // Written replies are scoped to one visible, optional notice. Nothing here can authorize an action.
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
+
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { notFound } from './brief-digest'
 import { EMPTY_LEARNING, answersFor, confirmDecline } from './brief-learning'
@@ -37,9 +39,7 @@ export function canReplyTo(card: Listed): card is ReplyCard {
 }
 
 export function noticeReplyRevision(card: ReplyCard) {
-  return createHash('sha256')
-    .update(JSON.stringify([card.id, card.subject, card.ruleKey, card.sessionId]))
-    .digest('hex')
+  return sha256Hex(JSON.stringify([card.id, card.subject, card.ruleKey, card.sessionId]))
 }
 
 async function checkedCard({ scope, deps, readCard }: ReplyContext, id: string) {
@@ -69,9 +69,7 @@ async function checkedOffer(context: ReplyContext, id: string, learning: BriefLe
 
   const name = topic.name
   const subject = { kind: card.kind, ...(name ? { name } : {}) }
-  const binding = createHash('sha256')
-    .update(JSON.stringify([noticeReplyRevision(card), name]))
-    .digest('hex')
+  const binding = sha256Hex(JSON.stringify([noticeReplyRevision(card), name]))
 
   return { card, key, binding, subject, rules: live.map(({ name: _name, ...rule }) => rule) }
 }

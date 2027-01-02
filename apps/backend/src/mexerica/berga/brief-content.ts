@@ -1,11 +1,10 @@
-import { createHash } from 'node:crypto'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import type { Listed, TaskCounts } from './brief-types'
 import type { ConversationTaskState } from '@/lib/agent/task-state'
 
 // Only the final digest is persisted. Nothing here is used to grant access.
-const fingerprint = (values: unknown[]) =>
-  createHash('sha256').update(JSON.stringify(values)).digest('hex')
+const fingerprint = (values: unknown[]) => sha256Hex(JSON.stringify(values))
 
 /** A retry with a different timestamp or report id does not change the work. */
 export function taskChangeKey(

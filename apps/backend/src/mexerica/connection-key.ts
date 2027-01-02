@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import type { PersonalCredential } from '@/models'
 
@@ -16,7 +16,5 @@ export function connectionKey(userId: string, provider: string, identity: Identi
       : ['connection', identity.composioAccountId]
     : ['id', identity.providerUserId]
 
-  return createHash('sha256')
-    .update(JSON.stringify([userId, provider, account]))
-    .digest('hex')
+  return sha256Hex(JSON.stringify([userId, provider, account]))
 }

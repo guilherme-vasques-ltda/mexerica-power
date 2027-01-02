@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto'
-
 import { getReadableConversation } from '@/lib/agent/db'
 import { agentMessages } from '@/lib/agent/db/shared'
 import { getTeamMembership } from '@/lib/identity'
@@ -7,6 +5,7 @@ import { isBerga } from '@/mexerica/berga/marker'
 import { isBotTopicSession } from '@/mexerica/bot-topics/root'
 import { externalLinks } from '@/mexerica/internal-audience'
 import { observerMayReach } from '@/mexerica/reserved-bots/boundary'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 import { isSkybergaChat } from '@/mexerica/skyberga/chat-marker'
 
 import { discloseConversation } from './conversation-excerpt-audience'
@@ -77,20 +76,18 @@ async function readable(scope: Scope) {
 }
 
 function version(message: AgentMessage) {
-  return createHash('sha256')
-    .update(
-      JSON.stringify([
-        message._id,
-        message.messageId,
-        message.index,
-        message.createdAt,
-        message.role,
-        message.parts,
-        message.metadata,
-        message.updatedAt,
-      ]),
-    )
-    .digest('hex')
+  return sha256Hex(
+    JSON.stringify([
+      message._id,
+      message.messageId,
+      message.index,
+      message.createdAt,
+      message.role,
+      message.parts,
+      message.metadata,
+      message.updatedAt,
+    ]),
+  )
 }
 
 function excerpt(
