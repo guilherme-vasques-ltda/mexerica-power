@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:243f8b38b5c52b90cf5cd51f7f337f21a1508673c7162b95245609dc15633666",
+  "pageVersion": "sha256:a0cebb98d4f2e9a46eb740902619078c432321cfac901833766db4c800ccdd56",
   "claims": [
     {
       "id": "claim_d3181056b1984a10a6a2b4be51810332",
@@ -37,12 +37,16 @@
       "statement": "The skyberga_steps tool takes at most 20 steps, and a step names a control by role and label.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/skyberga/steps-tool.ts#L16-L16",
+          "resource": "repo://apps/backend/src/mexerica/skyberga/steps-tool.ts#L18-L18",
           "version": "repo-lines-v1:sha256:beaabdd0e5ea39d0aac7a39cee593b6145047d8c0659d1bfc86ebfa7cf3f06df:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmVhYWJkZDBlNWVhMzlkMGFhYzdhMzljZWU1OTNiNjE0NTA0N2Q4YzA2NTlkMWJmYzg2ZWJmYTdjZjNmMDZkZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmVhYWJkZDBlNWVhMzlkMGFhYzdhMzljZWU1OTNiNjE0NTA0N2Q4YzA2NTlkMWJmYzg2ZWJmYTdjZjNmMDZkZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjM5NDMzZTRmMmE3Y2VmMGZhZDY4OWM3ZTFkN2VhMjI1NDE1MDM1YzEyNzE5OWMyNWU3MmZjYjU1MjM3YzNkYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzg4MzFhZmQ1YTA0M2QxNjZlMzU4MThiZDc1MGIyZGQ4MjhhNTViMTljMDc3Y2JjNzNiYTQ5Y2U1N2Y4ZDA5ZCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/skyberga/steps-tool.ts#L24-L68",
-          "version": "repo-lines-v1:sha256:5a4f45006adb8c0e3dc7f4eb04bcb73018a257e0b6389b021f86e58336080b66:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmYjBmNjA5NzI1MTM2NjlmMjg4YzAyNzdhNWM5ODM2NzU3ZWQ4NWMwMTFmYmE0NGU2ZDg0MDgwNjBhMWE5YTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhMmExMzM1OTNiMDA4MmVlMmQ5Y2U1MDQwMGY3ODMyN2ViZTU4Mzk0NjZhOTNhZDM5YjAwZTZiMjA5MDk3YmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllMTgxMDQwYTM1NWQ1Nzk2OWM5NzVkYjA5M2ZhNDYzNzZlZDBkYTEyZTQ0YjU2Y2Q1Njk2Nzc3ZDE3OGE5YzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3MzZhOGYzZTgwODAxMDU5NDFlOWM0OWU5MThjZWI4OTIzNmU5ZWU0ZjVmODI0MTI0OTIzZmQyZTQ0ZGE5NmEifQ"
+          "resource": "repo://apps/backend/src/mexerica/skyberga/steps-tool.ts#L32-L32",
+          "version": "repo-lines-v1:sha256:952bd5e0f9f289a67830b195ceccd085b0582f1eb1111c3a0034d858d89c71c8:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTUyYmQ1ZTBmOWYyODlhNjc4MzBiMTk1Y2VjY2QwODViMDU4MmYxZWIxMTExYzNhMDAzNGQ4NThkODljNzFjOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTUyYmQ1ZTBmOWYyODlhNjc4MzBiMTk1Y2VjY2QwODViMDU4MmYxZWIxMTExYzNhMDAzNGQ4NThkODljNzFjOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGU4MWFhY2Y3MDcxMDkyNWJlZTlkNzFlM2M0OTQ2NmM3ZGY2OTBjY2FmNDNjZDQ0MTMwZDMwOTU3NGM5NzUzOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMThlNGY1ZGIxYThiNzE0ZmNlMWM1NmRhOTA0MTUxNGM0ODY1MTdhNmFiMzY0M2Y3MmU2OTE3ZTJhMTM0NmUyMiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/skyberga/steps-tool.ts#L60-L64",
+          "version": "repo-lines-v1:sha256:0955edfca56822611b8c4fd68d4861a4104077aa3ac339255a22294fe939f048:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDNjN2FmNzBmYzkxMzk5YmIyMmRmM2U3ZWJjZTg2MWI2NzhiMGU2NzA0YTc4YzI4NTcyOTk1OWQ0N2RmMTcxNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDVmOGMxZDY1Y2VlNWExYTQyMWE4Y2M2ZTljNzMxNjUxYTJjYzA2ZjQ2ZTM5Yjc2M2U0OGYzZTRlMTFlZjkxMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2Q3Y2Y0YWJkYjFhZGYyNmExZmY2Y2Y1NjgyNTMxOGFkZjQwNjQwZDFmNWJhMWY3N2E4YjMzZTE3ODJlNmY1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzFiOTMxOWVhNWU1NThkZjZiNWZiMDU5NmIwMmU3Njc3NGMzOGYzOTM1ODIxNmQ2NzVjNWI1ODNhZWU5NTliYSJ9"
         }
       ]
     },
@@ -51,8 +55,8 @@
       "statement": "Each request resolves the person's own computer again, checks team membership and goes through the device link; grants in tool arguments are not accepted.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/skyberga/wiring.ts#L59-L101",
-          "version": "repo-lines-v1:sha256:af6fc1e366c3e9d3ad516fcd932fb288cde28e2a7e0fa319a3b4d47c192339db:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2ZjRiYTc5OTE2YmJhNmZiMjgzYjZkMmJmOGJiZmI1MjcwMWVhNTQzZTQ1MjRjOTQ3YzMwMDc2NDA3MDI3NzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlMTQ1MGMxZTkyYTk2YTE2NzE1NDJmNzllNjJmMGRkNjU1ZDdjM2UyMGFhZTI0NGRkMThmMmZjNDAzZDliNDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyMTBhNWI4NzM4MmQ1ZjE5NTY5MDg0M2M4Mzg4MzI5ZjEwMzE0NjI0Y2ExYjQ1NGU2YzQ3OTRmNTgwMWE3M2IifQ"
+          "resource": "repo://apps/backend/src/mexerica/skyberga/wiring.ts#L78-L134",
+          "version": "repo-lines-v1:sha256:0f80a68087e5cb004946e2a026082335dcb20dc4a85b9fec1c73e5403ade7859:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2ZjRiYTc5OTE2YmJhNmZiMjgzYjZkMmJmOGJiZmI1MjcwMWVhNTQzZTQ1MjRjOTQ3YzMwMDc2NDA3MDI3NzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlMTQ1MGMxZTkyYTk2YTE2NzE1NDJmNzllNjJmMGRkNjU1ZDdjM2UyMGFhZTI0NGRkMThmMmZjNDAzZDliNDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyMTBhNWI4NzM4MmQ1ZjE5NTY5MDg0M2M4Mzg4MzI5ZjEwMzE0NjI0Y2ExYjQ1NGU2YzQ3OTRmNTgwMWE3M2IifQ"
         }
       ]
     },
@@ -61,7 +65,7 @@
       "statement": "A steps call that carries only the work id asks about earlier work and can start nothing.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/skyberga/steps-request.ts#L5-L15",
+          "resource": "repo://apps/backend/src/mexerica/skyberga/steps-request.ts#L18-L28",
           "version": "repo-lines-v1:sha256:12c1d811c7499ed9b594ecd720d76dac4a0c12cd6290298bad6cfc9ce6a374d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmYmFiNGM4M2JjMGZlMjY5ZWUzYjcwODcxY2FjZGEyNzEyNjMxMGQ1YWRhZjkwODIxMTc4Njg1OTQyYmI3ZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFiMjY0NzM3ZDFlMGFjYzExYTY3MTcwZjI5MWRiMzE1OWVmZGE2MjNjYWRmZmZlZDBlNDQ1OTdhMDU3NmVjNTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -95,8 +99,12 @@
       "statement": "Sending, deleting and paying wait for a yes to that question for 60 seconds, and no answer is a no.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/hold.ts#L2-L14",
-          "version": "repo-lines-v1:sha256:73002b1174ca8a8e219914c7307a12841d96949d614833fe6f12fe53be305409:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmMDhlMzg1MTU4ZDM3OWQ2YmFhN2Y0ODg4OTk4Y2M2MmFhMjVjMzkyYWVkZjA2MGQ3ZmZjNGIxOGFhZWY2NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiNmE2MmU5ZGM5YzQ5ZjUwZGY2MDQ5NWQ5N2ZlZTc3YTkxNDRiMDVlMjhkZDg1MmJkMzZlOThmNzM5NGVmYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhYzVlZWYwMjgzMTc1NzU4NTg2YTk3MGFjMDM5OGE4YWU4ZmYzMzlmYTFlZTNmM2UxZGZlMTRlZTcxYmRmOGMifQ"
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/hold.ts#L2-L3",
+          "version": "repo-lines-v1:sha256:a997b2edbc3e1f80a6b8df7534bbc539edc3c357dc4beff80ec2a2b33b453364:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmYwOGUzODUxNThkMzc5ZDZiYWE3ZjQ4ODg5OThjYzYyYWEyNWMzOTJhZWRmMDYwZDdmZmM0YjE4YWFlZjY0NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQwZWFhNzQ2M2YwMzYzNzk5NTY0MzUxYTY2ZWUwNDJmMzQ0MzZhMDM0ZjUxOTVmZjI3MmI0MmJkNzQyMjQ4MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWMxYjJkYTg5MWUyZTQ1ODhmZGY3NDFmNGE0YWRjYWVlY2ZmNGQ1NTBkYjU4NjRkYzQ5MTA3OTZlMjA5YmY5YiJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/hold.ts#L13-L13",
+          "version": "repo-lines-v1:sha256:fe27efea4d4ed6cfdb56a958b686e7beeb02ef00d0d9dbb16a36ef1e761d83cd:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmUyN2VmZWE0ZDRlZDZjZmRiNTZhOTU4YjY4NmU3YmVlYjAyZWYwMGQwZDlkYmIxNmEzNmVmMWU3NjFkODNjZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmUyN2VmZWE0ZDRlZDZjZmRiNTZhOTU4YjY4NmU3YmVlYjAyZWYwMGQwZDlkYmIxNmEzNmVmMWU3NjFkODNjZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGY5MTc3ODY3ZWE1ZmIwNjI1NjIwMjIzM2Q3ZDljNWI4ZmFjOTk0ZGQxNTYyYzlmOTMzN2ZlNDgwNGJlMjAyMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTZmZjUzMGZiOTY3MGM4YTdlZWUzMDA3YmFjN2JjZDViMWU4YTQ0MzQxYjU1ODU2NmY4Y2VkMWI3MjM0M2IxNyJ9"
         }
       ]
     },
@@ -175,6 +183,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T05:16:41.453Z"
+    "at": "2027-01-02T17:03:12.727Z"
   }
 }

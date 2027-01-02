@@ -5,7 +5,7 @@ description: The Rust `mexerica` terminal client — full-screen TUI and scripta
 tags: [cli, rust, tui, local-runtime, vault]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T03:56:21.177Z
+    at: 2027-01-02T17:03:45.085Z
 sources:
   - id: openwiki-source-83b24dee0a9d9d60cd6e8fc3
     resource: repo://apps/cli/README.md

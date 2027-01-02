@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e079556553adef0b379c564643f11f486f195045a01ca0e2f30287732754e4c8",
+  "pageVersion": "sha256:fa0825d19e8b38b17a3453a01c7b6b426da28d0a1dcb5a9f5a9eb3ba18b6c67b",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -250,7 +250,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/turn-guards/repeat-detector.ts",
-          "version": "repo-file-v1:sha256:2caf855a56887ddad1a8f70a02c0c47dc0c99d50a6ab9e507a2e6408821ca313"
+          "version": "repo-file-v1:sha256:7a22f38a84a54b2a60e43bc3295fc8e80f8ab517f3735ab0d272984e7d87afd8"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/turn-guards/TurnGuardNotice.tsx",
@@ -294,7 +294,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts",
-          "version": "repo-file-v1:sha256:966b67c412d595ffa90af0f1e13950bb0860ba1b8f0f41470e67968710f11a5c"
+          "version": "repo-file-v1:sha256:20c68326680c06add88bdd11dd80efe18e6ff2de191c785b9ed97b191ec173ad"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/offline-outbox.ts",
@@ -302,7 +302,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
-          "version": "repo-file-v1:sha256:7c1b14aeae1e4943989f6bcbd1f85e15a6380bca1ef79befb9d08e2c2e7546e8"
+          "version": "repo-file-v1:sha256:abefc5918e412347dcfbd45765447976adb46aa01c8c4228af897385c6a24682"
         },
         {
           "resource": "repo://apps/desktop/electron/agent/chat.ts",
@@ -342,7 +342,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/builtin-skills/skills/design-canvas/SKILL.md",
-          "version": "repo-file-v1:sha256:e2f7ea66df0efb40d019bff0948796cc7d88858ea560378ded0104db934fcd30"
+          "version": "repo-file-v1:sha256:8dfd09bd300f65f2f09cf3f4cdbc0c434eabd62ce738e9ab12aa76225f602d7d"
         }
       ]
     },
@@ -420,7 +420,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
-          "version": "repo-file-v1:sha256:5aefa2f8a97dfe6a18a64714f2bc941ec87607e66dc9826fe77428b97f09a894"
+          "version": "repo-file-v1:sha256:ef3a50f74c1c7105c2a7c053cb5137b9567482cddf820a3d01f003daa1048c60"
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/canChangeGroupPhoto.ts",
@@ -550,7 +550,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:0d21cf014170ab649ab2204a9091acc797f311265e56c817ffd305df38e60f33"
+          "version": "repo-file-v1:sha256:dace4374236392d303585f08948a3af200dd128130532f8ace82175ea2e1e0c2"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
@@ -570,7 +570,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/turn-guards/repeated-failures.ts",
-          "version": "repo-file-v1:sha256:607c2bafc37dbaf4cc4dc0ffe6c00197f9ef091fbe966471313c9f2c81f3d6d9"
+          "version": "repo-file-v1:sha256:cd5b9c753bc1dc98b093a565245b2b786449de9607dc8d2658731719153450d5"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/turn-guards/frames.ts",
@@ -760,11 +760,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/channels/failedReplyReason.ts",
-          "version": "repo-file-v1:sha256:afdbec29114e20c8c872b5623c3e1cb2590b10954549e6eda31a2b90b978ebe8"
+          "version": "repo-file-v1:sha256:260f23dcc3317dbe58e2eeead1c2621808fbb517bacf67bb56542a63e154fb74"
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
-          "version": "repo-file-v1:sha256:5aefa2f8a97dfe6a18a64714f2bc941ec87607e66dc9826fe77428b97f09a894"
+          "version": "repo-file-v1:sha256:ef3a50f74c1c7105c2a7c053cb5137b9567482cddf820a3d01f003daa1048c60"
         }
       ]
     },
@@ -803,6 +803,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T04:58:07.477Z"
+    "at": "2027-01-02T17:03:11.851Z"
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3b54ebb48028b7a3c6fb0cb32f9bc541956be4cdb38188d090de574996e17b40",
+  "pageVersion": "sha256:ea0291f1e190e6cb87cd3497da6b6eb8c6589b7eba91e75d3bcd9064f8ce3132",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -51,11 +51,11 @@
       "statement": "Outside guarded turns, permission requests can be allowed under Full Access or for safe unattended operations. The live wait is bounded; an admitted message supersedes only eligible approvals for its sender.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L81-L81",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L83-L83",
           "version": "repo-lines-v1:sha256:021b90ab712f296e01c74683c3e46cca789a9ac4dc7dac892688e7eb067e53f6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDIxYjkwYWI3MTJmMjk2ZTAxYzc0NjgzYzNlNDZjY2E3ODlhOWFjNGRjN2RhYzg5MjY4OGU3ZWIwNjdlNTNmNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDIxYjkwYWI3MTJmMjk2ZTAxYzc0NjgzYzNlNDZjY2E3ODlhOWFjNGRjN2RhYzg5MjY4OGU3ZWIwNjdlNTNmNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGFjY2QzOTQ2NzlhN2NkMDZhNDRhMGMxMzY0NzkzNjc3Yjc5OGFlZjgzM2E1NzgxMjUxODkyMDBiZWFjMjdkZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmVmMzVkNjM3MzNiNDdmNTUzODg4NjA4YTg3ZmMyMGVmNGExOGI1ODYyNjlhY2I0MGJjNTJjOTE2ZTZjZDA4YiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L394-L430",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L404-L440",
           "version": "repo-lines-v1:sha256:58f8018567aa169e027b0cfb702e73ac311fee5f479dda020468b03716c94981:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3MzJlMDJmYjEwYWUxMTg3YjJhYjg4YWFhYTE2NzQzY2RkMGQ2NzM1Mjk3NmFkNGZiN2RhMTY0NzEwYWFlY2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwYWZkNGJkNDJhODJlOGUzZTQwMzQ1MGY0ZjUzMTBlYjQ1YjhjODllZjM3NzhhYjRjMTFmZGViNmE0OGViYjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhmZGIyNWM5ZDRlZTYxMDA0YmQxNTYzYjU3MTM0NjkwMzZkMTc2NzQ1OWFiNzhkMWE4NmQyMTg1Nzg2OTU4MzkifQ"
         }
       ]
@@ -93,7 +93,7 @@
           "version": "repo-lines-v1:sha256:02d2c218b8a3b0e317149bde24511667fcadafaa5ae3bf4d382db98aa50c8028:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwMDg1ZGZlZjc3MTg4ZDc2MDg0ZWUxZWMyZjE0ZDUzNTAwYjIxZDQxMGE2ZTE0ZmFhY2E0ZDU5M2JlYTQ0ZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5ODA2NjlkYzdjNDYxMzE4ZmViNzY3MTZiMmM3ZTZiZGE3N2E1N2M3NjUwNjg2MzY2ZWY0ODkwNzA2ZTViNDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5YjgyNTNiZWI2N2E2NDZkZmVmMzMyYWFkZDc1Yzk4Mjc1ODk2NGI3MDhjMjA1NDFiM2M1MGEzNDIwODQ5MWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQwZmFhNjFlN2E3ZTFjYmQ1NDk5OTk4MTAyMmM0OGY4MDdiYjczODQ3NjEyZTY2ODhiOTQ1NDk4MjQ5NzhiZDIifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/local-runtime-catalog.ts#L110-L122",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/local-runtime-catalog.ts#L111-L123",
           "version": "repo-lines-v1:sha256:07824d88b6554a00eb5830325ee61db7bf3a1b610b27cac4ffa2a44e702a4997:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3NzNmNmMwZGUwYTIzYjQ5NzhmMzc5OWJhZTgwMTcwZWM2MzkxZWIyMjQzNzE5ZTI1MmFhNjg2NWY2NGIyNWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxODMzYzM0NWM3NGNiYWI2NzgzMWZhZTIxNGIzOWNhYTg0OGI2ZWY4MWZhYjQ1NDM5Y2YzMGM1YTMzMjAwMzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlZGQzMmY1NzQxM2I4MDNlYTJmMzQ3YzIyMjgxMjRiYWIzNTYyMjg0NWU5ODg2NGQzNzkyNzViZmQ4MjIxMjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUwZDI0YjIxZDM5NTRhYWYyM2UwMTA2MGI2ZWJjOGU4NjhhODMzMzEzMTRkZGVlZWM5MDJiOWM1ZDA1ODgzYmUifQ"
         }
       ]
@@ -103,7 +103,7 @@
       "statement": "Only the conversation owner can move a conversation to another active runtime; only the history moves, replayed as a plain-text preamble into a fresh session, while files stay on the source runtime's shared workspace.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts#L55-L69",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts#L58-L72",
           "version": "repo-lines-v1:sha256:3bb41c6f40baca33a92beaec6b13af61b439a3821cc30c1dde008924399b13e2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzZmVkZjc5NTI3OThiMzgzZWJjMzM0OGRjOTVkZGIxNzk0MzYxN2RjMjg4OGQ3NDEwMmVmYTUzZDE2M2I1ZmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MzA2OTQ1ZTM2OGZiMTkxNDQxZWI3OWY3NjMxNjNkNzNkYmRlYjM4NzBjNzkzNTM3Nzk5NTFhNjg5M2U2NjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhN2ExNDY2Y2UwNjkzZGU3Mjk1NTBiOWVmZjQ0YjM2NjIxOTdiYTc1ZTE2NDc3NzlhOGY0NzE1MzYxZjE3YTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4ZjM2MWM1ZjEwMTE4MDY4ODU1MzdhYmE4ZGZiYTIyN2EwMGMxMTVmNzU2Zjk4NDM0MTM4N2E2OTdmMTk0OGQifQ"
         }
       ]
@@ -137,7 +137,7 @@
       "statement": "Browser and screen control are gated by the conversation’s approval settings for runtimes that do not prompt for permission themselves.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts#L249-L249",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts#L256-L256",
           "version": "repo-lines-v1:sha256:0bc95741b2adcbb4083b1ffaee0754c1108addb028700da030eab52d20f1c0fe:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGJjOTU3NDFiMmFkY2JiNDA4M2IxZmZhZWUwNzU0YzExMDhhZGRiMDI4NzAwZGEwMzBlYWI1MmQyMGYxYzBmZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGJjOTU3NDFiMmFkY2JiNDA4M2IxZmZhZWUwNzU0YzExMDhhZGRiMDI4NzAwZGEwMzBlYWI1MmQyMGYxYzBmZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjhkNTM1YjYwODdmYmY1NjIxNDdmOGY3ZDFiNDEyNTIxZDQ5NTE3MTY2NzZhMjBmODUwOGJhYzc3OWVmMjIxYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTIxZTYzNDlmMmM4ODhmZjExYzBmMTQxOTk2M2E4YmNjN2YwNjY1YWNlNGYwYjljNWYzMGY2YTA3YjIyYzAyNSJ9"
         },
         {
@@ -189,7 +189,7 @@
       "statement": "Runtime refusals still have one not-found response; the diagnostic records only the reason, the runtime kind and, for local resolution, the purpose.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-refusal.ts#L238-L249",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-refusal.ts#L255-L266",
           "version": "repo-lines-v1:sha256:b9f4f59d941b04eb777d5a49cd1a855a3fa8377cbb7be56fdde9f4151cbb3c41:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5NDZjMzk2ODhjMTVkNzM3YWU4NjcwZTk5MDQyYWNlNTU5ZDE5YzM5YTFhMTM3YjZiM2U3OGE3MzdhM2Y3Y2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxMmFlZmUwM2U5YTRjN2RkZjg0MjYzZjUyZDMwM2M4Yjk0NTJjOThlM2ZlNTFjOTA3ZTcwYWQ0YzIxMjFlMDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkMGU5MTA2Mzk5YTVlMjQ4NTlhZjNlYmNhZjVjYjJhYzJkMjk1YjRmZDdlMTU4YjZhY2Q0M2FiZjRmNmEwNWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRkYWE4OTQ1YzFlN2NlZDRiODY3MjdhMTU4NmJkZTY5NzVmZGUxNzk5OTgwMmJkYzY1YjA2YmJmODBjY2JhNTUifQ"
         }
       ]
@@ -203,7 +203,7 @@
           "version": "repo-lines-v1:sha256:061053a52f4347eb95218bf2bf92863775406f7ec06a4083f7f0af697d19e95a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhZjMwNWUxMGQwM2ZmNDVkN2E0ZWUzZGIzMTgyOTEwNGRkNGQ3NzBlNzAwNDk0ZTA1NjQ4MTU4ZjNjMTgzNzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjOWM3NDQ4YTdiZTczNGRiODE0MjI5Mzc1MWMyNmRjN2RkNzQ1NjRiYjlmMmJiMzlkZmVjOTBjMDFmYTUyMjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0MmE2MDA2NWZmNjNkOWIzYzNiNmY2OGVkNzg5NDQyZjNhOTllNzcwNmRiM2NmYWVjMmM2NzZiY2I1YWI3ZGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIxNGU2ZGZlNmYzZmZkZDgzOGY4ZGRmMjFmNDNhNzlhM2MzMDVkMGFlMGQ5ZTIyYzZkNWM5M2MyOWE3Y2E1NDUifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L349-L349",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L359-L359",
           "version": "repo-lines-v1:sha256:cdacfbe5741ece1aa0fd6e87a4a6c40b67113366083cb886df63b40c1b81fe7f:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2RhY2ZiZTU3NDFlY2UxYWEwZmQ2ZTg3YTRhNmM0MGI2NzExMzM2NjA4M2NiODg2ZGY2M2I0MGMxYjgxZmU3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2RhY2ZiZTU3NDFlY2UxYWEwZmQ2ZTg3YTRhNmM0MGI2NzExMzM2NjA4M2NiODg2ZGY2M2I0MGMxYjgxZmU3ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTBiNjJiNjVlYjY4ZDMzOGI5ZDRjNGVhM2E2NzkzY2RiMWE4Y2I5YmI0YTFlM2I1MWNlY2JkNmIxNjRmYWE0MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGFlY2JjZTg3NjFjZGYxNTk5MTNjZTk0Zjk4ZmRhZDk4NmMwMDZmMGRlNmI2YTg3NjRkYjMwNDMwZDBhOGZjYyJ9"
         }
       ]
@@ -379,11 +379,11 @@
       "statement": "For Codex, an MCP approval arrives as a question that names only the call's id. The bridge matches that question to the call it concerns before it answers.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L170-L176",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L178-L184",
           "version": "repo-lines-v1:sha256:e672d3c5310de90bded852e3f81793d5a0f9e656411281d482df1c0abbb750f2:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTQwMTUwZWI3YjAxYmI2YzA0ZjMzYjU1NWM1MTZiYzUwYzI4ZjVmM2FkN2Y1MTQ0NDdlNjFmOGFiZWM0YzMzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmExYmIwYzFmYTQ1MDM0OWU2MTYxODY5MGJmZmUxNTAyOTBlYmE1YWM3ZjFjOGQ4M2Y3ZmIyMjU0OWQyMjQ1NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzAyNzE1MjQxNGVhNzhhZTI1MTgyMTViM2VmZDJkYjU1NjBhMDEyNWYyNDYwZDdkYmUwNTRlMzQzNTQwOWUxYiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L185-L189",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L193-L197",
           "version": "repo-lines-v1:sha256:0dff02b293c241e898c1eb78f29ef03c6f954de0a96b60b89573a71aae46a336:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmViYzJiY2RlZjE5YzdjYzIwMGE3Zjc3MGQ5MzRkOTE0YTk2YjhkYjFiYTE3ZTVlZjYwNTk2YWE2YjIzYWY5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTQyZjg1ODYwMzkwMzczNGYxMzVmNjNkZjVkNGQwMDU4ZTFhNWEzY2E5NjRhNmEzYjBkMmYwZmM3YjY2NjczNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjA1Nzc5NzEzNDUxY2UxYzExOThhM2VmYWI5ZTM5ZjQxMDA3MjgzYzQxMzU3NzZjODJhNjcyMGE5OTY2ZTkxMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjFjODEzMmYxM2Y3NzM3ODQyZGM0ZjcwMDM4ODY1MWRlZjU1ZGFhN2UzZWFiZjYyYjlhNjIzM2NiOTIxMTE4OCJ9"
         }
       ]
@@ -393,7 +393,7 @@
       "statement": "A conversation move checks the target computer's memory limit before it starts, and a target above its limit refuses the move.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts#L71-L75",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts#L74-L78",
           "version": "repo-lines-v1:sha256:457e71405a6841a735b47259c985f448844e9ac343b468a8ed76542f86c80591:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTI1MjQxN2RlNDA1MWQ0OWY5MDRiMGE3ZjFmOTA0NWVkNzg3ZmMzMjE0YjY2Y2FkMzNkZGFkZTA0OGFhOTc3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTM5NzE5ZjY5MjU1NDNmYmIyMWVjOThhYzI1NzBkOTQ4NDM3M2JhMzkzZWI1MWIzNDg5ZjRlY2VjMTAwYTI3ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjkxOGVhM2RmMmIyODgzMmUxYjJjNmM3NjE4MTNmNTIwMzc4MmQ5MGY4YjcxOTNkNjQ0M2UyNTZlNWFiMmVmNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWFhY2Y2Y2FiYzc0OTUxMjc3MWJlODAyNDE5ZGY2NGFmNWRjN2Y2ZWYxNjAwNjVkOWJjNzA3MzYxMDBmMGUwZiJ9"
         },
         {
@@ -405,6 +405,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T05:16:41.620Z"
+    "at": "2027-01-02T17:03:44.822Z"
   }
 }

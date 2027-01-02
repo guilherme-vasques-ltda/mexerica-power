@@ -5,7 +5,7 @@ description: The Model Context Protocol surfaces of the Mexerica backend — the
 tags: [backend, mcp, oauth, security, tools]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T04:35:30.778Z
+    at: 2027-01-02T17:03:11.014Z
 sources:
   - id: openwiki-source-f55cc782ceddd0cce4b86f1c
     resource: repo://apps/backend/src/lib/mcp/declaration-budget.ts
@@ -37,6 +37,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/composio-team-reconnect.ts
   - id: openwiki-source-9405e124b7ea0eceea3f95ac
     resource: repo://apps/backend/src/mexerica/mcp-call-diagnostic.ts
+  - id: openwiki-source-259fd92ef6eef2c0c2466847
+    resource: repo://apps/backend/src/mexerica/mcp-cut-reply.ts
   - id: openwiki-source-234566d976ce4dae557fb8f2
     resource: repo://apps/backend/src/mexerica/mcp-discovery/approval-arguments.ts
   - id: openwiki-source-b0d341d04ae6a750a671480c
@@ -262,7 +264,9 @@ revocation. Search descriptions are limited to 180 characters and up to 32
 argument names per tool, not full schemas. The discovery request body is limited
 to 16 KiB. An ordinary approval must show the complete arguments within 4 KiB,
 eight levels and 128 values; over-limit inputs are refused rather than
-truncated. The ordinary reply reader accepts up to 512 KiB. See the
+truncated. The ordinary reply reader accepts up to 512 KiB. A reply that ends before it is
+whole is not treated as a failure to repeat: the call ends with a tool error
+saying the outcome is unknown, so the action is not run again. See the
 [external MCP guide](../../docs/mcp.md).
 
 By default, successful external reads and query replies start with a note

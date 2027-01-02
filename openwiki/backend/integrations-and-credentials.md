@@ -5,7 +5,7 @@ description: How Mexerica binds a team's cloud and SaaS accounts (BYOS), who may
 tags: [backend, byos, credentials, aws, gcp, connectors, security]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T05:17:25.082Z
+    at: 2027-01-02T17:03:10.723Z
 sources:
   - id: openwiki-source-6147ca8e62b5e33d7afdc80d
     resource: repo://apps/backend/src/config/mexerica-linear.ts

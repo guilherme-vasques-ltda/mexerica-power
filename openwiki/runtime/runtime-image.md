@@ -5,7 +5,7 @@ description: What the Mexerica runtime image contains and how it works — the O
 tags: [runtime, docker, acp, adapters, claude-code, codex]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T03:50:14.415Z
+    at: 2027-01-02T17:03:13.401Z
 sources:
   - id: openwiki-source-c72247bbaea673b3dd5dc93a
     resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/connect.sh
@@ -15,6 +15,8 @@ sources:
     resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/sock-path.sh
   - id: openwiki-source-e824a34d7041338b89c22485
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
+  - id: openwiki-source-83b24dee0a9d9d60cd6e8fc3
+    resource: repo://apps/cli/README.md
   - id: openwiki-source-c471998757a607047aa18941
     resource: repo://apps/desktop/electron/main/local-runtime/agent-login.test.ts
   - id: openwiki-source-7c6b8427f7535b1794b3c276
@@ -27,6 +29,8 @@ sources:
     resource: repo://apps/runtime/image/mcp-http-bridge.mjs
   - id: openwiki-source-f40ecd2ec35eccc3eaa7a000
     resource: repo://apps/runtime/image/mexerica/opencode-shell.mjs
+  - id: openwiki-source-e0a9118e0b1fe8a711583eef
+    resource: repo://apps/runtime/image/mexerica/own-folder.mjs
   - id: openwiki-source-4a5305cc3324337d0f540c4e
     resource: repo://apps/runtime/image/mexerica/voice-turn-profile.mjs
   - id: openwiki-source-a10f3ec99afbde7dffcd0b70
@@ -97,6 +101,15 @@ metadata cannot supply a filesystem path. A teammate's turns in someone else's
 conversation (`NUPHOS_SESSION_ACTOR`) get their own home so neither side picks up
 the other's CLI logins. It never mutates `process.env` or copies ambient
 credentials.
+
+On a computer several people share, the Agent of a person who does not manage it
+is held to a folder of that person (`mexerica/own-folder.mjs`). The server names
+the person with `MEXERICA_OWN_FOLDER` and the computer makes the folder; one the
+request asks for is never used. The computer's own CLI starts the agent confined
+to it, so the system answers for every file the agent opens, and with no such CLI
+the agent does not start. Such an agent gets a conversation home separate from
+the one without the limit. The CLI guide lists kernel 6.2 or newer for this
+(Ubuntu 24.04 or Debian 13); on Debian 12 these Agents do not start.
 
 ### Credentials and MCP
 

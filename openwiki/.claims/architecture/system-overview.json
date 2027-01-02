@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:45570d8da671bd8cdc030159af2f8e07562c89def6d2a2f8e6f68a58b9189e0e",
+  "pageVersion": "sha256:e7d438e39a27a430e70499c5131e24d7c08057f673389b3bc40dea260167d09a",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -60,7 +60,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:6884ff0cbf23b084e485037943788a6ac157db7e61057427382527a1dcecc604"
+          "version": "repo-file-v1:sha256:5a03953f163c068f174662bb775dff1a7810dae9553ae9431abeaecb02a84207"
         }
       ]
     },
@@ -79,8 +79,8 @@
       "statement": "The backend connects to an OpenAB runtime over WebSocket with subprotocols `openab.bearer.<key>` and `acp.v1`, using the local runtime tunnel socket for local device URLs, with defaults of 15 s connect, 30 s per call, 180 s idle prompt, 32 min progress and 15 min first-output timeouts.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-connect.ts#L21-L112",
-          "version": "repo-lines-v1:sha256:af38d62ab11420ca1f2f565ab5f536802e73e76a1a390796afbd25cbb8523cef:eyJzZWxlY3RlZExpbmVDb3VudCI6OTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4YmIzYmY2NTA2YjRhNjViMzM3OWRkMDI3Zjg4NGJkMmRjYjFkMmE5ODdmNzNhNjE4ZjdiMDdlNzZmMWMxZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1N2E2OWNlODRmYTRkZmFhZDQyNWViZjY0ZjUzMTAwYThkMDc3NzJjMzUzNDA3ZTAyZDlmMTUyOTVhZWRiZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-connect.ts#L22-L117",
+          "version": "repo-lines-v1:sha256:0e7aa5a0fb1e480b7490814f3d1c81b196fcd5213755bb80cdc46b119d30e2a6:eyJzZWxlY3RlZExpbmVDb3VudCI6OTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4YmIzYmY2NTA2YjRhNjViMzM3OWRkMDI3Zjg4NGJkMmRjYjFkMmE5ODdmNzNhNjE4ZjdiMDdlNzZmMWMxZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1N2E2OWNlODRmYTRkZmFhZDQyNWViZjY0ZjUzMTAwYThkMDc3NzJjMzUzNDA3ZTAyZDlmMTUyOTVhZWRiZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -132,7 +132,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/sessions.ts",
-          "version": "repo-file-v1:sha256:d6dab14781d0d76d56b2f49833092941e1987431a579d10d8c1d91df9659d403"
+          "version": "repo-file-v1:sha256:a46ec1e7339819c05dfd5bc8690c190e61c7a9db9c53c848e241b8ec733cf382"
         }
       ]
     },
@@ -320,7 +320,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-rules-policy.ts",
-          "version": "repo-file-v1:sha256:9c51e62961a55b3ca4092927696d20f8bae6d27c87f3793e404d3de35353064d"
+          "version": "repo-file-v1:sha256:2977dd632378bc81353038a4e281db96eb1d91e068a58f43dbbf2ceb6cc3f979"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-rules.test.ts",
@@ -496,7 +496,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch.ts",
-          "version": "repo-file-v1:sha256:ec564d793456059135ac4e8e88fae23df15946a37ea603dc63fd5e9a040c54b8"
+          "version": "repo-file-v1:sha256:61bd4a942d86ec56d7e4ab2ebb2802147dda5cd80827b105e4036488f24f6078"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/history-budget.ts",
@@ -602,7 +602,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/shared-tasks/store.ts",
-          "version": "repo-file-v1:sha256:33ba0973d9e1707712f0c70e149e1cc6cf5ec8c44329a4df28ff777387be2d7a"
+          "version": "repo-file-v1:sha256:c4659c4d6d99976475ac279ebceb754579ddaf57a9d397f6f3791265200f802e"
         },
         {
           "resource": "repo://apps/backend/src/otel/metrics.ts",
@@ -901,6 +901,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T05:33:46.508Z"
+    "at": "2027-01-02T17:03:09.819Z"
   }
 }
