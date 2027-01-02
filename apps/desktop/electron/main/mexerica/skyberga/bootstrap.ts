@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 531] -- Skyberga's features share the panel lifecycle. */
+/* eslint max-lines: ["error", 530] -- Skyberga's features share the panel lifecycle. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -35,6 +35,7 @@ import { watchScreenAway } from './screen-away.ts'
 import { liveKeyStatus } from '../../skyberga/live/live-key-prompt.ts'
 import { SETTINGS_IPC, effectiveQuickSettings } from './settings-wire.ts'
 import { registerDesktopLive } from '../../skyberga/live/desktop-live.ts'
+import { workInCourse } from '../../../../../../packages/skyberga/src/bar.ts'
 import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
 import { keyDialog, scopedKeyDialog } from './byok-dialog.ts'
 import { ownDecisionPatch } from './byok-settings.ts'
@@ -441,6 +442,10 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         partition,
         preload: join(dirname(fileURLToPath(import.meta.url)), 'preload.cjs'),
         onInputScope: (scope) => runtime.guard?.setHud(scope),
+        tookKeyboard: () =>
+          process.platform === 'darwin' && workInCourse(core.work.activity())
+            ? (runtime.guard?.tookKeyboard() ?? null)
+            : null,
         onUnavailable: (win) => {
           const ending = core.hold.current()
 

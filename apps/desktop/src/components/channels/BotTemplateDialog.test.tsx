@@ -15,7 +15,7 @@ let chooses: Step[] = []
 let applies: Step[] = []
 // What the backend recorded: the items of the last apply that returned.
 let recorded = [{ kind: 'bot', state: 'pending' }]
-const chosen: { target: Target; copyId: string }[] = []
+const chosen: { target: Target; copyId: string; template?: unknown }[] = []
 
 const preview = (items: { kind: string; state: string; error?: string }[]) => ({
   id: 'preview',
@@ -35,8 +35,8 @@ const next = (steps: Step[]) => {
 
 mock.module('../../api', () => ({
   api: {
-    agentChooseBotImport: (target: Target, copyId: string) => {
-      chosen.push({ target, copyId })
+    agentChooseBotImport: (target: Target, copyId: string, template?: unknown) => {
+      chosen.push({ target, copyId, template })
 
       return next(chooses)
     },
@@ -67,7 +67,8 @@ mock.module('./botTemplates', () => ({
         summary: '',
         highlights: [],
         examples: [],
-        integrations: [],
+        integrations: [{ provider: 'gmail', name: 'Gmail', required: true, reason: 'Read emails' }],
+        routines: [{ key: 'daily-summary', name: 'Daily summary' }],
       },
     ],
     isPending: false,
@@ -198,4 +199,17 @@ test('an apply that dies before recording its Bot retries the same copy', async 
   await add()
   await add('Retry')
   assert.equal(chosen[1]!.copyId, chosen[0]!.copyId)
+})
+
+test('adding a template sends its localized name, routines and connection reasons', async () => {
+  chooses = [refused]
+
+  await add()
+  assert.deepEqual(chosen[0]!.template, {
+    id: 'helper',
+    version: '1.0.0',
+    name: 'Helper',
+    schedules: { 'daily-summary': 'Daily summary' },
+    reasons: { gmail: 'Read emails' },
+  })
 })
