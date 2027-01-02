@@ -21,6 +21,9 @@ import type { WorkStep } from './work-step.ts'
 /** More than the question shows whole: a longer one is refused, never shown in part. */
 export const FORM_MAX = 200
 
+/** A line break of any kind: a name with one would show part of itself as a line of its own. */
+const BREAK = /[\n\u2028\u2029]/u
+
 /** The field to read for the question, and what the page showed of the rest. */
 export type OneField = { draft: DraftCheck; shown: FormShown }
 
@@ -134,7 +137,8 @@ export async function oneField(
  * What the question of such a form shows: the field with the text read from it, the options
  * chosen, the boxes ticked and the button. Always these four lines, one of them empty when the page
  * has none of it, so that the bar can say what each one is. `mark` is for all of it, and null when
- * it cannot be shown whole, as when the field also holds something that is not text.
+ * it cannot be shown whole, as when the field also holds something that is not text, or when the
+ * text or a name breaks the line, which would leave no telling what each line is.
  */
 export function formMessage(
   { field, options, ticked, button }: FormShown,
@@ -142,11 +146,11 @@ export function formMessage(
 ): MessageShown {
   const text = read.message
 
-  if (typeof text !== 'string' || read.mark === null || read.partial || text.includes('\n'))
-    return { mark: null }
+  if (typeof text !== 'string' || read.mark === null || read.partial) return { mark: null }
   const lines = [`${field}: ${text}`, options.join(' · '), ticked.join(' · '), button]
   const message = lines.join('\n')
 
+  if (lines.some((line) => BREAK.test(line))) return { mark: null }
   if (Array.from(message).length > FORM_MAX || !isShownMessage(message)) return { mark: null }
   const all = [field, read.mark, options, ticked, button]
 
