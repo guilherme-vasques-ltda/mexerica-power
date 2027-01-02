@@ -1,0 +1,65 @@
+import type { BrowserWindow, Point, Rectangle } from 'electron'
+
+/** The window keeps this width and only the pill moves inside it: moved together, they jump. */
+const WIDTH = 400
+/** What the shadow takes beside and under the bar. */
+const HALO = 18
+
+type Size = { width: number; height: number }
+
+/**
+ * On the Mac the window is wider than the bar drawn in the middle of it. Over the empty part the
+ * mouse is for the app below, and a window of Electron takes it all or none.
+ */
+export function createBarRoom(win: BrowserWindow, cursor: () => Point, closed: () => boolean) {
+  let content: Size | null = null
+  let through: boolean | undefined
+  let pressed = false
+
+  /** The bar on the screen. All of the window while its size is not known. */
+  function seen(): Rectangle {
+    const { x, y, width, height } = win.getBounds()
+    const bar = content ?? { width, height }
+
+    return { ...bar, x: x + Math.max(0, (width - bar.width) / 2), y }
+  }
+
+  function look(at: Point) {
+    const bar = seen()
+    const over =
+      !closed() &&
+      at.x >= bar.x &&
+      at.x < bar.x + bar.width &&
+      at.y >= bar.y &&
+      at.y < bar.y + bar.height
+
+    if (through === !over) return
+    through = !over
+    win.setIgnoreMouseEvents(through, { forward: true })
+  }
+
+  win.webContents.on('before-mouse-event', (_event, { type, modifiers, x, y }) => {
+    pressed = type !== 'mouseUp' && (modifiers?.includes('leftbuttondown') ?? false)
+    const now = win.getBounds()
+
+    // The window follows a drag a little behind the pointer, and still has to hear of its end.
+    if (!pressed) look({ x: now.x + x, y: now.y + y })
+  })
+  win.on('hide', () => {
+    pressed = false
+  })
+
+  return {
+    seen,
+    /** The window for a bar of this size. */
+    around(size: Size): Size {
+      content = size
+
+      return { width: Math.max(WIDTH, size.width + HALO * 2), height: size.height + HALO }
+    },
+    /** The bar or the window changed, and the pointer may not have moved. */
+    changed() {
+      if (!pressed && !win.isDestroyed()) look(cursor())
+    },
+  }
+}

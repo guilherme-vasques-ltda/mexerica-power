@@ -242,11 +242,16 @@ test('a request that was cut or never came is said in the panel until the name i
 })
 
 test('a command that was not done returns to the box, unless something else was typed', async () => {
-  let refusal: string | null = null
+  let answer: (code: string | null) => void = () => {}
   const listeners = new Set<(event: unknown, value: unknown) => void>()
   const ipc = {
     invoke: async (channel: string, value?: { type: string }) => {
-      if (channel === HOST_IPC) return value?.type === 'send' ? refusal : 'conversation'
+      if (channel === HOST_IPC)
+        return value?.type === 'send'
+          ? new Promise<string | null>((done) => {
+              answer = done
+            })
+          : 'conversation'
 
       return channel === SKYBERGA_IPC.getSnapshot ? skybergaFixtures.idle : null
     },
@@ -264,24 +269,31 @@ test('a command that was not done returns to the box, unless something else was 
   await act(() => {
     for (const listener of [...listeners]) listener({}, { type: 'transcript', text: 'oi' })
   })
-  const box = () => hud.querySelector('input') as unknown as HTMLInputElement
+  const box = () => hud.querySelector('input') as unknown as HTMLInputElement | null
+  const open = () =>
+    act(() => void hud.querySelector<HTMLButtonElement>('[data-bar-say]' as never)?.click())
   const type = (text: string) => {
     const set = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set
 
     set?.call(box(), text)
-    box().dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+    box()!.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
   }
   const send = async (text: string, code: string | null, meanwhile?: string) => {
-    refusal = code
+    await open()
     await act(() => type(text))
-    await act(async () => {
-      box().dispatchEvent(
+    await act(() => {
+      box()!.dispatchEvent(
         new dom.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }) as unknown as Event,
       )
-      if (meanwhile) type(meanwhile)
     })
+    assert.equal(box(), null, 'sent, the pill goes back to saying what it does')
+    if (meanwhile) {
+      await open()
+      await act(() => type(meanwhile))
+    }
+    await act(async () => answer(code))
 
-    return box().value
+    return box()?.value ?? ''
   }
 
   assert.equal(await send('rola para baixo', 'quick_paused'), 'rola para baixo')
@@ -301,12 +313,13 @@ test('a command that was not done returns to the box, unless something else was 
   assert.equal(await send('resume esta página', null), '')
 
   // What the conversation refused comes back the same way, after anything typed since.
+  await open()
   await act(() => type('outra coisa'))
   await act(() => {
     for (const listener of [...listeners])
       listener({}, { type: 'transcript', text: 'um pedido longo' })
   })
-  assert.equal(box().value, 'outra coisa um pedido longo')
+  assert.equal(box()?.value, 'outra coisa um pedido longo')
 })
 
 test('the app opens Skyberga in its own conversation and lends it Settings and the voice', async () => {

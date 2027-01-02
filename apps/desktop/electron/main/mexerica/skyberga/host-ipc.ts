@@ -134,7 +134,6 @@ export function registerPanelHost(
       hearsStop: hooks?.hearsStop?.() ?? false,
       ...(hooks?.pointing && { point: hooks.pointing.help() }),
       live: heard && heard.sessionId === controller.grant()?.sessionId ? heard.now : null,
-      ...(state.hud?.frame() ?? { notch: null, home: true }),
     }
   }
   /** For the icon in the app: how it goes, with no countdown to answer and no result to close. */

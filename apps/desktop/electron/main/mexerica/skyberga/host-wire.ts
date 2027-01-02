@@ -166,19 +166,7 @@ const isBarNumbers = (v: unknown) =>
   words(v.said)
 
 const isBarState = (v: unknown): v is BarUpdate =>
-  fields(v, [
-    'step',
-    'needs',
-    'hold',
-    'missed',
-    'job',
-    'notch',
-    'home',
-    'ending',
-    'halt',
-    'live',
-    'hearsStop',
-  ]) &&
+  fields(v, ['step', 'needs', 'hold', 'missed', 'job', 'ending', 'halt', 'live', 'hearsStop']) &&
   typeof v.hearsStop === 'boolean' &&
   (v.live === null || LIVE_NOW.some((live) => live === v.live)) &&
   job(v.job) &&
@@ -187,10 +175,7 @@ const isBarState = (v: unknown): v is BarUpdate =>
   line(v.step) &&
   line(v.needs) &&
   typeof v.hold === 'boolean' &&
-  typeof v.missed === 'boolean' &&
-  typeof v.home === 'boolean' &&
-  (v.notch === null ||
-    (fields(v.notch, ['width', 'height']) && positive(v.notch.width) && positive(v.notch.height)))
+  typeof v.missed === 'boolean'
 
 export type VoiceUpdate =
   | { type: 'phase'; phase: 'idle' | 'recording' | 'transcribing' }

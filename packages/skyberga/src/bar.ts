@@ -46,8 +46,6 @@ export type Activity = {
 export const workInCourse = ({ step, job }: Pick<Activity, 'step' | 'job'>) =>
   step !== null || job?.over === false
 export type BarMove = 'start' | 'move' | 'end' | 'home'
-/** What the page draws around: the camera, and whether the bar hangs from the top edge. */
-export type BarFrame = { notch: { width: number; height: number } | null; home: boolean }
 export const WORK_KINDS = ['form', 'message', 'note', 'file', 'other'] as const
 export const isBarDestination = (value: unknown): value is string =>
   typeof value === 'string' &&
@@ -134,16 +132,15 @@ export type BarSaved = {
   /** The person types a password. `leave`: the cursor has to leave the field first. */
   yours?: 'type' | 'leave'
 }
-export type BarUpdate = Activity &
-  BarFrame & {
-    ending: BarEnding | null
-    halt: Halt
-    live: LiveNow | null
-    /** "Stop" said alone pauses right now, with the microphone of this Mac already open. */
-    hearsStop: boolean
-    point?: PointHelp
-    saved?: BarSaved
-    /** Absent where numbers are not offered. */
-    numbers?: BarNumbers | null
-    watch?: import('./watch.ts').WatchFrame
-  }
+export type BarUpdate = Activity & {
+  ending: BarEnding | null
+  halt: Halt
+  live: LiveNow | null
+  /** "Stop" said alone pauses right now, with the microphone of this Mac already open. */
+  hearsStop: boolean
+  point?: PointHelp
+  saved?: BarSaved
+  /** Absent where numbers are not offered. */
+  numbers?: BarNumbers | null
+  watch?: import('./watch.ts').WatchFrame
+}

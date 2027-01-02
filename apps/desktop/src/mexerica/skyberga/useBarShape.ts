@@ -1,12 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useCallback, useEffect, useRef, useState } from 'react'
-
-import type { PointerEvent } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 /** With nobody using it, the bar becomes the face and the state after this long. */
 export const BAR_SHRINK_MS = 5000
-/** Small with a Point button, the bar waits this long under the pointer before it grows. */
-export const BAR_GROW_MS = 350
 
 /**
  * Small, in full, or open with the conversation. `moment` names what the person should see
@@ -15,10 +11,10 @@ export const BAR_GROW_MS = 350
 export function useBarShape(
   attention: boolean,
   moment: string,
-  /** Counts what was dictated: the box it fills has to be on the page. */
+  /** Counts what was dictated or came back unsent: the box it fills has to be on the page. */
   dictated: number,
-  /** The small bar has a Point button, which must not move away from the click. */
-  pointable = false,
+  /** Only at rest: what she is doing stays in view for as long as she does it. */
+  rests: boolean,
   shrinkMs = BAR_SHRINK_MS,
 ) {
   const [open, setOpen] = useState(false)
@@ -26,8 +22,7 @@ export function useBarShape(
   const [awake, setAwake] = useState(true)
   const [seen, setSeen] = useState(moment)
   const [heard, setHeard] = useState(dictated)
-  const growing = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const small = !open && !over && !attention && !awake
+  const small = rests && !open && !over && !attention && !awake
 
   if (seen !== moment) {
     setSeen(moment)
@@ -38,18 +33,11 @@ export function useBarShape(
     setOpen(true)
   }
   useEffect(() => {
-    if (!awake || open || over || attention) return
+    if (!awake || open || over || attention || !rests) return
     const timer = setTimeout(() => setAwake(false), shrinkMs)
 
     return () => clearTimeout(timer)
-  }, [awake, open, over, attention, moment, shrinkMs])
-
-  useEffect(() => () => clearTimeout(growing.current), [])
-
-  function grow() {
-    setOver(true)
-    setAwake(true)
-  }
+  }, [awake, open, over, attention, rests, moment, shrinkMs])
 
   return {
     open,
@@ -59,16 +47,11 @@ export function useBarShape(
       setAwake(true)
     }, []),
     hover: {
-      onPointerOver: ({ target }: PointerEvent) => {
-        clearTimeout(growing.current)
-        if (!small || !pointable) grow()
-        else if (!(target as Element).closest('[data-bar-point]'))
-          growing.current = setTimeout(grow, BAR_GROW_MS)
+      onPointerOver: () => {
+        setOver(true)
+        setAwake(true)
       },
-      onPointerLeave: () => {
-        clearTimeout(growing.current)
-        setOver(false)
-      },
+      onPointerLeave: () => setOver(false),
     },
   }
 }

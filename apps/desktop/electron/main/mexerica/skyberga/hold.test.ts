@@ -142,8 +142,6 @@ test('the bar wire takes the question and its answers, and no other text', () =>
     hold: false,
     missed: false,
     job: null,
-    notch: null,
-    home: true,
     ending,
     halt: 'stopped',
     live: null,

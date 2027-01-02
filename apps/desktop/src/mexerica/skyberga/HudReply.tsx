@@ -36,7 +36,7 @@ export function HudReply({
   return (
     <section
       data-skyberga-reply={status}
-      className="flex w-full max-w-[444px] items-start gap-2 rounded-xl bg-surface p-3 text-[13px] leading-[19px] text-main"
+      className="flex w-full max-w-[344px] items-start gap-2 rounded-xl bg-surface p-3 text-[13px] leading-[19px] text-main"
     >
       <div role="status" className="min-w-0 flex-1">
         {text && (
