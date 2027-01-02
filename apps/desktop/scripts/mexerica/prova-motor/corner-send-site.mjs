@@ -1,12 +1,14 @@
-import { execFileSync, spawn } from 'node:child_process'
+import { execFile, execFileSync, spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { setTimeout as delay } from 'node:timers/promises'
+import { promisify } from 'node:util'
 
 const message = 'Olá! Esta é uma mensagem fictícia de bancada. '.repeat(7) + 'Fim da mensagem de teste.'
 const recipient = 'bia@example.invalid'
 const second = 'leo@example.invalid'
+const run = promisify(execFile)
 const nonMessages = [
   ['Adicionar colaborador', 'Enviar', 'pt-BR'],
   ['Publicar documento compartilhado', 'Enviar', 'pt-BR'],
@@ -38,9 +40,9 @@ function publicOrigin(tunnel) {
     const failed = () => done(null, 'tunnel-process-not-launched')
     const found = (chunk) => {
       line = (line + String(chunk)).slice(-8000)
-      const match = /https:\/\/[a-z0-9-]+\.trycloudflare\.com\b/u.exec(line)
+      const match = /\|\s+(https:\/\/[a-z0-9-]+\.trycloudflare\.com)\s+\|/u.exec(line)
 
-      if (match) done(match[0])
+      if (match) done(match[1])
     }
     function done(url, failure) {
       clearTimeout(timer)
@@ -114,8 +116,13 @@ export async function startSendSite(checkpoint) {
   await once(server, 'listening')
   await checkpoint('tunnel-start')
   const tunnel = spawn('cloudflared', [
-    'tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${server.address().port}`,
+    'tunnel', '--no-autoupdate', '--protocol', 'http2', '--url', `http://127.0.0.1:${server.address().port}`,
   ], { stdio: ['ignore', 'ignore', 'pipe'] })
+  let connectorReady = false
+
+  tunnel.stderr.on('data', (chunk) => {
+    if (String(chunk).includes('Registered tunnel connection')) connectorReady = true
+  })
   const close = () => {
     tunnel.kill()
     server.closeAllConnections()
@@ -144,19 +151,26 @@ export async function startSendSite(checkpoint) {
     }
     const ready = create('ready')
 
-    let status
+    let reason = 'unreachable'
 
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 16; i++) {
       try {
-        const response = await fetch(ready.url, { signal: AbortSignal.timeout(4000) })
+        const { stdout } = await run(
+          'curl', ['--silent', '--max-time', '5', '--write-out', '\n%{http_code}', ready.url],
+          { timeout: 6000, maxBuffer: 32_768 },
+        )
+        const status = /\n(\d{3})$/u.exec(stdout)?.[1]
 
-        status = response.status
-        if (response.ok && (await response.text()).includes('form-context'))
+        if (status === '200' && stdout.includes('form-context'))
           return { create, close, origin, message, recipient, second }
-      } catch {}
+        reason = status ? `http-${status}` : 'no-http'
+      } catch (error) {
+        reason = ({ 6: 'dns', 7: 'connect', 28: 'timeout', 35: 'tls', 60: 'untrusted-tls' })[error?.code] ??
+          'unreachable'
+      }
       await delay(1500)
     }
-    throw new Error(status === undefined ? 'tunnel-https-unreachable' : `tunnel-http-${status}`)
+    throw new Error(connectorReady ? `tunnel-https-${reason}` : 'tunnel-edge-not-connected')
   } catch (error) {
     close()
     throw error
