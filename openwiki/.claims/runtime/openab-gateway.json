@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6cbd57dcc70d59bbd133ea1ed0e8c13caf5dcd2d92ad3f99925de96e6ac64919",
+  "pageVersion": "sha256:882056ecb1588bd74320c4e27616a8fc796f8f4b1ea3e61cbd38e58cfbad0e5f",
   "claims": [
     {
       "id": "claim_e300b7c1f1574143be43aaebb17e51c1",
@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:1bde64296f7c5f19c8b7d59946c9613f65e032bd23c35e282c58938fdedca5f4"
+          "version": "repo-file-v1:sha256:736ed5082695bb4ed2c3d03a6d43906008a0dfd4f73ad3ab8aa4de482620d945"
         }
       ]
     },
@@ -155,6 +155,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T05:16:42.322Z"
+    "at": "2027-01-02T17:03:13.167Z"
   }
 }

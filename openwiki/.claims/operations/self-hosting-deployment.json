@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:69c8dd5eadb049da384b8f374619b9e9c5ed1dcbd97ebd12336210803641bf72",
+  "pageVersion": "sha256:c6cdeb0ff93453e8b58fbd1de91b9381b36b0c73639b4a0c933645619fb5ebee",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -131,7 +131,7 @@
           "version": "repo-lines-v1:sha256:5a564da69898951cfbc7b7efb3739eb3832f40f2f943711f8579c23985de69ea:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjFmZmFkNzQ3ZjFiM2ZiMjg4ZTc3Yjc3ZWI3YmNmOGE0Nzc3MTM5MjIxY2M2YzJiOTcwNWZhNTg3ZjExYThlNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjk5MTFkYWEzMWJjODU2NDEwZDRhN2QzN2QxMDY0NWNkMmE4Y2IyNWJmODk5OTIxYzM2YWUxZDExOGNhZGI5MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWExNjQ0Y2ViODU5Y2NlZDcwZjFlNDg5YzFjMDM4YWMzNzE3YjEwY2U3N2QyYWE5OTY1NjRhZDllZGZkODRlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L392-L392",
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L393-L393",
           "version": "repo-lines-v1:sha256:5099d73c716e4495b282ee168ac209165e7d2b6f5e61be8feaad64421f6bc3e2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTA5OWQ3M2M3MTZlNDQ5NWIyODJlZTE2OGFjMjA5MTY1ZTdkMmI2ZjVlNjFiZThmZWFhZDY0NDIxZjZiYzNlMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTA5OWQ3M2M3MTZlNDQ5NWIyODJlZTE2OGFjMjA5MTY1ZTdkMmI2ZjVlNjFiZThmZWFhZDY0NDIxZjZiYzNlMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjUyYzQxMjVlZmYwZjVlMjMyNDUyMWZmMDlkZjEzMzMxNDljYzgxYmUwZjI0M2Y0NDJkYTJiMjg5MzllYTM5ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTNjNjJkOThjNGVmOWRiZmI5OTRlY2FlZDVmZDZkMDhjZjdmN2UwYzk3M2E2NTc3ODhhNTkyMDhjOTU3ZGVjNyJ9"
         }
       ]
@@ -141,11 +141,11 @@
       "statement": "The deployment overlay forwards the development plugin team allowlist and disabled service list, both checked by the recipe guard.",
       "evidence": [
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L417-L418",
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L418-L419",
           "version": "repo-lines-v1:sha256:8cca9f0c8ab27c144e0104174d12cf4cfc40b1a2777be4e5dbaa52e0241de7e4:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmQ4MThlYTQ0ZWZkNjEyYjk3NzVkZTQ4NDI4ZmFhMTkyNzJjM2I5YTdiMWZmNDE2OTRjNzk3N2VjNTFhOTBlYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzgzMjI4YmY2MTIxZGUxNjE4MDEyNDU1NThhYWQ1ZjgxNDVlMmFlMWEzNmZjMzA3NDk2ZGJhMDk2M2E5ZDM3OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGVkMmFiZThmNjk3MGU0OThmZTAxZjIxMDdhNTI5MjIzMWRjZjU4ZWZjYTc1MDI4Y2ZmN2UxYTkxOGZmYWQxNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGVkYTM3MzcwODZkMGVlN2JkYjgxNmZkYzMwMWE0YWIzMzcwYmJiZGJjMjE4Mzc4MDc1NmQ4Y2U5Y2ZjZDQxOSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/config.ts#L292-L293",
+          "resource": "repo://apps/backend/src/config.ts#L294-L295",
           "version": "repo-lines-v1:sha256:9ccc1748bbbc44ea119c1cc95856ac3c7880353981786e71fd8b344aa6f23818:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjE5YzJlZjc1OTc1NWM0YTAwOGY1NjgxMDM2OGQ5NTJlODIwMjdjNjFhZTRjYTlkYzRlOTc4MzM1MmUxZmU3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODc0ZWIxMTYzNjFhY2Y2ZGQ2M2Q0MzY4YjhiMmQ0OTczYjM3NTgyMmFjMjhhZDVmNTJlMWVkY2JiMDE4NmVhZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTA1MTcwNjU5N2QyNzdjZGFiZTI2NTU0Mzc2OWM0OTM3ODQyMjBmMTUwMDY3Y2RhMDE1ZDRmMTgyMWJiOGIzOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2U5MDVmOTEwNTA3YjM2M2YzMWE3OWNjZjBhNWRlMzdhNjNlMGY5NDQyMjczZmNmZTE4NmJmMzI1NmIzZWFhMyJ9"
         },
         {
@@ -205,7 +205,7 @@
           "version": "repo-lines-v1:sha256:a335e74838276d49a7da617387f8228860c563be0bafd957dfcabd8b8d58e31c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTMzNWU3NDgzODI3NmQ0OWE3ZGE2MTczODdmODIyODg2MGM1NjNiZTBiYWZkOTU3ZGZjYWJkOGI4ZDU4ZTMxYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTMzNWU3NDgzODI3NmQ0OWE3ZGE2MTczODdmODIyODg2MGM1NjNiZTBiYWZkOTU3ZGZjYWJkOGI4ZDU4ZTMxYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzY5N2Q0MjRmOWZmNDU2YTU5MGExMzdlOWU3Y2ViOWI4YWFlMzM5ZTM1YjA5MWU0MThlMGExMzEwMTQwYjU5NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzQzZDAzZDQ2MWRiNWUwMTM1MWMzNDg2M2U2NjRjNTlmMzMwMThhMzM0YjYzYjExZjYyMjI3M2IxOTg1MmMwMyJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L463-L463",
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L464-L464",
           "version": "repo-lines-v1:sha256:b8002a1f5a492277e3bbb57de4eee619509c70472b455f49335885e5a02a9c19:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjgwMDJhMWY1YTQ5MjI3N2UzYmJiNTdkZTRlZWU2MTk1MDljNzA0NzJiNDU1ZjQ5MzM1ODg1ZTVhMDJhOWMxOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjgwMDJhMWY1YTQ5MjI3N2UzYmJiNTdkZTRlZWU2MTk1MDljNzA0NzJiNDU1ZjQ5MzM1ODg1ZTVhMDJhOWMxOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzIwMWM2ZTI5OGQyNjc5ODA1NjJlYTUxYmZmMTA3NDY4MTIyYjhhODllZDNhZGNhYTQ2ZGY2OTEwMTUxOGVjNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGE2Y2UzNjRmYWExNWM4NDRlNmViODE0NDYxNDYxZTZjYmIzYjk5YmVhMGE2NjMxNGExN2EyZmZmNDA2OTQ1MCJ9"
         }
       ]
@@ -245,7 +245,7 @@
           "version": "repo-lines-v1:sha256:b6a8e41e4b074c11bdf4d73ca47466b2f078e397f6016581e7980495bad6dcee:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjZhOGU0MWU0YjA3NGMxMWJkZjRkNzNjYTQ3NDY2YjJmMDc4ZTM5N2Y2MDE2NTgxZTc5ODA0OTViYWQ2ZGNlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjZhOGU0MWU0YjA3NGMxMWJkZjRkNzNjYTQ3NDY2YjJmMDc4ZTM5N2Y2MDE2NTgxZTc5ODA0OTViYWQ2ZGNlZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjI1NTVhY2EwYTkzZjFkNDZhYjVlNWI4ZDg1NjY1NzE2ZDFlNGVlODFlY2Y3ZDhkYTA4OWFmMTA1NjdkMTY2ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWRiNTljOTU1MjRkNjU3NGIyZjY4NGJkODY1NzAyMDVjYmY1MDgxNjRiMDQzZWUzZDg1MmY2ODAyMWE5ZDYxZSJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L411-L411",
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L412-L412",
           "version": "repo-lines-v1:sha256:44602772f7e64deb94fadf072b20d4a02993094a88a19574950ec74a8fbadcc4:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDQ2MDI3NzJmN2U2NGRlYjk0ZmFkZjA3MmIyMGQ0YTAyOTkzMDk0YTg4YTE5NTc0OTUwZWM3NGE4ZmJhZGNjNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDQ2MDI3NzJmN2U2NGRlYjk0ZmFkZjA3MmIyMGQ0YTAyOTkzMDk0YTg4YTE5NTc0OTUwZWM3NGE4ZmJhZGNjNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzZmMjhkNGJjYWMwNzllNzYyNDI4YzJiMTFkZWJhZjFjZjI4ZTg1ZDZjZWVhODQ1YjgwMmI5MDBjZGYzNjc5MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGNiNDBiMDI2MjExNDQxMWVlY2Q5Y2Y2YjczNzllNTdmMmY5MTJjZDNjNTY5ZDdjZjJiNGE3ZDk3Y2Y4MTEzNSJ9"
         }
       ]
@@ -267,7 +267,7 @@
           "version": "repo-lines-v1:sha256:9ade88619557679093ba1c631011022e0a7f019126d31daf9e8a57ea107a3c70:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWFkZTg4NjE5NTU3Njc5MDkzYmExYzYzMTAxMTAyMmUwYTdmMDE5MTI2ZDMxZGFmOWU4YTU3ZWExMDdhM2M3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWFkZTg4NjE5NTU3Njc5MDkzYmExYzYzMTAxMTAyMmUwYTdmMDE5MTI2ZDMxZGFmOWU4YTU3ZWExMDdhM2M3MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTZlMDZjMGJjMmQ0OTk3NzUwNDYxYzQxYzA3MGIzMWFiMzE5ZDEwYzE1MTgyYTQzZGE4ZTVmODAwOWUwZmNmOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjhlYWU5N2VkYjRhM2YyYmYzMTUzMjQzYzQyZWU1YzNkOGY0MjkxYzNiNWI0MzgxYzljNzA4ODdmMGUyNGUzMyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/config.ts#L185-L185",
+          "resource": "repo://apps/backend/src/config.ts#L186-L186",
           "version": "repo-lines-v1:sha256:7953b54504a1ab2ebb0ecc9110dece8214640279391223b7a5903dbec4bc068b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk1M2I1NDUwNGExYWIyZWJiMGVjYzkxMTBkZWNlODIxNDY0MDI3OTM5MTIyM2I3YTU5MDNkYmVjNGJjMDY4YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk1M2I1NDUwNGExYWIyZWJiMGVjYzkxMTBkZWNlODIxNDY0MDI3OTM5MTIyM2I3YTU5MDNkYmVjNGJjMDY4YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODBlY2JmOWJhMzhkMTZmN2FkMzgyMTEzYTJkN2Q1MzBlODMwMzBjNTg4ZGIwNWFjN2UzMmY4NWRkYzU3ZDQyYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDQ3NmI2ZGQzZTQyNTg1MjU4N2ZkNGViZjhhNDAxZTkwNmU1MDc0YTQwZmFjMDZiODVmZTMxYTE0YzhmZTZkZCJ9"
         }
       ]
@@ -307,7 +307,7 @@
           "version": "repo-lines-v1:sha256:90c64d3d58370edbe52cab3b905fce9ff44ae09b2ea3e1e75353b98b7b032bfe:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTBjNjRkM2Q1ODM3MGVkYmU1MmNhYjNiOTA1ZmNlOWZmNDRhZTA5YjJlYTNlMWU3NTM1M2I5OGI3YjAzMmJmZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTBjNjRkM2Q1ODM3MGVkYmU1MmNhYjNiOTA1ZmNlOWZmNDRhZTA5YjJlYTNlMWU3NTM1M2I5OGI3YjAzMmJmZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTEwOWYzNjI4Y2E1ZjA2ZWQzODczMzgyZmZmMzc2MTBlZWNjYmY2ZjZjNTBmZjU4NDdiYThlNmM5M2VlMWRlMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTU4NGMxODIwNzdlOGNkNzgyMzE5NzUyODA0MmFiMDgzNWQ3NGRiZGI3NzA2OTM1OGVmODIwYWQxZTQ1ZGE2NiJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L393-L394",
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L394-L395",
           "version": "repo-lines-v1:sha256:eddcf2bb0d7d1d0080ca88c2f09542c5a8194edcbf42b9b7174279f64501a216:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWJjNTQ2OTEyOGM2ZGRjYmIyMmIxMTk4MzA1MjJjMDcwNDUyYjdiMTg2MWFjNWIwN2VlZmY2NDg2MzRkNjQ3NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDI5MTU3OTc2MzM0M2U3ZDk3ZDA5ODgxNzNiYzdhMzlhY2EyOGRhY2JhZGI5ZTZmMzI3OGVkNjg1ZmQzNGYyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzAwNTE3YWJlNTBlOWQ5ZGRmYzdhNTUwMmVlYmFmZDg4MTQ2MjdlNjU4ODExZjczNmZhYmUwZjc3MjU0MDY4MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGNmY2NiZTAwYzIxOTA4NTAyMzhkZTJkMDUzNjc5MjE3YmZlY2Y5ZTMzNDMxZmY5YTBhOWYwNjBjN2E5MjY5MSJ9"
         }
       ]
@@ -469,7 +469,7 @@
       "statement": "The deployment overlay forwards the meeting settings to the backend; the recipe check requires MEETING_NEW_JOINS_PAUSED to default to true in the overlay and the other meeting examples to stay blank.",
       "evidence": [
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L449-L450",
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L450-L451",
           "version": "repo-lines-v1:sha256:eb507ba9d4b0b2d6f949da87339587e84477d8242670362379498df142d5c6d6:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2E3ZjFjNmIyYWYwMmMzNmI2MGI3NzJjNGU5NjZkN2Y2OTM0ZTE3YWQ5MWE0ODc0NDU4N2ZkYjhlMWQwZjY0ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzk3NTkxOTk1NmMzMTU2YWRlNDkxMzQzNGIxZTU1MDZmNWI3Nzc4Njk4NDc5Y2MxMDQwNDQ3NDdjYjIxM2Q3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTQwMzQ4YjIxZDk5YjIzYjY3NzBmZmFiMzViYjg2MDM5ZGQ0MjIwZDk3NGNmNzIyYzdkNDUzNWNjNWJkZGU4ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODRkMGI2OTZjODAzMzg1OTVjMTdmMjc1ZjlhY2UzYzc3OGVlNmI1Mzg1MmExM2I4ZGJiOGJiNTZmYTYyZWZkYiJ9"
         },
         {
@@ -481,7 +481,7 @@
           "version": "repo-lines-v1:sha256:55dd6dd91d3ed5d20ab2f0fd2598e678897fe5a99801b5d564f841f5f7aab539:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTVkZDZkZDkxZDNlZDVkMjBhYjJmMGZkMjU5OGU2Nzg4OTdmZTVhOTk4MDFiNWQ1NjRmODQxZjVmN2FhYjUzOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTVkZDZkZDkxZDNlZDVkMjBhYjJmMGZkMjU5OGU2Nzg4OTdmZTVhOTk4MDFiNWQ1NjRmODQxZjVmN2FhYjUzOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTJhNjQxNTE3MGY3OTI5NmJiODRlZTY0NGQ3ODgzYTU4Y2FlZjA2ZmNmNDVlNzYxNDVjMWZhODE0MGM5YmNjNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2FiOWM3MDFjMzI2ZjFhZTViODUyMGIwZTc2Mzg5MzA3MWEwMjc0ZDk1MGFkZTc4ZWFkZTIwMjkyMTgwMzFlYiJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/env.exemplo#L680-L682",
+          "resource": "repo://deploy/mexerica/env.exemplo#L682-L684",
           "version": "repo-lines-v1:sha256:d7bafdbdfea863e2c766a35ce60259e738543db05fb1678f79a3b90054f0feda:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmE4OTc4NzI0MGQ1YmRhMjMyN2ZlZTI3NTM2YTE1M2NlMTZlNTlmNDUxZThlOTk0ZGFiZTQzODg3Yzk0NGFmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2VlYTBjOTgzMzFhMzY1NWFmNDA0MGFlODUwMTJmYjA0ZDQ1NGE0ZmNlNzEzNTUxOTY0NWRkZDQ4OTUzZGYzYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjc2NmQ3YTM1MTdjODc2ZjA0YzhjNmRjYzIxMzg3ZmZmMWVkM2E3OWZmMzlmOGRiYjAyMTU0ZDRlNTgzMDcxOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDI0NTAxNzhjMWI3Yjc0NDQ1YTE1MDE4N2VlZDU3N2U3NDkwYzMzOTMxODFmYjg1ODg2MmJlOWEwMTIyMWVhYiJ9"
         }
       ]
@@ -511,7 +511,7 @@
       "statement": "The backend and Compose enable the Mexerica base prompt by default; disabling it restores the original template.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config.ts#L179-L179",
+          "resource": "repo://apps/backend/src/config.ts#L180-L180",
           "version": "repo-lines-v1:sha256:3f863bdeba6aa74ca1fa567f693444776f7c53442b9a53ac1bc411a5d664888c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Y4NjNiZGViYTZhYTc0Y2ExZmE1NjdmNjkzNDQ0Nzc2ZjdjNTM0NDJiOWE1M2FjMWJjNDExYTVkNjY0ODg4YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Y4NjNiZGViYTZhYTc0Y2ExZmE1NjdmNjkzNDQ0Nzc2ZjdjNTM0NDJiOWE1M2FjMWJjNDExYTVkNjY0ODg4YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWJiZjVjODM2YTg1MDhkZGRjOWQ3NjE5MWZiYjkwNGQ0OThiZWU5MzNmN2Y3ZDA2MjM3ZjI1YTAwMWFkYmQ0ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTBlMGNlYjJiZDU2OTJlYWY1ODUxN2FmMGRhMTUzYTQyMjVjYWI5OTk2OGM0ZGRiZTM5ZWUzYWNjZGZhYzMxZCJ9"
         },
         {
@@ -547,7 +547,7 @@
       "statement": "The backend and Compose enable outside content notes by default.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config.ts#L181-L181",
+          "resource": "repo://apps/backend/src/config.ts#L182-L182",
           "version": "repo-lines-v1:sha256:26c343f1b75dee56bda742ea111d42face047003b0adcde466f641a8ee0323f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjZjMzQzZjFiNzVkZWU1NmJkYTc0MmVhMTExZDQyZmFjZTA0NzAwM2IwYWRjZGU0NjZmNjQxYThlZTAzMjNmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjZjMzQzZjFiNzVkZWU1NmJkYTc0MmVhMTExZDQyZmFjZTA0NzAwM2IwYWRjZGU0NjZmNjQxYThlZTAzMjNmNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDEzMDlmNmE1MzgyYzkzMzdjYzNiYWVkODI5OGFkMTBkZWE1MjFjOTQ0OGVmMWZkNTdmYmQwYmI4YzI5Y2UwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODBlY2JmOWJhMzhkMTZmN2FkMzgyMTEzYTJkN2Q1MzBlODMwMzBjNTg4ZGIwNWFjN2UzMmY4NWRkYzU3ZDQyYiJ9"
         },
         {
@@ -579,7 +579,7 @@
       "statement": "Follow-up end notes default on; turning them off suppresses the note written when a follow-up ends, not the expiry itself.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config.ts#L183-L183",
+          "resource": "repo://apps/backend/src/config.ts#L184-L184",
           "version": "repo-lines-v1:sha256:fe0308b4dc4a4df1a8c99379eb559fa072ca84dda8366d1256234d96acf5406a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmUwMzA4YjRkYzRhNGRmMWE4Yzk5Mzc5ZWI1NTlmYTA3MmNhODRkZGE4MzY2ZDEyNTYyMzRkOTZhY2Y1NDA2YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmUwMzA4YjRkYzRhNGRmMWE4Yzk5Mzc5ZWI1NTlmYTA3MmNhODRkZGE4MzY2ZDEyNTYyMzRkOTZhY2Y1NDA2YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTBlMGNlYjJiZDU2OTJlYWY1ODUxN2FmMGRhMTUzYTQyMjVjYWI5OTk2OGM0ZGRiZTM5ZWUzYWNjZGZhYzMxZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODRkOTk4Nzk0NGQ5YWE2YWViYmRlZDZhOTUxZDE3Y2JkMmIyOWFjNDNkYmFjMTQ3ZWRmNGVkY2JlMzJmZTNhNyJ9"
         },
         {
@@ -611,7 +611,7 @@
       "statement": "The lean tool list for Codex and OpenCode is on by default and is switched off by its deployment setting.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config.ts#L184-L184",
+          "resource": "repo://apps/backend/src/config.ts#L185-L185",
           "version": "repo-lines-v1:sha256:f25002fa45ade2119c67c2ea19ee0c1be9b2701417244d0c126164f4b6c8f2db:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjI1MDAyZmE0NWFkZTIxMTljNjdjMmVhMTllZTBjMWJlOWIyNzAxNDE3MjQ0ZDBjMTI2MTY0ZjRiNmM4ZjJkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjI1MDAyZmE0NWFkZTIxMTljNjdjMmVhMTllZTBjMWJlOWIyNzAxNDE3MjQ0ZDBjMTI2MTY0ZjRiNmM4ZjJkYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGVhMDk0ZTllMjI5MjVhMjY5OWI1MjI4Y2M2NmVmYmUyMGM0NTFjNTllMjgxYTdlMmMxNTMwZTJkOWUzODcyMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGNiNDk2ZTUwY2Y1MTRmOGYxZWM5ZjAwYWU0OWU4NzQ1MTUxZWExMDc3MGIwYjkzMGMzMDM1NDZlYTEyOTEyZCJ9"
         },
         {
@@ -669,6 +669,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T05:16:42.115Z"
+    "at": "2027-01-02T17:03:44.563Z"
   }
 }

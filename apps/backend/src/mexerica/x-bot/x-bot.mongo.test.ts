@@ -6,6 +6,7 @@ import { randomBytes } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { removeTestTeam, seedActiveTeam } from '@/lib/test/team-membership-fixture'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 
@@ -43,6 +44,7 @@ const row = (id: string, userId = OWNER): AckRow => ({
 describe.skipIf(!process.env.TEST_MONGODB_URI)('the @mexericabot stores on MongoDB', () => {
   beforeAll(async () => {
     await connectDb()
+    await seedActiveTeam(TEAM, OWNER)
     await botTokens().deleteMany({})
     await ackRows().deleteMany({ teamId: TEAM })
     await xLinks().deleteMany({ _id: { $in: [OWNER, STRANGER] } })
@@ -54,6 +56,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the @mexericabot stores on Mongo
     await xLinks().deleteMany({ _id: { $in: [OWNER, STRANGER] } })
     await agentMessages().deleteMany({ sessionId: SESSION })
     await agentConversations().deleteMany({ sessionId: SESSION })
+    await removeTestTeam(TEAM)
     await closeDb()
   })
 

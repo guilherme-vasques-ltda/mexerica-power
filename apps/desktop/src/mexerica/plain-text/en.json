@@ -11,7 +11,6 @@
   "API key · {region}": "Access key · {region}",
   "Above 80% memory, stop idle runtimes (they resume on the next message). Above 90%, stop processes they started. Above 95%, stop the largest conversation, one at a time; the Agent goes on by itself later.": "Above 80% memory, stop idle AIs (they resume on the next message). Above 90%, stop processes they started. Above 95%, stop the largest conversation, one at a time; the Agent goes on by itself later.",
   "Add an MCP server": "Add own connector",
-  "Add new runtime": "Add new AI",
   "Add your first runtime to start a task.": "Add your first AI to start a job.",
   "Adding these people also lets them run any chat on {computer}, not just this one. Those chats use the sign-ins on that computer and can read files and run commands as its user.": "They will also be able to use any chat on {computer}, with its accounts, files and commands.",
   "Adding this person also lets them run any chat on {computer}, not just this one. Those chats use the sign-ins on that computer and can read files and run commands as its user.": "They will also be able to use any chat on {computer}, with its accounts, files and commands.",

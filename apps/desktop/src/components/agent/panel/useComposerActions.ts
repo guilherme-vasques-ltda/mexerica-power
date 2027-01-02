@@ -163,10 +163,10 @@ export function useComposerActions(
     reason: sendBlockedReason,
     draftKey,
     draft: () => {
-      const text = state.readText().trim()
+      const text = state.readText()
       const files = state.readFilePaths()
 
-      return text || files.length > 0
+      return text.trim() || files.length > 0
         ? JSON.stringify([draftKey, text, files, [...state.folderPaths]])
         : null
     },
@@ -371,7 +371,7 @@ export function useComposerActions(
     const remaining = secretGuard.onPaste(raw)
 
     if (!remaining) return
-    if (state.ref.current) handleComposerPasteText(state.ref.current, remaining, insertMention)
+    if (state.ref.current) handleComposerPasteText(state.ref.current, remaining)
     state.syncEmpty()
   }
 

@@ -81,7 +81,7 @@ export function makeAttachmentTurn(
     id: messageId,
     role: 'user',
     parts: [
-      ...(trimmed ? [{ type: 'text' as const, text: trimmed }] : []),
+      ...(trimmed ? [{ type: 'text' as const, text }] : []),
       ...(handoff ? [handoff] : []),
       ...(Array.isArray(uploadPart) ? uploadPart : uploadPart ? [uploadPart] : []),
     ],

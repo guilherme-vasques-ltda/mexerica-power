@@ -3,6 +3,7 @@ import '@/routes/agent'
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { removeTestTeam, seedActiveTeam } from '@/lib/test/team-membership-fixture'
 import { getConversationWithMessages, upsertConversationShell } from '@/lib/agent/db/conversations'
 import { setupAgentIndexes } from '@/lib/agent/db/events'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
@@ -22,6 +23,7 @@ import type { AgentRun } from './types'
 import type { UIMessage } from 'ai'
 
 const userId = new ObjectId().toHexString()
+const reader = new ObjectId().toHexString()
 const teamId = new ObjectId().toHexString()
 const text = (value: string) => [{ type: 'text' as const, text: value }]
 const chat = (name: string) => `${name}-${teamId}`
@@ -30,6 +32,7 @@ const live = test.skipIf(!process.env.TEST_MONGODB_URI)
 beforeAll(async () => {
   if (!process.env.TEST_MONGODB_URI) return
   await connectDb()
+  await seedActiveTeam(teamId, userId, reader)
   await setupAgentIndexes()
   for (const sessionId of ['same', 'stop', 'move', 'two', 'again', 'key', 'key-stored', 'recall'])
     await upsertConversationShell({
@@ -45,6 +48,7 @@ afterAll(async () => {
   if (!process.env.TEST_MONGODB_URI) return
   await agentMessages().deleteMany({ userId })
   await agentConversations().deleteMany({ userId })
+  await removeTestTeam(teamId)
   await closeDb()
 })
 
@@ -242,7 +246,6 @@ live(
     expect(history).toHaveLength(4)
     expect(history[1]?.parts[0]).toEqual(PERSONAL_RECALL_UNAVAILABLE)
     expect(history[3]?.parts).not.toContainEqual(PERSONAL_RECALL_UNAVAILABLE)
-    const reader = new ObjectId().toHexString()
 
     await agentConversations().updateOne(
       { sessionId: args.sessionId, userId },

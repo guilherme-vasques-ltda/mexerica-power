@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f28dcbef444e7f3a1f210dbbbc2788891ab4900f05e46edf277e5f750fa02cb3",
+  "pageVersion": "sha256:8106e287f450b326f9111b14375b798ee6477d81a9d98c37a5436a1b7bafb3c2",
   "claims": [
     {
       "id": "claim_e81b743340a34cefb6a1d90015582cb4",
@@ -27,11 +27,11 @@
       "statement": "Per-conversation CLI homes are derived from a hash of the conversation id so load, resume and token refresh keep the same home; a teammate acting in another's conversation gets a separate home; this is configuration isolation, not a security boundary.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/image/session-home.mjs#L34-L40",
-          "version": "repo-lines-v1:sha256:2893915c9c5ca37d26375af960be65b98ff339234ba2ca3dfcd651eff91513c6:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzMyYjYzNGE3MGJhMzk5NGUxZWU2YWVlMDEwZmEwZGQ5MTFjNzE1MGRmZmMzZTBmNmUwMDhhMDc5N2NkZTI4NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzc4OWM3NWRmMzBiZWVlZDkxNTI5ODlhMDIzODVjMWE5YTBmZWRkMmIwNTg4ODUwYjEzOTAzODdkOTE3OTBlZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDlmMmNmZjRhYzRmNTNmM2Y2MWY0MjAxYjUzZmE5YTU1OGRlNmZiZTc0ZDAwMGNhYzQ4YTIwM2NlYWZmMWNjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmVjN2NjODU4ZmFmNmNlZGMwMDFhNzY2YjQxMTlkNjljYTkwNGU2MjUwOGQ1NTYwYjIzMDMzNDA5MTA1NDEzZSJ9"
+          "resource": "repo://apps/runtime/image/session-home.mjs#L27-L56",
+          "version": "repo-lines-v1:sha256:49a5e91e809acb51c08e5b9f6aae6d30e026500f2206ab38df5034553e4fba7f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4ODhlYWVmZWNhMjU0ODM4MjBlNmZmMDAxYTA3ZjQ2ZWRmMDM1YjM5Y2E1YTg0YWE2ODc0NjNiMTMyNzNlNTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiZjVhOGVlMzU3NjZjYjYzZWJjMzM4ZmVmMjJkNmYyMWZmNjg1Y2NhMDNjYWQ5ZThiNDUzZWFkM2Q0OTM0OGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkM2U3MTM2YWI0ZjgyYTEwNDNhOWZhZDBmODk1ZWVhMjM0YWRiMDBjMjg1MGVkOTY0YjZkZGE4NGU1ZjlhYWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2NWRmZDM1NDIzOGQxZTIxM2ZkZDdkNjUyNWQ0M2NiNGMzYzM3OGM3NDcxOGMwZmYzYWI3YzczMWJlZDQ3YzYifQ"
         },
         {
-          "resource": "repo://apps/runtime/image/session-home.mjs#L344-L347",
+          "resource": "repo://apps/runtime/image/session-home.mjs#L360-L363",
           "version": "repo-lines-v1:sha256:8cc78704e5ad18515c1a77d5dfea568b612a06fc6accf086765687aba2e3cf20:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGVmOTg0MjM3ODE1YzRiYzM3NGU0NGQ2MzkwNjc1ZTZmZGIwMjg5Y2FmOWU2NjFkMGEyMjYwMWM5YTk3Yzc3MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc5NGEwYzlhMDQzYmM5ZDhjY2QyYzM2ZmM0OGJjMDZmMDQxMDliZjIzZmFjZDUwOGJhZDllYTBmNDdiZDEwNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWI4OTMyMDM2MjE0ZjBkNTk0ODY1OTU0ZDg3OTBlZjhhMTQzMjQyOTliYWVmZDIwNWEyYmE0M2ZlM2JhMGVkMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzk3NDRlMGVhOGFmZGE1MGJkY2Y5NGQzMzUxY2E4ZmZjNTg3Nzk4OWMzMjczZGVhNGI0ZjQ3NzAyNzU0NmE3MSJ9"
         }
       ]
@@ -133,16 +133,20 @@
       "statement": "OpenCode applies the conversation’s tool approval settings without adding a second confirmation to computer actions already governed by the backend.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/image/opencode-session.mjs",
-          "version": "repo-file-v1:sha256:c0a88ff24fc737039f9bc5524caa73aa1c62aec594b0d7be82344bb6bc0310de"
+          "resource": "repo://apps/runtime/image/opencode-session.mjs#L32-L79",
+          "version": "repo-lines-v1:sha256:5efde2bc20b7014e8a0324009833458415182dfc5f675e542a32c6965ea02984:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2YWRiNzM5MTczODAxODljNzFlMjMyNjhlMDRhZDdhNThkMmZiNTY5ZDc3ZGQyYjAyYzhkNDc5N2FlY2ZmZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmOTEwNmVjMDIwOTE1ODBmMTkxODAzOGFjNTliMTY0MjMwMGY3YTMyYzM1NDBhNzZkMGVhM2NkNzY4Y2RlYmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU4MzEzN2ZmNWI5M2FlOGFmYzNmMWI4ZWM0MWExNWRjMzBkZDVlZjI0NGUyOWUxMjgyMTg2YTExNTZlZmEwZjYifQ"
         },
         {
-          "resource": "repo://apps/runtime/image/acp-shim.mjs",
-          "version": "repo-file-v1:sha256:72922634bace2019d6840dc3e94dbce8ac72acb8bc021cdfa22c6755f7d7eac9"
+          "resource": "repo://apps/runtime/image/acp-shim.mjs#L245-L255",
+          "version": "repo-lines-v1:sha256:f600ac2a00adac9201e3455f6de6142056ecd65ccb269f72cb85220d3cd5c154:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5MmZiOTU5YzQzMzhkY2I0MTg5MDU4ODZkMDY1MWIwMmFmZjZhN2NlNGUxMDYyNmVhOGIzNGI1YjMxN2M1YTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0MzNkMGVhOWVjZjJmMzljOWE1MDQwNzM5NWVlNDExNzJmZTY4MmM5Yzg4NWEzNTA4Zjc1YmRlZTE1MWVmZmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkMjdhNWI1NWI4MjBjNjQxNDAyZWFkODgwOWU3YzgwYzBlMTExNDU2ZDRmY2I3NTNjOWE3OGE1ODhmYWU5MjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA0NzVjNTExYzMyYWQwNjA5OGU3OTRkZGMwNjg0YmM0ODNhMGRhODIyOTZhODRmNzliMzQ2ZmE4NDJlNjQ3OTgifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts",
-          "version": "repo-file-v1:sha256:a9b3431eebf4078a76c467abead9d5cb0952a5e3aa5bad4bd40f1d12963fbd8d"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts#L191-L197",
+          "version": "repo-lines-v1:sha256:cdbd814bd740567e2b0b62250d5f4cf8359b7471d4cc697f90007a421540d322:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODRjMDU1MTdiMGI3YWE3ZDZhMzU5YWJjNTE4ZGFjODk4ODc0ZGE5MjA0YjI0ODZiYjFkNzYzZjBiNjBmZjIyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzQwYzVkM2RjM2E3NzMwNzkzYzg5Mjc5NDhiNTU5NjY0MjA3Zjc5YmE4Nzc3M2MyMTUwMDQ0MzE5NjJmZDQ4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts#L256-L284",
+          "version": "repo-lines-v1:sha256:6511ddad3f43787268b978a59e560a90ddbc27ec97b0b0816cf3d6c84ecef47d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiYzk1NzQxYjJhZGNiYjQwODNiMWZmYWVlMDc1NGMxMTA4YWRkYjAyODcwMGRhMDMwZWFiNTJkMjBmMWMwZmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4ZDUzNWI2MDg3ZmJmNTYyMTQ3ZjhmN2QxYjQxMjUyMWQ0OTUxNzE2Njc2YTIwZjg1MDhiYWM3NzllZjIyMWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         }
       ]
     },
@@ -151,7 +155,7 @@
       "statement": "The ACP shim restores instructions after a per-session context drop and can start one OpenCode process using a private cache of recognized handshake metadata.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/image/acp-shim.mjs#L1104-L1115",
+          "resource": "repo://apps/runtime/image/acp-shim.mjs#L1144-L1155",
           "version": "repo-lines-v1:sha256:c57cfd94adfc6e40ef7bd7e6f1a7473afa4b1016359ee57d926598180b35ce32:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlNWVlODg3ODRkNmQyZDYzZmYzZTM4NWQ2YTgyZGJhNjQ4ZjhhNWRiOTU1ZDRlOGIyNGI2NDRiZGM4ZTI0OWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiNmE1OTg5ZmNlNTA0MjQwYjU4MGQ3ZTI4MGMwNGJkYjg3Y2IyMjg1M2ZiZTQ5ZDYyZDY4MmIyYTFkNjE1MWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyNjNjYmU0ZmEzMGVhNTdkNjAyYjc0NzZiZjY3ZTQwY2U4ZGI0ZTkxNGMwOTUwYTViODk2ZjA1OWNlYzdlM2QifQ"
         }
       ]
@@ -179,8 +183,8 @@
       "statement": "The runtime image builds on a digest-pinned Node 26 trixie-slim base.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/image/Dockerfile",
-          "version": "repo-file-v1:sha256:d295bbcb35450e4f00b797e2015ec3e743c8e9a63d7b2794883901c0295eb817"
+          "resource": "repo://apps/runtime/image/Dockerfile#L19-L19",
+          "version": "repo-lines-v1:sha256:aa24898b10e9b5a23f07fca809674d08f3e13912915e2e2fdf48770e773bddc2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWEyNDg5OGIxMGU5YjVhMjNmMDdmY2E4MDk2NzRkMDhmM2UxMzkxMjkxNWUyZTJmZGY0ODc3MGU3NzNiZGRjMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWEyNDg5OGIxMGU5YjVhMjNmMDdmY2E4MDk2NzRkMDhmM2UxMzkxMjkxNWUyZTJmZGY0ODc3MGU3NzNiZGRjMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTUwOTFjMjIxMmQwYTFmYTAxZjgxYzI4ZGI1NjcxN2ZkZDdlYjA3YzdhNTkzNTcwYTVhMjNkOTFhMzE3Y2YyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTBjZTExNWY1MjZlNjZjZWM1MjcwZjRjMzYxZTg0MmUwZDIzMGE3NDQzZDk2MzE0MjljNGFmMjdjYzNiNTBhNiJ9"
         }
       ]
     },
@@ -193,10 +197,40 @@
           "version": "repo-file-v1:sha256:4976f59822527e58690d8c9afc0d124aa9e711c12fe693735ca29719dea32092"
         }
       ]
+    },
+    {
+      "id": "claim_6d1359f9bc154216a4af3138024cdfbb",
+      "statement": "On a stock cloud computer, the Agent of a person who does not manage it is held to a folder of that person: the server names the person and accepts only OpenCode and Pi there, the computer makes the folder, and with no confining CLI on the computer the agent does not start.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-access/shared-terminal.ts#L18-L44",
+          "version": "repo-lines-v1:sha256:cc4b7b415b5070edf4234a8cf0db6b563d95572621e812de0c17a9124f471ec9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljZDViZTYwMGYzMzFlN2M2ZDExZGQ4NzI1ZDI0MTVkZDlkZTY2YzdhZTVjNmQwM2Y4MGRjNzg0ZWEyZDBhNGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRlZjk2MmI4NWVkM2I0NjAxZjRmOGVkMTdhMWZjYjZiMmM2YmVhMzAwMzUwYTM4NjdjZGI1ZmEyMmVlMTIzNGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUwNmNmYzA4YWQ3MjZkMWZhNjkxYTVlYjJjZGI5NDc0YzkzZWNlOTI4YzI2NWE1YjE1MjJhZGZmZDM5ZDBlYTcifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-access/own-folder.ts#L14-L56",
+          "version": "repo-lines-v1:sha256:3500b07d1be25ad8e12ba00671ed310168052b6235fd7e5ae31dcdbfbfbbc01a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzNmU2OGIxODIxNTUwNDYwOTg5NWYyODRkYmZjMThkMTA1OWZhZjlkMmEzZjY3ODNiMDg3OTVkMDdiZDU1ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlNTk0MWEyZTE3OWZmNDRjYzliYzVkMmIwYzAxMjlhMThlMGI2MzQ0MjQ4ZGM5ZGQzN2UxOGMyNzk1YzgwMjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjODRjZmEwMjQyMmM5YmNiZWMwMDdmZmRiZmJjZDU4MWY2YTJkYzE3Njk5ZTNlNWE4YjA5MzM2YTEwYjQ1ZGQifQ"
+        },
+        {
+          "resource": "repo://apps/runtime/image/mexerica/own-folder.mjs#L44-L56",
+          "version": "repo-lines-v1:sha256:dc38c84258de4ff6f99365b62d1640a948398789ac38a7c4d142e6187463f35f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyOTM4YTQ3NWM0ZmUzMjA5YzNhZWEzNTBkODljNjRkNmFlNzUzMjY2MjI4N2NjZDFjMTMzN2I1NGQ4YzEwMWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ2YzE3NmVmNTVmNjA3NDAwNTA4ZjRhODYyYjZmOTM2YWZkMDRjZmFjNWIxYzBiMjZkZTA0YTdlZDdkYTg2MzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3OGQwMTVkMDQ4OWFhMjU0MzY1ODc2ZTAyYjlmOTk1OThmZTU5MWNlOWVhMjVjOTZkMWViN2JmNWFiNDJkNjQifQ"
+        },
+        {
+          "resource": "repo://apps/runtime/image/mexerica/own-folder.mjs#L88-L118",
+          "version": "repo-lines-v1:sha256:99526d9fa165a15d627afe541df498bb44dccef9d3888601aa5ff1561fdcb87d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2NjU0NzY1MTViNDI0OWYzMTEwYjMxMjY1MzBiMDdkMDRjYjZhNzNiNjljNGQ5YzM2Y2QzMGI1NzdhM2RkZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmNjQ2NWQ4OTA2Yjk4MGJmODA0Zjc3NGVhMzE2MDIyODY2NWQ5MWRkNWY3YTk0MWEyMzAyZGM4ODRiYWU0YzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwNWY4OTI2OTdlMDQxZDNlMjRlOTgxNGMxNWQ3YzZkZjczMDZhYjYzNjQ2ZjZkMTc3YTcwYjcyMDNiY2U5MDkifQ"
+        },
+        {
+          "resource": "repo://apps/runtime/image/session-home.mjs#L46-L49",
+          "version": "repo-lines-v1:sha256:7b805383a0a6fb819019bfa19c4a55fa6c0da109ed909eb582fc9dfc91fab4c0:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTY3ZDNjNmRiYzQ4YWU1MjdhYmI0NWY5NzgzMjJkN2RkZmI4MDdiZWI2MTE1NWU4YjY5Y2NjZmIwN2NhNjMwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjFhYzQwMjA5YTdhNjk0ZmIxOTYwNTIwMzk4YjE1ZWQ1NWEzNjQ3N2UxZDBiY2UwZGRjMDRiMmY2Mjg2NzUzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2NhN2QwODBjNDEzYjAyMjk1MTFlMTdiMGM0N2ZlNGU1ZmUzYzU4NzVlMmMyNDY0ODVjNThlNjljZTFjNWZmMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzEzMDNjMDg1Njc0NDMzOTA4ZDQ0MjQxNGNjZjhlN2M3OTY4ZGEyMTBlOGVmNWIyOWNhNmE5NzZhYTg1ZDZkZSJ9"
+        },
+        {
+          "resource": "repo://apps/cli/README.md#L40-L43",
+          "version": "repo-lines-v1:sha256:f9258228fb4e44b0dfd5b60e14634fca1d388fafc0a32825dbb667870d54de9e:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmZjMTdjYzhkYzJjNWI0OGVjNzdhNGJiNTNlZTc1ZmY0MDQ3NjAyMDdjMDcxNDA0YjA3Yjc3MzExZDYwMGVkNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTkyNjE3YjQ1NTljMTM2OThjM2E2N2UyOGU1NmVhNmU1MzQ2Yjg4ZTUwNzkxMGIxZWZhMTViNzcyYmJkNGFkZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODhhMWNlOTM0NmJmZjQwYWU3OTVlNjQzNmQ5NDBlYjc2ZDk3NjcyNzAxMjcyNTIxMTZiMjFmMjNhY2FlMjg0ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzU4MjNmNzQ0M2M3NDBmY2FkYmIwMjJhZjc5NjI1MTUyYTUxYzUyNDlhNWZmNWMxMDhiMTgyZTZiZTBiZWI3MiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T03:50:14.415Z"
+    "at": "2027-01-02T17:08:41.733Z"
   }
 }

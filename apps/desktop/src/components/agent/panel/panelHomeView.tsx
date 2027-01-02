@@ -31,7 +31,6 @@ import { currentModel } from './creditNotice'
 import { useLocalSessionImport } from './importLocalSession'
 import { OfflineQueuedStrip } from './OfflineQueuedStrip'
 import { noAgentToRun } from './runtimeControlSignOut'
-import { useAddAgent } from './useAddAgent'
 import { useOfflineOutbox } from './useOfflineOutbox'
 import { useRuntimeModelConfig } from './useRuntimeModelConfig'
 
@@ -94,7 +93,6 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
         onCommands={(projectId) => openCommands?.({ projectId })}
       />
     )
-  const addAgent = useAddAgent(teamId, selectConversationRuntime)
   const { importSession } = useLocalSessionImport({
     teamId,
     runtime: newConversationRuntime,
@@ -139,7 +137,6 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
     loading: runtimeInstancesLoading,
     error: runtimeInstancesError,
     onSettings: onOpenAgentSettings,
-    ...addAgent.control,
     onConnectAgent,
   }
   const newConversationModelControl = modelRuntimeId ? modelControl : undefined
@@ -187,7 +184,6 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
 
   return (
     <>
-      {addAgent.dialog}
       <AgentHomePage
         onImportSession={cloud.cloud ? undefined : importSession}
         isTeamAdmin={isTeamAdmin}

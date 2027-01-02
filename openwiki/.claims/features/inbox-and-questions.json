@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:efa8b9efc0949472480bc36eabd4b8cc0ac6dc3e952a953a700a97ed6c24c471",
+  "pageVersion": "sha256:6424c8465413e489d2cc74ac798dfa093af86c23f976c126dff426470dbe5f7c",
   "claims": [
     {
       "id": "claim_3820297e02424487859bd995e4224833",
@@ -27,7 +27,7 @@
       "statement": "A second reply send with the same operation id and text returns the first result, and the same id with different content gets a conflict.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/personal-inbox/replies.ts#L61-L69",
+          "resource": "repo://apps/backend/src/mexerica/personal-inbox/replies.ts#L58-L66",
           "version": "repo-lines-v1:sha256:a07aeb3d5bec26596b65cbd62a8ff86138b3eaae0b5b8ee983a21b456499a7bb:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWJlN2NhNmNhMzk4YmYyMGZiZDQ2ZWNiODE4YjY5Mzc0MGQzMTRjMThmMWFiYjQxNzE4OTkyYmI5ZmExZWNkYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzEzNzZjMTNkY2JhYzVlMDRhZmUyYTI3YzM4MDM3M2JiMTlmYzhmOTQ4YjMwNzljNzIyMmNhZDg5M2M5NjhmOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzNiNTdjYTJkMTk1OTU4MzRhMTRlZWNjZTQxMzAyM2M0ZmViMzZkNWM5NzI3ZDU2OGY1ZWJlNWZmZDBjODRkMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODNmMjVkNWI3NzE5MGY5NTJiNTA3ZjRhZWM5MjFhMDg5OTA1NDEzMTYyMWE2MzIyODg1NjZkYWNjZDJmZDA3YSJ9"
         }
       ]
@@ -189,6 +189,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T05:24:43.852Z"
+    "at": "2027-01-02T17:03:46.776Z"
   }
 }

@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from '
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { removeTestTeam, seedActiveTeam } from '@/lib/test/team-membership-fixture'
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db'
 import { canOpenDevice, deviceAccessDeps } from '@/lib/agent/devices/box-access'
@@ -84,6 +85,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('work sent to the cloud', () => {
   beforeAll(async () => {
     config.redis.enabled = false
     await connectDb()
+    await seedActiveTeam(teamId, userId)
   })
   beforeEach(async () => {
     await cloudMachines().deleteMany({})
@@ -98,6 +100,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('work sent to the cloud', () => {
     await agentDevices().deleteMany({ userId })
     await agentConversations().deleteMany({ teamId })
     config.redis.enabled = redis
+    await removeTestTeam(teamId)
     await closeDb()
   })
 

@@ -1,100 +1,67 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { composerDomText } from '../../../mexerica/chat/composerDomText.ts'
+
 import type { AgentMessageMention } from '../../../api/agent-types'
+import type { PastedTextSegmentWithOffset } from '../../../lib/pastedText'
 
 export const MENTION_ATTR = 'data-mention-user-id'
 
 export type DraftMentionSpan = AgentMessageMention & { offset: number }
+export type DraftPasteSpan = { start: number; end: number }
 
-type MinimalDomNode = {
-  nodeType?: number
-  nodeName?: string
-  textContent?: string | null
-  childNodes?: ArrayLike<MinimalDomNode>
-  dataset?: Record<string, string | undefined>
-  getAttribute?: (name: string) => string | null
-}
-
-function datasetText(ds: Record<string, string | undefined> | undefined): string | null {
-  if (ds?.pendingImage !== undefined) return ''
-  if (ds?.atlasUrl) return ds.atlasUrl
-  if (ds?.imageRef) return `[Image #${ds.imageRef}]`
-
-  return ds?.pastedText ?? null
-}
-
-function collectChipSpans(el: HTMLElement | null): { raw: string; spans: DraftMentionSpan[] } {
-  const root = el as MinimalDomNode | null
-
-  if (!root?.childNodes) return { raw: '', spans: [] }
-  let raw = ''
-  const spans: DraftMentionSpan[] = []
-
-  const walk = (node: MinimalDomNode) => {
-    if (node.nodeType === 3) {
-      raw += node.textContent ?? ''
-
-      return
-    }
-    if (node.nodeName === 'BR') {
-      raw += '\n'
-
-      return
-    }
-    if (node.nodeType !== 1 && node !== root) return
-    const dsText = datasetText(node.dataset)
-
-    if (dsText !== null) {
-      raw += dsText
-
-      return
-    }
+export function collectDraftSpans(el: HTMLElement | null) {
+  const mentions: DraftMentionSpan[] = []
+  const pastes: DraftPasteSpan[] = []
+  const text = composerDomText(el, (node, token, offset) => {
     const id = node.getAttribute?.(MENTION_ATTR)
+    const displayName = token.startsWith('@') ? token.slice(1) : ''
 
-    if (id) {
-      const text = node.textContent ?? ''
-      const displayName = text.replace(/^@/, '')
+    if (id && displayName) mentions.push({ offset, id, displayName })
+    if (node.dataset?.pastedText !== undefined)
+      pastes.push({ start: offset, end: offset + token.length })
+  })
 
-      if (displayName && text === `@${displayName}`)
-        spans.push({ offset: raw.length, id, displayName })
-      raw += text
-
-      return
-    }
-    if (node !== root && (node.nodeName === 'DIV' || node.nodeName === 'P')) raw += '\n'
-    for (const child of Array.from(node.childNodes ?? [])) walk(child)
-  }
-
-  walk(root)
-
-  return { raw, spans }
+  return { text, mentions, pastes }
 }
 
-/**
- * Every mention chip in the editor with its UTF-16 offset in `readEditorText(el)`, so draft
- * reloads never convert a preceding plain-text `@Name` into a chip or shift later recipients.
- */
+/** UTF-16 offsets in the same text the composer saves and sends. */
 export function mentionedChipOffsets(el: HTMLElement | null): DraftMentionSpan[] {
-  const { raw, spans } = collectChipSpans(el)
-  const trimmedLead = raw.length - raw.replace(/^\n+/, '').length
-
-  return spans
-    .map((span) => ({ ...span, offset: span.offset - trimmedLead }))
-    .filter((span) => span.offset >= 0)
+  return collectDraftSpans(el).mentions
 }
 
-/** Mention chips with UTF-16 offsets anchored to the exact submitted `sentText` (typically trimmed). */
-export function mentionedChipOffsetsFor(
-  el: HTMLElement | null,
-  sentText: string,
-): DraftMentionSpan[] {
-  const { raw, spans } = collectChipSpans(el)
-  const shift =
-    raw.trim() === sentText
-      ? raw.length - raw.trimStart().length
-      : raw.length - raw.replace(/^\n+/, '').length
+export function mentionedChipOffsetsFor(el: HTMLElement | null, sentText: string) {
+  const { text, mentions } = collectDraftSpans(el)
+  const shift = text.trim() === sentText ? text.length - text.trimStart().length : 0
 
-  return spans
+  return mentions
     .map((span) => ({ ...span, offset: span.offset - shift }))
     .filter((span) => span.offset >= 0 && sentText.startsWith(`@${span.displayName}`, span.offset))
+}
+
+export function pasteSegments(text: string, spans: DraftPasteSpan[]) {
+  const segments: PastedTextSegmentWithOffset[] = []
+  let cursor = 0
+
+  for (const { start, end } of spans) {
+    if (start < cursor || end > text.length || start >= end) continue
+    if (start > cursor)
+      segments.push({ start: cursor, end: start, text: text.slice(cursor, start), pasted: false })
+    segments.push({ start, end, text: text.slice(start, end), pasted: true })
+    cursor = end
+  }
+  if (cursor < text.length)
+    segments.push({ start: cursor, end: text.length, text: text.slice(cursor), pasted: false })
+
+  return segments
+}
+
+export function parsePasteSpans(value: unknown): DraftPasteSpan[] | undefined {
+  if (!Array.isArray(value)) return undefined
+
+  return value.filter(
+    (span): span is DraftPasteSpan =>
+      Number.isSafeInteger(span?.start) && Number.isSafeInteger(span?.end),
+  )
 }
 
 export function parseMentionSpans(value: unknown): DraftMentionSpan[] | undefined {

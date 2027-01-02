@@ -5,7 +5,7 @@ description: The vendored Rust OpenAB gateway that owns every Mexerica runtime â
 tags: [runtime, openab, rust, acp, gateway]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T05:16:42.322Z
+    at: 2027-01-02T17:03:13.167Z
 sources:
   - id: openwiki-source-83b24dee0a9d9d60cd6e8fc3
     resource: repo://apps/cli/README.md
