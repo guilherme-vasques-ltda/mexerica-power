@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 549] -- Skyberga's features share the panel lifecycle. */
+/* eslint max-lines: ["error", 557] -- Skyberga's features share the panel lifecycle. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -151,7 +151,12 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
 
       return panel
     },
-    () => !state.closed && values().enabled && !controller.grant(),
+    // Signed out, nobody has settings to read.
+    () =>
+      !state.closed &&
+      authSession.context().userId !== null &&
+      values().enabled &&
+      !controller.grant(),
   )
 
   state.ready = ready
@@ -500,7 +505,10 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       } else runtime.disconnect()
     },
   })
-  const offAuth = authSession.subscribe(stop)
+  const offAuth = authSession.subscribe(() => {
+    stop()
+    ready.rest()
+  })
   const offAccess = onComputerAccessRevoked(join(core.dir, 'local-runtime'), stop)
 
   return {

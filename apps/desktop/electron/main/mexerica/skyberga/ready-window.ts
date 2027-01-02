@@ -17,7 +17,7 @@ const ALONE_MS = 15_000
 /** Only the Mac was measured with a pill that waits. Elsewhere it is made when a session opens. */
 const waits = process.platform === 'darwin'
 
-/** `wanted`: Skyberga is on and has no session open. */
+/** `wanted`: somebody is signed in with Skyberga on, and no session is open. */
 export function createReadyWindow(make: () => Panel, wanted: () => boolean) {
   let next: { panel: Panel; locale: string } | undefined
   let given: ((conversationId: string) => void) | undefined
