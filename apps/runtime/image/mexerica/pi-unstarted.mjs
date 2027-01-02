@@ -1,7 +1,7 @@
 // Mexerica (MEP-3161): proof, on disk, that Pi has begun nothing of the prompt it is answering. Pi
 // writes the marker its runtime names (undelivered_prompts.rs) as the prompt starts and takes it away
 // before its first tool. After a crash the server takes what is left, once, and has the prompt
-// answered again. Whoever removes the file has the claim: a tool whose marker is gone does not run.
+// answered again. Whoever removes the file has the claim: when it was not Pi, no tool of that prompt runs.
 import {
   closeSync,
   fsyncSync,
@@ -45,56 +45,58 @@ function keep(file) {
 export default function unstarted(pi) {
   const agentDir = process.env.PI_CODING_AGENT_DIR
   let marker
+  let taken = false
 
   const drop = () => {
     const file = marker
     marker = undefined
     if (!file) return
-    unlinkSync(file)
-    keep(file)
-  }
-  const forget = () => {
     try {
-      drop()
+      unlinkSync(file)
+      keep(file)
     } catch {
-      // The server took it: it is no longer ours to remove.
+      // The server took it, or nobody can tell: the prompt is no longer ours until the next one starts.
+      taken = true
     }
   }
 
   pi.on('before_agent_start', () => {
-    forget()
+    drop()
+    taken = false
     if (!agentDir) return
     try {
       const file = readFileSync(named(agentDir), 'utf8')
       // It names one prompt: what starts after it has no proof.
       rmSync(named(agentDir))
       closeSync(openSync(file, 'wx', 0o600))
-      marker = file
-      keep(file)
+      try {
+        keep(file)
+        marker = file
+      } catch {
+        rmSync(file, { force: true })
+      }
     } catch {
       // Without proof the person is told of a crash and decides.
     }
   })
   // What the person adds meanwhile would be lost with a second answer to the first message.
   pi.on('input', ({ streamingBehavior }) => {
-    if (streamingBehavior) forget()
+    if (streamingBehavior) drop()
   })
   pi.on('tool_call', () => {
-    try {
-      drop()
-      return undefined
-    } catch {
-      return {
-        block: true,
-        reason: 'The connection dropped and this request was handed over. Stop here.',
-      }
-    }
+    drop()
+    return taken
+      ? {
+          block: true,
+          reason: 'The connection dropped and this request was handed over. Stop here.',
+        }
+      : undefined
   })
   // An answer that ended needs no proof. One cut short keeps it: Pi also ends so when what runs beside
   // it goes first, be it the program that started it or its way to the AI. The server asks for the
   // proof only when Pi is gone, and a Stop takes it away by itself (undelivered_prompts.rs).
   pi.on('agent_end', ({ messages = [] }) => {
     const last = messages.findLast(({ role }) => role === 'assistant')
-    if (!CUT.has(last?.stopReason)) forget()
+    if (!CUT.has(last?.stopReason)) drop()
   })
 }

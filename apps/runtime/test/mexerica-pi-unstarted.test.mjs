@@ -37,10 +37,25 @@ test('the marker stays from the start of the prompt until its first tool', () =>
   assert.equal(on.tool_call({ toolName: 'bash' }), undefined)
 })
 
-test('a prompt handed over after a crash runs no tool where it was', () => {
+test('a prompt handed over after a crash runs no tool where it was, until the next one starts', () => {
+  const blocked = () => on.tool_call({ toolName: 'bash' })?.block === true
+  const handOver = () => {
+    start()
+    rmSync(marker)
+  }
+
+  handOver()
+  assert.deepEqual([blocked(), blocked(), blocked()], [true, true, true])
+  handOver()
+  on.input({ text: 'and this', streamingBehavior: 'steer' })
+  assert.deepEqual([blocked(), blocked()], [true, true])
+  for (const stopReason of ['stop', 'error']) {
+    handOver()
+    on.agent_end({ messages: [{ role: 'assistant', stopReason }] })
+    assert.deepEqual([blocked(), blocked()], [true, true], stopReason)
+  }
   start()
-  rmSync(marker)
-  assert.equal(on.tool_call({ toolName: 'bash' }).block, true)
+  assert.deepEqual([blocked(), blocked()], [false, false])
 })
 
 test('an answer that ended, or one the person added to, leaves no proof', () => {

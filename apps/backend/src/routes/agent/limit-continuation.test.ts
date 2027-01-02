@@ -146,11 +146,13 @@ beforeEach(() => {
   sessionLost = false
   silent = false
   stopped = false
+  together = 0
   sessionsByConversation.delete(`team-limit:${SESSION}`)
 })
 
 const SESSION = 'session-limit'
 let turns = 0
+let together = 0
 
 async function turn(provider: OpenAbProvider, message: PendingUserMessage, headless: boolean) {
   const run = createAgentRun('owner', SESSION, `run-limit-${String(turns++)}`)
@@ -169,7 +171,12 @@ async function turn(provider: OpenAbProvider, message: PendingUserMessage, headl
     locale: 'en-US',
     endpoint: { url: 'ws://runtime.invalid/acp', authKey: 'test', provider },
     ...(headless
-      ? { startedBy: message, clientResendsRefusal: true, waitsOutUsage: true }
+      ? {
+          startedBy: message,
+          startedWith: together,
+          clientResendsRefusal: true,
+          waitsOutUsage: true,
+        }
       : { queued: message, direct: true }),
   }).catch((error: unknown) => error)
 }
@@ -414,6 +421,14 @@ test('a failure of an agent still there is told, and its proof is not even asked
   const claimed = crashes(true, 'The model provider refused the request')
 
   expect(await untilSettled('pi', asked('app'), false)).toHaveLength(1)
+  expect(claimed).toEqual([])
+})
+
+test('several messages answered together are not asked again, since only one would be', async () => {
+  const claimed = crashes(true)
+
+  together = 1
+  expect(await untilSettled('pi', asked('agent.thread'), true)).toHaveLength(1)
   expect(claimed).toEqual([])
 })
 
