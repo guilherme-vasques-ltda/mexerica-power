@@ -140,7 +140,7 @@ function setup(t: { after: (done: () => void) => void }) {
   const core = {
     runtime: {
       checkSight: gate.capture.bind(gate),
-      guard: { health: () => health },
+      guard: { health: () => health, live: async () => true },
       sightBlocked: () => false,
     },
     driver: { glance: () => desk.glanced, look },
