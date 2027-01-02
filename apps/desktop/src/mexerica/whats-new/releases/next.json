@@ -1585,6 +1585,32 @@
         "ur": "ڈیسک ٹاپ پر گفتگو کو دوسرے کمپیوٹر پر لے جانے سے پہلے کا سوال اب صرف ایک بار آتا ہے، اور اسکرین ریڈر اس کے بٹنوں تک پہنچ سکتا ہے۔",
         "gn": "Desktop-pe, porandu oñembohasa mboyve ñomongeta ambue computadora-pe osẽ peteĩ jey añoite, ha pantalla moñe’ẽha ohupyty umi botón."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Desktop, writing **/dev** and what went wrong to an Agent now opens the card to send the report to the Mexerica team. Before, the card never appeared in an Agent’s chat.",
+        "pt-BR": "No Desktop, escrever **/dev** e o que deu errado para um Agente agora abre o cartão para enviar o relato à equipe do Mexerica. Antes, o cartão nunca aparecia na conversa com um Agente.",
+        "pt-PT": "No Desktop, escrever **/dev** e o que correu mal a um Agente agora abre o cartão para enviar o relato à equipa do Mexerica. Antes, o cartão nunca aparecia na conversa com um Agente.",
+        "es": "En Desktop, escribir **/dev** y lo que falló a un Agente ahora abre la tarjeta para enviar el informe al equipo de Mexerica. Antes, la tarjeta nunca aparecía en la conversación con un Agente.",
+        "es-AR": "En Desktop, escribirle **/dev** y lo que falló a un Agente ahora abre la tarjeta para enviar el informe al equipo de Mexerica. Antes, la tarjeta nunca aparecía en la conversación con un Agente.",
+        "fr": "Sur Desktop, écrire **/dev** et ce qui n’a pas marché à un Agent ouvre maintenant la carte pour envoyer le signalement à l’équipe Mexerica. Avant, la carte n’apparaissait jamais dans la conversation avec un Agent.",
+        "it": "Su Desktop, scrivere **/dev** e cosa è andato storto a un Agente ora apre la scheda per inviare la segnalazione al team di Mexerica. Prima la scheda non appariva mai nella conversazione con un Agente.",
+        "de": "Wenn du auf dem Desktop einem Agenten **/dev** und das Problem schreibst, öffnet sich jetzt die Karte, um den Bericht an das Mexerica-Team zu senden. Vorher erschien sie in der Unterhaltung mit einem Agenten nie.",
+        "pl": "W aplikacji Desktop napisanie do Agenta **/dev** i tego, co poszło nie tak, otwiera teraz kartę do wysłania zgłoszenia zespołowi Mexerica. Wcześniej karta nigdy nie pojawiała się w rozmowie z Agentem.",
+        "ru": "В Desktop, если написать Агенту **/dev** и что пошло не так, теперь открывается карточка для отправки сообщения команде Mexerica. Раньше в разговоре с Агентом она не появлялась.",
+        "uk": "У Desktop, якщо написати Агенту **/dev** і що пішло не так, тепер відкривається картка для надсилання звіту команді Mexerica. Раніше в розмові з Агентом вона не з’являлася.",
+        "id": "Di Desktop, menulis **/dev** dan apa yang salah kepada Agen kini membuka kartu untuk mengirim laporan ke tim Mexerica. Dulu, kartu itu tidak pernah muncul di percakapan dengan Agen.",
+        "ja": "Desktop で、エージェントに **/dev** と起きた問題を書くと、Mexerica チームに報告を送るカードが開くようになりました。以前は、エージェントとの会話にカードが表示されませんでした。",
+        "ko": "Desktop에서 에이전트에게 **/dev**와 문제를 적으면 이제 Mexerica 팀에 보고를 보내는 카드가 열립니다. 전에는 에이전트와의 대화에 카드가 나타나지 않았습니다.",
+        "zh-CN": "在 Desktop 上，向智能体输入 **/dev** 和遇到的问题，现在会打开向 Mexerica 团队发送报告的卡片。以前，与智能体的对话中从不显示这张卡片。",
+        "zh-TW": "在 Desktop 上，向智慧體輸入 **/dev** 和遇到的問題，現在會開啟向 Mexerica 團隊傳送回報的卡片。以前，與智慧體的對話中從不顯示這張卡片。",
+        "th": "บน Desktop การพิมพ์ **/dev** พร้อมบอกว่าเกิดอะไรขึ้นถึงเอเจนต์ จะเปิดการ์ดสำหรับส่งรายงานถึงทีม Mexerica แล้ว ก่อนหน้านี้การ์ดไม่เคยปรากฏในแชตกับเอเจนต์",
+        "hi": "Desktop पर एजेंट को **/dev** और क्या गड़बड़ हुई लिखने पर अब Mexerica टीम को रिपोर्ट भेजने का कार्ड खुलता है। पहले एजेंट के साथ बातचीत में यह कार्ड कभी नहीं दिखता था।",
+        "bn": "Desktop-এ এজেন্টকে **/dev** আর কী সমস্যা হয়েছে লিখলে এখন Mexerica টিমকে রিপোর্ট পাঠানোর কার্ড খোলে। আগে এজেন্টের সঙ্গে কথোপকথনে কার্ডটি কখনও দেখা যেত না।",
+        "ur": "Desktop پر ایجنٹ کو **/dev** اور جو خرابی ہوئی وہ لکھنے سے اب Mexerica ٹیم کو رپورٹ بھیجنے کا کارڈ کھلتا ہے۔ پہلے ایجنٹ کے ساتھ گفتگو میں یہ کارڈ کبھی نظر نہیں آتا تھا۔",
+        "gn": "Desktop-pe, rehairamo peteĩ Agente-pe **/dev** ha mba’épa osẽ vai, ko’ág̃a ojepe’a tarjeta remondo hag̃ua marandu Mexerica aty-pe. Yma, upe tarjeta ndojehechái va’ekue ñemongeta peteĩ Agente ndive-pe."
+      }
     }
   ]
 }
