@@ -7,6 +7,7 @@ import { t } from '../../i18n'
 
 import { QuickQuestionContractError, parseAnswer } from './parse.ts'
 import { quickQuestionProblem } from './problems.ts'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type {
   QuickQuestionAnswer,
@@ -36,13 +37,7 @@ export function updateQuickQuestion(scope: string, change: Partial<QuickQuestion
   for (const listener of listeners) listener()
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 export const useQuickQuestionState = (scope: string) =>
   useSyncExternalStore(subscribe, () => read(scope))

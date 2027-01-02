@@ -18,6 +18,7 @@ import { createDictationCapture } from './globalDictationCapture'
 import { claimMic } from './micClaim'
 import { recordingFailure, transcribeRecording } from './use-dictation-transcriber'
 import { openMicrophoneStream } from './microphone'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { DictationCaptureDeps, DictationNotice } from './globalDictationCapture'
 
@@ -89,8 +90,4 @@ subscribeDictationSession(() => {
   else globalDictation.cancel()
 })
 
-export function onDictationNotice(listener: NoticeListener): () => void {
-  noticeListeners.add(listener)
-
-  return () => noticeListeners.delete(listener)
-}
+export const onDictationNotice = subscribeTo(noticeListeners)

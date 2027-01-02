@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { MessageSearchHit } from '../../../shared/mexerica/message-search'
 
@@ -18,12 +19,6 @@ export function openFoundPdf(hit: MessageSearchHit): boolean {
   return true
 }
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 export const useFoundPdf = () => useSyncExternalStore(subscribe, () => asked)
