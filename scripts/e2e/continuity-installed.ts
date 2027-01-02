@@ -1,0 +1,224 @@
+// The twelve complete Agents on the installed Desktop: each one added from the picker, sent its
+// first example and answered by a free model of OpenCode. On a disposable computer only.
+import { execSync } from 'node:child_process'
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { delimiter, join, resolve } from 'node:path'
+import { parseArgs } from 'node:util'
+
+import { must } from './binding-access-scenarios.ts'
+import { openCodeHere } from './opencode-move-programs.ts'
+import { launch, quit, realHome, reload, shot, signIn, type, windows } from './pi-installed-app.ts'
+import { report } from './pi-installed-report.ts'
+import { endStores, startServer } from './pi-installed-server.ts'
+import { artifacts, stopAll } from './processes.ts'
+import { close, profile, until } from './wikis-app-open.ts'
+
+import type { Json } from './run-pi-common.ts'
+import type { Open } from './wikis-app-open.ts'
+
+const { values } = parseArgs({ options: { app: { type: 'string' } } })
+const executable = resolve(values.app!)
+const desktop = resolve(import.meta.dirname, '../../apps/desktop')
+const json = (path: string) => JSON.parse(readFileSync(join(desktop, path), 'utf8')) as Json
+const IDS = [
+  'agenda',
+  'triagem-email',
+  'contas-e-gastos',
+  'treino',
+  'alimentacao',
+  'estudos',
+  'escrita-e-ideias',
+  'compras',
+  'casa',
+  'viagens',
+  'clientes',
+  'recursos-humanos',
+]
+const MODELS = ['deepseek-v4.1-flash', 'flint', 'iceman', 'nemotron-3.5-lightning']
+const answers = join(artifacts, 'answers.md')
+let app: Open | undefined
+const { note, fail, failed } = report(() => app)
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms))
+
+process.umask(0o077)
+const root = profile()
+const userData = join(root, 'app-data', 'Mexerica')
+const { home, programs, prefix, users } = openCodeHere(root, userData)
+
+try {
+  note(`System: ${process.platform} ${process.arch}; app: ${executable}`)
+  execSync(`npm install -g --no-audit --no-fund --prefix "${prefix}" @opencode/cli@2.7.0`, {
+    stdio: 'inherit',
+  })
+  const server = await startServer()
+  const { stack, as } = server
+  const team = `teamId=${stack.teamId}`
+
+  process.env.MEXERICA_API_URL = stack.apiUrl
+  process.env.PATH = `${programs}${delimiter}${process.env.PATH ?? ''}`
+  if (!windows && !realHome)
+    for (const file of ['.profile', '.bash_profile', '.bashrc', '.zshenv'])
+      writeFileSync(join(home, file), `export PATH="${programs}:${process.env.PATH}"\n`)
+  writeFileSync(join(userData, 'engine-updates.json'), JSON.stringify({ enabled: false }))
+  app = await launch(executable, stack.email, root)
+  await signIn(app)
+  const list = await until('the list of this computer’s Agents', async () =>
+    users()
+      .map((user) => join(user, 'agents.json'))
+      .find((file) => existsSync(file)),
+  )
+
+  await quit(app, executable)
+  app = undefined
+  const { agents, ...rest } = JSON.parse(readFileSync(list, 'utf8')) as { agents: string[] }
+
+  writeFileSync(list, JSON.stringify({ ...rest, agents: [...agents, 'opencode'] }))
+  app = await launch(executable, stack.email, root)
+  await until(
+    'OpenCode to be ready',
+    async () =>
+      ((await as('GET', `/teams/${stack.teamId}/agent-runtimes`)).body as Json).runtimes.find(
+        (r: Json) => r.provider === 'opencode' && r.local?.online,
+      ),
+    6 * 60_000,
+  )
+  let { page } = app
+  const words = (locale: string) => {
+    const all = locale === 'en' ? {} : json(`src/i18n/locales/${locale}.json`)
+    const plain = json(`src/mexerica/plain-text/${locale}.json`)
+
+    return (key: string) => String(plain[key] ?? all[key] ?? key)
+  }
+  const openPicker = async (t: (key: string) => string) => {
+    const start = page.getByRole('button', { name: t('Start from a template…') })
+    const intro = page.getByRole('button', { name: new RegExp(t('Start from a template')) })
+
+    await page.getByRole('tab').first().click()
+    const plus = page.getByRole('button', { name: t('New'), exact: true }).first()
+
+    if (await plus.isVisible()) {
+      await plus.click()
+      await page.getByRole('menuitem', { name: t('New Bot'), exact: true }).click()
+      await start.click()
+    } else await intro.first().click()
+    await page.getByRole('dialog').getByText(t('Complete Bots'), { exact: true }).waitFor()
+  }
+  const t = words('en')
+  const answered: string[] = []
+  const silent: string[] = []
+
+  await reload(page)
+  for (const id of IDS) {
+    const card = json(`electron/mexerica/bot-packages/packages/${id}/card.json`)
+    const manifest = json(`electron/mexerica/bot-packages/packages/${id}/manifest.json`)
+    const name = String(manifest.bots[0].name)
+    const ask = String(card.examples[0])
+
+    try {
+      await openPicker(t)
+      await page.getByRole('dialog').getByRole('button').filter({ hasText: name }).first().click()
+      await page.getByRole('button', { name: t('Add Bot'), exact: true }).click()
+      const bot = await until(
+        `${name} to be made`,
+        async () =>
+          (
+            (await as('GET', `/agent/conversations?${team}&scope=mine&limit=100`)).body as Json
+          ).conversations.find((c: Json) => c.title === name && c.kind !== 'channel'),
+        2 * 60_000,
+      )
+      const session = String(bot.sessionId)
+      const config = `/agent/conversations/${session}/model-config?${team}`
+      const model = await until(
+        'the models of OpenCode',
+        async () => {
+          const view = (await as('GET', config)).body as Json
+          const option = (view.options ?? view.configOptions)?.find((o: Json) => o.id === 'model')
+          const choices = (option?.options ?? []).flatMap((o: Json) => o.options ?? [o]) as Json[]
+
+          return MODELS.map((m) =>
+            choices.find((c) => String(c.value).includes(m) && /free/iu.test(String(c.value))),
+          ).find(Boolean)
+        },
+        2 * 60_000,
+      )
+      const picked = await as('PATCH', config, { configId: 'model', value: model!.value })
+
+      must(picked.status === 200, `the model to be chosen, got ${picked.text}`)
+      await page.getByRole('textbox', { name: 'Message' }).waitFor()
+      await sleep(8000)
+      const chats = (
+        (await as('GET', `/agent/conversations?${team}&scope=mine&kind=channel&limit=100`))
+          .body as Json
+      ).conversations as Json[]
+      const chat = chats.find((c) => JSON.stringify(c.faces ?? []).includes(session))
+
+      must(chat, `the chat of ${name}`)
+      const read = async () =>
+        ((await as('GET', `/agent/conversations/${String(chat!.sessionId)}?${team}`)).body as Json)
+          .messages as Json[]
+      const before = (await read()).length
+
+      await type(page, ask)
+      const text = (m: Json) =>
+        (m.parts as Json[]).map((p) => (p.type === 'text' ? String(p.text) : '')).join('')
+      const reply = await until(
+        `the answer of ${name}`,
+        async () => {
+          const later = (await read()).slice(before)
+          const mine = later.findIndex((m) => text(m).includes(ask.slice(0, 40)))
+
+          return mine < 0 ? undefined : later.slice(mine + 1).find((m) => text(m).trim())
+        },
+        4 * 60_000,
+      )
+
+      await sleep(15_000)
+      const after = (await read()).slice(before)
+      const inner = (await as('GET', `/agent/conversations/${session}?${team}`)).text
+      const used = [...inner.matchAll(/"type":"tool-([a-z_]+)"|"toolName":"([a-z_]+)"/gu)].map(
+        (m) => m[1] ?? m[2],
+      )
+
+      appendFileSync(
+        answers,
+        `\n## ${name} (${String(model!.value)})\n\nAsked: ${ask}\n\nTools: ${[...new Set(used)].join(', ') || 'none seen'}\n\n${after.slice(1).map(text).join('\n\n')}\n`,
+      )
+      void reply
+      answered.push(name)
+      note(`${name}: added and answered by ${String(model!.value)}`)
+      await shot(page, `answer-${id}`)
+    } catch (error) {
+      silent.push(name)
+      note(`${name}: NO ANSWER (${String(error).split('\n')[0]})`)
+      await shot(page, `failed-${id}`)
+      await page.keyboard.press('Escape')
+      await page.keyboard.press('Escape')
+    }
+  }
+  note(
+    `answered: ${String(answered.length)} of 12; without an answer: ${silent.join(', ') || 'none'}`,
+  )
+
+  for (const locale of ['pt-BR', 'en', 'ur'])
+    for (const scheme of ['light', 'dark'] as const) {
+      try {
+        await page.emulateMedia({ colorScheme: scheme })
+        await page.evaluate((l) => localStorage.setItem('nuphos.locale', l), locale)
+        await reload(page)
+        await openPicker(words(locale))
+        await shot(page, `picker-${locale}-${scheme}`)
+        await page.keyboard.press('Escape')
+      } catch (error) {
+        note(`picker ${locale} ${scheme}: ${String(error).split('\n')[0]}`)
+      }
+    }
+  if (silent.length) throw new Error('some Agents did not answer')
+} catch (error) {
+  await fail(error)
+} finally {
+  if (app) await close(app).catch(() => {})
+  await stopAll()
+  endStores()
+}
+note(failed() ? 'SOME FAILED' : 'ALL PASSED')
+process.exit(failed() ? 1 : 0)
