@@ -29,6 +29,7 @@ const ABOUT_SAFETY: ReadonlySet<NoteCode> = new Set<NoteCode>([
   'lookalike_link',
   'restricted_licence',
 ])
+
 /** Reasons whose place can be quoted. A secret is never repeated, and an image has no lines. */
 export const QUOTED: ReadonlySet<NoteCode> = new Set<NoteCode>([
   ...ABOUT_SAFETY,

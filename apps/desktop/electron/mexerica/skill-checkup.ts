@@ -1,5 +1,4 @@
 import { offersCheckup, parseCheckup } from '../../shared/mexerica/skill-checkup.ts'
-import { isRouteNotFound, parseAtlasError } from '../../src/api/errors.ts'
 import { call } from '../atlas/client.ts'
 
 import type { PassageTarget } from '../../shared/mexerica/skill-checkup.ts'
@@ -10,13 +9,21 @@ const route = (teamId: string, tail: string, scope: SkillScope) =>
 /** Every skill is read and checked, so a team with many takes a while. */
 const options = { retry: false, timeoutMs: 120_000 }
 
+/** An old server does not have the route; any other failure is an error. */
 async function offered(teamId: string): Promise<boolean> {
-  try {
-    return offersCheckup(await call('GET', route(teamId, '/capabilities', 'team')))
-  } catch (error) {
-    if (!isRouteNotFound(parseAtlasError(error))) throw error
+  let old = false
 
-    return false
+  try {
+    return offersCheckup(
+      await call('GET', route(teamId, '/capabilities', 'team'), undefined, {
+        onHttpError: (status) => {
+          old = status === 404
+        },
+      }),
+    )
+  } catch (error) {
+    if (old) return false
+    throw error
   }
 }
 
