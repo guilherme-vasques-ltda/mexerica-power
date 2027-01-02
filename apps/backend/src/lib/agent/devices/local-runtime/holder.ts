@@ -193,7 +193,7 @@ export async function attachRuntimeTunnel(
       member &&
       permitted &&
       openingStreams.has(message.s) &&
-      (deps.permitsPurpose?.(message.teamId, message.purpose) ??
+      (deps.permitsPurpose?.(message.teamId, message.purpose, message.internalExec) ??
         message.purpose !== 'managedBrowser')
 
     openingStreams.delete(message.s)

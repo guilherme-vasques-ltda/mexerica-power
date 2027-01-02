@@ -333,6 +333,7 @@ export type HolderMessage =
       /** Who opened the stream; the tunnel's owner only routes it. */
       actorId: string
       purpose: TunnelPurpose
+      internalExec?: true
       provider?: LocalAgentProvider
       instanceId?: string
     }

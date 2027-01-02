@@ -47,12 +47,15 @@ export function permitsManagedBrowserStream(
   device: Pick<AgentDevice, 'box' | 'cloudWork'>,
   teamId: string,
   purpose: TunnelPurpose,
+  internalExec?: true,
 ): boolean {
   if (!agentOnlyComputer(device)) return purpose !== 'managedBrowser'
 
   return (
     (device.cloudWork?.teamId ?? device.box?.teamId) === teamId &&
-    (purpose === 'managedBrowser' || internal.has(purpose))
+    (purpose === 'managedBrowser' ||
+      internal.has(purpose) ||
+      (purpose === 'exec' && internalExec === true))
   )
 }
 
