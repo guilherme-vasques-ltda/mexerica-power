@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:77000730077b57f325de141aa671049c4d63ef4f3c19f6d3b71043f117f67b38",
+  "pageVersion": "sha256:bfc749a531d9a2bf0ae822c307535ba7a9fdc9c3756bcd888cf80a3a7e863e8a",
   "claims": [
     {
       "id": "claim_8767832068f045fca42c5ce5ab19c884",
@@ -67,32 +67,6 @@
       ]
     },
     {
-      "id": "claim_9428c0a4529c2118a1249103c935877b",
-      "statement": "Desktop, backend, Android, CLI and runtime each declare their own version in the source, so one version does not stand for the others.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/package.json#L4-L4",
-          "version": "repo-lines-v1:sha256:6e773663483225d6d9c244cf331c067df12dbbe08f3468261c16024103169a9e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmU3NzM2NjM0ODMyMjVkNmQ5YzI0NGNmMzMxYzA2N2RmMTJkYmJlMDhmMzQ2ODI2MWMxNjAyNDEwMzE2OWE5ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmU3NzM2NjM0ODMyMjVkNmQ5YzI0NGNmMzMxYzA2N2RmMTJkYmJlMDhmMzQ2ODI2MWMxNjAyNDEwMzE2OWE5ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTNlM2M4YTIxMWY1YmNhNmViMGU3OGJjYzNiYTNkYzczYTFjYWM1ZWM4YWJmYjQzNTVhZDA0MWQyOTA2ZWIyYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTkwOWU1YTMwNGY1ZmM0N2ZiZTE2ZTc1MDRjY2M0Y2NhNjQ4M2UzZTNhOTQwMDE0YmQwMWViOTA4Yzc1MDkyMSJ9"
-        },
-        {
-          "resource": "repo://apps/backend/package.json#L3-L3",
-          "version": "repo-lines-v1:sha256:504677b9608fd7b1033029b618bcb2ae0edfc81e2cce95a981aa0ff29caa09b7:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTA0Njc3Yjk2MDhmZDdiMTAzMzAyOWI2MThiY2IyYWUwZWRmYzgxZTJjY2U5NWE5ODFhYTBmZjI5Y2FhMDliNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTA0Njc3Yjk2MDhmZDdiMTAzMzAyOWI2MThiY2IyYWUwZWRmYzgxZTJjY2U5NWE5ODFhYTBmZjI5Y2FhMDliNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGZjMTM4NzlkZGJhMjMwZjE3YjJiMmQwOWU4YjQ2ZGM5ZmJmM2U4NmE5NTdlZGEyMmU3YjAxYzFhNjNiYjAzMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWYxNDg2M2ZhZDVkMmZiMTgyODFmOTQwMWZmMjgyOWM1Mzk3YWVjZjAyZGJjNzY4MWU2NzQ4NDJiMTUzYmVjNyJ9"
-        },
-        {
-          "resource": "repo://apps/android/package.json#L3-L3",
-          "version": "repo-lines-v1:sha256:23f4224a71b5f5711397d5539ad0579ed36810c1fc1c6b6794c4728ef8e8ceb4:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjNmNDIyNGE3MWI1ZjU3MTEzOTdkNTUzOWFkMDU3OWVkMzY4MTBjMWZjMWM2YjY3OTRjNDcyOGVmOGU4Y2ViNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjNmNDIyNGE3MWI1ZjU3MTEzOTdkNTUzOWFkMDU3OWVkMzY4MTBjMWZjMWM2YjY3OTRjNDcyOGVmOGU4Y2ViNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmZjNDg4ODZjYzVmNGFmN2Y3ZmJiYTBiMWJlYWFjZjAxMjE2NDJmNGMxZDFjN2U0MGEyYjZlNmUyNjg2YmQ3MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWMzMjg2ZjY3ZDVlZTEwYWZlMjA1YmIwZjZmODMwYjU3ZTg5N2M3NzUzNWYzZjIzNDMxMGU4YzcxM2QzOTc0MiJ9"
-        },
-        {
-          "resource": "repo://apps/cli/Cargo.toml#L4-L4",
-          "version": "repo-lines-v1:sha256:5eff50e08a8995c3a447739c41c86532279f014cea85e1fde5cf76679f5d6a16:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWVmZjUwZTA4YTg5OTVjM2E0NDc3MzljNDFjODY1MzIyNzlmMDE0Y2VhODVlMWZkZTVjZjc2Njc5ZjVkNmExNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWVmZjUwZTA4YTg5OTVjM2E0NDc3MzljNDFjODY1MzIyNzlmMDE0Y2VhODVlMWZkZTVjZjc2Njc5ZjVkNmExNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTE4ZTZlNzhiM2E5OTIxNmJjNzIzODY1NDI0ZDRmM2UwNjcwMDEyMmJlYmE5NWE2NTRhZjRmN2EwZjY0NWE2NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjNiZjkzYWE4ZjBmOTA2MmEzZDI4YjhkN2MxMjE3NTk5OTdjYmQ0N2IxZmIzY2E1Njg0ZDdjMWY0OWRiMzkzOCJ9"
-        },
-        {
-          "resource": "repo://apps/runtime/package.json#L4-L4",
-          "version": "repo-lines-v1:sha256:9f2e9a62b02dcd69de11eb7ff374720de2fff26f4bbc4c7b0f81cd1718366352:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWYyZTlhNjJiMDJkY2Q2OWRlMTFlYjdmZjM3NDcyMGRlMmZmZjI2ZjRiYmM0YzdiMGY4MWNkMTcxODM2NjM1MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWYyZTlhNjJiMDJkY2Q2OWRlMTFlYjdmZjM3NDcyMGRlMmZmZjI2ZjRiYmM0YzdiMGY4MWNkMTcxODM2NjM1MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWI2MjMwNzU2ODVlODZlMzVlNDg3ZmE5MzhkMDkxZDM0NDlhOGM3ZTgxYzdmZDI4NzgzZTNmMDUxODY2MzY4MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjk2YmIxYTI0N2E2Y2JiYTkxNDg0MzQzYzFlMzdhYTNhNzI5ZTQwYmM0MzZkMTRmZjQwMGRkZGMzN2ZlYzQ2NCJ9"
-        }
-      ]
-    },
-    {
       "id": "claim_912bbdcde8ee5d4cbe437b5db68ff2b7",
       "statement": "The embedded engine ships inside the desktop app, and checkDesktopEngine verifies its module and notices against pinned hashes when the app is packaged.",
       "evidence": [
@@ -123,6 +97,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T04:14:05.072Z"
+    "at": "2027-01-02T04:14:25.942Z"
   }
 }

@@ -5,7 +5,7 @@ description: How `bun run dev` brings up Mexerica locally — a shared Docker Co
 tags: [operations, development, docker-compose, dev-stack, worktrees]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T04:06:31.146Z
+    at: 2027-01-02T04:14:25.309Z
 sources:
   - id: openwiki-source-6ff471e749aeb60047be0c4b
     resource: repo://.githooks/mexerica/pre-push
@@ -48,9 +48,9 @@ server as the main loop — the launcher configures the backend URL, profile and
 sign-in that Desktop needs.
 
 Prerequisites (README): Bun for the backend, Node.js 24 and pnpm 10 for Desktop,
-`jq` for the root tests, Docker with Compose v2.24+ for the local stack, and Rust
-for the local runtime (OpenAB is built from `apps/runtime/openab`). The launcher
-generates the stack secrets itself, so `openssl` is not needed.
+`jq` for the root tests, Docker with Compose v2.24+ for the local stack, and
+Rust for the local runtime (OpenAB is built from `apps/runtime/openab`). The
+launcher generates the stack secrets itself, so `openssl` is not needed.
 
 ## What it starts
 
@@ -85,17 +85,19 @@ flowchart TB
   its own process group, with its log parsed into the dashboard. If a parallel
   worktree takes its port between probe and bind, it retries on a fresh port.
   The dev stack has no Redis, so the backend runs as a single replica.
-- **Local agent** (`dev-local-agent.ts`): stages the Desktop local runtime bundle
-  with `apps/desktop/local-runtime/prepare.mjs` when this checkout has not yet
-  staged it for the machine (`NUPHOS_OPENAB_BINARY` supplies a prebuilt OpenAB).
+- **Local agent** (`dev-local-agent.ts`): stages the Desktop local runtime
+  bundle with `apps/desktop/local-runtime/prepare.mjs` when this checkout has
+  not yet staged it for the machine (`NUPHOS_OPENAB_BINARY` supplies a prebuilt
+  OpenAB).
 - **Desktop** (`dev-desktop.ts`): Electron with Vite, launched with
-  `NUPHOS_API_URL` pointing at the local backend (see
+  `MEXERICA_API_URL` (and the older `NUPHOS_API_URL`) pointing at the local
+  backend (see
   [Desktop endpoint selection](../desktop/api-endpoint-and-sign-in.md)) and a
   DevTools (CDP) port.
 - **Tunnel** (`dev-tunnel.ts`): remote agent sandboxes fetch credentials from
-  the backend by URL, so a local backend needs a public URL or sandbox-side setup
-  would silently reach production. The launcher prefers the machine's stable
-  named tunnel and falls back to a per-run quick tunnel.
+  the backend by URL, so a local backend needs a public URL or sandbox-side
+  setup would silently reach production. The launcher prefers the machine's
+  stable named tunnel and falls back to a per-run quick tunnel.
 
 The terminal dashboard (`dev-dashboard.ts`) shows one row per service, flags
 stalls even when a hung service prints nothing, and takes keys: `r` restarts,
@@ -132,8 +134,9 @@ uncommitted changes alone. An e2e harness must attach to the CDP port
 
 ## Commands
 
-After adding or renaming files, run `bun run check:path-case` at the root
-to catch [path collisions](../architecture/repository-layout-and-tooling.md#path-collisions).
+After adding or renaming files, run `bun run check:path-case` at the root to
+catch
+[path collisions](../architecture/repository-layout-and-tooling.md#path-collisions).
 
 Run `bun run check:layers` from the repository root to check
 [cross-layer imports](../architecture/repository-layout-and-tooling.md#layer-imports)
@@ -158,5 +161,6 @@ From the root `package.json` (`scripts/dev-stack-cli.ts`):
 | `bun run dev:instances [rm <name>]` | list or remove instances              |
 
 The launcher scripts have their own tests (`scripts/dev-*.test.ts`) run by the
-root `bun run test` and the inherited development scripts job. For the scripted end-to-end suite
-that starts its own isolated stack, see [Testing strategy](../testing/testing-strategy.md).
+root `bun run test` and the inherited development scripts job. For the scripted
+end-to-end suite that starts its own isolated stack, see
+[Testing strategy](../testing/testing-strategy.md).

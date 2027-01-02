@@ -5,22 +5,12 @@ description: How each Mexerica component is versioned and released — per-compo
 tags: [operations, releases, ci, provenance, signing]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T04:14:05.072Z
+    at: 2027-01-02T04:14:25.942Z
 sources:
-  - id: openwiki-source-f9a448eccd41549fde5c78ab
-    resource: repo://apps/android/package.json
   - id: openwiki-source-faf9b23d544f7b940f16665f
     resource: repo://apps/backend/Dockerfile
-  - id: openwiki-source-33984bff61222b388cee423e
-    resource: repo://apps/backend/package.json
-  - id: openwiki-source-61b70127d256bcefaa5382c7
-    resource: repo://apps/cli/Cargo.toml
   - id: openwiki-source-aa1125fcf9a119b640da21aa
     resource: repo://apps/desktop/local-runtime/mexerica/engine/mac.mjs
-  - id: openwiki-source-bd419873501c28f93dc23d21
-    resource: repo://apps/desktop/package.json
-  - id: openwiki-source-9c844a9300bc4b496cfc2bb9
-    resource: repo://apps/runtime/package.json
   - id: openwiki-source-dc7dcf1447779a3a987e6b66
     resource: repo://brand/desktop-builder.mjs
   - id: openwiki-source-850ce4df05017c059ef1c57e

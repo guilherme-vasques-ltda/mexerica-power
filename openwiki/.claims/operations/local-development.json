@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f0bd4ea1ecb3c220949973cba95c53688e715024ba5d093fc0d38a8cbd440518",
+  "pageVersion": "sha256:48c6ca3e8280739c77ef890a19bcc68276f706d1f3a45f61b705084b044cfbfe",
   "claims": [
     {
       "id": "claim_0fb67d3f6f014ab28986bd86cbe567c8",
@@ -68,11 +68,11 @@
     },
     {
       "id": "claim_55920a31986b461b89f748c44117100b",
-      "statement": "Desktop is launched by the dev launcher with NUPHOS_API_URL set to the local backend.",
+      "statement": "Desktop is launched by the dev launcher with MEXERICA_API_URL, and the older NUPHOS_API_URL, set to the local backend.",
       "evidence": [
         {
-          "resource": "repo://scripts/dev-desktop.ts",
-          "version": "repo-file-v1:sha256:44d7cf126c25e36030af1ad7cc6270c6a00d3ae42b59c1a2552bae2cd6a0e569"
+          "resource": "repo://scripts/dev-desktop.ts#L180-L184",
+          "version": "repo-lines-v1:sha256:1ed5fc675aacc2a5447ce17d7ac5448934cbdbdce07d2c1e5121b3c070876425:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ZkZmYyMDk5ZGQxNjg5MmFkNzYxODhmY2RhMGRmMWQzNTU4N2FmYTdkNzc2MTVkNWE0MzczZWM2YmY3YTA5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjVjODkyYmMzZWY4N2NkZmE3OTJjNzMwYTVhMTI5ZjU4NDFlMzdlZTFjNDY2N2ZkZWE5N2MwMTE5NjRmNzczOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODRhYmZkZGFmNDY2MzFkZWM5ZTk2OTYyMWQ5ODU1MWJhMzk0NTFlY2IxNjcxZTBlMzFlZTM1NTc0NjE3OGFkZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzNkY2Y4YTM2ZGZlNzk2NmRiOWNiNjQ3OTc2ZDdjODZkN2Y1Y2M1NWU3ZjE4ODZkNjQwNzVlYzQ2OTJiYTVkOSJ9"
         }
       ]
     },
@@ -141,7 +141,7 @@
           "version": "repo-lines-v1:sha256:9ff5349e81a355c6b9268c4f52f10e0c43930d6e327a15c5872ffe109cb2bff4:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmVmZjcwN2UyODY1ZGM3NDRlOGFjN2I1ZTc1NzI2YzRkMjczMDUxYWM4ZWE4NTI4MTM1NTk4YTkyNzUxMzYxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTU5YzQ3ODcyYjcxZjEyNTg5OTQyODkyNDY0ZTc2NGMwZGIzNTBjMjBiNzIyMjg2NDU2MTVjYzM2ZTBhMDcyNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTdhNGE1OTM5ODcyOTg5YTUwMDU2NjczNDJmNDU3YzI3ZmVhMTY5MTAwYTZkNGExZTk0NDgwYTVjMTJmMTBiNiJ9"
         },
         {
-          "resource": "repo://scripts/before-push.mjs#L78-L82",
+          "resource": "repo://scripts/before-push.mjs#L75-L79",
           "version": "repo-lines-v1:sha256:f66abae44d8bb29b07024e05f5315109f3efab93bbe85696c84e6dd461cb8f3d:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTE2MjE2N2Y5ZTU3NjU1MWI2ZDZjODkzYmI4YTU3OTVlYmQyNjc1ZjAzZjgzMDU4MGUwMWQyZTM3MjJkYzdkZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTkxYmNmMTY2YTE3MDVjODM2NzEzYTBmNzY2MzU2OTZjZGRhOTJhZGZiODU0ZDMzOGEzOGM3YjA5MTA4N2UzOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzFhNjE4N2NhNjc2MWM3NWQzODhkMDFkYmU1YTMyMjY0ZTliY2M3Y2I4NTQ1ODFiNjA1YjBhMzliYTY0NjczOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2MyYWZlOTYxYmI3YTlkODM0NzRlNzQ1NTFkYzQ0OGViZGE3MTM0MzUzNmJjNDEzNWU3OTRkOWNmZjRjNTBlNiJ9"
         }
       ]
@@ -163,6 +163,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T04:06:31.146Z"
+    "at": "2027-01-02T04:14:25.309Z"
   }
 }
