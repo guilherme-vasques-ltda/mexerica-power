@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 309] -- Which tab and which form a step belongs to are read in one place. */
+/* eslint max-lines: ["error", 320] -- Which tab and which form a step belongs to are read in one place. */
 // Which tab of a browser the steps are in, and what was typed there. The helper numbers the page's
 // element and its address apart, and only the numbers leave it: `started/helper:element:address`.
+import { putsOff } from './notice-labels.ts'
 import { isBody, isBrowser, isField, recipientOf } from './recipient.ts'
 import { sameSurface } from './surface-policy.ts'
 import { sameWindow } from './window-view.ts'
@@ -187,7 +188,7 @@ const scrolls = ({ step, direct }: WorkStep) =>
   step?.action === 'scroll' || direct?.action === 'window_scroll'
 
 /**
- * It only scrolls, or chooses an option of the form. What was typed is read back before the form
+ * It only scrolls, chooses an option of the form or sends away a notice over it. What was typed is read back before the form
  * goes, so a page that changed with it still sends nothing.
  */
 const staysInForm = (step: WorkStep) =>
@@ -196,7 +197,8 @@ const staysInForm = (step: WorkStep) =>
     step.step?.action === 'click' &&
     step.step.args.button !== 'right' &&
     !step.step.args.to &&
-    /^AX(?:RadioButton|CheckBox)$/u.test(step.selector?.role ?? ''))
+    (/^AX(?:RadioButton|CheckBox)$/u.test(step.selector?.role ?? '') ||
+      (step.selector?.role === 'AXButton' && putsOff(step.selector.redactedLabel))))
 
 function adding(wrote: Wrote | undefined, field: WorkStep, tab: string, generation: number): Wrote {
   const here = sameTab(wrote?.tab, tab) ? wrote : undefined
@@ -294,7 +296,7 @@ export function shownAfter(
   { turnId, tabs = {}, report }: { turnId: string; tabs?: Tabs; report: Pick<WorkReport, 'steps'> },
   form: string | null,
 ) {
-  const { window, content, tab, unnamedButtons } = sight
+  const { window, content, tab, longer, unnamedButtons } = sight
   const told = report.steps.at(-1)?.reason === 'target_changed'
   const kept = !told && otherTab(tabs.hold, tab) ? tabs.hold : tab
   const typed = tabs.typed && kept
@@ -302,8 +304,17 @@ export function shownAfter(
   const wrote = placed(tabs.wrote, window, tab)
   // A long page has no form to compare: until a text is typed on it, its content with Safari's own
   // buttons unnamed stands for it.
-  const kind = form ?? (tabs.wrote || tabs.typed ? null : (unnamedButtons ?? null))
-  const place = { window, content, form: kind, tab: kept, exact: !told, wrote, reread: false }
+  const kind = form ?? (!longer || tabs.wrote || tabs.typed ? null : (unnamedButtons ?? null))
+  const place = {
+    window,
+    content,
+    unnamed: unnamedButtons,
+    form: kind,
+    tab: kept,
+    exact: !told,
+    wrote,
+    reread: false,
+  }
 
   return { turnId, place, sight, tabs: { typed, hold: typed, seen, wrote } }
 }

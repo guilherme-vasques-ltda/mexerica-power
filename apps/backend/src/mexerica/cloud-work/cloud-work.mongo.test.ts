@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { runCommand } from '@mexerica/sandbox'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 
 import { agentDevices } from '@/lib/agent/devices/store'
@@ -8,6 +9,7 @@ import { closeDb, connectDb, db } from '@/lib/db'
 import { cloudMachines } from '../box-drivers/machines'
 import { endCloudMachine, endCloudMachines } from '../box-drivers/lifecycle'
 
+import { boatBinding } from '../sandbox/boat'
 import { CLOUD_MACHINES_TEAM_DATA } from '../team-data/cloud-machines-data'
 
 import { LIMITS, cloudBench } from './bench.fixture'
@@ -62,6 +64,33 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work with MongoDB', () => 
   })
   afterAll(async () => {
     await closeDb()
+  })
+
+  test('a Boat SDK command uses one live reservation, then closing it leaves the work in place', async () => {
+    const work = owner(team)
+    const row = await start(work)
+    const device = await agentDevices().findOne({ deviceId: row.deviceId })
+
+    if (!device) throw new Error('no device')
+    const deps = {
+      member: bench.deps.isMember,
+      limits: (id: string) => bench.deps.limits(id, bench.now()),
+      now: bench.now,
+      machine: bench.machines.findByWork,
+      span: openSpanOf,
+    }
+    const id = await boatBinding(device, team, deps)
+    const answer = await runCommand({ id, provider: 'boat' }, 'pwd', 1000, async () => ({
+      status: 'ok',
+      result: { stdout: '/home', stderr: '', exitCode: 0 },
+    }))
+
+    expect(answer.status).toBe('ok')
+    expect(bench.api.server.hostRunning(row.machineId)).toBe(true)
+    expect(await boatBinding(device, team, deps)).toBe(id)
+    await sleepCloudComputer(row, bench.deps)
+    await expect(boatBinding(device, team, deps)).rejects.toMatchObject({ status: 404 })
+    expect(bench.on()).toBe(0)
   })
 
   test('with the switch off nothing is recorded, ordered or asked of the provider', async () => {
