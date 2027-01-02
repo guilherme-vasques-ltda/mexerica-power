@@ -88,6 +88,7 @@ export async function tryTheSkill(
     await openTrial()
     await page.getByRole('button', { name: /^Test (the skill|again)$/u }).click()
     await dialog.getByText('Nothing was sent yet.').waitFor()
+    await dialog.getByText(/^Pi · /u).waitFor()
     for (const [index, request] of REQUESTS.entries())
       await dialog.getByRole('textbox', { name: `Request ${String(index + 1)}` }).fill(request)
     await page.waitForTimeout(3000)

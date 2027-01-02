@@ -103,16 +103,17 @@ describe.skipIf(!hasMongo)('trying a skill with MongoDB', () => {
 
         return Promise.resolve([
           {
-            connection: { runtimeId: `claude-${user}`, label: 'Claude Code', models: [] },
+            connection: { runtimeId: `claude-${user}`, label: 'Claude Code in Studio', models: [] },
             instance: {
               id: `claude-${user}`,
               provider: 'claude-code',
               kind: 'local',
-              label: 'Claude Code',
+              label: 'Claude Code in Studio',
               local:
                 used === undefined
-                  ? {}
+                  ? { deviceLabel: 'Studio' }
                   : {
+                      deviceLabel: 'Studio',
                       usage: { five_hour: { utilization: used, resets_at: null } },
                       usageAt: new Date(Date.now() + 1000).toISOString(),
                     },
@@ -181,7 +182,10 @@ describe.skipIf(!hasMongo)('trying a skill with MongoDB', () => {
     const { asked, call, start, answered, mark } = setup({ side: 'b' })
     const offer = await call('GET', '/skills/notes')
 
-    expect(offer.json).toMatchObject({ otherFiles: 1, ais: [{ runtimeId: `claude-${ana}` }] })
+    expect(offer.json).toMatchObject({
+      otherFiles: 1,
+      ais: [{ runtimeId: `claude-${ana}`, label: 'Claude Code · Studio' }],
+    })
     expect(asked).toHaveLength(0)
     const { id, status } = await start()
 
@@ -190,7 +194,13 @@ describe.skipIf(!hasMongo)('trying a skill with MongoDB', () => {
 
     expect(asked).toHaveLength(6)
     expect(asked.filter(({ system }) => system.includes(SKILL))).toHaveLength(3)
-    expect(ready).toMatchObject({ status: 'marking', done: 6, total: 6, spent: [] })
+    expect(ready).toMatchObject({
+      ai: 'Claude Code · Studio',
+      status: 'marking',
+      done: 6,
+      total: 6,
+      spent: [],
+    })
     expect(ready.cases[0]?.answers).toEqual({ a: 'alone: Sum it up', b: 'helped: Sum it up' })
     const marks: [number, Side, boolean][] = [
       [0, 'b', true],

@@ -8,10 +8,12 @@ import { createMiddleware } from 'hono/factory'
 import { z } from 'zod'
 
 import { config } from '@/config'
+import { runtimeLabel } from '@/lib/claude-code-preview/runtime-provider'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
 import { interviewsLeft } from '../bot-interview/access'
+import { ENGINE } from '../engine/report'
 import { appSessionGate, scopeOf } from '../skill-packs/scope-gates'
 import { skillPackageDigest } from '../skill-validation/scan'
 
@@ -32,6 +34,15 @@ import { trialView } from './view'
 import type { ScopeContext, ScopeVariables } from '../skill-packs/scope-gates'
 import type { TrialDeps } from './deps'
 import type { TrialDoc } from './store'
+
+type Ai = Awaited<ReturnType<TrialDeps['ais']>>[number]
+
+/** Which AI and on which computer; the built-in one is already called by its connection. */
+function aiName({ connection, instance: { provider, local } }: Ai) {
+  if (provider === ENGINE) return connection.label
+
+  return [local.agentLabel ?? runtimeLabel(provider), local.deviceLabel].filter(Boolean).join(' · ')
+}
 
 /** Three requests, each answered twice: what the person is told before they ask. */
 const REQUESTS = 3
@@ -157,10 +168,10 @@ export function createSkillTrialRoutes(deps: TrialDeps = trialDeps) {
     ])
 
     return c.json({
-      ais: ais.map(({ connection, instance }) => ({
-        runtimeId: connection.runtimeId,
-        label: connection.label,
-        provider: instance.provider,
+      ais: ais.map((ai) => ({
+        runtimeId: ai.connection.runtimeId,
+        label: aiName(ai),
+        provider: ai.instance.provider,
       })),
       otherFiles: skill.otherFiles,
       ...(newest && { item: trialView(newest), changed: newest.digest !== skill.digest }),
@@ -173,14 +184,12 @@ export function createSkillTrialRoutes(deps: TrialDeps = trialDeps) {
     const same = await readTrial(owner, id)
 
     if (same) return c.json({ item: trialView(same) })
-    const [{ text, digest }, { connection, instance }] = await Promise.all([
-      skillOf(owner),
-      aiOf(owner, runtimeId),
-    ])
+    const [{ text, digest }, chosen] = await Promise.all([skillOf(owner), aiOf(owner, runtimeId)])
 
     // Refused whole rather than left halfway.
     if (!(await interviewsLeft(owner.userId, REQUESTS * 2)))
       throw new AppError(429, 'skill_trial_limit', 'Too many tests today. Try again tomorrow.')
+    const { connection, instance } = chosen
     const [model] = connection.models
     const now = new Date()
     const opened = await insertTrial({
@@ -188,7 +197,7 @@ export function createSkillTrialRoutes(deps: TrialDeps = trialDeps) {
       ...owner,
       digest,
       runtimeId,
-      ai: connection.label,
+      ai: aiName(chosen),
       ...(model && { model }),
       status: 'running',
       cases: requests.map((prompt) => ({
