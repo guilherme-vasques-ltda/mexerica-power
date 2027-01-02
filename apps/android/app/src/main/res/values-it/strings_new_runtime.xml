@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="new_runtime_title">Nuova durata</string>
+    <string name="new_runtime_title">Nuovo motore IA</string>
     <string name="new_runtime_sign_in">Accedi a %1$s</string>
     <string name="new_runtime_preview">%1$s · Anteprima</string>
     <string name="new_runtime_on_computer">Su %1$s. Accederai subito dopo.</string>
-    <string name="new_runtime_name">Nome dell\'esecuzione</string>
+    <string name="new_runtime_name">Nome del motore IA</string>
     <string name="new_runtime_name_taken">Un altro strumento AI su questo computer ha già questo nome.</string>
     <string name="new_runtime_name_help">Come appare questo motore IA sul computer e nella scelta.</string>
     <string name="new_runtime_ask_owner">Nessun motore IA. Chiedi al proprietario di aggiungerne uno.</string>

@@ -1,10 +1,11 @@
-// Mexerica: bringing a skill in, from GitHub, Discover and this computer. One that downloads and runs
+// Mexerica: bringing a skill in, from GitHub, Discover and this computer, and analyzing all. One that downloads and runs
 // a program waits for the person, and a harmful one never enters. Needs the internet: the GitHub
 // skills are public and Discover asks skills.sh.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { openSettings } from './app-areas-steps.ts'
+import { analyzeAll } from './app-skills-checkup.ts'
 import { must } from './binding-access-scenarios.ts'
 
 import type { AreaContext } from './app-areas-steps.ts'
@@ -159,7 +160,10 @@ export async function skillsArea(context: AreaContext) {
       must((await decisionOn('e2e-runs')) === 'keep', 'the decision to be kept')
       await press('Done')
     })
-    for (const name of [CLEAN.name, RUNS.name, 'e2e-clean', 'e2e-runs']) await remove(name)
+    const analyzed = await analyzeAll(context, { stored, press })
+
+    for (const name of [CLEAN.name, RUNS.name, 'e2e-clean', 'e2e-runs', ...analyzed])
+      if ((await stored()).includes(name)) await remove(name)
     must(
       (await stored()).every((name) => name === 'e2e-receipt'),
       'the store to be as it was',

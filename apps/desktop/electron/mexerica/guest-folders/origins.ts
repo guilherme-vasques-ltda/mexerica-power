@@ -166,9 +166,9 @@ export async function takenFrom(
   for (const file of files) {
     const now = data.get(file.oid)
 
-    // Nothing new, or nothing at all: empty files are alike everywhere.
-    if (file.oid === file.own || now?.length === 0) continue
-    if (sources.has(file.oid)) {
+    if (file.oid === file.own || (!file.own && now?.length === 0)) continue
+    // Empty files are alike everywhere, but the patch may still show their old lines.
+    if (now?.length !== 0 && sources.has(file.oid)) {
       taken.add(file.path)
       continue
     }
@@ -178,9 +178,9 @@ export async function takenFrom(
       uncompared.add(file.path)
       continue
     }
-    if (!isText(now)) {
+    if (!isText(now) || (own && !isText(own))) {
       binary.add(file.path)
-      compared.push(file)
+      if (now.length > 0) compared.push(file)
       continue
     }
     const before = own ? withEnds(own) : []
