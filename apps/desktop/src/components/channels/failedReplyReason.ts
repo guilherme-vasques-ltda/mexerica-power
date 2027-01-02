@@ -41,7 +41,7 @@ const CAUSES: [Exclude<FailedReplyCause, 'other'>, RegExp][] = [
   ],
   [
     'provider_unreachable',
-    /\bUnable to connect to API \((?:EPROTO|ECONNRESET|ETIMEDOUT)\)|\bDeepSeek Messages transport failed\b/u,
+    /\b(?:(?:Unable to connect to API \(|Cannot connect to API: )(?:EPROTO|ECONNREFUSED|ECONNRESET|ETIMEDOUT)|API Error: Connection refused\b[^\n]{0,200}\(ECONNREFUSED|(?:ECONNREFUSED|ConnectionRefused|Cannot connect to API): Unable to connect\. Is the computer able|DeepSeek Messages transport failed)\b/u,
   ],
   [
     'balance_exhausted',
