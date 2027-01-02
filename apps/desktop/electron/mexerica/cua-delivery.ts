@@ -124,6 +124,14 @@ function stoppedAt(part: readonly Work[], batch: Batch, said: string): number | 
   return at >= 0 && at < part.length ? at : null
 }
 
+/** Why the driver refused the step it stopped at, in its own words: those of a window may come after. */
+function reasonOf(batch: Batch, at: number | null, said: string): string {
+  if (batch.tool !== 'run_steps') return said
+  const line = said.split('\n').find((text) => text.startsWith(`${String((at ?? 0) + 1)}. `))
+
+  return line?.replace(/^\d+\. \w+ ERROR \(action\): /u, '') ?? ''
+}
+
 /**
  * Puts the whole text in a field that shows only its beginning. Anything else in the field was
  * there before or came from the app, and only the model can tell what to do with it.
@@ -185,12 +193,13 @@ export async function deliver<T extends Result>(
       continue
     }
     const took = hands.now() - began
-    const said = JSON.stringify(done.content)
+    const said = done.content.map((one) => (one as { text?: string }).text ?? '').join('\n')
     const at = stoppedAt(part, batch, said)
+    const why = reasonOf(batch, at, said)
     const action = at === null ? undefined : part[at]
     const windows = hands.platform === 'win32' && !done.uncertainExecution
-    const key = action?.tool === 'press_key' && said.includes(MOVED)
-    const cut = action?.tool === 'type_text' && said.includes(CUT)
+    const key = action?.tool === 'press_key' && why.startsWith(MOVED)
+    const cut = action?.tool === 'type_text' && why.startsWith(CUT)
     /** Not one piece of a longer text: the field would be left with that piece alone. */
     const whole = !!action && textOf(action) === textOf(batch.actions[action.step]!)
 
@@ -206,7 +215,7 @@ export async function deliver<T extends Result>(
     }
     // Before its two seconds end, the loan only expires while the driver waits between two steps. That
     // step, and one that asks for the window after that, is refused before its first key or letter.
-    const waited = (took < LOAN_MS && said.includes(EXPIRED)) || said.includes(HELD)
+    const waited = (took < LOAN_MS && why.startsWith(EXPIRED)) || why.startsWith(HELD)
     const typed = /^(?:press_key|type_text)$/u.test(action?.tool ?? '')
     // With a point, the driver clicks there first, and that click may already have gone.
     const pointed = action?.args.x !== undefined
@@ -226,7 +235,7 @@ export async function deliver<T extends Result>(
       action?.tool === 'press_key' &&
       more &&
       !pointed &&
-      said.includes(STALLED) &&
+      why.startsWith(STALLED) &&
       (await hands.answers(action))
     ) {
       content.push(note('The app took long to take a key, so the rest waited for it.'))
@@ -241,7 +250,7 @@ export async function deliver<T extends Result>(
       action &&
       at !== null &&
       retried !== action.step &&
-      said.includes(UNFOCUSED) &&
+      why.startsWith(UNFOCUSED) &&
       hands.front(action) &&
       (await hands.raise(action))
     ) {

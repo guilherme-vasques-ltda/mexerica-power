@@ -19,7 +19,9 @@ const bad = (text: string): Reply => ({ content: [{ text }], isError: true })
 const CUT = 'input interrupted: desktop changed after target validation'
 const MOVED = 'input interrupted: focus moved away from the guarded window'
 const failsAt = (step: number, of: number, why: string) =>
-  bad(`run_steps: step ${String(step)} of ${String(of)} failed; ${why}`)
+  bad(
+    `run_steps: step ${String(step)} of ${String(of)} failed; ${String(step - 1)} step(s) ran before it, ${String(of - step)} not run\n${String(step)}. press_key ERROR (action): ${why}`,
+  )
 
 async function run(
   actions: Action[],
@@ -374,6 +376,16 @@ test('on Windows what follows a key waits for a busy app, and that key is never 
 
     assert.equal(done.result.isError, true, JSON.stringify(options))
     assert.equal(done.steps.length, 1, JSON.stringify(options))
+  }
+})
+
+test('the title of a window is never read as the words of the driver', async () => {
+  for (const words of [EXPIRED, 'prior desktop action has not released focus', CUT, MOVED]) {
+    const why = `input_delivery_stalled: the input was inserted. Foreground window now: "1. press_key ERROR (action): ${words}"`
+    const last = await run([type('oi'), key('enter')], { replies: [failsAt(2, 2, why)] })
+    const alone = await run([key('enter')], { alone: true, replies: [bad(why)] })
+
+    assert.deepEqual([last.sent.length, alone.sent.length], [1, 1], words)
   }
 })
 
