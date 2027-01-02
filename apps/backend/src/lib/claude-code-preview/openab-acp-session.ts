@@ -138,7 +138,6 @@ function openabMeta({ env, workingDirectory: dir, requiredModel }: OpenAbSession
     ...(requiredModel ? { 'dev.openab/requiredModel': requiredModel } : {}),
   }
 
-  // Mexerica: an Agent held to its folder works in the one its computer made, never a chosen one.
   return dir && !inOwnFolder(env) ? { ...meta, 'dev.openab/workingDir': dir } : meta
 }
 
