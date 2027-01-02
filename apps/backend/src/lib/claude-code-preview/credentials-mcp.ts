@@ -140,6 +140,7 @@ export type PreviewSessionAccessOptions = {
   sessionHomeEpoch?: number
   /** A Bot's own session, which it resumes for weeks. */
   bot?: boolean
+  runtimeId?: string
   agentRuntime?: string // Antigravity is held to the tool-declaration budget
   includeCustomMcp?: boolean
   catalog?: { turn: Parameters<typeof runtimeMcpCatalog.prepare>[2]; coreBytes: number }
@@ -154,7 +155,7 @@ export async function previewSessionAccess(
 ): Promise<PreviewSessionAccess> {
   const planEnv = {
     ...(await planFirstEnv(conversationId)),
-    ...(await ownFolderEnv(conversationId)),
+    ...(await ownFolderEnv(conversationId, options?.runtimeId)),
   }
   const baseEnv = { NUPHOS_TEAM_ID: teamId, NUPHOS_SESSION_ID: conversationId, ...planEnv }
   const routineConnections = options?.routineConnections

@@ -287,7 +287,10 @@ async function promptTurn(
     activeTurn.client = client
     await assertOwnFolder(
       args.conversationId,
-      args.endpoint.provider ?? nextContext.runtime.provider,
+      {
+        runtimeId: args.endpoint.runtimeId,
+        provider: args.endpoint.provider ?? nextContext.runtime.provider,
+      },
       nextContext.runtime.env,
       () => client.initialize(),
     )

@@ -2,7 +2,7 @@
 // only in its own folder (MEXERICA_OWN_FOLDER, set by the server for the session). The computer's own
 // CLI starts the agent held to it (`confine`), so the system answers for every file the agent opens,
 // whatever asked for it. With no such CLI the agent does not start.
-import { mkdirSync, realpathSync } from 'node:fs'
+import { existsSync, mkdirSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
 
 export const OWN_FOLDER_ENV = 'MEXERICA_OWN_FOLDER'
@@ -15,7 +15,7 @@ export const inOwnFolder = (env) => env?.[OWN_FOLDER_ENV] === '1'
 function folders(env, cwd) {
   const shared = env.XDG_DATA_HOME && join(env.XDG_DATA_HOME, 'opencode')
   const all = [cwd, env.NUPHOS_RUNTIME_WORKSPACE, env.NUPHOS_SESSION_HOME, env.XDG_CONFIG_HOME]
-  return [...new Set([...all, shared].filter(Boolean).map((folder) => realpathSync(folder)))]
+  return [...new Set([...all, shared].filter(existsSync).map((folder) => realpathSync(folder)))]
 }
 
 /** How to start `command` held to its folders, or the same when the session asks for no limit. */

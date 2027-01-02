@@ -139,8 +139,11 @@ export async function attachOpenAbSession(
     runtime?.env,
     () => client.initialize(),
   )
-  await assertOwnFolder(conversationId, endpoint.provider ?? runtime?.provider, runtime?.env, () =>
-    client.initialize(),
+  await assertOwnFolder(
+    conversationId,
+    { runtimeId: endpoint.runtimeId, provider: endpoint.provider ?? runtime?.provider },
+    runtime?.env,
+    () => client.initialize(),
   )
 
   // Final serialized fence after acquireClient and DB reads: acquires the session

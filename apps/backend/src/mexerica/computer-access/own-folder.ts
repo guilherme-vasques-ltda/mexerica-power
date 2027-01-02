@@ -2,6 +2,7 @@
 // own folder. The computer holds it there; the server asks for that at every turn and starts nothing
 // where the computer does not say it can.
 import { runtimeBuildInfo } from '@/lib/claude-code-preview/openab-acp-runtime-meta'
+import { isLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { AppError } from '@/lib/errors'
 
 import { OWN_FOLDER_COPY } from './own-folder-copy'
@@ -20,20 +21,21 @@ export const ownFolderText = (language: SupportedLanguage) => OWN_FOLDER_COPY[la
 
 export async function ownFolderEnv(
   sessionId: string,
+  runtimeId: string | undefined,
   closed = terminalIsClosed,
 ): Promise<Record<string, string>> {
-  return (await closed(sessionId)) ? { [OWN_FOLDER_ENV]: '1' } : {}
+  return isLocalRuntimeId(runtimeId) && (await closed(sessionId)) ? { [OWN_FOLDER_ENV]: '1' } : {}
 }
 
 export async function assertOwnFolder(
   sessionId: string,
-  provider: string | undefined,
+  { provider, runtimeId }: { provider?: string; runtimeId?: string },
   env: Record<string, string> | undefined,
   initialize: () => Promise<Record<string, unknown>>,
   closed = terminalIsClosed,
 ): Promise<void> {
   held.delete(sessionId)
-  if (!(await closed(sessionId))) return
+  if (!isLocalRuntimeId(runtimeId) || !(await closed(sessionId))) return
   const ready =
     provider !== undefined &&
     PROVIDERS.has(provider) &&
