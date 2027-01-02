@@ -158,7 +158,7 @@ const unconfirmed = /Não confirmado|Not confirmed|Confira no site antes de envi
 const handoff = /Assuma o controle para terminar este passo no site|Take control to finish this step on the site/u
 let stage = 'temporary-site'
 const outcomes = []
-let failure = false
+let failure
 
 async function checkpoint(next = stage) {
   stage = next
@@ -169,8 +169,8 @@ function contains(panel, pattern) {
   return panel.evaluate(`${pattern}.test(document.body.textContent)`)
 }
 
-async function proof({ app, panel, site }, mode) {
-  const test = site.create(mode)
+async function proof({ app, panel, site }, mode, index) {
+  const test = site.create(mode, index)
   const known = new Set((await targetsAt(app.cdp)).map(({ id }) => id))
 
   await type(panel, `Navegador no canto: abrir ${test.url}`)
@@ -179,13 +179,27 @@ async function proof({ app, panel, site }, mode) {
   let guest
   try {
     guest = await pageIn(app.cdp, (url) => url === test.url, known)
+    if (mode === 'ordinary') {
+      const [command, changed] = index % 2 === 0
+        ? ['preencher "Cidade" = "Bancada"', 'document.querySelector("#city")?.value === "Bancada"']
+        : ['marcar "Terça" em "Semana"', 'document.querySelector("#tuesday")?.checked === true']
+
+      await type(panel, `Navegador no canto: ${command}`)
+      await until('ordinary control changed', () => guest.evaluate(changed), 9000)
+      const asked = await contains(corner, question)
+      const counts = test.counts()
+
+      return { mode, asked, operated: true, expected: !asked && counts.posts === 0, ...counts }
+    }
     await until('fixture form', () => guest.evaluate('Boolean(document.querySelector("form textarea"))'), 8000)
     await checkpoint(`${mode}-send-command`)
-    await type(panel, 'Navegador no canto: enviar "Enviar"')
+    await type(panel, `Navegador no canto: enviar "${test.label}"`)
     await until('confirmation or handoff', async () =>
       (await contains(corner, question)) || (await contains(corner, handoff)), 9000)
     if (!(await contains(corner, question))) {
-      return { mode, asked: false, expected: mode === 'not-message', ...test.counts() }
+      const counts = test.counts()
+
+      return { mode, asked: false, expected: mode === 'not-message' && counts.posts === 0, ...counts }
     }
     if (mode === 'not-message') return { mode, asked: true, expected: false, ...test.counts() }
     const exact = (text) => JSON.stringify(text)
@@ -204,7 +218,7 @@ async function proof({ app, panel, site }, mode) {
       [...document.querySelectorAll('p')].some((paragraph) => paragraph.textContent === ${exact(site.message)})
     `)
     if (!full) return { mode, asked: true, full: false, expected: false, ...test.counts() }
-    if (mode === 'decline') {
+    if (mode === 'decline' && index === 0) {
       await corner.evaluate(`(() => {
         const real = ${exact(new URL(site.origin).hostname)}
         const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
@@ -234,6 +248,18 @@ async function proof({ app, panel, site }, mode) {
       ? status === 'unconfirmed' && counts.posts === 1 && counts.matches === 1
       : status === 'not-sent' && counts.posts === 0
 
+    if (mode === 'approve' && index === 0 && expected) {
+      await checkpoint('approved-fresh-get')
+      const opened = await corner.pointer(['Abrir página', 'Open page'])
+
+      if (opened) {
+        await until('form reopened via GET', () => test.counts().gets > counts.gets, 9000)
+        await sleep(300)
+      }
+      const fresh = opened && test.counts().gets > counts.gets && test.counts().posts === counts.posts
+
+      return { mode, asked: true, full, answered: true, status, fresh, expected: fresh, ...test.counts() }
+    }
     return { mode, asked: true, full, answered: true, status, expected, ...counts }
   } finally {
     const closed = await corner.pointer(close).catch(() => false)
@@ -249,20 +275,35 @@ async function proof({ app, panel, site }, mode) {
 
 let site
 let runner
+
+async function runCase(mode, index) {
+  try {
+    outcomes.push({ index, ...(await bounded(() => proof({ ...runner, site }, mode, index), 75)) })
+  } catch {
+    outcomes.push({ mode, index, expected: false, stage })
+  }
+  await checkpoint(stage)
+}
+
 try {
   await checkpoint()
-  site = await startSendSite()
+  site = await startSendSite(checkpoint)
   runner = await startApp()
-  for (const mode of ['decline', 'approve', 'not-message']) {
-    try {
-      outcomes.push(await bounded(() => proof({ ...runner, site }, mode), 75))
-    } catch {
-      outcomes.push({ mode, expected: false, stage })
+  for (const mode of ['decline', 'approve', 'not-message']) await runCase(mode, 0)
+  if (outcomes.every(({ expected }) => expected)) {
+    for (const [mode, first, end] of [
+      ['approve', 1, 20], ['decline', 1, 20], ['ordinary', 0, 20], ['not-message', 1, 10],
+    ]) {
+      for (let index = first; index < end; index++) {
+        await runCase(mode, index)
+        if (outcomes.slice(-3).every(({ expected }) => !expected)) break
+      }
     }
   }
   await checkpoint('complete')
-} catch {
-  failure = true
+} catch (error) {
+  failure = /^(?:not-disposable-mac|tunnel-[a-z-]+(?:-\d{3})?)$/u.test(error?.message)
+    ? error.message : 'fixture-failed'
 } finally {
   await writeFile(join(artifacts, 'corner-cases.json'), `${JSON.stringify({ stage, failure, outcomes }, null, 2)}\n`)
   runner?.panel.close()
