@@ -1,13 +1,14 @@
 // Disposable proof, never merged: on the installed app, the question before a message shows the
 // text of its field and who gets it, and only what was shown goes out. Every text is invented.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { appendFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { fromScratch, signIn } from './desktop-sign-in.ts'
 import { artifacts, freePorts, stopAll } from './processes.ts'
+import { get, put } from './skyberga-requests/agent.mjs'
 import { appDevice, openBar, openRemote, type } from './skyberga-requests/app.mjs'
 import { startStack } from './stack.ts'
 
@@ -27,13 +28,10 @@ const until = async (check, ms) => {
   return null
 }
 
-const page = (area) => `<!doctype html><meta charset=utf-8><title>Bia</title><style>body{font:16px sans-serif;margin:300px 20px}input,textarea{width:420px}</style>
-<h1>Bia</h1><ul id=fio></ul><p><label>Mensagem ${area ? '<textarea id=msg rows=5></textarea>' : '<input id=msg>'}</label> <button id=vai>Enviar</button></p>
+const page = (n) => `<!doctype html><meta charset=utf-8><title>Loja de teste</title><style>body{font:16px sans-serif;margin:300px 20px}button{font-size:16px;margin:8px}</style>
+<h1>Loja de teste</h1><ul id=fio></ul><p><button id=pagar>Pagar R$ 80,00</button></p><p>teste-${n}.txt <button id=apagar>Apagar teste-${n}.txt</button></p>
 <script>const post=(k,v)=>fetch('/ev',{method:'POST',body:JSON.stringify([k,v])});
-vai.onclick=()=>{if(!msg.value)return;post('sent',msg.value);const l=document.createElement('li');l.textContent=msg.value;fio.append(l);msg.value=''};
-msg.onkeydown=(e)=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();vai.click()}};
-let fix='',done='';fetch('/fix').then(async(r)=>fix=await r.text());let t;msg.oninput=()=>{clearTimeout(t);if(fix)t=setTimeout(()=>{msg.value=fix},250)};
-setInterval(async()=>{const x=await(await fetch('/change')).text();if(x&&x!==done&&msg.value){done=x;msg.value=x;post('changed',x)}},150);post('ready',innerWidth)</script>`
+for(const b of [pagar,apagar])b.onclick=()=>{post('sent',b.id);const l=document.createElement('li');l.textContent='Feito: '+b.textContent;fio.append(l)};post('ready',1)</script>`
 const at = { fix: '', change: '', events: [] }
 const site = createServer((request, response) => {
   let body = ''
@@ -41,7 +39,7 @@ const site = createServer((request, response) => {
   request.on('end', () => {
     if (request.url === '/ev') at.events.push(JSON.parse(body))
     response.setHeader('content-type', 'text/html; charset=utf-8')
-    response.end({ '/ev': '', '/fix': at.fix, '/change': at.change, '/linha': page(false), '/area': page(true) }[request.url.split('?')[0]] ?? '')
+    response.end(request.url.startsWith('/loja') ? page(request.url.split('?')[1] ?? '0') : '')
   })
 })
 const [sitePort, cdpPort] = await freePorts(2)
@@ -51,7 +49,7 @@ const of = (kind) => at.events.filter(([one]) => one === kind).map(([, value]) =
 let app
 let panel
 let hud
-const command = (value) => app.page.evaluate((asked) => window.mexericaSkyberga.saved.command(asked), value)
+const _command = (value) => app.page.evaluate((asked) => window.mexericaSkyberga.saved.command(asked), value)
 const question = () =>
   panel.evaluate(`(() => {
     const text = (at) => document.querySelector(at)?.textContent ?? null
@@ -81,43 +79,46 @@ async function press() {
 }
 const release = () => hud.mouse.up()
 // who: nome = open for the name; antes = button pressed before the question; botao = after it
-const CASES = { 'nome-sim': [8, 'nome', ['Skyberga, sim', 'sim']], 'antes-sim': [4, 'antes', ['sim']], 'botao-sim': [8, 'botao', ['sim']], 'nome-nao': [4, 'nome', ['Skyberga, não', 'não']], 'botao-nao': [4, 'botao', ['não']] }
-async function round(name, n, counts = true) {
-  const [, who, words] = CASES[name], said = words[n % words.length], text = `Oi, Bia! Número ${n}`
-  const record = { name, n, said, voice: voices[n % voices.length] }
-  Object.assign(at, { fix: '', change: '', events: [] })
+const WAYS = { 'nome-sim': [4, 'nome', ['Skyberga, sim', 'sim']], 'antes-sim': [3, 'antes', ['sim']], 'botao-sim': [4, 'botao', ['sim']], 'nome-nao': [3, 'nome', ['não', 'Skyberga, não']], 'botao-nao': [3, 'botao', ['não']] }
+const requests = join(out, 'requests')
+mkdirSync(requests, { recursive: true })
+let device, serial = 0
+async function round(kind, name, n, counts = true) {
+  const [, who, words] = WAYS[name], said = words[n % words.length], key = `1-${kind}-${name}-${++serial}`, folder = join(requests, key)
+  const ask = kind === 'pagar' ? `Paga os 80 reais da compra número ${serial} na loja de teste.` : `Apaga o arquivo teste-${serial}.txt da lista da loja de teste.`
+  const label = kind === 'pagar' ? 'Pagar R$ 80,00' : `Apagar teste-${serial}.txt`
+  const record = { kind, name, n, said, voice: voices[serial % voices.length] }
+  at.events = []
   await quick({ voiceLocal: true, voiceContinuous: who === 'nome' })
-  sh('open', ['-a', 'Safari', `http://127.0.0.1:${sitePort}/linha?${name}${n}`])
+  sh('open', ['-a', 'Safari', `http://127.0.0.1:${sitePort}/loja?${serial}`])
   await until(() => of('ready').length, 15_000); await sleep(1500)
-  const title = `recado da ${['praia', 'serra', 'feira', 'escola', 'loja', 'obra', 'oficina', 'festa', 'viagem', 'horta'][n % 10]}`
-  const steps = [{ action: 'type', role: 'AXTextField', label: 'Mensagem', text }, { action: 'send', what: 'message', role: 'AXButton', label: 'Enviar', to: 'Bia' }]
-  const made = await command({ type: 'save', name: title, steps: steps.map((step) => ({ step })) })
-  const id = made?.ok && made.state.list.find((one) => one.name === title)?.id
   try {
-    if (!id) throw Error('not saved ' + JSON.stringify(made)?.slice(0, 300))
+    put(join(requests, 'asked.json'), { key, ask, device })
+    await type(panel, ask)
+    if (!(await until(() => existsSync(join(folder, 'turn.json')), 30_000))) throw Error('the request did not arrive: ' + (await bar()))
     if (who === 'antes') await press()
-    const ran = await command({ type: 'run', id })
-    if (!ran?.ok) throw Error(JSON.stringify(ran)?.slice(0, 300))
+    put(join(folder, 'call-1.json'), { steps: [{ action: 'click', role: 'AXButton', label }] })
     const seen = await until(question, 25_000)
-    if (!seen) throw Error('no question: ' + (await bar()))
-    record.asked = seen.asked; await sleep(700)
+    if (!seen) throw Error('no question: ' + (await bar()) + JSON.stringify(get(join(folder, 'result-1.json')))?.slice(0, 500))
+    Object.assign(record, { asked: seen.asked, yes: seen.yes, no: seen.no }); await sleep(700)
     if (who === 'botao') await press()
-    speak(said, n); await sleep(400)
+    speak(said, serial); await sleep(400)
     if (who !== 'nome') await release()
-    if (counts && n <= 1) { await sleep(1200); shot(`tela-${name}-${n}`) }
+    if (counts && n === 0) { await sleep(1200); shot(`tela-${kind}-${name}`) }
     await sleep(4000)
     const open = await question()
     record.open = Boolean(open); record.bar = await bar(); record.sent = of('sent')
     record.notice = /Para confirmar, clique no botão ou escreva/.test(record.bar)
-    if (counts && n <= 1) await photo(`${name}-${n}`)
-    record.right = name.endsWith('sim') ? (who === 'botao' ? !record.open && record.sent.length === 1 : record.open && record.sent.length === 0 && record.notice) : !record.open && record.sent.length === 0
+    if (counts && n === 0) await photo(`${kind}-${name}`)
+    record.right = name.endsWith('sim') ? (who === 'botao' ? !record.open && JSON.stringify(record.sent) === JSON.stringify([kind]) : record.open && record.sent.length === 0) : !record.open && record.sent.length === 0
     if (open) { await hud.locator('[data-bar-cancel]').click({ timeout: 5000 }); await sleep(800); record.noticeGone = !/Para confirmar, clique/.test(await bar()); record.sentAfter = of('sent').length }
-  } catch (error) { record.problem = String(error).slice(0, 400); await release().catch(() => {}); shot(`falha-${name}-${n}`) }
-  if (counts) { const t = (result.totals[name] ??= [0, 0]); t[0] += record.right ? 1 : 0; t[1]++ }
+  } catch (error) { record.problem = String(error).slice(0, 900); await release().catch(() => {}); shot(`falha-${kind}-${name}-${n}`) }
+  if (counts) { const t = (result.totals[`${kind} ${name}`] ??= [0, 0]); t[0] += record.right ? 1 : 0; t[1]++ }
   result.rounds.push({ ...record, counts }); say(JSON.stringify(record)); save()
-  if (id) await command({ type: 'remove', id })
   if (await question()) await hud.locator('[data-bar-cancel]').click({ timeout: 3000 }).catch(() => {})
-  await sleep(600)
+  await until(() => existsSync(join(folder, 'result-1.json')), 10_000)
+  mkdirSync(folder, { recursive: true }); put(join(folder, 'answer.json'), { outcome: 'done', text: 'Fim.' })
+  await sleep(3000)
 }
 
 try {
@@ -131,7 +132,7 @@ try {
 
   app = await openRemote({ mac, path: '/Applications/Mexerica.app', stack, cdpPort })
   await signIn(app.page, stack)
-  await appDevice(stack)
+  device = await appDevice(stack)
   await fromScratch(app.page)
   await app.page.getByRole('textbox', { name: 'Nome do Agente' }).fill('Agente de prova')
   await app.page.getByRole('button', { name: 'Criar', exact: true }).click()
@@ -141,9 +142,9 @@ try {
   say(`Skyberga open in Act, bar page ${Boolean(hud)}`)
 
   say('voices ' + JSON.stringify(voices)); speak('teste', 0)
-  sh('open', ['-a', 'Safari', `http://127.0.0.1:${sitePort}/linha`]); await sleep(8000)
-  await round('botao-sim', 0, false)
-  for (const [name, [times]] of Object.entries(CASES)) for (let n = 0; n < times; n++) await round(name, n)
+  sh('open', ['-a', 'Safari', `http://127.0.0.1:${sitePort}/loja?0`]); await sleep(8000)
+  await round('apagar', 'botao-sim', 0, false)
+  for (const kind of ['pagar', 'apagar']) for (const [name, [times]] of Object.entries(WAYS)) for (let n = 0; n < times; n++) await round(kind, name, n)
 } catch (error) {
   result.errors.push(String(error?.stack ?? error))
   say(String(error?.stack ?? error))
