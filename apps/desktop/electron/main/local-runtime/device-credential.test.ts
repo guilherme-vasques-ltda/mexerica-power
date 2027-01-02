@@ -173,3 +173,23 @@ test('the vault key comes from the CLI on this computer; only its public key is 
   await offerVaultKey(joined, {}, path.join(dir, 'missing'))
   assert.equal(requests.length, 1)
 })
+
+test("a cloud computer's credential handed over at each start stays in no file", async (t) => {
+  const start = async (saved: { box?: true }, each?: string) => {
+    const dataDir = mkdtempSync(path.join(os.tmpdir(), 'device-credential-'))
+    const credential = { apiUrl: API, userId: 'u1', deviceId: 'd1', credential: 'nbx_1', ...saved }
+
+    deviceCredentialStore(dataDir).write(credential)
+    if (each) process.env.MEXERICA_CREDENTIAL_EACH_START = each
+    else delete process.env.MEXERICA_CREDENTIAL_EACH_START
+    assert.deepEqual(await deviceCredentialFor(options(dataDir)), credential)
+
+    return readdirSync(dataDir)
+  }
+
+  t.after(() => delete process.env.MEXERICA_CREDENTIAL_EACH_START)
+  t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 426 }))
+  assert.deepEqual(await start({ box: true }, '1'), [])
+  assert.deepEqual(await start({ box: true }), ['device-credential.json'])
+  assert.deepEqual(await start({}, '1'), ['device-credential.json'])
+})

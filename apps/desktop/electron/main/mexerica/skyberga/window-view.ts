@@ -1,8 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 382] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 384] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
-import { aimFor, checkoutIn } from './aim.ts'
+import { aimFor, checkoutIn, deletesIn } from './aim.ts'
 import { eventIn } from './calendar-event.ts'
 import { endingOfButton } from './label-ending.ts'
 import { calledIn, nameOf, redactedBeside, toldApart, withBeside } from './beside.ts'
@@ -67,6 +67,8 @@ export type Sight = {
   aim?: (role: string, label: string) => ReturnType<typeof aimFor>
   /** Why this control was not found, when the window says. */
   cause?: (role: string, label: string) => StepCause | undefined
+  /** The notice in front, when it speaks of deleting. Never sent. */
+  deletes?: ReturnType<typeof deletesIn>
   /** Whether any of its buttons sends. */
   sends?: () => boolean
   /** The page, or a window with no page, has a password field. Nothing else is said of it. */
@@ -302,6 +304,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
     called: (role, label) => calledIn(snapshot, role, label),
     aim: (role, label) => aimFor(snapshot, role, label),
     cause: (role, label) => causeIn(snapshot, role, label),
+    deletes: deletesIn(snapshot),
     // Cut, the button may be in the part that was not read.
     sends: () =>
       !!snapshot.cut ||

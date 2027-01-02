@@ -2,6 +2,7 @@
 import { directLine } from '../../skyberga/live/live-step-copy.ts'
 import { aimedAt } from './aim.ts'
 import { amountIn, forBar } from './amount.ts'
+import { noticeQuestion } from './click-question.ts'
 import { shownName } from './approve-step.ts'
 import { targetIn } from './label-ending.ts'
 import { everyone } from './addressed.ts'
@@ -63,6 +64,9 @@ export function questionOf(step: WorkStep, around: Around = {}): HoldFor {
   const label = aim?.name ?? selector?.redactedLabel ?? ''
 
   if (ends === 'approve') return { kind: 'approve', what, to: shownName(step) || null }
+  const notice = aim && noticeQuestion(aim)
+
+  if (notice) return notice
   const host = window?.site && new URL(window.site).hostname
 
   const charges = !!checkout && sendsForm(step, body)

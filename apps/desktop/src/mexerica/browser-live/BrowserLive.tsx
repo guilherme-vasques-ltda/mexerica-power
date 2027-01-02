@@ -6,21 +6,22 @@ import { IconButton } from '../../components/ui/icon-button'
 import { AppSelect } from '../../components/ui/select'
 import { Switch } from '../../components/ui/Switch'
 import { t } from '../../i18n'
-import { localSwitch } from '../project-workspaces/local-switch'
 
+import { stepLabel } from './activityLabels'
 import { BrowserFrame } from './BrowserFrame'
-import { useBrowserLive } from './useBrowserLive'
+import { browserPreview as preview, useBrowserLive } from './useBrowserLive'
 
 import type { BrowserLiveTab as LiveTab } from '../../../shared/mexerica/browser-profiles'
 import type { BrowserScope } from './useBrowserLive'
-
-const preview = localSwitch('mexerica.browserLive.preview')
 
 type Props = BrowserScope & {
   dockTab?: string
   onControl?: (human: boolean) => void
   name?: string
   onDrawn?: () => (() => void) | undefined
+  legacyOnly?: true
+  hidePreview?: boolean
+  pausedOnly?: boolean
 }
 
 export function BrowserLive(props: Props) {
@@ -44,26 +45,6 @@ export function BrowserTabControls({
   ) : null
 }
 
-function stepLabel(action: string) {
-  switch (action) {
-    case 'navigate':
-    case 'open':
-      return t('Open a web page')
-    case 'look':
-    case 'screenshot':
-      return t('Read a web page|action')
-    case 'act':
-    case 'act_batch':
-    case 'eval':
-    case 'fill':
-      return t('Interact with the page')
-    case 'verify':
-      return t('Check the result')
-    default:
-      return null
-  }
-}
-
 function TabTitle({ tab }: { tab: LiveTab }) {
   return (
     <span className="flex min-w-0 items-center gap-1.5 text-[13px]">
@@ -80,14 +61,32 @@ function TabTitle({ tab }: { tab: LiveTab }) {
   )
 }
 
-function DockBrowser({ session, team, name, dockTab, onControl, onDrawn }: Props) {
-  const { tabs, failed, busy, refresh, run } = useBrowserLive({ session, team })
+function DockBrowser({
+  session,
+  team,
+  name,
+  dockTab,
+  onControl,
+  onDrawn,
+  legacyOnly,
+  hidePreview,
+  pausedOnly,
+}: Props) {
+  const { tabs, failed, busy, refresh, run } = useBrowserLive({
+    session,
+    team,
+    legacyOnly,
+    suspendList: pausedOnly,
+  })
   const [selection, select] = useState<number>()
   const enabled = preview.use()
+  const current = pausedOnly ? tabs.filter((item) => item.paused) : tabs
   const tab = dockTab
-    ? tabs.find((item) => item.dockTab === dockTab)
-    : (tabs.find((item) => item.id === selection) ?? tabs.at(-1))
-  const show = Boolean(tab && !dockTab && !tab.paused && enabled)
+    ? current.find((item) => item.dockTab === dockTab)
+    : (current.find((item) => item.id === selection) ?? current.at(-1))
+  const show = Boolean(
+    tab && !dockTab && !tab.paused && tab.previewAllowed !== false && enabled && !hidePreview,
+  )
   const present = Boolean(tab)
   const interactive = Boolean(tab?.paused && !failed && !busy)
 
@@ -101,7 +100,7 @@ function DockBrowser({ session, team, name, dockTab, onControl, onDrawn }: Props
     if (present) return onDrawn?.()
   }, [present, show, onDrawn])
 
-  if (failed)
+  if (failed && !pausedOnly)
     return (
       <Button size="xs" variant="ghost" onClick={() => void refresh()}>
         {t('Reload preview')}
@@ -126,11 +125,22 @@ function DockBrowser({ session, team, name, dockTab, onControl, onDrawn }: Props
   )
   const status = tab.paused ? t('You’re in control') : t('Bot browser')
 
-  if (dockTab)
+  if (dockTab || pausedOnly)
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 bg-surface-panel px-3 py-1.5 text-xs text-secondary">
         <span role="status">{status}</span>
-        {ownership}
+        <div className="flex flex-wrap items-center gap-2">
+          {ownership}
+          {pausedOnly && (
+            <IconButton
+              size="sm"
+              label={t('Close tab')}
+              icon={<X />}
+              disabled={Boolean(busy)}
+              onClick={() => void run(tab.id, 'stop')}
+            />
+          )}
+        </div>
       </div>
     )
 
@@ -187,10 +197,11 @@ function DockBrowser({ session, team, name, dockTab, onControl, onDrawn }: Props
         <>
           {show && busy !== 'pause' && busy !== 'stop' && (
             <BrowserFrame
-              key={JSON.stringify([tab.id, tab.origin])}
+              key={JSON.stringify([tab.id, tab.origin, tab.captureRevision])}
               session={session}
               team={team}
               tab={tab}
+              legacyOnly={legacyOnly}
             />
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -199,10 +210,12 @@ function DockBrowser({ session, team, name, dockTab, onControl, onDrawn }: Props
                 {t('Last step')} · {step}
               </span>
             )}
-            <div className="ms-auto flex items-center gap-2">
-              {t('Live preview')}
-              <Switch label={t('Live preview')} checked={enabled} onChange={preview.set} />
-            </div>
+            {!hidePreview && (
+              <div className="ms-auto flex items-center gap-2">
+                {t('Live preview')}
+                <Switch label={t('Live preview')} checked={enabled} onChange={preview.set} />
+              </div>
+            )}
           </div>
         </>
       )}
