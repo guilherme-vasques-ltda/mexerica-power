@@ -12,7 +12,7 @@ import type { FakeControl } from './fake-mac.ts'
 
 jumpClock()
 
-type Screen = { card?: string | null; notice?: string; cut?: true }
+type Screen = { card?: string | null; notice?: string; cut?: true; button?: string }
 
 const click = (label: string, extra = {}) => ({
   action: 'click',
@@ -21,7 +21,7 @@ const click = (label: string, extra = {}) => ({
   ...extra,
 })
 
-/** An app that shows these screens in turn, one for each press, with the same button in them. */
+/** An app that shows these screens in turn, one for each press. */
 async function deletes(
   screens: Screen[],
   presses: object[],
@@ -39,7 +39,7 @@ async function deletes(
   const notes = mac.windows.Notes!
   let at = 0
   const draw = () => {
-    const { card, notice, cut } = screens[Math.min(at, screens.length - 1)]!
+    const { card, notice, cut, button = 'Apagar' } = screens[Math.min(at, screens.length - 1)]!
     const press = () => {
       mac.sent.push(notice ?? card ?? 'nothing said')
       at++
@@ -52,7 +52,7 @@ async function deletes(
       { role: notice ? 'AXSheet' : 'AXGroup', label: '', ...(notice && { notice: true }) },
       ...(notice || card ? [{ role: 'AXStaticText', label: notice ?? card!, inside: 0 }] : []),
       ...(notice ? [{ role: 'AXButton', label: 'Cancelar', inside: 0 }] : []),
-      { role: 'AXButton', label: 'Apagar', inside: 0, press },
+      { role: 'AXButton', label: button, inside: 0, press },
     ]
   }
 
@@ -168,6 +168,30 @@ test('with nothing said on the screen, the second one is not pressed', async () 
 
   assert.deepEqual([quiet.asked, quiet.sent.length, quiet.reasons[1]], [1, 1, 'already_handled'])
   assert.deepEqual([cut.asked, cut.sent], [1, ['Pedido 410']])
+})
+
+test('another name of the button does not make it another thing', async () => {
+  const again = [{ card: 'Pedido 410' }, { card: 'Pedido 410', button: 'Excluir' }]
+  const same = await deletes(again, [APAGAR, click('Excluir')])
+  const notices = again.map(({ button }) => ({ notice: 'Apagar “velho.txt”?', button }))
+  const asked = await deletes(notices, [APAGAR, click('Excluir')])
+
+  assert.deepEqual([same.asked, same.sent], [1, ['Pedido 410']])
+  assert.equal(same.reasons[1], 'already_handled')
+  assert.deepEqual([asked.asked, asked.sent.length], [1, 1])
+})
+
+test('what the name of the button deletes does', async () => {
+  const card = 'Pedido 410'
+  const { asked, sent } = await deletes(
+    [
+      { card, button: 'Apagar foto' },
+      { card, button: 'Apagar nota' },
+    ],
+    [click('Apagar foto'), click('Apagar nota')],
+  )
+
+  assert.deepEqual([asked, sent.length], [2, 2])
 })
 
 test('a saved request deletes as often as it says', async () => {

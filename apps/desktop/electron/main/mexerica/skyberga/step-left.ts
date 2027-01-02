@@ -1,8 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 353] -- What is told of a list of steps is kept in one place. */
+/* eslint max-lines: ["error", 358] -- What is told of a list of steps is kept in one place. */
 // What a work that stopped still has to do, from its own record and not from what the Bot remembers.
-import { aimKey } from './aim.ts'
 import { namesUnder, pressedNames } from './approve-step.ts'
+import { targetIn } from './label-ending.ts'
 import { textFingerprint } from './step-draft.ts'
 import { norm } from './named-alike.ts'
 import { DRAFT_SHORTCUTS, saves } from './work-step.ts'
@@ -65,12 +65,17 @@ const appOf = ({ direct }: WorkStep) =>
 /** What the screen says a delete is about, and whether a notice says it. */
 export type About = { says: string; notice: boolean } | null
 
-/** Null when the screen does not tell it from another one. `picked`: the item a key deletes. */
+/**
+ * Null when the screen does not tell it from another one. `picked`: the item a key deletes. Of a
+ * button, only what its name deletes counts: "Delete" and "Remove" in a card are for the same thing.
+ */
 export function aboutOf(aim: Aim | 'many' | null | undefined, picked = false): About {
   if (!aim || aim === 'many' || aim.cut || !(aim.notice || aim.row || (picked && aim.name)))
     return null
+  const { name, beside, row, notice } = aim
+  const what = picked ? name : targetIn(name)
 
-  return { says: aimKey(aim)!, notice: !!aim.notice }
+  return { says: JSON.stringify([what, beside, row, notice]), notice: !!notice }
 }
 
 type Block =
