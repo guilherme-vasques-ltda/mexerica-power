@@ -1,10 +1,13 @@
-import { editable, protectedField, unsafeTarget, visible } from '../sensitive-fields.ts'
+import { editable, unsafeTarget, visible } from '../sensitive-fields.ts'
+import { FIELD, inspectPage, rendered } from './page-coverage.ts'
 
 const SELECTOR =
   'button, a[href], input, textarea, select, summary, [role="button"], [role="option"], [role="link"], [role="checkbox"], [role="switch"], [role="radio"], [contenteditable="true"]'
-const FIELD = 'input, textarea, select, [contenteditable], [role="textbox"], [role="spinbutton"]'
-const MAX_NODES = 2000
 const MAX_CONTROLS = 400
+const refFor = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('')
 
 export type PageControl = {
   ref: string
@@ -41,52 +44,6 @@ function textOf(node: Element | null): string {
   return words(all)
 }
 
-function rendered(node: HTMLElement): HTMLElement | null {
-  if (visible(node)) return node
-  if (
-    node instanceof HTMLInputElement &&
-    (node.type === 'checkbox' || node.type === 'radio') &&
-    !node.closest('[inert], [hidden], [aria-hidden="true"]')
-  ) {
-    const label = Array.from(node.labels ?? []).find((part) => visible(part))
-
-    return label?.control === node ? label : null
-  }
-
-  return null
-}
-
-function hasSensitive(doc: Document): boolean {
-  const fields = doc.querySelectorAll(FIELD)
-
-  return (
-    fields.length > MAX_NODES ||
-    Array.from(fields).some((field) => {
-      const hit = field instanceof HTMLElement && rendered(field)
-
-      return hit !== false && hit !== null && protectedField(field, hit !== field)
-    })
-  )
-}
-
-function protectedDocument(doc: Document): boolean {
-  let here = doc
-
-  for (let depth = 0; depth < 10; depth++) {
-    if (hasSensitive(here)) return true
-    const window = here.defaultView
-
-    if (!window) return true
-    if (window === window.top) return false
-    const frame = window.frameElement
-
-    if (!frame) return true
-    here = frame.ownerDocument
-  }
-
-  return true
-}
-
 function besideOf(node: HTMLElement, label: string): string {
   let box = node.parentElement
 
@@ -118,7 +75,11 @@ function controlOf(node: HTMLElement, ref: string): PageControl | null {
     .split(/\s+/u)
     .map((id) => textOf(node.ownerDocument.getElementById(id)))
     .join(' ')
-  const shown = words(label)
+  const written =
+    node instanceof HTMLInputElement && ['submit', 'button', 'reset'].includes(node.type)
+      ? node.value
+      : ''
+  const shown = words(written || label)
   const name =
     words(linked) ||
     words(node.getAttribute('aria-label') ?? '') ||
@@ -142,22 +103,6 @@ function controlOf(node: HTMLElement, ref: string): PageControl | null {
       options: Array.from(node.options, (option) => words(option.text)),
     }),
   }
-}
-
-function nodesIn(doc: Document) {
-  const nodes = doc.querySelectorAll('*')
-  // A frame, a custom element, and an open shadow root may all contain controls we did not read.
-  const limited = Array.prototype.slice.call(nodes, 0, MAX_NODES) as Element[]
-  const cut =
-    nodes.length > MAX_NODES ||
-    limited.some(
-      (node) =>
-        node.matches('iframe,frame,object,embed') ||
-        node.shadowRoot ||
-        node.localName.includes('-'),
-    )
-
-  return { nodes: limited, cut }
 }
 
 function reachable(hit: HTMLElement): boolean {
@@ -191,15 +136,23 @@ function reachable(hit: HTMLElement): boolean {
   return false
 }
 
+const ROUTE = ['href', 'target', 'formaction', 'formmethod', 'formtarget', 'action', 'method']
+
 function identity(node: HTMLElement, control: PageControl): string {
-  const form = node.closest('form')
+  const field =
+    node instanceof HTMLInputElement ||
+    node instanceof HTMLTextAreaElement ||
+    node instanceof HTMLSelectElement
+  const form = field || node instanceof HTMLButtonElement ? node.form : node.closest('form')
+  const routeOf = (part: Element | null) =>
+    part && ROUTE.map((key) => HTMLElement.prototype.getAttribute.call(part, key))
 
   return JSON.stringify([
     control,
-    node.getAttribute('href'),
-    node.getAttribute('formaction'),
-    form?.action,
-    form?.method,
+    node.baseURI,
+    field ? node.value : node.isContentEditable && node.textContent,
+    routeOf(node),
+    routeOf(form),
   ])
 }
 
@@ -231,18 +184,26 @@ function apply(node: HTMLElement, hit: HTMLElement, action: PageAction): boolean
   return true
 }
 
-export function readPageTarget(doc: Document, exclude: (node: Element) => boolean) {
-  if (protectedDocument(doc)) return null
-  const listing = nodesIn(doc)
+export function readPageTarget(
+  doc: Document,
+  exclude: (node: Element) => boolean,
+  dom?: Parameters<typeof inspectPage>[1],
+) {
+  const listing = inspectPage(doc, dom)
+
+  if (!listing) return null
   const marks = new Map<string, Mark>()
   const controls: PageControl[] = []
   let cut = listing.cut
 
   for (const node of listing.nodes) {
     if (!(node instanceof HTMLElement) || !node.matches(SELECTOR) || exclude(node)) continue
-    const control = controlOf(node, crypto.randomUUID())
+    const control = controlOf(node, refFor())
 
-    if (!control) continue
+    if (!control) {
+      if (rendered(node)) cut = true
+      continue
+    }
     if (controls.length >= MAX_CONTROLS) {
       cut = true
       break
@@ -260,7 +221,15 @@ export function readPageTarget(doc: Document, exclude: (node: Element) => boolea
 
       if (!mark || !current() || doc.URL !== address || doc.visibilityState !== 'visible')
         return 'stale'
-      if (protectedDocument(doc)) return 'protected'
+      const coverage = inspectPage(doc, dom)
+
+      if (!coverage) return 'protected'
+      if (
+        (!listing.cut && coverage.cut) ||
+        coverage.opaque.size !== listing.opaque.size ||
+        [...coverage.opaque].some((node) => !listing.opaque.has(node))
+      )
+        return 'stale'
       const hit = rendered(mark.node)
       const now = controlOf(mark.node, ref)
 

@@ -4,8 +4,14 @@ const MAX_WIRE = 48_000
 const MAX_LIFE_MS = 8000
 const codec = new TextEncoder()
 
-type Scope = { installation: string; request: string; kind: 'command' | 'result' }
-type Message = Scope & { sequence: number; expires: number; data: unknown }
+type Scope = {
+  installation: string
+  request: string
+  kind: 'command' | 'result'
+  tabId: number
+  documentId: string
+}
+type Message = Scope & { commandId: string; sequence: number; expires: number; data: unknown }
 type Signed = { payload: string; signature: string }
 
 export const pageKeyPair = () => crypto.subtle.generateKey(curve, false, ['sign', 'verify'])
@@ -41,7 +47,7 @@ export function pageVerifier(key: CryptoKey, expected: Scope, clock = Date.now) 
   const scope = { ...expected }
   let accepted = 0
 
-  return async function verify(input: unknown): Promise<Message | undefined> {
+  return async function verify(input: unknown, awaited?: string): Promise<Message | undefined> {
     const wire = packet(input)
 
     if (!wire) return
@@ -52,7 +58,18 @@ export function pageVerifier(key: CryptoKey, expected: Scope, clock = Date.now) 
       if (bytes.length > MAX_WIRE || !(await crypto.subtle.verify(signing, key, signature, bytes)))
         return
       const value = JSON.parse(wire.payload) as Partial<Message> & { protocol?: string }
-      const { protocol, installation, request, kind, sequence, expires, data } = value
+      const {
+        protocol,
+        installation,
+        request,
+        kind,
+        tabId,
+        documentId,
+        commandId,
+        sequence,
+        expires,
+        data,
+      } = value
       const now = clock()
 
       if (
@@ -60,6 +77,11 @@ export function pageVerifier(key: CryptoKey, expected: Scope, clock = Date.now) 
         installation !== scope.installation ||
         request !== scope.request ||
         kind !== scope.kind ||
+        tabId !== scope.tabId ||
+        documentId !== scope.documentId ||
+        typeof commandId !== 'string' ||
+        !/^[\w-]{1,128}$/u.test(commandId) ||
+        ((kind === 'result' || awaited !== undefined) && commandId !== awaited) ||
         typeof sequence !== 'number' ||
         !Number.isSafeInteger(sequence) ||
         sequence <= accepted ||
@@ -72,7 +94,7 @@ export function pageVerifier(key: CryptoKey, expected: Scope, clock = Date.now) 
         return
       accepted = sequence
 
-      return { installation, request, kind, sequence, expires, data }
+      return { installation, request, kind, tabId, documentId, commandId, sequence, expires, data }
     } catch {
       return
     }
