@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 316] -- Draft identification and evidence use the same fields. */
+/* eslint max-lines: ["error", 325] -- Draft identification and evidence use the same fields. */
 import { createHash } from 'node:crypto'
 import { controlIdentityOf } from './control-identity.ts'
 import { driverFrame } from './geometry.ts'
@@ -24,10 +24,18 @@ export type DraftCheck = {
 }
 
 /**
- * `body`: the step that wrote the text of a message on a page. Null when that text is in doubt.
- * `mark`: of the text the person put there since, seen at the question.
+ * `body`: the step that wrote the text of a message on a page, without the text. Null when that text
+ * is in doubt.
+ * `line`: the same for the only text written there in a field that does not say it is for a message.
+ * Null when there is more than one, or it is in doubt.
+ * `mark`: of what the field has: the text written, or what the person put there since.
  */
-export type PendingDraft = Place & { turnId: string; body?: WorkStep | null; mark?: string }
+export type PendingDraft = Place & {
+  turnId: string
+  body?: WorkStep | null
+  line?: WorkStep | null
+  mark?: string
+}
 
 export function draftForShortcut(place: Place, earlier: PendingDraft | undefined, turnId: string) {
   if (earlier?.turnId !== turnId || earlier.content !== place.content) return null

@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint max-lines: ["error", 305] -- What a retry may count on is read in one place. */
-import { isBody, isDraft } from './recipient.ts'
+import { isDraft } from './recipient.ts'
 import { pauseFor } from './step-evidence.ts'
 import { sameSurface } from './surface-policy.ts'
 import { sameWindow } from './window-view.ts'
@@ -122,7 +122,7 @@ export function readingAfter(
         place.window = sight.window
         place.draft = sight.draft?.(step) ?? null
         drafted()
-      } else if (isBody(step)) {
+      } else if (isDraft(step)) {
         // The first text of a page comes before anything was read of it: this says which page it is.
         place.window = { ...place.window, site: place.window.site ?? sight.window.site }
         place.tab ??= sight.tab
