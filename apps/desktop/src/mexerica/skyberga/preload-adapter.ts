@@ -31,6 +31,7 @@ import type {
   SkybergaSettingsBridge,
 } from './bridge.ts'
 import type { SkybergaLiveFeed } from './live-bridge.ts'
+import type { SkybergaNotesBridge } from '../../../shared/mexerica/skyberga-notes.ts'
 import type { SkybergaSavedBridge } from '../../../shared/mexerica/skyberga-saved/messages.ts'
 
 /** What the preload exposes as `window.mexericaSkyberga`. */
@@ -57,6 +58,8 @@ export type SkybergaPreloadApi = {
   live?: SkybergaLiveFeed
   /** Requests kept under a name. Absent on a preload that does not have them. */
   saved?: SkybergaSavedBridge
+  /** Notes for apps. Absent on a preload that does not have them. */
+  notes?: SkybergaNotesBridge
 }
 
 type Loose = Record<string, unknown>
@@ -168,7 +171,7 @@ export function resolveSkybergaPreloadApi(
   )
     return null
   const raw = api as SkybergaPreloadApi
-  const { point, live, liveKeychain, saved } = api
+  const { point, live, liveKeychain, saved, notes } = api
   const settings = guardSettings(raw.settings)
 
   if (has(liveKeychain, ['openKeyPrompt'])) {
@@ -191,6 +194,7 @@ export function resolveSkybergaPreloadApi(
     ...(has(point, POINT) ? { point: guardPoint(point as unknown as SkybergaPointBridge) } : {}),
     // Its preload already checks both ways.
     ...(has(saved, ['command', 'onState']) ? { saved: saved as SkybergaSavedBridge } : {}),
+    ...(typeof notes === 'function' ? { notes: notes as SkybergaNotesBridge } : {}),
     session: guardSession(raw.session),
     settings,
     getCropPreviewSrc: async (cropPreviewRef) => {

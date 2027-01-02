@@ -38,6 +38,8 @@ import { POINT_PT_BR } from './copy.point.ts'
 import { POINT_HELP_LOCALES, POINT_HELP_PT_BR } from './copy.point-help.ts'
 import { LIVE_MODE_LOCALES } from './copy.live-mode-locales.ts'
 import { MODE_LOCALES } from './copy.modes.ts'
+import { NOTES_LOCALES, NOTES_PT_BR } from './copy.notes.ts'
+import { NUMBERS_LOCALES, NUMBERS_PT_BR } from './copy.numbers.ts'
 import { PANEL_LOCALES } from './copy.panel-locales.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
 import { RESULT_ACTION_LOCALES, RESULT_ACTION_PT_BR } from './copy.result-action.ts'
@@ -66,6 +68,7 @@ export const SKY_PT_BR = {
   ...ANSWER_PT_BR,
   ...REPLY_PT_BR,
   ...SAVED_PT_BR,
+  ...NOTES_PT_BR,
   ...LIVE_COST_PT_BR,
   ...LIVE_PAUSE_PT_BR,
   ...LIVE_PROVIDERS_PT_BR,
@@ -79,6 +82,7 @@ export const SKY_PT_BR = {
   ...ENGINE_PT_BR,
   ...DECISION_PROVIDERS_PT_BR,
   ...BAR_PT_BR,
+  ...NUMBERS_PT_BR,
   ...CONTROL_PT_BR,
   ...RESULT_ACTION_PT_BR,
   ...RESULT_PT_BR,
@@ -133,6 +137,7 @@ function translation(key: SkyKey, language: SkyLanguage): string {
     ANSWER_LOCALES[language],
     REPLY_LOCALES[language],
     SAVED_LOCALES[language],
+    NOTES_LOCALES[language],
     LIVE_COST_LOCALES[language],
     LIVE_PAUSE_LOCALES[language],
     LIVE_PROVIDERS_LOCALES[language],
@@ -143,6 +148,7 @@ function translation(key: SkyKey, language: SkyLanguage): string {
     DECISION_PROVIDERS_LOCALES[language],
     language === 'pt-BR' ? {} : SETTINGS_LOCALES[language],
     BAR_LOCALES[language],
+    NUMBERS_LOCALES[language],
     POINT_HELP_LOCALES[language],
     CONTROL_LOCALES[language],
     RESULT_ACTION_LOCALES[language],

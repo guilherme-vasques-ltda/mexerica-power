@@ -25,6 +25,7 @@ import { pluginChannels } from './plugins'
 import { privateRoomChannels } from './private-room-channels'
 import { responsesAttachmentChannels } from './responses-attachment-channels'
 import { terminalBrowserChannels } from './terminal-browser-channels'
+import { cloudKeysChannels } from './cloud-keys/channels'
 import { vaultEntryChannels } from './vault-entries/channels'
 import { vaultFileChannels } from './vault-entries/file-channels'
 import { vaultPasswordChannels } from './vault-password/channels'
@@ -73,6 +74,7 @@ export const mexericaExtraAppChannels = {
   ...vaultEntryChannels(),
   ...vaultRestartChannels(),
   ...vaultPasswordChannels(),
+  ...cloudKeysChannels(),
   ...vaultFileChannels(),
   ...vaultTotpChannels(),
   ...vaultTrustChannels,

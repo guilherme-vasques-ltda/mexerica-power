@@ -1254,7 +1254,7 @@
   "Tell me what you do or what takes too much of your time. I’ll help right away and suggest specialist Bots — nothing is created or sent without your OK.": "Tell me what you do or what takes too much of your time. I’ll help right away and suggest specialist Agents — nothing is created or sent without your OK.",
   "Tell this Bot how to work…": "Tell this Agent how to work…",
   "That Project or Bot is no longer available. Check again and choose another.": "That Project or Agent is no longer available. Check again and choose another.",
-  "The AI of this Bot does not ask before each action, so this list does not apply to it.": "The AI of this Agent does not ask before each action, so this list does not apply to it.",
+  "The AI of this Bot does not follow this list, so it does not apply to it.": "The AI of this Agent does not follow this list, so it does not apply to it.",
   "The Bot also gets {identifier} and reads the rest in Linear.": "The Agent also gets {identifier} and reads the rest in Linear.",
   "The Bot answered": "The Agent answered",
   "The Bot asks to delete files for good": "The Agent asks to delete files for good",

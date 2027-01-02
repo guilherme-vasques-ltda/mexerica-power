@@ -347,6 +347,23 @@ test('another channel says that Full Access lets it, with the way there', async 
   assert.deepEqual(edited, [['bot-1', 'connections']])
 })
 
+test('a command says that Full Access lets it, with the way there', async () => {
+  edited.length = 0
+  state = 'not_applied'
+  leftOut = [
+    {
+      id: 'e'.repeat(24),
+      at: '2026-12-20T12:00:00.000Z',
+      steps: [{ ownWork: 'command' }],
+    },
+  ]
+  await mount(false, 'bot-1')
+  assert.match(text(), /Run a command/)
+  assert.match(text(), /turn on “Full Access” for this/)
+  await click('Change access')
+  assert.deepEqual(edited.at(-1), ['bot-1', 'connections'])
+})
+
 test('another channel offers no way to access when it wakes no Agent', async () => {
   leftOut = [
     { id: 'e'.repeat(24), at: '2026-12-20T12:00:00.000Z', steps: [{ otherChannel: 'post' }] },

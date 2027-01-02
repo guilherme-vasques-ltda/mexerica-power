@@ -1,9 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 345] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 367] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { atRest, cellCall, leavesSheet, pastesOut } from './engine-cell.ts'
+import type { Copied } from './engine-cell.ts'
 import { actionOutcome } from '../../skyberga/live/live-tool-bridge.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { windowSelector } from './driver-window.ts'
@@ -17,7 +19,11 @@ import type { fileMark } from './save-sheet.ts'
 import { showsPage } from './recipient.ts'
 import { directOf, nameFieldOf } from './step-name.ts'
 import { createReadBack } from './step-read-back.ts'
+import { aimKey } from './aim.ts'
+import { namesOf } from './beside.ts'
 import { pressesAnswer } from './approve-step.ts'
+import { questionOf } from './step-activity.ts'
+import type { Seen } from './step-activity.ts'
 import { returnThatSends } from './return-question.ts'
 import { opens } from './work-step.ts'
 
@@ -58,7 +64,9 @@ type Deps = ReadBackDeps & {
   seen?: (state: AxSnapshot) => void
   /** What was chosen behind in another request is no longer the place of this one. */
   turn?: (turnId: string) => void
-  metadata: (target: WindowAddress) => Parameters<typeof windowSelector>[0] | null
+  /** What was copied last. */
+  copied?: () => Promise<Copied>
+  metadata: (target: WindowAddress) => (Parameters<typeof windowSelector>[0] & Seen) | null
   snapshot: LongReads &
     ((
       read: { grant: SkybergaGrant; target: WindowAddress; readFields?: boolean },
@@ -122,12 +130,13 @@ export function createStepHands(deps: Deps) {
   }
 
   async function control(
-    { selector, step, ends, lands }: Extract<WorkStep, { direct: null }>,
+    planned: Extract<WorkStep, { direct: null }>,
     grant: SkybergaGrant,
     turnId: string,
     signal: AbortSignal,
     place: InTab<Shown> | null,
   ): Promise<StepResult> {
+    const { selector, step, ends } = planned
     const nothing = (reason: Parameters<typeof refused>[0]) => ({
       outcome: refused(reason),
       sent: false,
@@ -152,13 +161,24 @@ export function createStepHands(deps: Deps) {
     }
 
     if (!isActionIntent(intent)) return nothing('invalid_request')
+    // A formula that may take the sheet elsewhere is for the person to type.
+    if (leavesSheet(intent, metadata.bundleId)) return nothing('locked')
+    if (await pastesOut({ names: [selector.redactedLabel] }, metadata.bundleId, deps.copied))
+      return nothing('locked')
+    if (cellCall(intent, metadata.bundleId, {}) && !atRest(deps.focus(target)))
+      return nothing('person_busy')
     let locked = false
 
     try {
       const result = await deps.submit(intent, turnId, {
         signal,
-        counted: ends !== null,
-        held: lands !== undefined,
+        ...(ends && {
+          agreed: {
+            kind: questionOf(planned, { window: metadata }).kind,
+            aim: aimKey(planned.aim),
+          },
+        }),
+        held: planned.lands !== undefined,
         goesOn: ends === null,
         retried: true,
         onLocked: () => {
@@ -240,6 +260,7 @@ export function createStepHands(deps: Deps) {
     cursor: deps.cursor ?? deps.focus,
     turn: deps.turn,
     matchesDraft: readBack.matchesDraft,
+    message: readBack.message,
     arrives,
     async returnTo(target: StepWindow, grant: SkybergaGrant, signal: AbortSignal) {
       if (
@@ -281,13 +302,15 @@ export function createStepHands(deps: Deps) {
 
       return admitted.kind === 'allowed' ? admitted.surface : null
     },
-    async appears({ selector }: WorkStep, grant: SkybergaGrant, signal: AbortSignal) {
+    async appears(step: WorkStep, grant: SkybergaGrant, signal: AbortSignal) {
+      const { selector } = step
+
       if (!selector) {
         await pauseFor(APPEAR.pollMs * 2, signal)
 
         return !signal.aborted
       }
-      const wanted = plain(selector.redactedLabel)
+      const wanted = plain(namesOf(step).at(-1)!)
       const seen = await watchFor(
         async () => {
           const state = await read(grant, signal).catch(() => null)

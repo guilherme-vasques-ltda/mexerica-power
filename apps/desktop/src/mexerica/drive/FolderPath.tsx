@@ -62,15 +62,13 @@ export function FolderPath({
           variant="ghost"
           onClick={() => onFolder(parent)}
         >
-          {prominent && <ArrowLeft className="size-4 rtl:rotate-180" />}
+          {prominent && <ArrowLeft className="size-4" />}
           {t('Back')}
         </Button>
       )}
       {crumbs.map((crumb, index) => (
         <Fragment key={crumb.folder}>
-          {index > 0 && (
-            <ChevronRight aria-hidden className="size-3 text-tertiary rtl:rotate-180" />
-          )}
+          {index > 0 && <ChevronRight aria-hidden className="size-3 text-tertiary" />}
           {browseOnly && crumb.folder === folder ? (
             <span
               ref={currentFolder}

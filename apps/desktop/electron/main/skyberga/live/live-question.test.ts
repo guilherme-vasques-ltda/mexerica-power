@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 
+import { createAddressed } from '../../mexerica/skyberga/addressed.ts'
 import { createHold } from '../../mexerica/skyberga/hold.ts'
 import { createLiveQuestion } from './live-question.ts'
 import { toolDone } from './live-transport.ts'
@@ -22,22 +23,28 @@ const grant: SkybergaGrant = {
 }
 
 function rig(front = 'com.example.chat', focus: AxFacts | null = null) {
+  const addressed = createAddressed()
   const hold = createHold(
     { subscribe: () => () => {} },
     { checkpoint: async () => ({ grant, lookAgain: false }) },
   )
   const asked: string[] = []
+  const named: (string | null)[] = []
   const done: LiveDirectStep[] = []
   const question = createLiveQuestion(
     hold,
-    () => ({ bundleId: front }) as StepWindow,
+    () => ({ bundleId: front, appPid: 1, windowId: 2 }) as StepWindow,
     () => focus,
     30,
+    undefined,
+    undefined,
+    addressed,
   )
 
   hold.subscribe((value) => {
     if (!value) return
     asked.push(value.kind)
+    named.push(value.to)
     hold.shown(value.id, value.check)
   })
   const direct = question.guard(async (step) => {
@@ -48,6 +55,10 @@ function rig(front = 'com.example.chat', focus: AxFacts | null = null) {
 
   return {
     asked,
+    named,
+    write(role: string, label: string, text: string) {
+      addressed.typed(question.typed(role, label, text)!, { appPid: 1, windowId: 2 })
+    },
     done,
     question,
     run: (step: LiveDirectStep) => direct(step, grant, new AbortController().signal),
@@ -100,6 +111,27 @@ test('a Return asks right after a text in a chat, and nowhere else', async () =>
   assert.deepEqual(notes.asked, [])
 })
 
+test('a key on a button that sends or deletes is asked about, and on any other it is not', async () => {
+  for (const [label, kind] of [
+    ['Enviar', 'send'],
+    ['Apagar', 'delete'],
+  ] as const)
+    for (const keys of ['return', 'space']) {
+      const r = rig(undefined, { role: 'AXButton', label })
+      const pressed = r.run({ action: 'keys', keys })
+
+      await sleep(5)
+      assert.deepEqual([r.asked, r.done], [[kind], []])
+      r.question.hear('user', 'não')
+      assert.equal((await pressed).ok, false)
+      assert.deepEqual(r.done, [])
+    }
+  const ordinary = rig(undefined, { role: 'AXButton', label: 'Abrir' })
+
+  assert.equal((await ordinary.run({ action: 'keys', keys: 'space' })).ok, true)
+  assert.deepEqual(ordinary.asked, [])
+})
+
 test('a Return in a field Live did not write in is asked about too, and one in a search box is not', async () => {
   const enter = { action: 'keys', keys: 'return' } as const
   const chat = rig(undefined, { role: 'AXTextArea', label: 'Message' })
@@ -121,4 +153,25 @@ test('a Return in a field Live did not write in is asked about too, and one in a
     assert.equal((await r.run(enter)).ok, true)
     assert.deepEqual(r.asked, [])
   }
+})
+
+test('a Return names everyone, and the next message does not bring them along', async () => {
+  const r = rig()
+  const send = async () => {
+    const sent = r.run({ action: 'keys', keys: 'return' })
+
+    await sleep(5)
+    r.question.hear('user', 'sim')
+    assert.equal((await sent).ok, true)
+    r.question.hear('user', '')
+  }
+
+  r.write('AXTextField', 'Para', 'ana@exemplo.test')
+  r.write('AXTextField', 'Cc', 'bia@exemplo.test')
+  r.write('AXTextArea', 'Message', 'oi')
+  await send()
+  r.write('AXTextArea', 'Message', 'tudo bem?')
+  await send()
+  assert.deepEqual(r.named, ['ana@exemplo.test, bia@exemplo.test', null])
+  r.question.dispose()
 })

@@ -294,6 +294,43 @@ test('an admitted local trigger is not queued again when the runtime comes back 
   expect(await listPendingUserMessages('owner', 'child')).toEqual([])
 })
 
+test('a wake lost with its computer is said in its conversation, and one still running is not', async () => {
+  for (const [state, told] of [
+    ['dormant', 1],
+    ['active', 0],
+  ] as const) {
+    appended.length = 0
+    attach(true, state)
+    installTurnRunner({
+      claimAgentRunOrEnqueue: async () => ({ mode: 'run', carried: [], release: () => {} }),
+      runAgentForTrigger: async ({ onPromptLost }) => {
+        onPromptLost?.({ id: 'turn-1', sentAt: new Date(), putBack: async () => true })
+
+        return { status: 'completed', finishReason: 'local-connection-lost' }
+      },
+    })
+    await (
+      await startConversationTurn(
+        { ...data, messageId: `local-wake-${state}` },
+        { ...conversation, sessionId: 'child' },
+        'Nightly check',
+        'agent.resource',
+        systemSender('trigger:0123456789abcdef01234567', 'Nightly check'),
+      )
+    ).run
+    await settle()
+    const notices = appended.filter(({ text }) =>
+      text.includes('connection to the computer dropped'),
+    )
+
+    expect({ state, notices: notices.map(({ sessionId }) => sessionId) }).toEqual({
+      state,
+      notices: Array(told).fill('child'),
+    })
+    expect(await listPendingUserMessages('owner', 'child')).toEqual([])
+  }
+})
+
 test('a turn a restart cut off goes back without an earlier wait on its computer', async () => {
   attach(true, 'idle')
   const fire = (id: string): PendingUserMessage => ({

@@ -11,10 +11,13 @@ export function PageMarkButtons({
   comments,
   disabled,
   buttonClass,
+  compact = false,
 }: {
   comments: ReturnType<typeof usePageComments>
   disabled: boolean
   buttonClass: string
+  /** A narrow toolbar keeps commenting in its menu, and shows its button only while on. */
+  compact?: boolean
 }) {
   const { active, drawing, toggle, draw } = comments
   const button = useRef<HTMLButtonElement>(null)
@@ -36,21 +39,23 @@ export function PageMarkButtons({
 
   return (
     <>
-      <button
-        type="button"
-        className={clsx(className(active && !drawing), 'ms-1')}
-        disabled={disabled || drawing}
-        onClick={toggle}
-        aria-pressed={active && !drawing}
-        aria-label={t('Comment on the page')}
-        title={t('Comment on the page')}
-      >
-        <SquareDashedMousePointer className="h-3.5 w-3.5" aria-hidden="true" />
-      </button>
+      {(!compact || (active && !drawing)) && (
+        <button
+          type="button"
+          className={clsx(className(active && !drawing), 'ms-1')}
+          disabled={disabled || drawing}
+          onClick={toggle}
+          aria-pressed={active && !drawing}
+          aria-label={t('Comment on the page')}
+          title={t('Comment on the page')}
+        >
+          <SquareDashedMousePointer className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      )}
       <button
         ref={button}
         type="button"
-        className={className(drawing)}
+        className={clsx(className(drawing), compact && 'ms-1')}
         disabled={disabled || active}
         onClick={() => void draw()}
         aria-pressed={drawing}

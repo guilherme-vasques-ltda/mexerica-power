@@ -68,6 +68,7 @@ function open(options: { isMember?: () => Promise<boolean>; clock?: { at: number
       [...text.matchAll(/^data: (.+)$/gm)].map(
         (match) => JSON.parse(match[1]!).sessionId as string,
       ),
+    moves: () => (text.match(/"runtimeMoved":true/g) ?? []).length,
     photoChanges: () => (text.match(/"groupPhotoChanged":true/g) ?? []).length,
     listedRows: () =>
       [...text.matchAll(/^data: (.+)$/gm)].map(
@@ -176,6 +177,18 @@ describe('conversation changes, as one member hears them', () => {
     await stream.settle()
     expect(stream.heard()).toEqual([])
     expect(stream.ended()).toBe(true)
+  })
+
+  test('a move to another runtime is told to the owner alone', async () => {
+    const stream = open()
+    const moved = { runtimeMigration: { movedAt: new Date() } } as Partial<AgentConversation>
+
+    stream.update({ userId: VIEWER, avatar: '07-ada' }, moved)
+    stream.update({ generalAccess: 'view' }, moved)
+    stream.update({ userId: VIEWER, avatar: '07-ada' }, { title: 'Renamed' })
+    await stream.settle()
+    expect(stream.moves()).toBe(1)
+    await stream.close()
   })
 
   test('photo upload and removal notify only the owner and members of the photo change', async () => {

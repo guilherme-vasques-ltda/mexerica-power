@@ -8,6 +8,7 @@ import { warmOnTyping } from '../../../mexerica/chat/warmOnTyping'
 import { composeMessageWithCitations } from '../../../mexerica/citations/citationModel'
 import { clearCitations, useDraftCitations } from '../../../mexerica/citations/citationStore'
 import { wrapCompactSend } from '../../../mexerica/compact/wrapSend'
+import { modelOff, modelOffNotice } from '../../../mexerica/engine/modelOff'
 import { useMachineNotices } from '../../../mexerica/machine-memory/useMachineNotices'
 import { useModelRetirementNotice } from '../../../mexerica/model-retirement/useModelRetirementNotice'
 import { useSteersOnSend } from '../../../mexerica/queue/state'
@@ -106,7 +107,10 @@ export function useComposer({
     chooseOther: runtimeControl?.onSelect ? () => setAgentMenuOpen(true) : undefined,
   })
   const picker = modelSession ? modelControl : newConversationModelControl
-  const retirement = useModelRetirementNotice(readOnly ? undefined : picker, Boolean(modelLocked))
+  const retired = useModelRetirementNotice(readOnly ? undefined : picker, Boolean(modelLocked))
+  const chooseModel =
+    picker && runtimeControl?.onSelect && !readOnly ? () => picker.setOpen(true) : undefined
+  const retirement = modelOff(runtimeControl, runtimeState) ? modelOffNotice(chooseModel) : retired
   // Offline, what this window knows of the agent is old: the message waits here (MEP-725).
   const sendBlocked = outbox?.isOffline
     ? !(outbox.keeps === 'all' || (outbox.keeps === 'text' && !hasFiles))

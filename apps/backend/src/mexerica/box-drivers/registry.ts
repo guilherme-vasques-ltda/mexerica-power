@@ -1,6 +1,11 @@
 // Which driver runs each provider's machines. instabox and k8s keep their own path and never get
 // one here, so a provider listed below can never fall into an instabox code path.
+import { config } from '@/config'
+
+import { sdkDrivers } from '../sandbox-providers'
+
 import { declaredActions } from './actions'
+import { boatDriver } from './boat/driver'
 
 import type { BoxDriver, BoxProviderSummary } from './types'
 
@@ -23,15 +28,22 @@ export function boxDriverRegistry(drivers: BoxDriver[]): BoxDriverRegistry {
   return {
     boxDriver: (provider) => byProvider.get(provider),
     boxProviders: () =>
-      [...byProvider.values()].map((driver) => ({
-        id: driver.provider,
-        actions: declaredActions(driver),
-        ephemeral: driver.ephemeral,
-        macos: driver.macos,
-        desktop: driver.desktop,
-      })),
+      [...byProvider.values()]
+        .filter((driver) => !driver.serverOnly)
+        .map((driver) => ({
+          id: driver.provider,
+          actions: declaredActions(driver),
+          ephemeral: driver.ephemeral,
+          macos: driver.macos,
+          desktop: driver.desktop,
+        })),
   }
 }
 
 /** The drivers this server runs; each provider's own ticket adds its driver here. */
-export const BOX_DRIVERS = boxDriverRegistry([])
+const { provider } = config.mexericaCloudWork
+
+export const BOX_DRIVERS = boxDriverRegistry([
+  ...sdkDrivers(),
+  ...(provider ? [boatDriver(provider)] : []),
+])

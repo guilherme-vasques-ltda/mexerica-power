@@ -3,6 +3,7 @@ import { ArrowLeft, SlidersHorizontal, X } from 'lucide-react'
 
 import { IconButton } from '../../../components/ui/icon-button'
 import { t } from '../../../i18n'
+import { CloudWorkStatus } from '../../computers/CloudWorkStatus'
 import { PanelTabs } from '../../project-issues/panel/PanelTabs'
 import { ProjectGomo } from '../../projects/sidebar-section/ProjectGomo'
 import { WorkList } from '../../work-tree/WorkList'
@@ -60,7 +61,7 @@ export function WorkPanel({
           <IconButton
             label={t('Back')}
             className="project-home-narrow"
-            icon={<ArrowLeft aria-hidden className="rtl:rotate-180" />}
+            icon={<ArrowLeft aria-hidden />}
             onClick={onBack}
           />
           {title}
@@ -79,6 +80,7 @@ export function WorkPanel({
         </header>
       )}
     >
+      {!covered && <CloudWorkStatus teamId={teamId} projectId={project.id} onOpen={onOpenTask} />}
       {nodes.length > 0 ? (
         <WorkList
           nodes={nodes}

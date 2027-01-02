@@ -69,10 +69,7 @@ export function Picker({ anchor, label, choices, onPick, onClose }: PickerProps)
                   <span className="min-w-0 flex-1 truncate">{choice.label}</span>
                   {choice.selected && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />}
                   {choice.more && (
-                    <ChevronRight
-                      className="h-3.5 w-3.5 shrink-0 text-tertiary rtl:rotate-180"
-                      aria-hidden
-                    />
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-tertiary" aria-hidden />
                   )}
                 </Combobox.Item>
               )}

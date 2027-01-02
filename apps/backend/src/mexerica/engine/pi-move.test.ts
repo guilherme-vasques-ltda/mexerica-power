@@ -16,10 +16,10 @@ import type { NuphosUser } from '@/lib/identity'
 
 useEnabledEngine()
 beforeEach(() => {
-  config.mexericaEnginePiMove = true
+  config.mexericaPi = 'everyone'
 })
 afterEach(() => {
-  config.mexericaEnginePiMove = false
+  config.mexericaPi = 'off'
 })
 
 const engine = installation(ENGINE)
@@ -63,7 +63,7 @@ test('only the engine and Pi are this pair', () => {
 })
 
 test('the switch turned off refuses the way there and still allows the way back', async () => {
-  config.mexericaEnginePiMove = false
+  config.mexericaPi = 'off'
   await expect(choosePi(onEngine('second'), engine, pi, models)).rejects.toMatchObject({
     code: 'engine_unavailable',
   })

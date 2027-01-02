@@ -39,9 +39,7 @@ export function PlanFirstOption({
           pickPlanFirst(checked)
         }}
       />
-      <label htmlFor={id} className="whitespace-nowrap">
-        {t('See the plan first')}
-      </label>
+      <label htmlFor={id}>{t('See the plan first')}</label>
       {!ready && (
         <span id={`${id}why`} className="sr-only">
           {planRefusal('no-project')}

@@ -72,7 +72,9 @@ if (!skybergaEnabled()) {
   }
 }
 if (config.mexericaCloudSale.mode !== 'simulated')
-  for (const key of cloudSaleRoutes) delete table[key]
+  for (const key of cloudSaleRoutes)
+    if (config.mexericaCloudSale.mode === 'off' || key.includes('-simulator')) delete table[key]
+if (config.mexericaCloudSale.mode !== 'test') delete table['POST /cloud-sale/events']
 
 const endpoints = [
   ...new Set(app.routes.filter((r) => r.method !== 'ALL').map((r) => `${r.method} ${r.path}`)),
@@ -140,9 +142,10 @@ describe('route access table', () => {
         app.request('/cloud-machines/binding', { method: 'POST' }),
         app.request('/cloud-machines/signal', { method: 'POST' }),
         app.request('/cloud-sale-simulator/checkout/missing'),
+        app.request('/cloud-sale/events', { method: 'POST' }),
       ])
 
-      expect(responses.map(({ status }) => status)).toEqual([404, 404, 404, 404])
+      expect(responses.map(({ status }) => status)).toEqual([404, 404, 404, 404, 404])
     },
   )
 

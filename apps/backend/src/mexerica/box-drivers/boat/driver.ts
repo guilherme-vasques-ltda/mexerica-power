@@ -14,19 +14,19 @@ const SERVER_LABEL = 'mexerica-server'
 const REQUEST_LABEL = 'mexerica-request'
 const SIZES = ['small', 'default', 'large', 'xlarge']
 const DEFAULT_SIZE = 'small'
+/** The machine stops by itself after this long, unless it is asked otherwise or extended. */
+const STOP_AFTER_SEC = 30 * 60
 
 /** How long a machine may take to start, or to save its disk and stop. */
 const SETTLE_TRIES = 150
 const SETTLE_WAIT_MS = 2_000
 /** The provider ends a command it waits for after ten minutes. */
-const SETUP_TIMEOUT_SEC = 540
+const STEP_TIMEOUT_SEC = 540
 const PAGE = 200
 
 export type BoatDriverOptions = BoatClientOptions & {
   /** Tells this server's machines from any other's on the same account. */
   serverId: string
-  /** The machine stops by itself after this long, unless it is extended. */
-  autoStopSeconds: number
 }
 
 const READY = new Set(['ready', 'idle', 'running'])
@@ -67,17 +67,20 @@ async function settle(client: BoatClient, machineId: string, states: ReadonlySet
   throw new Error('The machine did not settle in time')
 }
 
-async function runSetup(client: BoatClient, machineId: string, setup: HostStart) {
-  const { exitCode, timedOut } = await client.call<{ exitCode: number | null; timedOut: boolean }>(
-    `${path(machineId)}/commands`,
-    {
-      method: 'POST',
-      body: { command: setup.command, env: setup.envs, timeoutSeconds: SETUP_TIMEOUT_SEC },
-      timeoutMs: (SETUP_TIMEOUT_SEC + 30) * 1_000,
-    },
-  )
+async function runStep(client: BoatClient, machineId: string, step: HostStart): Promise<string> {
+  const { exitCode, timedOut, stdout } = await client.call<{
+    exitCode: number | null
+    timedOut: boolean
+    stdout?: string
+  }>(`${path(machineId)}/commands`, {
+    method: 'POST',
+    body: { command: step.command, env: step.envs, timeoutSeconds: STEP_TIMEOUT_SEC },
+    timeoutMs: (STEP_TIMEOUT_SEC + 30) * 1_000,
+  })
 
-  if (timedOut || exitCode !== 0) throw new Error(`Setup ended with ${String(exitCode)}`)
+  if (timedOut || exitCode !== 0) throw new Error(`The command ended with ${String(exitCode)}`)
+
+  return stdout ?? ''
 }
 
 const startHost = (client: BoatClient, machineId: string, host: HostStart) =>
@@ -165,7 +168,7 @@ async function order(
 /** One call at a time per order: the caller makes sure of it, as two could both find nothing. */
 export function boatDriver(options: BoatDriverOptions): BoxDriver {
   const client = boatClient(options)
-  const { serverId, autoStopSeconds } = options
+  const { serverId } = options
   const attempt = async <T>(what: string, run: () => Promise<T>): Promise<T> =>
     run().catch((error: unknown) => {
       throw boatUnavailable(what, error)
@@ -176,18 +179,27 @@ export function boatDriver(options: BoatDriverOptions): BoxDriver {
     ephemeral: false,
     macos: false,
     desktop: true,
-    create: ({ requestId = crypto.randomUUID(), size = DEFAULT_SIZE, setup, host }) =>
+    serverOnly: true,
+    create: ({
+      requestId = crypto.randomUUID(),
+      size = DEFAULT_SIZE,
+      stopAfterSeconds = STOP_AFTER_SEC,
+      ordered,
+      setup,
+      host,
+    }) =>
       attempt('Could not create the computer', async () => {
         if (!SIZES.includes(size))
           throw new AppError(400, 'box_size', 'This computer size does not exist.')
         // The provider forgets an order's key after a day, and its machine may hold work by then.
         const before = (await listOwn(client, serverId)).find((one) => one.requestId === requestId)
         const machineId =
-          before?.machineId ?? (await order(client, serverId, requestId, size, autoStopSeconds))
+          before?.machineId ?? (await order(client, serverId, requestId, size, stopAfterSeconds))
 
         try {
-          await turnOn(client, machineId, autoStopSeconds)
-          if (setup) await runSetup(client, machineId, setup)
+          await ordered?.(machineId)
+          await turnOn(client, machineId, stopAfterSeconds)
+          if (setup) await runStep(client, machineId, setup)
           await startHost(client, machineId, host)
         } catch (error) {
           // Only a machine born here is removed; one that cannot be now is found by listOwn.
@@ -205,9 +217,9 @@ export function boatDriver(options: BoatDriverOptions): BoxDriver {
         await client.call(`${path(machineId)}/stop`, { method: 'POST', repeatable: true })
         await settle(client, machineId, new Set(['archived']))
       }),
-    resume: ({ machineId }, host) =>
+    resume: ({ machineId }, host, stopAfterSeconds = STOP_AFTER_SEC) =>
       attempt('Could not start the computer', async () => {
-        await turnOn(client, machineId, autoStopSeconds)
+        await turnOn(client, machineId, stopAfterSeconds)
         await startHost(client, machineId, host)
       }),
     destroy: ({ machineId }) =>
@@ -216,6 +228,8 @@ export function boatDriver(options: BoatDriverOptions): BoxDriver {
       attempt('Could not read the computer', async () =>
         boatState((await read(client, machineId))?.state ?? 'cancelled'),
       ),
+    run: ({ machineId }, step) =>
+      attempt('Could not work on the computer', () => runStep(client, machineId, step)),
     listOwn: () => attempt('Could not list the computers', () => listOwn(client, serverId)),
     extend: ({ machineId }, until) =>
       attempt('Could not keep the computer on', async () => {

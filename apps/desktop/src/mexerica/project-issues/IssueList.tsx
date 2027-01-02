@@ -71,7 +71,7 @@ export function IssueList({
               className="flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 text-start font-semibold text-main outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus"
             >
               <ChevronRight
-                className={`h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none ${closed.has(group.key) ? 'rtl:rotate-180' : 'rotate-90'}`}
+                className={`h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none ${closed.has(group.key) ? '' : 'rotate-90'}`}
                 aria-hidden
               />
               <GroupTitle group={group} />

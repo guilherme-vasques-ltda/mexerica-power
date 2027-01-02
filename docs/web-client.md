@@ -71,6 +71,9 @@ front of the page, such as a company sign-in, that answers a call with a redirec
 page: the message box then offers **Sign in again**. Signing out, or signing in
 with another account, erases them.
 
+Signing out holds even when the server cannot be told, as with that gate closed: the browser notes it,
+shows the sign-in page from then on, and sends nothing until the server has ended the session.
+
 Signing in works by email code, password and the providers the server offers, with the second
 factor on the page. The server passes to the API only the routes listed in
 `apps/backend/src/mexerica/web-server/routes.json`, made from the page's code by
@@ -106,5 +109,7 @@ Other sites' pictures in an email show only in the Desktop app.
 
 The Vault and private notes (they open in the computer app), adding a passkey, joining a computer by
 command, exporting a team, remote desktops and terminals, and anything that needs this computer's
-files or programs. Attaching a file is not there yet. A computer already connected with the Desktop
+files or programs. Attaching a file is not there yet. Connecting Grok, Muse or Dots and
+making a new private address also belong to the app, because the key they make outlives the browser's
+session; the page says so. A computer already connected with the Desktop
 app stays there to be chosen.

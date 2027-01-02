@@ -14,7 +14,7 @@
     <string name="mexerica_home_delete">Usuń</string>
     <string name="mexerica_home_delete_title">Usunąć sesję %1$s?</string>
     <string name="mexerica_home_delete_body">Jego Agenci wracają do sekcji Moi Agenci. Żaden Agent nie jest usuwany</string>
-    <string name="mexerica_home_section_name">Imię</string>
+    <string name="mexerica_home_section_name">Nazwa</string>
     <string name="mexerica_home_section_placeholder">Np. Sklep, Klienci, Prywatne</string>
     <string name="mexerica_home_create">Utwórz</string>
     <string name="mexerica_home_save">Zapisz</string>

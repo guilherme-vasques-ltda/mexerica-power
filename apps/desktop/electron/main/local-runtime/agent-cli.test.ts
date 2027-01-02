@@ -140,6 +140,33 @@ test(
 )
 
 test(
+  'an update that stops to ask about a copy another program keeps ends at once',
+  { skip: process.platform === 'win32', timeout: 20_000 },
+  async (t) => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'nuphos-cli-update-asks-'))
+
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
+    writeFileSync(
+      path.join(dir, 'opencode'),
+      `#!${process.execPath}
+process.stdout.write('Install ')
+setTimeout(() => process.stdout.write('anyways?'), 50)
+process.stdin.once('data', (key) => {
+  require('node:fs').writeFileSync(${JSON.stringify(path.join(dir, 'key'))}, key)
+  process.exit()
+})
+`,
+      { mode: 0o700 },
+    )
+    await assert.rejects(
+      updateAgentCli('opencode', { PATH: dir, HOME: dir }),
+      /Another program on this computer/u,
+    )
+    assert.equal(readFileSync(path.join(dir, 'key'), 'utf8'), '\r')
+  },
+)
+
+test(
   'Claude Code with only a valid one-year token is signed in without asking the CLI',
   { skip: process.platform === 'win32' },
   async (t) => {

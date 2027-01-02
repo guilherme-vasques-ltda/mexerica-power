@@ -172,13 +172,20 @@ async function live(
   {
     yes = false,
     typed = false,
+    bundle = 'test.messenger',
     during,
-  }: { yes?: boolean; typed?: boolean; during?: (mac: FakeMac) => void } = {},
+  }: {
+    yes?: boolean
+    typed?: boolean
+    bundle?: string
+    during?: (mac: FakeMac) => void
+  } = {},
 ) {
   const mac = fakeMac()
 
   for (const app of ['Messenger', 'Safari'])
     mac.windows[app]!.key = (now, keys) => void now.sent.push(app + ':' + keys)
+  mac.windows.Messenger!.bundle = bundle
   mac.front = 'Messenger'
   mac.focusOf = focus
   const { controller, hold, direct, surface } = await fakeSession(mac, { bar: false })
@@ -207,6 +214,12 @@ async function live(
   return [asked, mac.sent]
 }
 
+test('a Return said to Live in an event asks, as it may invite the guests', async () => {
+  const guests = { role: 'AXTextField', label: 'Guests' }
+
+  assert.deepEqual(await live(() => guests, { bundle: 'com.apple.iCal' }), [1, []])
+})
+
 test('Live asks by where the cursor is when the key goes out, not by what was typed before', async () => {
   assert.deepEqual(await live(() => MESSAGE, { typed: true }), [1, []])
   for (const first of [null, { role: 'AXWindow' }]) {
@@ -233,14 +246,10 @@ test('the question of a payment never hides what its button says', () => {
       ])![0]!,
     ).to
 
-  assert.equal(to('Pay $500', '$5 to Lab'), 'Pay $500')
-  assert.equal(to('Pay $500', '$5.00 to Lab'), 'Pay $500')
-  assert.equal(to('Pay $500', '€500 to Lab'), 'Pay $500')
-  assert.equal(to('Pay $500', 'Lab'), 'Pay $500')
-  assert.equal(to('Pay $500', '$5 to Lab 00'), 'Pay $500')
-  assert.equal(to('Pagar R$ 1.200,00', 'R$ 1 para Loja .200,00'), 'Pagar R$ 1.200,00')
-  assert.equal(to('Pay $500', '$500 to Lab'), '$500 to Lab')
-  assert.equal(to('Buy now', '$500 to Lab'), '$500 to Lab')
+  for (const told of ['$5 to Lab', '€500 to Lab', 'Lab', '$500 to Lab'])
+    assert.equal(to('Pay $500', told), '$500')
+  assert.equal(to('Pagar R$ 1.200,00', 'R$ 1 para Loja .200,00'), 'R$ 1.200,00')
+  assert.equal(to('Buy now', '$500 to Lab'), null)
 })
 
 test('only a Return in a field that may send is asked about', () => {

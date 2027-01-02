@@ -5,6 +5,3 @@ import { config } from '@/config'
 /** Announced with the queue capabilities; an app that does not know it behaves as before. */
 export const engineRemovalCapabilities = () =>
   config.mexericaEngineRemoval ? { mexericaEngineRemoval: 1 } : {}
-
-/** Whether an Agent on Mexerica Engine is offered the way to Pi. */
-export const piMoveOn = () => config.mexericaEnginePiMove || config.mexericaEngineRemoval

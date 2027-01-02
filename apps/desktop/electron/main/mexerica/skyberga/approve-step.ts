@@ -3,16 +3,22 @@
 // as it is named now.
 import { approves, asksToApprove } from '../../../../shared/mexerica/skyberga-saved/approves.ts'
 
-import { standsIn } from './decision-client.ts'
-import { endingOfLabel } from './label-ending.ts'
+import { careOf } from './careful-labels.ts'
+import { mayPay, sendsForm } from './form-buttons.ts'
+import { redactAxLabel, standsIn } from './decision-client.ts'
+import { endingOfButton, endingOfLabel, targetIn } from './label-ending.ts'
 import { menuPath } from './live-keys.ts'
+import { namesOf } from './beside.ts'
 import { norm } from './named-alike.ts'
+import { paysNow } from './pay-labels.ts'
+import { isBrowser } from './recipient.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
 import { watchFor } from './step-evidence.ts'
 import { keptTab } from './step-tab.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
-import type { Sight } from './window-view.ts'
+import type { Ending } from './label-ending.ts'
+import type { Sight, StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 
 const COUNT = /[([（［]\p{Nd}{1,6}\+?[)\]）］]$/u
@@ -21,19 +27,21 @@ export const counts = (label: string) => COUNT.test(label.trimEnd())
 /** A name without the number of things waiting there. */
 export const bareName = (label: string) => norm(label.trimEnd().replace(COUNT, ''))
 
-const nameIn = ({ selector, direct }: Pick<WorkStep, 'selector' | 'direct'>) =>
-  selector?.redactedLabel ?? (direct?.action === 'menu' ? (menuPath(direct.menu).at(-1) ?? '') : '')
+const namesIn = (step: WorkStep) =>
+  step.direct?.action === 'menu' ? [menuPath(step.direct.menu).at(-1) ?? ''] : namesOf(step)
 
 /** The name of what this answers in the name of the person, or null when it answers nothing. */
-export function approvalOf({ step, direct, selector, ends }: WorkStep): string | null {
-  const name = nameIn({ selector, direct })
+export function approvalOf(planned: WorkStep): string | null {
+  const { step, direct, ends } = planned
   const action = direct
     ? direct.action
     : step.action === 'click' && !step.args.to && step.args.button !== 'right'
       ? 'click'
       : ''
 
-  return !ends && asksToApprove({ action, label: name, menu: name }) ? bareName(name) : null
+  const name = namesIn(planned).find((name) => asksToApprove({ action, label: name, menu: name }))
+
+  return ends || name === undefined ? null : bareName(name)
 }
 
 /** Once marked, a step keeps the name it was saved with: it counts as the same one. */
@@ -48,11 +56,9 @@ export function asApproval(step: WorkStep): WorkStep {
 
 const PRESSES = /^(?:return|enter|space)$/iu
 
-/** The name of the button this presses: one that answers, sends, pays or deletes. */
-export const pressedName = (step: WorkStep) =>
-  step.selector && (step.ends || approvalOf(step) !== null)
-    ? bareName(step.selector.redactedLabel)
-    : approvalOf(step)
+/** The names of the button this presses: one that answers, sends, pays or deletes. */
+export const pressedNames = (step: WorkStep) =>
+  (step.selector && step.ends) || approvalOf(step) !== null ? namesIn(step).map(bareName) : []
 
 /**
  * The names of the control a key would press, when it answers, sends, pays or deletes. Null when
@@ -140,10 +146,93 @@ export async function sightNaming(
 
 /** For the question, which has room for 60 characters: how it begins, and the number at its end. */
 export function shownName(step: WorkStep): string {
-  const name = nameIn(step)
+  const name = namesIn(step)[0]!
     .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' ')
     .trim()
   const all = Array.from(name)
 
   return all.length <= 60 ? name : `${all.slice(0, 40).join('')}…${all.slice(-19).join('')}`
 }
+
+/**
+ * The same key, now one that sends or deletes, when the button with the cursor does. Also when the
+ * Bot said that the key does another thing. With text written and not sent yet, any button may be
+ * the one that sends it, and the Bot never named it.
+ */
+export function keyThatEnds(
+  step: WorkStep,
+  at: AxFacts | null | undefined,
+  { written = false, page = false } = {},
+): WorkStep | null {
+  const { direct } = step
+
+  if (direct?.action !== 'keys' || !PRESSES.test(direct.keys)) return null
+  if (!at || step.ends === 'approve') return null
+  const says = endingOfButton(at)
+  // What the Bot said the key does, on a button that says nothing of it.
+  const form = step.mark?.what === 'form' && sendsForm(nameAt(at)) ? 'send' : null
+  const marked = step.under === undefined && at.role === 'AXButton' ? (step.ends ?? form) : null
+  const ending =
+    says ?? (marked ? { ends: marked, name: nameAt(at) } : written ? maySend(at) : null)
+
+  // A payment stops at its own lock.
+  if (!ending || paysNow(ending.name, false)) return null
+  const { ends, name } = ending
+  const under = allNames(at)
+
+  if (step.under === under) return null
+
+  return {
+    ...step,
+    ends,
+    under,
+    // This one leaves the computer: the question says the name as it is.
+    mark: {
+      what: page ? 'form' : 'other',
+      to: says ? redacted(targetIn(name)) : redacted(name),
+      ends,
+    },
+  }
+}
+
+/** A key marked as a send, on a button of a page: the question names it. Null anywhere else. */
+export const buttonOnPage = (step: WorkStep, at: AxFacts | null, window?: StepWindow) =>
+  step.under === undefined && window && isBrowser(window.bundleId ?? '')
+    ? keyThatEnds({ ...step, ends: null }, at, { written: true, page: true })
+    : null
+
+const nameAt = ({ label, title, description }: AxFacts) => label || title || description || ''
+
+/** Whether the button with the cursor may pay, on a page that asks for a card, or nobody can tell. */
+export async function mayPayAt(at: AxFacts | null, look: () => Promise<Sight | null>) {
+  if (at?.role !== 'AXButton' || !mayPay(nameAt(at))) return false
+  const sight = await look()
+  const aim = sight?.aim?.(at.role, nameAt(at))
+
+  return aim && aim !== 'many' ? !!aim.charges || !!aim.unsaid : sight?.takesCard !== false
+}
+
+/** The control to look for on the screen before the question: the one clicked, or under the key. */
+export function aimsAt(step: WorkStep, at: AxFacts | null) {
+  if (!step.ends || step.ends === 'approve') return null
+  if (step.selector && step.step.action === 'click')
+    return { role: step.selector.role, label: step.selector.redactedLabel }
+
+  return step.under !== undefined && at?.role ? { role: at.role, label: nameAt(at) } : null
+}
+
+/** A button that does not say it only leaves or goes back. */
+function maySend(at: AxFacts): Ending | null {
+  const name = nameAt(at)
+  const care = careOf(name.normalize('NFKC').toLowerCase())
+
+  return at.role === 'AXButton' && !care.undoes && !care.denies ? { ends: 'send', name } : null
+}
+
+const redacted = (name: string | null) => (name && redactAxLabel(name)) || null
+const allNames = ({ label, title, description }: AxFacts) =>
+  JSON.stringify([label, title, description])
+
+/** Whether the button the yes was given for no longer has the cursor. */
+export const leftButton = ({ under }: WorkStep, at: AxFacts | null | undefined) =>
+  under !== undefined && (!at || allNames(at) !== under)

@@ -16,7 +16,15 @@ useRedis({
   withRedis: (op) =>
     op({
       get: (key: string) => Promise.resolve(keys.get(key) ?? null),
-      set: (key: string, value: string) => Promise.resolve(keys.set(key, value) && 'OK'),
+      // Moving on only is the script's: saved-output.integration.test.ts runs it on a real Redis.
+      eval: (
+        _script: string,
+        _keys: number,
+        key: string,
+        _n: string,
+        _run: string,
+        value: string,
+      ) => Promise.resolve(keys.set(key, value) && 1),
     } as never),
 })
 

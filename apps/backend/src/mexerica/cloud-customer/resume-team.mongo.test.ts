@@ -175,6 +175,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           teamId,
           userId: id(buyer),
           seatsUsed: 4,
+          language: 'en',
           request: {
             audience: 'business',
             people: 4,

@@ -78,11 +78,11 @@ export function outcomeLabel(outcome: HistoryOutcome): string {
     case 'handoff_needed':
       return outcomeKindLabel(outcome)
     case 'review':
-      return t('Ready for review|berga')
+      return t('Ready for review|work')
     case 'unconfirmed':
       return t('Not confirmed|history')
     case 'running':
-      return t('In progress')
+      return t('Running')
     case 'waiting':
       return t('Waiting')
     case 'failed':

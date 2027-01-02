@@ -18,7 +18,7 @@
 // for no account: it shows its screen only to the Nuphos process that started
 // its host, and that process streams it only to the account signed in on the Mac.
 import { getReadableConversation } from '@/lib/agent/db'
-import { allows, deviceAccess } from '@/lib/agent/devices/box-access'
+import { allows, deviceAccess, inWorkTeam } from '@/lib/agent/devices/box-access'
 import { localRuntimeId, parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { openLocalDesktop } from '@/lib/agent/devices/local-runtime/instances'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
@@ -110,6 +110,7 @@ async function ownedDesktopHost(
     // through a conversation.
     if (
       !device ||
+      !inWorkTeam(device, teamId) ||
       !(device.box ? allows(deviceAccess(device, userId, teamId), 'use') : ref.userId === userId)
     )
       throw notFound()

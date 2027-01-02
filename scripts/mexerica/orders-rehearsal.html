@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'"
+  />
+  <title>Orders • Interaction rehearsal</title>
+  <style>
+    body {
+      font: 1rem/1.5 system-ui;
+      max-width: 46rem;
+      margin: 3rem auto;
+      padding: 1rem;
+      color: #1e3230;
+      background: #f5f6f4;
+    }
+    section {
+      background: white;
+      padding: 1rem;
+      margin: 1rem 0;
+      border-radius: 1rem;
+    }
+    button,
+    select {
+      font: inherit;
+      background: white;
+      border: 1px solid #85968e;
+      border-radius: 0.5rem;
+      padding: 0.5rem;
+      margin: 0.25rem;
+    }
+    button:hover,
+    button[aria-pressed='true'] {
+      background: #124e46;
+      color: white;
+    }
+  </style>
+  <h1>Pending orders</h1>
+  <p>Synthetic data · Read only</p>
+  <section>
+    <h2>Card</h2>
+    <button data-filter="late">Overdue</button><button data-filter="today">Due today</button>
+    <p role="status"></p>
+  </section>
+  <section>
+    <h2>Private view</h2>
+    <label
+      >Filter
+      <select>
+        <option value="all">All</option>
+        <option value="late">Overdue</option>
+        <option value="today">Due today</option>
+      </select></label
+    >
+    <button id="refresh">Refresh</button>
+    <p role="status"></p>
+  </section>
+  <button id="revoke">Revoke access</button>
+  <script type="module">
+    import { createOrdersDemo } from './orders-rehearsal.mjs'
+    const demo = createOrdersDemo()
+    const [card, page] = document.querySelectorAll('section')
+    const select = document.querySelector('select')
+    async function show(section, filter) {
+      const status = section.querySelector('p')
+      status.textContent = ''
+      const result = await demo.read({ filter }, Date.now)
+      status.textContent = result
+        ? result.source +
+          ' · ' +
+          new Date(result.at).toLocaleTimeString() +
+          ' · ' +
+          result.rows.join(', ')
+        : 'Unavailable'
+    }
+    for (const button of card.querySelectorAll('button'))
+      button.onclick = () => {
+        for (const choice of card.querySelectorAll('button'))
+          choice.setAttribute('aria-pressed', String(choice === button))
+        show(card, button.dataset.filter)
+      }
+    select.onchange = () => show(page, select.value)
+    document.querySelector('#refresh').onclick = select.onchange
+    document.querySelector('#revoke').onclick = () => {
+      demo.change({ allowed: false })
+      for (const status of document.querySelectorAll('[role=status]'))
+        status.textContent = 'Unavailable'
+    }
+    show(card, 'all')
+    show(page, 'all')
+  </script>
+</html>

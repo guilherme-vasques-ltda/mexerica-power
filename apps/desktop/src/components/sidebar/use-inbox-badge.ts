@@ -1,12 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useAttention } from '../../mexerica/berga/useAttention'
+import { useCloudKeysAuto } from '../../mexerica/cloud-keys/useCloudKeysAuto'
 import { waitingMessages } from '../../mexerica/held-messages/contract'
 import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
 import { usePersonalInbox } from '../../mexerica/personal-inbox/queries'
 import { unreadCount } from '../../mexerica/personal-inbox/view'
 import { useMentionNotifications } from '../../views/inbox/mentionNotification'
 import { useChannelMentions } from '../../views/inbox/useChannelMentions'
-import { useInboxCount } from '../../views/inbox/useInbox'
+import { useInboxCount, useInboxListing } from '../../views/inbox/useInbox'
 
 import { useBotPostNotifications } from './use-bot-post-notifications'
 
@@ -24,6 +25,7 @@ export function useInboxBadge(teamId: string): number {
   const personal = unreadCount(usePersonalInbox(teamId).data)
 
   useMentionNotifications(teamId, mentions)
+  useCloudKeysAuto(teamId, useInboxListing(teamId).data)
 
   const listed = mentions?.filter((mention) => !mention.invited).length ?? 0
 

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
 
+import { withoutToolOutputs } from '@/lib/agent/db/transcript-tool-output'
 import { historyLine } from '@/lib/claude-code-preview/preview-history-preamble'
 
 import { lastEdit } from './last-edit'
@@ -43,4 +44,48 @@ test('an unverifiable successful edit never falls back to a different document',
 
     expect(lastEdit([message(save, latest)])).toBeUndefined()
   }
+})
+
+test('the last completion wins within the newest reply, never across replies', () => {
+  const first = { ...save, completedAt: 4 }
+  const other = { id: crypto.randomUUID(), version: 3 }
+  const second = { ...save, toolCallId: 'second', completedAt: 3, output: { document: other } }
+
+  expect(lastEdit([message(first, second)])).toEqual({ id, version: 1 })
+  expect(lastEdit([message(second, first)])).toEqual({ id, version: 1 })
+  expect(lastEdit([message(first), message(second)])).toEqual(other)
+  expect(lastEdit([message({ ...first, output: {} }, second)])).toBeUndefined()
+})
+
+test('ties and incomplete clocks keep transcript order', () => {
+  const other = { id: crypto.randomUUID(), version: 2 }
+  const next = { ...save, toolCallId: 'next', output: { document: other } }
+
+  for (const completedAt of [undefined, 0, NaN, Infinity, -1, 4]) {
+    expect(lastEdit([message({ ...save, completedAt: 4 }, { ...next, completedAt })])).toEqual(
+      other,
+    )
+  }
+  expect(lastEdit([message(save, { ...next, completedAt: 4 })])).toEqual(other)
+})
+
+test('a stored transcript keeps which document a save made, and nothing of what is in it', () => {
+  const { type: _, ...rest } = save
+  // As Pi reports it.
+  const output = { content: [{ type: 'text', text: JSON.stringify(save.output) }] }
+  const reported = { ...rest, type: 'tool', toolName: 'bot_documents_create', output }
+  const [stored] = withoutToolOutputs([reported]) as [typeof reported]
+
+  expect(stored.output as unknown).toEqual({ document: { id, version: 1 } })
+  expect(lastEdit([message(stored)])).toEqual({ id, version: 1 })
+})
+
+test('a save that answered with an error is passed over', () => {
+  const other = { document: { id: crypto.randomUUID(), version: 2 } }
+
+  for (const failed of [
+    { ...save, output: { ...other, isError: true } },
+    { ...save, output: other, errorText: 'refused' },
+  ])
+    expect(lastEdit([message(save, failed)])).toEqual({ id, version: 1 })
 })
