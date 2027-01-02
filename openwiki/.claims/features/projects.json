@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cc36aea6a630a260ea4a8277468b7c07163e760a37a72b36b9a4cd92986783d3",
+  "pageVersion": "sha256:97e707a6973c04faefb89d6630db8494ef065d16d0d702c2c33da6cef5cdbad8",
   "claims": [
     {
       "id": "claim_48a377994cf847899805f0a0a07397f4",
@@ -31,7 +31,7 @@
       "statement": "Project records are stored in the mexerica_projects collection.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/projects/store.ts#L10-L10",
+          "resource": "repo://apps/backend/src/mexerica/projects/store.ts#L9-L9",
           "version": "repo-lines-v1:sha256:f8a9aaff6ab1f3b9502d66cb721877ee5dc20352e54cbac58b4a26200e01cf53:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjhhOWFhZmY2YWIxZjNiOTUwMmQ2NmNiNzIxODc3ZWU1ZGMyMDM1MmU1NGNiYWM1OGI0YTI2MjAwZTAxY2Y1MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjhhOWFhZmY2YWIxZjNiOTUwMmQ2NmNiNzIxODc3ZWU1ZGMyMDM1MmU1NGNiYWM1OGI0YTI2MjAwZTAxY2Y1MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmI5ZGVjNGQxZTk2MTliOGU0ZGM1MjFlNDIyMGI2MGU5MzQ3YjNiNWYxMmYzZTgyNDRhMzQwNDRhYTg4NjNkZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2I0YzRlMTRlZWUzY2Y0NjBiZjQ4MmU0NGIyOGQ1ZGI0OTA4YjE0NjlhMTViYzIyYzVlYWZmNzZiMTY0YjkwOSJ9"
         }
       ]
@@ -65,7 +65,7 @@
       "statement": "A project save is checked against its revision, and a stale save is answered with project_changed.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/projects/store.ts#L80-L82",
+          "resource": "repo://apps/backend/src/mexerica/projects/store.ts#L79-L81",
           "version": "repo-lines-v1:sha256:b2c7cf8b4c8f3937825c96af4488dc23f8b28dca9b08e328b4952da188f43be1:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWI2OGViN2VmN2MxYWM3MzBjOTU1YmRlOTkyZWJmZDE3MGEyOWM3ZTJhNGU3MjdjYWYxYzQ4YzY1MDNiNDM5MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQ2ZDk5MDY2YjFlMmZkZGJlZDQ1MWFhYWJmNTA4MDlhOGYwNjUwZDYzMDVmNmEyOTc0MjI2NDJhZmVlYzhjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDU2NjViZmE2N2I3MThkNGIxMjczZDk5ZWJlN2RiOGM1ZDY5NDk5MGU3OTAzNmEwNjJlYTNlOTNhYjA5Njc2OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjNkMDJlMDliY2UwNTRkMTY0MmFlNTgxNTljMGQ4NmY4OTZiNjhlZTIxMGFiZmUyYzE3NjExZjg4YzY5M2NmNyJ9"
         },
         {
@@ -79,7 +79,7 @@
       "statement": "A project folder is derived from its name and is unique per team, with numbered fallbacks when the name is taken.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/projects/store.ts#L46-L50",
+          "resource": "repo://apps/backend/src/mexerica/projects/store.ts#L45-L49",
           "version": "repo-lines-v1:sha256:4757e83eb17ca5ca94f0207cf3c25b745f70029cf38c83cef6bd30674b0a4b84:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDA1ODNhOWRhZmVjMTEwYzI2NmJlNjcwNzZiMDNmODRkNDU0YjQwYTAyZTFjN2NjMzQ0NTUyOTVmYmNmYmRjNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzAyYzQxNGI1NGNmODZkZmI0ZjkwZGZlN2Q3YmRiZmE2NjZiN2RkZGQzMmYxMjg2ZjIzMGE1YjUzMjQxODE4YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWJjNGNjODJhNmE3NjQ4NTY3ZjljODY4YmQ4MzUyMTM4NTI3ZTFmNzhjMTJkYjY0YjA0ODc0MDRmNzk1MmI0ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmU3Yjg0ZWVlNjIyMWE3ZGE2MjI2YWVhYjI5ODliMTA2NjljNTQ1OThmYjAwYjllMTdlYzhlNDQzMmUyOWI3ZCJ9"
         },
         {
@@ -209,6 +209,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T03:47:46.168Z"
+    "at": "2027-01-02T05:16:41.311Z"
   }
 }

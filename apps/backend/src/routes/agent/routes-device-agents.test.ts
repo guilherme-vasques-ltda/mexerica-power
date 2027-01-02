@@ -61,6 +61,7 @@ function app(overrides: Partial<DeviceAgentRouteDeps> = {}) {
     recordRemoval: async (userId, deviceId, removal) => {
       calls.push({ pending: [userId, deviceId, removal] })
     },
+    keepAiHistory: () => Promise.resolve(),
     settle: async (userId, deviceId) => {
       calls.push({ settle: [userId, deviceId] })
     },
@@ -559,4 +560,19 @@ test('the refusal follows the table', async () => {
     codex.windows = before
   }
   expect((await windows.create({ provider: 'codex' })).status).toBe(201)
+})
+
+test('a computer notes it has had an AI before one is removed', async () => {
+  const order: string[] = []
+  const { remove } = app({
+    keepAiHistory: async ({ userId, deviceId }) => {
+      order.push(`noted ${userId} ${deviceId}`)
+    },
+    removeInstance: async () => {
+      order.push('removed')
+    },
+  })
+
+  expect((await remove(id)).status).toBe(204)
+  expect(order).toEqual(['noted owner box', 'removed'])
 })

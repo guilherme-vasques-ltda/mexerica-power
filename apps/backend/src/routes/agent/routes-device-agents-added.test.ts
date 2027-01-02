@@ -64,6 +64,7 @@ function app(
       return Promise.resolve()
     },
     recordRemoval: () => Promise.resolve(),
+    keepAiHistory: () => Promise.resolve(),
     settle: () => Promise.resolve(),
     ...overrides,
   }

@@ -84,6 +84,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     mock.module(id, { namedExports })
 
   const screens = new EventEmitter()
+  const power = new EventEmitter()
 
   stub('electron', {
     shell: {},
@@ -94,7 +95,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     dialog: {},
     clipboard: {},
     screen: screens,
-    powerMonitor: { on: () => {}, off: () => {} },
+    powerMonitor: power,
     safeStorage: { isEncryptionAvailable: () => false },
     systemPreferences: { getMediaAccessStatus: () => 'granted' },
     globalShortcut: {
@@ -345,6 +346,37 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
       cancel: () => {},
     }),
   })
+  const turns: string[] = []
+  let mayTalk: (() => boolean) | undefined
+  let hushed = 0
+
+  stub('./mexerica/skyberga/voice/speech.ts', {
+    createSpeech: ({ allowed }: { allowed: () => boolean }) => {
+      mayTalk = allowed
+
+      return {
+        onEvent: () => () => {},
+        off: () => !allowed(),
+        speaking: () => false,
+        saying: () => null,
+        say: () => null,
+        more: () => false,
+        warm: () => {},
+        stop: () => {
+          hushed++
+        },
+        dispose: () => {},
+      }
+    },
+  })
+  stub('./mexerica/skyberga/voice/answer-aloud.ts', {
+    createAnswerAloud: () => ({
+      over: () => true,
+      hush: () => {},
+      hear: () => {},
+      turn: (by: string, on: boolean) => void turns.push(`${by} ${String(on)}`),
+    }),
+  })
   const { startSkyberga } = await import('./mexerica/skyberga/bootstrap.ts')
 
   assert.equal(startSkyberga(), undefined)
@@ -584,8 +616,11 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     await host(hudEvent, { type: 'send', text: 'desce' })
     asked.length = 0
     await host(hudEvent, { type: 'startVoice' })
+    assert.ok(turns.includes('button true'))
     await host(hudEvent, { type: 'stopVoice' })
     await settle()
+    assert.ok(turns.includes('button false'))
+    assert.equal(turns.at(-1), 'talking false')
     assert.ok(JSON.stringify(asked).includes('não envia isso para a Ana?'))
     assert.equal(await again(), true, 'after a request by voice')
     await host(event, { type: 'transcript', text: 'pela voz da conta', send: true }, sessionId)
@@ -593,9 +628,27 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     assert.match(asked.at(-1)!.words, /pela voz da conta/)
     await update({ quick: { voiceContinuous: true } })
     await settle()
+    turns.length = 0
+    hear({ type: 'partial', text: 'uma conversa na sala' })
+    assert.ok(!turns.includes('talking true'), 'no voice nearby is a turn')
+    hear({ type: 'partial', text: 'Skyberga, escreve' })
+    assert.equal(turns.at(-1), 'talking true', 'called by its name, it says nothing over them')
     hear({ type: 'final', text: 'Skyberga, escreve para o Rui' })
     await settle()
     assert.match(asked.at(-1)!.words, /escreve para o Rui/)
+    assert.equal(turns.at(-1), 'talking false')
+    assert.equal(mayTalk?.(), true)
+    hushed = 0
+    power.emit('lock-screen')
+    assert.deepEqual([mayTalk?.(), hushed > 0], [false, true], 'nobody is there to hear it')
+    power.emit('unlock-screen')
+    assert.equal(mayTalk?.(), true)
+    await settle()
+    hear({ type: 'partial', text: 'Skyberga, escreve' })
+    assert.equal(turns.at(-1), 'talking true')
+    hear({ type: 'error', code: 'voice_unavailable' })
+    await settle()
+    assert.equal(turns.at(-1), 'talking false', 'a recognizer that fails holds nobody back')
     await update({ quick: { voiceContinuous: false } })
     const resize = handlers.get(SETTINGS_IPC.resize)!
 

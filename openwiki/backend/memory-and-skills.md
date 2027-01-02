@@ -5,7 +5,7 @@ description: How Mexerica gives every agent shared context without extra install
 tags: [backend, memory, skills, instructions, prompt]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T04:24:38.914Z
+    at: 2027-01-02T05:16:41.164Z
 sources:
   - id: openwiki-source-3689385dcd5d5b5076d3a06d
     resource: repo://apps/backend/src/lib/agent/memory-native/error-sig.mongo.test.ts
