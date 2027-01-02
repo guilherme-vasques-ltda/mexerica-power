@@ -68,6 +68,7 @@ export function desktopDriver(
   current: Runner['current'],
   grant: () => SkybergaGrant | null,
   executorPath: string,
+  barHasKeyboard: () => boolean,
 ) {
   let host: CuaHost | undefined
   const watch = watchSurface(executable)
@@ -230,6 +231,7 @@ export function desktopDriver(
         mode: active.mode,
         role: input.action === 'paste' ? 'AXTextField' : 'AXWindow',
         bounds: sample.windowFrame,
+        barHasKeyboard,
         ...input,
       },
       performance.now() + 450,
