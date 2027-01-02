@@ -68,8 +68,9 @@ export const queryKeys = {
     [...setting, 'catalog', revision, runtimeId] as const,
   /** The server's public model catalog: what is new, retired and its successor. */
   modelCatalog: (teamId: string) => [...queryKeys.team(teamId), 'model-catalog'] as const,
-  autoCompaction: (teamId: string, userId: string) =>
-    [...queryKeys.team(teamId), 'auto-compaction', userId] as const,
+  /** Without a model, the prefix of every read of the person's view of the setting. */
+  autoCompaction: (teamId: string, userId: string, model?: string) =>
+    [...queryKeys.team(teamId), 'auto-compaction', userId, ...(model ? [model] : [])] as const,
   /** Channels open to the team that the viewer is not in. */
   openChannels: (teamId: string, search: string) =>
     [...queryKeys.team(teamId), 'open-channels', search] as const,
