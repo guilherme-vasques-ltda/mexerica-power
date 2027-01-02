@@ -17,9 +17,11 @@ import { liveAttachment } from '@/lib/agent/db/shared'
 import { isSmall } from '@/lib/agent/conversation-changes'
 import { lastMessagesOf } from '@/lib/agent/last-message'
 import { sessionsWithQueue } from '@/lib/agent/pending-messages'
+import { withoutResentFailure } from '@/lib/agent/resent-failure'
 import { runChannels } from '@/lib/agent/run-admission'
 import { getActiveAgentRunsForSessions } from '@/lib/agent/run-store'
 import { sessionThreadResources } from '@/lib/agent/session-thread-resources'
+import { forgottenFailureState } from '@/lib/claude-code-preview/forgotten-failure'
 import { withRunChannels } from '@/lib/claude-code-preview/runtime-execution-snapshot'
 import { readRuntimeStates } from '@/lib/claude-code-preview/runtime-state-store'
 import { sessionDesktops, withDesktops } from '@/lib/claude-code-preview/session-desktops'
@@ -183,6 +185,14 @@ export async function serializeConversationList<T extends ListedConversation>(
           ),
         )
       : undefined
+  // A forgotten failure is filled in first: a queued retry clears it like any other.
+  const states = await Promise.all(
+    conversations.map(async (conversation, i) => {
+      const state = runtimeStates[i] ?? (activeRuns[i] ? null : forgottenFailureState(conversation))
+
+      return state && withoutResentFailure(state, conversation)
+    }),
+  )
   const [desktops, faces, answering, lastMessages, runtimes, holds, queued] = await Promise.all([
     Promise.all(conversations.map((conversation) => sessionDesktops(conversation))),
     channelFacesFields(conversations as unknown as AgentConversation[], viewer.id, ownerById),
@@ -215,7 +225,7 @@ export async function serializeConversationList<T extends ListedConversation>(
     const run = activeRuns[index]
     const runtimeState = withRunChannels(
       withDesktops(
-        restingRuntimeState(runtimeStates[index], Boolean(run)),
+        restingRuntimeState(states[index], Boolean(run)),
         desktops[index] ?? { tools: [], canOpen: false },
       ),
       run,
