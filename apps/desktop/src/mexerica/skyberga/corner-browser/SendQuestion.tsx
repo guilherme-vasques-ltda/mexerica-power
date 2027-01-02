@@ -8,9 +8,11 @@ type Question = Extract<CornerBrowserState, { mode: 'asking' }>['question']
 export function SendQuestion({
   question,
   answer,
+  focusWarning,
 }: {
   question: Question
   answer: (yes: boolean) => void
+  focusWarning?: boolean
 }) {
   const [expanded, setExpanded] = useState(false)
   const send = question.send
@@ -56,6 +58,11 @@ export function SendQuestion({
         </Button>
       )}
       <p className="mt-1 text-xs text-secondary">{question.timeout}</p>
+      {focusWarning && (
+        <p role="status" className="mt-1 text-xs text-secondary">
+          {t('Bring Mexerica to the front and try again')}
+        </p>
+      )}
       <div className="mt-2 flex justify-end gap-2">
         <Button variant="secondary" size="sm" onClick={() => answer(false)}>
           {t("Don't send|support report")}
