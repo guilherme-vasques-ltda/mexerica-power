@@ -71,6 +71,7 @@ codesign --force --sign - "$F"
 export E2E_ARTIFACTS="$SCRATCH/logs"
 mkdir -p "$E2E_ARTIFACTS"
 cp "$D/run.mjs" "$HOME/src/scripts/e2e/watch-proof.mjs"
+cp "$D/earth.jpg" "$SCRATCH/fixture.json.jpg"
 cd "$HOME/src"
 speech=--no-speech
 if [[ -f apps/desktop/local-runtime/skyberga-voice.swift ]]; then speech=--speech; fi

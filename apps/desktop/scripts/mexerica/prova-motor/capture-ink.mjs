@@ -14,11 +14,31 @@ const fixture = `
                 "shapes": ops.filter { op in op.id.map(drawnIds.contains) ?? false }.map { op -> [String: Any] in
                     var mark: [String: Any] = ["op": op.op]
                     if let x = op.x2, let y = op.y2 { mark["end"] = [Double(x), Double(y)] }
+                    if let x = op.x, let y = op.y { mark["point"] = [Double(x), Double(y)] }
                     if let k = op.k { mark["step"] = k }
                     if let r = op.rect { mark["rect"] = [Double(r.rect.minX), Double(r.rect.minY), Double(r.rect.width), Double(r.rect.height)] }
                     return mark
                 },
             ]
+            if FileManager.default.fileExists(atPath: folder + "/record-ink") {
+                for index in 0...40 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + Double(index) / 20) { [weak self] in
+                        guard let self else { return }
+                        let layer = self.inkLayer.presentation() ?? self.inkLayer
+                        let w = Int(layer.bounds.width * self.scale), h = Int(layer.bounds.height * self.scale)
+                        guard w > 0, h > 0, let ctx = CGContext(data: nil, width: w, height: h,
+                              bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+                        ctx.scaleBy(x: self.scale, y: self.scale)
+                        layer.render(in: ctx)
+                        guard let image = ctx.makeImage(),
+                              let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
+                              else { return }
+                        let name = String(format: "clip-%03d.png", index)
+                        try? png.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name))
+                    }
+                }
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
                 guard let self, self.inkLayer.bounds.width > 0, self.inkLayer.bounds.height > 0 else { return }
                 let w = Int(self.inkLayer.bounds.width * self.scale)

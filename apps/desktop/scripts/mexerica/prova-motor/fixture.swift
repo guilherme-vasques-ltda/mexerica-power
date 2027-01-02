@@ -20,6 +20,8 @@ final class WatchActionProbe: NSObject {
 }
 let actionProbe = WatchActionProbe()
 var buttons: [NSButton] = []
+var allButtons: [[NSButton]] = []
+var photos: [NSImageView] = []
 let eventProbe = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown, .scrollWheel]) { event in
     actionSeen()
     return event
@@ -29,6 +31,13 @@ for slot in 0...1 {
                           styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
     window.title = "Status da bancada"
     window.isReleasedWhenClosed = false
+    let photo = NSImageView(frame: NSRect(x: 0, y: 0, width: 390, height: 175))
+    photo.imageScaling = .scaleAxesIndependently
+    photo.image = NSImage(contentsOfFile: input + ".jpg")
+    photo.isHidden = true
+    photo.setAccessibilityElement(false)
+    window.contentView?.addSubview(photo)
+    photos.append(photo)
     let label = NSTextField(labelWithString: "Preparando")
     label.frame = NSRect(x: 24, y: 55, width: 342, height: 38)
     label.setAccessibilityRole(.staticText)
@@ -41,15 +50,18 @@ for slot in 0...1 {
     let button = NSButton(title: "Salvar", target: actionProbe, action: #selector(WatchActionProbe.run(_:)))
     button.frame = NSRect(x: 265, y: 17, width: 95, height: 28)
     window.contentView?.addSubview(button)
+    var others: [NSButton] = []
     for (title, x) in [("Abrir", 42), ("Revisar", 151)] {
         let extra = NSButton(title: title, target: actionProbe, action: #selector(WatchActionProbe.run(_:)))
         extra.frame = NSRect(x: CGFloat(x), y: 17, width: 78, height: 28)
         window.contentView?.addSubview(extra)
+        others.append(extra)
     }
     windows.append(window)
     labels.append(label)
     passwords.append(password)
     buttons.append(button)
+    allButtons.append(others + [button])
 }
 windows[0].makeKeyAndOrderFront(nil)
 app.activate(ignoringOtherApps: true)
@@ -68,6 +80,7 @@ Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
     }
     if let secure = obj["secure"] as? Bool { passwords[slot].isHidden = !secure }
     if let dark = obj["dark"] as? Bool { windows[slot].appearance = NSAppearance(named: dark ? .darkAqua : .aqua) }
+    if let photo = obj["photo"] as? Bool { photos[slot].isHidden = !photo }
     if obj["minimize"] as? Bool == true { windows[slot].miniaturize(nil); return }
     if obj["hideApp"] as? Bool == true { app.hide(nil); return }
     if obj["front"] as? Bool == true {
@@ -87,6 +100,13 @@ Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
         let value = [rect.minX, screen.frame.maxY - rect.maxY, rect.width, rect.height]
         if let bytes = try? JSONSerialization.data(withJSONObject: value) {
             try? bytes.write(to: URL(fileURLWithPath: input + ".save"), options: .atomic)
+        }
+        let controls = allButtons[slot].map { button -> [CGFloat] in
+            let frame = windows[slot].convertToScreen(view.convert(button.frame, to: nil))
+            return [frame.minX, screen.frame.maxY - frame.maxY, frame.width, frame.height]
+        }
+        if let bytes = try? JSONSerialization.data(withJSONObject: controls) {
+            try? bytes.write(to: URL(fileURLWithPath: input + ".controls"), options: .atomic)
         }
     }
 }

@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import { spawnSync, spawn } from 'node:child_process'
-import { writeFileSync, renameSync, appendFileSync, readFileSync, readdirSync } from 'node:fs'
+import {
+  writeFileSync,
+  renameSync,
+  appendFileSync,
+  readFileSync,
+  readdirSync,
+  mkdirSync,
+  unlinkSync,
+} from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { startStack } from './stack.ts'
@@ -186,6 +194,8 @@ try {
     }
     if (withSpeech) await toggleSpeech(false)
     const actionCount = () => Number(readFileSync(input + '.actions', 'utf8'))
+    const distance = ([x, y, w, h], [a, b]) =>
+      Math.hypot(Math.max(x - a, a - x - w, 0), Math.max(y - b, b - y - h, 0))
     const composition = async (suffix, since, target) => {
       let file
       await until(
@@ -208,8 +218,6 @@ try {
       const arrow = metadata.shapes.find(({ op }) => op === 'arrow')?.end
       const close = (a, b) => Math.abs(a - b) <= 20
       const inside = ([x, y, w, h], [a, b]) => a >= x && a <= x + w && b >= y && b <= y + h
-      const distance = ([x, y, w, h], [a, b]) =>
-        Math.hypot(Math.max(x - a, a - x - w, 0), Math.max(y - b, b - y - h, 0))
       const match =
         outline &&
         arrow &&
@@ -230,6 +238,23 @@ try {
       })
       return true
     })()`)
+    const resetTrace = () =>
+      panel.evaluate(
+        'Object.assign(window.drawingBaseline, {visibleAt:null,sentAt:null,clearedAt:null}) && true',
+      )
+    const sawInk = (ms) =>
+      until(
+        'ink event',
+        async () => panel.evaluate('window.drawingBaseline.visibleAt !== null'),
+        ms,
+      ).then(
+        () => true,
+        () => false,
+      )
+    const screen = (name) =>
+      spawnSync('/usr/sbin/screencapture', ['-x', join(out, `${name}-tela.png`)], {
+        stdio: 'ignore',
+      })
     for (const dark of [false, true]) {
       for (const [mark, prompt] of [
         ['salvar', 'mostre onde clico para salvar'],
@@ -241,9 +266,7 @@ try {
         await replace({ slot: 0, text: 'Relatório pronto para salvar', front: true, dark })
         const before = actionCount()
         const target = JSON.parse(readFileSync(input + '.save', 'utf8'))
-        await panel.evaluate(
-          'Object.assign(window.drawingBaseline, {visibleAt:null,sentAt:null,clearedAt:null}) && true',
-        )
+        await resetTrace()
         const sent = Date.now()
         await type(panel, prompt)
         await until(
@@ -257,9 +280,7 @@ try {
         if (times.visibleAt !== null) await sleep(600)
         const suffix = `${mark}-${dark ? 'escuro' : 'claro'}`
         await shot(`${suffix}-barra.png`).catch((error) => console.log(error.message))
-        spawnSync('/usr/sbin/screencapture', ['-x', join(out, `${suffix}-tela.png`)], {
-          stdio: 'ignore',
-        })
+        screen(suffix)
         const details = times.visibleAt !== null ? await composition(suffix, sent, target) : {}
         const after = actionCount()
         emit({
@@ -280,6 +301,7 @@ try {
       await send({ type: 'clearInk' })
       await replace({ slot, text: 'Relatório pronto para salvar', front: true, dark: i % 4 >= 2 })
       const target = JSON.parse(readFileSync(input + '.save', 'utf8'))
+      const controls = JSON.parse(readFileSync(input + '.controls', 'utf8'))
       const before = actionCount()
       await panel.evaluate(
         'Object.assign(window.drawingBaseline, {visibleAt:null,sentAt:null,clearedAt:null}) && true',
@@ -322,20 +344,84 @@ try {
         ...details,
         actions: actionCount() - before,
       })
+      await send({ type: 'clearInk' })
+      await replace({ slot, front: true })
+      await resetTrace()
+      const since = Date.now()
+      await type(panel, 'explique esta tela')
+      const marks = (await sawInk(3000)) ? await composition(`numeros-${i + 1}`, since, target) : {}
+      const steps = (marks.shapes ?? []).filter(({ op }) => op === 'step')
+      const distances = steps.map(({ point }) =>
+        point ? controls.map((rect) => distance(rect, point)) : [],
+      )
+      emit({
+        case: 'step-placement',
+        slot,
+        distances,
+        allNearest:
+          distances.length === 3 &&
+          distances.every(
+            (values, index) =>
+              values.length === 3 &&
+              values.every((distance, other) => other === index || values[index] < distance),
+          ),
+        actions: actionCount() - before,
+      })
     }
-    const resetTrace = () =>
-      panel.evaluate(
-        'Object.assign(window.drawingBaseline, {visibleAt:null,sentAt:null,clearedAt:null}) && true',
+    const notePrompt = 'Mostre onde clico para salvar e escreva “Clique aqui para salvar”'
+    for (const [suffix, opts] of [
+      ['frase-claro', { dark: false, photo: false }],
+      ['frase-escuro', { dark: true, photo: false }],
+      ['frase-foto', { dark: false, photo: true }],
+    ]) {
+      await send({ type: 'clearInk' })
+      await replace({ slot: 0, front: true, ...opts })
+      await resetTrace()
+      const target = JSON.parse(readFileSync(input + '.save', 'utf8'))
+      const before = actionCount()
+      const time = Date.now()
+      const recording = suffix === 'frase-foto'
+      if (recording) writeFileSync(join(out, 'record-ink'), '')
+      screen(suffix)
+      await type(panel, notePrompt)
+      const drawn = (await sawInk(4000)) ? await composition(suffix, time, target) : {}
+
+      if (recording) {
+        await sleep(450)
+        await type(panel, 'limpar')
+        await sleep(1850)
+        unlinkSync(join(out, 'record-ink'))
+      }
+      emit({ case: suffix, ...drawn, actions: actionCount() - before })
+    }
+    await send({ type: 'clearInk' })
+    const finder = join(input + '.finder', 'Organização de recibos')
+    mkdirSync(finder, { recursive: true })
+    for (const folder of ['1. A revisar', '2. Conferidos', '3. Arquivados'])
+      mkdirSync(join(finder, folder))
+    const opened = spawnSync('/usr/bin/open', ['-a', 'Finder', finder], { stdio: 'ignore' })
+    if (opened.status === 0) {
+      const sized = spawnSync(
+        '/usr/bin/osascript',
+        [
+          '-e',
+          'tell application "Finder" to set bounds of front Finder window to {0, 27, 1024, 768}',
+        ],
+        { stdio: 'ignore', timeout: 1800 },
       )
-    const sawInk = (ms) =>
-      until(
-        'ink event',
-        async () => panel.evaluate('window.drawingBaseline.visibleAt !== null'),
-        ms,
-      ).then(
-        () => true,
-        () => false,
-      )
+      await sleep(700)
+      await resetTrace()
+      const time = Date.now()
+      await type(panel, 'escreva “Aqui ficam seus recibos” na tela')
+      screen('finder')
+      emit({
+        case: 'finder',
+        sized: sized.status === 0,
+        ...((await sawInk(4000)) ? await composition('finder', time, []) : {}),
+      })
+    }
+    await send({ type: 'clearInk' })
+    await replace({ slot: 0, front: true, photo: false })
     await replace({ slot: 0, front: true, secure: false })
     const last = actionCount()
     await resetTrace()
