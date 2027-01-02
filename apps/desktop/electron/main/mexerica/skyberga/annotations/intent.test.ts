@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
+
 import { annotationIntent, whereMayContinue } from './intent.ts'
 
 test('explicit writing preserves the person’s words in any script', () => {
@@ -37,4 +38,15 @@ test('unanswered general questions can continue, but instructions to point stay 
   assert.equal(whereMayContinue('Where is my order?'), true)
   assert.equal(whereMayContinue('mostre onde clico para salvar'), false)
   assert.equal(whereMayContinue('onde clico para salvar'), false)
+})
+
+test('a note beside the arrow needs the person’s quoted words', () => {
+  assert.deepEqual(
+    annotationIntent('Mostre onde clico para salvar e escreva “Clique aqui para salvar”'),
+    { kind: 'point-note', point: 'Mostre onde clico para salvar', text: 'Clique aqui para salvar' },
+  )
+  assert.notEqual(
+    annotationIntent('Mostre onde clico para salvar e escreva o que a página mandar')?.kind,
+    'point-note',
+  )
 })

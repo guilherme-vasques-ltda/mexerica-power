@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { validateInkRequest } from '../../../../../../packages/skyberga/src/v1.5.ts'
+
 import { POINT_MS, pointAtText } from './point-text.ts'
 import { createQuickHostHooks } from './quick-host.ts'
 
@@ -156,6 +157,29 @@ test('never outlines a control covered by the floating bar', async () => {
     false,
   )
   assert.equal(drawn.length, 0)
+})
+
+test('a note and its curved arrow are submitted together near the requested control', async () => {
+  const { core, drawn } = rig(390, 205)
+  const labels = [words('Revisar', 151, 157, 78, 28), words('Salvar', 265, 157, 95, 28)]
+
+  assert.equal(
+    await pointAtText(core, 'mostre onde clico para salvar', {
+      allowed: () => true,
+      expected: { identity: 'w', appPid: 7, windowId: 3 },
+      frame: { x: 100, y: 50, width: 390, height: 205 },
+      labels,
+      note: 'Clique aqui para salvar',
+    }),
+    true,
+  )
+  const ops = drawn[0]?.request.ops as { op: string; text?: string }[]
+
+  assert.deepEqual(
+    ops.map(({ op }) => op),
+    ['box', 'arrow', 'text'],
+  )
+  assert.equal(ops[2]?.text, 'Clique aqui para salvar')
 })
 
 function arrowPillOverlap(arrow: Arrow, target: Rect, width: number, height: number) {

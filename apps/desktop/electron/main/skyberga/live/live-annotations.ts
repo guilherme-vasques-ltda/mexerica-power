@@ -20,11 +20,11 @@ export function liveAnnotations(
   return {
     annotationOnly: () => handoff.drawingOnly(annotationRequested),
     async point(grant, _note, turnId, signal) {
-      const speech = await handoff.takeDrawing(
-        grant,
-        signal,
-        (text) => annotationIntent(line(text))?.kind === 'point',
-      )
+      const speech = await handoff.takeDrawing(grant, signal, (text) => {
+        const intent = annotationIntent(line(text))
+
+        return intent?.kind === 'point' || intent?.kind === 'point-note'
+      })
 
       if (speech === null || signal.aborted) return false
       if (process.platform !== 'darwin') return pointer.draw(grant, '', turnId)

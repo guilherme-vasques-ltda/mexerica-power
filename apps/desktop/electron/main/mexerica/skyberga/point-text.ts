@@ -29,6 +29,7 @@ export async function pointAtText(
     frame: OcrLabel['rect']
     labels: readonly OcrLabel[]
     hud?: () => OcrLabel['rect'] | null
+    note?: string
   },
 ): Promise<boolean> {
   const asked = parseWhere(text)
@@ -37,7 +38,7 @@ export async function pointAtText(
     const quick = effectiveQuickSettings(core.values())
 
     return (
-      !!grant &&
+      Boolean(grant) &&
       (annotation?.allowed() ?? true) &&
       quick.enabled &&
       quick.instant &&
@@ -69,8 +70,7 @@ export async function pointAtText(
     const current = seen.windowFrame
     const unchanged =
       !before ||
-      (current &&
-        before.x === current.x &&
+      (before.x === current?.x &&
         before.y === current.y &&
         before.width === current.width &&
         before.height === current.height)
@@ -98,13 +98,14 @@ export async function pointAtText(
 
   if (!found || !frame) return false
   const turnId = randomUUID()
-  const ticket = await core.ink.issue(grant, turnId, 'guide')
+  const ticket = await core.ink.issue(grant, turnId, annotation?.note ? 'written-guide' : 'guide')
 
-  if (!ticket || ticket.windowId !== admitted.surface.windowId || !allowed()) return false
+  if (ticket?.windowId !== admitted.surface.windowId || !allowed()) return false
   const ops = pointTextOps(found, frame, ticket.frameSize, asked.circle, {
     annotate: Boolean(annotation),
     controls: annotation?.labels,
     hud: annotation?.hud?.(),
+    writtenNote: annotation?.note,
   })
 
   if (!ops.length) return false

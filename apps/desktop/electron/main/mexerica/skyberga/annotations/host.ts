@@ -20,6 +20,10 @@ type Core = NonNullable<ReturnType<typeof createDesktopSession>> & {
 }
 const cause = { handled: true, ok: false, intent: 'point', error: 'quick_unsupported' } as const
 const drawn = { handled: true, ok: true, intent: 'point' } as const
+const literal = (text: string) =>
+  Array.from(text).length <= 100 &&
+  isWatchLine(text.replace(/[\u200c\u200d]/gu, '')) &&
+  sanitizeInkText(text, false) === text
 
 export async function onAnnotation(
   core: Core,
@@ -80,16 +84,20 @@ export async function onAnnotation(
     snapshot.nodes.some(({ role }) => /secure|password/i.test(role))
   )
     return miss
-  if (intent.kind === 'point')
-    return (await pointAtText(core, input, {
+  if (intent.kind === 'point' || intent.kind === 'point-note') {
+    if (intent.kind === 'point-note' && !literal(intent.text)) return cause
+
+    return (await pointAtText(core, intent.kind === 'point-note' ? intent.point : input, {
       allowed: () => Boolean(allowed()),
       expected: gate.surface,
       frame: snapshot.windowFrame,
       labels: pointLabels(snapshot),
       hud: core.annotationHudBounds,
+      note: intent.kind === 'point-note' ? intent.text : undefined,
     }))
       ? drawn
       : miss
+  }
   const turnId = randomUUID()
   const ticket = await core.ink.issue(grant, turnId, intent.kind === 'write' ? 'written' : 'guide')
 
@@ -113,12 +121,7 @@ export async function onAnnotation(
   }
   if (!('text' in intent)) return cause
   const { text } = intent
-  const ops =
-    Array.from(text).length <= 100 &&
-    isWatchLine(text.replace(/[\u200c\u200d]/gu, '')) &&
-    sanitizeInkText(text, false) === text
-      ? textMark(text, snapshot, ticket.frameSize, hud)
-      : []
+  const ops = literal(text) ? textMark(text, snapshot, ticket.frameSize, hud) : []
 
   if (!ops.length) return cause
   const result = await core.ink.submit({ ...ticket, ops }, grant, turnId, 6000)
