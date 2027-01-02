@@ -7,7 +7,7 @@
 // (keep what was said) and cancel. Out: ready (the
 // microphone is open), partial, final (`cut` when it went past the longest request or its last words
 // may be missing; `alone` has how many words came before each short voice followed by a pause, whether
-// its word was written or not), level, end (nothing more will come) and error.
+// its word was written or not, and `others` has what else the recognizer took the last words for), level, end (nothing more will come) and error.
 import AVFoundation
 import Carbon
 import Foundation
@@ -69,9 +69,11 @@ private let nameWait: TimeInterval = 5
 private let shortVoice: TimeInterval = 0.9
 /// A silence this long between two sounds is a pause, and not the inside of a word.
 private let pauseAtLeast: TimeInterval = 0.2
-/// From this on, a short sound may be a voice. Of 702 short words people said, 698 were above it; of 150
-/// coughs, knocks and other noises, 11 were.
+/// From this on, the classifier of macOS makes a short sound a voice. Of 702 short words people said, 698
+/// were above it; of 150 coughs, knocks and other noises, 11 were.
 private let voiceAtLeast = 0.4
+/// It misses some voices in the middle of a phrase, but not the steady pitch of a voice for this long.
+private let pitchAtLeast: TimeInterval = 0.1
 
 /// The request audio goes into. The audio thread reads it; the main queue changes it. What is said
 /// while one request closes waits in memory for the next one, so no word falls between the two.
@@ -242,14 +244,23 @@ private struct Pieces {
     }
 
     /// How many words came before each short sound that was said alone. The only word of a request is the
-    /// request. `words` has when each group of words began, and how many they are.
-    func alone(_ words: [(at: TimeInterval, count: Int)], isVoice: (Piece) -> Bool) -> [Int] {
-        all.enumerated().compactMap { index, piece in
-            let before = words.filter { $0.at < piece.start - 0.1 }
-            guard piece.short, index < all.count - 1 || before.count == words.count else { return nil }
+    /// request. Words written together over a pause do not tell which sound each one was, so the places
+    /// between them count too.
+    func alone(_ words: [Group], isVoice: (Piece) -> Bool) -> [Int] {
+        var found: [Int] = []
+        for (index, piece) in all.enumerated() {
+            let before = words.filter { $0.from < piece.start - 0.1 }
+            guard piece.short, index < all.count - 1 || before.count == words.count else { continue }
             let count = before.reduce(0) { $0 + $1.count }
-            return count <= 3 && isVoice(piece) ? count : nil
+            if count <= 3 && isVoice(piece) { found.append(count) }
         }
+        var count = 0
+        for group in words {
+            let paused = all.dropFirst().contains { $0.start > group.from + 0.1 && $0.start < group.to - 0.1 }
+            if paused && group.count > 1 { found += (count + 1)..<(count + group.count) }
+            count += group.count
+        }
+        return Array(Set(found.filter { $0 <= 3 })).sorted()
     }
 }
 
@@ -262,8 +273,41 @@ private final class VoiceTeller: NSObject, SNResultsObserving {
         most = max(most, (result as? SNClassificationResult)?.classification(forIdentifier: "speech")?.confidence ?? 0)
     }
 
+    /// How long the sound holds the pitch of a voice: the longest run in which it repeats itself between 75
+    /// and 450 times a second, without jumping.
+    static func pitch(_ audio: [Float], rate: Double) -> TimeInterval {
+        let every = max(1, Int(rate) / 8000), slow = rate / Double(every)
+        let sound = stride(from: 0, to: audio.count - every + 1, by: every).map { at in
+            audio[at..<(at + every)].reduce(0, +) / Float(every)
+        }
+        let window = Int(0.032 * slow), step = Int(0.01 * slow), shortest = Int(slow / 450), longest = Int(slow / 75)
+        let softest = (sound.map(abs).max() ?? 0) * 0.05
+        func centered(_ from: Int) -> [Float] {
+            let part = sound[from..<(from + window)], mean = part.reduce(0, +) / Float(window)
+            return part.map { $0 - mean }
+        }
+        var best = 0, run = 0, before = 0.0
+        for from in stride(from: 0, to: sound.count - window - longest, by: step) {
+            let here = centered(from), energy = here.reduce(0) { $0 + $1 * $1 }
+            guard (energy / Float(window)).squareRoot() > softest else { run = 0; continue }
+            let alike = (shortest..<longest).map { lag in
+                let there = centered(from + lag)
+                let both = zip(here, there).reduce(Float(0)) { $0 + $1.0 * $1.1 }
+                return both / (energy * there.reduce(0) { $0 + $1 * $1 } + 1e-12).squareRoot()
+            }
+            let most = alike.max() ?? 0
+            guard most >= 0.88, let lag = alike.firstIndex(where: { $0 >= 0.9 * most }) else { run = 0; continue }
+            let tone = log2(slow / Double(shortest + lag))
+            run = run > 0 && abs(tone - before) < 0.17 ? run + 1 : 1
+            before = tone
+            best = max(best, run)
+        }
+        return Double(best) * 0.01
+    }
+
     /// With any doubt it is a voice.
     static func isVoice(_ audio: [Float], rate: Double) -> Bool {
+        if pitch(audio, rate: rate) >= pitchAtLeast { return true }
         let side = Int(rate * window / 2), count = audio.count + 2 * side
         guard let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1),
             let sound = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count)),
@@ -367,18 +411,28 @@ private final class Ear: @unchecked Sendable {
     }
 }
 
+/// Words the recognizer wrote together: when they were said, and how many they are.
+private typealias Group = (from: TimeInterval, to: TimeInterval, count: Int)
+
 /// What one request heard. After a pause the recognizer starts its text again from nothing, right
 /// after an answer that carries metadata: what came before the pause is kept here.
 private struct Heard {
     private var closed = ""
     private(set) var text = ""
+    private var closedGroups: [Group] = []
+    /// Only the answers that close a stretch tell the times.
+    private(set) var groups: [Group] = []
     /// Whether the recognizer finished with everything it heard so far.
     var whole: Bool { text == closed }
 
-    mutating func take(_ next: String, closes: Bool) {
+    mutating func take(_ next: String, closes: Bool, groups timed: [Group] = []) {
         guard !next.isEmpty else { return }
-        text = closed.isEmpty || next.hasPrefix(closed) ? next : closed + " " + next
-        if closes { closed = text }
+        let goesOn = closed.isEmpty || next.hasPrefix(closed)
+        text = goesOn ? next : closed + " " + next
+        guard closes else { return }
+        closed = text
+        closedGroups = goesOn ? timed : closedGroups + timed
+        groups = closedGroups
     }
 }
 
@@ -447,8 +501,7 @@ private final class LocalAsrHost: @unchecked Sendable {
     /// Tells a late answer of an earlier request from the one being listened to.
     private var turn = 0
     private var heard = Heard()
-    /// When each group of words of the last answer was said, and how many they are.
-    private var words: [(at: TimeInterval, count: Int)] = []
+    private var others: [String] = []
     /// When the first word of this request came.
     private var began: DispatchTime?
     private var cut = false
@@ -559,7 +612,7 @@ private final class LocalAsrHost: @unchecked Sendable {
         asked.contextualStrings = hints
         asked.customizedLanguageModel = model
         heard = Heard()
-        words = []
+        others = []
         began = nil
         cut = false
         resting = false
@@ -573,11 +626,15 @@ private final class LocalAsrHost: @unchecked Sendable {
             let closes = result?.speechRecognitionMetadata != nil
             let last = result?.isFinal ?? false
             let failed = error != nil
-            let words = result?.bestTranscription.segments
-                .map { (at: $0.timestamp, count: $0.substring.split(separator: " ").count) }
+            let groups = result?.bestTranscription.segments.map {
+                Group($0.timestamp, $0.timestamp + $0.duration, $0.substring.split(separator: " ").count)
+            }
+            let others = result?.transcriptions.dropFirst().map(\.formattedString)
             DispatchQueue.main.async {
-                if last, self?.turn == current { self?.words = words ?? [] }
-                self?.answer(turn: current, text: text, closes: closes, last: last, failed: failed)
+                guard let self, self.turn == current else { return }
+                // A "no" left out is near the beginning, and the line has a longest size.
+                if closes || last { self.others += (others ?? []).prefix(10).map { String($0.prefix(80)) } }
+                self.answer(text: text, groups: groups ?? [], closes: closes, last: last, failed: failed)
             }
         }
         if continuous { restWhenQuiet(current) }
@@ -606,15 +663,14 @@ private final class LocalAsrHost: @unchecked Sendable {
         if open && resting { next() }
     }
 
-    private func answer(turn answered: Int, text: String?, closes: Bool, last: Bool, failed: Bool) {
-        guard answered == turn else { return }
+    private func answer(text: String?, groups: [Group], closes: Bool, last: Bool, failed: Bool) {
         let before = heard.text
-        heard.take(text ?? "", closes: closes)
+        heard.take(text ?? "", closes: closes, groups: groups)
         if heard.text != before {
             failures = 0
             if !last {
                 emit(["type": "partial", "text": heard.text])
-                if continuous && open { closeAfterGap(answered) }
+                if continuous && open { closeAfterGap(turn) }
             }
         }
         if failed && !last && !continuous && !heard.whole { cut = true }
@@ -701,14 +757,12 @@ private final class LocalAsrHost: @unchecked Sendable {
         let sounds = intake.sounds()
         if open && continuous { intake.hold() } else { intake.set(nil) }
         let said = heard.text
-        let earlier = said.split(separator: " ").count - words.reduce(0) { $0 + $1.count }
-        let groups = said.isEmpty || earlier <= 0 ? words : [(at: -1, count: earlier)] + words
-        let alone = sounds.alone(groups) { VoiceTeller.isVoice($0.audio, rate: sounds.rate) }
+        let alone = sounds.alone(heard.groups) { VoiceTeller.isVoice($0.audio, rate: sounds.rate) }
         task?.cancel()
         task = nil
         request = nil
         turn += 1
-        if !said.isEmpty || !alone.isEmpty { emit(["type": "final", "text": said, "cut": cut, "alone": alone]) }
+        if !said.isEmpty || !alone.isEmpty { emit(["type": "final", "text": said, "cut": cut, "alone": alone, "others": others]) }
         guard open else { return emit(["type": "end"]) }
         guard continuous else {
             // Silence ends a request with an error on some versions: that is not a broken microphone.
@@ -785,6 +839,10 @@ private func selfTest() {
     precondition(!heard.whole)
     heard.take("a agenda de amanhã", closes: true)
     precondition(heard.text == "Skyberga abre a agenda de amanhã")
+    heard.take("Skyberga abre a agenda de amanhã", closes: true, groups: [(0, 1, 1)])
+    heard.take("às dez", closes: true, groups: [(2, 3, 2)])
+    precondition(heard.groups.map(\.count) == [1, 2], "the times of every stretch are kept")
+    heard = Heard()
     heard.take("Skyberga abre a agenda de amanhã", closes: true)
     precondition(heard.text == "Skyberga abre a agenda de amanhã")
     var quiet = Quiet()
@@ -822,15 +880,19 @@ private func selfTest() {
         says(level, seconds)
     }
     precondition(pieces.all.map(\.short) == [false, true, false])
-    precondition(pieces.alone([(0.5, 1), (3.6, 3)]) { _ in true } == [1], "a short voice nobody wrote, after the name")
-    precondition(pieces.alone([(0.5, 1), (2.5, 4)]) { _ in true } == [1], "or whose word is there")
-    precondition(pieces.alone([(0.5, 1), (3.6, 3)]) { _ in false }.isEmpty, "a knock is no voice")
+    precondition(pieces.alone([(0.5, 1.5, 1), (3.6, 4.8, 3)]) { _ in true } == [1], "a short voice nobody wrote, after the name")
+    precondition(pieces.alone([(0.5, 1.5, 1), (2.5, 4.8, 1), (4.8, 5, 3)]) { _ in true } == [1], "or whose word is there")
+    precondition(pieces.alone([(0.5, 1.5, 1), (3.6, 4.8, 3)]) { _ in false }.isEmpty, "a knock is no voice")
+    precondition(pieces.alone([(0.5, 4.8, 4)]) { _ in false } == [1, 2, 3], "words written over a pause are in doubt")
     pieces.begin()
     says(0.1, 0.3)
     says(0.001, 1)
-    precondition(pieces.alone([(0, 1)]) { _ in true }.isEmpty, "the only word of a request is the request")
+    precondition(pieces.alone([(0, 0.3, 1)]) { _ in true }.isEmpty, "the only word of a request is the request")
     precondition(pieces.alone([]) { _ in true } == [0], "a request that wrote nothing tells that there was a voice")
     precondition(!VoiceTeller.isVoice([Float](repeating: 0, count: 8000), rate: 16000), "silence is no voice")
+    let hum = (0..<8000).map { at in (1...8).reduce(Float(0)) { $0 + sin(Float(at * $1) * 2 * .pi * 140 / 16000) / Float($1) } * 0.1 }
+    precondition(VoiceTeller.pitch(hum, rate: 16000) > 0.3, "a voice holds its pitch")
+    precondition(VoiceTeller.pitch((0..<8000).map { _ in .random(in: -0.1...0.1) }, rate: 16000) < pitchAtLeast, "a hiss does not")
     let phonemes = Set(SFCustomLanguageModelData.supportedPhonemes(locale: Locale(identifier: "pt-BR")))
     precondition(
         phonemes.isEmpty

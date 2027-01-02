@@ -1,8 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 373] -- One place decides who holds the microphone. */
+/* eslint max-lines: ["error", 377] -- One place decides who holds the microphone. */
 // The voice on this Mac: wake word, mute, barge-in, one microphone with Live, and corrections.
 import { isClosedCommand } from './voice/closed.ts'
-import { actsInDoubt, beganAlone } from './voice/doubt.ts'
+import { actsInDoubt, beganAlone, maybeSaidNo } from './voice/doubt.ts'
 import { withoutFillers } from './voice/fillers.ts'
 import { parseWhere } from './where.ts'
 import { evaluateVoiceUtterance, reconcileVoiceCorrection } from './voice/veto.ts'
@@ -113,7 +113,7 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
     source: 'local' | 'live',
     earlyUsed = false,
     cut = false,
-    alone: readonly number[] = [],
+    { alone = [], others = [] }: { alone?: readonly number[]; others?: readonly string[] } = {},
   ): Promise<void> {
     if (muted) {
       log(rawText.length, 'muted', earlyUsed)
@@ -134,6 +134,7 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
     const said = text
 
     if (!text) return wake.doubt(alone.length > 0)
+    const lost = maybeSaidNo(others, text)
     const doubted = wake.doubted()
 
     wake.setWakeWord(flags.wakeWord)
@@ -149,7 +150,7 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
       }
       deps.onWake?.()
       if (checked.armedOnly) {
-        wake.doubt(beganAlone(alone, said, ''))
+        wake.doubt(lost || beganAlone(alone, said, ''))
         setPhase('listening')
 
         return
@@ -157,8 +158,9 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
       text = checked.stripped
     }
     if (cut) return deps.onCut?.(text, false)
-    if (((doubted && text === said) || beganAlone(alone, said, text)) && !actsInDoubt(text))
-      return deps.onCut?.(text, true)
+    const inDoubt = lost || (doubted && text === said) || beganAlone(alone, said, text)
+
+    if (inDoubt && !actsInDoubt(text)) return deps.onCut?.(text, true)
     if (deps.answer?.(text)) {
       log(text.length, 'control', earlyUsed)
 
@@ -248,7 +250,9 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
       if (deps.flags().voiceContinuous) {
         const asked = wake.peek(event.text)
 
-        if (asked && isClosedCommand(withoutFillers(asked))) deps.asr.hurry?.(event.text)
+        // The name alone is whole too: what comes after a pause is heard afresh, as the next request.
+        if (asked === '' || (asked && isClosedCommand(withoutFillers(asked))))
+          deps.asr.hurry?.(event.text)
       }
       // Safety rule: partial transcripts NEVER execute commands; they only trigger barge-in pause or UI phase.
       if (deps.isExecuting()) handleBargeIn()
@@ -257,9 +261,9 @@ export function createQuickVoiceController(deps: QuickVoiceDeps) {
       return
     }
     if (event.type === 'final') {
-      const { text, earlyUsed = false, cut = false, alone } = event
+      const { text, earlyUsed = false, cut = false } = event
 
-      void processFinalTranscript(text, 'local', earlyUsed, cut, alone).finally(() => {
+      void processFinalTranscript(text, 'local', earlyUsed, cut, event).finally(() => {
         if (active && !muted) setPhase('listening')
       })
 

@@ -293,7 +293,7 @@ test('"continue" goes on with what is paused, and is sent when nothing is', asyn
   f.voice.dispose()
 })
 
-test('only a whole command said to Skyberga closes sooner', async () => {
+test('only the name alone or a whole command said to Skyberga closes sooner', async () => {
   const f = rig()
 
   f.state.quick.voiceContinuous = true
@@ -301,7 +301,6 @@ test('only a whole command said to Skyberga closes sooner', async () => {
   await settle()
   for (const text of [
     'rola para baixo',
-    'Skyberga',
     'Skyberga rola',
     'Skyberga abre o Google',
     'Skyberga rola para baixo e clica em salvar',
@@ -309,10 +308,11 @@ test('only a whole command said to Skyberga closes sooner', async () => {
     f.say({ type: 'partial', text })
   assert.deepEqual(f.hurried, [])
   f.say({ type: 'partial', text: 'Skyberga rola para baixo' })
-  // After the name alone, the command comes on its own.
+  // After the name alone, the command comes on its own, to a recognizer that begins with it.
+  f.say({ type: 'partial', text: 'Skyberga' })
   f.say({ type: 'final', text: 'Skyberga' })
   f.say({ type: 'partial', text: 'próxima aba' })
-  assert.deepEqual(f.hurried, ['Skyberga rola para baixo', 'próxima aba'])
+  assert.deepEqual(f.hurried, ['Skyberga rola para baixo', 'Skyberga', 'próxima aba'])
   // Nothing happens before the request is over.
   assert.deepEqual([f.ran, f.sent], [[], []])
   f.voice.dispose()
