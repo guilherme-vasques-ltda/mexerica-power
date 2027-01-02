@@ -240,9 +240,13 @@ test('an option no longer chosen by the time of the send, or of the yes, sends n
   assert.deepEqual([during.asks, during.sent], [[SHOWN], []])
 })
 
-test('what does not fit whole in the question, or cannot be shown, sends nothing', async () => {
+test('what does not fit whole in the question, or cannot be shown, is left to the person', async () => {
+  const locked = { ...refused, reason: 'locked' }
   const long = 'a'.repeat(FORM_MAX)
 
-  assert.deepEqual(await run([[type('Matrícula', long), PICK, SEND]]), refused)
+  assert.deepEqual(await run([[type('Matrícula', long), PICK, SEND]]), locked)
+  // What looks like a code is never shown in the bar, so it is not asked about either.
+  for (const code of ['482913', 'AB12-CD34'])
+    assert.deepEqual(await run([[type('Matrícula', code), PICK, SEND]]), locked, code)
   assert.deepEqual(await run([[FIELD, PICK, SEND]], { cut: true }), refused)
 })

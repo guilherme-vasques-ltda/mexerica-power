@@ -491,8 +491,8 @@ export function createStepWork(deps: Deps) {
           if (question.kind === 'pay' && deps.mayPay?.() === false) return fail('locked')
           const shown = await message()
 
-          // The form of one field goes only with all of it in the question.
-          if (place.form() && shown.mark === null) return fail(refusedSend(current, index))
+          // The form of one field goes only with all of it in the question: else the person presses it.
+          if (place.form() && shown.mark === null) return fail('locked')
           const held = await deps.hold.wait(current.grant, withMessage(question, shown), signal)
 
           if (!held) return 'stopped'
