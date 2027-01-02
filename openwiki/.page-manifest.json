@@ -70,24 +70,24 @@
       "pageVersion": "sha256:60fab7e720a81d43d9cccd874bc08cb56ee2efb10267f363c31c9453db76ffff"
     },
     "/openwiki/desktop/agent-chat-ui.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:76db849273dffe7f487268955b108b1a042ff5e5dbe70a10ff5f4241fa87fd5d"
+      "pageVersion": "sha256:e079556553adef0b379c564643f11f486f195045a01ca0e2f30287732754e4c8",
+      "gitHead": "77e9bda678de5174500b9b2ac1ae2cbfbf1d70bb"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
       "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
       "pageVersion": "sha256:9666e4e0512fa664fcfd8028c40b1b7dc14d27809676d04a6a0cab1eee1394de"
     },
     "/openwiki/desktop/electron-architecture.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:7aee1d81071ed6599339e78474a7d4a97a86e906e93dff033dabf21b1aa228f5"
+      "gitHead": "77e9bda678de5174500b9b2ac1ae2cbfbf1d70bb",
+      "pageVersion": "sha256:34d62bdd8ea3d99dbedd2733020bd56a0428d958ebdcf3355a701f7f4e296b76"
     },
     "/openwiki/desktop/infrastructure-panes.md": {
       "gitHead": "ffe402985848a6bb010f8da9f7f2b577fe65a228",
       "pageVersion": "sha256:f2bb620e0424c68e56b12c041725bd022dd07e30665709d9b097d7c7cb74650e"
     },
     "/openwiki/desktop/local-runtime.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:69cb435bd9258ce8c2dfbc967207048cda0bbec153a50a149a125dbdd5b3e3ca"
+      "gitHead": "77e9bda678de5174500b9b2ac1ae2cbfbf1d70bb",
+      "pageVersion": "sha256:49c91b04c74a1beca43b82af072a89c6396296328a80e62e5fa8955eead27f21"
     },
     "/openwiki/features/cloud-computers.md": {
       "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
@@ -122,8 +122,8 @@
       "pageVersion": "sha256:bfc749a531d9a2bf0ae822c307535ba7a9fdc9c3756bcd888cf80a3a7e863e8a"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:c948fa2cdb431ddcd8112dd8b722495667a6071678fe5e3e682a184ab44bc87a"
+      "gitHead": "77e9bda678de5174500b9b2ac1ae2cbfbf1d70bb",
+      "pageVersion": "sha256:0324d5d904174b148d1da5100dfbb4a5029b723713d9b5a68d45cadad2689ca4"
     },
     "/openwiki/quickstart.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
