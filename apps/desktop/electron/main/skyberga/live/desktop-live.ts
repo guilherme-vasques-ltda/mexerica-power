@@ -260,7 +260,7 @@ export function registerDesktopLive(
         screenMissing: config.videoEnabled && screen.missing(),
       })
     },
-    ready: async () => runtime.guard?.live(true),
+    ready: async () => (await runtime.guard?.live(true)) ?? false,
     connect: provider,
     connectVoiceConnection: voice.connect,
     openAudio: withMicrophonePermission(

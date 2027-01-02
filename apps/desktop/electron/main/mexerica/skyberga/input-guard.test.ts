@@ -243,6 +243,15 @@ test('Live waits for a new look at the keyboard, and a password field there keep
 
       f.ack(true)
       assert.equal(await clear, true)
+      f.health(true, false, true)
+      const clicked = f.guard.live(true)
+
+      f.ack(true)
+      assert.equal(await clicked, true, 'the click that starts Live does not keep it out')
+      const refusedByHelper = f.guard.live(true)
+
+      f.ack(false)
+      assert.equal(await refusedByHelper, false)
       const silent = f.guard.live(true)
 
       f.guard.close()

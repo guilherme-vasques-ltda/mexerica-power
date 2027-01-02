@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 371] -- Keep the transport handshake, heartbeat, and guard lifecycle in one owner. */
+/* eslint max-lines: ["error", 372] -- Keep the transport handshake, heartbeat, and guard lifecycle in one owner. */
 import { spawn } from 'node:child_process'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { isAbsolute } from 'node:path'
@@ -98,11 +98,12 @@ export class InputGuard {
   }
 
   /** Live goes on or off. On, whether it may see and hear, by a new look at the keyboard. */
-  live(on: boolean): Promise<boolean> {
+  async live(on: boolean): Promise<boolean> {
     // Only the helper of the Mac rests: the others do not know the command.
-    return process.platform === 'darwin'
-      ? this.request({ op: 'live', on }).then((ok) => ok && !this.blockingReason())
-      : Promise.resolve(!this.blockingReason())
+    const answered = process.platform !== 'darwin' || (await this.request({ op: 'live', on }))
+
+    // The click that starts Live is the person's own, so a hand on the mouse does not count.
+    return answered && this.healthState.tapActive && !this.healthState.secureInput
   }
 
   setChord(modifiers: Chord): boolean {
