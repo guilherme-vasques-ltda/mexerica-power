@@ -6,8 +6,8 @@ import ai.nuphos.android.session.ChatSession
 import ai.nuphos.android.ui.theme.NuphosTheme
 import android.app.Application
 import android.content.Context
+import android.os.Looper
 import androidx.compose.foundation.layout.Column
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -15,6 +15,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -29,6 +31,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -41,6 +44,7 @@ class CutApprovalCardTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val previous = Http.client
     private val approvals = ChatApprovals(ChatApprovalApi("fixture", "team"))
+    private val scope = MainScope()
     private val posts = CopyOnWriteArrayList<String>()
     @Volatile private var open: String? = null
     @Volatile private var input = "{}"
@@ -68,7 +72,6 @@ class CutApprovalCardTest {
         }.build()
         val session = ChatSession("fixture", "team", "bot")
         compose.setContent {
-            val scope = rememberCoroutineScope()
             NuphosTheme(darkTheme = false) {
                 Column { approvals.list.forEach { ChatApprovalCard(it, session, approvals, scope, { true }, {}) } }
             }
@@ -76,6 +79,7 @@ class CutApprovalCardTest {
     }
 
     @After fun close() {
+        scope.cancel()
         Http.client = previous
         Words.context = null
     }
@@ -89,17 +93,28 @@ class CutApprovalCardTest {
     }
 
     private fun press(tag: String) = compose.onNodeWithTag(tag).performClick()
-    private fun until(condition: () -> Boolean) = compose.waitUntil(10_000) { condition() }
+
+    /** The server answers on its own thread, and the card hears of it on the main one. */
+    private fun until(what: String, condition: () -> Boolean) {
+        val deadline = System.nanoTime() + 20_000_000_000
+        while (true) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (condition()) break
+            check(System.nanoTime() < deadline) { "Timed out waiting until $what; sent $posts" }
+            Thread.sleep(2)
+        }
+        compose.waitForIdle()
+    }
 
     @Test fun aRequestShownCutTakesNoYesAndStillTakesANo() {
         repeat(10) { n ->
             ask("cut$n", "\"{\\\"content\\\":\\\"${"x".repeat(8_000)}…\"")
             press("approve-once:call-cut$n")
-            until { approvals.failures.containsKey("cut$n") && approvals.sending.isEmpty() }
+            until("the refusal shows") { approvals.failures.containsKey("cut$n") && approvals.sending.isEmpty() }
             compose.onNodeWithText(MESSAGE).assertIsDisplayed()
             assertEquals("cut$n", open)
             press("deny:call-cut$n")
-            until { approvals.list.isEmpty() }
+            until("the no is taken") { approvals.list.isEmpty() }
         }
         assertEquals(List(10) { listOf("allow nuphos-android", "reject nuphos-android") }.flatten(), posts.toList())
     }
@@ -108,7 +123,7 @@ class CutApprovalCardTest {
         repeat(10) { n ->
             ask("whole$n", """{"command":"ls"}""")
             press("approve-once:call-whole$n")
-            until { approvals.list.isEmpty() }
+            until("the yes is taken") { approvals.list.isEmpty() }
             assertTrue(approvals.failures.isEmpty())
         }
         assertEquals(List(10) { "allow nuphos-android" }, posts.toList())
