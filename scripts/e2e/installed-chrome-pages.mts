@@ -118,7 +118,10 @@ try {
   const dialog = page.getByRole('dialog', { name: 'Usar páginas pelo Chrome' })
   await dialog.getByText('Só os sites escolhidos', { exact: true }).waitFor()
   await dialog.getByText('Todos os sites', { exact: true }).waitFor()
-  await dialog.screenshot({ path: join(out, 'chrome-primeira-vez-instalada.png') })
+  await dialog.screenshot({
+    path: join(out, 'chrome-primeira-vez-instalada.png'),
+    animations: 'disabled',
+  })
   console.log('The real first-use dialog offered both scopes.')
   step = 'open Chrome'
   browser = await chromium.launchPersistentContext(profile, {
@@ -131,7 +134,9 @@ try {
   await popup.goto(`chrome-extension://${extensionId}/popup.html`)
   step = 'copy the invitation from the first-use dialog'
   await page.bringToFront()
-  await dialog.getByRole('button', { name: 'Continuar no Chrome' }).click()
+  const proceed = dialog.getByRole('button', { name: 'Continuar no Chrome' })
+  await proceed.focus()
+  await proceed.press('Enter')
   step = 'finish creating the invitation'
   await dialog.waitFor({ state: 'hidden' })
   step = 'paste the invitation in the Chrome popup'
