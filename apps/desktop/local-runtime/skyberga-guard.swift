@@ -233,6 +233,7 @@ private final class SkybergaGuard {
     var live = true
     var timer: Timer?
     var settling = false
+    var tapCheck: UInt64 = 0
     var armed: (scope: Scope, process: ProcessIdentity, eventTag: Int64?, target: Destination?)?
     var shared: (target: Destination, until: UInt64)?
     /// The executor a shared key or click cut and the helper that lets its keys go. What they had
@@ -405,7 +406,7 @@ private final class SkybergaGuard {
     func settle() {
         guard resting, !settling else { return }
         settling = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(165)) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: DispatchTime(uptimeNanoseconds: humanUntil)) { [weak self] in
             guard let self else { return }
             self.settling = false
             if monotonicNow() < self.humanUntil { self.settle() } else { self.health() }
@@ -425,8 +426,10 @@ private final class SkybergaGuard {
         defer { pace() }
         let time = monotonicNow()
         checkSecure()
-        if tapHealthy, let tap, !CGEvent.tapIsEnabled(tap: tap) {
-            tapLost()
+        // macOS says so itself when it turns the tap off. This only finds what it did not say.
+        if tapHealthy, let tap, !resting || time >= tapCheck {
+            tapCheck = time + 200 * milliseconds
+            if !CGEvent.tapIsEnabled(tap: tap) { tapLost() }
         }
         if let driver = armed, time - lastHeartbeat > 750 * milliseconds || !driver.process.alive {
             tapHealthy = false
