@@ -18,6 +18,7 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { readsConversation } from '@/lib/agent/db/access'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { clearConversationPreviewTurn } from '@/lib/agent/db/conversations-runtime'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
@@ -77,6 +78,7 @@ setDefaultTimeout(60_000)
 
 const ana = new ObjectId().toHexString()
 const bia = new ObjectId().toHexString()
+const caio = new ObjectId().toHexString()
 const teamId = new ObjectId().toHexString()
 const owner = { teamId, userId: ana, membership: 0 }
 const app = new Hono()
@@ -307,7 +309,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       for (const name of envs) process.env[name] = 'b'.repeat(64)
       const now = new Date()
 
-      for (const id of [ana, bia])
+      for (const id of [ana, bia, caio])
         await users().insertOne({
           _id: new ObjectId(id),
           name: id,
@@ -324,9 +326,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         avatarUrl: '',
         ownerID: new ObjectId(ana),
         contactEmails: [],
-        members: [ana, bia].map((id) => ({
+        members: [ana, bia, caio].map((id) => ({
           userId: new ObjectId(id),
-          role: 'EDITOR' as const,
+          role: id === caio ? ('ADMINISTRATOR' as const) : ('EDITOR' as const),
           joinedAt: new Date(0),
         })),
         createdAt: now,
@@ -416,7 +418,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         else process.env[name] = saved.env[at]
       })
       await userSessions().deleteMany({ userId: { $in: [ana, bia] } })
-      await users().deleteMany({ _id: { $in: [ana, bia].map((id) => new ObjectId(id)) } })
+      await users().deleteMany({ _id: { $in: [ana, bia, caio].map((id) => new ObjectId(id)) } })
       await teams().deleteOne({ _id: new ObjectId(teamId) })
       await closeDb()
     })
@@ -874,6 +876,90 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         const below = await jobOf(opened)
 
         expect(await answering(await typedTo(below))).toEqual([])
+      })
+
+      // Bia is a member and Caio an administrator; neither is the Job's owner.
+      const readers: [string, object, { bia: boolean; caio: boolean }, string[]][] = [
+        ['private', {}, { bia: false, caio: false }, ['calendly_accounts']],
+        ['open to the team', { generalAccess: 'view' }, { bia: true, caio: true }, []],
+        ['with a guest', { participantIds: [bia] }, { bia: true, caio: false }, []],
+        [
+          'with an administrator as guest',
+          { participantIds: [caio] },
+          { bia: false, caio: true },
+          [],
+        ],
+      ]
+
+      test.each(readers)('%s: answers only while its owner alone reads it', async (...row) => {
+        const [, patch, reads, open] = row
+        const bot = await newBot()
+
+        await allow(bot)
+        const chat = await chatWith(bot)
+
+        await inChat(chat)
+        const job = await jobOf(bot, { originChannelIds: [chat] })
+        const turn = await run(job, bot)
+
+        expect(await answering(turn)).toEqual(['calendly_accounts'])
+        // Shared while the turn runs: the next call already counts the new readers.
+        await agentConversations().updateOne({ sessionId: job }, { $set: patch })
+        const stored = (await agentConversations().findOne({ sessionId: job }))!
+
+        expect(readsConversation(stored, ana)).toBe(true)
+        expect(readsConversation(stored, bia)).toBe(reads.bia)
+        expect(readsConversation(stored, caio)).toBe(reads.caio)
+        expect(await answering(turn)).toEqual(open)
+      })
+
+      test.each(readers)(
+        '%s: so does a private Job below it',
+        async (_label, patch, _reads, open) => {
+          const bot = await newBot()
+
+          await allow(bot)
+          const chat = await chatWith(bot)
+
+          await inChat(chat)
+          const above = await jobOf(bot, { originChannelIds: [chat], ...patch })
+
+          await run(above, bot)
+          expect(await answering(await run(await jobOf(above), above))).toEqual(open)
+        },
+      )
+
+      test.each(readers)('%s: so does a Job for a conversation like it', async (...row) => {
+        const [, patch, , open] = row
+        const bot = await newBot()
+        const asking = await newBot(patch)
+
+        await agentConversations().updateOne({ sessionId: asking }, { $unset: { avatar: '' } })
+        await allow(bot)
+        await typedTo(asking)
+        await run(bot, asking)
+        expect(await answering(await run(await jobOf(bot), bot))).toEqual(open)
+      })
+
+      test('a shared Job books nothing and tells none of the meetings', async () => {
+        const bot = await newBot()
+
+        await allow(bot)
+        const job = await jobOf(bot, { generalAccess: 'view' })
+        const turn = await typedTo(job)
+        const accountId = (await calendlyConnections().findOne({ teamId }))!._id.toHexString()
+
+        expect(await use(turn, 'calendly_events', week)).not.toContain('Conversa de 30 min')
+        expect(await use(turn, 'calendly_meeting', { accountId, eventId: 'E1-ana' })).not.toContain(
+          'ana@example.com',
+        )
+        await use(turn, 'calendly_book', {
+          accountId,
+          eventTypeId: 'ET-ana',
+          start: '2030-01-08T13:00:00Z',
+          invitee: { name: 'Bia', email: 'bia@example.com', timezone: 'America/Sao_Paulo' },
+        })
+        expect(calendly.booked).toHaveLength(0)
       })
 
       test('keeps answering an automation of the owner that no shared chat reads', async () => {

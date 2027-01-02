@@ -1,6 +1,6 @@
 // The Bot's Calendly tools (MEP-1286), served by this server: the key never leaves it. A Bot of
-// the person uses them when the person asks in their own chat with it, and in the Jobs under it, on
-// the accounts the person allowed it, with the permissions chosen for it there.
+// the person uses them when the person asks in their own chat with it, and in the Jobs under it that
+// only the person reads, on the accounts the person allowed it, with the permissions chosen for it there.
 import { z } from 'zod'
 
 import { credentialSourceOf } from '@/lib/agent/db/credential-source'
@@ -155,7 +155,7 @@ const defaults = (): CalendlyToolDeps => ({
 })
 
 const NOT_HERE =
-  'Calendly is used only by the person’s own Bots, when the person asks in their own direct chat with the Bot or in a Job under it. Nothing was read or changed. Tell the person, in their language.'
+  'Calendly is used only by the person’s own Bots, when the person asks in their own direct chat with the Bot or in a Job under it that nobody else can read. Nothing was read or changed. Tell the person, in their language.'
 
 /**
  * Who calls: the person who owns the conversation runs this turn, is still in the team, and the
