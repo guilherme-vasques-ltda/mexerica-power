@@ -1134,18 +1134,22 @@ private func windowsUnder(_ pid: pid_t, _ sheet: CGRect) -> [CGRect] {
         AXUIElementSetMessagingTimeout(item, 0.05)
         var value: AnyObject?
         let status = AXUIElementCopyAttributeValue(item, name as CFString, &value)
-        if status == .cannotComplete { silent = true }
+        if ![.success, .noValue, .attributeUnsupported].contains(status) { silent = true }
         return status == .success ? value : nil
     }
     func holds(_ item: AXUIElement, _ depth: Int) -> Bool {
         (read(item, kAXChildrenAttribute) as? [AXUIElement] ?? []).contains { child in
             guard !silent, read(child, kAXRoleAttribute) as? String == kAXSheetRole else { return false }
-            return axFrame(child).map { sameFrame($0, sheet) } == true || (depth < 2 && holds(child, depth + 1))
+            guard let place = axFrame(child) else {
+                silent = true
+                return false
+            }
+            return sameFrame(place, sheet) || (depth < 2 && holds(child, depth + 1))
         }
     }
     let windows = read(AXUIElementCreateApplication(pid), kAXWindowsAttribute) as? [AXUIElement] ?? []
-    let under = windows.filter { holds($0, 0) }.compactMap(axFrame)
-    return silent ? [] : under
+    let under = windows.filter { holds($0, 0) }.map(axFrame)
+    return silent || under.contains(nil) ? [] : under.compactMap { $0 }
 }
 
 /// The title of a window. A plain alert comes as a sheet with none, and stands for the window it hangs
