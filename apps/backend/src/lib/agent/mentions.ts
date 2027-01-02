@@ -1,13 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { namedRecipients } from '@/mexerica/channel-mentions'
 import { allowedMembers, assertChatInvitation } from '@/mexerica/moderation/blocks'
+import { accountLanguage, fillTemplate, pushTemplate } from '@/mexerica/push-copy'
 import { getTeamMembers } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { notificationIdentity } from '@/lib/push/notification-identity'
 import { notifyNudge } from '@/lib/push/notify-entry'
-import { plainText, truncate } from '@/lib/push/turn-outcome'
+import { conversationTitle, plainText, truncate } from '@/lib/push/turn-outcome'
 import { readingWatchers } from '@/lib/push/watchers'
 
+import { channelFacesField } from './channel-faces'
 import { chatName } from './db/archive'
 import { inviteConversationParticipants } from './db/participants'
 import { agentConversations } from './db/shared'
@@ -21,6 +23,7 @@ import type { MessageMention, MessageMetadata } from './message-metadata'
 const MAX_MENTIONS = 20
 const MAX_MENTION_SPANS = MAX_MENTIONS * 4
 const PUSH_BODY_CHARS = 180
+const PUSH_NAME_CHARS = 60
 
 /** What the composer's chip says for a member, and so what `@…` the text carries. */
 export const mentionName = (member: { name?: string; email?: string }) =>
@@ -192,7 +195,8 @@ export async function notePost(
 
 /**
  * Bring teammates into a conversation on someone's behalf. Each person actually
- * added gets an entry kept like a mention's, so their desktop announces the invite.
+ * added gets an entry kept like a mention's, so their desktop announces the invite,
+ * and a push that says the same.
  */
 export async function inviteToConversation(
   teamId: string,
@@ -204,8 +208,53 @@ export async function inviteToConversation(
   const channel = await agentConversations().findOne({ sessionId, teamId })
 
   if (channel) await assertChatInvitation(channel, actorId, userIds)
-  const actor = (await getTeamMembers(teamId)).find((member) => member.id === actorId)
+  const members = await getTeamMembers(teamId)
+  const actor = members.find((member) => member.id === actorId)
   const name = (actor && mentionName(actor)) || 'Someone'
 
-  return await inviteConversationParticipants(sessionId, { id: actorId, name }, userIds)
+  const { conversation, added } = await inviteConversationParticipants(
+    sessionId,
+    { id: actorId, name },
+    userIds,
+  )
+
+  // Not awaited: the caller has the invite, and need not wait for each person's push.
+  if (conversation)
+    void pushInvites({ ...conversation, teamId }, { id: actorId, name }, added, members)
+
+  return conversation
+}
+
+/** The invite is stored by now, so a failure here is logged and never fails it. */
+async function pushInvites(
+  conversation: AgentConversation & { teamId: string },
+  inviter: { id: string; name: string },
+  added: string[],
+  members: Awaited<ReturnType<typeof getTeamMembers>>,
+): Promise<void> {
+  try {
+    const people = new Map(members.map((member) => [member.id, member]))
+    const others = added.filter((id) => id !== inviter.id)
+
+    for (const id of await allowedMembers(conversation.teamId, inviter.id, others)) {
+      // An unnamed chat is called by everyone but the reader, as in their Inbox.
+      const { title } = chatName(conversation)
+        ? conversation
+        : await channelFacesField(conversation, id, people)
+      const chat = truncate(title || conversationTitle(conversation), PUSH_NAME_CHARS)
+      const body = pushTemplate(await accountLanguage(id), 'inviteBody')
+
+      notifyNudge([id], {
+        kind: 'other',
+        sessionId: conversation.sessionId,
+        teamId: conversation.teamId,
+        // Android apps without group titles show only the body, so it says it all.
+        title: chat,
+        body: fillTemplate(body, { name: inviter.name, title: chat }),
+        invite: true,
+      })
+    }
+  } catch (error) {
+    logError('agent.invite.notify_failed', error, { conversation_id: conversation.sessionId })
+  }
 }
