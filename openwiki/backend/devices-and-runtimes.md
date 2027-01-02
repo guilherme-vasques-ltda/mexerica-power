@@ -5,12 +5,12 @@ description: The kinds of runtime a Mexerica conversation can run on — develop
 tags: [backend, runtimes, devices, boxes, tunnel]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2027-01-02T03:59:40.905Z
 sources:
   - id: openwiki-source-41f70fa63055b8ed317d0176
     resource: repo://apps/backend/src/config/box.ts
-  - id: openwiki-source-61690a067af4a3dd2a6337e1
-    resource: repo://apps/backend/src/lib/agent/devices/box-instabox-client.ts
+  - id: openwiki-source-f3753b93792f438714605153
+    resource: repo://apps/backend/src/lib/agent/devices/box-instabox-limit.ts
   - id: openwiki-source-90d849f1be807eb90cac466f
     resource: repo://apps/backend/src/lib/agent/devices/box-wake.ts
   - id: openwiki-source-87bc0dc90d5f07b0aa3b5163
@@ -33,20 +33,12 @@ sources:
     resource: repo://apps/backend/src/lib/agent/devices/local-runtime/socket.ts
   - id: openwiki-source-df54af088d01feee47194432
     resource: repo://apps/backend/src/lib/agent/devices/local-runtime/stream-relay.ts
-  - id: openwiki-source-0326b641e20c8a92c3feaedc
-    resource: repo://apps/backend/src/lib/agent/devices/local-runtime/tunnel.test.ts
   - id: openwiki-source-71928bfbcf8cb7f231f7e161
     resource: repo://apps/backend/src/lib/agent/devices/store.ts
-  - id: openwiki-source-1f511c706447f73366cfa5c2
-    resource: repo://apps/backend/src/lib/claude-code-preview/box-update.test.ts
   - id: openwiki-source-c86f75e240ac6947e31e92d7
     resource: repo://apps/backend/src/lib/claude-code-preview/box-update.ts
   - id: openwiki-source-faf53114249f79de42b85964
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-desktop-stream.ts
-  - id: openwiki-source-21a6508407c610b974ee4bfd
-    resource: repo://apps/backend/src/lib/claude-code-preview/runtime-desktop.test.ts
-  - id: openwiki-source-586e71d3920a54c4befa6654
-    resource: repo://apps/backend/src/lib/claude-code-preview/session-desktops.test.ts
   - id: openwiki-source-af17c672bdaa2870127a97e3
     resource: repo://apps/backend/src/lib/claude-code-preview/session-desktops.ts
   - id: openwiki-source-d73489c75bd5e527874f682e
@@ -59,22 +51,14 @@ sources:
     resource: repo://apps/backend/src/mexerica/machine-memory/admission.ts
   - id: openwiki-source-d962cbb04cbda6f333ff98c9
     resource: repo://apps/backend/src/mexerica/machine-memory/limit.ts
-  - id: openwiki-source-640822731d3b647ff3b255ac
-    resource: repo://apps/backend/src/mexerica/machine-memory/machine-memory.test.ts
   - id: openwiki-source-73cadf7a07cc5e1d04d2a119
     resource: repo://apps/backend/src/mexerica/vault-readers.mongo.test.ts
+  - id: openwiki-source-cc89c150478e8fc24016d256
+    resource: repo://apps/backend/src/mexerica/vault-readers.ts
   - id: openwiki-source-20f5ca016a4f8df01f94b562
     resource: repo://apps/backend/src/routes/agent/router.ts
-  - id: openwiki-source-a73c83ed952e0195951cb634
-    resource: repo://apps/desktop/electron/main/local-runtime/cli-auto-update.test.ts
-  - id: openwiki-source-599fc2586a16fb3e92623e51
-    resource: repo://apps/desktop/electron/main/local-runtime/tunnel-client.test.ts
-  - id: openwiki-source-cf79eca242e2e1eb3c33868f
-    resource: repo://apps/desktop/src/mexerica/computers/Computers.test.tsx
-  - id: openwiki-source-744eec9fa8e971c6337936e0
-    resource: repo://apps/desktop/src/mexerica/vault-readers.ts
-  - id: openwiki-source-bbbe45e700b30a58c336745b
-    resource: repo://apps/desktop/src/views/settings/computerOutdated.test.ts
+  - id: openwiki-source-8b0e4f057f1c18f57213c1b9
+    resource: repo://apps/desktop/src/components/agent/panel/useComposer.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -164,24 +148,22 @@ Local runtime ids look like `local_<userId>_<deviceId>[_<provider>[_<instanceId>
 provider suffix. Each provider a computer runs is its own agent in the team's
 runtime list, visible only to its owner unless shared.
 
-A personal CLI host can announce a newer release to its owner as a manual
-update. This is a status hint, separate from a downloaded Desktop update: the
-server does not install, restart or wake the host. Older hosts and clients
-keep the previous behavior.
+A personal CLI host can report a newer CLI as a manual update (`cliUpdate`, mode
+`manual`) in its status.
 
 ### Machine memory
 
-Desktop shows how much memory the computer is using in the chat. When usage is
-above the configured limit, new sessions on that computer are not started. The
-limit and the admission check are enforced by the server, and the desktop host
-keeps its own session records.
+When a computer's memory use is above its limit (70 to 95 percent, 90 by default),
+the server refuses new sessions on that computer; sessions already running go on.
+Desktop's composer holds sends while that memory hold applies.
 
 ## Sharing a computer
 
 `computer-access.ts` evaluates the caller's rights and `computer-access-grants.ts`
 stores grants. `conversation-computer.ts` checks the conversation separately.
-Permission to use a computer does not reveal private conversations. A guest
-without use permission can view a shared conversation but cannot run work there.
+A person without `use` access to the computer a conversation runs on is listed as
+needing it, and a member who manages that computer can grant it (`computerUseGap`
+in `conversation-computer.ts`).
 
 ## Boxes
 
@@ -191,8 +173,9 @@ like any other computer of theirs. Details:
 
 - With `MEXERICA_BOX_TEAM_ACCOUNT_ONLY=true`, the team must connect its own
   account in Settings → Integrations before creating a Box. Without that switch
-  (the example default), the deployment account is also an option. See
-  `apps/backend/src/mexerica/box-team-account.ts`. Boxes are created with `vault: false` so none of the account's secrets reach it.
+  (the default), the deployment account is also an option. See
+  `apps/backend/src/mexerica/box-team-account.ts`. Boxes are created with
+  `vault: false` so none of the account's secrets reach it (`apps/backend/src/lib/agent/devices/box-instabox-create.ts` L136).
 - The row stores only which machine it is; state comes from instabox and from
   device presence, so a machine instabox paused on its own is seen, and woken,
   like one Mexerica paused.
@@ -205,8 +188,8 @@ like any other computer of theirs. Details:
   `box-update-sweep.ts`); free/idle Boxes are swept (`box-free-sweep.ts`).
 - Before removing a Box or its team, the server checks that Vault items
   retain a [personal reader](data-model-and-persistence.md#linking-a-computer).
-  A blocked deletion does not identify the affected member. The Vault owner
-  must verify a personal copy before the person retries and confirms again.
+  A blocked deletion changes nothing and names no member; the Vault owner must
+  verify a copy on a personal device before the person retries (`vault_box_in_use`).
 - Deleting a Box deletes the machine and its disks; a failed kill is logged with
   the machine to clean up by hand.
 
@@ -215,10 +198,9 @@ Deletion also checks provider confirmation; see `apps/backend/src/mexerica/insta
 Agents can manage Boxes themselves with the `list_boxes`, `create_box` and
 `update_box` tools.
 
-A Box host that advertises individual updates can update one agent CLI
-without restarting the other agents. Older hosts retain the update-all flow.
-An update of the Mexerica runtime uses the configured signed installer and
-restarts the host without updating its agent CLIs.
+A Box host can update one agent CLI without restarting the other agents
+(`method: 'agentUpdate'`). An update of the Nuphos runtime alone (`target`
+`runtime`) does not update the agent CLIs.
 
 ## Related
 
