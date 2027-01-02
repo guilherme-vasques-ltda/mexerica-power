@@ -91,7 +91,7 @@ export function questionOf(step: WorkStep, around: Around = {}): HoldFor {
   const written = body && people?.(true).length ? people(false) : []
 
   // Its name is all that is known of it, and the address alone would not say which button it is.
-  if (what === 'form' && host && aim?.unsaid && !written.length)
+  if (what === 'form' && host && aim?.unsaid && !written.length && !isHour(label))
     return { kind: 'send', what, to: forBar(`${label} · ${host}`) ?? forBar(label) }
   if (what === 'form' && host && isHour(label))
     return {
