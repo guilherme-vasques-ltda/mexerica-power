@@ -352,9 +352,10 @@ private final class LocalAsrHost: @unchecked Sendable {
         if continuous { meter.set(on) }
     }
 
-    /// What was heard was not the person: the next request begins from nothing.
+    /// What was heard was not the person: the next request begins from nothing. A request already
+    /// closed may still be writing its last words, so its task ends here too.
     func forget() {
-        guard open, continuous, request != nil else { return }
+        guard open, continuous else { return }
         gap?.cancel()
         intake.set(nil)
         task?.cancel()

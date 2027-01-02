@@ -61,7 +61,7 @@ function rig(text: string) {
     ready: () => hear({ type: 'ready' }),
   }
 }
-const tail = () => new Promise((resolve) => setTimeout(resolve, 40))
+const tail = () => new Promise((resolve) => setTimeout(resolve, 160))
 
 test('what it says itself is never heard as a request, nor the sound left after it', async () => {
   const r = rig('Skyberga abre a agenda e para aqui')
@@ -73,6 +73,7 @@ test('what it says itself is never heard as a request, nor the sound left after 
   r.ready()
   r.end()
   r.say('aqui')
+  setTimeout(() => r.say('aqui, escrito tarde'), 60)
   assert.deepEqual(r.heard, ['antes', 'ready'])
   assert.equal(r.state.stopped, 0)
   assert.equal(r.state.forgot, 0)

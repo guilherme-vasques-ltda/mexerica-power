@@ -8,6 +8,8 @@ import type { Speech, SpeechEvent } from './speech.ts'
 
 /** The sound of the last word is still in the room, and in the recognizer, for this long. */
 const TAIL_MS = 300
+/** What the recognizer had already written when it was told to forget is still on its way. */
+const FORGET_MS = 100
 
 export function withoutOwnVoice(
   asr: AsrEngine,
@@ -29,10 +31,12 @@ export function withoutOwnVoice(
       saying = new Set(voiceWords(text))
     } else if (deaf)
       tail = setTimeout(() => {
-        deaf = false
         // What it wrote of its own voice never becomes the start of what the person says next.
         asr.forget?.()
-        if (event === 'end') answered()
+        tail = setTimeout(() => {
+          deaf = false
+          if (event === 'end') answered()
+        }, FORGET_MS)
       }, tailMs)
   }
   const off = speech.onEvent(follow)
