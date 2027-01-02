@@ -69,7 +69,7 @@ async function fenceReviewParents(row: SleepReview, session: ClientSession) {
         teamId: row.teamId,
         archivedAt: active,
         kind: { $ne: 'channel' },
-        avatar: { $ne: null },
+        avatar: { $type: 'string' },
       },
       session,
     ))

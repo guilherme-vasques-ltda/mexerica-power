@@ -167,7 +167,9 @@ async function keepOldestGithubComment(
   matches: IdentifiedGithubComment[],
 ) {
   const createdAt = ({ created_at }: GithubCommentItem) => Date.parse(created_at ?? '') || 0
-  const [oldest, ...duplicates] = matches.toSorted((a, b) => createdAt(a) - createdAt(b) || a.id - b.id)
+  const [oldest, ...duplicates] = matches.toSorted(
+    (a, b) => createdAt(a) - createdAt(b) || a.id - b.id,
+  )
 
   for (const { id } of duplicates) {
     const result = await githubFetch(
