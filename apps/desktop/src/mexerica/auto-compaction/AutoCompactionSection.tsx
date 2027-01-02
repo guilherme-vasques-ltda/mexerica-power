@@ -180,7 +180,8 @@ export function AutoCompactionSection({
   // Switched off, nothing is summarized: say nothing about when.
   const automatic = settings.enabled && settings.automatic === true && draft === undefined
   const { priceStep } = settings
-  const reaches = priceStep && (modelLimit === undefined || modelLimit >= priceStep.minWindow)
+  // Every step depends on the window: promise nothing until it is known.
+  const reaches = priceStep && modelLimit !== undefined && modelLimit >= priceStep.minWindow
   const step = inConversation && automatic && reaches ? priceStep : undefined
 
   return (

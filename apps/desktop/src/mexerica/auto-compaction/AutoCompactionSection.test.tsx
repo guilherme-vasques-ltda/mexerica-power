@@ -201,6 +201,20 @@ test('says why a model is summarized earlier, and stops once a limit is saved', 
     modelLimit: 200_000,
   })
 
+  // Until the window is known, `haiku` may be a model without a step: promise nothing.
+  settings = { ...onDefault, priceStep: { above: 100_000, compactAt: 80_000, minWindow: 200_001 } }
+  for (const modelLimit of [undefined, 200_000])
+    await show(async (node) => assert.doesNotMatch(node.textContent!, /charges/), {
+      inConversation: true,
+      model: 'haiku',
+      modelLimit,
+    })
+  await show(async (node) => assert.match(node.textContent!, /summarized at 80,000 tokens/), {
+    inConversation: true,
+    model: 'haiku',
+    modelLimit: 1_000_000,
+  })
+
   // A window that ends before the step says nothing about price.
   settings = { ...onDefault, priceStep: { above: 272_000, compactAt: 240_000, minWindow: 272_001 } }
   await show(
