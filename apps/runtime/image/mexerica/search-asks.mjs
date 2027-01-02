@@ -3,14 +3,7 @@
 // (opencode-shell.mjs), Hermes, Grok and DeepSeek Harness by this file, run before the call. The server
 // refuses in a conversation with content from the person's Chrome, and the others go on as before.
 import { execFile } from 'node:child_process'
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  realpathSync,
-  renameSync,
-  writeFileSync,
-} from 'node:fs'
+import { mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
@@ -157,8 +150,16 @@ export async function hookAnswer(env, get = uploadFetch, page = false) {
   return { action: 'block', message: UNCHECKED }
 }
 
-// The desktop app has this file in it too, and what it is opened with may be a flag or a link.
-if (existsSync(process.argv[1] ?? '') && realpathSync(process.argv[1]) === realpathSync(HOOK)) {
+/** The app loads this file too, and what it is opened with may be a link or a flag, not a file. */
+function runAsHook() {
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(HOOK)
+  } catch {
+    return false
+  }
+}
+
+if (runAsHook()) {
   const system = desktopProxy(process.env)
   if (system) process.env.ALL_PROXY = system
   const page = process.argv[2] === 'page'
