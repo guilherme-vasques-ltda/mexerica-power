@@ -70,7 +70,9 @@ const hidden = (text: string, cover: (text: string) => string) =>
  */
 export function unseenIn(text: string, wanted: string, shown: readonly string[]) {
   if (!shownWhole(text)) return 'invalid_request'
-  const cover = COVERS.find((one) => shown.some((given) => flat(given) === flat(inLines(text, one))))
+  const cover = COVERS.find((one) =>
+    shown.some((given) => flat(given) === flat(inLines(text, one))),
+  )
 
   if (!cover) return 'target_changed'
 

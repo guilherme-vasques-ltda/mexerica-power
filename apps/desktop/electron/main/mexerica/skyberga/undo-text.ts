@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 353] -- What was written and the way back to it are kept in one place. */
+/* eslint max-lines: ["error", 365] -- What was written and the way back to it are kept in one place. */
 // What a field said before Skyberga wrote in it, so that "undo" can put it back with no model. The
 // texts stay in this process, for ten minutes at most, and never reach a log, the server or the AI.
 import { ordinaryOrigin } from './browser-page.ts'
@@ -146,7 +146,18 @@ export function createUndoText(
     if (changed(from, is.text).old.length > MAX_BACK) return forget()
     const { appPid, windowId } = target
     const { role, bounds, text: after, tab } = is
-    const entry = { appPid, windowId, sessionId, role, bounds, tab, before: from, after, since, known }
+    const entry = {
+      appPid,
+      windowId,
+      sessionId,
+      role,
+      bounds,
+      tab,
+      before: from,
+      after,
+      since,
+      known,
+    }
 
     kept = [...kept, entry].slice(-MAX_KEPT)
     setTimeout(
@@ -196,7 +207,8 @@ export function createUndoText(
         await new Promise((resolve) => setTimeout(resolve, 120))
         is = await read(target, signal, where)
       }
-      if (is && same(is) && grant()?.sessionId === sessionId) keep(target, sessionId, was, is, part && typed)
+      if (is && same(is) && grant()?.sessionId === sessionId)
+        keep(target, sessionId, was, is, part && typed)
       else forget()
     })()
   }
