@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto'
 
-import { db } from '@/lib/db'
-
 import { SCOPE_KINDS } from '@mexerica/plugin-sdk'
+
+import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 export const COLLECTION = 'mexerica_plugin_instances'
 export const MAX_ENTRIES = 64
@@ -196,7 +197,7 @@ export const pluginStore = {
     try {
       await instances().insertOne(row)
     } catch (error) {
-      if ((error as { code?: number }).code === 11000) throw new PluginStoreConflict()
+      if (isDuplicateKey(error)) throw new PluginStoreConflict()
       throw error
     }
 

@@ -1,8 +1,8 @@
 // Slack counts its limits by method, workspace and app, whatever the token: the waits it asks for
 // are kept that way, in the database, so every process and every account of a workspace honours them.
-import { MongoServerError } from 'mongodb'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import type { Collection } from 'mongodb'
 
@@ -80,7 +80,7 @@ async function raise(id: string, fields: Times, now: number) {
     )
 
   await write().catch((error: unknown) => {
-    if (!(error instanceof MongoServerError && error.code === 11_000)) throw error
+    if (!isDuplicateKey(error)) throw error
 
     return write()
   })
@@ -137,7 +137,7 @@ export async function claimTurn(workspaceId: string, method: string, now: number
     return true
   } catch (error) {
     // The row is there and not free.
-    if (!(error instanceof MongoServerError && error.code === 11_000)) throw error
+    if (!isDuplicateKey(error)) throw error
     await slackPace().updateOne({ _id: id }, [
       {
         $set: {

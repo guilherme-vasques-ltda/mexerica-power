@@ -7,6 +7,7 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 export type DeviceAppInstallation = {
   _id: string
@@ -153,8 +154,6 @@ export async function placeInFreeSlot(
 
   return null
 }
-
-const isDuplicateKey = (error: unknown) => (error as { code?: unknown }).code === 11000
 
 const installations = () =>
   db().collection<DeviceAppInstallation>('mexerica_device_app_installations')

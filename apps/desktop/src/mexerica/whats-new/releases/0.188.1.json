@@ -1,0 +1,57 @@
+{
+  "date": "2027-01-02",
+  "items": [
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, to confirm with your voice in **Skyberga**, hold the microphone button once the question is on screen, say “yes” and release. In **Live**, confirm with a click or by typing.",
+        "pt-BR": "No Mac, para confirmar com a voz na **Skyberga**, segure o botão do microfone depois que a pergunta aparecer, diga “sim” e solte. No **Live**, confirme com um clique ou escrevendo.",
+        "pt-PT": "No Mac, para confirmar com a voz na **Skyberga**, mantenha premido o botão do microfone depois de a pergunta aparecer, diga “sim” e solte. No **Live**, confirme com um clique ou por escrito.",
+        "es": "En Mac, para confirmar con la voz en **Skyberga**, mantén pulsado el botón del micrófono cuando la pregunta ya esté en pantalla, di “sí” y suéltalo. En **Live**, confirma con un clic o por escrito.",
+        "es-AR": "En Mac, para confirmar con la voz en **Skyberga**, mantené apretado el botón del micrófono cuando la pregunta ya esté en pantalla, decí “sí” y soltalo. En **Live**, confirmá con un clic o por escrito.",
+        "fr": "Sur Mac, pour confirmer à la voix dans **Skyberga**, maintenez le bouton du micro une fois la question affichée, dites « oui », puis relâchez. Dans **Live**, confirmez d’un clic ou par écrit.",
+        "it": "Su Mac, per confermare a voce in **Skyberga**, tieni premuto il pulsante del microfono quando la domanda è sullo schermo, di’ “sì” e rilascia. In **Live**, conferma con un clic o per iscritto.",
+        "de": "Um auf dem Mac in **Skyberga** per Sprache zu bestätigen, halte die Mikrofontaste gedrückt, sobald die Frage zu sehen ist, sage „Ja“ und lass los. In **Live** bestätigst du mit einem Klick oder schriftlich.",
+        "pl": "Aby na Macu potwierdzić głosem w **Skyberga**, przytrzymaj przycisk mikrofonu, gdy pytanie jest już na ekranie, powiedz „tak” i puść. W **Live** potwierdź kliknięciem lub na piśmie.",
+        "ru": "Чтобы на Mac подтвердить голосом в **Skyberga**, дождитесь вопроса на экране, удерживайте кнопку микрофона, скажите «да» и отпустите её. В **Live** подтверждайте щелчком или текстом.",
+        "uk": "Щоб на Mac підтвердити голосом у **Skyberga**, дочекайтеся запитання на екрані, утримуйте кнопку мікрофона, скажіть «так» і відпустіть її. У **Live** підтверджуйте клацанням або текстом.",
+        "ja": "Mac の **Skyberga** で声を使って確認するには、質問が画面に表示されてからマイクボタンを長押しし、「はい」と言って離してください。**Live** では、クリックまたは文字で確認します。",
+        "ko": "Mac의 **Skyberga**에서 음성으로 확인하려면 질문이 화면에 나타난 뒤 마이크 버튼을 누른 채 “예”라고 말하고 버튼에서 손을 떼세요. **Live**에서는 클릭하거나 글로 써서 확인하세요.",
+        "zh-CN": "在 Mac 上的 **Skyberga** 中用语音确认时，请等问题显示在屏幕上，按住麦克风按钮说“是”，然后松开。在 **Live** 中，请点击或输入文字来确认。",
+        "zh-TW": "在 Mac 上的 **Skyberga** 中用語音確認時，請等問題顯示在畫面上，按住麥克風按鈕說「是」，然後放開。在 **Live** 中，請點按或輸入文字來確認。",
+        "th": "บน Mac หากต้องการยืนยันด้วยเสียงใน **Skyberga** ให้รอจนคำถามขึ้นบนหน้าจอ กดปุ่มไมโครโฟนค้างไว้ พูดว่า “ใช่” แล้วปล่อย ใน **Live** ให้ยืนยันด้วยการคลิกหรือพิมพ์",
+        "id": "Di Mac, untuk mengonfirmasi dengan suara di **Skyberga**, tahan tombol mikrofon setelah pertanyaan muncul di layar, ucapkan “ya”, lalu lepaskan. Di **Live**, konfirmasikan dengan klik atau tulisan.",
+        "hi": "Mac पर **Skyberga** में आवाज़ से पुष्टि करने के लिए, सवाल स्क्रीन पर आने के बाद माइक्रोफ़ोन बटन दबाए रखें, “हाँ” कहें और बटन छोड़ दें। **Live** में क्लिक करके या लिखकर पुष्टि करें।",
+        "bn": "Mac-এ **Skyberga**-তে কণ্ঠস্বর দিয়ে নিশ্চিত করতে, প্রশ্নটি স্ক্রিনে আসার পর মাইক্রোফোন বোতাম চেপে ধরুন, “হ্যাঁ” বলুন, তারপর ছেড়ে দিন। **Live**-এ ক্লিক করে বা লিখে নিশ্চিত করুন।",
+        "ur": "Mac پر **Skyberga** میں آواز سے تصدیق کرنے کے لیے، سوال اسکرین پر آنے کے بعد مائیکروفون کا بٹن دبائے رکھیں، ”ہاں“ کہیں اور بٹن چھوڑ دیں۔ **Live** میں کلک کر کے یا لکھ کر تصدیق کریں۔",
+        "gn": "Mac-pe, remoneĩ hag̃ua ne ñe’ẽ rupive **Skyberga**-pe, eha’arõ porandu ojehechauka peve pantalla-pe, ejopy pe micrófono votõ, ere “heẽ” ha epoi. **Live**-pe, emoneĩ reikutúvo térã rehaívo."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "**Skyberga**: more actions in app menus follow the same confirmation as buttons.",
+        "pt-BR": "**Skyberga**: mais ações dos menus dos aplicativos seguem a mesma confirmação dos botões.",
+        "pt-PT": "**Skyberga**: mais ações dos menus das aplicações seguem a mesma confirmação dos botões.",
+        "es": "**Skyberga**: más acciones de los menús de las aplicaciones siguen la misma confirmación que los botones.",
+        "es-AR": "**Skyberga**: más acciones de los menús de las aplicaciones siguen la misma confirmación que los botones.",
+        "fr": "**Skyberga** : davantage d’actions dans les menus des applications suivent la même confirmation que les boutons.",
+        "it": "**Skyberga**: più azioni nei menu delle app seguono la stessa conferma dei pulsanti.",
+        "de": "**Skyberga**: Für mehr Aktionen in den Menüs der Apps gilt dieselbe Bestätigung wie für Schaltflächen.",
+        "pl": "**Skyberga**: więcej działań w menu aplikacji podlega takiemu samemu potwierdzeniu jak przyciski.",
+        "ru": "**Skyberga**: для большего числа действий в меню приложений действует то же подтверждение, что и для кнопок.",
+        "uk": "**Skyberga**: для більшої кількості дій у меню програм діє таке саме підтвердження, як і для кнопок.",
+        "ja": "**Skyberga**：アプリのメニューのより多くの操作に、ボタンと同じ確認が適用されます。",
+        "ko": "**Skyberga**: 앱 메뉴의 더 많은 작업에 버튼과 같은 확인 절차가 적용됩니다.",
+        "zh-CN": "**Skyberga**：应用菜单中有更多操作采用与按钮相同的确认方式。",
+        "zh-TW": "**Skyberga**：應用程式選單中有更多操作採用與按鈕相同的確認方式。",
+        "th": "**Skyberga**: การทำงานในเมนูของแอปจำนวนมากขึ้นใช้การยืนยันแบบเดียวกับปุ่ม",
+        "id": "**Skyberga**: lebih banyak tindakan di menu aplikasi mengikuti konfirmasi yang sama seperti tombol.",
+        "hi": "**Skyberga**: ऐप के मेन्यू की और ज़्यादा कार्रवाइयों पर वही पुष्टि लागू होती है जो बटनों पर होती है।",
+        "bn": "**Skyberga**: অ্যাপের মেনুর আরও বেশি কাজে বোতামের মতো একই নিশ্চিতকরণ প্রযোজ্য।",
+        "ur": "**Skyberga**: ایپس کے مینو کی مزید کارروائیوں پر وہی تصدیق لاگو ہوتی ہے جو بٹنوں پر ہوتی ہے۔",
+        "gn": "**Skyberga**: hetave tembiapo aplicación menú-pegua oguereko pe jeroviauka votõ-kuéra rehegua ojoguaite."
+      }
+    }
+  ]
+}

@@ -310,11 +310,9 @@ export function registerPanelHost(
 
       return deliver(event, request.text)
     }
-    // A click alone never gives this window the keyboard on Windows.
+    // A click alone never gives this window the keyboard.
     if (request.type === 'takeFocus')
-      return process.platform !== 'darwin' && !state.hud.win.isFocused()
-        ? state.hud.setFocus('composer')
-        : null
+      return state.hud.win.isFocused() ? null : state.hud.setFocus('composer')
     if (request.type === 'startVoice') {
       pressing = hold.inView()
       pressed = null

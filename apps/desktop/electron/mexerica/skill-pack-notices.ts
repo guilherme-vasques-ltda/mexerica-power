@@ -8,6 +8,7 @@ import { call } from '../atlas/client'
 import { openAppPath } from '../main/deep-links'
 import { t } from '../main/i18n'
 
+import { announceSkillAlerts } from './skill-alert-notices'
 import { openNotice } from './notice-gate.ts'
 import { refreshNoticeSilence } from './notice-silence.ts'
 
@@ -65,8 +66,12 @@ export async function announceSkillPackUpdates(): Promise<void> {
 
 /** Starts the half-hourly check; returns a stop function. */
 export function startSkillPackNotices(): () => void {
-  const first = setTimeout(() => void announceSkillPackUpdates(), FIRST_MS)
-  const timer = setInterval(() => void announceSkillPackUpdates(), EVERY_MS)
+  const tell = () => {
+    void announceSkillPackUpdates()
+    void announceSkillAlerts()
+  }
+  const first = setTimeout(tell, FIRST_MS)
+  const timer = setInterval(tell, EVERY_MS)
 
   first.unref()
   timer.unref()

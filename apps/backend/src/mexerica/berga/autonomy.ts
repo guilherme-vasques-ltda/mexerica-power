@@ -1,3 +1,5 @@
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
+
 import { autonomyContext } from './autonomy-context'
 import {
   criterionId,
@@ -85,7 +87,7 @@ async function replaceObservation(next: Rule, previous: Rule | null) {
 
     return Boolean(changed.modifiedCount || changed.upsertedCount)
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 11000) return false
+    if (isDuplicateKey(error)) return false
     throw error
   }
 }

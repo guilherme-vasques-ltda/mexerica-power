@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { resourceKey } from './resources'
 
@@ -133,7 +134,7 @@ export async function claimOnce(
 
     return true
   } catch (error) {
-    if ((error as { code?: number }).code === 11000) return false
+    if (isDuplicateKey(error)) return false
     throw error
   }
 }

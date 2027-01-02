@@ -4,6 +4,7 @@
 import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { ownAccountBot } from '../account-bot'
 import { accountBotsAtConnect, roomForBot } from '../account-bots'
@@ -191,7 +192,7 @@ export async function connectAccount(
 
     return accountView({ ...row, _id: insertedId })
   } catch (error) {
-    if ((error as { code?: number }).code === 11000) {
+    if (isDuplicateKey(error)) {
       throw new AppError(409, 'otto_account_exists', 'This Otto account is already connected')
     }
     throw error
