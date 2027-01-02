@@ -88,7 +88,7 @@ try {
     const api = Reflect.get(window, 'mexericaSkyberga')
     return {
       present: Boolean(api),
-      settings: typeof api?.settings?.read === 'function',
+      settings: typeof api?.settings?.load === 'function',
       availability: typeof api?.host?.availability === 'function',
       resize: typeof api?.resizeContent === 'function',
     }
@@ -97,8 +97,8 @@ try {
   assert(bridge.present)
   step = 'Skyberga settings section'
   await page.getByText('Completo', { exact: true }).click()
-  await page.getByPlaceholder('Pesquisar nas configurações').fill('Skyberga')
-  await page.getByText('Skyberga', { exact: true }).last().click()
+  await page.getByRole('searchbox', { name: 'Pesquisar nas configurações' }).fill('Skyberga')
+  await page.getByRole('button', { name: 'Skyberga', exact: true }).click()
   step = 'Skyberga enabled'
   const skyberga = page.getByRole('switch', { name: 'Usar o Skyberga neste Mac' })
   if (!(await skyberga.isChecked())) await skyberga.click()
