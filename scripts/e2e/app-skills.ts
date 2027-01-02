@@ -1,7 +1,6 @@
-// Mexerica: bringing a skill in, from GitHub, Discover and this computer. What the check found is read
-// first, one that downloads and runs a program waits for the person, and a harmful one never enters.
-// The two GitHub skills are public, at a fixed commit, so this area needs the internet;
-// Discover also asks skills.sh.
+// Mexerica: bringing a skill in, from GitHub, Discover and this computer. One that downloads and runs
+// a program waits for the person, and a harmful one never enters. Needs the internet: the GitHub
+// skills are public and Discover asks skills.sh.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
