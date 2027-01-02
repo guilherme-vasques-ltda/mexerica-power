@@ -34,9 +34,12 @@ private let block = 256
 /// left. It learns how the room gives the voice back, and keeps that from one reply to the next.
 private final class Echo {
     private static let parts = 16
-    /// Blocks of its own voice needed to know a room, and to confirm it again in each reply.
+    /// Blocks of its own voice needed to know a room, and to find it again in each reply.
     private static let learns = 125
     private static let confirms = 30
+    /// How far from where it was the sound may come back in the next reply, in samples.
+    private static let reach = 600
+    private static let kept = 32 * block + 2 * reach
     private static let size = block * 2
     private static let bins = block + 1
     private static let edges = [5, 7, 8, 11, 14, 19, 24, 32, 41, 54, 70, 92, 120]
@@ -52,6 +55,13 @@ private final class Echo {
     private var rest: [Float]?, echo: [Float]?, floor: [Float]?
     private var lastOut = [Float](repeating: 0, count: block), lastRest = [Float](repeating: 0, count: block)
     private var run = 0, age = 0
+    private var heardLately = [Float](repeating: 0, count: kept), echoLately = [Float](repeating: 0, count: kept)
+    /// Blocks left to find the room again, and then to fill the past of the filter.
+    private var finding = 0, filling = 0
+    /// The room is known in this reply. Somebody talking does not make it unknown.
+    private var sure = false
+    /// How much later than before the sound comes back. The caller reads what was played by it.
+    private(set) var later = 0
     private var heardPower: Float = 0, restPower: Float = 0, quietest: Float = 1
 
     deinit {
@@ -78,19 +88,53 @@ private final class Echo {
         (0..<12).map { b in (Self.edges[b]..<Self.edges[b + 1]).reduce(0) { $0 + x.re[$1] * x.re[$1] + x.im[$1] * x.im[$1] } }
     }
 
-    /// A new reply: the room is the same, the sound before it is not.
+    /// A new reply: the room is the same, but the sound before it is not, nor when it comes back.
     func begin() {
         past = [Wave](repeating: Self.none, count: Self.parts)
         lastOut = [Float](repeating: 0, count: block)
         lastRest = lastOut
         (rest, echo, floor, run) = (nil, nil, nil, 0)
         (heardPower, restPower) = (0, 0)
-        age = min(age, Self.learns - Self.confirms)
+        quietest = 1
+        finding = age > Self.learns ? Self.confirms : 0
+        (filling, sure) = (0, false)
+        heardLately = [Float](repeating: 0, count: Self.kept)
+        echoLately = heardLately
     }
 
-    /// The voice follows the filter, or does not come back at all, as with headphones. Otherwise what
-    /// is left may be the voice itself, and nothing is told.
-    private var trusted: Bool { age > Self.learns && (restPower * 4 < heardPower || heardPower < quietest * 4) }
+    /// Where the voice came back in this reply, and how much it looks like what was expected.
+    private func found() -> (by: Int, like: Float, here: Float) {
+        let reach = Self.reach, count = Self.kept - 2 * reach
+        let heard = Array(heardLately[reach..<(reach + count)])
+        let size = heard.reduce(0) { $0 + $1 * $1 }.squareRoot() + 1e-9
+        var best = (by: 0, like: -Float.infinity, here: Float(0))
+        echoLately.withUnsafeBufferPointer { echo in
+            for at in 0...(2 * reach) {
+                var both: Float = 0, own: Float = 0
+                vDSP_dotpr(heard, 1, echo.baseAddress! + at, 1, &both, vDSP_Length(count))
+                vDSP_svesq(echo.baseAddress! + at, 1, &own, vDSP_Length(count))
+                let like = both / (size * (own + 1e-9).squareRoot())
+                if like > best.like { (best.by, best.like) = (at - reach, like) }
+                if at == reach { best.here = like }
+            }
+        }
+        return best
+    }
+
+    private func find() {
+        let place = found()
+        guard place.like >= 0.6 else {
+            // Another room: everything is learned again.
+            age = 0
+            left = [Float](repeating: 1, count: 12)
+            return
+        }
+        if abs(place.by) >= 2, place.like > place.here + 0.01 { later -= place.by }
+        past = [Wave](repeating: Self.none, count: Self.parts)
+        lastOut = [Float](repeating: 0, count: block)
+        filling = Self.parts
+        sure = true
+    }
 
     /// True when somebody else is heard. `out` is what was played and `heard` what came back.
     func over(out: [Float], heard: [Float]) -> Bool {
@@ -106,6 +150,17 @@ private final class Echo {
         }
         let back = wave(guess)
         let remains = (0..<block).map { heard[$0] - back[block + $0] }
+        let plays = out.reduce(0) { $0 + $1 * $1 } / Float(block) > 1e-5
+        heardLately = Array(heardLately.dropFirst(block) + heard)
+        echoLately = Array(echoLately.dropFirst(block) + back[block...])
+        if finding > 0 || filling > 0 {
+            lastRest = remains
+            if filling > 0 { filling -= 1 } else if plays {
+                finding -= 1
+                if finding == 0 { find() }
+            }
+            return false
+        }
         let error = spectrum([Float](repeating: 0, count: block) + remains)
         let now = bands(spectrum(zip(lastRest + remains, window).map { $0 * $1 })), voice = bands(guess)
         lastRest = remains
@@ -114,20 +169,21 @@ private final class Echo {
         floor = floor.map { old in (0..<12).map { rest![$0] < old[$0] ? rest![$0] : old[$0] * 1.01 } } ?? rest
         let votes = (0..<12).filter { rest![$0] > 5 * left[$0] * echo![$0] + 6 * floor![$0] }.count
         run = votes >= 4 ? min(12, run + 1) : max(0, run - 1)
-        let plays = out.reduce(0) { $0 + $1 * $1 } / Float(block) > 1e-5
         let heardNow = heard.reduce(0) { $0 + $1 * $1 } / Float(block)
         quietest = min(heardNow + 1e-9, quietest * 1.001)
         // Before the room is known, a stranger and its own voice look the same: it goes on learning.
-        let known = trusted, learn = !known || run == 0
-        if !known || (run == 0 && votes < 2) {
-            for b in 0..<12 where echo![b] > 20 * floor![b] {
-                let share = rest![b] / (echo![b] + 1e-9)
-                left[b] = min(4, max(1e-4, left[b] + (share > left[b] ? 0.3 : 0.01) * (share - left[b])))
-            }
-        }
-        if learn && plays {
+        if plays && run == 0 {
             heardPower += 0.05 * (heardNow - heardPower)
             restPower += 0.05 * (remains.reduce(0) { $0 + $1 * $1 } / Float(block) - restPower)
+        }
+        // The voice follows the filter, or does not come back at all, as with headphones.
+        if age > Self.learns && (restPower * 10 < heardPower || heardPower < quietest * 4) { sure = true }
+        let learn = !sure || run == 0
+        if !sure || (run == 0 && votes < 2) {
+            for b in 0..<12 where echo![b] > 20 * floor![b] {
+                let share = rest![b] / (echo![b] + 1e-9)
+                left[b] = min(4, max(1e-4, left[b] + (share > left[b] || !sure ? 0.3 : 0.01) * (share - left[b])))
+            }
         }
         if plays { age += 1 }
         for k in 0..<Self.bins {
@@ -145,7 +201,7 @@ private final class Echo {
             let learned = spectrum(Array(wave(step)[0..<block]) + [Float](repeating: 0, count: block))
             for k in 0..<Self.bins { filter[p].re[k] += learned.re[k]; filter[p].im[k] += learned.im[k] }
         }
-        return run >= 4 && trusted
+        return run >= 4 && sure
     }
 }
 
@@ -262,8 +318,10 @@ private final class Listener: @unchecked Sendable {
         guard !out.samples.isEmpty, !heard.samples.isEmpty else { return }
         // A little ahead: what is heard never comes before what was played.
         let ahead = 160
-        if at < max(heard.start, out.start - ahead) { at = max(heard.start, out.start - ahead) }
-        while on, let back = heard.cut(at), let voice = out.cut(at + ahead) {
+        while on {
+            let shift = ahead - echo.later
+            at = max(at, heard.start, out.start - shift)
+            guard let back = heard.cut(at), let voice = out.cut(at + shift) else { return }
             at += block
             guard echo.over(out: voice, heard: back) else { continue }
             on = false
@@ -486,6 +544,21 @@ private func selfTest() {
         }
     }
     precondition(alone == 0, "its own voice stopped it \(alone) times")
+    echo.begin()
+    (alone, after) = (0, nil)
+    for k in 0..<300 {
+        let out = (0..<block).map { _ in noise() * 0.3 }
+        line = Array((line + out).suffix(2000))
+        let back = (0..<block).map { i in
+            let at = 2000 - block + i - 120 + echo.later
+            return 0.5 * line[at - 300] + 0.2 * line[at - 700] + noise() * 0.002 + (k >= 200 ? noise() * 0.25 : 0)
+        }
+        if echo.over(out: out, heard: back) {
+            if k < 200 { alone += 1 } else if after == nil { after = k - 200 }
+        }
+    }
+    precondition(echo.later == 120, "the sound comes back 120 later, not \(echo.later)")
+    precondition(alone == 0, "later, its own voice stopped it \(alone) times")
     precondition((after ?? 99) < 20, "somebody over it was not heard")
     print("Skyberga voice self-test ok")
 }
