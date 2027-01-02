@@ -31,6 +31,8 @@ export type Initiative = InitiativeState & {
   leaseId?: string
   /** Facts it already thought about, so one is never brought up twice. */
   seen?: string[]
+  /** The fact whose check failed last: still to be thought about, after the others. */
+  failedFact?: string
   decisions?: InitiativeDecision[]
   /** A message on its way: finished, never sent again, when the server stopped halfway. */
   pending?: { postId: string; fact: string; kind: FactKind; reason: string; day: string }
@@ -117,17 +119,16 @@ export async function release(row: Initiative, now: Date): Promise<void> {
 }
 
 /**
- * Counts a model call before it is made, so one that fails or stays quiet is counted too. `fact` is
- * then never thought about again; a test the person asked for has none. False when the day is full.
+ * Counts a model call before it is made, so one that fails or stays quiet is counted too. A `test`
+ * the person asked for holds no lease. False when the day is full.
  */
-export async function countAsk(row: Initiative, day: string, fact?: string): Promise<boolean> {
+export async function countAsk(row: Initiative, day: string, test = false): Promise<boolean> {
   const today = (count: string) => ({
     $cond: [{ $eq: ['$day', day] }, { $ifNull: [count, 0] }, 0],
   })
-  const seen = { $concatArrays: [{ $ifNull: ['$seen', []] }, [fact]] }
   const { matchedCount } = await initiatives().updateOne(
     {
-      ...(fact ? held(row) : { _id: row._id, enabled: true }),
+      ...(test ? { _id: row._id, enabled: true } : held(row)),
       $or: [{ day: { $ne: day } }, { asksToday: { $lt: MAX_ASKS_PER_BOT } }],
     },
     [
@@ -136,7 +137,6 @@ export async function countAsk(row: Initiative, day: string, fact?: string): Pro
           day,
           asksToday: { $add: [today('$asksToday'), 1] },
           spokenToday: today('$spokenToday'),
-          ...(fact ? { seen: { $slice: [seen, -MAX_SEEN] } } : {}),
         },
       },
     ],
@@ -145,10 +145,25 @@ export async function countAsk(row: Initiative, day: string, fact?: string): Pro
   return matchedCount > 0
 }
 
-export async function recordDecision(row: Initiative, decision: InitiativeDecision): Promise<void> {
+const seen = (fact: string) => ({ $each: [fact], $slice: -MAX_SEEN })
+
+/** Keeps what it decided. Staying quiet about a fact is final; a check that failed is not. */
+export async function recordDecision(
+  row: Initiative,
+  decision: InitiativeDecision,
+  fact: string,
+): Promise<void> {
+  const failed = decision.result === 'failed'
+
   await initiatives().updateOne(
     { _id: row._id, leaseId: row.leaseId },
-    { $push: { decisions: { $each: [decision], $slice: -MAX_DECISIONS } } },
+    {
+      ...(failed ? { $set: { failedFact: fact } } : {}),
+      $push: {
+        decisions: { $each: [decision], $slice: -MAX_DECISIONS },
+        ...(failed ? {} : { seen: seen(fact) }),
+      },
+    },
   )
 }
 
@@ -186,6 +201,7 @@ export async function settleMessage(row: Initiative, posted: boolean, now: Date)
           }
         : {}),
       $push: {
+        seen: seen(pending.fact),
         decisions: {
           $each: [
             {

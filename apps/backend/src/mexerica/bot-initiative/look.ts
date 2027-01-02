@@ -176,13 +176,25 @@ async function think(row: Initiative, room: Room, fact: Candidate, deps: LookDep
   )
 }
 
+/** The fact whose check failed last lets any other go first, so it cannot keep them waiting. */
+async function pickFact(row: Initiative, room: Room, now: Date) {
+  const { failedFact, seen = [] } = row
+  const other = failedFact && (await nextFact({ ...row, seen: [...seen, failedFact] }, room, now))
+
+  return other || (await nextFact(row, room, now))
+}
+
 async function consider(row: Initiative, room: Room, fact: Candidate, deps: LookDeps) {
   const now = deps.now()
   const day = localDay(now, row.timeZone)
   const decide = (result: 'quiet' | 'failed', reason?: string) =>
-    recordDecision(row, { at: now, result, kind: fact.kind, ...(reason ? { reason } : {}) })
+    recordDecision(
+      row,
+      { at: now, result, kind: fact.kind, ...(reason ? { reason } : {}) },
+      fact.key,
+    )
 
-  if (!(await countAsk(row, day, fact.key))) return
+  if (!(await countAsk(row, day))) return
   let words: Words
 
   try {
@@ -210,10 +222,10 @@ export async function rehearse(row: Initiative, deps: LookDeps = liveLook): Prom
   const room = await roomOf(row)
 
   if (!room) return { result: 'unavailable' }
-  const fact = await nextFact(row, room, now)
+  const fact = await pickFact(row, room, now)
 
   if (!fact) return { result: 'nothing' }
-  if (!(await countAsk(row, localDay(now, row.timeZone)))) return { result: 'limit' }
+  if (!(await countAsk(row, localDay(now, row.timeZone), true))) return { result: 'limit' }
   const { speak, message, reason } = await think(row, room, fact, deps)
 
   return speak && message ? { result: 'speak', reason, message } : { result: 'quiet', reason }
@@ -246,7 +258,7 @@ export async function look(claimed: Initiative, deps: LookDeps = liveLook): Prom
   if (act === 'turn_off') return await turnOff(row, now)
   if (act === 'look') {
     const [running] = await getActiveAgentRunsForSessions([room.bot])
-    const fact = running ? undefined : await nextFact(row, room, now)
+    const fact = running ? undefined : await pickFact(row, room, now)
 
     if (fact) await consider(row, room, fact, deps)
   }
