@@ -35,19 +35,28 @@ describe('the addresses in a text', () => {
     expect(performance.now() - started).toBeLessThan(4000)
   })
 
-  test.each(['jo!ana@example.test', 'jo/ana@example.test', 'jo=ana@example.test'])(
-    'reads the complete mailbox %s in prose and fields',
-    (address) => {
-      expect(addressesRead(`Write to **${address}**.`, true)).toEqual([
-        { address, names: [], field: false },
-      ])
-      expect(addressesRead({ from: `Joana <${address}>` })).toEqual([
-        { address, names: ['Joana'], field: true },
-      ])
-      expect(destinationsOf({ to: address })).toEqual([address])
-      expect(addressesInText(`[contact](mailto:${address})`)).toEqual([address])
-    },
-  )
+  test.each([
+    'jo!ana@example.test',
+    'jo/ana@example.test',
+    'jo=ana@example.test',
+    'jo&ana@example.test',
+  ])('reads the complete mailbox %s in prose and fields', (address) => {
+    expect(addressesRead(`Write to **${address}**.`, true)).toEqual([
+      { address, names: [], field: false },
+    ])
+    expect(addressesRead({ from: `Joana <${address}>` })).toEqual([
+      { address, names: ['Joana'], field: true },
+    ])
+    expect(destinationsOf({ to: address })).toEqual([address])
+    expect(addressesInText(`[contact](mailto:${address})`)).toEqual([address])
+  })
+
+  test('decodes a visible ampersand without losing the mailbox in a mailto header', () => {
+    expect(addressesInText('mailto:?to=ana@example.test&amp;cc=jo&amp;ana@example.test')).toEqual([
+      'ana@example.test',
+      'jo&ana@example.test',
+    ])
+  })
 
   test('a web link does not make its path or query part of a mailbox', () => {
     expect(addressesInText('https://example.test/ana@example.test')).toEqual(['ana@example.test'])
