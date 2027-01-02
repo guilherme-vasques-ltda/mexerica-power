@@ -365,6 +365,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Mac, **Skyberga** now answers out loud when you ask by voice, with a voice of the Mac itself. Press the microphone to interrupt, or turn off **Answer out loud** in its settings.",
+        "pt-BR": "No Mac, a **Skyberga** agora responde em voz alta quando você pede por voz, com uma voz do próprio Mac. Toque no microfone para interromper, ou desligue **Responder em voz alta** nas configurações dela.",
+        "pt-PT": "No Mac, a **Skyberga** agora responde em voz alta quando pede por voz, com uma voz do próprio Mac. Toque no microfone para interromper, ou desative **Responder em voz alta** nas definições dela.",
+        "es": "En el Mac, **Skyberga** ahora responde en voz alta cuando le pides algo por voz, con una voz del propio Mac. Pulsa el micrófono para interrumpirla o desactiva **Responder en voz alta** en sus ajustes.",
+        "es-AR": "En la Mac, **Skyberga** ahora responde en voz alta cuando le pedís algo por voz, con una voz de la propia Mac. Tocá el micrófono para interrumpirla o desactivá **Responder en voz alta** en su configuración.",
+        "fr": "Sur Mac, **Skyberga** répond désormais à voix haute quand vous demandez par la voix, avec une voix du Mac. Appuyez sur le micro pour l’interrompre, ou désactivez **Répondre à voix haute** dans ses réglages.",
+        "it": "Sul Mac, **Skyberga** ora risponde a voce alta quando chiedi a voce, con una voce del Mac stesso. Premi il microfono per interromperla o disattiva **Rispondi a voce alta** nelle sue impostazioni.",
+        "de": "Auf dem Mac antwortet **Skyberga** jetzt laut, wenn du per Stimme fragst, mit einer Stimme des Macs. Drücke das Mikrofon, um sie abzubrechen, oder schalte **Laut antworten** in den Skyberga-Einstellungen aus.",
+        "pl": "Na Macu **Skyberga** odpowiada teraz na głos, gdy pytasz głosem, głosem samego Maca. Naciśnij mikrofon, aby przerwać, lub wyłącz **Odpowiadaj na głos** w ustawieniach Skyberga.",
+        "ru": "На Mac **Skyberga** теперь отвечает вслух, когда вы спрашиваете голосом, голосом самого Mac. Нажмите на микрофон, чтобы прервать, или выключите **Отвечать вслух** в настройках Skyberga.",
+        "uk": "На Mac **Skyberga** тепер відповідає вголос, коли ви питаєте голосом, голосом самого Mac. Натисніть мікрофон, щоб перервати, або вимкніть **Відповідати вголос** у налаштуваннях Skyberga.",
+        "id": "Di Mac, **Skyberga** kini menjawab dengan suara saat Anda meminta dengan suara, memakai suara dari Mac itu sendiri. Tekan mikrofon untuk menghentikannya, atau matikan **Jawab dengan suara** di pengaturannya.",
+        "ja": "Mac で、声で頼むと **Skyberga** が Mac の音声で答えるようになりました。マイクを押すと止まります。Skyberga の設定で **声で答える** をオフにもできます。",
+        "ko": "Mac에서 음성으로 요청하면 **Skyberga**가 이제 Mac의 음성으로 소리 내어 답합니다. 마이크를 눌러 멈추거나, Skyberga 설정에서 **소리 내어 답하기** 옵션을 끄세요.",
+        "zh-CN": "在 Mac 上，当你用语音提出请求时，**Skyberga** 现在会用 Mac 自带的语音回答。按麦克风即可打断，也可以在 Skyberga 设置中关闭 **语音回答**。",
+        "zh-TW": "在 Mac 上，當你用語音提出請求時，**Skyberga** 現在會用 Mac 內建的語音回答。按麥克風即可中斷，也可以在 Skyberga 設定中關閉 **語音回答**。",
+        "th": "บน Mac ตอนนี้ **Skyberga** ตอบเป็นเสียงเมื่อคุณขอด้วยเสียง โดยใช้เสียงของ Mac เอง กดไมโครโฟนเพื่อหยุด หรือปิด **ตอบด้วยเสียง** ในการตั้งค่าของ Skyberga",
+        "hi": "Mac पर, जब आप बोलकर कुछ माँगते हैं, तो **Skyberga** अब Mac की ही आवाज़ में बोलकर जवाब देता है। रोकने के लिए माइक्रोफ़ोन दबाएँ, या Skyberga की सेटिंग में **बोलकर जवाब दें** बंद करें।",
+        "bn": "Mac-এ আপনি মুখে কিছু চাইলে **Skyberga** এখন Mac-এর নিজের কণ্ঠে উত্তর দেয়। থামাতে মাইক্রোফোন চাপুন, বা Skyberga-র সেটিংসে **মুখে উত্তর দিন** বন্ধ করুন।",
+        "ur": "Mac پر، جب آپ بول کر کچھ مانگتے ہیں تو **Skyberga** اب Mac ہی کی آواز میں بول کر جواب دیتا ہے۔ روکنے کے لیے مائیکروفون دبائیں، یا Skyberga کی ترتیبات میں **بول کر جواب دیں** بند کریں۔",
+        "gn": "Mac-pe, rejerure jave ne ñe’ẽme, **Skyberga** ombohovái hatã ko’ág̃a Mac ñe’ẽme. Ejopy micrófono emombyta hag̃ua, térã embogue **Embohovái hatã** iñemboheko-pe."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "While you work in another app, Mexerica uses less of your computer. The little tangerine beside the Agent stops moving, and the text keeps going.",
@@ -388,6 +414,32 @@
         "bn": "আপনি অন্য অ্যাপে কাজ করার সময় Mexerica কম্পিউটার কম ব্যবহার করে। এজেন্টের পাশের কমলাটি নড়া বন্ধ করে, আর লেখা চলতে থাকে।",
         "ur": "جب آپ کسی اور ایپ میں کام کرتے ہیں تو Mexerica کمپیوٹر کم استعمال کرتا ہے۔ ایجنٹ کے ساتھ والا مالٹا ہلنا بند کر دیتا ہے، اور متن چلتا رہتا ہے۔",
         "gn": "Rembaʼapo jave ambue app-pe, Mexerica oipuru saʼive nde computadora. Mandarína Agente ykepegua opytaʼu, ha umi ñeʼẽ osegui."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "If the AI was unavailable when an Agent you let write first was about to tell you something, the Agent now tries again later instead of forgetting it. And **Latest decisions** no longer shows an outdated reason when you had already answered.",
+        "pt-BR": "Se a IA estava fora do ar quando um Agente que você deixa escrever primeiro ia contar algo, ele agora tenta de novo mais tarde, em vez de esquecer. E **Últimas decisões** não mostra mais um motivo antigo quando você já tinha respondido.",
+        "pt-PT": "Se a IA estava indisponível quando um Agente que deixa escrever primeiro ia contar-lhe algo, ele agora tenta de novo mais tarde, em vez de esquecer. E **Últimas decisões** já não mostra um motivo antigo quando já tinha respondido.",
+        "es": "Si la IA no estaba disponible cuando un Agente al que permites escribir primero iba a contarte algo, ahora vuelve a intentarlo más tarde en lugar de olvidarlo. Y **Últimas decisiones** ya no muestra un motivo antiguo cuando ya habías respondido.",
+        "es-AR": "Si la IA no estaba disponible cuando un Agente al que dejás escribir primero iba a contarte algo, ahora vuelve a intentarlo más tarde en lugar de olvidarlo. Y **Últimas decisiones** ya no muestra un motivo viejo cuando ya habías respondido.",
+        "fr": "Si l’IA était indisponible au moment où un Agent que vous laissez écrire en premier allait vous dire quelque chose, il réessaie maintenant plus tard au lieu de l’oublier. Et **Dernières décisions** n’affiche plus une raison dépassée quand vous aviez déjà répondu.",
+        "it": "Se l’IA non era disponibile quando un Agente a cui permetti di scrivere per primo stava per dirti qualcosa, ora riprova più tardi invece di dimenticarsene. E **Ultime decisioni** non mostra più un motivo superato quando avevi già risposto.",
+        "de": "War die KI nicht verfügbar, als dir ein Agent, den du zuerst schreiben lässt, etwas mitteilen wollte, versucht er es jetzt später noch einmal, statt es zu vergessen. Und **Letzte Entscheidungen** zeigt keinen veralteten Grund mehr, wenn du schon geantwortet hattest.",
+        "pl": "Jeśli AI była niedostępna, gdy Agent, któremu pozwalasz pisać pierwszemu, miał Ci coś przekazać, teraz spróbuje ponownie później, zamiast o tym zapomnieć. A **Ostatnie decyzje** nie pokazują już nieaktualnego powodu, gdy odpowiedź już od Ciebie przyszła.",
+        "ru": "Если ИИ был недоступен, когда Агент, которому вы разрешили писать первым, собирался вам что-то сообщить, теперь он попробует ещё раз позже, а не забудет об этом. А **Последние решения** больше не показывают устаревшую причину, если вы уже ответили.",
+        "uk": "Якщо ШІ був недоступний, коли Агент, якому ви дозволили писати першим, збирався вам щось повідомити, тепер він спробує ще раз пізніше, а не забуде про це. А **Останні рішення** більше не показують застарілу причину, якщо ви вже відповіли.",
+        "id": "Jika AI tidak tersedia saat Agen yang Anda izinkan menulis lebih dulu hendak memberi tahu sesuatu, kini Agen mencoba lagi nanti, bukan melupakannya. Dan **Keputusan terbaru** tidak lagi menampilkan alasan lama ketika Anda sudah menjawab.",
+        "ja": "先に書くことを許可したエージェントが何かを伝えようとしたときに AI が利用できなかった場合、忘れてしまわずに、あとでもう一度試すようになりました。また、すでに返信していたときに、**最近の判断**に古い理由が表示されなくなりました。",
+        "ko": "먼저 메시지를 보내도록 허용한 에이전트가 무언가를 알리려 할 때 AI를 사용할 수 없었다면, 이제 잊어버리지 않고 나중에 다시 시도합니다. 또한 이미 답장한 경우 **최근 결정**에 오래된 이유가 더 이상 표시되지 않습니다.",
+        "zh-CN": "如果你允许先给你写消息的智能体正要告诉你某件事时 AI 不可用，它现在会稍后再试，而不是忘掉这件事。另外，当你已经回复时，**最近的决定**不再显示过时的原因。",
+        "zh-TW": "如果您允許先寫訊息給您的智慧體正要告訴您某件事時 AI 無法使用，它現在會稍後再試，而不是忘掉這件事。另外，當您已經回覆時，**最近的決定**不再顯示過時的原因。",
+        "th": "หาก AI ไม่พร้อมใช้งานตอนที่เอเจนต์ที่คุณให้เขียนถึงก่อนกำลังจะบอกอะไรบางอย่าง ตอนนี้เอเจนต์จะลองใหม่ภายหลังแทนที่จะลืมเรื่องนั้น และ**การตัดสินใจล่าสุด**จะไม่แสดงเหตุผลเก่าเมื่อคุณตอบไปแล้ว",
+        "hi": "जिस एजेंट को आप पहले लिखने देते हैं, वह आपको कुछ बताने ही वाला था और तब AI उपलब्ध नहीं था, तो अब वह उसे भूलने के बजाय बाद में फिर कोशिश करता है। और अगर आप पहले ही जवाब दे चुके थे, तो **हाल के फ़ैसले** अब पुराना कारण नहीं दिखाते।",
+        "bn": "যে এজেন্টকে আপনি আগে লিখতে দেন, সে আপনাকে কিছু জানাতে যাওয়ার সময় AI না পাওয়া গেলে, এখন সে তা ভুলে না গিয়ে পরে আবার চেষ্টা করে। আর আপনি আগেই উত্তর দিয়ে থাকলে **সাম্প্রতিক সিদ্ধান্ত** আর পুরোনো কারণ দেখায় না।",
+        "ur": "جس ایجنٹ کو آپ پہلے لکھنے دیتے ہیں، وہ آپ کو کچھ بتانے والا تھا اور اس وقت AI دستیاب نہیں تھی، تو اب وہ اسے بھولنے کے بجائے بعد میں دوبارہ کوشش کرتا ہے۔ اور اگر آپ پہلے ہی جواب دے چکے تھے تو **تازہ فیصلے** اب پرانی وجہ نہیں دکھاتے۔",
+        "gn": "IA ndaipóri ramo peteĩ Agente reheja ohai raẽva ndéve oñe'ẽtaha jave, ko'ág̃a oñeha'ã jey ag̃ave, ndahesaráivéima. Ha **Umi mba’e oñemoĩva’ekue ramoite** ndohechaukavéima peteĩ mba'érepa itujámava rembohováima ramo."
       }
     }
   ]

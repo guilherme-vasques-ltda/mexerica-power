@@ -29,6 +29,7 @@ function setup() {
   const replies: (PanelReply | null)[] = []
   const back: string[] = []
   const aborted: string[] = []
+  const aloud: string[] = []
   const chat = createPanelChat({
     start: (args, hear) =>
       new Promise((resolve) => {
@@ -40,12 +41,13 @@ function setup() {
     locale: () => 'pt-BR',
     publish: (reply) => void replies.push(reply),
     giveBack: (text) => void back.push(text),
+    aloud: (answer) => void aloud.push(`${answer} ${replies.at(-1)?.status}`),
     cropWaitMs: 20,
     stopWaitMs: 50,
   })
   const parts = (turn: number) => (turns[turn]!.args.messages[0] as { parts: unknown[] }).parts
 
-  return { chat, turns, replies, back, aborted, parts }
+  return { chat, turns, replies, back, aborted, aloud, parts }
 }
 
 test('a local screen explanation never reaches the Agent and clears when its frame ends', async () => {
@@ -278,4 +280,19 @@ test('only a server that says so is passed what a saved request did not find', a
     conversationId: 'own',
     savedHelp: true,
   })
+})
+
+test('only what was asked out loud is answered out loud, before the bar says it is over', async () => {
+  const { chat, turns, aloud } = setup()
+
+  for (const spoken of [false, true]) {
+    chat.ask(place, 'que horas são', spoken)
+    await settle()
+    const { frame, end } = turns.at(-1)!
+
+    frame({ type: 'text-delta', delta: 'Três horas.' })
+    end()
+    await settle()
+  }
+  assert.deepEqual(aloud, ['Três horas. working'])
 })

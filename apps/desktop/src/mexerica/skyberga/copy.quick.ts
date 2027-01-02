@@ -22,6 +22,9 @@ export const QUICK_PT_BR = {
   'Navigation in Show me': 'Navegação no Mostre-me',
   'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
     'Permite comandos leves de navegação (rolar, abas, zoom, buscar, voltar, avançar e recarregar) mesmo no modo Mostre-me. Cliques, desfazer e abrir apps ou endereços continuam exigindo o modo Agir.',
+  'Answer out loud': 'Responder em voz alta',
+  'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+    'Quando você pede por voz, a Skyberga também fala a resposta, com uma voz deste Mac. Toque no microfone para interromper. A resposta sempre aparece por escrito também.',
   'Lower the sound while I talk': 'Baixar o som enquanto eu falo',
   'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
     'Músicas e vídeos ficam mais baixos enquanto o Skyberga ouve o seu pedido e voltam logo depois.',
@@ -143,6 +146,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navegación en Muéstrame',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Permite comandos ligeros de navegación (desplazar, pestañas, zoom, buscar, atrás, adelante y recargar) en modo Muéstrame. Clics, deshacer y abrir apps o direcciones siguen requiriendo modo Actuar.',
+    'Answer out loud': 'Responder en voz alta',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Cuando pides algo por voz, Skyberga también dice la respuesta con una voz de este Mac. Pulsa el micrófono para interrumpirla. La respuesta siempre aparece también por escrito.',
     'Lower the sound while I talk': 'Bajar el sonido mientras hablo',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'La música y los videos se oyen más bajo mientras Skyberga escucha tu petición y vuelven justo después.',
@@ -259,6 +265,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigation en mode Montrer',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Autorise la navigation légère (défilement, onglets, zoom, recherche, retour, suivant et actualiser) en mode Montrer. Les clics, l’annulation et l’ouverture d’apps ou d’adresses exigent toujours le mode Agir.',
+    'Answer out loud': 'Répondre à voix haute',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Quand vous demandez par la voix, Skyberga dit aussi la réponse, avec une voix de ce Mac. Appuyez sur le micro pour l’interrompre. La réponse s’affiche toujours aussi par écrit.',
     'Lower the sound while I talk': 'Baisser le son pendant que je parle',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'La musique et les vidéos baissent pendant que Skyberga écoute votre demande, puis reviennent juste après.',
@@ -375,6 +384,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigasi di mode Tunjukkan',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Mengizinkan navigasi ringan (gulir, tab, zoom, cari, kembali, maju, muat ulang) saat mode Tunjukkan. Klik, urungkan, dan membuka aplikasi atau alamat tetap memerlukan mode Bertindak.',
+    'Answer out loud': 'Jawab dengan suara',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Saat Anda meminta dengan suara, Skyberga juga mengucapkan jawabannya dengan suara dari Mac ini. Tekan mikrofon untuk menghentikannya. Jawaban selalu muncul secara tertulis juga.',
     'Lower the sound while I talk': 'Kecilkan suara saat saya bicara',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Musik dan video menjadi lebih pelan saat Skyberga mendengarkan permintaan Anda, lalu kembali seperti semula.',
@@ -490,6 +502,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'ガイド中のナビゲーション',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'ガイドモード中でも軽いナビゲーション（スクロール、タブ、拡大縮小、検索、戻る、進む、再読み込み）を使えるようにします。クリック・元に戻す・アプリやURLを開く操作は引き続き実行モードが必要です。',
+    'Answer out loud': '声で答える',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      '声で頼むと、Skyberga がこの Mac の音声で答えも読み上げます。マイクを押すと止まります。答えはいつも文字でも表示されます。',
     'Lower the sound while I talk': '話している間は音量を下げる',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Skyberga が依頼を聞いている間は音楽や動画の音量が下がり、終わるとすぐ元に戻ります。',
@@ -606,6 +621,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': '안내 모드에서 탐색 허용',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '안내 모드에서도 가벼운 탐색 명령(스크롤, 탭, 확대/축소, 찾기, 뒤로, 앞으로, 새로고침)을 실행할 수 있습니다. 클릭, 실행 취소, 앱·주소 열기는 여전히 실행 모드가 필요합니다.',
+    'Answer out loud': '소리 내어 답하기',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      '음성으로 요청하면 Skyberga가 이 Mac의 음성으로 답을 말해 줍니다. 마이크를 누르면 멈춥니다. 답은 항상 글로도 표시됩니다.',
     'Lower the sound while I talk': '내가 말하는 동안 소리 줄이기',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Skyberga가 요청을 듣는 동안 음악과 동영상 소리가 작아지고, 끝나면 바로 돌아옵니다.',
@@ -721,6 +739,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'นำทางในโหมดแสดงให้ดู',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'อนุญาตคำสั่งนำทางเบาๆ (เลื่อน แท็บ ซูม ค้นหา ย้อนกลับ ไปข้างหน้า โหลดใหม่) ในโหมดแสดงให้ดู การคลิก ย้อนกลับการแก้ไข และเปิดแอปหรือที่อยู่ยังต้องใช้โหมดลงมือทำ',
+    'Answer out loud': 'ตอบด้วยเสียง',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'เมื่อคุณขอด้วยเสียง Skyberga จะพูดคำตอบด้วยเสียงของ Mac เครื่องนี้ด้วย กดไมโครโฟนเพื่อหยุด คำตอบจะแสดงเป็นข้อความเสมอด้วย',
     'Lower the sound while I talk': 'ลดเสียงขณะที่ฉันพูด',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'เพลงและวิดีโอจะเบาลงขณะที่ Skyberga ฟังคำขอของคุณ แล้วกลับมาดังเท่าเดิมทันทีหลังจากนั้น',
@@ -833,6 +854,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': '指引模式下允许导航',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '允许在指引模式下执行轻量导航指令（滚动、标签页、缩放、查找、后退、前进和刷新）。点击、撤销以及打开应用或网址仍需执行模式。',
+    'Answer out loud': '语音回答',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      '当你用语音提出请求时，Skyberga 也会用这台 Mac 的语音说出回答。按麦克风即可打断。回答始终也会以文字显示。',
     'Lower the sound while I talk': '我说话时调低声音',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Skyberga 听你的请求时，音乐和视频的声音会变小，听完马上恢复。',
@@ -941,6 +965,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': '引導模式下允許導覽',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '允許在引導模式下執行輕量導覽指令（捲動、分頁、縮放、尋找、上一頁、下一頁與重新整理）。點擊、復原及開啟應用程式或網址仍需執行模式。',
+    'Answer out loud': '語音回答',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      '當你用語音提出請求時，Skyberga 也會用這台 Mac 的語音說出回答。按麥克風即可中斷。回答一律也會以文字顯示。',
     'Lower the sound while I talk': '我說話時調低聲音',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Skyberga 聽你的要求時，音樂和影片的聲音會變小，聽完馬上恢復。',
@@ -1050,6 +1077,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navegación en Mostrame',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Permite comandos livianos de navegación (desplazar, pestañas, zoom, buscar, atrás, adelante y recargar) en modo Mostrame. Clics, deshacer y abrir apps o direcciones siguen necesitando el modo Actuar.',
+    'Answer out loud': 'Responder en voz alta',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Cuando pedís algo por voz, Skyberga también dice la respuesta con una voz de esta Mac. Tocá el micrófono para interrumpirla. La respuesta siempre aparece también por escrito.',
     'Lower the sound while I talk': 'Bajar el sonido mientras hablo',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'La música y los videos se escuchan más bajo mientras Skyberga escucha tu pedido y vuelven enseguida.',
@@ -1166,6 +1196,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navegação em Mostrar-me',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Permite comandos leves de navegação (deslocar, separadores, zoom, procurar, retroceder, avançar e recarregar) no modo Mostrar-me. Cliques, anular e abrir apps ou endereços continuam a exigir o modo Agir.',
+    'Answer out loud': 'Responder em voz alta',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Quando pede por voz, a Skyberga também diz a resposta, com uma voz deste Mac. Toque no microfone para interromper. A resposta aparece sempre por escrito também.',
     'Lower the sound while I talk': 'Baixar o som enquanto falo',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'A música e os vídeos ficam mais baixos enquanto o Skyberga ouve o seu pedido e voltam logo a seguir.',
@@ -1282,6 +1315,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'दिखाएँ मोड में नेविगेशन',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'दिखाएँ मोड में हल्के नेविगेशन कमांड (स्क्रॉल, टैब, ज़ूम, खोजें, पीछे, आगे और रीलोड) चलने देता है। क्लिक, पूर्ववत और ऐप या पते खोलने के लिए अभी भी काम करें मोड चाहिए।',
+    'Answer out loud': 'बोलकर जवाब दें',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'जब आप बोलकर कुछ माँगते हैं, तो Skyberga इसी Mac की आवाज़ में जवाब भी बोलता है। रोकने के लिए माइक्रोफ़ोन दबाएँ। जवाब हमेशा लिखा हुआ भी दिखता है।',
     'Lower the sound while I talk': 'मेरे बोलते समय आवाज़ कम करें',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'जब Skyberga आपका अनुरोध सुनता है, तब संगीत और वीडियो की आवाज़ कम हो जाती है और तुरंत बाद वापस आ जाती है।',
@@ -1396,6 +1432,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigazione in Mostrami',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Consente comandi leggeri di navigazione (scorrimento, schede, zoom, trova, indietro, avanti e ricarica) in modalità Mostrami. Clic, annulla e apertura di app o indirizzi richiedono ancora la modalità Agisci.',
+    'Answer out loud': 'Rispondi a voce alta',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Quando chiedi a voce, Skyberga dice anche la risposta con una voce di questo Mac. Premi il microfono per interromperla. La risposta appare sempre anche per iscritto.',
     'Lower the sound while I talk': 'Abbassa l’audio mentre parlo',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Musica e video si abbassano mentre Skyberga ascolta la tua richiesta e tornano come prima subito dopo.',
@@ -1512,6 +1551,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'আমাকে দেখান মোডে নেভিগেশন',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'আমাকে দেখান মোডে হালকা নেভিগেশন কমান্ড (স্ক্রল, ট্যাব, জুম, খোঁজা, পিছনে, সামনে ও রিলোড) চালাতে দেয়। ক্লিক, আনডু এবং অ্যাপ বা ঠিকানা খুলতে এখনো কাজ করুন মোড লাগে।',
+    'Answer out loud': 'মুখে উত্তর দিন',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'আপনি মুখে কিছু চাইলে Skyberga এই Mac-এর কণ্ঠে উত্তরটিও বলে। থামাতে মাইক্রোফোন চাপুন। উত্তর সব সময় লেখাতেও দেখা যায়।',
     'Lower the sound while I talk': 'আমি কথা বলার সময় শব্দ কমাও',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Skyberga আপনার অনুরোধ শোনার সময় গান ও ভিডিওর শব্দ কমে যায় এবং ঠিক পরেই আগের মতো হয়।',
@@ -1627,6 +1669,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Навигация в режиме «Покажи мне»',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Разрешает лёгкие команды навигации (прокрутка, вкладки, масштаб, поиск, назад, вперёд и обновление) в режиме «Покажи мне». Клики, отмена и открытие приложений или адресов по-прежнему требуют режим «Действовать».',
+    'Answer out loud': 'Отвечать вслух',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Когда вы спрашиваете голосом, Skyberga также произносит ответ голосом этого Mac. Нажмите на микрофон, чтобы прервать. Ответ всегда появляется и в письменном виде.',
     'Lower the sound while I talk': 'Убавлять звук, пока я говорю',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Музыка и видео становятся тише, пока Skyberga слушает вашу просьбу, а сразу после громкость возвращается.',
@@ -1743,6 +1788,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'دکھائیں موڈ میں نیویگیشن',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'دکھائیں موڈ میں ہلکی نیویگیشن کمانڈز (اسکرول، ٹیب، زوم، تلاش، پیچھے، آگے اور ریلوڈ) چلنے دیتا ہے۔ کلکس، انڈو اور ایپس یا پتے کھولنے کے لیے عمل کریں موڈ درکار ہے۔',
+    'Answer out loud': 'بول کر جواب دیں',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'جب آپ بول کر کچھ مانگتے ہیں تو Skyberga اسی Mac کی آواز میں جواب بھی بولتا ہے۔ روکنے کے لیے مائیکروفون دبائیں۔ جواب ہمیشہ تحریر میں بھی آتا ہے۔',
     'Lower the sound while I talk': 'جب میں بولوں تو آواز کم کریں',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'جب Skyberga آپ کی درخواست سنتا ہے تو موسیقی اور ویڈیو کی آواز کم ہو جاتی ہے، اور فوراً بعد واپس آ جاتی ہے۔',
@@ -1857,6 +1905,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Jeguata Ehechauka módope',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Oheja jeguata jerure (scroll, tab, zoom, jeheka) Ehechauka módope. Klik ha app jeipe’a oikotevẽ Ejapo módo.',
+    'Answer out loud': 'Embohovái hatã',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Rejerure jave ne ñe’ẽme, Skyberga he’i avei mbohovái ko Mac ñe’ẽme. Ejopy micrófono emombyta hag̃ua. Mbohovái ojehai avei akóinte.',
     'Lower the sound while I talk': 'Emboguejy pe mba’epu añe’ẽ aja',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Umi purahéi ha vidéo iñe’ẽmbeguevéta Skyberga ohendu aja ne mba’ejerure, ha upéi ojevy jey.',
@@ -1971,6 +2022,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigation in Zeig mir',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Erlaubt einfache Navigationsbefehle (Scrollen, Tabs, Zoom, Suchen, Zurück, Vorwärts und Neu laden) im Modus Zeig mir. Klicks, Rückgängig und das Öffnen von Apps oder Adressen erfordern weiter Handeln.',
+    'Answer out loud': 'Laut antworten',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Wenn du per Stimme fragst, spricht Skyberga die Antwort auch, mit einer Stimme dieses Macs. Drücke das Mikrofon, um sie abzubrechen. Die Antwort steht immer auch schriftlich da.',
     'Lower the sound while I talk': 'Ton leiser stellen, während ich spreche',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Musik und Videos werden leiser, während Skyberga deine Bitte hört, und danach sofort wieder lauter.',
@@ -2088,6 +2142,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Nawigacja w trybie Pokaż mi',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Pozwala na lekkie polecenia nawigacji (przewijanie, karty, zoom, szukanie, wstecz, dalej i odśwież) w trybie Pokaż mi. Kliknięcia, cofanie i otwieranie aplikacji nadal wymagają trybu Działaj.',
+    'Answer out loud': 'Odpowiadaj na głos',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Gdy pytasz głosem, Skyberga także wypowiada odpowiedź głosem z tego Maca. Naciśnij mikrofon, aby ją przerwać. Odpowiedź zawsze pojawia się też na piśmie.',
     'Lower the sound while I talk': 'Ścisz dźwięk, gdy mówię',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Muzyka i filmy są cichsze, gdy Skyberga słucha Twojej prośby, a zaraz potem głośność wraca.',
@@ -2204,6 +2261,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Навігація в режимі «Покажи мені»',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Дозволяє легкі команди навігації (прокручування, вкладки, масштаб, пошук, назад, уперед і оновлення) у режимі «Покажи мені». Кліки, скасування й відкриття застосунків потребують режиму «Діяти».',
+    'Answer out loud': 'Відповідати вголос',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Коли ви питаєте голосом, Skyberga також промовляє відповідь голосом цього Mac. Натисніть мікрофон, щоб перервати. Відповідь завжди з’являється і в письмовому вигляді.',
     'Lower the sound while I talk': 'Стишувати звук, поки я говорю',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Музика й відео стають тихішими, поки Skyberga слухає ваше прохання, а одразу після цього гучність повертається.',

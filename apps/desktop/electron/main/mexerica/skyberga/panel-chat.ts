@@ -29,6 +29,8 @@ type Options = {
   abort: (streamId: string) => Promise<unknown>
   locale: () => string
   publish: (reply: PanelReply | null) => void
+  /** The whole answer to something asked out loud. */
+  aloud?: (answer: string) => void
   /** Nothing of it reached the server: the words go back to the box. */
   giveBack: (text: string) => void
   /** A crop waits this long for the question about it. */
@@ -43,7 +45,13 @@ export type HelpTurn = {
   stop: () => void
 }
 type Quiet = { messageId: string; over: (how: 'done' | 'failed') => void }
-type Request = { place: ChatPlace; text: string; crops: CropPart[]; quiet?: Quiet }
+type Request = {
+  place: ChatPlace
+  text: string
+  crops: CropPart[]
+  quiet?: Quiet
+  spoken?: boolean
+}
 type Running = Request & { streamId: string; ended: Promise<void> }
 
 const FAILED = new Set(['error', 'chat-unconfirmed', 'topic-send-refused', 'aborted'])
@@ -142,6 +150,8 @@ export function createPanelChat(options: Options) {
         return
       }
       if (failed && !reached && text) giveBack(text)
+      // Its voice is asked for first, so no screen shows it idle in between.
+      if (request.spoken && !failed && answer) options.aloud?.(answer)
       show({ id: streamId, status: failed ? 'failed' : 'done', text: answer })
       next()
     })
@@ -210,8 +220,8 @@ export function createPanelChat(options: Options) {
 
       return true
     },
-    ask(place: ChatPlace, text: string) {
-      add({ place, text, crops: takeCrops() })
+    ask(place: ChatPlace, text: string, spoken = false) {
+      add({ place, text, crops: takeCrops(), spoken })
     },
     /** Null while something the person asked for is being answered. */
     help(place: ChatPlace, text: string): HelpTurn | null {

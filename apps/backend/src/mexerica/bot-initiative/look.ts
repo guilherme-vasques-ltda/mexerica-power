@@ -176,13 +176,25 @@ async function think(row: Initiative, room: Room, fact: Candidate, deps: LookDep
   )
 }
 
+/** Facts whose check failed let any other go first, so they cannot keep the others waiting. */
+async function pickFact(row: Initiative, room: Room, now: Date) {
+  const { failedFacts = [], seen = [] } = row
+  const other = await nextFact({ ...row, seen: [...seen, ...failedFacts] }, room, now)
+
+  return other ?? (failedFacts.length ? await nextFact(row, room, now) : undefined)
+}
+
 async function consider(row: Initiative, room: Room, fact: Candidate, deps: LookDeps) {
   const now = deps.now()
   const day = localDay(now, row.timeZone)
   const decide = (result: 'quiet' | 'failed', reason?: string) =>
-    recordDecision(row, { at: now, result, kind: fact.kind, ...(reason ? { reason } : {}) })
+    recordDecision(
+      row,
+      { at: now, result, kind: fact.kind, ...(reason ? { reason } : {}) },
+      fact.key,
+    )
 
-  if (!(await countAsk(row, day, fact.key))) return
+  if (!(await countAsk(row, day))) return
   let words: Words
 
   try {
@@ -194,8 +206,9 @@ async function consider(row: Initiative, room: Room, fact: Candidate, deps: Look
     return
   }
 
-  if (!words.speak || !(await publish(row, fact, words, deps.now())))
-    await decide('quiet', words.reason)
+  if (!words.speak) return await decide('quiet', words.reason)
+  // Its reason was to speak, and no longer holds.
+  if (!(await publish(row, fact, words, deps.now()))) await decide('quiet')
 }
 
 export type Rehearsal =
@@ -209,10 +222,10 @@ export async function rehearse(row: Initiative, deps: LookDeps = liveLook): Prom
   const room = await roomOf(row)
 
   if (!room) return { result: 'unavailable' }
-  const fact = await nextFact(row, room, now)
+  const fact = await pickFact(row, room, now)
 
   if (!fact) return { result: 'nothing' }
-  if (!(await countAsk(row, localDay(now, row.timeZone)))) return { result: 'limit' }
+  if (!(await countAsk(row, localDay(now, row.timeZone), true))) return { result: 'limit' }
   const { speak, message, reason } = await think(row, room, fact, deps)
 
   return speak && message ? { result: 'speak', reason, message } : { result: 'quiet', reason }
@@ -245,7 +258,7 @@ export async function look(claimed: Initiative, deps: LookDeps = liveLook): Prom
   if (act === 'turn_off') return await turnOff(row, now)
   if (act === 'look') {
     const [running] = await getActiveAgentRunsForSessions([room.bot])
-    const fact = running ? undefined : await nextFact(row, room, now)
+    const fact = running ? undefined : await pickFact(row, room, now)
 
     if (fact) await consider(row, room, fact, deps)
   }
