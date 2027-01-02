@@ -7,6 +7,7 @@ import {
   LIVE_BARGE_IN_BUDGET_MS,
   LIVE_CAP_STEP_CENTS,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type {
   LiveCommand,
@@ -185,13 +186,7 @@ export function createMemoryLiveBridge(
     caption(next) {
       for (const listener of captions) (listener as (value: unknown) => void)(next)
     },
-    onCaption(listener) {
-      captions.add(listener)
-
-      return () => {
-        captions.delete(listener)
-      }
-    },
+    onCaption: subscribeTo(captions),
     getSnapshot: () => Promise.resolve(snapshot),
     command(command) {
       if (!isLiveCommand(command))
@@ -200,12 +195,6 @@ export function createMemoryLiveBridge(
 
       return Promise.resolve(refused ? fail(refused) : run(command))
     },
-    onSnapshot(listener) {
-      listeners.add(listener)
-
-      return () => {
-        listeners.delete(listener)
-      }
-    },
+    onSnapshot: subscribeTo(listeners),
   }
 }

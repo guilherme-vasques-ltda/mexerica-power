@@ -3,6 +3,7 @@
 // or a team change can cancel it; a microphone granted after a cancel is stopped at once.
 
 import { isMicrophoneMissing } from './microphone.ts'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 export type DictationPhase = 'idle' | 'starting' | 'recording' | 'transcribing'
 
@@ -250,11 +251,7 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
 
   return {
     phase: () => phase,
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener)
-
-      return () => listeners.delete(listener)
-    },
+    subscribe: subscribeTo(listeners),
     /** The shortcut: starts when idle, stops and copies while recording, ignored mid-step. */
     toggle(): Promise<void> {
       if (phase === 'recording' && deps.micBusy()) {

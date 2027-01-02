@@ -364,6 +364,12 @@ export default defineConfig([
     },
   },
 
+  {
+    files: ['{src,electron}/mexerica/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.*'],
+    rules: { 'nuphos/no-raw-subscribe': ['error', { from: 'shared/mexerica/subscribe-to' }] },
+  },
+
   // Must stay last: turns off every stylistic rule Prettier owns.
   prettier,
 ])

@@ -1,5 +1,7 @@
 // Mexerica (MEP-2769): where each conversation's move stands, kept outside React so a move that
 // waits goes on while the person reads another conversation.
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
+
 import type {
   ConversationMoveFilesSummary,
   ProjectChangeFile,
@@ -85,13 +87,7 @@ export function writeMove(key: string, state: MoveState | undefined) {
   for (const listener of listeners) listener()
 }
 
-export function subscribeMoves(listener: () => void) {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+export const subscribeMoves = subscribeTo(listeners)
 
 export function forgetMoves() {
   for (const key of states.keys()) writeMove(key, undefined)
