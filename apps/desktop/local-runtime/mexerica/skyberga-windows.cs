@@ -1572,7 +1572,7 @@ static class Draft {
         var value = Control.As<ValuePattern>(field, ValuePattern.Pattern);
         var pattern = value == null ? Control.As<TextPattern>(field, TextPattern.Pattern) : null;
         var text = value != null ? value.Current.Value : pattern == null ? null : pattern.DocumentRange.GetText(20001);
-        return text != null && text.Length <= 20000 && Plain(field, pid) &&
+        return text != null && text.Length <= 20000 && Plain(field, pid) && OnlyText(field) &&
           Control.Matches(field, Tools.Get<Fields>(draft, "identity", null)) ? text : null;
       }
       page = TreeWalker.RawViewWalker.GetParent(page);
@@ -1583,6 +1583,19 @@ static class Draft {
     var info = field.Current;
     return info.ProcessId == pid && !info.IsPassword && !info.IsOffscreen && info.IsEnabled &&
       (info.ControlType == ControlType.Edit || info.ControlType == ControlType.Document);
+  }
+  static bool OnlyText(AutomationElement field) {
+    var walk = TreeWalker.RawViewWalker;
+    var children = walk.GetFirstChild(field);
+    for (var count = 0; children != null; count++) {
+      if (count >= 64 || children.Current.ControlType != ControlType.Text ||
+          children.Current.IsPassword || walk.GetFirstChild(children) != null) return false;
+      children = walk.GetNextSibling(children);
+    }
+    var pattern = Control.As<TextPattern>(field, TextPattern.Pattern);
+    return pattern == null || pattern.DocumentRange.GetChildren().All(child =>
+      child.Current.ControlType == ControlType.Text && !child.Current.IsPassword &&
+      walk.GetFirstChild(child) == null);
   }
 }
 

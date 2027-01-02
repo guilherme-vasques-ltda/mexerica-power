@@ -579,7 +579,8 @@ export async function fakeSession(
       return { at: page.address === url, isNew: opened && !page.stale && page.controls !== shown }
     },
     readsBack: !mac.readsNoFields,
-    readMessage: async () => mac.message?.() ?? null,
+    readMessage: async (_target, from) =>
+      process.platform === 'win32' && (!from.draft || !from.tab) ? null : (mac.message?.() ?? null),
     checkDraft: async (_, draft) => !mac.readsNoFields && mac.checkDraft?.(draft) !== false,
     allowAct: () => true,
     appsAllowed: () => true,

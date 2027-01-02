@@ -39,7 +39,7 @@ export function messageShown(raw: string | null, exact = false): MessageShown {
         .replace(UNSEEN, '')
         .trim()
 
-  if (!isShownMessage(text)) return { mark }
+  if (!isShownMessage(text) || (exact && text.includes('\ufffc'))) return { mark }
 
   return { message: hasSecret(text) ? null : text, mark }
 }
