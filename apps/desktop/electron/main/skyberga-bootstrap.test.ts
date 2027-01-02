@@ -90,6 +90,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     shell: {},
     protocol,
     net: {},
+    nativeImage: {},
     app: { getPath: () => root },
     ipcMain,
     dialog: {},

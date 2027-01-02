@@ -35,6 +35,10 @@ const KEEP = [
   'NVM_DIR',
   'NVM_BIN',
   'PNPM_HOME',
+  'FNM_DIR',
+  'NVM_HOME',
+  'SCOOP',
+  'MISE_DATA_DIR',
 ]
 
 const ownerOk = (uid: number) => {

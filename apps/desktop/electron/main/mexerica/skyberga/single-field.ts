@@ -4,6 +4,7 @@ import { DATES } from './named-alike.ts'
 import { formPair } from './recipient.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
+import type { WorkStep } from './work-step.ts'
 
 export const FIELDS = new Set(['AXTextField', 'AXTextArea', 'AXComboBox', 'AXSearchField'])
 
@@ -61,4 +62,27 @@ export function singleField(nodes: AxSnapshot['nodes'], title: string) {
     return
 
   return formPair(label, button.title || button.label || button.description || '')
+}
+
+/** A window without what one field holds, by the name a step gives it. Null when it is not one field. */
+export function withoutText(snapshot: AxSnapshot, { selector }: WorkStep): AxSnapshot | null {
+  const name = selector?.redactedLabel
+  const [field, another] = snapshot.nodes.filter(
+    ({ role, title, description }) =>
+      FIELDS.has(role) && role === selector?.role && !!name && [title, description].includes(name),
+  )
+
+  if (!field || another) return null
+  const held = new Set([field.index])
+  const nodes = snapshot.nodes.filter(({ index, parent_index }) => {
+    if (parent_index === null || !held.has(parent_index)) return true
+    held.add(index)
+
+    return false
+  })
+
+  return {
+    ...snapshot,
+    nodes: nodes.map((node) => (node === field ? { ...node, label: '' } : node)),
+  }
 }
