@@ -58,18 +58,35 @@ describe('the addresses in a text', () => {
     ])
   })
 
-  test.each([..."!#$%&'*+/=?^_`{|}~-"])(
-    'keeps the mailbox character %s that Gmail accepts',
-    (character) => {
-      const address = `jo${character}ana@example.test`
+  test.each([
+    '!',
+    '#',
+    '$',
+    '%',
+    '&',
+    "'",
+    '*',
+    '+',
+    '/',
+    '=',
+    '?',
+    '^',
+    '_',
+    '`',
+    '{',
+    '|',
+    '}',
+    '~',
+    '-',
+  ])('keeps the mailbox character %s that Gmail accepts', (character) => {
+    const address = `jo${character}ana@example.test`
 
-      expect(addressesRead({ from: `Joana <${address}>` })).toEqual([
-        { address, names: ['Joana'], field: true },
-      ])
-      expect(addressesInText(`Write to **${address}**.`)).toEqual([address])
-      expect(destinationsOf({ to: address })).toEqual([address])
-    },
-  )
+    expect(addressesRead({ from: `Joana <${address}>` })).toEqual([
+      { address, names: ['Joana'], field: true },
+    ])
+    expect(addressesInText(`Write to **${address}**.`)).toEqual([address])
+    expect(destinationsOf({ to: address })).toEqual([address])
+  })
 
   test('distinguishes a leading mailbox character from balanced prose formatting', () => {
     expect(addressesRead({ from: "'ana@example.test" })[0]?.address).toBe("'ana@example.test")
