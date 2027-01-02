@@ -151,7 +151,17 @@ export async function redeemDeviceJoinToken(
       issued,
     )
 
-    return deviceId ? { userId: used.userId, deviceId, credential, agentOnly: true } : null
+    if (!deviceId) return null
+    const joined = await getAgentDevice(used.userId, deviceId)
+
+    if (!joined || joined.credentialHash !== credentialHash) return null
+
+    return {
+      userId: used.userId,
+      deviceId,
+      credential,
+      ...(agentOnlyComputer(joined) ? { agentOnly: true } : {}),
+    }
   }
   const deviceId = randomUUID()
 

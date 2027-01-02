@@ -3,12 +3,14 @@
 import { randomUUID } from 'node:crypto'
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
 
 import { hashDeviceSecret, redeemDeviceJoinToken } from '@/lib/agent/devices/join-tokens'
 import { agentDevices } from '@/lib/agent/devices/store'
 import { closeDb, connectDb } from '@/lib/db'
 import { signInWithVerifiedEmail } from '@/lib/identity'
-import { users } from '@/lib/identity/shared'
+import { teams, users } from '@/lib/identity/shared'
+import { createTeamForUser } from '@/lib/identity/teams'
 
 import { revokeJoinToken } from '../box-drivers/join-token-ref'
 import { cloudMachines, mongoCloudMachineStore } from '../box-drivers/machines'
@@ -74,6 +76,38 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer joining', () =>
     expect(await redeemDeviceJoinToken(first.token, HOST)).not.toBeNull()
     expect(await redeemDeviceJoinToken(second.token, HOST)).toBeNull()
     expect(await withCredential()).toBe(1)
+  })
+
+  test('a provider-account computer keeps its own controls when it joins', async () => {
+    const team = await createTeamForUser(userId, 'Fixture')
+    const cloudMachineId = randomUUID()
+
+    try {
+      await machines.insert({
+        _id: cloudMachineId,
+        accountId: 'fixture-account',
+        machineId: 'fixture-machine',
+        teamId: team.id,
+        userId,
+        createdBy: userId,
+        provider: 'e2b',
+        ephemeral: false,
+        expiresAt: new Date(Date.now() + 60_000),
+        createdAt: new Date(),
+      })
+      const { token, ref } = await cloudWorkDeps().issueToken(userId, cloudMachineId)
+
+      expect(await machines.setJoinToken(cloudMachineId, ref)).toBe(true)
+      const joined = await redeemDeviceJoinToken(token, HOST)
+      const device = await agentDevices().findOne({ deviceId: joined?.deviceId })
+
+      expect(joined?.deviceId).toBeTruthy()
+      expect(joined?.agentOnly).toBeUndefined()
+      expect(device?.driverMachine).toMatchObject({ accountId: 'fixture-account', teamId: team.id })
+      expect(device?.allowLocalExec).toBe(true)
+    } finally {
+      await teams().deleteOne({ _id: new ObjectId(team.id) })
+    }
   })
 
   test('a machine being removed gets no credential, late or with a revoked token', async () => {

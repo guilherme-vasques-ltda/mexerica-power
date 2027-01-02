@@ -30,6 +30,14 @@ test('uses the server-owned device type, device route and exact team', async () 
   expect(agentOnlyComputer(ownInstabox)).toBe(false)
 })
 
+test('only a non-device runtime can delegate without a stored computer', async () => {
+  const load = async () => null
+
+  expect(await managedBrowserBinding('development-codex', 'team', load)).toEqual({ mode: 'local' })
+  expect(await managedBrowserBinding('local_incomplete', 'team', load)).toEqual({ mode: 'unknown' })
+  expect(await managedBrowserBinding(runtime, 'team', load)).toEqual({ mode: 'unknown' })
+})
+
 test('denies interactive streams even on older cloud devices while preserving personal controls', () => {
   const denied = [
     'browser',

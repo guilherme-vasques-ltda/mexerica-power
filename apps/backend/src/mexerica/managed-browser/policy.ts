@@ -1,5 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
+import {
+  hasLocalRuntimePrefix,
+  parseLocalRuntimeId,
+} from '@/lib/agent/devices/local-runtime/address'
 import { getAgentDevice } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 
@@ -17,7 +20,8 @@ export async function managedBrowserBinding(
   teamId: string,
   load = getAgentDevice,
 ) {
-  const ref = runtimeId ? parseLocalRuntimeId(runtimeId) : undefined
+  if (!runtimeId || !hasLocalRuntimePrefix(runtimeId)) return { mode: 'local' as const }
+  const ref = parseLocalRuntimeId(runtimeId)
   const device = ref && (await load(ref.userId, ref.deviceId))
 
   if (ref && device && agentOnlyComputer(device)) {
