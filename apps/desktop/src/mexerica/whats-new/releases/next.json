@@ -521,6 +521,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, a private automation can check a date saved in People and wake the Agent on that day, without showing it your contacts.",
+        "pt-BR": "No Desktop, uma automação particular pode conferir uma data salva em Pessoas e acordar o Agente nesse dia, sem mostrar a ele seus contatos.",
+        "pt-PT": "No Desktop, uma automação privada pode verificar uma data guardada em Pessoas e acordar o Agente nesse dia, sem lhe mostrar os seus contactos.",
+        "es": "En Desktop, una automatización privada puede comprobar una fecha guardada en Personas y despertar al Agente ese día, sin mostrarle tus contactos.",
+        "es-AR": "En Desktop, una automatización privada puede revisar una fecha guardada en Personas y despertar al Agente ese día, sin mostrarle tus contactos.",
+        "fr": "Sur Desktop, une automatisation privée peut vérifier une date enregistrée dans Personnes et réveiller l’Agent ce jour-là, sans lui montrer vos contacts.",
+        "it": "Su Desktop, un’automazione privata può controllare una data salvata in Persone e attivare l’Agente quel giorno, senza mostrargli i tuoi contatti.",
+        "de": "Auf dem Desktop kann eine private Automatisierung ein in Menschen gespeichertes Datum prüfen und den Agent an diesem Tag wecken, ohne ihm deine Kontakte zu zeigen.",
+        "pl": "W aplikacji na komputer prywatna automatyzacja może sprawdzić datę zapisaną w sekcji Ludzie i obudzić Agenta tego dnia, nie pokazując mu Twoich kontaktów.",
+        "ru": "В приложении для компьютера личная автоматизация может проверить дату из раздела «Люди» и разбудить Агента в этот день, не показывая ему ваши контакты.",
+        "uk": "У програмі для комп’ютера приватна автоматизація може перевірити дату з розділу «Люди» й розбудити Агента того дня, не показуючи йому ваші контакти.",
+        "id": "Di Desktop, otomatisasi pribadi bisa memeriksa tanggal yang disimpan di Orang dan membangunkan Agen pada hari itu, tanpa memperlihatkan kontak Anda.",
+        "ja": "デスクトップでは、非公開の自動化がユーザーに保存した日付を確認し、その日にエージェントを起動できます。連絡先はエージェントに渡りません。",
+        "ko": "데스크톱에서 비공개 자동화가 사용자에 저장한 날짜를 확인해 그날 에이전트를 깨울 수 있습니다. 연락처는 에이전트에게 보이지 않습니다.",
+        "zh-CN": "在桌面端，私人自动化可以检查“成员”中保存的日期，并在当天唤醒智能体，而不会把联系人给它看。",
+        "zh-TW": "在桌面版，私人自動化可以檢查「成員」中儲存的日期，並在當天喚醒智慧體，而不會把聯絡人給它看。",
+        "th": "ในแอปเดสก์ท็อป ระบบอัตโนมัติส่วนตัวตรวจวันที่ที่บันทึกไว้ในบุคคลและปลุกเอเจนต์ในวันนั้นได้ โดยไม่ให้เอเจนต์เห็นรายชื่อติดต่อของคุณ",
+        "hi": "डेस्कटॉप पर निजी ऑटोमेशन लोग में सहेजी तारीख जाँचकर उसी दिन एजेंट को जगा सकता है, आपके संपर्क उसे दिखाए बिना।",
+        "bn": "ডেস্কটপে ব্যক্তিগত অটোমেশন মানুষ-এ রাখা কোনো তারিখ দেখে সেই দিন এজেন্টকে জাগাতে পারে, আপনার পরিচিতি তাকে না দেখিয়েই।",
+        "ur": "ڈیسک ٹاپ پر نجی آٹومیشن لوگ میں محفوظ تاریخ دیکھ کر اسی دن ایجنٹ کو جگا سکتی ہے، آپ کے رابطے اسے دکھائے بغیر۔",
+        "gn": "Desktop-pe, peteĩ automatización ñemigua ikatu ohecha peteĩ arange oñeñongatúva Tapichakuéra-pe ha ombopáy Agente upe árape, ohechauka’ỹre chupe ne contacto-kuéra."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "In email, a draft you reopen is no longer erased, along with its attachments, when the earlier send is confirmed late.",
