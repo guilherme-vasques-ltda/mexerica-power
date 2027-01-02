@@ -146,14 +146,14 @@ private final class Meter: @unchecked Sendable {
 private struct Quiet {
     private var floor: Double?
     private static let above = 5.0
-    private static let risesBy = 1.0
+    private static let risesBy = 3.0
     /// Softer than this is silence in any room, as with a muted microphone.
     private static let nothing = -75.0
 
     mutating func sounds(_ level: Double, for seconds: TimeInterval) -> Bool {
-        let before = floor ?? level
+        let before = max(floor ?? level, Self.nothing)
         floor = level < before ? level : min(level, before + Self.risesBy * seconds)
-        return level > Self.nothing && level > max(before, Self.nothing) + Self.above
+        return level > Self.nothing && level > before + Self.above
     }
 }
 
@@ -597,7 +597,8 @@ private func selfTest() {
     func sounds(_ level: Double, _ seconds: Double = 0.02) -> Bool { quiet.sounds(level, for: seconds) }
     precondition(!sounds(-60) && !sounds(-58) && sounds(-40) && sounds(-30) && !sounds(-59))
     precondition(sounds(-45, 20) && !sounds(-44), "a fan is quiet after a while")
-    precondition(sounds(-30) && !sounds(-90) && !sounds(-80), "a muted microphone is silence")
+    precondition(sounds(-30) && !sounds(-120) && !sounds(-80), "a muted microphone is silence")
+    precondition(sounds(-55, 7) && !sounds(-54), "back from mute, the room is quiet again in seconds")
     let phonemes = Set(SFCustomLanguageModelData.supportedPhonemes(locale: Locale(identifier: "pt-BR")))
     precondition(
         phonemes.isEmpty
