@@ -98,12 +98,32 @@ test('a text changed while it was asked is asked about again', async () => {
 
   await run()
   await run(SAY)
+  window.controls.push({ role: 'AXStaticText', label: 'Oi da IA', inside: 0 })
+  await run()
   whileAsked(() => {
     window.controls[0]!.value = 'Texto da pessoa'
+    // Safari has the text in the field as one more thing to read.
+    window.controls[3]!.label = 'Texto da pessoa'
   })
   await run(SEND)
   assert.deepEqual(messages(), ['Oi da IA', 'Texto da pessoa'])
   assert.deepEqual(mac.sent, ['message:Texto da pessoa'])
+})
+
+test('a page that changes around the text while it was asked sends nothing', async () => {
+  for (const change of ['another field', 'a notice'] as const) {
+    const { mac, window, messages, whileAsked, run } = await chat()
+
+    await run()
+    await run(SAY)
+    whileAsked(() => {
+      window.controls[0]!.value = 'Texto da pessoa'
+      if (change === 'a notice') window.controls.push({ role: 'AXStaticText', label: 'Carla' })
+      else window.controls.push({ role: 'AXStaticText', label: 'Carla', inside: 1 })
+    })
+    await run(SEND)
+    assert.deepEqual([messages(), mac.sent], [['Oi da IA'], []], change)
+  }
 })
 
 test('another field written after the message does not take its place in the question', async () => {

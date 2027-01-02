@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 452] -- Where a step belongs is one decision, read in one place. */
+/* eslint max-lines: ["error", 470] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
@@ -43,6 +43,8 @@ export type Shown = Place & {
   exact?: boolean
   /** The same content without the buttons of Safari itself, and how many they were. */
   beside?: Sight['beside']
+  /** The same content without the text of the message about to go, which is asked about by itself. */
+  besideText?: string | null
 }
 
 /**
@@ -64,6 +66,17 @@ const bodyAfter = (step: WorkStep, confirmed: boolean, earlier?: PendingDraft) =
   isBody(step)
     ? { body: confirmed ? step : null }
     : { body: earlier?.body, ...(earlier?.mark && { mark: earlier.mark }) }
+
+/**
+ * The person wrote something else in the message while it was asked about, and nothing else changed:
+ * its text is read again after this, and another one is asked about again.
+ */
+const onlyText = ({ ends }: WorkStep, sight: Sight, place: Shown, body?: WorkStep | null) =>
+  ends === 'send' &&
+  !!body &&
+  !!place.besideText &&
+  place.besideText === sight.besideText?.(body) &&
+  !otherTab(place.tab, sight.tab)
 
 type Deps = {
   steps: readonly WorkStep[]
@@ -257,7 +270,11 @@ export function createStepPlace({
       if (
         place.content &&
         sight.content !== place.content &&
-        (paused || !onlyLoaded(step, sight, place))
+        (paused ||
+          !(
+            onlyLoaded(step, sight, place) ||
+            onlyText(step, sight, place, pending.get(app(sight.window))?.body)
+          ))
       ) {
         sight = paused ? null : await refreshedForm(retrying && firstForm, sight, look, step, place)
         if (!sight) return 'changed'
@@ -311,6 +328,7 @@ export function createStepPlace({
 
         if (!draft) return 'changed'
         place.draft = { ...draft, text: earlier.mark ?? draft.text }
+        place.besideText = sight.besideText?.(earlier.body!)
       }
       if (isDraft(step) && !sight.page) place.draft = sight.draft?.(step) ?? null
       if (writing) place.draft = sight.tab ? (sight.draft?.(step, true) ?? null) : null
