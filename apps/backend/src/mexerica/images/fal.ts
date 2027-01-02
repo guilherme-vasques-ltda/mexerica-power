@@ -1,8 +1,9 @@
 // The one image service a person may connect with their own key, fal.ai, and its one model: what is
 // asked, what it may cost, how each answer reads and the only hosts ever reached (MEP-1599).
-import { createHash } from 'node:crypto'
 
 import { z } from 'zod'
+
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 export const IMAGE_MODEL = 'fal-ai/flux/schnell'
 export const IMAGE_MODEL_NAME = 'FLUX.1 [schnell]'
@@ -44,21 +45,19 @@ export type ImageTerms = {
 
 /** What a confirmation is tied to: any change in it needs a new card. */
 export const termsDigest = (terms: ImageTerms) =>
-  createHash('sha256')
-    .update(
-      JSON.stringify([
-        IMAGE_MODEL,
-        terms.prompt,
-        terms.size,
-        terms.width,
-        terms.height,
-        terms.maxCostMicros,
-        terms.botId,
-        terms.teamId,
-        terms.ownerUserId,
-      ]),
-    )
-    .digest('hex')
+  sha256Hex(
+    JSON.stringify([
+      IMAGE_MODEL,
+      terms.prompt,
+      terms.size,
+      terms.width,
+      terms.height,
+      terms.maxCostMicros,
+      terms.botId,
+      terms.teamId,
+      terms.ownerUserId,
+    ]),
+  )
 
 export type FalRequest = {
   url: string

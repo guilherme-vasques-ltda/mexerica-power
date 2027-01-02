@@ -1,7 +1,6 @@
-import { createHash } from 'node:crypto'
-
 import { anthropicPublicSearchPricing } from '@/config/mexerica-websearch'
 import { AppError } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 export const publicSearchUnavailable = () =>
   new AppError(
@@ -50,7 +49,7 @@ export function searchQuery(text: unknown): text is string {
   )
 }
 
-export const searchDigest = (text: string) => createHash('sha256').update(text).digest('hex')
+export const searchDigest = (text: string) => sha256Hex(text)
 
 export function quotedSearch(model: string, limit: number, now: number) {
   const {

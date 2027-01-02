@@ -11,6 +11,8 @@ export const ABSOLUTE_MS = 7 * 24 * 60 * 60_000
 export const KEEP_MS = 14 * 24 * 60 * 60_000
 /** The last use is written at most this often; a page asks more than once a second. */
 const TOUCH_MS = 60_000
+/** Longer than a request sent before the sign-in that replaced its session waits for an answer. */
+const REPLACED_MS = 10 * 60_000
 /** A session of the API lasts at most this long, so nothing older is left to end. */
 const API_SESSION_MS = 30 * 24 * 60 * 60_000
 
@@ -77,6 +79,9 @@ export function createSessions(store: Store, apiUrl: string, now: () => number =
       return stored.token
     },
     end,
+    /** The browser signed in again: a late refusal of this session is not the new one's. */
+    replace: (id: string) => store.put('replaced', id, true, REPLACED_MS),
+    replaced: async (id: string) => (await store.read<true>('replaced', id)) === true,
     /** Signs out what the API already refused. */
     forget: (id: string) => store.drop('session', id),
     /** Ends again in the API what it could not take before. */

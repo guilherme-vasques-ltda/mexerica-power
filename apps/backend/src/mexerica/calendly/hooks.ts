@@ -1,23 +1,24 @@
 // Calendly's booking notices for one account: a subscription at Calendly of the account's own
 // user, posting to an opaque path of this server and signed with a key made for it. The path and
 // the key are random per account; only the path's hash and the sealed key are kept.
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 
 import { logEvent } from '@/lib/observability'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { sealCalendar } from '../google-calendar/seal'
 
-import { CalendlyApiError, calendlyCall, CALENDLY_API } from './api'
-import { calendlyConnections, signingContext } from './store'
 import { withKey } from './access'
+import { CalendlyApiError, calendlyCall, CALENDLY_API } from './api'
 import { hookBaseUrl, wantsAny } from './notice-state'
+import { calendlyConnections, signingContext } from './store'
 
 import type { HookDeps, HookState } from './notice-state'
-import type { ObjectId } from 'mongodb'
 import type { CalendlyConnection } from './store'
+import type { ObjectId } from 'mongodb'
 
 export const HOOK_PATH = '/mexerica-calendly-hooks'
-export const hashHookId = (id: string) => createHash('sha256').update(id).digest('hex')
+export const hashHookId = (id: string) => sha256Hex(id)
 
 const EVENTS = ['invitee.created', 'invitee.canceled'] as const
 

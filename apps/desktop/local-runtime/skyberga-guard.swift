@@ -959,11 +959,95 @@ private final class TabTrack {
 }
 private var tabTrack: TabTrack?
 
-/// The address a question ends with, as "at:" and its base64.
-private func wantedAddress(_ part: Substring) -> String? {
-    guard part.hasPrefix("at:"), let data = Data(base64Encoded: String(part.dropFirst(3))) else { return nil }
-    return String(data: data, encoding: .utf8)
+/// The address a question ends with, in base64: "open:" when it is about to be opened, "at:" after that.
+private func wantedAddress(_ part: Substring) -> (address: String, opens: Bool)? {
+    let halves = part.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+    guard halves.count == 2, ["open", "at"].contains(halves[0]), let data = Data(base64Encoded: String(halves[1])),
+          let address = String(data: data, encoding: .utf8) else { return nil }
+    return (address, halves[0] == "open")
 }
+
+/// Tells whether the page in front loaded after its address was opened. Safari goes to a tab that had the
+/// address already, and only then loads it again: what is done on the page before that is lost.
+private final class PageLoads {
+    private var asked: String?
+    private var browser: String?
+    private var listening: (pid: pid_t, observer: AXObserver)?
+    private var loaded: [AXUIElement] = []
+    /// The page that was in front before, and the first one seen at the address.
+    private var shown: AXUIElement?
+    private var first: AXUIElement?
+    private var startedEmpty = false
+
+    func opens(_ address: String) {
+        asked = address
+        browser = URL(string: address).flatMap { NSWorkspace.shared.urlForApplication(toOpen: $0) }
+            .flatMap { Bundle(url: $0)?.bundleIdentifier }
+        // Whatever a browser that was closed shows comes after this.
+        (loaded, shown, first, startedEmpty) = ([], nil, nil, browser != nil && running == nil)
+        listen()
+    }
+
+    private var running: pid_t? {
+        browser.flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0).first?.processIdentifier }
+    }
+
+    private func listen() {
+        guard let pid = running, pid != listening?.pid else { return }
+        stop()
+        var made: AXObserver?
+        guard AXObserverCreate(pid, { _, item, _, me in
+            guard let me, let page = PageLoads.page(in: item) else { return }
+            Unmanaged<PageLoads>.fromOpaque(me).takeUnretainedValue().loaded.append(page)
+        }, &made) == .success, let made,
+            AXObserverAddNotification(made, AXUIElementCreateApplication(pid), "AXLoadComplete" as CFString,
+                                      Unmanaged.passUnretained(self).toOpaque()) == .success else { return }
+        CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(made), .commonModes)
+        listening = (pid, made)
+    }
+
+    private func stop() {
+        if let listening {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(listening.observer), .commonModes)
+        }
+        listening = nil
+    }
+
+    /// The notice comes from what holds the page, a little before the page is in the window.
+    private static func page(in item: AXUIElement, _ depth: Int = 0) -> AXUIElement? {
+        AXUIElementSetMessagingTimeout(item, 0.1)
+        var value: AnyObject?
+        if AXUIElementCopyAttributeValue(item, kAXRoleAttribute as CFString, &value) == .success,
+           value as? String == "AXWebArea" { return item }
+        guard depth < 4, AXUIElementCopyAttributeValue(item, kAXChildrenAttribute as CFString, &value) == .success
+        else { return nil }
+        for child in value as? [AXUIElement] ?? [] {
+            if let found = page(in: child, depth + 1) { return found }
+        }
+        return nil
+    }
+
+    /// `there`: whether the page is at the address. `empty`: the one in front had no address yet, which only
+    /// a new one goes through.
+    func isNew(_ page: AXUIElement?, _ address: String, there: Bool, empty: Bool, opens: Bool) -> Bool {
+        guard address == asked else { return false }
+        listen()
+        let known = first
+        if there && first == nil { first = page }
+        if opens {
+            shown = page
+            return false
+        }
+        if empty { startedEmpty = true }
+        guard let page, shown.map({ CFEqual($0, page) }) != true,
+              startedEmpty || loaded.contains(where: { CFEqual($0, page) })
+                || (there && known.map { !CFEqual($0, page) } == true) else { return false }
+        browser = nil
+        stop()
+        return true
+    }
+}
+private var pageLoads: PageLoads?
 
 /// Whether the one page of a window is at this address: only the yes or no leaves this process.
 private func showsOnly(_ wanted: String, _ areas: [(AXUIElement, String)]) -> Bool {
@@ -1026,7 +1110,7 @@ func pageTakesExecution(_ url: URL) -> Bool {
 // The address comes from the browser itself (the window's document and each web area's URL). Nil when
 // it cannot be read, and the caller refuses the window.
 func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, String)],
-                  _ takesExecution: inout Bool) -> [String]? {
+                  _ takesExecution: inout Bool, _ empty: inout Bool) -> [String]? {
     var met: [(AXUIElement, String)] = []
     var execution = false
     func read(_ item: AXUIElement, _ name: String) -> AnyObject? {
@@ -1062,7 +1146,8 @@ func browserPages(_ pid: pid_t, _ bounds: CGRect, _ areas: inout [(AXUIElement, 
                   let values = results as? [AnyObject], values.count == 3,
                   let role = values[0] as? String else { return nil }
             if role == "AXWebArea" {
-                let address = read(item, kAXURLAttribute)
+                var address: AnyObject?
+                if AXUIElementCopyAttributeValue(item, kAXURLAttribute as CFString, &address) == .noValue { empty = true }
                 guard let page = origin(address) else { return nil }
                 found.append(page)
                 met.append((item, (address as? URL)?.absoluteString ?? address as? String ?? ""))
@@ -1204,7 +1289,8 @@ func titleOf(_ row: [String: Any], in list: [[String: Any]],
 
 // Native metadata only. An explicit background window is sampled by both PID and CGWindowID.
 // `pageApps` also reports the pages of an app whose bundle or name matches it.
-func surface(_ target: (Int32, Int)?, _ pageApps: String?, _ wanted: String? = nil) -> [String: Any]? {
+func surface(_ target: (Int32, Int)?, _ pageApps: String?,
+             _ wanted: (address: String, opens: Bool)? = nil) -> [String: Any]? {
     guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
               kCGNullWindowID) as? [[String: Any]],
           let window = (target == nil && pageApps != nil ? keyWindow(list) : nil) ?? workWindows(list).first(where: { row in
@@ -1235,13 +1321,19 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?, _ wanted: String? = n
     }) {
         let started = ProcessInfo.processInfo.systemUptime
         var areas: [(AXUIElement, String)] = []
-        var takesExecution = false
-        let pages = browserPages(pid, CGRect(x: x, y: y, width: w, height: h), &areas, &takesExecution)
+        var (takesExecution, empty) = (false, false)
+        let pages = browserPages(pid, CGRect(x: x, y: y, width: w, height: h), &areas, &takesExecution, &empty)
         let read = TabTrack.browsers.contains(bundle) ? areas : []
         let spot = "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id)"
         if let tab = tabTrack?.number(read, in: spot) { result["tab"] = tab }
         if let page = tabTrack?.page(read, in: spot) { result["stepTab"] = page }
-        if let wanted { result["atAddress"] = showsOnly(wanted, areas) }
+        // Two windows in the same place, or a window with more than one page, tell nothing of either.
+        if let wanted, pages == nil || areas.count == 1 {
+            let there = showsOnly(wanted.address, areas)
+            result["atAddress"] = there
+            result["newPage"] = pageLoads?.isNew(areas.first?.0, wanted.address, there: there, empty: empty,
+                                                 opens: wanted.opens)
+        }
         if let pages {
             result["pages"] = pages
             if takesExecution { result["pageTakesExecution"] = true }
@@ -1282,6 +1374,7 @@ private final class SurfaceWatch {
 
     func probe() {
         tabTrack = TabTrack()
+        pageLoads = PageLoads()
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             while let line = readLine() {
                 let parts = line.split(separator: " ")
@@ -1292,6 +1385,7 @@ private final class SurfaceWatch {
                 guard asked.count == 1 || target != nil else { break }
                 DispatchQueue.main.sync {
                     guard getppid() == self.owner else { exit(0) }
+                    if let wanted, wanted.opens { pageLoads?.opens(wanted.address) }
                     self.send(asked[0], surface(target, self.pageApps, wanted))
                 }
             }
@@ -1621,14 +1715,25 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(!names(plain: false) && !names(secureInput: true) && !names(field: nil))
     precondition(!names(field: inside.offsetBy(dx: 200, dy: 0)) && !names(field: editor.insetBy(dx: -4, dy: 0)))
     let order = "https://a.example/?order=2#top"
-    let question = "at:" + Data(order.utf8).base64EncodedString()
-    precondition(wantedAddress(Substring(question)) == order)
-    precondition(["12", "at:?", order].allSatisfy { wantedAddress(Substring($0)) == nil })
+    for (word, opens) in [("at:", false), ("open:", true)] {
+        let question = wantedAddress(Substring(word + Data(order.utf8).base64EncodedString()))
+        precondition(question?.address == order && question?.opens == opens)
+    }
+    precondition(["12", "at:?", "at", order].allSatisfy { wantedAddress(Substring($0)) == nil })
     let tabs = TabTrack()
     let (one, two) = (AXUIElementCreateApplication(101), AXUIElementCreateApplication(102))
     precondition(showsOnly(order, [(one, order)]) && !showsOnly(order, []))
     precondition(!showsOnly(order, [(one, "https://a.example/?order=1#top")]))
     precondition(!showsOnly(order, [(one, order), (two, "https://a.example/")]))
+    let (loads, unopened) = (PageLoads(), "no-app-opens:this")
+    func new(_ page: AXUIElement?, there: Bool = true, empty: Bool = false, opens: Bool = false) -> Bool {
+        loads.isNew(page, unopened, there: there, empty: empty, opens: opens)
+    }
+    loads.opens(unopened)
+    precondition(!new(one, empty: true, opens: true) && !new(one))
+    precondition(new(two) && !new(two, there: false))
+    precondition(!loads.isNew(two, order, there: true, empty: false, opens: false))
+    precondition(!new(nil, there: false, empty: true) && new(two, there: false) && !new(one))
     let first = tabs.number([(one, "https://a.example/#1")], in: "w")
     precondition(first != nil && first == tabs.number([(AXUIElementCreateApplication(101), "https://a.example/#1")], in: "w"))
     var past = [first]

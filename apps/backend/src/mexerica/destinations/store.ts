@@ -1,8 +1,8 @@
 // The addresses each person's Agents read in text from outside, and the ones the person approved.
 // The address itself is never stored, only its hash with the person's id.
-import { createHash } from 'node:crypto'
 
 import { db } from '@/lib/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import type { FoundAddress } from './addresses'
 import type { Handing } from './handing'
@@ -42,10 +42,7 @@ export const setupDestinationIndexes = () =>
 
 export const eraseAccountDestinations = (userId: string) => destinations().deleteMany({ userId })
 
-const idOf = (userId: string, address: string) =>
-  createHash('sha256')
-    .update(JSON.stringify([userId, address]))
-    .digest('hex')
+const idOf = (userId: string, address: string) => sha256Hex(JSON.stringify([userId, address]))
 
 export async function rememberRead(
   userId: string,

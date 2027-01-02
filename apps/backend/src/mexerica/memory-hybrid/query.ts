@@ -1,8 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { createHash } from 'node:crypto'
 
 import { config } from '@/config'
 import { skipAutomaticRecall } from '@/mexerica/memory-guidance'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { localEncoder } from './encoder'
 import { noteSemanticFallback } from './health'
@@ -27,9 +27,7 @@ export function beginQuery(query: string, viewer: string, timeout: number) {
   const encoder = localEncoder(config.memoryEncoderDir)
 
   if (!encoder) return
-  const key = createHash('sha256')
-    .update(JSON.stringify([viewer, query, timeout]))
-    .digest('hex')
+  const key = sha256Hex(JSON.stringify([viewer, query, timeout]))
   let pending = inFlight.get(key)
 
   if (!pending) {

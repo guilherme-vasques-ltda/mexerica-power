@@ -1,10 +1,11 @@
 // Signing in to a mail account with its provider, in the person's browser (MEP-1941).
 // The provider's code waits sealed until the app that started comes for it, so tokens exist only
 // once that app, that person and that team are all confirmed.
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { currentEntry } from '../../official-mcp/membership'
 import {
@@ -62,8 +63,6 @@ type SignIn = {
 
 export const mailSignIns = () => db().collection<SignIn>(SIGN_INS)
 export const eraseMailSignIns = (filter: Filter<SignIn>) => mailSignIns().deleteMany(filter)
-
-const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
 const token = () => randomBytes(32).toString('base64url')
 let ready: Promise<unknown> | undefined
 
@@ -107,7 +106,7 @@ export async function startSignIn(
   const access = MAIL_ACCESS.filter((each) => body.access.includes(each) || already.includes(each))
   const state = token()
   const verifier = token()
-  const _id = sha256(state)
+  const _id = sha256Hex(state)
   const expiresAt = new Date((deps.now?.() ?? Date.now()) + PENDING_MS)
 
   await mailSignIns().deleteMany(owned(scope))
@@ -119,7 +118,7 @@ export async function startSignIn(
     displayName: body.displayName,
     ...(account ? { accountId: account._id } : {}),
     membership,
-    initiatorHash: sha256(body.initiator),
+    initiatorHash: sha256Hex(body.initiator),
     verifier: sealFor(scope, _id, verifier),
     expiresAt,
   })
@@ -141,7 +140,7 @@ export async function signInReturned(
 
   if (!SIDES[provider].offered() || !state || state.length > 256) return expired
   const waiting = {
-    _id: sha256(state),
+    _id: sha256Hex(state),
     provider,
     returned: { $exists: false },
     expiresAt: { $gt: new Date(deps.now?.() ?? Date.now()) },
@@ -159,7 +158,7 @@ export async function signInReturned(
   const ours = token()
   const scope = { teamId: pending.teamId, userId: pending.ownerUserId }
   const { modifiedCount } = await mailSignIns().updateOne(waiting, {
-    $set: { returned: { code: sealFor(scope, pending._id, code), codeHash: sha256(ours) } },
+    $set: { returned: { code: sealFor(scope, pending._id, code), codeHash: sha256Hex(ours) } },
   })
 
   return modifiedCount ? { state, code: ours } : expired
@@ -186,9 +185,9 @@ export async function completeSignIn(
 ): Promise<MailAccount> {
   const pending = await mailSignIns().findOneAndDelete({
     ...owned(scope),
-    _id: sha256(state),
-    initiatorHash: sha256(initiator),
-    'returned.codeHash': sha256(code),
+    _id: sha256Hex(state),
+    initiatorHash: sha256Hex(initiator),
+    'returned.codeHash': sha256Hex(code),
     expiresAt: { $gt: new Date(deps.now?.() ?? Date.now()) },
   })
 

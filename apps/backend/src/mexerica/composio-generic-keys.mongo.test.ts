@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto'
-
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { Collection, ObjectId } from 'mongodb'
@@ -8,6 +6,7 @@ import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { AppError, errorHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { createCatalogActions, catalogConnectionKey } from './composio-actions'
 import { createComposioCatalog } from './composio-catalog'
@@ -671,7 +670,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
             authConfigId: 'ac_old',
             personalKey: true,
             personalKeyAlias: 'mx-old',
-            personalKeyCodeHash: createHash('sha256').update('code-old').digest('hex'),
+            personalKeyCodeHash: sha256Hex('code-old'),
             codeHash: '',
             openedAt: new Date(),
             expiresAt: new Date(Date.now() + 60_000),
@@ -746,7 +745,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         expect(await earlierMint()).toBeNull()
         const returned = await app.request(`/public/callback?state=${state}&status=success`)
         const code = /code=([A-Za-z0-9_-]+)/u.exec(await returned.text())![1]!
-        const hash = createHash('sha256').update(code).digest('hex')
+        const hash = sha256Hex(code)
 
         expect(await earlierMint()).toBeNull()
         expect(

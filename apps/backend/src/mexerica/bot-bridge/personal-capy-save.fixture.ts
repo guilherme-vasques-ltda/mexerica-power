@@ -1,5 +1,5 @@
 // A made-up owner, Capy and download host against the real bridge and a disposable database.
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -11,6 +11,7 @@ import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
 import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { teams, users } from '@/lib/identity/shared'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { storageFiles, storageQuotas, storageSpaces, storageUsage } from '../bot-storage/store'
 import { seedTeam, seedUser } from '../team-data/origin/fixtures'
@@ -24,8 +25,6 @@ import type { pinnedFetch } from '@/lib/net/safe-outbound'
 export const CAPY_KEY = `capy_${'k'.repeat(43)}`
 export const DOWNLOAD_URL = 'https://files.fixture.invalid/signed?signature=secret-signature'
 export const TEXT = new TextEncoder().encode('made-up report\n'.repeat(20))
-
-export const markOf = (sha: string) => createHash('sha256').update(sha).digest('hex')
 
 const captain = {
   id: 'jam_fixture',
@@ -224,7 +223,7 @@ export async function capySaveFixture(testUri: string | undefined) {
             name: state.file.name,
             size: state.file.size,
             ...(state.version ? { version: state.version } : {}),
-            mark: markOf(state.file.sha),
+            mark: sha256Hex(state.file.sha),
           },
           ...change,
         },
@@ -277,7 +276,7 @@ export async function capySaveFixture(testUri: string | undefined) {
     bridge,
     person,
     reset,
-    sha: createHash('sha256').update(TEXT).digest('hex'),
+    sha: sha256Hex(TEXT),
     async clean() {
       globalThis.fetch = realFetch
       const teamIds = teams_.map((id) => id.toHexString())

@@ -1,6 +1,5 @@
-import { createHash } from 'node:crypto'
-
 import { db } from '@/lib/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import type { Collection } from 'mongodb'
 
@@ -55,9 +54,9 @@ export const botDispatchDeliveries = (): Collection<BotDispatchDeliveryDoc> =>
   db().collection<BotDispatchDeliveryDoc>('mexerica_bot_dispatch_deliveries')
 
 export function buildDeliveryKey(input: BotDispatchDeliveryKey): string {
-  return createHash('sha256')
-    .update(JSON.stringify([input.provider, input.deliveryId, input.resourceKey, input.botId]))
-    .digest('hex')
+  return sha256Hex(
+    JSON.stringify([input.provider, input.deliveryId, input.resourceKey, input.botId]),
+  )
 }
 
 export function buildSessionDeliveryKey(
@@ -65,7 +64,5 @@ export function buildSessionDeliveryKey(
   deliveryId: string,
   sessionId: string,
 ): string {
-  return createHash('sha256')
-    .update(JSON.stringify(['session-delivery', provider, deliveryId, sessionId]))
-    .digest('hex')
+  return sha256Hex(JSON.stringify(['session-delivery', provider, deliveryId, sessionId]))
 }
