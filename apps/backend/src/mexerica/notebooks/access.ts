@@ -179,6 +179,12 @@ export async function humanGrant(identity: Identity, sessionId: string) {
   return { ...grant, excluded: [...prefs.ignoredSources, ...prefs.temporaryTasks] }
 }
 
+export async function hasOwnedBotAudience(identity: Identity, sessionId: string) {
+  const [grant] = await resolveRooms(identity, sessionId)
+
+  return grant?.scope === 'bot' && grant.owner
+}
+
 export async function targets(identity: Identity) {
   const rooms = await resolveRooms(identity)
   const prefs = await preferences(identity)

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 439] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 438] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -65,6 +65,7 @@ import { ownDecision, scopedDecisionKeychain } from './byok-settings.ts'
 import { toElectron } from './windows-places.ts'
 import type { SkybergaGrant, DecisionConfig } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { createSkybergaHudWindow } from './hud-window.ts'
+import type { createReadyWindow } from './ready-window.ts'
 import type { Binding } from './session-link.ts'
 import type { BrowserWindow } from 'electron'
 export type PanelState = {
@@ -72,6 +73,8 @@ export type PanelState = {
   source: BrowserWindow | null
   binding: Binding | null
   hud?: ReturnType<typeof createSkybergaHudWindow>
+  /** The pill of the next session, while it waits. */
+  ready?: ReturnType<typeof createReadyWindow>
   /** Tells the page what changed in the bar. */
   barMoved?: () => void
   /** What the person pointed at went to the conversation, with or without a question. */

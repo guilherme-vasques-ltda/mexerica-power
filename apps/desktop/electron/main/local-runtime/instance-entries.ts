@@ -49,6 +49,7 @@ export function instanceStatus(
 ): NonNullable<LocalRuntimeTunnelStatus['instances']> {
   return [...entries].map(({ metadata, controller, install }) => {
     const cli = controller.state().agents[metadata.provider].cli
+    const preparation = controller.status().agents[metadata.provider]?.cli.preparation
 
     return {
       ...publicMetadata(metadata),
@@ -58,6 +59,7 @@ export function instanceStatus(
         loggedIn: cli?.installed ? cli.loggedIn : false,
         ...(cli?.installed && cli.apiKey ? { apiKey: true as const } : {}),
         ...(install?.installing ? { installing: true as const } : {}),
+        ...(preparation ? { preparation } : {}),
         ...(!cli?.installed && cli?.error ? { probeError: cli.error } : {}),
         ...(!cli?.installed && install?.error ? { installError: install.error } : {}),
       },
