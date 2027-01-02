@@ -69,6 +69,24 @@ function hasSensitive(doc: Document): boolean {
   )
 }
 
+function protectedDocument(doc: Document): boolean {
+  let here = doc
+
+  for (let depth = 0; depth < 10; depth++) {
+    if (hasSensitive(here)) return true
+    const window = here.defaultView
+
+    if (!window) return true
+    if (window === window.top) return false
+    const frame = window.frameElement
+
+    if (!frame) return true
+    here = frame.ownerDocument
+  }
+
+  return true
+}
+
 function besideOf(node: HTMLElement, label: string): string {
   let box = node.parentElement
 
@@ -144,11 +162,33 @@ function nodesIn(doc: Document) {
 
 function reachable(hit: HTMLElement): boolean {
   const box = hit.getBoundingClientRect()
-  const x = box.left + box.width / 2
-  const y = box.top + box.height / 2
-  const at = hit.ownerDocument.elementFromPoint(x, y)
+  let x = box.left + box.width / 2
+  let y = box.top + box.height / 2
+  let place: Element = hit
 
-  return at !== null && hit.contains(at)
+  for (let depth = 0; depth < 10; depth++) {
+    const doc = place.ownerDocument
+    const here = doc.elementFromPoint(x, y)
+    const window = doc.defaultView
+
+    if (!here || !place.contains(here) || !window) return false
+    if (window === window.top) return true
+    const frame = window.frameElement as HTMLElement | null
+
+    if (!frame || !frame.matches('iframe,frame')) return false
+    const outer = frame.getBoundingClientRect()
+
+    if (
+      Math.abs(outer.width - frame.offsetWidth) > 1 ||
+      Math.abs(outer.height - frame.offsetHeight) > 1
+    )
+      return false
+    x += outer.left + frame.clientLeft
+    y += outer.top + frame.clientTop
+    place = frame
+  }
+
+  return false
 }
 
 function identity(node: HTMLElement, control: PageControl): string {
@@ -192,7 +232,7 @@ function apply(node: HTMLElement, hit: HTMLElement, action: PageAction): boolean
 }
 
 export function readPageTarget(doc: Document, exclude: (node: Element) => boolean) {
-  if (hasSensitive(doc)) return null
+  if (protectedDocument(doc)) return null
   const listing = nodesIn(doc)
   const marks = new Map<string, Mark>()
   const controls: PageControl[] = []
@@ -220,7 +260,7 @@ export function readPageTarget(doc: Document, exclude: (node: Element) => boolea
 
       if (!mark || !current() || doc.URL !== address || doc.visibilityState !== 'visible')
         return 'stale'
-      if (hasSensitive(doc)) return 'protected'
+      if (protectedDocument(doc)) return 'protected'
       const hit = rendered(mark.node)
       const now = controlOf(mark.node, ref)
 
