@@ -1,6 +1,8 @@
 import { t } from '../../i18n/index.ts'
 import { chatRowIndicator } from '../../lib/runtimeExecution.ts'
 
+import { waitsForMemory } from './memory-wait.ts'
+
 import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
 
 /** Why a message got no answer, as far as the error says. */
@@ -14,6 +16,7 @@ export type FailureReason =
   | 'no_model'
   | 'chat_model_incompatible'
   | 'project_plugins'
+  | 'memory'
   | 'unknown'
 
 /** What the server already knows about a failed turn (the stored failure line). */
@@ -84,6 +87,10 @@ export function failureText(reason: FailureReason): string {
       return t(
         'OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.',
       )
+    case 'memory':
+      return t(
+        "The Agent's computer has no free memory right now. These start by themselves when there is room.",
+      )
     case 'unknown':
       return t('The message could not be answered. Try again.')
   }
@@ -102,6 +109,7 @@ export function runtimeFailureReason(
 ): FailureReason | undefined {
   if (!snapshot || chatRowIndicator(snapshot, false) !== 'error') return undefined
   if (snapshot.state === 'disconnected') return 'offline'
+  if (waitsForMemory(snapshot)) return 'memory'
 
   return snapshot.phase === 'failed' ? failureReason(outcomeError(snapshot)) : 'unknown'
 }

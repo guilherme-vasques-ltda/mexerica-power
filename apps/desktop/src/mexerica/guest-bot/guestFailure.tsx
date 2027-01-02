@@ -15,6 +15,7 @@ const REASONS: Record<FailureReason, true> = {
   no_model: true,
   chat_model_incompatible: true,
   project_plugins: true,
+  memory: true,
   unknown: true,
 }
 
