@@ -356,9 +356,11 @@ export const PROVIDERS = {
   minimax: {
     name: 'MiniMax Code',
     command: ['mcode', 'acp'],
-    home: () => ({}),
-    // Its login and sessions (minimax-login.mjs), under the OS home.
-    shared: ['.minimax'],
+    // Its login and sessions (minimax-login.mjs) stay in the runtime's home: the CLI files its
+    // login under the path of its data directory, so it does not find it through a link.
+    // An agent held to a person's own folder is never given it.
+    home: (runtimeHome, _sessionHome, _runtimeEnv, session) =>
+      inOwnFolder(session) ? {} : { MINIMAX_DATA_DIR: join(runtimeHome, '.minimax') },
     instruct: null,
     serialPrompts: true,
   },
