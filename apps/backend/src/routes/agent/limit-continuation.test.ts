@@ -62,6 +62,8 @@ let persisted: UIMessage[][] = []
 let rewritten: string[] = []
 let lastRun: ReturnType<typeof createAgentRun>
 let sessionLost = false
+/** The turn ends before the agent did anything. */
+let silent = false
 let limit: () => Error = daily
 let text = ''
 
@@ -117,7 +119,7 @@ useClaudeCodePreviewRuntime({
 
     // Asked for the whole request, an agent starts from its beginning.
     if (args.text.includes(REQUEST)) {
-      send('first')
+      if (!silent) send('first')
       throw limit()
     }
     send('second')
@@ -137,6 +139,7 @@ beforeEach(() => {
   persisted = []
   rewritten = []
   sessionLost = false
+  silent = false
 })
 
 const SESSION = 'session-limit'
@@ -220,6 +223,41 @@ for (const provider of [...OPENAB_PROVIDERS, 'mexerica-engine' as const])
         }),
       )
     })
+
+const outOfMemory = () => {
+  const message =
+    'This computer ran out of memory, so this conversation was stopped. Its history is kept.'
+
+  return new OpenAbRpcError(message, -32603, { code: -32603, message }, 'machine_memory_full')
+}
+
+for (const headless of [false, true])
+  test(`a full memory after a step, ${headless ? 'in a headless turn' : "in a person's send"}: it goes on from there and repeats nothing`, async () => {
+    limit = outOfMemory
+    const ran = await untilSettled('pi', sent(headless ? 'agent.thread' : 'app'), headless)
+
+    expect(effects).toEqual(['first', 'second'])
+    expect(ran).toHaveLength(2)
+    expect(ran[1]).toMatchObject({ retryAfter: expect.any(String), usageHold: undefined })
+    expect(stepsOfNote(prompts[1]!)).toBe('send_email x1')
+    expect(persisted[0]!.at(-1)!.parts).toContainEqual(
+      expect.objectContaining({
+        type: 'turn-interrupted',
+        code: 'memory_waits',
+        message: expect.stringMatching(/^The Agent's computer ran out of memory/u),
+      }),
+    )
+  })
+
+test('a request the memory stopped before anything was made goes along, a few times at most', async () => {
+  limit = outOfMemory
+  silent = true
+  const ran = await untilSettled('pi', sent('app'), false)
+
+  expect(ran).toHaveLength(4)
+  for (const { renderedText } of ran) expect(renderedText.split(REQUEST)).toHaveLength(2)
+  expect(lastNotice()).toContain('Close other programs there, then ask the Agent to continue.')
+})
 
 test('a cut reply whose conversation moved to another AI says so, not that it waits', async () => {
   const runtimeFallback = await import('@/lib/claude-code-preview/runtime-fallback')
