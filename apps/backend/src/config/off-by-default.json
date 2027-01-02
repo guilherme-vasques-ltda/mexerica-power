@@ -92,10 +92,6 @@
       "reason": "The conversation of a shared project has its Desktop screen; turning it on waits for a decision.",
       "decideBy": "2027-02-08"
     },
-    "MEXERICA_SCHEDULED_PEOPLE_DATES": {
-      "reason": "Lets a private scheduled task check a date saved in People. Waits for a decision to ship it on.",
-      "decideBy": "2027-01-31"
-    },
     "MEXERICA_SKILL_CHANGE_CARD_TEAMS": {
       "reason": "A pilot of the card that shows a proposed skill change in the conversation. Nobody sees it while the list is empty.",
       "decideBy": "2027-01-25"
