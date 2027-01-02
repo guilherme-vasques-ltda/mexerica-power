@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 525] -- Skyberga's features share the panel lifecycle. */
+/* eslint max-lines: ["error", 522] -- Skyberga's features share the panel lifecycle. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
+import { panelText } from './panel-text.ts'
 import { authSession } from '../../../auth-session.ts'
 import { activeLocaleCode } from '../../i18n.ts'
 import { serveAppAssets } from '../../app-protocol.ts'
@@ -21,6 +22,7 @@ import { createQuickHostHooks } from './quick-host.ts'
 import { createNumbersHost } from './numbers/host.ts'
 import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
 import { createIdleStop } from './idle-stop.ts'
+import { staysBehind } from './stays-behind.ts'
 import { createPanelVoice } from './panel-voice.ts'
 import { createAppleSpeechAsrEngine } from './voice/asr.ts'
 import { microphone } from './voice/microphone.ts'
@@ -231,31 +233,22 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       ? createNumbersHost(core, globalShortcut, () => state.barMoved?.())
       : undefined
 
-  const onText = async (text: string) => {
-    const cornerResult = await corner.request(text)
-
-    if (cornerResult) return cornerResult
-    const heard = await requests?.hears(text)
-
-    if (heard) return heard
-    const result = await (numbers?.hears(text, () => quickHost.forget()) ??
-      quickHost.onQuickText(text))
-
-    if (result.handled && result.ok) void requests?.recorder.instant(text, result.intent)
-
-    return result
-  }
+  const onText = panelText(core, { corner, requests, numbers, quick: quickHost })
 
   state.cropTaken = () => quickHost.forget()
   const screenAway = watchScreenAway(powerMonitor, () => {
     voice.refresh()
-    if (screenAway.away()) watch?.pause()
-    else {
+    if (screenAway.away()) {
+      core.speech.stop()
+      watch?.pause()
+    } else {
       const context = active()
 
       if (context && controller.snapshot(context)?.state === 'idle') watch?.resume()
     }
   })
+
+  state.away = screenAway.away
   const watch = wireWatch(core, screenAway.away, idle, () => state.barMoved?.())
   const sleepWatch = () => watch?.sleep()
 
@@ -264,7 +257,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     createAppleSpeechAsrEngine({ executable: join(core.root, 'skyberga-asr') }),
     core.speech,
     () => {
-      state.answered?.()
+      if (core.answerAloud.over()) state.answered?.()
       state.barMoved?.()
     },
   )
@@ -324,7 +317,11 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     work: core.work,
     hold: core.hold,
     onHearsStop: () => state.barMoved?.(),
-    onTurn: () => state.barMoved?.(),
+    onTurn: () => {
+      core.answerAloud.turn('talking', voice.theirs())
+      state.barMoved?.()
+    },
+    onCalled: () => core.speech.warm(activeLocaleCode()),
     locale: activeLocaleCode,
   })
 
@@ -337,7 +334,8 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     onCarryOn: () => requests?.carryOn(),
     onVoice: (type) => {
       // The button is the person's turn to talk.
-      if (type === 'startVoice') core.speech.stop()
+      core.answerAloud.turn('button', type === 'startVoice')
+      if (type === 'startVoice') core.speech.warm(activeLocaleCode())
 
       return voice.request(type)
     },
@@ -441,6 +439,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         },
       })
 
+      staysBehind(panel.win)
       state.hud = panel
       const offEnding = core.hold.subscribe(() => state.barMoved?.())
 

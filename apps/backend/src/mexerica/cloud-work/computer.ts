@@ -1,6 +1,7 @@
 // The cloud computer of one piece of work: ordered the first time, started again after it slept,
 // and put to sleep with its disk kept. The team's hours are taken before the provider is asked,
 // and one open span per computer is what keeps two servers from starting it at once.
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
@@ -40,8 +41,6 @@ export function cloudDriver(deps: CloudWorkDeps): BoxDriver {
 
   return driver
 }
-
-const isDuplicate = (error: unknown) => (error as { code?: unknown }).code === 11_000
 
 /** The work's record as this person may use it; none while it is ending. */
 function usable(row: CloudMachine | null, { teamId, userId }: CloudWorkOwner): CloudMachine | null {
@@ -92,7 +91,7 @@ async function recordOf(owner: CloudWorkOwner, deps: CloudWorkDeps): Promise<Clo
   try {
     await machines.insert(made)
   } catch (error) {
-    if (!isDuplicate(error)) throw error
+    if (!isDuplicateKey(error)) throw error
 
     return usable(await machines.findByWork(workId), owner)
   }

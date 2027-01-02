@@ -2,6 +2,7 @@
 import { ArrowLeft, ListTree, SlidersHorizontal } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 
+import { PROJECT_SEAT } from '../../../shared/mexerica/project-talk'
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
@@ -12,39 +13,52 @@ import { CitedStatus } from '../project-agents/CitedStatus'
 import { ProjectGomo } from '../projects/sidebar-section/ProjectGomo'
 import { visibilityLabel } from '../projects/sidebar-section/works'
 
-import { PROJECT_SEAT } from '../../../shared/mexerica/project-talk'
-
 import { projectSeat, useTalkAgents } from './agents'
 import { latestRuns } from './notices'
 import { useTalk } from './queries'
 import { TalkComposer } from './TalkComposer'
+import { followsEnd } from './at-end'
 import { TalkLog } from './TalkLog'
+import { ProjectWrites } from './writes/ProjectWrites'
 import '../projects-area/home/project-home.css'
 import './project-talk.css'
 
 import type { Talk, TalkMessage } from '../../../shared/mexerica/project-talk'
 import type { ServerProject } from '../projects/contract'
 
-/** How close to the end still counts as reading the end. */
-const AT_END = 80
-
 /** The end of the conversation stays in sight, unless the person scrolled up to read. */
 function useAtEnd(count: number) {
   const log = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
+  const top = useRef(0)
 
   useLayoutEffect(() => {
     const box = log.current
 
     if (box && follow.current) box.scrollTop = box.scrollHeight
   }, [count])
+  // The cards of an Agent's changes arrive after the answer: they are followed as they appear.
+  useLayoutEffect(() => {
+    const box = log.current
+    const column = box?.firstElementChild
+
+    if (!box || !column || typeof ResizeObserver === 'undefined') return
+    const grown = new ResizeObserver(() => {
+      if (follow.current) box.scrollTop = box.scrollHeight
+    })
+
+    grown.observe(column)
+
+    return () => grown.disconnect()
+  }, [])
 
   return {
     ref: log,
     onScroll: () => {
       const box = log.current!
 
-      follow.current = box.scrollHeight - box.scrollTop - box.clientHeight < AT_END
+      follow.current = followsEnd(follow.current, top.current, box)
+      top.current = box.scrollTop
     },
   }
 }
@@ -90,6 +104,8 @@ export function ProjectTalk({
     ...answered,
     ...(others ? [others === 1 ? t('1 person') : t('{n} people', { n: others })] : []),
   ])
+  // Only a project with repositories for its Agents has code to read or change.
+  const hasCode = project.repos?.some((repo) => repo.useWithBots !== false) ?? false
   const { ref, onScroll } = useAtEnd((talk?.messages.length ?? 0) + (talk?.runs.length ?? 0))
   const askAgain = (message: TalkMessage, agentIds: string[]) => {
     send({ messageId: message.id, text: message.text, agentIds }).catch(() =>
@@ -133,7 +149,7 @@ export function ProjectTalk({
               </Button>
             </div>
           )}
-          {talk && talk.messages.length === 0 && (
+          {talk?.messages.length === 0 && (
             <div className="project-talk-empty">
               <ProjectGomo projectId={project.id} className="size-16" />
               <h2>{t('What do you want to do first?')}</h2>
@@ -157,6 +173,15 @@ export function ProjectTalk({
               onViewInstructions={onSettings}
             />
           )}
+          {talk && hasCode && (
+            <ProjectWrites
+              teamId={teamId}
+              projectId={project.id}
+              projectName={project.name}
+              talk={talk}
+              userId={userId}
+            />
+          )}
         </div>
       </div>
       {talk && (
@@ -168,6 +193,7 @@ export function ProjectTalk({
             agents={agents}
             cited={talk.cited}
             wholeTeam={wholeTeam}
+            codeProject={hasCode ? project.id : undefined}
             send={send}
           />
         </div>

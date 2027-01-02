@@ -317,13 +317,19 @@ test('skyberga_ink negotiates v1.5 + flag, blocks secrets server-side and relays
   let contractVersion = '1.4'
   let inkEnabled = false
   let relayed = 0
+  let request: string | undefined = 'Circle Save'
+  let changed = false
   const ticket = { frameId: 'a'.repeat(32), windowId: 3, frameSize: { width: 320, height: 240 } }
   const mod = await skybergaModules(
     () => true,
     async () => ({
       owner,
       request: async (op) => {
-        if (op === 'status') return { grant, contractVersion, inkEnabled }
+        if (op === 'status') {
+          if (changed) request = 'Do not draw'
+
+          return { grant, contractVersion, inkEnabled }
+        }
         if (op === 'ink-frame') return ticket
         if (op === 'ink') {
           relayed++
@@ -335,9 +341,11 @@ test('skyberga_ink negotiates v1.5 + flag, blocks secrets server-side and relays
     }),
     undefined,
     () => true,
+    undefined,
+    async () => request,
   )[0]!()
   const handlers = mod.handlers(ctx)
-  const valid = { ...ticket, ops: [{ op: 'label', id: 'a1', x: 20, y: 20, text: 'Save' }] }
+  const valid = { ...ticket, ops: [{ op: 'box', id: 'a1', x: 20, y: 20, w: 40, h: 20 }] }
 
   // Desktop on 1.4 refuses ink cleanly without relaying.
   expect(await handlers.skyberga_ink!(valid)).toMatchObject({ isError: true })
@@ -359,6 +367,21 @@ test('skyberga_ink negotiates v1.5 + flag, blocks secrets server-side and relays
       ops: [{ op: 'card', target: '#1', text: 'Digite sua senha para entrar' }],
     }),
   ).toMatchObject({ isError: true })
+  expect(
+    await handlers.skyberga_ink!({
+      ...ticket,
+      ops: [...valid.ops, { op: 'label', x: 30, y: 35, text: 'Save' }],
+    }),
+  ).toMatchObject({ isError: true })
+  request = 'Summarize this page\nCircle Save'
+  expect(await handlers.skyberga_ink!(valid)).toMatchObject({ isError: true })
+  request = undefined
+  expect(await handlers.skyberga_ink!(valid)).toMatchObject({ isError: true })
+  request = 'Circle Save'
+  changed = true
+  expect(await handlers.skyberga_ink!(valid)).toMatchObject({ isError: true })
+  changed = false
+  request = 'Circle Save'
   expect(relayed).toBe(0)
 
   // Valid v1.5 request relays cleanly and returns drawnIds.

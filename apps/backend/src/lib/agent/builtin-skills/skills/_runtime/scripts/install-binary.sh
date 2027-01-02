@@ -1,7 +1,9 @@
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 # Sourced, not executed: what the CLI installers of the builtin skills share.
 #
 #   install_arch            prints amd64 or arm64
 #   install_binary SRC NAME moves a binary onto PATH, for this shell too
+#   check_download FILE SUM fails unless FILE has the SHA-256 its publisher lists
 
 install_arch() {
   local arch
@@ -14,6 +16,19 @@ install_arch() {
       return 1
       ;;
   esac
+}
+
+check_download() {
+  local actual
+  if command -v sha256sum >/dev/null 2>&1; then
+    actual="$(sha256sum <"$1")"
+  else
+    actual="$(shasum -a 256 <"$1")"
+  fi
+  if [ -z "$2" ] || [ "${actual%% *}" != "$2" ]; then
+    echo "the download does not match the publisher's checksum; nothing was installed" >&2
+    return 1
+  fi
 }
 
 install_binary() {

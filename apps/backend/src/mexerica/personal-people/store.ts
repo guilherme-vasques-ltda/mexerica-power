@@ -1,11 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash, createHmac } from 'node:crypto'
 
-import { MongoServerError, ObjectId } from 'mongodb'
+import { ObjectId } from 'mongodb'
 
 import { db, mongo, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { RECEIPT_WINDOW_MS } from '../personal-tasks/model'
 import { fenceRow } from '../team-data/fence'
@@ -155,7 +156,7 @@ export const mongoPersonalPeople: PersonalPeopleRepository = {
         ),
       )
     } catch (error) {
-      if (error instanceof MongoServerError && error.code === 11000) return false
+      if (isDuplicateKey(error)) return false
       throw error
     }
   },

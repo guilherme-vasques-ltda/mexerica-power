@@ -1,6 +1,7 @@
 // Which X account each Mexerica person linked, proven by their own sign-in to X. The bot answers a
 // mention only when its author is the X account linked to the person who saved the post.
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 export type XLink = { _id: string; xUserId: string; username: string; linkedAt: Date }
 
@@ -36,7 +37,7 @@ export function mongoXLinkStore(): XLinkStore {
 
         return true
       } catch (error) {
-        if ((error as { code?: unknown }).code === 11000) return false
+        if (isDuplicateKey(error)) return false
         throw error
       }
     },

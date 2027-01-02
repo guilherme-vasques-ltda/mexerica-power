@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 
 import { bodyLimit } from 'hono/body-limit'
-import { MongoServerError } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { mongoTranscriptionKeyStore } from '@/mexerica/transcription/key-store'
 
 import { ACCOUNT_VOICE_PROVIDERS } from './account-voices'
@@ -66,7 +66,7 @@ export function mongoReservePreferences(
           { upsert: revision === '0' },
         )
         .catch((error: unknown) => {
-          if (!(error instanceof MongoServerError) || error.code !== 11000) throw error
+          if (!isDuplicateKey(error)) throw error
           throw areaConflict()
         })
 

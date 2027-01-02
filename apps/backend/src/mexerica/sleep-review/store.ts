@@ -2,12 +2,13 @@
 // or its next connection, whichever is earlier. Overlapping intervals on the same
 // Box count once. A Box with no automatic pause contributes zero minutes and one
 // review without an estimate. Startup and the avoided turn are outside the estimate.
-import { MongoServerError, ObjectId } from 'mongodb'
+import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db'
 import { db, withTransaction } from '@/lib/db'
 import { teams, users } from '@/lib/identity/shared'
 import { accountDeletionRequested } from '@/mexerica/account-standing'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { fenceRow } from '@/mexerica/team-data/fence'
 
 import type { ClientSession } from 'mongodb'
@@ -90,7 +91,7 @@ export async function insertReview(row: SleepReview): Promise<'claimed' | 'denie
 
     return live ? 'claimed' : 'denied'
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) return 'conflict'
+    if (isDuplicateKey(error)) return 'conflict'
     throw error
   }
 }

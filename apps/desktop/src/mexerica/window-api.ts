@@ -138,6 +138,7 @@ import type {
   TeamDefaultModel,
 } from '../../shared/mexerica/team-default-model'
 import type { SkillApprovalWindowApi } from './skill-approval/window-api'
+import type { SkillAlertsWindowApi } from './skill-alerts/window-api'
 import type { SkillLinksWindowApi } from './skill-links/window-api'
 import type {
   SkillPack,
@@ -217,6 +218,7 @@ export type MexericaWindowApi = BrowserProfilesApi &
   NoticeSilenceWindowApi &
   CheckpointsWindowApi &
   TerminalKeyWindowApi &
+  SkillAlertsWindowApi &
   SkillLinksWindowApi &
   SkillsDiscoverWindowApi &
   SkillApprovalWindowApi &

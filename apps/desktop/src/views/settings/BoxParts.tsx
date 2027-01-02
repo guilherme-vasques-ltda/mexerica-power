@@ -125,6 +125,7 @@ export function NewAgentMenu({
   agents,
   busy,
   here,
+  callout,
   onAdd,
 }: {
   device: AgentDevice
@@ -132,6 +133,8 @@ export function NewAgentMenu({
   busy: boolean
   /** This is the computer the app runs on. */
   here: boolean
+  /** The words of a main button, in place of the small "New runtime". */
+  callout?: string
   onAdd: (provider: LocalAgentProvider) => void
 }) {
   const [customOpen, setCustomOpen] = useState(false)
@@ -144,14 +147,18 @@ export function NewAgentMenu({
     <>
       <Menu>
         <MenuTrigger
-          aria-label={t('New runtime on {device}', { device: device.label })}
-          title={t('New runtime')}
+          aria-label={callout ?? t('New runtime on {device}', { device: device.label })}
+          title={callout ?? t('New runtime')}
           render={
-            <Button size="sm" variant="ghost" className="!h-auto !whitespace-normal py-1.5" />
+            callout ? (
+              <Button />
+            ) : (
+              <Button size="sm" variant="ghost" className="!h-auto !whitespace-normal py-1.5" />
+            )
           }
         >
-          <Plus aria-hidden className="h-3.5 w-3.5 shrink-0" />
-          {t('New runtime')}
+          {!callout && <Plus aria-hidden className="h-3.5 w-3.5 shrink-0" />}
+          {callout ?? t('New runtime')}
         </MenuTrigger>
 
         <MenuContent align="start">

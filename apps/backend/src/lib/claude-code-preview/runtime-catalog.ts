@@ -10,7 +10,7 @@ import { localRuntimeKind, runtimeGone } from './runtime-refusal'
 
 import type { RuntimeInstance } from './runtime-instances'
 import type { OpenAbProvider } from './runtime-provider'
-import type { RuntimeQuota } from './runtime-quota'
+import type { RuntimeQuota, RuntimeQuotaDeps } from './runtime-quota'
 import type { TeamRuntimeEndpoint } from './team-openab-runtime'
 
 export function developmentRuntimeEndpoint(
@@ -95,8 +95,11 @@ export async function requireRuntimeInstance(
 }
 
 /** Usage for each instance, read by the agent that holds its own credential. */
-export async function listRuntimeQuotas(instances: RuntimeInstance[]): Promise<RuntimeQuota[]> {
-  const quotas = await Promise.all(instances.map((instance) => fetchRuntimeQuota(instance)))
+export async function listRuntimeQuotas(
+  instances: RuntimeInstance[],
+  deps?: RuntimeQuotaDeps,
+): Promise<RuntimeQuota[]> {
+  const quotas = await Promise.all(instances.map((instance) => fetchRuntimeQuota(instance, deps)))
 
   return withSharedQuota(quotas, instances)
 }

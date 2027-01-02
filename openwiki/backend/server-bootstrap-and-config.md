@@ -5,7 +5,7 @@ description: How the Mexerica backend starts (telemetry first, Mongo, indexes, m
 tags: [backend, bootstrap, config, observability, shutdown]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T03:51:55.228Z
+    at: 2027-01-02T05:33:46.691Z
 sources:
   - id: openwiki-source-abab49dcfffc7cb473b7eecf
     resource: repo://apps/backend/src/config.env-sync.test.ts

@@ -1,6 +1,7 @@
-import { MongoServerError } from 'mongodb'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { watchState } from '../decision/watch'
+
 import { accessCouncilDocument } from './access'
 import { inviteDecisionId, inviteSourceAccessible } from './invites'
 import { actionUnavailable, councilChanged, councilNotFound, councilOrigin } from './policy'
@@ -188,7 +189,7 @@ export async function confirmCouncil(scope: CouncilScope, draft: CouncilConfirma
   try {
     await councils().insertOne(doc)
   } catch (error) {
-    if (!(error instanceof MongoServerError) || error.code !== 11000) throw error
+    if (!isDuplicateKey(error)) throw error
 
     return getCouncil(scope, id)
   }

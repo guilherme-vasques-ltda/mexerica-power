@@ -1,24 +1,39 @@
 import { t } from '../../i18n'
 
+import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
+import { canManage } from '../../views/settings/agentPresentation'
+import { canAddAgent } from '../../views/settings/boxAgentSlots'
+import { boxState } from '../../views/settings/boxPresentation'
+
 import { ComputerName, ComputerReadings, ComputerRuntimes, ComputerStatus } from './ComputerDetails'
 import { friendlyComputerName } from './computer-name'
+import { useAgentSetup } from './useAgentSetup'
 
 import type { AgentDevice } from '../../api/device-types'
 import type { RuntimeInstance } from '../../types/runtime'
 
 export function CloudComputerRow({
+  teamId,
   device,
   agents,
   onSelect,
+  onChanged,
   isOpenTarget = false,
 }: {
+  teamId: string
   device: AgentDevice
   agents: RuntimeInstance[]
   onSelect: (runtimeId: string) => void
+  onChanged: () => void
   isOpenTarget?: boolean
 }) {
   const suspended = device.box?.suspended === true
   const online = !suspended && device.box?.state === 'running' && device.online === true
+  const setup = useAgentSetup(teamId, (runtimeId) => {
+    onChanged()
+    window.dispatchEvent(new Event(RUNTIME_INSTANCES_CHANGED))
+    if (runtimeId) onSelect(runtimeId)
+  })
 
   return (
     <li
@@ -47,11 +62,12 @@ export function CloudComputerRow({
             busy={false}
             here={false}
             onSelect={onSelect}
-            onAdd={() => {}}
-            canAdd={false}
+            onAdd={(provider) => setup.add(device, agents, provider)}
+            canAdd={canAddAgent(boxState(device), canManage(device))}
           />
         </>
       )}
+      {setup.dialog}
     </li>
   )
 }

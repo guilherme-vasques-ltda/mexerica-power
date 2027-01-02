@@ -1,8 +1,8 @@
 // What is left to read back, shared by a whole workspace: one cursor for each channel and followed
 // thread, and the accounts waiting for it. Ids and times only.
-import { MongoServerError } from 'mongodb'
 
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import type { Collection, ObjectId } from 'mongodb'
 
@@ -67,7 +67,7 @@ export async function want(workspaceId: string, accountId: string, wanted: Wante
   for (const each of wanted) {
     await write(each).catch((error: unknown) => {
       // Another account of the workspace made it first.
-      if (!(error instanceof MongoServerError && error.code === 11_000)) throw error
+      if (!isDuplicateKey(error)) throw error
 
       return write(each)
     })

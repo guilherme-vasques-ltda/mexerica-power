@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 410] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 429] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -24,7 +24,8 @@ import { cloudAvailability } from './availability.ts'
 import { ownChats } from './window-chats.ts'
 import { REPLY_IPC, HOST_IPC } from './host-wire.ts'
 import { createPanelResults } from './panel-result.ts'
-import { createSpeech, partsOf } from './voice/speech.ts'
+import { createAnswerAloud } from './voice/answer-aloud.ts'
+import { createSpeech } from './voice/speech.ts'
 import { ordinaryPage } from './browser-page.ts'
 import { createPointed } from './click-here.ts'
 import { createDecisionClient } from './decision-client.ts'
@@ -77,6 +78,8 @@ export type PanelState = {
   cropTaken?: () => void
   /** What was asked out loud was answered, and the voice is over. */
   answered?: () => void
+  /** The screen is locked, asleep or with another user. */
+  away?: () => boolean
   measured: boolean
 }
 export const appUrl = () =>
@@ -172,11 +175,20 @@ export function createDesktopSession(state: PanelState) {
   }
   const speech = createSpeech({
     executable: join(root, 'skyberga-voice'),
+    theirs: () => answerAloud.theirs(),
     allowed: () => {
       const { enabled, quick } = values()
 
+      // Nobody is there to hear it, or somebody else is.
+      if (state.away?.()) return false
+
       return enabled && (!quick || (quick.enabled && quick.voiceLocal && quick.spokenReply))
     },
+  })
+  const answerAloud = createAnswerAloud({
+    speech,
+    locale: activeLocaleCode,
+    answered: () => state.answered?.(),
   })
   let replied: string | null = null
   const { chat, target } = createPanelResults({
@@ -191,11 +203,7 @@ export function createDesktopSession(state: PanelState) {
       if (now !== replied) state.barMoved?.()
       replied = now
     },
-    aloud: (answer) => {
-      const said = speech.say(partsOf(answer, activeLocaleCode()), activeLocaleCode())
-
-      if (!said) state.answered?.()
-    },
+    aloud: (id, answer, done) => answerAloud.hear(id, answer, done),
     giveBack: (text) => toPanel(HOST_IPC, { type: 'transcript', text }),
   })
   const pictures: ReturnType<typeof sessionPictures> = sessionPictures({
@@ -352,12 +360,17 @@ export function createDesktopSession(state: PanelState) {
     learned: pointHint.learned,
   })
   const work = createWork(controller)
+
+  work.onActivity(() => {
+    if (work.activity().step !== null) answerAloud.hush()
+  })
   const hold = createHold(controller, work)
   const chrome = createChromeHold(call, controller)
 
   work.onHalt(chrome)
   const ink = createSessionInk({
     ...{ overlay, runtime, driver, current, values },
+    blocked: () => Boolean(hold.current()),
     look: surfaces.lookInFront,
   })
 
@@ -377,6 +390,7 @@ export function createDesktopSession(state: PanelState) {
     work,
     hold,
     speech,
+    answerAloud,
     purchase,
     addressed,
     chrome,
@@ -406,5 +420,10 @@ export function createDesktopSession(state: PanelState) {
     active,
     decision,
     available,
+    annotationHudBounds: () => {
+      const win = state.hud?.win
+
+      return win && !win.isDestroyed() && win.isVisible() ? win.getBounds() : null
+    },
   }
 }

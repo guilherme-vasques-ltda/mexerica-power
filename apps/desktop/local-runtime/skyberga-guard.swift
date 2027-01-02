@@ -233,7 +233,6 @@ private final class SkybergaGuard {
     var live = true
     var timer: Timer?
     var settling = false
-    var tapCheck: UInt64 = 0
     var armed: (scope: Scope, process: ProcessIdentity, eventTag: Int64?, target: Destination?)?
     var shared: (target: Destination, until: UInt64)?
     /// The executor a shared key or click cut and the helper that lets its keys go. What they had
@@ -347,6 +346,7 @@ private final class SkybergaGuard {
         armed = nil
         stopping = driver.process
         if driver.process.alive { _ = kill(driver.process.pid, SIGKILL) }
+        pace()
     }
 
     func finishCleanup(_ ok: Bool) {
@@ -385,6 +385,7 @@ private final class SkybergaGuard {
         if shutdown { return }
         shutdown = true
         stopExecutor()
+        pace()
     }
 
     /// Nothing is under way that a password field or a lost tap would have to stop at once.
@@ -393,10 +394,18 @@ private final class SkybergaGuard {
             releasing == nil && acknowledgements.isEmpty && !shutdown && !pointing.on && pointing.started == nil
     }
 
+    /// At rest there is no clock: keys, clicks, commands and the tap itself wake this helper, and who
+    /// reads a window asks about the password field then. macOS does not say when such a field closes,
+    /// so one that is open is looked at again until it does.
     func pace() {
-        let every = resting ? 0.05 : 0.01
+        let every = !resting ? 0.01 : secure ? 0.05 : nil
         if timer?.timeInterval == every { return }
         timer?.invalidate()
+        timer = nil
+        guard let every else {
+            settle() // The last look may have said that the person is busy.
+            return
+        }
         let next = Timer(timeInterval: every, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(next, forMode: .common)
         timer = next
@@ -426,11 +435,7 @@ private final class SkybergaGuard {
         defer { pace() }
         let time = monotonicNow()
         checkSecure()
-        // macOS says so itself when it turns the tap off. This only finds what it did not say.
-        if tapHealthy, let tap, !resting || time >= tapCheck {
-            tapCheck = time + 200 * milliseconds
-            if !CGEvent.tapIsEnabled(tap: tap) { tapLost() }
-        }
+        checkTap()
         if let driver = armed, time - lastHeartbeat > 750 * milliseconds || !driver.process.alive {
             tapHealthy = false
             event("tapLost", "watchdog")
@@ -450,6 +455,11 @@ private final class SkybergaGuard {
         }
         health()
         if shutdown && stopping == nil && releasing == nil { exit(cleanupFailed ? 1 : 0) }
+    }
+
+    /// macOS says so itself when it turns the tap off. This only finds what it did not say.
+    func checkTap() {
+        if tapHealthy, let tap, !CGEvent.tapIsEnabled(tap: tap) { tapLost() }
     }
 
     func tapLost() {
@@ -507,6 +517,7 @@ private final class SkybergaGuard {
 
     /// True keeps the event from the app under it.
     func onInput(_ type: CGEventType, _ input: CGEvent) -> Bool {
+        defer { pace() }
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             tapLost()
             return false
@@ -722,8 +733,10 @@ private final class SkybergaGuard {
                 disconnect()
                 return
             }
+            let beat = message["op"] as? String == "heartbeat"
+            if !beat { checkTap() } // No clock may have looked at it since the last one.
             command(message)
-            if message["op"] as? String != "heartbeat" {
+            if !beat {
                 checkSecure()
                 pace()
             }
@@ -945,6 +958,17 @@ private final class TabTrack {
     }
 }
 private var tabTrack: TabTrack?
+
+/// The address a question ends with, as "at:" and its base64.
+private func wantedAddress(_ part: Substring) -> String? {
+    guard part.hasPrefix("at:"), let data = Data(base64Encoded: String(part.dropFirst(3))) else { return nil }
+    return String(data: data, encoding: .utf8)
+}
+
+/// Whether the one page of a window is at this address: only the yes or no leaves this process.
+private func showsOnly(_ wanted: String, _ areas: [(AXUIElement, String)]) -> Bool {
+    areas.count == 1 && areas[0].1 == wanted
+}
 
 private let executionPath =
     #"^/(?:terminals/[0-9]+/?|(?:notebooks|lab/(?:workspaces/[\s\S]+?/)?tree)/[\s\S]+\.ipynb/?)\z"#
@@ -1180,7 +1204,7 @@ func titleOf(_ row: [String: Any], in list: [[String: Any]],
 
 // Native metadata only. An explicit background window is sampled by both PID and CGWindowID.
 // `pageApps` also reports the pages of an app whose bundle or name matches it.
-func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
+func surface(_ target: (Int32, Int)?, _ pageApps: String?, _ wanted: String? = nil) -> [String: Any]? {
     guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
               kCGNullWindowID) as? [[String: Any]],
           let window = (target == nil && pageApps != nil ? keyWindow(list) : nil) ?? workWindows(list).first(where: { row in
@@ -1217,6 +1241,7 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
         let spot = "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id)"
         if let tab = tabTrack?.number(read, in: spot) { result["tab"] = tab }
         if let page = tabTrack?.page(read, in: spot) { result["stepTab"] = page }
+        if let wanted { result["atAddress"] = showsOnly(wanted, areas) }
         if let pages {
             result["pages"] = pages
             if takesExecution { result["pageTakesExecution"] = true }
@@ -1259,13 +1284,15 @@ private final class SurfaceWatch {
         tabTrack = TabTrack()
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             while let line = readLine() {
-                let asked = line.split(separator: " ").compactMap { Int($0) }
+                let parts = line.split(separator: " ")
+                let wanted = parts.last.flatMap(wantedAddress)
+                let asked = (wanted == nil ? parts : parts.dropLast()).compactMap { Int($0) }
                 guard asked.count == 1 || asked.count == 3, asked.allSatisfy({ $0 > 0 }) else { break }
                 let target = asked.count == 3 ? Int32(exactly: asked[1]).map { ($0, asked[2]) } : nil
                 guard asked.count == 1 || target != nil else { break }
                 DispatchQueue.main.sync {
                     guard getppid() == self.owner else { exit(0) }
-                    self.send(asked[0], surface(target, self.pageApps))
+                    self.send(asked[0], surface(target, self.pageApps, wanted))
                 }
             }
             exit(0)
@@ -1571,8 +1598,15 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(!names(role: "AXSecureTextField") && !names(role: "AXTextArea") && !names(role: nil))
     precondition(!names(plain: false) && !names(secureInput: true) && !names(field: nil))
     precondition(!names(field: inside.offsetBy(dx: 200, dy: 0)) && !names(field: editor.insetBy(dx: -4, dy: 0)))
+    let order = "https://a.example/?order=2#top"
+    let question = "at:" + Data(order.utf8).base64EncodedString()
+    precondition(wantedAddress(Substring(question)) == order)
+    precondition(["12", "at:?", order].allSatisfy { wantedAddress(Substring($0)) == nil })
     let tabs = TabTrack()
     let (one, two) = (AXUIElementCreateApplication(101), AXUIElementCreateApplication(102))
+    precondition(showsOnly(order, [(one, order)]) && !showsOnly(order, []))
+    precondition(!showsOnly(order, [(one, "https://a.example/?order=1#top")]))
+    precondition(!showsOnly(order, [(one, order), (two, "https://a.example/")]))
     let first = tabs.number([(one, "https://a.example/#1")], in: "w")
     precondition(first != nil && first == tabs.number([(AXUIElementCreateApplication(101), "https://a.example/#1")], in: "w"))
     var past = [first]

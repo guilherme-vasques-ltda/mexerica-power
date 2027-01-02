@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 319] -- The three ways of opening one microphone stay together. */
+/* eslint max-lines: ["error", 334] -- The three ways of opening one microphone stay together. */
 // The panel's voice on this Mac: one microphone, three ways of opening it. Holding the button is one
 // take, pointing is another, and with the wake word on the microphone waits in between. Whoever
 // opened it says where the words go: commands happen right away, the rest is the person's text.
@@ -20,7 +20,8 @@ const WAKE_RETRY_MS = 2000
 const FOLLOW_MS = 8000
 
 type Mode = 'hold' | 'point' | 'wake'
-type Take = { mode: Mode; session: string; ending: boolean; words: string }
+/** `asked`: the question in view when the button was pressed. */
+type Take = { mode: Mode; session: string; ending: boolean; words: string; asked: string | null }
 /** `early`: the button was still held, so the recognizer finished before the person did. */
 type Speaker = Take & { early: boolean }
 
@@ -55,6 +56,7 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     else if (event.type === 'partial' && voice.called(event.text)) {
       quiet(true)
       turn.heard(true)
+      options.onCalled?.()
     }
   })
 
@@ -121,8 +123,13 @@ export function createPanelVoice(options: PanelVoiceOptions) {
 
       return result
     },
-    answer: (text) =>
-      here(speaker) && speaker?.mode !== 'point' && options.hold?.answer(text) === 'answered',
+    answer(text) {
+      const by = speaker
+
+      if (!by || !here(by) || by.mode === 'point') return false
+
+      return options.hold?.hear(text, by.early ? null : by.asked) === 'answered'
+    },
     onForwardText: (text) => {
       const by = speaker
 
@@ -215,7 +222,8 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     clearTimeout(retry)
     retry = undefined
     const words = String(settings().quick.words)
-    const next: Take = { mode, session: session.id, ending: false, words }
+    const asked = mode === 'hold' ? (options.hold?.inView() ?? null) : null
+    const next: Take = { mode, session: session.id, ending: false, words, asked }
 
     take = next
     const heard =
@@ -275,6 +283,12 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     refresh,
     hearsStop,
     turn: () => ({ ...turn.read(), missing: denied }),
+    /** The person is talking, or called it by its name and is about to. */
+    theirs() {
+      const { turn: whose, until } = turn.read()
+
+      return whose !== null && (until === null || voice.named())
+    },
     /** The person changed a setting: what could not work before may work now. */
     changed() {
       wakeless = null
@@ -284,7 +298,7 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     },
     /** Skyberga finished answering what was said: the person may go on without the name. */
     answered() {
-      if (!waiting) return
+      if (!waiting || voice.named()) return
       voice.follow(FOLLOW_MS)
       turn.tell()
     },

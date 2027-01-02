@@ -1,7 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
 import { z } from 'zod'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
@@ -9,6 +8,7 @@ import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity/teams'
 import { redactSecrets } from '@/lib/secrets/scan'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { externalLinks, privateAppTask } from '../internal-audience'
 import { digest, preferences } from '../memory-control/settings'
@@ -229,7 +229,7 @@ export async function createSelectedProject(
       })
       if (result) return result
     } catch (error) {
-      if (!(error instanceof MongoServerError && error.code === 11000)) throw error
+      if (!isDuplicateKey(error)) throw error
       const saved = await priorProject(deps, actor, input, receipt)
 
       if (saved) return saved

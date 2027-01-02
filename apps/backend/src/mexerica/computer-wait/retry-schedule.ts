@@ -5,6 +5,8 @@ import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
 const QUICK_REFUSALS = 3
 const REFUSED_WAIT_MS = 5 * 60_000
+// Memory frees up whenever a reply ends there, and the computer itself waits before refusing.
+const MEMORY_WAIT_MS = 30_000
 // A reset can come early (a raised limit) with nothing to release the queue; look hourly.
 const USAGE_WAIT_MS = 60 * 60_000
 
@@ -12,8 +14,13 @@ export function retrySchedule(
   queued: PendingUserMessage,
   {
     usage,
+    memory = false,
     offlineSince,
-  }: { usage: PendingUserMessage['usageHold'] | false; offlineSince: string | undefined },
+  }: {
+    usage: PendingUserMessage['usageHold'] | false
+    memory?: boolean
+    offlineSince: string | undefined
+  },
 ) {
   // Each try has its own number, which says whether the agent got it (queue-delivery).
   const attempts = (queued.attempts ?? 0) + 1
@@ -36,6 +43,7 @@ export function retrySchedule(
   const retryAfter = resetAhead
     ? new Date(reset).toISOString()
     : (held && computerWaitRecheckAt(held, now)) ||
+      (memory && new Date(now + MEMORY_WAIT_MS).toISOString()) ||
       (waited && new Date(now + wait).toISOString()) ||
       undefined
 

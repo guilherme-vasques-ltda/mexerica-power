@@ -1,20 +1,19 @@
 // What was said: people by name, Agents' answers with whose AI they ran on, and the lines about
 // who joined and what changed in how the Agents are told to work.
-import { Avatar } from '../../components/Avatar'
+import { PROJECT_SEAT } from '../../../shared/mexerica/project-talk'
 import { MessageResponse } from '../../components/agent/MessageResponse'
+import { Avatar } from '../../components/Avatar'
 import { Button } from '../../components/ui/button'
 import { INLINE_LINK } from '../../components/ui/inline-link'
 import { locale, t } from '../../i18n'
 import { SpeakerFace } from '../chat/speaker'
 import { mexeriquinhaArt } from '../mexeriquinhas'
 
-import { PROJECT_SEAT } from '../../../shared/mexerica/project-talk'
-
 import { mentionPattern } from './mentions'
 import { noticesFor, rowsOf } from './notices'
 
-import type { TalkAgent } from './agents'
 import type { Talk, TalkMessage } from '../../../shared/mexerica/project-talk'
+import type { TalkAgent } from './agents'
 
 function guidanceText({ at, what, name }: NonNullable<Talk['guidance']>) {
   const when = new Date(at)
@@ -122,7 +121,7 @@ export function TalkLog({
               <small>
                 {message.userId === userId
                   ? t('on your AI')
-                  : t('on {name}’s AI', { name: message.name.split(' ')[0]! })}
+                  : t('on {name}’s AI', { name: message.name.split(' ')[0] })}
               </small>
             </p>
             <MessageResponse disableRawHtml disableDiagrams disableImages>
