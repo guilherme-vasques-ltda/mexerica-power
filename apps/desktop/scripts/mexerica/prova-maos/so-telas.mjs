@@ -44,7 +44,7 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok))
   const base = `http://127.0.0.1:${servidor.address().port}`
   let n = 0
-  const foto = (nome) => { try { execFileSync('/usr/sbin/screencapture', ['-x', `${process.env.LAB_OUT}/tela-${nome}.png`]) } catch {} }
+  const foto = () => {}
   const crua = async (nome, inteira) => {
     const grant = await session('act')
     const s = driver.surface()
@@ -84,7 +84,7 @@ try { sh('/usr/bin/killall', 'Safari') } catch {}
       sh('/usr/bin/open', '-b', SAFARI, `${base}/f-${nome}?${vez}`); await wait(7000)
       await faz(`${nome} ${k} escrever`, [T('Nome', 'Rita Melo'), T('Cidade', 'Olinda')], `t-${nome}-${k}`)
       const r = await faz(`${nome} ${k} concluir`, [concluir], `t-${nome}-${k}`)
-      await wait(800); foto(`${nome}-${k}`)
+      await wait(800)
       const campos = (r?.screen?.controls ?? []).filter?.((c) => c.role === 'AXTextField') ?? String(r?.screen?.controls).split('\n').filter((l) => /AXTextField/.test(l))
       console.log('CASO', nome, k, r?.status, JSON.stringify((r?.steps ?? []).map((x) => x.reason)), 'enviado', JSON.stringify(enviados.splice(0)), 'valores', JSON.stringify(valores), 'campos', JSON.stringify(campos).slice(0, 400))
     }
