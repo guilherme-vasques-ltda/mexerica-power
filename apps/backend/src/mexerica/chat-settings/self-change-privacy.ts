@@ -1,3 +1,5 @@
+import { isRecord } from '@/mexerica/is-record'
+
 type BotSelfChanges = Partial<
   Record<'name' | 'avatar' | 'instructions', { from: string; to: string }>
 >
@@ -12,9 +14,6 @@ const NAMES_INSTRUCTIONS = /bot\.instructions|"instructions\\*"/
 const SETTING = 'bot.instructions'
 
 type Json = Record<string, unknown>
-
-const isObject = (value: unknown): value is Json =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /**
  * Everyone who can read a Bot's chat sees what update_self returned, live and read back.
@@ -46,10 +45,10 @@ function hideInResult(value: unknown): unknown {
     return NAMES_INSTRUCTIONS.test(value) ? '' : value
   }
   if (Array.isArray(value)) return value.map(hideInResult)
-  if (!isObject(value)) return value
+  if (!isRecord(value)) return value
   const shown: Json = { ...value }
 
-  if (isObject(shown.changes)) shown.changes = withoutInstructionText(shown.changes)
+  if (isRecord(shown.changes)) shown.changes = withoutInstructionText(shown.changes)
   if (shown.setting === SETTING) {
     delete shown.before
     delete shown.after
@@ -66,11 +65,11 @@ function withoutInstructionsArg(input: unknown): unknown {
   if (typeof input === 'string') {
     const inside = parsed(input)
 
-    if (isObject(inside)) return JSON.stringify(withoutInstructionsArg(inside))
+    if (isRecord(inside)) return JSON.stringify(withoutInstructionsArg(inside))
 
     return NAMES_INSTRUCTIONS.test(input) ? '' : input
   }
-  if (!isObject(input)) return input
+  if (!isRecord(input)) return input
   const { instructions: _hidden, ...shown } = input
 
   if (shown.setting === SETTING) delete shown.value
@@ -83,7 +82,7 @@ function withoutInstructionsArg(input: unknown): unknown {
 function namesInside(input: unknown): string[] {
   const call = typeof input === 'string' ? parsed(input) : input
 
-  if (!isObject(call)) return []
+  if (!isRecord(call)) return []
 
   return [
     ...[call.tool_name, call.tool].filter((name) => typeof name === 'string'),
