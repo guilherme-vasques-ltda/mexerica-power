@@ -8,7 +8,7 @@
 // Runtime imports stay free of Electron so this loads under plain `node --test`.
 
 import { execFile } from 'node:child_process'
-import { realpathSync, rmSync } from 'node:fs'
+import { accessSync, constants, realpathSync, rmSync } from 'node:fs'
 import path from 'node:path'
 
 import { findAgentCli } from './agent-cli-find.ts'
@@ -92,6 +92,8 @@ export type AgentUpdateDeps = {
   /** The real path of the CLI the agent runs now, or null when there is none. */
   locate: (provider: UpdatableAgent) => Promise<string | null>
   install: (prefix: string, pkg: string, replaced?: string) => Promise<void>
+  /** Mexerica: whether the Agents' own user may change what is installed there. */
+  writable: (prefix: string) => boolean
   /** Restarts the agent and the ones added beside it on the new CLI. */
   restart: (provider: UpdatableAgent) => Promise<unknown>
   /** The status changed. */
@@ -113,6 +115,10 @@ export function agentUpdate(deps: AgentUpdateDeps) {
       if (!prefix)
         throw new Error(
           `${LOCAL_AGENT_NAMES[provider]} here was not installed with npm. Update it where it was installed.`,
+        )
+      if (!deps.writable(prefix))
+        throw new Error(
+          `${LOCAL_AGENT_NAMES[provider]} comes with Mexerica on this computer and is updated with it.`,
         )
       await (current ? deps.install(prefix, pkg) : deps.install(prefix, pkg, before))
       await deps.restart(provider)
@@ -177,6 +183,15 @@ export function npmAgentUpdate(
       const file = findAgentCli(provider, await userEnv())
 
       return file && realpathSync(file)
+    },
+    writable: (prefix) => {
+      try {
+        accessSync(path.join(prefix, 'lib', 'node_modules'), constants.W_OK)
+
+        return true
+      } catch {
+        return false
+      }
     },
     install: async (prefix, pkg, replaced) => npmUpdate(prefix, pkg, await userEnv(), replaced),
     restart: (provider) => agents.refresh(true, [provider]),

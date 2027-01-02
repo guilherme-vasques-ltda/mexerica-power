@@ -7,6 +7,7 @@ import { redisEnabled, replicaId, withRedis } from '@/lib/redis'
 import { keepRunCopy, leftRunKey, OFFER_TURN } from '@/mexerica/calm-shutdown/left-runs'
 
 import { trackGuardWrite } from './guards'
+import { sendUnsentFrames } from './mirror'
 import {
   ABANDONED_GUARD_GRACE_MS,
   ACTIVE_RUN_TTL_SEC,
@@ -116,6 +117,7 @@ export function startAgentRunOwnership(
     if (state.released) return
     state.released = true
     clearInterval(timer)
+    sendUnsentFrames(key)
     // One script, so a release cut short never leaves the guard listed with its owner gone.
     const release = withRedis((c) =>
       c.eval(
