@@ -1,6 +1,18 @@
-// A silent Antigravity timer outlives the inactivity limit of a Mexerica turn.
+// What would keep an Antigravity turn open for good: its own silent timer, which outlives the
+// inactivity limit of a Mexerica turn, and a model that only sends empty replies.
 import { randomUUID } from 'node:crypto'
-import { lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  closeSync,
+  fstatSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 
 const name = 'mexerica-schedule'
@@ -58,4 +70,45 @@ export function refuseSchedule(home, env) {
   } catch {
     // Leave unreadable or non-JSON settings alone. The inactivity limit still applies.
   }
+}
+
+// `agy` gives up on every other bad reply after asking again four times.
+const MAX_EMPTY_REPLIES = 5
+const TRANSCRIPT_TAIL = 256 * 1024
+
+/**
+ * Why a turn will never end: `agy` asks the model again, without limit or delay, each time a
+ * reply holds neither text nor a tool call, and reports that only in the session's transcript.
+ */
+export function emptyReplies(home, sessionId) {
+  const logs = join('brain', sessionId, '.system_generated', 'logs')
+  let lines
+  try {
+    const file = openSync(join(home, '.gemini', 'antigravity-cli', logs, 'transcript.jsonl'), 'r')
+    try {
+      const tail = Buffer.alloc(TRANSCRIPT_TAIL)
+      const start = Math.max(0, fstatSync(file).size - TRANSCRIPT_TAIL)
+      lines = tail.toString('utf8', 0, readSync(file, tail, 0, TRANSCRIPT_TAIL, start)).split('\n')
+    } finally {
+      closeSync(file)
+    }
+  } catch {
+    return undefined
+  }
+  let empty = 0
+  for (const line of lines.reverse()) {
+    let step
+    try {
+      step = JSON.parse(line)
+    } catch {
+      // A line still being written, or cut by the tail.
+      continue
+    }
+    if (step.error?.includes('model output must contain either output text or tool calls')) empty++
+    // Anything but the empty reply before each error is the turn moving on.
+    else if (step.type !== 'PLANNER_RESPONSE' || step.content || step.tool_calls) break
+    if (empty === MAX_EMPTY_REPLIES)
+      return `The model sent ${empty} empty replies in a row. Try again, or switch to another model.`
+  }
+  return undefined
 }
