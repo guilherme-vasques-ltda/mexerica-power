@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f0d0f5e21d568fbafef65dd532ff178b6e752f1407a3b8262153a286b3bf440d",
+  "pageVersion": "sha256:95fd5492643f2bc9ed91f1f3a979d5f4f61b1aaa77f9eb1da0abe5c17924f352",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -597,11 +597,11 @@
       "statement": "Recent sessions are scoped to a user and team, limited to eight distinct visits and pruned by read access with revision checks.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/session-recents/store.ts#L11-L12",
+          "resource": "repo://apps/backend/src/mexerica/session-recents/store.ts#L12-L13",
           "version": "repo-lines-v1:sha256:d6d846c62ab2f9374a1e73d2b608b3df58449d20cfcac7da6defeb712b87e0cb:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ5OGRkMDRlM2VhNDVmY2Y4MzFiNjlmMTUwYjZmOWJjN2VmMzIxZDU5ZDYwMWU5OTc4MTQ2OWFlODhmOGEyMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzZjZDQ1ZDA2ZjlhZjBkZGRlZDNhNDYxYzk3MGJmMGI3OTY0NjdjYmE4MTU0NjdkZGFmMjI5MGMzM2IxY2M1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTllMTU5ZmQxZGVhOThkZTUzOWExNjNiZWE1ZWExYzUzYzgyZDI4YWQxNWFmOTE5YTlmYTY4YTA5N2FkMzk1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWZhOTRjMGE2OGU0ODQ4ZmE0MGRiYjAzODhmNDdjMTM1YWJjY2ZkZjQ3NTlmNTdlOTJjMGNiMTQ5MzY0YzM0YyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/session-recents/store.ts#L54-L74",
+          "resource": "repo://apps/backend/src/mexerica/session-recents/store.ts#L55-L75",
           "version": "repo-lines-v1:sha256:6ec685b362b53444ca024c10325ec2b46fbd4907e5ff6aae1a171b2e1fb4e542:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzN2ExMTlkMGE3Y2MxMTY3Y2MxMDgyM2I2NmNiMjU3NmY5YmQxMmI4OWFjZGIyODc2NTJkYWYxNmZkN2MxZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyMTkyNDY2ZDQ3ODY3MDc4ZmIyMTFkMTYwNmRjYWUwZTZjNDVlMGMwZmFlZmJlNzgzODA1OTg3Y2RjM2JlMTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3M2YxYjE0MzVkM2U2MjZmZmJmYzkyMDVlY2M3YjkzNGQwN2ZiZmMyODkyZGJmNzdkZWNkMTIxNzFkZGU3YzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY3Yjc1MTBkMTFhZjAyMjE3YzQyZGE2YTRjZTVhMmNmMTNiZDQ2M2YyYjYwOWZjZTRjNWVjYWVlYzkyZDAzNWIifQ"
         },
         {
@@ -679,10 +679,44 @@
           "version": "repo-lines-v1:sha256:6053da1cc2f50340906e7eca0704619978fe7e61cefdafcd923f908ef40a1b29:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzM0N2NiZWY0N2M0MTcxOGVjYTNkZjYwMmNjZTU4ZGE0ZTRhOWQ4NDkwMzQwNzBjM2UwN2ViOTg1NjI0OGRhNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTQ0OTYzZmI3YmMxYmQwZDc5ZThkZjIzYTAwOTU3NjZlYWZhN2QwZjI1M2I0ZTE4ZWY0M2E4NGFkMzhiMzk0ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODc5YzkwMTdhN2JlM2Y1MDU4YmNmMGIwZWFhOGE0MDFmODk1ZmNjNWM1Yzg1YTU4YzMwZTU5OTdmOTRhYzFiZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmE2YzBlOGM4ODZlZTJjNDQ0NDU3MmEzYzBjMzkyZjkzY2U2NjA1NzNmYjQ4MGRiYzcxMzUyZmIxNzYyMDhmMSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_826dd0d399cf42a19b98a71feab5f1fd",
+      "statement": "Without Redis outside development, runtime moves and deletion answer 503; the Bot dispatch queue refuses to enqueue without Redis.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/run-admission.ts#L123-L133",
+          "version": "repo-lines-v1:sha256:6aa4055f85b638dfa88ffdaeb73a82fe1ff3de6b3bcecc5b4d2e0455d3406284:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyZTRjOWVlMmQxYWI3ODBjODhjNTE2MDVmYWFmNTM0OTdjNzBjZTRiYTM0YzUwYzQ3MjhiNDNmYjI2MzZkZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMyMTA3ZGYyMGE0NzkyMDg5MTJhMzgyODllNzdjYzg0NDcwYTI4NzMzMzczZjMxOTRmYjZhNjFhMjQ1ZGYzYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5NmMxYzJhNzlhNTZlZDQ5ZTVmNWFkZTU0MzBjMjkyOThmNGI1MzRlN2U2YmU1ZmFiMGUxYmJiYmMxYzI3ZmEifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/thread-queue.ts#L138-L138",
+          "version": "repo-lines-v1:sha256:e8d6ea6c9b0bef83f91d86fb61e2640a7a2a97605dd9cad5c0c1b04e8e10c076:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZThkNmVhNmM5YjBiZWY4M2Y5MWQ4NmZiNjFlMjY0MGE3YTJhOTc2MDVkZDljYWQ1YzBjMWIwNGU4ZTEwYzA3NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZThkNmVhNmM5YjBiZWY4M2Y5MWQ4NmZiNjFlMjY0MGE3YTJhOTc2MDVkZDljYWQ1YzBjMWIwNGU4ZTEwYzA3NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGY4NTgyZGU3ZWU3ZGY0YTBhM2FjMDI4NTE1Y2Y4YzViOTAyOTE0ZmJiNjg0YjRkYTkzNDQyMzc0M2U0MzA3NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjMwMDRkNDJkN2U5MjA4YzIwZmMzNjI2MTA3Yjg4ZjIxYjYyOWQ4YTBjZGNlNGEyZDgzNDYxMWMxZGQzZmQxYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_317993a408824721b85702c175ff414f",
+      "statement": "With Vault approval on, the last enrolled device and the last device that can approve cannot be removed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.ts#L117-L137",
+          "version": "repo-lines-v1:sha256:7ec40b55a13fae7d29164912c2cf34d01856b1d9cc477dbd1e1d3d16889856ce:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExYTFjYWM4N2Y2YmJjZTVmY2I2ZmZiNGVhMWZmMDIxNzIyZjBmZDcxZDM1ZGIyZGYzNjQyOWQzYTIwZTk3MWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5MTM2MTkzZWQ4ZjlhNjdkMWUxYWNmYzcxNmNhYzkzZjZhZGJiMmM1ZDhiZjI5NzM0OWMyN2FkNDY1NTFlNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY4NjhlODlmYjIzYjJiNzdjOTljYmZkYWE5YzQ1NTI5ZDk2M2IwY2U2ZWIyZjRkNjE1Y2M4MjNjZDc5ZjVjOWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d41aba94992f4e30992bbf09dfacecb4",
+      "statement": "Local Vault trust binds a device ID to the compared key, so the same key under another ID is not trusted.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-trust.ts#L28-L54",
+          "version": "repo-lines-v1:sha256:ace725eb70c744f6772fd0d8e59b7f6f0307d65396aff1cc433fedb44ee07cf6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2ZDU2YTM4OTlkYmU0NjA4MzljOTNjMTY4MDBmOGEwNGUwZGY0NmI2MjgxYTNjZTVlMWE0YWU4NmI0YjJlMWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzZDc3M2I5OWIxMmRjMjcxODZmYjE5M2ZlMDIwOTI3ZmViMDkyYmNhMTcwNzlhZjYwMmJhMWM5YjYzZmQ4YWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmMGRhNTZiNzMwZjY1MmY4MzIyMjk2NGVmZDdmMGU0ODM5MDU2ZTY0YzQyNjAzNDQ3YzhhZDQ4YWQwOTU1NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzYzU1ZGEwOGYwMTY4YWI3ZmRhNWE3ZGFjMDJmYjgzMTFjYmQxOTE3NjU5ZGY0YjUyMmY4NmEzYmVhZGM2MWYifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T05:12:40.498Z"
+    "at": "2027-01-02T05:16:20.446Z"
   }
 }

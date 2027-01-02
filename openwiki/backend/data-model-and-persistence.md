@@ -5,7 +5,7 @@ description: Where the Mexerica backend keeps state — MongoDB collections and 
 tags: [backend, mongodb, redis, storage, encryption, vault]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T05:12:40.498Z
+    at: 2027-01-02T05:16:20.446Z
 sources:
   - id: openwiki-source-e8a70cb0a32c0632124e2814
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultpassword/VaultPasswordLocal.kt
@@ -17,6 +17,10 @@ sources:
     resource: repo://apps/backend/src/config/core.ts
   - id: openwiki-source-6023b52aeb2e42ae8aca30d9
     resource: repo://apps/backend/src/config/storage.ts
+  - id: openwiki-source-ba12308d700629e537f6e474
+    resource: repo://apps/backend/src/lib/agent/run-admission.ts
+  - id: openwiki-source-d5c8d2608a2287cb7aa1c26e
+    resource: repo://apps/backend/src/lib/agent/thread-queue.ts
   - id: openwiki-source-5edf7f27b2b8b8bdf7233266
     resource: repo://apps/backend/src/lib/byos/secrets/shared.ts
   - id: openwiki-source-cd49cc7b99557275c31ef232
@@ -131,8 +135,8 @@ generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 # Data model and persistence
 
 The backend stores durable state in **MongoDB**, coordinates replicas through
-**Redis**, keeps files in **S3-compatible storage**, and encrypts secrets at
-the application layer before they reach the database.
+**Redis**, keeps files in **S3-compatible storage**, and encrypts secrets at the
+application layer before they reach the database.
 
 ## MongoDB
 
@@ -151,18 +155,18 @@ the database and Redis key prefixes.
 There is no ORM. Each module declares a TypeScript document type and a
 `collection()` accessor next to the code that uses it:
 
-- `src/models/` re-exported by `src/models.ts`: teams and members
-  (`team.ts`), cloud/devtool/integration **bindings**
-  (`bindings-cloud.ts`, `bindings-devtools.ts`, `bindings-integrations.ts`),
-  dashboards, database connections, designs, diagrams, boards, OAuth clients and
-  tokens, instructions and personal credentials.
+- `src/models/` re-exported by `src/models.ts`: teams and members (`team.ts`),
+  cloud/devtool/integration **bindings** (`bindings-cloud.ts`,
+  `bindings-devtools.ts`, `bindings-integrations.ts`), dashboards, database
+  connections, designs, diagrams, boards, OAuth clients and tokens, instructions
+  and personal credentials.
 - `src/lib/agent/db/`: conversations, messages, events, channels, archive,
   participants, read state and settings history (see
   [Conversations and turns](conversations-and-turns.md)).
 - `src/lib/identity/`: users, sessions, CLI tokens, MFA, device logins (see
   [Authentication](auth-and-identity.md)).
-- Feature folders own their own collections (triggers, memory, runtime
-  registry, vault, …).
+- Feature folders own their own collections (triggers, memory, runtime registry,
+  vault, …).
 
 Common binding fields are in `models/common.ts`: a `BindingAccess` allow-list
 with the connecting member as owner, a share choice (`private`, `team` or
@@ -175,9 +179,8 @@ groups (core, identity, vault, cli-tokens, user-sessions, agent, triggers, …),
 each group delegating to a `setup*Indexes` function exported by its owning
 module. `tolerateIndexConflict` turns Mongo errors 85/86 (an index with the same
 name but a different spec, typically created by another branch's backend on a
-shared replica set) into a warning, so one conflicting group does not
-crash-loop startup. TTL indexes expire short-lived documents such as sign-in
-sessions.
+shared replica set) into a warning, so one conflicting group does not crash-loop
+startup. TTL indexes expire short-lived documents such as sign-in sessions.
 
 ## Redis
 
@@ -198,44 +201,47 @@ What Redis is used for:
 - routing decision waits to the runtime that holds them;
 - rate-limit quotas (for example device login) and resumable stream replay.
 
-Without Redis, code paths that need cross-replica guarantees refuse to run
-outside development: run admission answers 503 (`lib/agent/run-admission.ts`),
-and the Bot dispatch queue refuses to enqueue (`lib/agent/thread-queue.ts`).
+The local development stack runs a single replica without Redis. Outside
+development, moving an Agent to another runtime or deleting it without Redis
+answers 503 (`lib/agent/run-admission.ts`). The Bot dispatch queue needs Redis
+everywhere and refuses to enqueue without it (`lib/agent/thread-queue.ts`).
 
 ## Recent conversations
 
-`mexerica_session_recents` keeps up to eight distinct conversations per
-user and team, newest first. Each visit contains a session ID and opening
-time, not a copy of the chat. The server checks membership and prunes
-conversations the user can no longer read. Concurrent writes retry against
-the latest revision so pruning does not erase a simultaneous visit.
-See [Desktop search](../desktop/agent-chat-ui.md#recent-conversations-in-search)
-for import and offline behavior.
+`mexerica_session_recents` keeps up to eight distinct conversations per user and
+team, newest first. Each visit contains a session ID and opening time, not a
+copy of the chat. The server checks membership and prunes conversations the user
+can no longer read. Concurrent writes retry against the latest revision so
+pruning does not erase a simultaneous visit. See
+[Desktop search](../desktop/agent-chat-ui.md#recent-conversations-in-search) for
+import and offline behavior.
 
 ## Computer waits
 
 MongoDB stores the sender's consent, full message, deadline and outcome
-separately from the session queue. A shared sequence orders ordinary and
-held sends across replicas. The [queue](conversations-and-turns.md#waiting-for-an-offline-computer)
-can therefore recover a missing entry without letting newer messages pass it.
+separately from the session queue. A shared sequence orders ordinary and held
+sends across replicas. The
+[queue](conversations-and-turns.md#waiting-for-an-offline-computer) can
+therefore recover a missing entry without letting newer messages pass it.
 
 ## Meeting Bot records
 
 Workspace Recall.ai connections are stored separately in
-`mexerica_meeting_byok_accounts`. The backend encrypts the credential at
-rest and returns only a masked identifier to administrators. The meeting
-Bot record identifies which account owns the call.
+`mexerica_meeting_byok_accounts`. The backend encrypts the credential at rest
+and returns only a masked identifier to administrators. The meeting Bot record
+identifies which account owns the call.
 
-`mexerica_meeting_bots` tracks a join independently of the conversation
-created for it. The reconciler uses these records to finish calls missing
-an end event and retry outstanding [usage records](acp-runtime-bridge.md#meeting-participation).
-The team-data registry includes meeting Bot records.
+`mexerica_meeting_bots` tracks a join independently of the conversation created
+for it. The reconciler uses these records to finish calls missing an end event
+and retry outstanding
+[usage records](acp-runtime-bridge.md#meeting-participation). The team-data
+registry includes meeting Bot records.
 
-The inviter's personal Drive receives a chronological Markdown document
-under `/transcriptions`. The stored document ID prevents duplicate copies
-for the same meeting Bot. Suggested commitments are pending human confirmation,
-not approved actions. Bot suggestions are excluded. The transcript store
-participates in account and team erasure.
+The inviter's personal Drive receives a chronological Markdown document under
+`/transcriptions`. The stored document ID prevents duplicate copies for the same
+meeting Bot. Suggested commitments are pending human confirmation, not approved
+actions. Bot suggestions are excluded. The transcript store participates in
+account and team erasure.
 
 ## Desktop crash metadata
 
@@ -251,35 +257,35 @@ written objects and events are not moved or cleaned up by this policy.
 configured by `MEXERICA_FILE_TRANSFER_*` (`config/storage.ts`): bucket, region,
 keys and an optional endpoint for any S3-compatible service (RustFS/MinIO in the
 dev and Compose stacks, R2, …). The function already takes a `teamId` so a
-per-team bring-your-own bucket can be added without changing callers. It is
-used for file transfer, attachments and generated artifacts, typically through
+per-team bring-your-own bucket can be added without changing callers. It is used
+for file transfer, attachments and generated artifacts, typically through
 presigned URLs.
 
 ### File transfer volume
 
 The server reserves up to 5 GiB per team per fixed UTC hour. The number of
 transfers is not capped separately. Concurrent reservations share the same
-counter. Failed deliveries return their reserved bytes once. On exhaustion
-the response gives the next reset time; wait until then instead of retrying.
+counter. Failed deliveries return their reserved bytes once. On exhaustion the
+response gives the next reset time; wait until then instead of retrying.
 
 ## Secrets at rest
 
 Connected-account credentials, runtime keys and installation tokens are stored
 as `EncryptedEnvelope`s: AES-256-GCM with a `keyId`, IV, auth tag and
-ciphertext. `createSealer` (`lib/byos/secrets/shared.ts`) builds a sealer for one
-key from a list of env vars in fallback order. Rotation needs no downtime: set
-the new key in `NAME` and the old one in `NAME_PREVIOUS`, deploy, run
+ciphertext. `createSealer` (`lib/byos/secrets/shared.ts`) builds a sealer for
+one key from a list of env vars in fallback order. Rotation needs no downtime:
+set the new key in `NAME` and the old one in `NAME_PREVIOUS`, deploy, run
 `scripts/rewrap-byok-secrets.ts` to re-seal envelopes, then drop the previous
 key. GCM authentication means a wrong key fails instead of returning garbage.
 
 ## The Mexerica Vault
 
-A Vault can be opened with its vault password. Changing that password requires
-a session tied to an enrolled device, checked on the server.
-On a new device, Desktop can open the Vault with the vault password. A device
-trusts only its own key, and signing out forgets the Vault key.
-The CLI, iOS and Android apps can also open the Vault with the vault password.
-An Android device forgets its kept Vault key on restart.
+A Vault can be opened with its vault password. Changing that password requires a
+session tied to an enrolled device, checked on the server. On a new device,
+Desktop can open the Vault with the vault password. A device trusts only its own
+key, and signing out forgets the Vault key. The CLI, iOS and Android apps can
+also open the Vault with the vault password. An Android device forgets its kept
+Vault key on restart.
 
 `lib/vault.ts` stores a user's personal secrets **encrypted on their own
 devices**. The backend keeps device public keys (X25519), item ciphertext and
@@ -292,127 +298,131 @@ one per person (`mexerica vault keygen --user`). See [CLI](../clients/cli.md).
 
 ### Device confirmation
 
-Desktop, Android, iOS and the CLI first attempt normal approval or removal. Only a
-`vault_approver_required` response and an advertised `vaultApproval: 2`
-trigger a proof from the enrolled device. The proof binds the response to
-the challenge ID rather than a session identifier unknown to the client.
-The client retries the operation once. Other errors do not trigger proof.
+Desktop, Android, iOS and the CLI first attempt normal approval or removal. Only
+a `vault_approver_required` response and an advertised `vaultApproval: 2`
+trigger a proof from the enrolled device. The proof binds the response to the
+challenge ID rather than a session identifier unknown to the client. The client
+retries the operation once. Other errors do not trigger proof.
 
-With [Vault approval v2](../operations/self-hosting-deployment.md#feature-settings)
+With
+[Vault approval v2](../operations/self-hosting-deployment.md#feature-settings)
 enabled, approval requires another enrolled personal device. A Box or other
 non-Desktop computer can receive shared items but cannot approve devices.
-Removal requires an eligible personal device or the target's own session.
-The last enrolled device and the last eligible approver cannot be removed,
-even when another computer is enrolled.
-Accounts predating the enrollment records require fresh verification even
-for a first device. A previously used Vault cannot silently start over.
-A session is linked when it adds a device or proves possession of its key.
-Removing a device ends its linked session in the same transaction unless
-that session requested removal. Other sessions stay intact. If no session is linked, sign
-the device out separately.
+Removal requires an eligible personal device or the target's own session. The
+last enrolled device and the last eligible approver cannot be removed, even when
+another computer is enrolled. Accounts predating the enrollment records require
+fresh verification even for a first device. A previously used Vault cannot
+silently start over. A session is linked when it adds a device or proves
+possession of its key. Removing a device ends its linked session in the same
+transaction unless that session requested removal. Other sessions stay intact.
+If no session is linked, sign the device out separately.
 
-Removing a Vault device is one database transaction. The backend checks
-that another enrolled personal device can still open each affected legacy item and
-typed entry. It removes the device and drops its wrapped keys together.
-If any step fails, none of these changes are committed.
+Removing a Vault device is one database transaction. The backend checks that
+another enrolled personal device can still open each affected legacy item and
+typed entry. It removes the device and drops its wrapped keys together. If any
+step fails, none of these changes are committed.
 
-Desktop, Android, iOS and the CLI distinguish enrollment from local trust. Before
-sharing new keys with another enrolled device, compare its fingerprint and
-confirm it on the sending device. Approving a device here also confirms it
-here. Trust binds the device ID and the compared key. Reusing the same key
-under a different ID requires another comparison. Removing a device clears
-its local confirmations. Other clients forget it when a complete, valid list
-for the same account no longer includes it. An offline device still listed
-is not removed. Failed or partial reads do not clear trust. Desktop does
-not add a recipient just because the server lists it during rotation.
+Desktop, Android, iOS and the CLI distinguish enrollment from local trust.
+Before sharing new keys with another enrolled device, compare its fingerprint
+and confirm it on the sending device. Approving a device here also confirms it
+here. Trust binds the device ID and the compared key. Reusing the same key under
+a different ID requires another comparison. Removing a device clears its local
+confirmations. Other clients forget it when a complete, valid list for the same
+account no longer includes it. An offline device still listed is not removed.
+Failed or partial reads do not clear trust. Desktop does not add a recipient
+just because the server lists it during rotation.
 
 ### Starting the Vault again
 
-Desktop, Android, iOS and the CLI use the same versioned restart contract.
-The user acknowledges the loss of access and verifies identity using a
-method offered by the server. An explicit refusal keeps the old local key.
-If the final response is lost, the client keeps the pending key separate
-and checks for an enrolled device with that exact public key before
-promoting it. A missing response alone is not proof of success.
+Desktop, Android, iOS and the CLI use the same versioned restart contract. The
+user acknowledges the loss of access and verifies identity using a method
+offered by the server. An explicit refusal keeps the old local key. If the final
+response is lost, the client keeps the pending key separate and checks for an
+enrolled device with that exact public key before promoting it. A missing
+response alone is not proof of success.
 
-If every enrolled device is lost, a server advertising `vaultRestart: 1`
-can start an empty Vault after fresh identity verification. This is not
-recovery of the old contents. Prior items, entries and files remain sealed
-in a retired generation and are not available to the new device.
+If every enrolled device is lost, a server advertising `vaultRestart: 1` can
+start an empty Vault after fresh identity verification. This is not recovery of
+the old contents. Prior items, entries and files remain sealed in a retired
+generation and are not available to the new device.
 
-Before issuing a challenge and again before committing the restart, the
-server checks whether any legacy item or typed entry can only be opened
-on a Box. If so, it refuses the restart without spending the receipt.
-Save and verify a copy on a personal device before retrying.
+Before issuing a challenge and again before committing the restart, the server
+checks whether any legacy item or typed entry can only be opened on a Box. If
+so, it refuses the restart without spending the receipt. Save and verify a copy
+on a personal device before retrying.
 
 The server consumes a single-use receipt, retires the old devices and enrolls
-the new one in a single transaction. A failure rolls back all three changes.
-A second restart within 24 hours is refused. Sessions linked to retired
-devices end; other sessions except the verified one also end by default.
+the new one in a single transaction. A failure rolls back all three changes. A
+second restart within 24 hours is refused. Sessions linked to retired devices
+end; other sessions except the verified one also end by default.
 
 ### Linking a computer
 
-Every new share must keep at least one enrolled personal device as a reader.
-A linked personal Desktop qualifies; a remote computer, Box, pending device
-or stale selection does not. The server checks both legacy and typed items.
-Desktop also checks the selection locally, including against older servers.
+Every new share must keep at least one enrolled personal device as a reader. A
+linked personal Desktop qualifies; a remote computer, Box, pending device or
+stale selection does not. The server checks both legacy and typed items. Desktop
+also checks the selection locally, including against older servers.
 
 Desktop can link a personal Vault device to the computer it runs on. With
-approval v2 enabled, that computer must be registered as the person's own,
-not enrolled with a join token. With either setting, a Box cannot use a
-personal device key and linking never replaces an existing computer reader.
-If the CLI already enrolled this computer, first share any items only its
-key can open with another device and verify access before removing that
-CLI entry and linking Desktop.
+approval v2 enabled, that computer must be registered as the person's own, not
+enrolled with a join token. With either setting, a Box cannot use a personal
+device key and linking never replaces an existing computer reader. If the CLI
+already enrolled this computer, first share any items only its key can open with
+another device and verify access before removing that CLI entry and linking
+Desktop.
 
 ### Typed entries
 
-The synchronized login schema excludes [device-local one-time code setup](../desktop/electron-architecture.md#device-local-one-time-codes).
-The backend rejects entry writes containing setup material. Existing
-version 2 readers continue to receive the ordinary login format.
+The synchronized login schema excludes
+[device-local one-time code setup](../desktop/electron-architecture.md#device-local-one-time-codes).
+The backend rejects entry writes containing setup material. Existing version 2
+readers continue to receive the ordinary login format.
 
 Typed entries are separate from legacy named items. The server advertises
-version 2 through `GET /mexerica-vault/capabilities` only when enabled. Treat
-a missing capability or an older server's 404 as unavailable. A signed-in
-person or personal token can use `/mexerica-vault/entries`; Bots and tasks
-cannot. On supported servers, [Desktop](../desktop/electron-architecture.md#typed-vault-entries),
-[Android](../clients/android.md#typed-vault-entries) and [iOS](../clients/ios.md#typed-vault-entries) expose these
-entries alongside legacy items.
+version 2 through `GET /mexerica-vault/capabilities` only when enabled. Treat a
+missing capability or an older server's 404 as unavailable. A signed-in person
+or personal token can use `/mexerica-vault/entries`; Bots and tasks cannot. On
+supported servers,
+[Desktop](../desktop/electron-architecture.md#typed-vault-entries),
+[Android](../clients/android.md#typed-vault-entries) and
+[iOS](../clients/ios.md#typed-vault-entries) expose these entries alongside
+legacy items.
 
-The client seals the summary (including title and type) separately from the
-body and checks the returned entry ID. The server stores ciphertext under a
-lowercase UUID and revision. Edits and deletes must match the revision read.
-Legacy items and entries share the Vault lock and count limit, but legacy
-routes cannot overwrite entries. Account deletion covers both stores.
+The client seals the summary (including title and type) separately from the body
+and checks the returned entry ID. The server stores ciphertext under a lowercase
+UUID and revision. Edits and deletes must match the revision read. Legacy items
+and entries share the Vault lock and count limit, but legacy routes cannot
+overwrite entries. Account deletion covers both stores.
 
 Removing a device drops its wrapped keys and marks the entries it held for
 rotation. Removal is refused if an entry would lose its last device. Desktop's
 `rotateLeft()` re-encrypts marked entries it can open with fresh keys for the
-remaining locally confirmed recipients. It leaves inaccessible entries for another device and
-uses revision checks to avoid overwriting a concurrent rotation.
+remaining locally confirmed recipients. It leaves inaccessible entries for
+another device and uses revision checks to avoid overwriting a concurrent
+rotation.
 
 ### Vault document files
 
-With `vaultEntries.documents` enabled, the client uploads encrypted bytes
-before saving the entry. MongoDB tracks the file; the bytes live in dedicated
+With `vaultEntries.documents` enabled, the client uploads encrypted bytes before
+saving the entry. MongoDB tracks the file; the bytes live in dedicated
 [durable storage](../operations/self-hosting-deployment.md#mexerica-deployment-settings).
-The Vault lock serializes quota checks. An entry can attach only its own
-owner's uploads for that entry. A failed save leaves the previous entry intact.
-The cleanup sweep removes unclaimed uploads after a day and files no longer
+The Vault lock serializes quota checks. An entry can attach only its own owner's
+uploads for that entry. A failed save leaves the previous entry intact. The
+cleanup sweep removes unclaimed uploads after a day and files no longer
 referenced by an entry. Account erasure includes the owner's files.
 
 ## Secret cards and masking
 
 A credential card requesting a single secret can direct Desktop, iOS or Android
-to save it to the Vault instead of posting it to chat. Saving does not grant
-a Bot access. In **Settings → Vault**, check that the item is shared with
-the computer the Bot uses. Desktop shows the destination in both chat and
-Inbox. Legacy file cards and website forms describe their runtime files
-rather than promising Vault storage.
+to save it to the Vault instead of posting it to chat. Saving does not grant a
+Bot access. In **Settings → Vault**, check that the item is shared with the
+computer the Bot uses. Desktop shows the destination in both chat and Inbox.
+Legacy file cards and website forms describe their runtime files rather than
+promising Vault storage.
 
-Local command output and the runtime adapter mask known
-Vault values; this is not a guarantee for transformed data. The private project
-notes keyring is reserved: generic deletion and computer reads are refused.
+Local command output and the runtime adapter mask known Vault values; this is
+not a guarantee for transformed data. The private project notes keyring is
+reserved: generic deletion and computer reads are refused.
 
 ## Related
 

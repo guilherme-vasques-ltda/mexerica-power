@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:212528f0d6f6633cf03bc8cbc44bb0c09ebe20eff3f9c896aee17a9e17ea3cfa",
+  "pageVersion": "sha256:aadbf9576a26f3ab58ff1c208bad46b19752ce287bc1b5d17c594f5b1fc94287",
   "claims": [
     {
       "id": "claim_529c0861c1574e0cb636d5a48b4bc181",
@@ -108,7 +108,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:93513af76f61a0f3cd9600c18242b35bb6165fa302fdd6c340510d9b13b27488"
+          "version": "repo-file-v1:sha256:60aad2b1d1a05fa67cf2670694d7995f01f4a4b2ee48eb5f418ef709c1b58987"
         }
       ]
     },
@@ -136,7 +136,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-wait/store.ts",
-          "version": "repo-file-v1:sha256:ff0a15e2babeb34e348ac443672b9228bc75762e8495fa744786b74a925bb674"
+          "version": "repo-file-v1:sha256:bd50a9a912d524c220ada4cc90c7c47bdb2ca893ff9eb7362af7725685464316"
         }
       ]
     },
@@ -171,6 +171,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T05:09:57.892Z"
+    "at": "2027-01-02T05:16:22.190Z"
   }
 }

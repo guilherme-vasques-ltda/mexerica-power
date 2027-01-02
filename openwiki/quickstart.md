@@ -5,7 +5,7 @@ description: Orientation to the Mexerica monorepo and a task-to-page routing map
 tags: [quickstart, overview, navigation]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T05:09:57.892Z
+    at: 2027-01-02T05:16:22.190Z
 sources:
   - id: openwiki-source-18ea51f591fdac987766ed92
     resource: repo://apps/backend/src/config/mexerica-personal-areas.test.ts
@@ -105,7 +105,8 @@ fit and how one turn travels from a client to a runtime and back.
 
 ## Ground rules worth knowing first
 
-For refreshes and evidence checks see [Maintaining the code wiki](../docs/mexerica/openwiki.md).
+For refreshes and evidence checks see
+[Maintaining the code wiki](../docs/mexerica/openwiki.md).
 
 - Develop with `bun run dev` from the repository root; never start Desktop on
   its own. Every checkout gets isolated ports, profile and sign-in.
@@ -124,26 +125,31 @@ Each product feature has its own page in [features](features/index.md):
 [Pages](features/pages.md), [Projects](features/projects.md),
 [Skyberga](features/skyberga.md) and [Web client](features/web-client.md).
 
-Compare [private tasks, people and notes](architecture/system-overview.md#personal-areas)
-with [tasks shared by two people](architecture/system-overview.md#human-shared-tasks).
+Compare
+[private tasks, people and notes](architecture/system-overview.md#personal-areas)
+with
+[tasks shared by two people](architecture/system-overview.md#human-shared-tasks).
 
-For a computer that is offline, compare [Desktop's wait offer](desktop/agent-chat-ui.md#waiting-for-a-computer)
-with [server queue ordering and recovery](backend/conversations-and-turns.md#waiting-for-an-offline-computer).
+For a computer that is offline, compare
+[Desktop's wait offer](desktop/agent-chat-ui.md#waiting-for-a-computer) with
+[server queue ordering and recovery](backend/conversations-and-turns.md#waiting-for-an-offline-computer).
 
-For the standalone [Chrome side panel](architecture/system-overview.md#chrome-side-panel),
-see [extension build and tests](testing/testing-strategy.md#chrome-extension).
-The [Desktop Chrome profile](desktop/local-runtime.md#chrome-profile) is a
-separate integration.
+For the standalone
+[Chrome side panel](architecture/system-overview.md#chrome-side-panel), see
+[extension build and tests](testing/testing-strategy.md#chrome-extension). The
+[Desktop Chrome profile](desktop/local-runtime.md#chrome-profile) is a separate
+integration.
 
 For Mac guidance, approvals, Point and Ask or live assistance, start at
 [Skyberga on macOS](desktop/local-runtime.md#skyberga-on-macos). For meeting
-participation and usage records, see [meeting Bots](backend/acp-runtime-bridge.md#meeting-participation).
+participation and usage records, see
+[meeting Bots](backend/acp-runtime-bridge.md#meeting-participation).
 
-Use [Maps and Screens](desktop/agent-chat-ui.md#maps-and-screens) to
-describe a process or try a simulated journey directly from chat.
+Use [Maps and Screens](desktop/agent-chat-ui.md#maps-and-screens) to describe a
+process or try a simulated journey directly from chat.
 
-For the [embedded engine](desktop/local-runtime.md#embedded-engine) included by default on Desktop,
-see [per-Bot selection](backend/bots.md#choosing-an-engine),
+For the [embedded engine](desktop/local-runtime.md#embedded-engine) included by
+default on Desktop, see [per-Bot selection](backend/bots.md#choosing-an-engine),
 [private Linux hosting](clients/cli.md#private-linux-engine-host) and
 [image analysis](desktop/electron-architecture.md#image-analysis).
 
@@ -155,10 +161,13 @@ For approved coding tasks in private Bot chats, see
 For read-only progress across a connected project, see
 [Project progress in Capy](backend/integrations-and-credentials.md#project-progress-in-capy).
 
-Start with [Projects and memory](backend/memory-and-skills.md#projects-and-project-memory),
-[Sessions](backend/bots.md#sessions-and-scheduled-runs), [live cards](desktop/agent-chat-ui.md#live-cards-in-channel-posts),
+Start with
+[Projects and memory](backend/memory-and-skills.md#projects-and-project-memory),
+[Sessions](backend/bots.md#sessions-and-scheduled-runs),
+[live cards](desktop/agent-chat-ui.md#live-cards-in-channel-posts),
 [Vault cards](backend/data-model-and-persistence.md#secret-cards-and-masking),
 [WhatsApp](backend/chat-platform-integrations.md#whatsapp-on-the-bots-computer),
-[Auto Mode](backend/conversations-and-turns.md#auto-mode), [Boxes](backend/devices-and-runtimes.md#boxes)
-or [server settings](operations/self-hosting-deployment.md#mexerica-deployment-settings).
+[Auto Mode](backend/conversations-and-turns.md#auto-mode),
+[Boxes](backend/devices-and-runtimes.md#boxes) or
+[server settings](operations/self-hosting-deployment.md#mexerica-deployment-settings).
 Look under each app's `mexerica/` directory for product-specific behavior.

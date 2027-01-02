@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:faaa7a39f65bc5e5b4e42c565e56495656738f52ad1139a387600f46d0c02e4c",
+  "pageVersion": "sha256:1427a0d57f9445fd302f51d89479f2bf0e7c9dc1efee396f5c67ecd907a90dbb",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -112,7 +112,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autonomy.ts",
-          "version": "repo-file-v1:sha256:df0e4b56f93e52916210b38c4a27e42252d34f6e62e43015cb3f95b6af24c169"
+          "version": "repo-file-v1:sha256:bf8b66a4795a91c90d0f608ed62cc9f06c8cbb25cc0150d2ebd78031e8ccfb93"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
@@ -186,7 +186,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/identity.ts",
-          "version": "repo-file-v1:sha256:c0ca00640122d1f9af077c2b86242d4f1358ab79e7f1672bc3a60facc661a2ec"
+          "version": "repo-file-v1:sha256:c9c0c466afa6b96af9b3b13f0f6eebe89d72a3a3b49397fb913991a006af1895"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/identity.mongo.test.ts",
@@ -392,7 +392,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch-slots.ts",
-          "version": "repo-file-v1:sha256:c95187d2c9dd36bbc4bdcf08fe697ecb279600823da437fa8d4044b94938c474"
+          "version": "repo-file-v1:sha256:4ae91f92b386f963a05167d10c8ff3429fef931e1fc592363b40063b027e816f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch-store.ts",
@@ -901,6 +901,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T05:09:57.678Z"
+    "at": "2027-01-02T05:16:21.179Z"
   }
 }

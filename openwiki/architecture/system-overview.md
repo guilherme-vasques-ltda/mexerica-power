@@ -5,7 +5,7 @@ description: How the Mexerica backend, Desktop, agent runtimes, mobile apps and 
 tags: [architecture, overview, agent-turn, acp]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T05:09:57.678Z
+    at: 2027-01-02T05:16:21.179Z
 sources:
   - id: openwiki-source-59df317e89c1892d57549540
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/AgentChatApi.kt
@@ -266,8 +266,8 @@ generated: { by: "openwiki", at: "2026-12-15T15:31:48.188Z" }
 
 # System overview
 
-Mexerica runs coding agents (Claude Code, Codex and other ACP-speaking agents) for
-teams. People talk to an agent in a shared conversation from Desktop, iOS,
+Mexerica runs coding agents (Claude Code, Codex and other ACP-speaking agents)
+for teams. People talk to an agent in a shared conversation from Desktop, iOS,
 Android, the CLI or a chat platform; the backend owns the conversation and
 streams the agent's output; a separate **runtime** process actually runs the
 agent.
@@ -305,11 +305,11 @@ flowchart LR
 ## The pieces
 
 - **Backend** (`apps/backend`): a single Hono app assembled in
-  `apps/backend/src/index-app.ts`. It mounts route groups for auth, teams,
-  agent conversations (`/agent`), triggers and reminders, MCP (`/mcp`) and its
-  OAuth server (`/oauth`), per-provider integration apps (`/github-app`,
-  `/slack-app`, …), chat platforms (`/slack`, `/discord`, `/lark`), the vault and
-  admin. See [Backend bootstrap](../backend/server-bootstrap-and-config.md).
+  `apps/backend/src/index-app.ts`. It mounts route groups for auth, teams, agent
+  conversations (`/agent`), triggers and reminders, MCP (`/mcp`) and its OAuth
+  server (`/oauth`), per-provider integration apps (`/github-app`, `/slack-app`,
+  …), chat platforms (`/slack`, `/discord`, `/lark`), the vault and admin. See
+  [Backend bootstrap](../backend/server-bootstrap-and-config.md).
 - **Runtime** (`apps/runtime`): a long-lived process with one coding agent
   behind the [OpenAB gateway](../runtime/openab-gateway.md). The backend does
   not run the agent; it opens an ACP session against a runtime. Runtimes can be
@@ -324,35 +324,36 @@ flowchart LR
   [endpoint selection](../desktop/api-endpoint-and-sign-in.md). In this build,
   adding your own computer from Settings is
   [switched off](../desktop/api-endpoint-and-sign-in.md#switched-off-in-this-build).
-  [Passkeys](../desktop/api-endpoint-and-sign-in.md#passkeys) use the system browser.
+  [Passkeys](../desktop/api-endpoint-and-sign-in.md#passkeys) use the system
+  browser.
 - **iOS / Android** (`apps/ios`, `apps/android`): mobile clients that pick a
   conversation back up away from the desk. See [iOS](../clients/ios.md) and
   [Android](../clients/android.md).
 - **CLI** (`apps/cli`): Rust client for conversations, bots, triggers and the
-  vault, and a way to run a local runtime as a service. See [CLI](../clients/cli.md).
+  vault, and a way to run a local runtime as a service. See
+  [CLI](../clients/cli.md).
 
-All clients reach the same conversation endpoint, `POST /agent/chat`
-(Desktop in `apps/desktop/electron/agent/chat-attempt.ts`, Android in
-`AgentChatApi.kt`, iOS in `Services/Chat/AgentChatAPI.swift`, the CLI in
-`apps/cli/src/api.rs`).
+All clients reach the same conversation endpoint, `POST /agent/chat` (Desktop in
+`apps/desktop/electron/agent/chat-attempt.ts`, Android in `AgentChatApi.kt`, iOS
+in `Services/Chat/AgentChatAPI.swift`, the CLI in `apps/cli/src/api.rs`).
 
 ### Chrome side panel
 
-`apps/extension` is a standalone Manifest V3 client. Sign in directly to
-the hosted or self-hosted server, select a workspace and choose a Bot or
+`apps/extension` is a standalone Manifest V3 client. Sign in directly to the
+hosted or self-hosted server, select a workspace and choose a Bot or
 conversation. The panel prefers Berga when available. It streams replies,
-accepts file attachments and can record voice for transcription.
-**Use this page** attaches the title, URL, selection and readable text, not
-form values. Annotation mode can attach a screenshot with up to ten pins.
+accepts file attachments and can record voice for transcription. **Use this
+page** attaches the title, URL, selection and readable text, not form values.
+Annotation mode can attach a screenshot with up to ten pins.
 
 Mentions on X in the extension use the Mexerica bot handle.
 
 The backend bridge in `apps/backend/src/mexerica/chrome-extension/` reports
-connected panels and their conversation match. A specified panel must
-exist; the server does not silently substitute another. Disconnecting or
-replacing the event stream cancels outstanding requests. Browser content
-is treated as external data. The panel and its background tabs are distinct
-from [Desktop profile pairing](../desktop/local-runtime.md#chrome-profile).
+connected panels and their conversation match. A specified panel must exist; the
+server does not silently substitute another. Disconnecting or replacing the
+event stream cancels outstanding requests. Browser content is treated as
+external data. The panel and its background tabs are distinct from
+[Desktop profile pairing](../desktop/local-runtime.md#chrome-profile).
 
 ## Which backend a client talks to
 
@@ -410,11 +411,12 @@ sequenceDiagram
    returns `streamAgentRunResponse`, a server-sent-event stream that replays
    frames from `resumeFrom` and then follows new ones with heartbeats.
 5. **Talk ACP.** `runClaudeCodePreviewChatTurn`
-   (`routes/agent/chat-preview-turn.ts`) prepares the prompt, memory, MCP servers
-   and credentials, then drives an `OpenAbAcpClient`. The client connects a
-   WebSocket to the runtime with subprotocols `openab.bearer.<key>` and
-   `acp.v1`; a local device's runtime is reached through its tunnel instead of a
-   direct socket. See [ACP bridge to agent runtimes](../backend/acp-runtime-bridge.md).
+   (`routes/agent/chat-preview-turn.ts`) prepares the prompt, memory, MCP
+   servers and credentials, then drives an `OpenAbAcpClient`. The client
+   connects a WebSocket to the runtime with subprotocols `openab.bearer.<key>`
+   and `acp.v1`; a local device's runtime is reached through its tunnel instead
+   of a direct socket. See
+   [ACP bridge to agent runtimes](../backend/acp-runtime-bridge.md).
 6. **Stream back.** ACP `session/update` messages become run frames (text,
    reasoning, tool cards). Permission requests become approval cards that any
    participant can answer; the decision flows back to the runtime.
@@ -436,122 +438,132 @@ storage holds files and attachments. See
 
 ## Where to go next
 
-- Running everything locally: [Local development stack](../operations/local-development.md).
-- Deploying your own: [Self-hosting and deployment](../operations/self-hosting-deployment.md).
-- Repository conventions and CI: [Repository layout and tooling](repository-layout-and-tooling.md).
-- Product features, one page each: [Cloud computers](../features/cloud-computers.md), [Engine](../features/engine.md), [Pages](../features/pages.md), [Projects](../features/projects.md), [Skyberga](../features/skyberga.md) and [Web client](../features/web-client.md).
+- Running everything locally:
+  [Local development stack](../operations/local-development.md).
+- Deploying your own:
+  [Self-hosting and deployment](../operations/self-hosting-deployment.md).
+- Repository conventions and CI:
+  [Repository layout and tooling](repository-layout-and-tooling.md).
+- Product features, one page each:
+  [Cloud computers](../features/cloud-computers.md),
+  [Engine](../features/engine.md), [Pages](../features/pages.md),
+  [Projects](../features/projects.md), [Skyberga](../features/skyberga.md) and
+  [Web client](../features/web-client.md).
 
 ## Product modules and data ownership
 
-The workspace includes [project notebooks](../backend/memory-and-skills.md#projects-and-project-memory),
-Drive items and comments, private rooms, and Berga's briefs and autonomy controls.
-The backend owns visibility and persistence. When adding team or account data,
-check the export and deletion registry as well as normal request handlers.
-The management area has separate access checks, session and usage views, and
-an audit trail for reads. Do not infer management access from ordinary team membership.
+The workspace includes
+[project notebooks](../backend/memory-and-skills.md#projects-and-project-memory),
+Drive items and comments, private rooms, and Berga's briefs and autonomy
+controls. The backend owns visibility and persistence. When adding team or
+account data, check the export and deletion registry as well as normal request
+handlers. The management area has separate access checks, session and usage
+views, and an audit trail for reads. Do not infer management access from
+ordinary team membership.
 
 ### Personal areas
 
 Desktop checks availability before showing **My tasks**, **People** and
-**Notes**. Each area is private to one person in one team. Team membership
-or administrator status does not grant access to another person's records.
-These are online views, not a local offline queue.
+**Notes**. Each area is private to one person in one team. Team membership or
+administrator status does not grant access to another person's records. These
+are online views, not a local offline queue.
 
 - **My tasks** saves a quick entry to **Inbox** with just its title. A date is
-  set only when the typed text names one, even when the entry is added from **Today**. Details support dated repeats. Archiving is
-  separate from completing or deleting a task.
+  set only when the typed text names one, even when the entry is added from
+  **Today**. Details support dated repeats. Archiving is separate from
+  completing or deleting a task.
 - **People** keeps personal contacts, important dates and routines.
-- **Notes** supports quick capture and search. A failed save keeps the
-  draft, and a conflict presents both versions.
+- **Notes** supports quick capture and search. A failed save keeps the draft,
+  and a conflict presents both versions.
 
 Notes appear as a wall of cards, and People and Notes are added and edited in a
-modal. They show category filters with counts. Notes can have a colour, be pinned or archived, and a person can
-carry contact details. The server can show a notice in these areas. Built-in categories use stable keys; custom categories use
-the names you enter. Before saving, a window without a recent availability
+modal. They show category filters with counts. Notes can have a colour, be
+pinned or archived, and a person can carry contact details. The server can show
+a notice in these areas. Built-in categories use stable keys; custom categories
+use the names you enter. Before saving, a window without a recent availability
 check asks the server again. If access is denied, it does not send the edit.
 
-The server enables each area by default. An optional pilot list narrows
-access for that area. Account and team erasure remove the corresponding
-records. Personal tasks are separate from the two-person assignments below.
+The server enables each area by default. An optional pilot list narrows access
+for that area. Account and team erasure remove the corresponding records.
+Personal tasks are separate from the two-person assignments below.
 
 Each person can turn **My tasks**, **People**, **Notes** and the calendar off.
-The choice is stored on the server for that person; the device is used only
-as a fallback. Turning an area off hides it on this device without deleting
-its records, and the switch is not visible to other members.
+The choice is stored on the server for that person; the device is used only as a
+fallback. Turning an area off hides it on this device without deleting its
+records, and the switch is not visible to other members.
 
 ### Human shared tasks
 
 Desktop has a separate team view for work one person assigns to one other
-eligible member of the same team. The backend requires a human session,
-binds access to the participant’s current membership, and does not grant
-visibility to other members or administrators. Shared tasks do not become
-Bot tasks or calendar items. The read and write settings both default off;
-write also requires read. Team exports omit these records; team or account
-erasure removes the task and its embedded history and operation receipts.
+eligible member of the same team. The backend requires a human session, binds
+access to the participant’s current membership, and does not grant visibility to
+other members or administrators. Shared tasks do not become Bot tasks or
+calendar items. The read and write settings both default off; write also
+requires read. Team exports omit these records; team or account erasure removes
+the task and its embedded history and operation receipts.
 
-An explicit team-member setting, off by default, lets active administrators
-and editors assign work to another eligible member of their own team without
-a configured pair. It does not give anyone access to tasks they did not send
-or receive. Each participant's task list remains bounded. Legacy deployments
-can still configure one distinct pair per team. Providing a nonempty pair
-setting prevents team-member mode; invalid pair entries leave that mode
-unavailable and grant no pair access. The sidebar discovers availability
-on mount, scope change, focus or reconnection; periodic refresh is limited
-to the open, authorized page. Writes confirm the human session before
-starting and fence the session record in the task transaction; the response
-checks the session again.
+An explicit team-member setting, off by default, lets active administrators and
+editors assign work to another eligible member of their own team without a
+configured pair. It does not give anyone access to tasks they did not send or
+receive. Each participant's task list remains bounded. Legacy deployments can
+still configure one distinct pair per team. Providing a nonempty pair setting
+prevents team-member mode; invalid pair entries leave that mode unavailable and
+grant no pair access. The sidebar discovers availability on mount, scope change,
+focus or reconnection; periodic refresh is limited to the open, authorized page.
+Writes confirm the human session before starting and fence the session record in
+the task transaction; the response checks the session again.
 
-Task writes check both participants' account deletion deadlines, regardless
-of whether the login or membership still exists. The check uses the MongoDB clock, not the application server clock. The transaction checks
-again before commit, and account erasure uses the same account fence to
-serialize with in-flight writes. From either participant's deletion deadline,
-neither can read a task or obtain its history, even before account erasure.
-Closed tasks stop appearing after 90 days and the periodic erasure job removes
-their entire records, including history and receipts. Open tasks do not expire. The recipient selector, task lists and details distinguish people with
-identical display names by using usernames already available in the team.
-Labels omit emails and internal IDs. Ambiguous recipients are not offered;
-for an existing task, an unavailable label stays generic without changing
-who can read the task.
-New closures use a MongoDB timestamp; older closed rows fall back to their
-last update time. The Desktop leaves no item-specific notice after a refresh
-removes a task.
+Task writes check both participants' account deletion deadlines, regardless of
+whether the login or membership still exists. The check uses the MongoDB clock,
+not the application server clock. The transaction checks again before commit,
+and account erasure uses the same account fence to serialize with in-flight
+writes. From either participant's deletion deadline, neither can read a task or
+obtain its history, even before account erasure. Closed tasks stop appearing
+after 90 days and the periodic erasure job removes their entire records,
+including history and receipts. Open tasks do not expire. The recipient
+selector, task lists and details distinguish people with identical display names
+by using usernames already available in the team. Labels omit emails and
+internal IDs. Ambiguous recipients are not offered; for an existing task, an
+unavailable label stays generic without changing who can read the task. New
+closures use a MongoDB timestamp; older closed rows fall back to their last
+update time. The Desktop leaves no item-specific notice after a refresh removes
+a task.
 
-The shared-task HTTP failure count has
-only two outcome labels, conflict and error, and carries no task content
-or identifiers. The assignment form uses the desktop's labeled, keyboard-
-operable person selector.
+The shared-task HTTP failure count has only two outcome labels, conflict and
+error, and carries no task content or identifiers. The assignment form uses the
+desktop's labeled, keyboard- operable person selector.
 
 ### Problem reports from a chat
 
 A person can report a problem from a chat. The offer appears only on the
 official server. Before the person sees the report card, the server masks
-secrets and obvious personal data such as e-mail addresses, phone numbers,
-tax ids, card numbers and credentials in links. The report can go to an
-external tracker that the operator configures. Support reports are enabled
-by default.
+secrets and obvious personal data such as e-mail addresses, phone numbers, tax
+ids, card numbers and credentials in links. The report can go to an external
+tracker that the operator configures. Support reports are enabled by default.
 
 A screenshot attached to a report is kept only until the report is sent. The
 person can add a follow-up to a report they sent.
 
 ### Berga full access for Bots
 
-A server key, `MEXERICA_BERGA_FULL_ACCESS`, controls whether a Bot can use
-Berga with full access. Routes for Bots accept the owner's own Berga, and the
-Tower can report who asked for a task and which project and pull requests it
-links to. Connections are set only by an explicit mark, never by a schedule.
+A server key, `MEXERICA_BERGA_FULL_ACCESS`, controls whether a Bot can use Berga
+with full access. Routes for Bots accept the owner's own Berga, and the Tower
+can report who asked for a task and which project and pull requests it links to.
+Connections are set only by an explicit mark, never by a schedule.
 
 On Claude Code, Berga's coordination tools can be declared up front while
-`MEXERICA_BERGA_ALWAYS_LOADED` is on, so they are available without a separate lookup.
+`MEXERICA_BERGA_ALWAYS_LOADED` is on, so they are available without a separate
+lookup.
 
 ### Berga Director mode
 
-On the server, Berga can run in Director mode, which plans and reviews work
-for a team's Bots. Each approved step makes a single model call and checks
-access when the data is read. A paid but unusable gateway response does not
-start another engine in Director mode. The Director routes are declared in
-the access table, so they are not reachable without it.
-Desktop has a Director window and a Director summary card, which show the
-Director's record of work and let the person review it.
+On the server, Berga can run in Director mode, which plans and reviews work for
+a team's Bots. Each approved step makes a single model call and checks access
+when the data is read. A paid but unusable gateway response does not start
+another engine in Director mode. The Director routes are declared in the access
+table, so they are not reachable without it. Desktop has a Director window and a
+Director summary card, which show the Director's record of work and let the
+person review it.
 
 ### Berga identity
 
@@ -568,100 +580,106 @@ than leaving it in progress. The request stays open for recovery until its
 deadline. Restarting the Task puts the step back in progress. Cancellation,
 pause and stop are not crashes.
 
-On a new or lost runtime session, Berga selects the original conversation’s active and paused requests before applying its limit. The recovery prompt retains complete request references, distinguishes a failed lookup from no pending requests, and does not grant permission to resume paused work. In a private owner turn, `berga_overview` puts those requests ahead of the usual recent history and uses the state returned by the later read; the Tower’s general list is unchanged.
+On a new or lost runtime session, Berga selects the original conversation’s
+active and paused requests before applying its limit. The recovery prompt
+retains complete request references, distinguishes a failed lookup from no
+pending requests, and does not grant permission to resume paused work. In a
+private owner turn, `berga_overview` puts those requests ahead of the usual
+recent history and uses the state returned by the later read; the Tower’s
+general list is unchanged.
 
 ### Pausing Berga dispatch
 
-For a ready Bot the person owns, the Tower can offer a meeting shortcut
-when a team or managed meeting account is available. Selecting it opens
-the specialist's chat. It does not delegate work or start a meeting.
-See [meeting availability](../backend/acp-runtime-bridge.md#meeting-participation).
+For a ready Bot the person owns, the Tower can offer a meeting shortcut when a
+team or managed meeting account is available. Selecting it opens the
+specialist's chat. It does not delegate work or start a meeting. See
+[meeting availability](../backend/acp-runtime-bridge.md#meeting-participation).
 
-Desktop shows **Pause next steps** and **Resume request** in the Tower only
-for a signed-in owner on a server advertising `requestPause: 1`. The server
-route option defaults to off. Older deployments omit the controls. Resuming
-requires confirmation; if the Tower is full, the request remains paused.
-Cancellation is separate and final.
+Desktop shows **Pause next steps** and **Resume request** in the Tower only for
+a signed-in owner on a server advertising `requestPause: 1`. The server route
+option defaults to off. Older deployments omit the controls. Resuming requires
+confirmation; if the Tower is full, the request remains paused. Cancellation is
+separate and final.
 
 The backend can pause the next steps of a running request. A step reserved
 before the pause may finish; the request reports `pausing` until outstanding
-work settles, then `paused`. Stopping takes precedence. Resuming requires
-the current pause revision and valid access to the original conversation.
-Concurrent resumes advance the request only once, preserving the time left
-at the pause. This is separate from scheduling stalled-task checks.
+work settles, then `paused`. Stopping takes precedence. Resuming requires the
+current pause revision and valid access to the original conversation. Concurrent
+resumes advance the request only once, preserving the time left at the pause.
+This is separate from scheduling stalled-task checks.
 
-Once no step is starting, running or waiting, a paused request can release
-its active slot. Up to five requests can be parked per person and team;
-when that space is full, the paused request retains its slot. A parked
-request never resumes automatically. Explicit resume competes with new
-requests for active capacity and returns `no_slot` if none is available.
+Once no step is starting, running or waiting, a paused request can release its
+active slot. Up to five requests can be parked per person and team; when that
+space is full, the paused request retains its slot. A parked request never
+resumes automatically. Explicit resume competes with new requests for active
+capacity and returns `no_slot` if none is available.
 
-Before enabling pause, verify compatibility across API replicas, queue
-consumers and recovery workers, including the unique parking index.
-Before rollback, set `requestPause` to `resume-only` on all API replicas.
-This maintenance mode still advertises version 1 but exposes controls only
-for paused or pausing requests. New pauses return 404 even from an outdated
-screen. Owners can resume explicitly; changing modes never resumes work.
-Wait for pending writes and verify that no paused requests remain
-immediately before the switch. Do not force a resume or cancellation to
-clear the queue. See the [deployment guide](../../deploy/mexerica/producao.md).
+Before enabling pause, verify compatibility across API replicas, queue consumers
+and recovery workers, including the unique parking index. Before rollback, set
+`requestPause` to `resume-only` on all API replicas. This maintenance mode still
+advertises version 1 but exposes controls only for paused or pausing requests.
+New pauses return 404 even from an outdated screen. Owners can resume
+explicitly; changing modes never resumes work. Wait for pending writes and
+verify that no paused requests remain immediately before the switch. Do not
+force a resume or cancellation to clear the queue. See the
+[deployment guide](../../deploy/mexerica/producao.md).
 
 ### Berga stalled tasks
 
-When the server advertises `autopilot: 1`, Desktop offers a manual check in
-the Tower. It considers the owner's private tasks idle for more than three
-minutes with no active run, queued work or open question. Shared, delegated
-and Full Access tasks are excluded. The tool-free classifier rechecks privacy
-and live state around diagnosis. It proposes a reply or flags a decision;
-the person can open the task or dismiss the proposal. A manual check alone
-does not send a message.
+When the server advertises `autopilot: 1`, Desktop offers a manual check in the
+Tower. It considers the owner's private tasks idle for more than three minutes
+with no active run, queued work or open question. Shared, delegated and Full
+Access tasks are excluded. The tool-free classifier rechecks privacy and live
+state around diagnosis. It proposes a reply or flags a decision; the person can
+open the task or dismiss the proposal. A manual check alone does not send a
+message.
 
-With `autopilotAssisted: 1` as well, the person can edit a suggested reply
-and send it from the Tower. Decision-only proposals do not offer this action.
-The server reserves the session exclusively and rechecks the final history
-and task eligibility. It refuses busy, changed or unverifiable tasks instead
-of queuing a reply. A stable message ID lets the server reconcile a timeout
-without duplicating delivery. The message is attributed to **Berga Autopilot**
-without extra permissions, and the server records the outcome in its audit log.
+With `autopilotAssisted: 1` as well, the person can edit a suggested reply and
+send it from the Tower. Decision-only proposals do not offer this action. The
+server reserves the session exclusively and rechecks the final history and task
+eligibility. It refuses busy, changed or unverifiable tasks instead of queuing a
+reply. A stable message ID lets the server reconcile a timeout without
+duplicating delivery. The message is attributed to **Berga Autopilot** without
+extra permissions, and the server records the outcome in its audit log.
 
 With `autopilotSchedule: 1`, **Stalled tasks → Schedule** offers automatic
-checks every 15, 30, 60 or 120 minutes. Each person opts in separately for
-each team. Focus mode, quiet hours and the daily limit follow the person's
-settings. By default, scheduled checks only create proposals in the Tower.
-The schedule explains that each check sends the text of up to three stalled
-private tasks to the AI and counts against the person's or team's AI usage.
-With active rules, a suggested reply requires a second request using the
-same task text and account.
+checks every 15, 30, 60 or 120 minutes. Each person opts in separately for each
+team. Focus mode, quiet hours and the daily limit follow the person's settings.
+By default, scheduled checks only create proposals in the Tower. The schedule
+explains that each check sends the text of up to three stalled private tasks to
+the AI and counts against the person's or team's AI usage. With active rules, a
+suggested reply requires a second request using the same task text and account.
 
-With `autopilotAuto: 1`, enabling scheduled checks also makes a separate
-consent option available for limited automatic replies. Only new, high-confidence
+With `autopilotAuto: 1`, enabling scheduled checks also makes a separate consent
+option available for limited automatic replies. Only new, high-confidence
 proposals after consent can qualify: a simple continuation or a retry after a
 temporary failure. The server sends a fixed localized template, never generated
 reply text. Decisions and ineligible tasks stay for human review.
 
-Before sending automatically, the server also checks the question being
-answered and the full history since the owner's last message, including that
-message. An earlier automated reply does not reset this window. If the history
-is incomplete or exceeds 200 messages, Berga does not reply automatically.
-A risky question, an attachment or external content also prevents automatic
-delivery. Examples include network downloads, dependency installs, sub-agent
-work and output from an unverified background process.
-Refusals are recorded in Activity. This check
+Before sending automatically, the server also checks the question being answered
+and the full history since the owner's last message, including that message. An
+earlier automated reply does not reset this window. If the history is incomplete
+or exceeds 200 messages, Berga does not reply automatically. A risky question,
+an attachment or external content also prevents automatic delivery. Examples
+include network downloads, dependency installs, sub-agent work and output from
+an unverified background process. Refusals are recorded in Activity. This check
 does not replace the person's decision in assisted mode. The
 [deployment recipe](../operations/self-hosting-deployment.md#mexerica-deployment-settings)
-enables automatic replies by default; `MEXERICA_BERGA_AUTOPILOT_AUTO=false` turns them off.
+enables automatic replies by default; `MEXERICA_BERGA_AUTOPILOT_AUTO=false`
+turns them off.
 
-Each send requires a short-lived, single-use authorization and respects the
-task cooldown and daily reply limit. Activity records the automated sender;
-its reply is not a new human turn. Turning off scheduled checks revokes
-automatic replies. See [Berga](../../docs/mexerica/berga.md).
+Each send requires a short-lived, single-use authorization and respects the task
+cooldown and daily reply limit. Activity records the automated sender; its reply
+is not a new human turn. Turning off scheduled checks revokes automatic replies.
+See [Berga](../../docs/mexerica/berga.md).
 
-After three consecutive automated nudges for the same reason and the same
-last human message, Berga leaves the task for the owner instead of sending
-another nudge. A different reason or a new human message breaks the streak.
+After three consecutive automated nudges for the same reason and the same last
+human message, Berga leaves the task for the owner instead of sending another
+nudge. A different reason or a new human message breaks the streak.
 
 When `autopilotRules: 1` is advertised, **Stalled tasks → Rules** lets the
-person review [suggestions from private tasks](../backend/memory-and-skills.md#berga-operational-rules).
-Berga first classifies without rules. Only a `nudge` can enter the second
-pass. Rules can narrow eligibility, never raise confidence, turn a decision
-into a continuation or make an unsafe draft eligible for automatic delivery.
+person review
+[suggestions from private tasks](../backend/memory-and-skills.md#berga-operational-rules).
+Berga first classifies without rules. Only a `nudge` can enter the second pass.
+Rules can narrow eligibility, never raise confidence, turn a decision into a
+continuation or make an unsafe draft eligible for automatic delivery.
