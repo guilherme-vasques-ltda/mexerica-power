@@ -40,6 +40,14 @@ export function deviceOwner(device: AgentDevice): string {
   return device.box?.createdBy ?? device.userId
 }
 
+/** Whether the computer is this person's and no grant lets anyone else use it. */
+export const ownsAlone = (device: AgentDevice, userId: string): boolean =>
+  deviceOwner(device) === userId &&
+  !device.access?.some(
+    ({ everyone, userIds, managerIds }) =>
+      everyone || [...userIds, ...managerIds].some((id) => id !== userId),
+  )
+
 /** Who among these members can no longer use the computer under this team's new use list. */
 export function losingUse(
   memberIds: string[],

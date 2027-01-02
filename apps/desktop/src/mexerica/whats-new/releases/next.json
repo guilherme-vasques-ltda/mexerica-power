@@ -807,6 +807,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, **Skyberga** can now fill in a date or a time, as in an event of Calendar or a form in Safari or Chrome. It reads the field back before saying it is done.",
+        "pt-BR": "No Mac, a **Skyberga** agora preenche data e hora, como em um evento do Calendário ou em um formulário do Safari ou do Chrome. Ela relê o campo antes de dizer que terminou.",
+        "pt-PT": "No Mac, a **Skyberga** já preenche datas e horas, como num evento do Calendário ou num formulário do Safari ou do Chrome. Relê o campo antes de dizer que terminou.",
+        "es": "En el Mac, **Skyberga** ya puede rellenar una fecha o una hora, como en un evento de Calendario o en un formulario de Safari o Chrome. Vuelve a leer el campo antes de decir que ha terminado.",
+        "es-AR": "En la Mac, **Skyberga** ya puede completar una fecha o una hora, como en un evento de Calendario o en un formulario de Safari o Chrome. Vuelve a leer el campo antes de decir que terminó.",
+        "fr": "Sur Mac, **Skyberga** peut maintenant remplir une date ou une heure, comme dans un événement de Calendrier ou un formulaire de Safari ou Chrome. Elle relit le champ avant de dire que c’est fait.",
+        "it": "Sul Mac, **Skyberga** ora può compilare una data o un’ora, come in un evento di Calendario o in un modulo di Safari o Chrome. Rilegge il campo prima di dire che ha finito.",
+        "de": "Auf dem Mac kann **Skyberga** jetzt ein Datum oder eine Uhrzeit eintragen, etwa in einem Ereignis im Kalender oder in einem Formular in Safari oder Chrome. Sie liest das Feld noch einmal, bevor sie sagt, dass es erledigt ist.",
+        "pl": "Na Macu **Skyberga** potrafi teraz wpisać datę lub godzinę, na przykład w wydarzeniu w Kalendarzu albo w formularzu w Safari lub Chrome. Zanim powie, że gotowe, ponownie odczytuje pole.",
+        "ru": "На Mac **Skyberga** теперь может заполнить дату или время, например в событии Календаря или в форме в Safari или Chrome. Прежде чем сказать, что всё готово, она перечитывает поле.",
+        "uk": "На Mac **Skyberga** тепер може заповнити дату або час, наприклад у події Календаря чи у формі в Safari або Chrome. Перш ніж сказати, що все готово, вона перечитує поле.",
+        "id": "Di Mac, **Skyberga** kini bisa mengisi tanggal atau jam, seperti di acara Kalender atau formulir di Safari atau Chrome. Isinya dibaca ulang sebelum dinyatakan selesai.",
+        "ja": "Mac で、**Skyberga** がカレンダーの予定や Safari、Chrome のフォームなどの日付と時刻を入力できるようになりました。完了と伝える前に、欄を読み直します。",
+        "ko": "Mac에서 **Skyberga**가 이제 캘린더 일정이나 Safari, Chrome 양식의 날짜와 시간을 입력할 수 있습니다. 완료했다고 말하기 전에 입력란을 다시 읽습니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在可以填写日期或时间，例如日历中的日程，或 Safari、Chrome 中的表单。它会先重新读取该栏，再告诉你已完成。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在可以填寫日期或時間，例如行事曆中的行程，或 Safari、Chrome 中的表單。它會先重新讀取該欄位，再告訴你已完成。",
+        "th": "บน Mac **Skyberga** กรอกวันที่หรือเวลาได้แล้ว เช่น ในกิจกรรมของปฏิทิน หรือในแบบฟอร์มของ Safari หรือ Chrome โดยจะอ่านช่องนั้นอีกครั้งก่อนบอกว่าเสร็จแล้ว",
+        "hi": "Mac पर **Skyberga** अब तारीख़ या समय भर सकती है, जैसे कैलेंडर के इवेंट में या Safari या Chrome के फ़ॉर्म में। काम पूरा हुआ कहने से पहले वह फ़ील्ड को दोबारा पढ़ती है।",
+        "bn": "Mac-এ **Skyberga** এখন তারিখ বা সময় পূরণ করতে পারে, যেমন ক্যালেন্ডারের ইভেন্টে বা Safari কিংবা Chrome-এর ফর্মে। কাজ শেষ বলার আগে এটি ঘরটি আবার পড়ে।",
+        "ur": "Mac پر **Skyberga** اب تاریخ یا وقت بھر سکتا ہے، جیسے کیلنڈر کے ایونٹ میں یا Safari یا Chrome کے فارم میں۔ کام مکمل ہونے کا کہنے سے پہلے وہ خانہ دوبارہ پڑھتا ہے۔",
+        "gn": "Mac-pe, **Skyberga** ikatúma omyenyhẽ peteĩ arange térã aravo, Calendario-pe térã peteĩ formulario Safari térã Chrome-pegua-pe. Omoñeꞌẽ jey pe campo heꞌi mboyve oĩmaha."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "While the chat of a new Agent is opening, what you type no longer goes to the conversation you were in before.",
@@ -1145,6 +1171,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, find out whether a skill really helps: your own AI answers three requests of yours with it and without it, you say which answers are right, and then you see which ones used the skill.",
+        "pt-BR": "No Desktop, descubra se uma skill ajuda mesmo: a sua IA responde a três pedidos seus com ela e sem ela, você diz quais respostas estão certas e só então vê quais usaram a skill.",
+        "pt-PT": "No Desktop, descobre se uma skill ajuda mesmo: a tua IA responde a três pedidos teus com ela e sem ela, dizes quais respostas estão certas e só então vês quais usaram a skill.",
+        "es": "En Desktop, descubre si una skill ayuda de verdad: tu propia IA responde a tres peticiones tuyas con ella y sin ella, dices qué respuestas son correctas y después ves cuáles usaron la skill.",
+        "es-AR": "En Desktop, descubrí si una skill ayuda de verdad: tu propia IA responde a tres pedidos tuyos con ella y sin ella, decís qué respuestas están bien y después ves cuáles usaron la skill.",
+        "fr": "Sur Desktop, découvrez si une skill aide vraiment : votre propre IA répond à trois de vos demandes avec et sans elle, vous dites quelles réponses sont justes, puis vous voyez lesquelles ont utilisé la skill.",
+        "it": "Su Desktop, scopri se una skill aiuta davvero: la tua IA risponde a tre tue richieste con e senza di essa, tu dici quali risposte sono giuste e poi vedi quali hanno usato la skill.",
+        "de": "Finde am Desktop heraus, ob ein Skill wirklich hilft: Deine eigene KI beantwortet drei deiner Anfragen mit und ohne ihn, du sagst, welche Antworten richtig sind, und siehst dann, welche den Skill genutzt haben.",
+        "pl": "W aplikacji na komputer sprawdź, czy umiejętność naprawdę pomaga: twoja AI odpowiada na trzy twoje prośby z nią i bez niej, ty oceniasz, które odpowiedzi są dobre, a potem widzisz, w których jej użyto.",
+        "ru": "На компьютере узнайте, правда ли навык помогает: ваш ИИ отвечает на три ваших запроса с ним и без него, вы отмечаете верные ответы и затем видите, где использовался навык.",
+        "uk": "На комп’ютері дізнайтеся, чи справді навичка допомагає: ваш ШІ відповідає на три ваші запити з нею і без неї, ви позначаєте правильні відповіді, а потім бачите, де її використано.",
+        "id": "Di Desktop, cari tahu apakah sebuah skill benar-benar membantu: AI Anda menjawab tiga permintaan Anda dengan dan tanpa skill itu, Anda menandai jawaban yang benar, lalu melihat mana yang memakai skill.",
+        "ja": "Desktop で、スキルが本当に役立つか確かめられます。あなたのAIが3つの依頼にスキルありとなしで答え、正しい答えを選ぶと、どれがスキルを使ったかがわかります。",
+        "ko": "Desktop에서 스킬이 정말 도움이 되는지 확인하세요. 내 AI가 세 가지 요청에 스킬을 쓰고, 또 쓰지 않고 답하면, 맞는 답을 고른 뒤 어느 답이 스킬을 썼는지 볼 수 있습니다.",
+        "zh-CN": "在桌面端，看看某个技能是否真的有用：你自己的 AI 分别在使用和不使用该技能的情况下回答你的三个请求，你标出哪些回答正确，然后就能看到哪些用了技能。",
+        "zh-TW": "在桌面版中，看看某個技能是否真的有用：你自己的 AI 分別在使用和不使用該技能的情況下回答你的三個請求，你標出哪些回答正確，然後就能看到哪些用了技能。",
+        "th": "บน Desktop  ดูได้ว่าสกิลช่วยได้จริงไหม: AI ของคุณตอบคำขอสามข้อของคุณทั้งแบบใช้และไม่ใช้สกิล คุณบอกว่าคำตอบไหนถูก แล้วจึงเห็นว่าคำตอบไหนใช้สกิล",
+        "hi": "Desktop पर जानें कि कोई स्किल सच में मदद करती है या नहीं: आपका अपना AI आपके तीन अनुरोधों का जवाब उसके साथ और उसके बिना देता है, आप सही जवाब बताते हैं, फिर देखते हैं कि किनमें स्किल इस्तेमाल हुई।",
+        "bn": "Desktop-এ জেনে নিন কোনো স্কিল সত্যিই সাহায্য করে কি না: আপনার নিজের AI আপনার তিনটি অনুরোধের উত্তর দেয় স্কিলসহ ও স্কিল ছাড়া, আপনি সঠিক উত্তর চিহ্নিত করেন, তারপর দেখেন কোনগুলোতে স্কিল ব্যবহার হয়েছে।",
+        "ur": "Desktop پر جانیں کہ کوئی اسکل واقعی مدد کرتی ہے یا نہیں: آپ کا اپنا AI آپ کی تین درخواستوں کا جواب اس کے ساتھ اور اس کے بغیر دیتا ہے، آپ بتاتے ہیں کون سے جواب درست ہیں، پھر دیکھتے ہیں کہ کن میں اسکل استعمال ہوئی۔",
+        "gn": "Desktop-pe, eikuaa peteĩ katupyry oipytyvõpa añetehápe: ne IA ombohovái mbohapy mbaʼejerure nembaʼéva hendive ha hese'ỹre, ere mbaʼe ñembohovái oĩporã ha upéi ehecha mávapa oipuru katupyry."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "When a skill you already use no longer passes the check, it keeps working and Mexerica asks you what to do. Only a skill that steals keys or hides orders stops by itself, and you are told.",
@@ -1246,6 +1298,32 @@
         "bn": "**Skyberga** এখন স্ক্রিনের উপরে একটি ছোট পিল, যেখানে আছে তার মুখ, সে কী করছে তা জানানো একটি শব্দ, আর সব সময় হাতের কাছে **থামান**। আপনাকে যা পড়তে বা উত্তর দিতে হবে, তা ঠিক নিচের একটি কার্ডে পুরোটা খোলে।",
         "ur": "**Skyberga** اب اسکرین کے اوپر ایک چھوٹی سی گولی کی شکل میں ہے، جس میں اس کا چہرہ، وہ کیا کر رہا ہے یہ بتانے والا ایک لفظ اور ہمیشہ پہنچ میں رہنے والا **روکیں** ہے۔ جو آپ کو پڑھنا ہو یا جس کا جواب دینا ہو، وہ نیچے ایک کارڈ میں پورا کھلتا ہے۔",
         "gn": "**Skyberga** ko’ág̃a peteĩ píldora michĩva pantalla yvatépe, hova reheve, peteĩ ñe’ẽ he’íva mba’épa ojapo hína ha **Mombyta** akóinte nde po ypýpe. Pe remoñe’ẽ térã rembohovái va’erã ojepe’a tuichakue peteĩ tarjeta iguýpe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, what you are writing on the **Skyberga** pill stays there while it clicks in another app.",
+        "pt-BR": "No Mac, o que você está escrevendo na pílula da **Skyberga** continua ali enquanto ela clica em outro app.",
+        "pt-PT": "No Mac, o que está a escrever na pílula da **Skyberga** continua ali enquanto ela clica noutra app.",
+        "es": "En Mac, lo que escribes en la píldora de **Skyberga** se queda ahí mientras hace clic en otra app.",
+        "es-AR": "En Mac, lo que escribís en la píldora de **Skyberga** se queda ahí mientras hace clic en otra app.",
+        "fr": "Sur Mac, ce que vous écrivez dans la pastille de **Skyberga** y reste pendant qu’elle clique dans une autre app.",
+        "it": "Su Mac, quello che scrivi nella pillola di **Skyberga** resta lì mentre fa clic in un’altra app.",
+        "de": "Auf dem Mac bleibt das, was Sie in die Pille von **Skyberga** schreiben, dort, während sie in eine andere App klickt.",
+        "pl": "Na Macu to, co piszesz na pigułce **Skyberga**, zostaje tam, gdy klika ona w innej aplikacji.",
+        "ru": "На Mac текст, который вы пишете на плашке **Skyberga**, остаётся там, пока она щёлкает в другом приложении.",
+        "uk": "На Mac текст, який ви пишете на плашці **Skyberga**, залишається там, поки вона клацає в іншій програмі.",
+        "id": "Di Mac, yang Anda tulis di pil **Skyberga** tetap di sana saat ia mengeklik di aplikasi lain.",
+        "ja": "Mac では、**Skyberga** がほかのアプリでクリックしている間も、ピルに入力中の文字はそのままピルに入ります。",
+        "ko": "Mac에서 **Skyberga**가 다른 앱을 클릭하는 동안에도 알약에 쓰던 글은 그대로 알약에 입력됩니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 点按其他应用时，你在胶囊中输入的内容会继续留在胶囊里。",
+        "zh-TW": "在 Mac 上，**Skyberga** 按其他 App 時，你在膠囊中輸入的內容會繼續留在膠囊裡。",
+        "th": "บน Mac ข้อความที่คุณกำลังพิมพ์ในแคปซูลของ **Skyberga** จะยังอยู่ที่เดิมขณะที่คลิกในแอปอื่น",
+        "hi": "Mac पर, जब **Skyberga** किसी दूसरे ऐप में क्लिक करता है, तब भी पिल में आप जो लिख रहे हैं वह वहीं रहता है।",
+        "bn": "Mac-এ **Skyberga** অন্য অ্যাপে ক্লিক করার সময়ও আপনি পিলে যা লিখছেন তা সেখানেই থাকে।",
+        "ur": "Mac پر، جب **Skyberga** کسی دوسری ایپ میں کلک کرتا ہے تو جو آپ گولی میں لکھ رہے ہیں وہ وہیں رہتا ہے۔",
+        "gn": "Mac-pe, pe rehaíva **Skyberga** píldora-pe opyta upépe oikutu aja ambue app-pe."
       }
     },
     {
@@ -1506,6 +1584,110 @@
         "bn": "Mac-এ **Skyberga** খোলা মেনুর কোনো আইটেম কিবোর্ড দিয়ে বেছে নিলে, মুছে ফেলা বা পাঠানোর আইটেমের আগে এখন জিজ্ঞেস করে, ক্লিকের বেলায় যেমন করে।",
         "ur": "Mac پر، جب **Skyberga** کھلے مینو کا کوئی آئٹم کی بورڈ سے چنتا ہے تو اب حذف کرنے یا بھیجنے والے آئٹم سے پہلے پوچھتا ہے، جیسے کلک پر پوچھتا ہے۔",
         "gn": "Mac-pe, **Skyberga** oiporavóramo teclado rupive peteĩ mba’e menú ojepe’áva pegua, ko’ág̃a oporandu ombogue térã omondóva mboyve, clic-pe ojapoháicha."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, **Skyberga** can now click an item of a menu opened with the right button when that item has a variant for the Option key, such as “Compress” or “Duplicate” in Finder.",
+        "pt-BR": "No Mac, a **Skyberga** agora consegue clicar em um item de um menu aberto com o botão direito quando esse item tem uma variante da tecla Option, como “Comprimir” ou “Duplicar” no Finder.",
+        "pt-PT": "No Mac, a **Skyberga** já consegue clicar num item de um menu aberto com o botão direito quando esse item tem uma variante da tecla Option, como “Comprimir” ou “Duplicar” no Finder.",
+        "es": "En el Mac, **Skyberga** ya puede hacer clic en un elemento de un menú abierto con el botón derecho cuando ese elemento tiene una variante de la tecla Opción, como “Comprimir” o “Duplicar” en el Finder.",
+        "es-AR": "En la Mac, **Skyberga** ya puede hacer clic en una opción de un menú abierto con el botón derecho cuando esa opción tiene una variante de la tecla Opción, como “Comprimir” o “Duplicar” en el Finder.",
+        "fr": "Sur Mac, **Skyberga** peut désormais cliquer sur un élément d’un menu ouvert avec le bouton droit quand cet élément a une variante pour la touche Option, comme « Compresser » ou « Dupliquer » dans le Finder.",
+        "it": "Sul Mac, **Skyberga** ora riesce a fare clic su una voce di un menu aperto con il tasto destro quando quella voce ha una variante per il tasto Opzione, come “Comprimi” o “Duplica” nel Finder.",
+        "de": "Auf dem Mac kann **Skyberga** jetzt einen Menüpunkt in einem mit der rechten Maustaste geöffneten Menü anklicken, wenn dieser Menüpunkt eine Variante für die Wahltaste hat, etwa „Komprimieren“ oder „Duplizieren“ im Finder.",
+        "pl": "Na Macu **Skyberga** potrafi teraz kliknąć pozycję w menu otwartym prawym przyciskiem, gdy ta pozycja ma wariant dla klawisza Option, na przykład „Kompresuj” lub „Powiel” w Finderze.",
+        "ru": "На Mac **Skyberga** теперь может нажать пункт меню, открытого правой кнопкой, если у этого пункта есть вариант для клавиши Option, например «Сжать» или «Дублировать» в Finder.",
+        "uk": "На Mac **Skyberga** тепер може натиснути пункт меню, відкритого правою кнопкою, якщо цей пункт має варіант для клавіші Option, наприклад «Стиснути» або «Дублювати» у Finder.",
+        "id": "Di Mac, **Skyberga** kini bisa mengeklik item di menu yang dibuka dengan tombol kanan saat item itu punya varian untuk tombol Option, seperti “Kompres” atau “Duplikatkan” di Finder.",
+        "ja": "Mac で、**Skyberga** は右クリックで開いたメニューの項目に Option キー用の別の項目がある場合でも、その項目をクリックできるようになりました。Finder の「圧縮」や「複製」などです。",
+        "ko": "Mac에서 **Skyberga**가 오른쪽 버튼으로 연 메뉴의 항목에 Option 키용 변형이 있어도 그 항목을 클릭할 수 있습니다. Finder의 ‘압축’이나 ‘복제’가 그런 항목입니다.",
+        "zh-CN": "在 Mac 上，用右键打开的菜单中，即使某个项目带有 Option 键的变体，**Skyberga** 现在也能点按它，例如访达中的“压缩”或“复制”。",
+        "zh-TW": "在 Mac 上，用右鍵打開的選單中，即使某個項目帶有 Option 鍵的變體，**Skyberga** 現在也能點按它，例如 Finder 中的「壓縮」或「複製」。",
+        "th": "บน Mac ตอนนี้ **Skyberga** คลิกรายการในเมนูที่เปิดด้วยปุ่มขวาได้แล้ว แม้รายการนั้นจะมีอีกแบบสำหรับปุ่ม Option เช่น “บีบอัด” หรือ “ทำสำเนา” ใน Finder",
+        "hi": "Mac पर, **Skyberga** अब दाएँ बटन से खुले मेन्यू का वह विकल्प भी क्लिक कर सकता है जिसका Option कुंजी वाला दूसरा रूप होता है, जैसे Finder में “संपीड़ित करें” या “डुप्लिकेट”।",
+        "bn": "Mac-এ **Skyberga** এখন ডান বোতামে খোলা মেনুর এমন আইটেমেও ক্লিক করতে পারে, যার Option কী-র জন্য আলাদা রূপ আছে, যেমন Finder-এর “সংকুচিত করুন” বা “প্রতিলিপি”।",
+        "ur": "Mac پر، **Skyberga** اب دائیں بٹن سے کھلے مینو کے اس آئٹم پر بھی کلک کر سکتا ہے جس کی Option کلید والی دوسری شکل ہو، جیسے Finder میں “کمپریس کریں” یا “نقل بنائیں”۔",
+        "gn": "Mac-pe, **Skyberga** ko’ág̃a ikatu ojopy peteĩ mba’e menú ojepe’áva votõ akatuáva rupive pegua, upe mba’e oguerekóramo ambue háicha tecla Option-pe g̃uarã, “Comprimir” térã “Duplicar” ramigua Finder-pe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Desktop, the question before moving a conversation to another computer now appears only once, and a screen reader can reach its buttons.",
+        "pt-BR": "No Desktop, a pergunta antes de mudar uma conversa de computador agora aparece uma vez só, e o leitor de tela alcança os botões.",
+        "pt-PT": "No Desktop, a pergunta antes de mudar uma conversa de computador agora aparece só uma vez, e o leitor de ecrã chega aos botões.",
+        "es": "En Desktop, la pregunta antes de llevar una conversación a otro ordenador ahora aparece una sola vez, y el lector de pantalla llega a sus botones.",
+        "es-AR": "En Desktop, la pregunta antes de llevar una conversación a otra computadora ahora aparece una sola vez, y el lector de pantalla llega a sus botones.",
+        "fr": "Sur Desktop, la question posée avant de déplacer une conversation vers un autre ordinateur n’apparaît plus qu’une fois, et un lecteur d’écran atteint ses boutons.",
+        "it": "Su Desktop, la domanda prima di spostare una conversazione su un altro computer ora compare una sola volta, e lo screen reader raggiunge i pulsanti.",
+        "de": "Auf dem Desktop erscheint die Frage vor dem Umzug einer Unterhaltung auf einen anderen Computer jetzt nur noch einmal, und ein Screenreader erreicht ihre Schaltflächen.",
+        "pl": "W aplikacji na komputer pytanie przed przeniesieniem rozmowy na inny komputer pojawia się teraz tylko raz, a czytnik ekranu dociera do jego przycisków.",
+        "ru": "В приложении для компьютера вопрос перед переносом разговора на другой компьютер теперь появляется только один раз, и программа чтения с экрана видит его кнопки.",
+        "uk": "У програмі для комп’ютера запитання перед перенесенням розмови на інший комп’ютер тепер з’являється лише раз, і програма читання з екрана бачить його кнопки.",
+        "id": "Di Desktop, pertanyaan sebelum memindahkan percakapan ke komputer lain kini hanya muncul sekali, dan pembaca layar dapat menjangkau tombolnya.",
+        "ja": "デスクトップで、会話を別のパソコンに移す前の確認が一度だけ表示されるようになり、スクリーンリーダーでボタンを操作できます。",
+        "ko": "데스크톱에서 대화를 다른 컴퓨터로 옮기기 전의 확인 창이 이제 한 번만 나타나며, 화면 낭독기로 버튼을 사용할 수 있습니다.",
+        "zh-CN": "在桌面端，将对话移到另一台电脑前的确认现在只出现一次，屏幕阅读器可以找到其中的按钮。",
+        "zh-TW": "在桌面版，將對話移到另一台電腦前的確認現在只會出現一次，螢幕閱讀器可以找到其中的按鈕。",
+        "th": "ในแอปเดสก์ท็อป คำถามก่อนย้ายบทสนทนาไปคอมพิวเตอร์เครื่องอื่นจะปรากฏเพียงครั้งเดียว และโปรแกรมอ่านหน้าจอเข้าถึงปุ่มได้",
+        "hi": "डेस्कटॉप पर बातचीत को दूसरे कंप्यूटर पर ले जाने से पहले का सवाल अब सिर्फ़ एक बार आता है, और स्क्रीन रीडर उसके बटन तक पहुँच सकता है।",
+        "bn": "ডেস্কটপে কথোপকথন অন্য কম্পিউটারে নেওয়ার আগের প্রশ্নটি এখন একবারই আসে, আর স্ক্রিন রিডার তার বোতামগুলোতে পৌঁছাতে পারে।",
+        "ur": "ڈیسک ٹاپ پر گفتگو کو دوسرے کمپیوٹر پر لے جانے سے پہلے کا سوال اب صرف ایک بار آتا ہے، اور اسکرین ریڈر اس کے بٹنوں تک پہنچ سکتا ہے۔",
+        "gn": "Desktop-pe, porandu oñembohasa mboyve ñomongeta ambue computadora-pe osẽ peteĩ jey añoite, ha pantalla moñe’ẽha ohupyty umi botón."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Desktop, writing **/dev** and what went wrong to an Agent now opens the card to send the report to the Mexerica team. Before, the card never appeared in an Agent’s chat.",
+        "pt-BR": "No Desktop, escrever **/dev** e o que deu errado para um Agente agora abre o cartão para enviar o relato à equipe do Mexerica. Antes, o cartão nunca aparecia na conversa com um Agente.",
+        "pt-PT": "No Desktop, escrever **/dev** e o que correu mal a um Agente agora abre o cartão para enviar o relato à equipa do Mexerica. Antes, o cartão nunca aparecia na conversa com um Agente.",
+        "es": "En Desktop, escribir **/dev** y lo que falló a un Agente ahora abre la tarjeta para enviar el informe al equipo de Mexerica. Antes, la tarjeta nunca aparecía en la conversación con un Agente.",
+        "es-AR": "En Desktop, escribirle **/dev** y lo que falló a un Agente ahora abre la tarjeta para enviar el informe al equipo de Mexerica. Antes, la tarjeta nunca aparecía en la conversación con un Agente.",
+        "fr": "Sur Desktop, écrire **/dev** et ce qui n’a pas marché à un Agent ouvre maintenant la carte pour envoyer le signalement à l’équipe Mexerica. Avant, la carte n’apparaissait jamais dans la conversation avec un Agent.",
+        "it": "Su Desktop, scrivere **/dev** e cosa è andato storto a un Agente ora apre la scheda per inviare la segnalazione al team di Mexerica. Prima la scheda non appariva mai nella conversazione con un Agente.",
+        "de": "Wenn du auf dem Desktop einem Agenten **/dev** und das Problem schreibst, öffnet sich jetzt die Karte, um den Bericht an das Mexerica-Team zu senden. Vorher erschien sie in der Unterhaltung mit einem Agenten nie.",
+        "pl": "W aplikacji Desktop napisanie do Agenta **/dev** i tego, co poszło nie tak, otwiera teraz kartę do wysłania zgłoszenia zespołowi Mexerica. Wcześniej karta nigdy nie pojawiała się w rozmowie z Agentem.",
+        "ru": "В Desktop, если написать Агенту **/dev** и что пошло не так, теперь открывается карточка для отправки сообщения команде Mexerica. Раньше в разговоре с Агентом она не появлялась.",
+        "uk": "У Desktop, якщо написати Агенту **/dev** і що пішло не так, тепер відкривається картка для надсилання звіту команді Mexerica. Раніше в розмові з Агентом вона не з’являлася.",
+        "id": "Di Desktop, menulis **/dev** dan apa yang salah kepada Agen kini membuka kartu untuk mengirim laporan ke tim Mexerica. Dulu, kartu itu tidak pernah muncul di percakapan dengan Agen.",
+        "ja": "Desktop で、エージェントに **/dev** と起きた問題を書くと、Mexerica チームに報告を送るカードが開くようになりました。以前は、エージェントとの会話にカードが表示されませんでした。",
+        "ko": "Desktop에서 에이전트에게 **/dev**와 문제를 적으면 이제 Mexerica 팀에 보고를 보내는 카드가 열립니다. 전에는 에이전트와의 대화에 카드가 나타나지 않았습니다.",
+        "zh-CN": "在 Desktop 上，向智能体输入 **/dev** 和遇到的问题，现在会打开向 Mexerica 团队发送报告的卡片。以前，与智能体的对话中从不显示这张卡片。",
+        "zh-TW": "在 Desktop 上，向智慧體輸入 **/dev** 和遇到的問題，現在會開啟向 Mexerica 團隊傳送回報的卡片。以前，與智慧體的對話中從不顯示這張卡片。",
+        "th": "บน Desktop การพิมพ์ **/dev** พร้อมบอกว่าเกิดอะไรขึ้นถึงเอเจนต์ จะเปิดการ์ดสำหรับส่งรายงานถึงทีม Mexerica แล้ว ก่อนหน้านี้การ์ดไม่เคยปรากฏในแชตกับเอเจนต์",
+        "hi": "Desktop पर एजेंट को **/dev** और क्या गड़बड़ हुई लिखने पर अब Mexerica टीम को रिपोर्ट भेजने का कार्ड खुलता है। पहले एजेंट के साथ बातचीत में यह कार्ड कभी नहीं दिखता था।",
+        "bn": "Desktop-এ এজেন্টকে **/dev** আর কী সমস্যা হয়েছে লিখলে এখন Mexerica টিমকে রিপোর্ট পাঠানোর কার্ড খোলে। আগে এজেন্টের সঙ্গে কথোপকথনে কার্ডটি কখনও দেখা যেত না।",
+        "ur": "Desktop پر ایجنٹ کو **/dev** اور جو خرابی ہوئی وہ لکھنے سے اب Mexerica ٹیم کو رپورٹ بھیجنے کا کارڈ کھلتا ہے۔ پہلے ایجنٹ کے ساتھ گفتگو میں یہ کارڈ کبھی نظر نہیں آتا تھا۔",
+        "gn": "Desktop-pe, rehairamo peteĩ Agente-pe **/dev** ha mba’épa osẽ vai, ko’ág̃a ojepe’a tarjeta remondo hag̃ua marandu Mexerica aty-pe. Yma, upe tarjeta ndojehechái va’ekue ñemongeta peteĩ Agente ndive-pe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When a connected service dropped in the middle of its answer, you and your Agent could be left with only a piece of it. It now says **Incomplete answer**, and the request is not repeated on its own.",
+        "pt-BR": "Quando um serviço conectado caía no meio da resposta, você e o seu Agente podiam ficar com só um pedaço. Agora aparece **Resposta incompleta**, e o pedido não é repetido sozinho.",
+        "pt-PT": "Quando um serviço ligado caía a meio da resposta, podia ficar, tal como o seu Agente, só com um pedaço. Agora aparece **Resposta incompleta**, e o pedido não é repetido sozinho.",
+        "es": "Cuando un servicio conectado se cortaba a mitad de la respuesta, tú y tu Agente podían quedarse solo con un trozo. Ahora aparece **Respuesta incompleta**, y la petición no se repite sola.",
+        "es-AR": "Cuando un servicio conectado se cortaba a mitad de la respuesta, vos y tu Agente podían quedarse solo con un pedazo. Ahora aparece **Respuesta incompleta**, y el pedido no se repite solo.",
+        "fr": "Quand un service connecté s’interrompait au milieu de sa réponse, vous et votre Agent pouviez n’en recevoir qu’un morceau. **Réponse incomplète** s’affiche désormais, et la demande n’est pas répétée toute seule.",
+        "it": "Quando un servizio collegato si interrompeva a metà risposta, tu e il tuo Agente potevate riceverne solo un pezzo. Ora compare **Risposta incompleta**, e la richiesta non viene ripetuta da sola.",
+        "de": "Brach ein verbundener Dienst mitten in der Antwort ab, bekamen du und dein Agent vielleicht nur ein Stück davon. Jetzt erscheint **Unvollständige Antwort**, und die Anfrage wird nicht von selbst wiederholt.",
+        "pl": "Gdy połączona usługa przerywała w połowie odpowiedzi, Ty i Twój Agent mogliście dostać tylko jej fragment. Teraz pojawia się **Niepełna odpowiedź**, a żądanie nie jest samo powtarzane.",
+        "ru": "Если подключённый сервис обрывался на середине ответа, вы и ваш Агент могли получить только часть. Теперь появляется **Неполный ответ**, и запрос не повторяется сам.",
+        "uk": "Коли підключений сервіс обривався посеред відповіді, ви та ваш Агент могли отримати лише частину. Тепер з’являється **Неповна відповідь**, і запит не повторюється сам.",
+        "hi": "जब कोई जुड़ी हुई सेवा जवाब के बीच में कट जाती थी, तो आपको और आपके एजेंट को सिर्फ़ एक टुकड़ा मिल सकता था। अब **अधूरा जवाब** दिखता है, और अनुरोध अपने आप दोहराया नहीं जाता।",
+        "bn": "কোনো সংযুক্ত পরিষেবা উত্তরের মাঝখানে বন্ধ হয়ে গেলে আপনি ও আপনার এজেন্ট শুধু একটি অংশ পেতে পারতেন। এখন **অসম্পূর্ণ উত্তর** দেখা যায়, আর অনুরোধটি নিজে থেকে আবার পাঠানো হয় না।",
+        "ur": "جب کوئی منسلک سروس جواب کے بیچ میں کٹ جاتی تھی تو آپ کو اور آپ کے ایجنٹ کو صرف ایک ٹکڑا مل سکتا تھا۔ اب **ادھورا جواب** دکھائی دیتا ہے، اور درخواست خود سے دہرائی نہیں جاتی۔",
+        "gn": "Peteĩ servicio ojoajúva oñekytĩramo ñe’ẽmbohovái mbytépe, nde ha ne Agente ikatu pehupyty peteĩ pehẽngue añoite. Ko’ág̃a osẽ **Ñe’ẽmbohovái inkompletoha**, ha pe jerure noñembojapo jeýi ijeheguiete.",
+        "id": "Saat layanan yang terhubung terputus di tengah jawaban, Anda dan Agen Anda bisa hanya menerima sebagiannya. Kini muncul **Jawaban tidak lengkap**, dan permintaan tidak diulang sendiri.",
+        "ja": "接続したサービスの応答が途中で切れると、あなたとエージェントに一部だけが届くことがありました。今後は**不完全な応答**と表示され、リクエストが自動で繰り返されることはありません。",
+        "ko": "연결된 서비스의 응답이 중간에 끊기면 나와 에이전트가 일부만 받을 수 있었습니다. 이제 **불완전한 응답**이 표시되며, 요청은 자동으로 반복되지 않습니다.",
+        "th": "เมื่อบริการที่เชื่อมต่อหลุดกลางคำตอบ คุณและเอเจนต์อาจได้รับเพียงบางส่วน ตอนนี้จะแสดง **คำตอบไม่ครบ** และคำขอจะไม่ถูกทำซ้ำเอง",
+        "zh-CN": "以前，已连接的服务在回复中途断开时，您和您的智能体可能只收到一部分。现在会显示**回复不完整**，请求也不会自动重复。",
+        "zh-TW": "以前，已連接的服務在回覆中途斷線時，您和您的代理可能只收到一部分。現在會顯示**回覆不完整**，請求也不會自動重複。"
       }
     }
   ]

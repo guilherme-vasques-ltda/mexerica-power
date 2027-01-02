@@ -1,6 +1,7 @@
 // Helpers for the scenarios about a Bot reading its chat, shared with scenario files in ./channel.
 import { randomUUID } from 'node:crypto'
 
+import { confirmMove } from './confirm-move.ts'
 import { agentLog } from './agent-log.ts'
 import { forgetComputer } from './computer-scenarios.ts'
 import { artifacts } from './processes.ts'
@@ -118,7 +119,7 @@ export async function pickRuntime(page: Page, row: string, item: RegExp) {
   await (await settingButton(page, /^AI:/)).click()
   await pickInRow(page, row, item)
   // A Bot's move takes a moment; until it lands the control still names the old runtime.
-  await (await settingButton(page, new RegExp(`^AI: .*${row}`))).waitFor()
+  await confirmMove(page, await settingButton(page, new RegExp(`^AI: .*${row}`)))
 }
 
 /** Shoots the composer in light; whether its runtime line shows the usage bar. */

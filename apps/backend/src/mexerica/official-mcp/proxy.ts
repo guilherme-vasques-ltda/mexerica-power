@@ -10,6 +10,9 @@ import { countConnectorCall } from '../connector-usage/count'
 import { mcpHeldAgain } from '../destinations/mcp'
 import { catalogFetch } from '../mcp-discovery/forward-scope'
 import { assertPlanAllows } from '../plan-first/gate'
+import { resolveLanguage } from '../error-copy'
+import { checkedMcpCallId } from '../mcp-call-diagnostic'
+import { guardCutReply } from '../mcp-cut-stream'
 
 import { providerAvailable } from './availability'
 import { confluenceGate, confluenceTools } from './confluence'
@@ -281,6 +284,13 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
       if (value) out.set(name, value)
     }
 
-    return new Response(response.body, { status: response.status, headers: out })
+    return guardCutReply(new Response(response.body, { status: response.status, headers: out }), {
+      id: checkedMcpCallId(body),
+      app: { appName: provider.name },
+      locale: resolveLanguage({
+        atlasLocale: c.req.header('X-Atlas-Locale'),
+        acceptLanguage: c.req.header('Accept-Language'),
+      }),
+    })
   }
 }
