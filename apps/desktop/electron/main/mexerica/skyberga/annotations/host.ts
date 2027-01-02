@@ -6,6 +6,7 @@ import { isWatchLine } from '../../../../../../../packages/skyberga/src/watch.ts
 import { pointAtText } from '../point-text.ts'
 import { sameSurface } from '../safety-gate.ts'
 import { effectiveQuickSettings } from '../settings-wire.ts'
+
 import { explainOnScreen } from './explain.ts'
 import { annotationIntent, whereMayContinue } from './intent.ts'
 import { explanationSteps, pointLabels, textMark } from './layout.ts'
@@ -30,6 +31,7 @@ export async function onAnnotation(
 
   if (!intent) return null
   const miss = intent.kind === 'point' && whereMayContinue(input) ? null : cause
+
   if (cancellation?.aborted) return cause
   before?.()
   if (intent.kind === 'clear') {
@@ -91,7 +93,7 @@ export async function onAnnotation(
   const turnId = randomUUID()
   const ticket = await core.ink.issue(grant, turnId, intent.kind === 'write' ? 'written' : 'guide')
 
-  if (!ticket || ticket.windowId !== target.windowId || !allowed()) return cause
+  if (ticket?.windowId !== target.windowId || !allowed()) return cause
   const hud = core.annotationHudBounds()
 
   if (intent.kind === 'explain') {
