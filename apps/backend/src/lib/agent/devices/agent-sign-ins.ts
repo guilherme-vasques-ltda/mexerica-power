@@ -55,6 +55,7 @@ export async function recordAgentSignIn(
       {
         $set: {
           signIns: { $concatArrays: [others, [{ $literal: entry }]] },
+          aiConnectedAt: { $ifNull: ['$aiConnectedAt', by.at] },
           pendingResets: {
             $filter: { input: { $ifNull: ['$pendingResets', []] }, cond: { $not: [stale] } },
           },

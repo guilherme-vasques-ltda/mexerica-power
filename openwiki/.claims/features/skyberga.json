@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8d853fe6c25a15e0fcbdd78edbf600fef60bcacc9c1d6690e6e68080ec754f17",
+  "pageVersion": "sha256:243f8b38b5c52b90cf5cd51f7f337f21a1508673c7162b95245609dc15633666",
   "claims": [
     {
       "id": "claim_d3181056b1984a10a6a2b4be51810332",
       "statement": "Skyberga has one conversation per person, team and computer, kept single by a partial unique index on skybergaChat.deviceId.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/skyberga/chat.ts#L27-L48",
+          "resource": "repo://apps/backend/src/mexerica/skyberga/chat.ts#L26-L47",
           "version": "repo-lines-v1:sha256:0810f50f82621ad1c7cba0d72869a0a46f41c8c44e1ae61232aaeaeecbe1cf80:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxMDAxODljMDA5MTZlZWRmMmZiZjgzOGRlYTJkZmYxZTM4ZGFjNzgyODMyNjllNTI4YzAzZWFhOTg5OWExNmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE0ZjAxMzhlMzI4NmZjNWFjMzVkYTQxMDIzZjQ5ZDdkYjU2YzIwNDc2ZTA2MDI5NGE4ZWEyYjk2MjEzYTdlMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzZWZmZWFlZGIwMDllZDZhMTg4Nzk5MDk4MWE0OWQ4NjBjZjQ5Y2UxNDM1ODY3NzdmZTA3MzkzZjE3NDI4ZDMifQ"
         }
       ]
@@ -17,7 +17,7 @@
       "statement": "The Skyberga conversation starts with access to its own computer and to no connected account.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/skyberga/chat.ts#L55-L83",
+          "resource": "repo://apps/backend/src/mexerica/skyberga/chat.ts#L54-L82",
           "version": "repo-lines-v1:sha256:3ef3ed5e24b13ec55d4fff02dd7173e69d122820bbd42852e17ca0d153380471:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTQ5NGMzMjVlMDRiNDY5YjE2Yzk1YzRkYTIyOTU1M2JhNWFkODk3OTFmYzgxYjQ1YWI5NjNiMjE2YWM1NGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxMmExYTM0ZTExODk0Yzg3OTEyNjllMjM0NmFlOTc5Yzc1YzMxMWNjMzE2ZThkNDIyNmI2NWJhMjhhNjA4NWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5YjllOWQ2ZThiNDljYzRmMDg5ZjFiMTJkYzJmZDlhOTNkMjJiMmE2YzliMTUzYTAxMmFmZmYxZTU5Yjg2NDkifQ"
         }
       ]
@@ -51,7 +51,7 @@
       "statement": "Each request resolves the person's own computer again, checks team membership and goes through the device link; grants in tool arguments are not accepted.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/skyberga/wiring.ts#L58-L100",
+          "resource": "repo://apps/backend/src/mexerica/skyberga/wiring.ts#L59-L101",
           "version": "repo-lines-v1:sha256:af6fc1e366c3e9d3ad516fcd932fb288cde28e2a7e0fa319a3b4d47c192339db:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2ZjRiYTc5OTE2YmJhNmZiMjgzYjZkMmJmOGJiZmI1MjcwMWVhNTQzZTQ1MjRjOTQ3YzMwMDc2NDA3MDI3NzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlMTQ1MGMxZTkyYTk2YTE2NzE1NDJmNzllNjJmMGRkNjU1ZDdjM2UyMGFhZTI0NGRkMThmMmZjNDAzZDliNDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyMTBhNWI4NzM4MmQ1ZjE5NTY5MDg0M2M4Mzg4MzI5ZjEwMzE0NjI0Y2ExYjQ1NGU2YzQ3OTRmNTgwMWE3M2IifQ"
         }
       ]
@@ -175,6 +175,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T03:47:46.318Z"
+    "at": "2027-01-02T05:16:41.453Z"
   }
 }

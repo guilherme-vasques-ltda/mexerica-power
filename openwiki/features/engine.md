@@ -33,21 +33,21 @@ sources:
     resource: repo://docs/mexerica/engine-vps.md
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T03:51:55.659Z
+    at: 2027-01-02T05:16:21.879Z
 ---
 
 # Engine
 
-The embedded engine is a runtime the Mexerica server calls `mexerica-engine`.
-It lets an Agent run its turns on a computer through Mexerica's own code, with
-no separate agent CLI to install. The other runtimes are external: an agent
-CLI that the computer already has, such as a manually installed OpenCode.
+The embedded engine is a runtime the Mexerica server calls `mexerica-engine`. It
+lets an Agent run its turns on a computer through Mexerica's own code, with no
+separate agent CLI to install. The other runtimes are external: an agent CLI
+that the computer already has, such as a manually installed OpenCode.
 
 The engine has four parts:
 
 - `apps/backend/src/mexerica/engine/` holds the server side. It decides whether
-  a conversation may use the engine, checks the turn, handles public search
-  and topic relay, and moves a conversation between runtimes.
+  a conversation may use the engine, checks the turn, handles public search and
+  topic relay, and moves a conversation between runtimes.
 - `apps/desktop/electron/main/mexerica/engine/` is the Desktop local runtime
   host. It runs the engine in a worker process on the person's computer, keeps
   the model catalog, and manages the provider credentials for the computer.
@@ -55,9 +55,10 @@ The engine has four parts:
   It is built only with the `mexerica-engine` Cargo feature, which is off by
   default.
 - `docs/mexerica/engine-*.md` are the design notes: `engine-desktop.md` for the
-  Desktop behaviour, `engine-vps.md` for a private Linux computer, `engine-parity.md`
-  for what Pi does that the engine does not, `engine-removal.md` for the plan to
-  retire it, and `engine-upgrades.md` for upgrades.
+  Desktop behaviour, `engine-vps.md` for a private Linux computer,
+  `engine-parity.md` for what Pi does that the engine does not,
+  `engine-removal.md` for the plan to retire it, and `engine-upgrades.md` for
+  upgrades.
 
 The identifier that ties the pieces together is the constant `ENGINE` in
 `apps/backend/src/mexerica/engine/report.ts`. Its value is `mexerica-engine`.
@@ -110,17 +111,17 @@ the conversation and routes the turn by its provider name.
    `mexerica-engine`, the engine branch runs.
 2. `requireEmbedded` in `apps/backend/src/mexerica/engine/choice.ts` checks that
    the target is an embedded engine instance with a model and a kind, and it
-   throws `engine_unavailable` otherwise. `requireEngineEnabled` throws the
-   same error when `mexericaEngineEnabled` is false.
+   throws `engine_unavailable` otherwise. `requireEngineEnabled` throws the same
+   error when `mexericaEngineEnabled` is false.
 3. In `apps/backend/src/routes/agent/chat-preview-turn.ts`, the engine topic
    relay is used only when the provider is the engine. Public search is refused
    unless the conversation is an engine conversation that is not archived.
 4. Every other provider uses the external path, which runs the turn through the
    agent CLI the computer already has.
 
-Switching a conversation from one runtime to another goes through
-`switchEngine` in `apps/backend/src/mexerica/engine/switch.ts`. That function
-closes the moved session first and uses the busy checks in `idle.ts`.
+Switching a conversation from one runtime to another goes through `switchEngine`
+in `apps/backend/src/mexerica/engine/switch.ts`. That function closes the moved
+session first and uses the busy checks in `idle.ts`.
 
 ## The Desktop host
 
@@ -135,9 +136,9 @@ The host also keeps the model catalog (`catalog.ts`, `catalog-pi.ts`).
 
 Most connections run their turn in the worker. The native adapters for Grok and
 Gemini are the exception: `nativeProvider` in `native-provider-selection.ts`
-picks them, and `native-trial.ts` runs the test call that proves one before it is
-used. `engine-desktop.md` describes that proof: it lasts 30 minutes and is bound
-to the account, device, team, conversation epoch, model and credential. An
+picks them, and `native-trial.ts` runs the test call that proves one before it
+is used. `engine-desktop.md` describes that proof: it lasts 30 minutes and is
+bound to the account, device, team, conversation epoch, model and credential. An
 ordinary connection does not need it.
 
 ## Private Linux computer
@@ -153,11 +154,11 @@ with that computer.
 
 `engine-removal.md` describes the plan to retire the engine in favour of Pi.
 With `MEXERICA_ENGINE_REMOVAL` on, the server announces `mexericaEngineRemoval`
-on the queue capabilities. An updated Desktop stops offering to adopt a saved key
-into the engine and stops preferring the engine for new Agents. An Agent already
-on the engine keeps working, and its owner is offered the way to Pi. An OpenCode
-the person never used gives way to another agent on the same computer. Nothing
-is deleted yet.
+on the queue capabilities. An updated Desktop stops offering to adopt a saved
+key into the engine and stops preferring the engine for new Agents. An Agent
+already on the engine keeps working, and its owner is offered the way to Pi. An
+OpenCode the person never used gives way to another agent on the same computer.
+Nothing is deleted yet.
 
 ## What is easy to break
 
@@ -173,9 +174,12 @@ is deleted yet.
 
 ## Related pages
 
-- [Devices and runtimes](../backend/devices-and-runtimes.md) for how computers and their runtimes are registered.
-- [ACP runtime bridge](../backend/acp-runtime-bridge.md) for the bridge used by external runtimes.
-- [Conversations and turns](../backend/conversations-and-turns.md) for the turn lifecycle.
+- [Devices and runtimes](../backend/devices-and-runtimes.md) for how computers
+  and their runtimes are registered.
+- [ACP runtime bridge](../backend/acp-runtime-bridge.md) for the bridge used by
+  external runtimes.
+- [Conversations and turns](../backend/conversations-and-turns.md) for the turn
+  lifecycle.
 - [Local runtime](../desktop/local-runtime.md) for the Desktop side of runtimes.
 - [Mexerica CLI](../clients/cli.md) for the CLI and its `agent` command.
 - [Features index](index.md) lists the other feature pages.

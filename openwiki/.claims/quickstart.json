@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f0314e9ecef30cef5b586346a49dd0ed414a5f1273505f80fd467ed264854ae3",
+  "pageVersion": "sha256:aadbf9576a26f3ab58ff1c208bad46b19752ce287bc1b5d17c594f5b1fc94287",
   "claims": [
     {
       "id": "claim_529c0861c1574e0cb636d5a48b4bc181",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:a883d894f4e6e083109da6a3069bc7a462c5254b7121fcf0852d0d6b938e827a"
+          "version": "repo-file-v1:sha256:4ed2b20e3af717e04be3c021a4b208aa3159ecf67eb4a5419dd9631af71a9f48"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:a883d894f4e6e083109da6a3069bc7a462c5254b7121fcf0852d0d6b938e827a"
+          "version": "repo-file-v1:sha256:4ed2b20e3af717e04be3c021a4b208aa3159ecf67eb4a5419dd9631af71a9f48"
         }
       ]
     },
@@ -28,11 +28,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/projects/schema.ts",
-          "version": "repo-file-v1:sha256:b7c327f1590210f891799d1e21a9cae8e651055c3ac10b50b3734b18c51326b4"
+          "version": "repo-file-v1:sha256:5dda3f9dfc2a6e855d713d2aa720d0bd3d09a13dac4a25582f9a60d6ca49cd13"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
-          "version": "repo-file-v1:sha256:5d560f8211645212cef605422deff6e97cc142d03e1a0250501a397e44dec2d4"
+          "version": "repo-file-v1:sha256:6ee494a667a62456d97a1652676f89041c93b130746a818756ac790a461805ec"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-secret-card.ts",
@@ -46,7 +46,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PluginsPage.tsx",
-          "version": "repo-file-v1:sha256:87e37bdaa7df3e38acca85a74af2f99af2c27b008e9c6d06d817527afe56ed36"
+          "version": "repo-file-v1:sha256:4488f75bb5e65e5255f90bdfac2bfa672c399fd35e13e68042c82bdac3814a23"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/README.md",
@@ -60,7 +60,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/overview.mongo.test.ts",
-          "version": "repo-file-v1:sha256:a111735279674375fbf6efee7bc3639e9330f9ec48eda51129061911f35a689f"
+          "version": "repo-file-v1:sha256:ac898329fe15edf0306b8580cd24e91c8991a1e579b096348ff3a51015ac1bcd"
         }
       ]
     },
@@ -70,7 +70,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.tsx",
-          "version": "repo-file-v1:sha256:74054ce936ad1d265311b23f8061486be2ec25664f6d65221fd9eac9a007be4d"
+          "version": "repo-file-v1:sha256:8afe19bbe6bd5ee9df17cae3a36e3571d53084e570ba140887c1a8a40a2b5740"
         }
       ]
     },
@@ -80,11 +80,11 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:e8ee64eacaf2ffb209cffc06ed725fa0bba9bcf0a5b25017f1c7af096308eb50"
+          "version": "repo-file-v1:sha256:97a206e691588ed635465463c59e4f951ce42fec8e448cd2f8256290bc66bbaf"
         },
         {
           "resource": "repo://docs/mexerica/engine-vps.md",
-          "version": "repo-file-v1:sha256:5714c1fdcff3cbccaa222b9188a6b63010edef0efa347e7df11dfec2c56956cc"
+          "version": "repo-file-v1:sha256:0f3b384970f624e8c252f5f1f8b1d4f32472972db1c3909b4bb5d7eb9753ecb9"
         }
       ]
     },
@@ -104,11 +104,11 @@
       "evidence": [
         {
           "resource": "repo://packages/skyberga/README.md",
-          "version": "repo-file-v1:sha256:94fd711e5027738475b0d3220c73147ad6cdf3ef1f13e941ce0b236717418a7a"
+          "version": "repo-file-v1:sha256:bb86a2fa58da3194ba2bcb2e1b1fc73f6a37b444419ce5114f7d557bc162e40b"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:36693c2b4a7a30fa7c05a978234c08b51eeb2e5cb7123b683c7217a0cccb4d5f"
+          "version": "repo-file-v1:sha256:60aad2b1d1a05fa67cf2670694d7995f01f4a4b2ee48eb5f418ef709c1b58987"
         }
       ]
     },
@@ -118,7 +118,7 @@
       "evidence": [
         {
           "resource": "repo://apps/extension/README.md",
-          "version": "repo-file-v1:sha256:c0bdb06084bf02e7ed5a0924a42fe98cd30255117e03a3b33a5515e531a91c34"
+          "version": "repo-file-v1:sha256:143dba82caf45f3f6d1da10182c87300a590262212c4ad7ee5bb41b9924b676f"
         },
         {
           "resource": "repo://apps/desktop/chrome-extension/README.md",
@@ -132,11 +132,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/computer-wait/contract.ts",
-          "version": "repo-file-v1:sha256:6250dc93f9cab546d5861ef0fe3fad2e565a17760e783ce80b66b9dcc3a8289d"
+          "version": "repo-file-v1:sha256:b6688c166de01f7563cd3f9ca93f7ea1a701948a1f8aa80aa2249006a60f5c66"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-wait/store.ts",
-          "version": "repo-file-v1:sha256:ff0a15e2babeb34e348ac443672b9228bc75762e8495fa744786b74a925bb674"
+          "version": "repo-file-v1:sha256:bd50a9a912d524c220ada4cc90c7c47bdb2ca893ff9eb7362af7725685464316"
         }
       ]
     },
@@ -146,7 +146,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/config/mexerica-personal-areas.test.ts",
-          "version": "repo-file-v1:sha256:12c497b4a18e7a1fa7ecd885eb5475e3af283573491d270039f5ebfe6728f29a"
+          "version": "repo-file-v1:sha256:764893220d3eaffaae415a29ff3c4cf9a149a5c04ef2765490688a250a737d18"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/shared-tasks/rules.test.ts",
@@ -154,7 +154,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/shared-tasks/routes.ts",
-          "version": "repo-file-v1:sha256:883bc31884ebb6a7deb702804088218bfb3edf4999e9d444cd74f840b6d1aca3"
+          "version": "repo-file-v1:sha256:5e0543456eaeafa46604d13e43ab6e404e486c002f21c77228aecceb1e18f2f9"
         }
       ]
     },
@@ -171,6 +171,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2027-01-02T05:16:22.190Z"
   }
 }
