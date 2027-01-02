@@ -48,7 +48,21 @@ export function BotTemplateDialog({
     setBusy(true)
     setError('')
     try {
-      const preview = await api.agentChooseBotImport(operation.target, operation.copyId, template)
+      const schedules = Object.fromEntries(
+        (card.routines ?? []).map((routine): [string, string] => [routine.key, routine.name]),
+      )
+      const reasons = Object.fromEntries(
+        card.integrations.flatMap((item): [string, string][] =>
+          item.provider ? [[item.provider, item.reason]] : [],
+        ),
+      )
+      const choice = {
+        ...template,
+        name: card.name,
+        ...(Object.keys(schedules).length > 0 && { schedules }),
+        ...(Object.keys(reasons).length > 0 && { reasons }),
+      }
+      const preview = await api.agentChooseBotImport(operation.target, operation.copyId, choice)
 
       if (!preview) throw new Error(t('Could not load this template.'))
       // From here a Bot may exist even if nothing records it yet, so every later failure,
