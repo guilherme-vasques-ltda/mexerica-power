@@ -75,6 +75,7 @@ import {
 } from './session-admission.ts'
 import type { Admission } from './session-admission.ts'
 import type { StepBinding } from './step-draft.ts'
+import { sameSummary } from './details.ts'
 import type { DriverResult, Observation } from './observation.ts'
 
 export type { DriverResult, Observation } from './observation.ts'
@@ -970,18 +971,10 @@ export class SkybergaSessionController {
    */
   run(
     intent: ActionIntent,
-    {
-      signal,
-      place,
-      moved,
-      draft,
-      agreed,
-      held,
-      goesOn,
-      retried,
-      onLocked,
-    }: StepBinding & { signal?: AbortSignal } = {},
+    binding: StepBinding & { signal?: AbortSignal } = {},
   ): Promise<ActionResult> {
+    const { signal, place, moved, draft, agreed, held, goesOn, retried, onLocked, expand } = binding
+
     if (!isActionIntent(intent)) throw new TypeError('Invalid Skyberga intent')
     const grant = this.grant()
 
@@ -1021,6 +1014,7 @@ export class SkybergaSessionController {
         ...(draft && { draft }),
         ...(agreed && { agreed }),
         ...(held && { held }),
+        ...(expand !== undefined && { expand }),
         ...(goesOn && { goesOn }),
         ...(retried && { retried }),
         ...(onLocked && { onLocked }),
@@ -1652,6 +1646,10 @@ export class SkybergaSessionController {
 
       return
     }
+    if (job.expand !== undefined)
+      return job.place && !job.agreed && sameSummary(request, observed, job.expand)
+        ? this.dispatch(job, { ...observed, expand: true, held: true }, signal)
+        : this.failJob(job, 'target_changed')
     if (initial.lock === null) {
       const question = this.deps.question?.(initial.intent, initial.aim, job.agreed)
 
@@ -1845,7 +1843,7 @@ export class SkybergaSessionController {
     let evidence = typeof answer === 'object' && !observing ? answer.evidence : {}
 
     // The executor finished and answered; only what the step changed is still unknown.
-    if (verification === 'unknown' && evidence.via && this.deps.confirm) {
+    if (verification === 'unknown' && evidence.via && !observed.expand && this.deps.confirm) {
       const seen = await this.deps.confirm(observed, signal).catch(() => null)
 
       if (signal.aborted || job.done) return

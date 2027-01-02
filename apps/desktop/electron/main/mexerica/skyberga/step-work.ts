@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
 import { aimKey } from './aim.ts'
+import { asExpansion } from './details.ts'
 import { namesOf } from './beside.ts'
 import { createBrake } from './step-brake.ts'
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
@@ -171,11 +172,10 @@ export function createStepWork(deps: Deps) {
     /** Typing nobody could confirm since the last app was opened. */
     let textInDoubt = false
     const look = () => {
-      const sending = current.steps[current.report.steps.length]?.ends === 'send'
+      const next = current.steps[current.report.steps.length]
+      const text = next?.ends === 'send' ? attempted.textAt : undefined
 
-      return deps
-        .look(current.grant, signal, sending ? attempted.textAt : undefined)
-        .catch(() => null)
+      return deps.look(current.grant, signal, text).catch(() => null)
     }
     const appears = (step: WorkStep, over = signal) =>
       deps.appears(step, current.grant, AbortSignal.any([signal, over]))
@@ -235,8 +235,8 @@ export function createStepWork(deps: Deps) {
 
       if (await brake.holds(current, index, previous?.content, look)) return fail('target_changed')
       // What follows was meant for the document, and the panel that asks for a name is in front.
-      if (!kept || current.report.steps.at(-1)?.askedName) return fail('target_changed')
-      if (current.unseen) return fail('target_changed')
+      if (!kept || current.unseen || current.report.steps.at(-1)?.askedName)
+        return fail('target_changed')
       const checkRefusal = refusalCheck(current.steps, index, signal, previous)
       const scrollUntil = performance.now() + SCROLL_MAX_MS
       let retrying = false
@@ -634,6 +634,7 @@ export function createStepWork(deps: Deps) {
             break
           }
         }
+        if (!sent && step.expand) return fail(reason)
         if (!sent) {
           const after = await deps.work.checkpoint(current.grant, signal)
 
@@ -774,10 +775,9 @@ export function createStepWork(deps: Deps) {
     if (current !== job) return
     const next = current.steps[current.report.steps.length]
 
-    deps.activity?.(
-      current.report.status === 'running' ? activityOf(next) : null,
-      next?.keepsGoing ?? false,
-    )
+    const activity = current.report.status === 'running' ? activityOf(next) : null
+
+    deps.activity?.(activity, next?.keepsGoing ?? false)
     for (const listener of listeners) listener(reported(current))
   }
   deps.sessions.subscribe((snapshot) => {
@@ -839,8 +839,8 @@ export function createStepWork(deps: Deps) {
 
       deps.turn?.(turnId)
       brake.turn(turnId)
-      const front: StepWindow | null = deps.here(grant)
-      const read = sendsOnReturn(asSaid, drafts, front?.bundleId)
+      const acts = !planned && grant.mode === 'act' ? asSaid.map(asExpansion) : asSaid
+      const read = sendsOnReturn(acts, drafts, deps.here(grant)?.bundleId)
       const steps = planned ? read.map(asApproval) : read
 
       started.add(id)

@@ -9,6 +9,7 @@ import type { ServerConfig } from '../../local-runtime/cua-host.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
 import { sameSurface } from './surface-policy.ts'
+import { sameWindow } from './window-view.ts'
 import { otherWindows } from './other-windows.ts'
 import { sameTab, tabOf } from './step-tab.ts'
 import type { InputTarget } from './step-tab.ts'
@@ -126,21 +127,21 @@ export function desktopDriver(
       return null
     const { target } = intent
     const sample = await stepWindow(intent, probe, surface, signal)
+    const expand = call.tool === 'expand'
 
     if (
       !sample ||
       !current(intent.grant) ||
-      sample.appPid !== target.appPid ||
-      sample.windowId !== target.windowId
+      !sameWindow(sample, target) ||
+      (expand && (process.platform !== 'darwin' || sample.bundleId !== 'com.apple.Safari'))
     )
       return null
     if (process.platform === 'linux')
       return draft || drop ? null : engineAction(host, call, signal, expiresAt)
-    const names = [intent.target.semantic.redactedLabel]
-
     if (leavesSheet(intent, sample.bundleId)) return null
-    if (await pastesOut({ names }, sample.bundleId, copied)) return null
-    const cell = !draft && cellCall(intent, sample.bundleId, call.args)
+    if (await pastesOut({ names: [target.semantic.redactedLabel] }, sample.bundleId, copied))
+      return null
+    const cell = !expand && !draft && cellCall(intent, sample.bundleId, call.args)
 
     // What the person is writing in a cell stays as they left it.
     if (cell) return atRest(focus(sample)) ? engineAction(host, cell, signal, expiresAt) : null
@@ -156,7 +157,7 @@ export function desktopDriver(
         ...(draft && { draft }),
         ...(drop && { drop }),
         bounds: target.bounds,
-        action: intent.action,
+        action: expand ? 'expand' : intent.action,
         ...intent.args,
       },
       expiresAt,
@@ -169,7 +170,7 @@ export function desktopDriver(
     const still = async () => {
       const now = tabOf(await probe.read(signal, target))
 
-      return sample.bundleId === 'msedge' ? tab === now : sameTab(tab, now)
+      return expand || sample.bundleId === 'msedge' ? tab === now : sameTab(tab, now)
     }
 
     return {
@@ -218,8 +219,7 @@ export function desktopDriver(
       ((input.action === 'paste' || input.chosen) && active.mode !== 'act') ||
       !current(active) ||
       !sample ||
-      sample.appPid !== target.appPid ||
-      sample.windowId !== target.windowId ||
+      !sameWindow(sample, target) ||
       sample.identity !== target.surfaceIdentity
     )
       return null
