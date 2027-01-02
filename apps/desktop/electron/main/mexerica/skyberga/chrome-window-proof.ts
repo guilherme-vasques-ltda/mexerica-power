@@ -1,5 +1,7 @@
 import { randomBytes } from 'node:crypto'
 
+import type { AxSnapshot, Node } from './ax-snapshot.ts'
+
 type WindowSample = {
   pid: number
   started: string
@@ -16,6 +18,37 @@ type ChromeDocument = {
 
 const PROOF_MS = 2000
 
+type Snapshot = Pick<AxSnapshot, 'pid' | 'window_id' | 'frontmost' | 'cut'> & {
+  nodes: readonly Pick<
+    Node,
+    'index' | 'parent_index' | 'role' | 'label' | 'description' | 'title'
+  >[]
+}
+type Confirmed = ChromeDocument & { marker: string }
+
+function inMainPage(snapshot: Snapshot, marker: string) {
+  const seen = new Map<number, number>()
+  let pages = 0
+  let matches = 0
+
+  for (const node of snapshot.nodes) {
+    const parent = node.parent_index === null ? 0 : seen.get(node.parent_index)
+
+    if (parent === undefined || seen.has(node.index)) return false
+    const page = node.role === 'AXWebArea'
+    const depth = parent + Number(page)
+
+    seen.set(node.index, depth)
+    if (page && depth === 1) pages++
+    if ([node.label, node.description, node.title].includes(marker)) {
+      if (page || depth !== 1) return false
+      matches++
+    }
+  }
+
+  return pages === 1 && matches === 1
+}
+
 export function chromeWindowProof(
   expected: WindowSample,
   document: ChromeDocument,
@@ -29,7 +62,7 @@ export function chromeWindowProof(
 
   return {
     marker,
-    certify(now: WindowSample, webAreaLabels: readonly string[]) {
+    certify(now: WindowSample, snapshot: Snapshot, confirmed: Confirmed | null) {
       if (used) return null
       used = true
       if (
@@ -39,7 +72,17 @@ export function chromeWindowProof(
         window.windowId !== now.windowId ||
         !window.stepTab ||
         window.stepTab !== now.stepTab ||
-        webAreaLabels.filter((label) => label === marker).length !== 1
+        !snapshot.frontmost ||
+        snapshot.cut ||
+        snapshot.pid !== window.pid ||
+        snapshot.window_id !== window.windowId ||
+        confirmed?.marker !== marker ||
+        confirmed.installation !== page.installation ||
+        confirmed.windowId !== page.windowId ||
+        confirmed.tabId !== page.tabId ||
+        confirmed.documentId !== page.documentId ||
+        confirmed.origin !== page.origin ||
+        !inMainPage(snapshot, marker)
       )
         return null
 
