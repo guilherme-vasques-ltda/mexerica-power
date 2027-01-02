@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { runCommand } from '@mexerica/sandbox'
 import { AppError } from '@/lib/errors'
+import { privateCliAvailable, privateCliPosix } from '@/mexerica/join-command'
+import { agentOnlyComputer, managedControlError } from '@/mexerica/managed-browser/policy'
 import { clientCall, nestedAllowed } from '@/mexerica/sandbox-nested/command'
 import type { NestedCall } from '@/mexerica/sandbox-nested/command'
 import { sandboxBinding } from '@/mexerica/sandbox/binding'
@@ -11,7 +13,7 @@ import { z } from 'zod'
 import { tunnelBus } from './local-runtime/bus'
 import { runtimePresenceStore } from './local-runtime/presence'
 import { DeviceRuntimeSocket, UNSUPPORTED_CLOSE_CODE } from './local-runtime/socket'
-import { requireShellAccess } from './manage-access'
+import { requireCommandManager } from './manage-access'
 
 import type { DeviceRuntimeSocketDeps } from './local-runtime/socket'
 
@@ -37,6 +39,8 @@ type DispatchOptions = {
   purpose?: 'exec' | 'terminal'
 }
 
+type InternalExec = { kind: 'vault' } | { kind: 'sandbox'; binding: string }
+
 /** A host shell always requires allowLocalExec, even on a container-enabled device. */
 export function dispatchLocalExec(
   userId: string,
@@ -45,6 +49,21 @@ export function dispatchLocalExec(
   options: DispatchOptions,
 ): Promise<LocalExecDispatchOutcome> {
   return dispatch(userId, deviceId, command, options)
+}
+
+export const vaultKeygenCommand = (userId: string) =>
+  `${privateCliAvailable} && ${privateCliPosix} vault keygen --user ${userId}`
+
+export function dispatchVaultKeygen(
+  userId: string,
+  deviceId: string,
+  command: string,
+  options: Omit<DispatchOptions, 'purpose'>,
+): Promise<LocalExecDispatchOutcome> {
+  if (!/^\w[\w-]*$/.test(userId) || command !== vaultKeygenCommand(userId))
+    throw new AppError(400, 'bad_request', 'Invalid vault request')
+
+  return dispatch(userId, deviceId, command, { ...options, purpose: 'exec' }, { kind: 'vault' })
 }
 
 /** The isolated route cannot submit a host shell command or request a terminal. */
@@ -68,7 +87,7 @@ export async function dispatchNestedExec(
       deps: options.deps,
       timeoutMs: rendered.timeoutMs,
     },
-    options.expectedStockBinding,
+    { kind: 'sandbox', binding: options.expectedStockBinding },
   )
 }
 
@@ -79,17 +98,24 @@ async function dispatch(
   deviceId: string,
   command: string,
   options: DispatchOptions,
-  nestedBinding?: string,
+  internalExec?: InternalExec,
 ): Promise<LocalExecDispatchOutcome> {
   const access = options.access ?? deviceAccessDeps
 
   if (!(await access.role(userId, options.teamId)))
     throw new AppError(404, 'device_not_found', 'Device is not available')
   const purpose = options.purpose ?? 'exec'
-  const device = await requireShellAccess(userId, options.teamId, deviceId, purpose, access)
+  const device = await requireCommandManager(userId, options.teamId, deviceId, purpose, access)
+  const managed = agentOnlyComputer(device)
+  const nestedBinding = internalExec?.kind === 'sandbox' ? internalExec.binding : undefined
+  const allowed = nestedBinding
+    ? nestedAllowed(device)
+    : internalExec?.kind === 'vault' && managed
+      ? device.userId === userId
+      : device.allowLocalExec
 
-  if (nestedBinding ? !nestedAllowed(device) : !device.allowLocalExec)
-    throw new AppError(404, 'device_not_found', 'Device is not available')
+  if (!allowed) throw new AppError(404, 'device_not_found', 'Device is not available')
+  if (!internalExec && managed) throw managedControlError()
   const binding = purpose === 'exec' ? await sandboxBinding(device, options.teamId) : null
   const expected = options.expectedComputer
 
@@ -108,6 +134,7 @@ async function dispatch(
         deviceId,
         teamId: options.teamId,
         purpose,
+        ...(internalExec ? { internalExec: true } : {}),
       },
       options.deps ?? { bus: tunnelBus(), presence: runtimePresenceStore() },
     )

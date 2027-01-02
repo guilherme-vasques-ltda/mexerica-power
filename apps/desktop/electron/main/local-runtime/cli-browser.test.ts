@@ -14,7 +14,12 @@ import { cliBrowser, createCliBrowser } from './cli-browser.ts'
 type Command = { id: number; method: string; params: Record<string, unknown>; sessionId?: string }
 
 /** A Chromium on the far end of the debugging pipe, answering as a real one would. */
-function fakeChromium({ failContexts = 0 } = {}) {
+function fakeChromium({
+  failContexts = 0,
+  failedUrl = '',
+  downloadUrl = '',
+  stalledUrl = '',
+} = {}) {
   const read = new PassThrough()
   const write = new PassThrough()
   const commands: Command[] = []
@@ -53,6 +58,16 @@ function fakeChromium({ failContexts = 0 } = {}) {
           targetInfo: { targetId: params.targetId, ...pages.get(params.targetId as string) },
         }
       else if (method === 'Page.navigate') {
+        if (params.url === stalledUrl) continue
+        // An aborted navigation can leave the previous page and title intact.
+        if (params.url === failedUrl || params.url === downloadUrl) {
+          emit({
+            id,
+            result:
+              params.url === failedUrl ? { errorText: 'net::ERR_ABORTED' } : { isDownload: true },
+          })
+          continue
+        }
         pages.set(targetId, { url: params.url as string, title: 'Example Domain' })
         emit({ method: 'Page.frameStartedLoading', params: { frameId: targetId }, sessionId })
         result = { frameId: targetId }
@@ -118,6 +133,47 @@ test('a headless browser opens a page, reads it, and screenshots it at the deskt
 
   assert.deepEqual(shot.content[0], { type: 'image', mimeType: 'image/jpeg', data: 'SlBFRw==' })
   assert.equal(launches, 1)
+})
+
+test('managed navigation never reports the old page after a failed load or a download', async () => {
+  const failedUrl = 'https://example.org/failure'
+  const downloadUrl = 'https://example.org/file'
+  const chromium = fakeChromium({ failedUrl, downloadUrl })
+  const run = createCliBrowser(() => chromium.browser, temp, null, true)
+
+  for (const url of [failedUrl, downloadUrl]) {
+    const opened = await run(call('s1', { action: 'open', url: 'https://example.com/' }))
+    const { tab } = JSON.parse(textOf(opened)) as { tab: number }
+
+    await assert.rejects(run(call('s1', { action: 'navigate', tab, url })), /navigation failed/i)
+    await assert.rejects(run(call('s1', { action: 'open', url })), /navigation failed/i)
+    assert.equal(textOf(await run(call('s1', { action: 'tabs' }))), '[]')
+  }
+})
+
+test('a managed navigation timeout closes the stale tab', async (t) => {
+  const stalledUrl = 'https://example.org/stalled'
+  const chromium = fakeChromium({ stalledUrl })
+  const run = createCliBrowser(() => chromium.browser, temp, null, true)
+
+  await run(call('s1', { action: 'open', url: 'https://example.com/' }))
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const pending = run(call('s1', { action: 'navigate', tab: 1, url: stalledUrl }))
+
+  t.mock.timers.tick(20_000)
+  await assert.rejects(pending, /did not finish/)
+  assert.equal(textOf(await run(call('s1', { action: 'tabs' }))), '[]')
+})
+
+test('a personal browser still describes the tab after an aborted navigation', async () => {
+  const failedUrl = 'https://example.org/failure'
+  const chromium = fakeChromium({ failedUrl })
+  const run = createCliBrowser(() => chromium.browser, temp)
+
+  await run(call('s1', { action: 'open', url: 'https://example.com/' }))
+  const previous = await run(call('s1', { action: 'navigate', tab: 1, url: failedUrl }))
+
+  assert.match(textOf(previous), /example\.com/)
 })
 
 test('a conversation sees and drives only the tabs it opened', async () => {

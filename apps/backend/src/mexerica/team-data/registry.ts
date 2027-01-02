@@ -29,11 +29,13 @@ import { APPROVAL_DATA } from './approval-data'
 import { BOT_DELETION_TEAM_DATA } from './bot-deletion-data'
 import { BOT_DISPATCH_TEAM_DATA } from './bot-dispatch-data'
 import { BOT_PACKAGES_TEAM_DATA } from './bot-packages-data'
+import { BOT_QUESTIONS_TEAM_DATA, QUESTION_STARTS_TEAM_DATA } from './bot-questions-data'
 import { BOT_PACKS_TEAM_DATA } from './bot-packs-data'
 import { BOX_ACCOUNTS_TEAM_DATA } from './box-accounts-data'
 import { CALENDAR_TEAM_DATA } from './calendly-data'
 import { CHAT_PREVIEW_TEAM_DATA } from './chat-preview-data'
 import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
+import { GUEST_FOLDERS_DATA } from './guest-folders-data'
 import { CLOUD_AGENT_DATA } from './cloud-agent-data'
 import { CLOUD_RECOVERY_DATA } from './cloud-recovery-data'
 import { CLOUD_MACHINES_TEAM_DATA } from './cloud-machines-data'
@@ -157,6 +159,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...SKYBERGA_TEAM_DATA,
   ...SPECIALISTS_TEAM_DATA,
   ...CHAT_RECEIPT_TEAM_DATA,
+  ...GUEST_FOLDERS_DATA,
   ...OWED_WAKES_TEAM_DATA,
   ...CODING_PLUGIN_DATA,
   ...PLUGIN_PLATFORM_DATA,
@@ -176,6 +179,8 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...TODOIST_TEAM_DATA,
   ...PERSONAL_INBOX_TEAM_DATA,
   ...BOT_DELETION_TEAM_DATA,
+  BOT_QUESTIONS_TEAM_DATA,
+  QUESTION_STARTS_TEAM_DATA,
   BOT_INTERVIEW_TEAM_DATA,
   BOT_COMPARISON_TEAM_DATA,
   INSTRUCTION_VERSIONS_TEAM_DATA,

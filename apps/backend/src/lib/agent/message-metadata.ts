@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- upstream metadata with the private topic relay hook */
 import { keptUndeliveredMark } from '@/mexerica/agent-exchanges/undelivered-mark'
+import { keptBergaWake } from '@/mexerica/berga/wake-mark'
+import { keptBotPass } from '@/mexerica/bot-questions/pass'
 import { botMentions } from '@/mexerica/channel-mentions'
 import type { BotMention } from '@/mexerica/channel-mentions'
 import { parseBotTopicRelay, relayBody } from '@/mexerica/bot-topics/relay-types'
@@ -30,9 +32,11 @@ import { REMINDER_NOTE, resourceInstructions } from './resource-instructions'
 import { fenceUntrusted } from './untrusted-content'
 
 import type { CreatedTrigger } from './message-created-triggers'
+import type { BergaWake } from '@/mexerica/berga/wake-mark'
 import type { InitiativeMark } from '@/mexerica/bot-initiative/mark'
 import type { UsedAnswer } from '@/mexerica/saved-answers/mark'
 import type { MessageHintMetadata } from '@/mexerica/model-hint'
+import type { BotPass } from '@/mexerica/bot-questions/pass'
 import type { BotTopicRelay } from '@/mexerica/bot-topics/relay-types'
 
 export type { CreatedTrigger } from './message-created-triggers'
@@ -57,6 +61,9 @@ export type MessageMetadata = MessageHintMetadata & {
   sentAt: string
   sourceSessionId?: string
   botTopicRelay?: BotTopicRelay
+  botPass?: BotPass
+  /** Identities of new requests authenticated at entry, kept through delivery and retry. */
+  startsQuestionChain?: string[]
   resourceUrl?: string
   /**
    * The message this one replies to. Third-party text, so never inside the JSON block.
@@ -95,6 +102,7 @@ export type MessageMetadata = MessageHintMetadata & {
   decisionId?: string // Mexerica: the question a decision notice closes (stop-points/decision-id.ts)
   usedAnswers?: UsedAnswer[] // Mexerica: the kept answers its turn used (saved-answers/posted.ts)
   initiative?: InitiativeMark // Mexerica: the Bot started this on its own (bot-initiative/mark.ts)
+  bergaWake?: BergaWake // Mexerica: Berga's background wake (berga/wake-mark.ts)
   askedBy?: string // Mexerica: the person behind a system message (own-request/mark.ts)
   askedByOthers?: true // Mexerica: work a Bot hands over that not only its owner asked for (own-request/mark.ts)
   askedFrom?: { sessionId: string; at: string } // Mexerica: the turn the work comes from (own-request/mark.ts)
@@ -249,8 +257,15 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
     ...keptSavedHelp(m),
     ...keptVoiceMark(m), // Mexerica: a request said in a live call stays one when stored
     ...keptGuestMark(m),
+    ...(senderType === 'agent' ? keptBotPass(m) : {}),
+    ...(Array.isArray(m.startsQuestionChain) &&
+    m.startsQuestionChain.length > 0 &&
+    m.startsQuestionChain.every((id) => typeof id === 'string' && /^[a-f0-9]{64}$/.test(id))
+      ? { startsQuestionChain: m.startsQuestionChain }
+      : {}),
     ...keptProjectCited(m),
     ...keptInitiativeMark(m),
+    ...keptBergaWake(m),
     ...keptUsedAnswers(m),
     ...keptAskedBy(m),
     ...keptDecisionId(m),
@@ -299,10 +314,13 @@ export function attributionHeader(id: string, metadata: unknown): string {
     answeredCard: _answeredCard,
     guest: _guest,
     initiative: _initiative,
+    bergaWake: _bergaWake,
     askedBy: _askedBy,
     decisionId: _decisionId,
     askedByOthers: _askedByOthers,
     askedFrom: _askedFrom,
+    botPass: _botPass,
+    startsQuestionChain: _startsQuestionChain,
     agentWritten: _agentWritten,
     groupPauseVersion: _groupPauseVersion,
     postsFrom: _postsFrom,

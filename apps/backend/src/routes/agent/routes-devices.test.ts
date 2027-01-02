@@ -290,6 +290,19 @@ describe('agent device routes', () => {
     expect(devices[key('user-1', 'cloud')]).toBeUndefined()
   })
 
+  test('only a signed-in app removes a base computer, whose files are nowhere else', async () => {
+    registerDevice('user-1', 'base')
+    devices[key('user-1', 'base')]!.cloudWork = { workId: 'base:user-1', teamId: 'team-1' }
+    const before = cloudEnded.length
+    const response = await buildApp().request('/agent/devices/base?teamId=team-1', {
+      method: 'DELETE',
+    })
+
+    expect(response.status).toBe(403)
+    expect(devices[key('user-1', 'base')]).toBeDefined()
+    expect(cloudEnded).toHaveLength(before)
+  })
+
   test('a CLI sign-in on its own computer replaces whoever signed its default agent in', async () => {
     const forget = (deviceId: string, provider = 'claude-code') =>
       buildApp().request(`/agent/devices/${deviceId}/agents/${provider}/sign-in`, {

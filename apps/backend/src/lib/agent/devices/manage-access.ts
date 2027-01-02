@@ -1,3 +1,4 @@
+import { agentOnlyComputer, managedControlError } from '@/mexerica/managed-browser/policy'
 import { AppError } from '@/lib/errors'
 
 import { allows, deviceAccess, deviceAccessDeps, requireDeviceAccess } from './box-access'
@@ -13,6 +14,20 @@ export type ShellPurpose = 'exec' | 'terminal'
 
 /** The computer, when the actor may open this shell on it; 403 for one who only uses it. */
 export async function requireShellAccess(
+  actorId: string,
+  teamId: string | undefined,
+  deviceId: string,
+  purpose: ShellPurpose,
+  deps: DeviceAccessDeps = deviceAccessDeps,
+): Promise<AgentDevice> {
+  const device = await requireCommandManager(actorId, teamId, deviceId, purpose, deps)
+
+  if (agentOnlyComputer(device)) throw managedControlError()
+
+  return device
+}
+
+export async function requireCommandManager(
   actorId: string,
   teamId: string | undefined,
   deviceId: string,

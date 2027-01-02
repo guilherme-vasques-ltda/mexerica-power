@@ -20,6 +20,12 @@ export const CHECKS = [
     'src/mexerica/approvals/approval-cases.test.tsx',
   ],
   [
+    'no approval or question folds into a background line',
+    'apps/desktop',
+    NODE,
+    'src/mexerica/berga/quiet-wakes/quietWakes.test.ts',
+  ],
+  [
     'cards of files, explanations and older servers',
     'apps/desktop',
     BUN,

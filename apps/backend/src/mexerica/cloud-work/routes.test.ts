@@ -31,6 +31,9 @@ function fixture(signedIn = true, ownsProject = false) {
 
       return []
     },
+    createBase: async (teamId, userId, name) => {
+      calls.push(`base:${teamId}:${userId}:${name}`)
+    },
     giveKeys: async () => undefined,
     control: async ({ userId, teamId, projectId }, sessionId, action) => {
       calls.push(`control:${teamId}:${userId}:${projectId}:${sessionId}:${action}`)
@@ -86,6 +89,23 @@ describe('cloud work status', () => {
 
     expect(response.status).toBe(404)
     expect(calls).toEqual([`project:team:${projectId}`])
+  })
+
+  test('makes a base only for who asks, in an app, and with a name', async () => {
+    const ask = (app: ReturnType<typeof fixture>['app'], body: object) =>
+      app.request('/cloud-work/base', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+    const { app, calls } = fixture()
+    const outside = fixture(false)
+
+    expect((await ask(app, { name: ' Base ' })).status).toBe(202)
+    expect(calls).toEqual(['base:team:person:Base'])
+    expect((await ask(app, { name: 'Base', userId: 'other' })).status).toBe(400)
+    expect((await ask(outside.app, { name: 'Base' })).status).toBe(403)
+    expect(outside.calls).toEqual([])
   })
 
   test('refuses requests without an app session before any reads', async () => {

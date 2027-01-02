@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { config } from '@/config'
 import { createHash } from 'node:crypto'
 
 import { db } from '@/lib/db'
@@ -29,6 +30,7 @@ export type TaskReport = {
   askedByOthers?: true
   /** Mexerica: the work follows words an Agent wrote with its person's access. */
   agentWritten?: true
+  botPass?: import('@/mexerica/bot-questions/pass').BotPass
   createdAt: Date
   enqueuedAt?: Date
   deliveryError?: string
@@ -144,7 +146,7 @@ export async function reportTask(
   const origin = await reportingSession(userId, sessionId, teamId)
 
   if (!origin) throw new Error('Report only from an active session owned by you in this team.')
-  const { parent } = origin
+  const { child, parent } = origin
 
   const id = taskReportKey(userId, teamId, sessionId, report.reportId)
 
@@ -158,6 +160,9 @@ export async function reportTask(
     parentSessionId: parent.sessionId,
     ...report,
     ...(await askMark({ userId, sessionId })),
+    ...(config.mexericaBotQuestions.enabled && child.mexericaBotPass
+      ? { botPass: child.mexericaBotPass }
+      : {}),
     createdAt: new Date(),
   }
 
