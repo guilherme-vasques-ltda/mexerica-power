@@ -7,6 +7,7 @@ import {
 import { MAX_ORIGINS } from '../src/mexerica/chrome-agent/contract.ts'
 
 import { chrome } from './chrome-api.ts'
+import { post } from './bridge-http.ts'
 
 import type { ChromeCommand, PairResponse } from '../src/mexerica/chrome-agent/contract.ts'
 
@@ -16,31 +17,7 @@ const INSTALL_KEY = 'mexericaInstallation'
 export const POLL_ALARM = 'mexericaConnection'
 export type Connection = PairResponse & { port: number }
 
-export async function post(
-  port: number,
-  path: string,
-  value: Record<string, unknown>,
-  token?: string,
-  signal?: AbortSignal,
-): Promise<unknown> {
-  const timeout = AbortSignal.timeout(path === 'pair' ? 60_000 : 7000)
-  const response = await fetch(`http://127.0.0.1:${String(port)}/v1/${path}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify({ ...value, version: 1 }),
-    cache: 'no-store',
-    credentials: 'omit',
-    redirect: 'error',
-    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-  })
-
-  if (!response.ok) throw new Error('Bridge unavailable')
-
-  return response.status === 204 ? undefined : ((await response.json()) as unknown)
-}
+export { post }
 
 export async function pair(
   invite: string,

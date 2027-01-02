@@ -6,12 +6,12 @@ export const LOOPBACK = '127.0.0.1'
 const MAX_MESSAGE_BYTES = 256 * 1024
 const PATHS = new Set(['/v1/pair', '/v1/poll', '/v1/result', '/v1/event', '/v1/disconnect'])
 
-export function requestAllowed(req: IncomingMessage, port: number): boolean {
+export function requestAllowed(req: IncomingMessage, port: number, paths = PATHS): boolean {
   return (
     req.socket.remoteAddress === LOOPBACK &&
     req.headers.host === `${LOOPBACK}:${String(port)}` &&
     req.headers.origin === EXTENSION_ORIGIN &&
-    PATHS.has(req.url ?? '')
+    paths.has(req.url ?? '')
   )
 }
 
