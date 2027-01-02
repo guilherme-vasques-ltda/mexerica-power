@@ -331,19 +331,19 @@ async function proof({ app, panel, site }, mode, index) {
       ? status === 'unconfirmed' && counts.posts === 1 && counts.matches === 1
       : status === 'not-sent' && counts.posts === 0
 
+    let fresh
     if (mode === 'approve' && index === 0 && expected) {
       await checkpoint('approved-fresh-get')
-      const opened = await corner.nativePointer(['Abrir página', 'Open page'])
-
-      if (opened) {
-        await until('form reopened via GET', () => test.counts().gets > counts.gets, 9000)
-        await sleep(300)
-      }
-      const fresh = opened && test.counts().gets > counts.gets && test.counts().posts === counts.posts
-
-      return { mode, asked: true, full, answered: true, status, fresh, expected: fresh, ...test.counts() }
+      fresh = await corner.nativePointer(['Abrir página', 'Open page'])
+        .then(async (opened) => {
+          if (!opened) return false
+          await until('form reopened via GET', () => test.counts().gets > counts.gets, 9000)
+          await sleep(300)
+          return test.counts().posts === counts.posts
+        }).catch(() => false)
     }
-    return { mode, asked: true, full, answered: true, status, expected, ...counts }
+    return { mode, asked: true, full, answered: true, status,
+      expected: expected && test.counts().posts === counts.posts, fresh, ...test.counts() }
   } finally {
     const closed = await corner.pointer(close).catch(() => false)
     if (!closed) {
@@ -396,6 +396,7 @@ try {
 
   if (!failure && Object.entries(required).some(([mode, total]) => counts[mode].executed !== total))
     failure = 'incomplete-matrix'
+  if (!failure && !outcomes.some(({ fresh }) => fresh === true)) failure = 'fresh-get-not-observed'
   await writeFile(join(artifacts, 'corner-cases.json'), `${JSON.stringify({ stage, failure, counts, outcomes }, null, 2)}\n`)
   runner?.panel.close()
   await openedApp?.browser.close().catch(() => {})
