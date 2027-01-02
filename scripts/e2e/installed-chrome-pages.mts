@@ -81,7 +81,7 @@ try {
   step = 'settings result'
   await page
     .getByRole('option')
-    .filter({ hasText: /^Configurações$/u })
+    .filter({ has: page.getByText('Configurações', { exact: true }) })
     .click()
   step = 'Skyberga settings section'
   await page.getByText('Skyberga', { exact: true }).last().click()
@@ -115,6 +115,9 @@ try {
   await popup.keyboard.press('Meta+V')
   const permission = popup.getByRole('switch', { name: 'Usar páginas pelo Chrome' })
   await permission.waitFor()
+  if (!(await permission.isChecked())) await permission.click()
+  await popup.getByText('Só os sites escolhidos', { exact: true }).waitFor()
+  await popup.getByText('Todos os sites', { exact: true }).waitFor()
   await popup.locator('body').screenshot({ path: join(out, 'chrome-popup-instalado.png') })
   console.log('The popup from the installed app extension is rendered in Chrome.')
 } catch (error) {
