@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useRef, useState } from 'react'
+
+import { modalOver } from '../components/useModalEscape'
 
 import type { RefObject } from 'react'
 
@@ -87,12 +90,14 @@ export function useDetailSidebarTransition(
     if (!closeOnEscape) return
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
+      // This listener is older than the one of a dialog opened from the panel, so it runs first.
+      if (modalOver(resolvedPanelRef.current)) return
       requestClose()
     }
     document.addEventListener('keydown', onKeyDown)
 
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [closeOnEscape, requestClose])
+  }, [closeOnEscape, requestClose, resolvedPanelRef])
 
   return { contentOpen, open, panelRef: resolvedPanelRef, requestClose }
 }

@@ -14,7 +14,8 @@ import { SharedConnectorReconnect } from './SharedConnectorReconnect'
 
 import type { ConnectorDiagnostic as Diagnostic } from './connector-diagnostic'
 
-function cause(category: Diagnostic['category']) {
+function cause({ category, incomplete }: Diagnostic) {
+  if (incomplete) return t('Incomplete answer')
   switch (category) {
     case 'auth_expired':
       return t('Authorization required')
@@ -112,7 +113,7 @@ export function ConnectorDiagnostic({ initial }: { initial: Diagnostic }) {
         ? t('No tools available')
         : status === 'unavailable'
           ? t('Not available')
-          : cause(current.category)
+          : cause(current)
   const http =
     status === null && !reconnected && current.httpStatus
       ? `HTTP ${String(current.httpStatus)}`
@@ -125,7 +126,12 @@ export function ConnectorDiagnostic({ initial }: { initial: Diagnostic }) {
           .filter(Boolean)
           .join(' · ')}
       </div>
-      {initial.category === 'outcome_unknown' && success && <div>{cause(initial.category)}</div>}
+      {initial.category === 'outcome_unknown' && success && <div>{cause(initial)}</div>}
+      {initial.incomplete && (
+        <div>
+          {t('It is not known whether the action was done. Check the result before trying again.')}
+        </div>
+      )}
       {current.shared && current.category === 'auth_expired' && conversation && (
         <SharedConnectorReconnect teamId={conversation.teamId} appName={current.appName} />
       )}
@@ -133,7 +139,7 @@ export function ConnectorDiagnostic({ initial }: { initial: Diagnostic }) {
         <details>
           <summary className="w-fit cursor-pointer">{t('Details')}</summary>
           <div className="pt-1">
-            {[cause(current.category), http, new Date(current.probeAt).toLocaleString(locale)]
+            {[cause(current), http, new Date(current.probeAt).toLocaleString(locale)]
               .filter(Boolean)
               .join(' · ')}
           </div>

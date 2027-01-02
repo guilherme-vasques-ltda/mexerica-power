@@ -15,6 +15,7 @@ import { chromeCopy } from '@/mexerica/chrome-extension/model-refusal'
 import { answerWebCall, keepPagesAnswer } from '@/mexerica/chrome-extension/web-lock'
 import { inDelegatedTask } from '@/mexerica/command-guard/delegated'
 import * as commandGuard from '@/mexerica/command-guard/guard'
+import { ownFolderText, refuseUnheld } from '@/mexerica/computer-access/own-folder'
 import {
   refuseSharedTerminal,
   sharedTerminalText,
@@ -91,6 +92,7 @@ type PermissionBridgeDeps = {
   refuseReserved?: typeof refuseReservedExecution
   refusePlan?: typeof refusePlanExecution
   refuseTerminal?: typeof refuseSharedTerminal
+  refuseUnheld?: typeof refuseUnheld
   tellTerminalClosed?: typeof tellTerminalClosed
   answerWebCall?: typeof answerWebCall
   keepPagesAnswer?: typeof keepPagesAnswer
@@ -133,6 +135,7 @@ export const bridgeDeps: PermissionBridgeDeps = {
   keepPagesAnswer,
   refuseExecution,
   refuseTerminal: refuseSharedTerminal,
+  refuseUnheld,
   tellTerminalClosed,
   renameAsks,
   registerWait: registerPreviewWait,
@@ -304,6 +307,8 @@ export async function handleOpenAbPermissionRequest(
 
     return settleDenied(closed, 'reject')
   }
+  if (revealedTool === null && (await deps.refuseUnheld?.(args.conversationId)))
+    return settleDenied(ownFolderText(await accountLanguage(args.userId)), 'reject')
   const guard = commandGuard.guardToolCall(revealedTool, call.input, request.toolCall)
 
   commandGuard.recordGuardBlock(guard, 'permission_bridge')

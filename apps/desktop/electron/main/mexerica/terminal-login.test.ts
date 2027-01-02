@@ -37,6 +37,8 @@ function setup(t: TestContext, provider: LocalAgentProvider = 'codebuddy') {
 
   writeFileSync(source, value)
   if (provider === 'minimax') writeFileSync(companion, 'test')
+  if (provider === 'hermes')
+    writeFileSync(path.join(path.dirname(source), 'config.yaml'), 'model:\n  provider: zai\n')
   const state = {
     userId: 'alice',
     agents: {
@@ -143,4 +145,123 @@ test('no offer for Pi, an existing agent, incomplete MiniMax or another DSH rout
 
   writeFileSync(dsh.source, 'refs:\n  OPENCODE_API_KEY: test')
   assert.equal(dsh.preview(), undefined)
+})
+
+const configs = (f: ReturnType<typeof setup>) => {
+  const own = path.join(path.dirname(f.dest), 'config.yaml')
+
+  return {
+    terminal: (text: string) =>
+      writeFileSync(path.join(path.dirname(f.source), 'config.yaml'), text),
+    keep: (text: string) => {
+      mkdirSync(path.dirname(own), { recursive: true })
+      writeFileSync(own, text)
+    },
+    own: () => (existsSync(own) ? readFileSync(own, 'utf8') : undefined),
+  }
+}
+
+test("Hermes takes the terminal's provider with its login, and keeps the rest of its own config", async (t) => {
+  const f = setup(t, 'hermes')
+  const config = configs(f)
+
+  // As its installer writes it: Windows line ends, comments and empty lines inside the section.
+  config.terminal(
+    'model:\r\n  # Default model\r\n  default: "gpt-5.5"\r\n\r\n  provider: "openai-codex"\r\nterminal:\r\n  backend: local\r\n',
+  )
+  config.keep('model:\n  default: old\nmemory: {}\n')
+  await f.confirm(f.preview(), async () => {
+    assert.equal(await homeLogin('hermes', f.home), true)
+  })
+  assert.equal(config.own(), 'model:\n  default: gpt-5.5\n  provider: openai-codex\nmemory: {}\n')
+})
+
+test('a Hermes home that names a provider keeps its own', async (t) => {
+  const f = setup(t, 'hermes')
+  const config = configs(f)
+  const kept = 'model:\n  provider: anthropic\n  default: claude\n'
+
+  config.keep(kept)
+  await f.confirm(f.preview())
+  assert.equal(config.own(), kept)
+})
+
+test('a failed adoption puts the Hermes config back as it was', async (t) => {
+  for (const before of [undefined, 'memory: {}\n']) {
+    const f = setup(t, 'hermes')
+    const config = configs(f)
+
+    if (before !== undefined) config.keep(before)
+    await assert.rejects(
+      f.confirm(f.preview(), async () => {
+        throw new Error('test')
+      }),
+    )
+    assert.equal(config.own(), before)
+    assert.equal(existsSync(f.dest), false)
+  }
+})
+
+test('a changed provider invalidates the offer', async (t) => {
+  const f = setup(t, 'hermes')
+  const id = f.preview()
+
+  configs(f).terminal('model:\n  provider: nous\n')
+  await assert.rejects(f.confirm(id))
+})
+
+test('no Hermes offer without a provider, or when its section needs more than it holds', async (t) => {
+  for (const settings of [
+    'model:\n  default: local\n',
+    'model:\n  provider: auto\n',
+    'model: [\n',
+    'memory: {}\n',
+    ...[
+      'api_key: made-up',
+      'key_env: MADE_UP',
+      'auth_mode: made-up',
+      'default: { model: local, api_key: made-up }',
+      'base_url: https://someone:made-up@models.example/v1',
+      'api_base: https://models.example/v1?key=made-up',
+      'base_url: models.example',
+    ].map((line) => `model:\n  provider: custom\n  ${line}\n`),
+  ]) {
+    const f = setup(t, 'hermes')
+
+    configs(f).terminal(settings)
+    assert.equal(f.preview(), undefined, settings)
+  }
+  const plain = setup(t, 'hermes')
+  const section =
+    'model:\n  provider: custom\n  name: local\n  api_base: http://localhost:8000/v1\n  context_length: 32000\n'
+
+  configs(plain).terminal(section)
+  await plain.confirm(plain.preview())
+  assert.equal(configs(plain).own(), section)
+  // Hermes finds an OpenRouter credential by itself.
+  const router = setup(t, 'hermes')
+
+  configs(router).terminal('memory: {}\n')
+  writeFileSync(router.source, '{"credential_pool":{"openrouter":[{"made":"up"}]}}')
+  await router.confirm(router.preview(), async () => {
+    assert.equal(await homeLogin('hermes', router.home), true)
+  })
+  assert.equal(configs(router).own(), undefined)
+})
+
+test('a Hermes login alone is not a sign-in', async (t) => {
+  const { home, dest } = setup(t, 'hermes')
+  const config = path.join(path.dirname(dest), 'config.yaml')
+
+  mkdirSync(path.dirname(dest), { recursive: true })
+  writeFileSync(dest, '{"made":"up"}')
+  for (const [text, signedIn] of [
+    ['', false],
+    ['model:\n  provider: null\n', false],
+    ['model:\n  extra:\n    provider: zai\n', false],
+    ['model:\n  default: claude\n  provider: anthropic # chosen here\n', true],
+  ] as const) {
+    writeFileSync(config, text)
+    assert.equal(await homeLogin('hermes', home), signedIn, text)
+  }
 })

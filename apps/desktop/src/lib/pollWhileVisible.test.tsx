@@ -66,6 +66,8 @@ mock.module('../components/ui/toast', () => ({ toast: { apiError: () => undefine
 const { useDesignSync } = await import('../design/useDesignSync')
 const { useDiagramSync } = await import('../architecture/canvas/useDiagramSync')
 
+const noop = () => undefined
+
 let shown: string
 let rename: (name: string) => void
 let busy: (on: boolean) => void
@@ -91,6 +93,7 @@ function DesignTab() {
     designRef: docRef,
     onRenameRef: useRef(undefined),
     busyRef,
+    onRemote: noop,
   })
 
   return null

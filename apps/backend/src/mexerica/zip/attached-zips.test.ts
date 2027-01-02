@@ -5,6 +5,13 @@ import { withZipContents } from './attached-zips'
 import { ZIP_LIMITS } from './zip-limits'
 
 const url = 'https://store.example/signed'
+// Python zipfile fixtures: an empty ZIP with comment 'fixture', and a stored nota.txt
+// containing 'Oi' with ZIP64_LIMIT = 0 to exercise ZIP64 in a small archive.
+const emptyZip = Buffer.from('UEsFBgAAAAAAAAAAAAAAAAAAAAAHAGZpeHR1cmU=', 'base64')
+const zip64 = Buffer.from(
+  'UEsDBC0AAAAAAAAAIQDJmFYC//////////8IABQAbm90YS50eHQBABAAAgAAAAAAAAACAAAAAAAAAE9pUEsBAi0DLQAAAAAAAAAhAMmYVgL//////////wgAFAAAAAAAAAAAAIABAAAAAG5vdGEudHh0AQAQAAIAAAAAAAAAAgAAAAAAAABQSwYGLAAAAAAAAAAtAC0AAAAAAAAAAAABAAAAAAAAAAEAAAAAAAAASgAAAAAAAAA8AAAAAAAAAFBLBgcAAAAAhgAAAAAAAAABAAAAUEsFBgAAAAABAAEASgAAADwAAAAAAA==',
+  'base64',
+)
 const file = (name: string, more = {}) => ({ name, url, size: 100, ...more })
 const place = (names: string[]) =>
   Promise.resolve(
@@ -48,6 +55,18 @@ describe.skipIf(process.platform !== 'linux')('a .zip attached to a message', ()
       await placed,
     )
     expect(fetches).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ['an empty ZIP', emptyZip, '<zip_contents>\nFiles: 0'],
+    ['an incomplete copy', emptyZip.subarray(0, -1), 'The files in this .zip were not listed'],
+    ['a ZIP64 archive', zip64, '<zip_contents>\nFiles: 1\n- nota.txt (2 bytes): text below'],
+  ])('describes %s', async (_label, bytes, description) => {
+    serve(() => new Response(Uint8Array.from(bytes)))
+    const [zip] = await withZipContents('ana', [file('a.zip')], place(['a.zip']))
+
+    expect(zip?.uri).toBe('file:///tmp/a.zip')
+    expect(zip?.description).toStartWith(description)
   })
 
   test('one that cannot be fetched, is damaged or is too large never stops the message', async () => {

@@ -27,7 +27,12 @@ function resolvers() {
 }
 
 function host(
-  over: { file?: string | null; install?: () => Promise<void>; ownsMachine?: boolean } = {},
+  over: {
+    file?: string | null
+    install?: () => Promise<void>
+    ownsMachine?: boolean
+    writable?: boolean
+  } = {},
 ) {
   const calls = {
     installs: [] as string[][],
@@ -39,6 +44,7 @@ function host(
   const updates = agentUpdate({
     ownsMachine: over.ownsMachine ?? true,
     locate: async () => (over.file === undefined ? CODEX : over.file),
+    writable: () => over.writable ?? true,
     install: async (prefix, pkg, replaced) => {
       calls.installs.push(replaced ? [prefix, pkg, replaced] : [prefix, pkg])
       await over.install?.()
@@ -190,6 +196,16 @@ test('a failed install says why, keeps the agent running, and clears on the next
   assert.deepEqual(calls.restarts, [])
   await handle({ method: 'agentUpdate', provider: 'codex' })
   assert.deepEqual(status().agentUpdate, { updating: 'codex' })
+})
+
+test('a CLI that comes with the computer is left as it is, and says how it is updated', async () => {
+  const { status, handle, calls, done } = host({ writable: false })
+
+  await handle({ method: 'agentUpdate', provider: 'codex' })
+  await done
+  assert.match(status().agentUpdate?.error?.message ?? '', /comes with Mexerica on this computer/u)
+  assert.deepEqual(calls.installs, [])
+  assert.deepEqual(calls.restarts, [])
 })
 
 test('a CLI npm did not install is left alone, with where to update it', async () => {
