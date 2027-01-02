@@ -5,7 +5,7 @@ description: How Mexerica Desktop is built — Vite builds the React renderer an
 tags: [desktop, electron, ipc, preload, architecture]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T04:57:58.251Z
+    at: 2027-01-02T17:04:47.303Z
 sources:
   - id: openwiki-source-fd6c3250f9cfa989e9a41618
     resource: repo://apps/backend/src/routes/desktop-crash-reports.ts

@@ -78,8 +78,8 @@
       "pageVersion": "sha256:6585c1dc1fc6fe4d3421b286394a401f6eae1f29e7d041a4ad1a49a3a8f565e7"
     },
     "/openwiki/desktop/electron-architecture.md": {
-      "gitHead": "77e9bda678de5174500b9b2ac1ae2cbfbf1d70bb",
-      "pageVersion": "sha256:34d62bdd8ea3d99dbedd2733020bd56a0428d958ebdcf3355a701f7f4e296b76"
+      "pageVersion": "sha256:507fb7ba38a678d022bfe3bc4875de1c4c7eb0134fd6bea45f1c92bba647da63",
+      "gitHead": "8a0b834354a8bca94e07fc82f3adde7a246e47e6"
     },
     "/openwiki/desktop/infrastructure-panes.md": {
       "gitHead": "e14ed5a0de3ee972b3c8462bc277f90bc38b02aa",
@@ -126,8 +126,8 @@
       "pageVersion": "sha256:a0cebb98d4f2e9a46eb740902619078c432321cfac901833766db4c800ccdd56"
     },
     "/openwiki/features/web-client.md": {
-      "pageVersion": "sha256:15e8c1cb06d899d1dea3173700f9c0dd8c3e8c92f047e7da44fd91e64afb8584",
-      "gitHead": "e14ed5a0de3ee972b3c8462bc277f90bc38b02aa"
+      "gitHead": "e14ed5a0de3ee972b3c8462bc277f90bc38b02aa",
+      "pageVersion": "sha256:15e8c1cb06d899d1dea3173700f9c0dd8c3e8c92f047e7da44fd91e64afb8584"
     },
     "/openwiki/features/work-and-delegation.md": {
       "gitHead": "9d56e96bdf1d1d671d9ff0d29fad03f5d8c0e86c",
