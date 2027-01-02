@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 367] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 389] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
@@ -16,7 +16,7 @@ import type { InTab } from './step-tab.ts'
 import { placeOf, sightOf } from './window-view.ts'
 import { finishSave, nameAsked } from './save-sheet.ts'
 import type { fileMark } from './save-sheet.ts'
-import { comes, waitForOpenedOrigin } from './live-open-url.ts'
+import { comes, showsSite, waitForOpenedOrigin } from './live-open-url.ts'
 import { directOf, nameFieldOf } from './step-name.ts'
 import { createReadBack } from './step-read-back.ts'
 import { aimKey } from './aim.ts'
@@ -87,13 +87,17 @@ type Deps = ReadBackDeps & {
   finishTurn: (grant: SkybergaGrant, turnId: string) => void
   /** Whether the browser that opens addresses is closed right now. */
   browserClosed?: () => Promise<boolean>
+  /** Whether the page in front is at this address. */
+  showsAddress?: (url: string, signal: AbortSignal) => Promise<boolean>
   coldOpenProof?: boolean
 }
 
 /** A page or an app may take this long to show what the next step needs. */
 const APPEAR = { watchMs: 8000, pollMs: 250 }
+/** Each look at a page that is loading takes a while by itself. */
+const PAGE = { ...APPEAR, pollMs: 100 }
 /** A browser that was closed first starts, then loads the page. */
-const BROWSER_STARTS = { ...APPEAR, watchMs: 40_000 }
+const BROWSER_STARTS = { ...PAGE, watchMs: 40_000 }
 const plain = (text: string | undefined) =>
   (text ?? '').normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim()
 
@@ -112,7 +116,7 @@ export function createStepHands(deps: Deps) {
       url,
       AbortSignal.any([signal, live]),
       (active) => read(grant, active),
-      starting ? BROWSER_STARTS : APPEAR,
+      starting ? BROWSER_STARTS : PAGE,
     )
   }
 
@@ -227,10 +231,26 @@ export function createStepHands(deps: Deps) {
     if (planned.action !== 'window_scroll') there.moved = place?.binding?.moved
     there.asks = (window, focus) =>
       pressesAnswer(step, focus) || returnThatSends(step, window, () => focus) !== null
+    const look = () => read(grant, either).catch(() => null)
+    let before: AxSnapshot | null = null
+    let arrived = false
+
     if (planned.action === 'open_url') {
+      const { href } = new URL(planned.url)
+      const isThere = async () => (await deps.showsAddress?.(href, either)) === true
+      let was = false
+
       starting = (await deps.browserClosed?.()) === true
       if (starting && deps.coldOpenProof) there.cold = true
-      else there.came = await comes(planned.url, () => read(grant, either).catch(() => null))
+      else [before, was] = await Promise.all([look(), isThere()])
+      const came = comes(planned.url, before, look, async () => !was && (await isThere()))
+
+      if (!there.cold)
+        there.came = async () => {
+          arrived = await came()
+
+          return arrived
+        }
     }
     const outcome = await deps.direct(action, grant, either, there)
 
@@ -238,7 +258,9 @@ export function createStepHands(deps: Deps) {
       return { outcome: refused('cancelled'), sent: true }
     if (planned.action === 'open_url' && (outcome.ok || outcome.reason === 'unconfirmed')) {
       if (there.cold) return { outcome, sent: true }
-      const opened = await arrives(planned.url, grant, signal)
+      // A page of that site was there already, and nothing says that another took its place.
+      const same = !outcome.ok && showsSite(before, planned.url)
+      const opened = arrived || (!same && (await arrives(planned.url, grant, signal)))
 
       return { outcome: opened ? toolDone : refused('unconfirmed'), sent: true }
     }
