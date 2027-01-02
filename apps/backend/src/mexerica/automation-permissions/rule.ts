@@ -136,6 +136,10 @@ export function actionTarget(action: NativeAction): AutomationAction | undefined
   return permission && allowsAction(permission, action) ? permission : undefined
 }
 
+/** Which instructions a fire was written from: queued with it, and compared when it runs. */
+export const instructionsDigest = (messageTemplate: string): string =>
+  createHash('sha256').update(messageTemplate).digest('hex')
+
 /** What a permission was given for: other instructions, Bot or computer ask the owner again. */
 export const permissionBasis = (automation: {
   messageTemplate: string
