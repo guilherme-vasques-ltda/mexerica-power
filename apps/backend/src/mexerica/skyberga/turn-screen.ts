@@ -77,6 +77,7 @@ export async function screenForTurn(
 
     return null
   }
+
   return report.status === 'done' && report.screen ? screenNow(report) : null
 }
 
