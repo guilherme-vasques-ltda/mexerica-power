@@ -17,14 +17,23 @@ test('a message is bound only to one named field on a complete browser reading',
     label: 'Mensagem',
     frame: { x: 10, y: 10, width: 50, height: 20 },
   }
-  const snapshot = {
+  const snapshot: AxSnapshot = {
+    snapshot_id: 'window',
+    pid: 40,
+    window_id: 400,
+    frontmost: true,
+    observedAt: 0,
+    surfaceIdentity: 'edge/400',
+    windowFrame: { x: 0, y: 0, width: 500, height: 500 },
+    displayId: '1',
+    scale: 1,
     appName: 'Microsoft Edge',
     bundleId: 'msedge',
     site: 'https://mensagens.example',
     windowTitle: 'Conversas',
     tab: '1/win32-edge:one:one',
     nodes: [field],
-  } as AxSnapshot
+  }
 
   assert.ok(expectedDraft(snapshot, step!, true))
   assert.equal(expectedDraft({ ...snapshot, tab: undefined }, step!, true), null)
