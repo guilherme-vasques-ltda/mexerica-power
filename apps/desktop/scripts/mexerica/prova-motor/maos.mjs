@@ -256,49 +256,48 @@ export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera 
 
       return [r.ms, (r.isError || !salvou) && r.dito]
     })
-    await caso('tabs of a browser just opened', 10, async (vez) => {
-      const perfil = path.join(path.dirname(pasta), `perfil-${vez}`)
-      const titulo = `Prova ${vez}`
+    await caso('tabs of a browser just opened', 10, async () => {
+      const { dados, texto } = await leitor.chamar('browser_prepare', {
+        allow_launch: true,
+        profile: { mode: 'isolated_new' },
+      })
+      const pid = dados.prepared_pid
 
-      const chrome = spawn(
-        '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-        [
-          ...[`--user-data-dir=${perfil}`, '--no-first-run', '--no-default-browser-check'],
-          ...['--use-mock-keychain', `data:text/html,<title>${titulo}</title><p>Prova</p>`],
-        ],
-        { stdio: 'ignore' },
-      )
-      const aberta = await janela((j) => j.title?.includes(titulo))
-
-      if (!aberta) {
-        chrome.kill()
-        throw new Error('no browser')
-      }
-      await espera(1000)
-      const alvo = ref(aberta)
-      const atalho = async (tecla) =>
-        await agir('hotkey', {
-          ...{ ...alvo, ...frente, keys: [mod, tecla] },
-          element_token: (await achar(alvo, CAMPO)).element_token,
-        })
-      const naFrente = async (certo) =>
-        await ate(async () => {
-          const agora = (await janelas()).find((j) => j.window_id === alvo.window_id)
-
-          return agora && agora.title?.includes(titulo) === certo
-        }, 4000)
-
+      if (!pid) throw new Error(`no browser: ${texto.slice(0, 300)}`)
       try {
+        const aberta = await janela((j) => j.pid === pid && j.title)
+
+        if (!aberta) throw new Error('no browser window')
+        const alvo = ref(aberta)
+        const abas = async () =>
+          (await leitor.chamar('get_browser_state', alvo)).dados.tabs?.map(({ active }) => active)
+        const atalho = async (tecla) => {
+          const campo = await achar(alvo, CAMPO)
+
+          if (!campo)
+            throw new Error(`no field: ${(await partes(alvo)).map(({ role }) => role).join(' ')}`)
+
+          return await agir('hotkey', {
+            ...{ ...alvo, ...frente, keys: [mod, tecla], element_token: campo.element_token },
+          })
+        }
+
+        await ate(async () => (await abas())?.length === 1, 10_000)
         const nova = await atalho('t')
-        const abriu = await naFrente(false)
+        const abriu = await ate(async () => {
+          const agora = await abas()
+
+          return agora?.length === 2 && agora[1]
+        }, 4000)
         const volta = await atalho('1')
-        const voltou = await naFrente(true)
+        const voltou = await ate(async () => (await abas())?.[0] === true, 4000)
+        const ditos = `${nova.dito.slice(0, 300)} | ${volta.dito.slice(0, 300)}`
 
-        dizer(`  ${abriu} ${voltou} ${nova.dito.slice(0, 300)} | ${volta.dito.slice(0, 300)}`)
+        dizer(`  ${Boolean(abriu)} ${Boolean(voltou)} ${ditos}`)
 
-        return [nova.ms + volta.ms, !(abriu && voltou) && `${nova.dito} | ${volta.dito}`]
+        return [nova.ms + volta.ms, !(abriu && voltou) && ditos]
       } finally {
-        chrome.kill()
+        process.kill(pid)
         await espera(800)
       }
     })
