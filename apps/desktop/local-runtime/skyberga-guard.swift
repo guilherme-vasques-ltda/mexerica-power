@@ -821,10 +821,16 @@ private func numberedWindows(_ pid: pid_t) -> [Int: AXUIElement] {
     }
 }
 
+private func visible(_ text: String) -> String {
+    String(String.UnicodeScalarView(text.unicodeScalars.filter { $0.properties.generalCategory != .format }))
+}
+
 /// Whether a window of a browser is surely not a private one. Only the title it gives to assistive
 /// apps says it, in any language: Safari adds to the title drawn on the screen, and Chrome and Edge
 /// close in parentheses what they add, or name it InPrivate. Of any other browser nobody knows.
 func surelyNotPrivate(_ bundle: String, drawn: String, told: String) -> Bool {
+    // Where one reads from right to left, what is drawn has marks of direction that nobody sees.
+    let (drawn, told) = (visible(drawn), visible(told))
     if bundle == "com.apple.Safari" { return told == drawn }
     guard ["com.google.Chrome", "com.microsoft.edgemac"].contains(bundle), told.hasPrefix(drawn) else { return false }
     let added = told.dropFirst(drawn.count)
@@ -1869,6 +1875,9 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
             precondition(surelyNotPrivate(bundle, drawn: "Recibo (2)", told: "Recibo (2)" + added) == plain)
         }
         precondition(!surelyNotPrivate(bundle, drawn: "Recibo", told: "„Recibo“ (Inkognito)"))
+        let marked = "\u{200F}\u{202B}إيصال\u{202C}\u{200F}"
+        precondition(surelyNotPrivate(bundle, drawn: marked, told: "إيصال - Google Chrome"))
+        precondition(!surelyNotPrivate(bundle, drawn: marked, told: "إيصال - Google Chrome (التصفح المتخفي)"))
     }
     precondition(!surelyNotPrivate("org.mozilla.firefox", drawn: "Recibo", told: "Recibo"))
     for (bundle, counts) in [("com.apple.finder", true), ("com.apple.dock", false)] {
