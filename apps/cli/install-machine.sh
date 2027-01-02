@@ -52,22 +52,25 @@ id "$AGENT" >/dev/null 2>&1 || useradd --system --user-group --create-home --hom
 chmod 700 "$AGENT_HOME"
 
 # Node.js and OpenCode are here before the computer is offered, so a team can talk to an Agent as
-# soon as it joins. Node.js is the official build, checked against the release's own list.
+# soon as it joins. Both versions are fixed here and change only by a reviewed commit; the Node.js
+# checksum is the one in that release's SHASUMS256.txt.
+NODE_VERSION=24.24.0
+NODE_SHA256=dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937
+OPENCODE_VERSION=2.7.0
 if [ ! -x "$ROOT/node/bin/node" ]; then
-  dist=https://nodejs.org/dist/latest-v24.x
   work=$(mktemp -d)
-  curl -fsS --proto '=https' "$dist/SHASUMS256.txt" | grep 'linux-x64\.tar\.gz$' >"$work/sums" ||
-    fail "could not read the Node.js release"
-  asset=$(cut -d ' ' -f 3 "$work/sums")
-  curl -fsS --proto '=https' -o "$work/$asset" "$dist/$asset" || fail "could not download Node.js"
-  (cd "$work" && sha256sum --quiet -c sums) || fail "the Node.js download does not match its checksum"
+  curl -fsS --proto '=https' -o "$work/node.tar.gz" \
+    "https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-linux-x64.tar.gz" ||
+    fail "could not download Node.js"
+  echo "$NODE_SHA256  $work/node.tar.gz" | sha256sum --quiet -c - ||
+    fail "the Node.js download does not match its checksum"
   mkdir -p "$ROOT/node"
-  tar -xzf "$work/$asset" -C "$ROOT/node" --strip-components=1 --no-same-owner
+  tar -xzf "$work/node.tar.gz" -C "$ROOT/node" --strip-components=1 --no-same-owner
   rm -rf "$work"
 fi
 TOOLS=$AGENT_HOME/.local/bin:$ROOT/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 (cd "$AGENT_HOME" && runuser -u "$AGENT" -- env -i HOME="$AGENT_HOME" PATH="$TOOLS" \
-  npm install --global --silent --prefix "$AGENT_HOME/.local" @opencode/cli </dev/null) ||
+  npm install --global --silent --prefix "$AGENT_HOME/.local" "@opencode/cli@$OPENCODE_VERSION" </dev/null) ||
   fail "could not install OpenCode"
 systemctl stop "$NAME.service" >/dev/null 2>&1 || true
 
