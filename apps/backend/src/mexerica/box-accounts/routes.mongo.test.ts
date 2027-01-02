@@ -2,8 +2,10 @@
 // connect, change and remove an account, and that the key never comes back nor shows in the row.
 import { randomUUID } from 'node:crypto'
 
+import { memory } from '@opencoredev/sandbox-sdk/memory'
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
+import { Collection } from 'mongodb'
 
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
@@ -11,6 +13,7 @@ import { isStepUpRoute } from '@/lib/identity/step-up'
 
 import { boxDriverRegistry } from '../box-drivers/registry'
 import { fakeBoxDriver } from '../box-drivers/testing'
+import { live, sdkDriver } from '../sandbox-providers/driver'
 
 import { createBoxAccountRoutes } from './routes'
 import * as store from './store'
@@ -63,6 +66,24 @@ function app(role: NuphosTeamRole) {
   )
 
   return outer
+}
+
+async function ownAccount() {
+  const now = new Date()
+  const account = {
+    _id: randomUUID(),
+    teamId,
+    provider: 'e2b',
+    label: 'Own',
+    limits,
+    createdBy: 'u1',
+    createdAt: now,
+    updatedAt: now,
+  }
+
+  await store.insertBoxAccount(account, KEY)
+
+  return account
 }
 
 const send = (role: NuphosTeamRole, method: string, path: string, body?: unknown) =>
@@ -245,6 +266,45 @@ describe.skipIf(!mongoEnabled)('cloud machine accounts with MongoDB', () => {
     expect(await boxAccountKey(teamId, id)).toBe(NEW_KEY)
     expect((await send('ADMINISTRATOR', 'PATCH', `/${id}`, { apiKey: NEW_KEY })).status).toBe(200)
     expect(await shown()).toBeUndefined()
+  })
+
+  test('a key pasted while the refused one is being marked stays unmarked', async () => {
+    const account = await ownAccount()
+    const row = await boxAccountsCollection().findOne({ _id: account._id })
+    const read = spyOn(Collection.prototype, 'findOne').mockImplementationOnce(async () => {
+      await store.replaceBoxAccountKey(account, NEW_KEY, new Date())
+
+      return row
+    })
+
+    try {
+      await store.markBoxAccountKeyRejected(teamId, account._id, KEY)
+    } finally {
+      read.mockRestore()
+    }
+    expect((await store.findBoxAccount(teamId, account._id))?.keyRejectedAt).toBeUndefined()
+    expect(await boxAccountKey(teamId, account._id)).toBe(NEW_KEY)
+    await boxAccountsCollection().deleteOne({ _id: account._id })
+  })
+
+  test('a machine on an account with a refused key can still be ended', async () => {
+    const account = await ownAccount()
+    const ended: string[] = []
+    const driver = sdkDriver('e2b', {
+      ...live,
+      sdk: (_name, key) => ({
+        ...memory(),
+        destroy: async (id) => {
+          ended.push(`${id} ${key}`)
+        },
+      }),
+    })
+
+    await store.markBoxAccountKeyRejected(teamId, account._id, KEY)
+    expect((await store.findBoxAccount(teamId, account._id))?.keyRejectedAt).toBeDate()
+    await driver.destroy({ machineId: 'machine', teamId, accountId: account._id })
+    expect(ended).toEqual([`machine ${KEY}`])
+    await boxAccountsCollection().deleteOne({ _id: account._id })
   })
 
   test('an account with machines on it stays; without them an administrator removes it', async () => {
