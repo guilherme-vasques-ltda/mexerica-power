@@ -19,7 +19,7 @@ import { agentWroteWaiting } from '@/mexerica/chrome-extension/agent-wrote'
 import { mayJoinReply } from '@/mexerica/chrome-extension/model-lock'
 import { questionChainStart } from '@/lib/agent/question-chain-start'
 import { followSteer } from '@/mexerica/chrome-extension/request-trace'
-import { closeCardsForAcceptedSend } from '@/mexerica/decision-cards/chat-reply'
+import { recordAcceptedComposerSend } from '@/mexerica/decision-cards/chat-reply'
 import { fromSignedInApp, insertedUnsigned, keepsOwnerRequest } from '@/mexerica/owner-typed'
 import { requestQueueToken } from '@/mexerica/queue-sender'
 import { reservedObserver } from '@/mexerica/reserved-bots/caller'
@@ -207,7 +207,7 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
     )
 
   if (text && !answers && keepsOwnerRequest(c, claimed))
-    await closeCardsForAcceptedSend(conversation, { actorUserId: userId, messageId, acceptedAt })
+    await recordAcceptedComposerSend(conversation, { actorUserId: userId, messageId, acceptedAt })
 
   return c.json({
     ok: true,

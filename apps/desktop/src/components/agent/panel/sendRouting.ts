@@ -26,9 +26,12 @@ export function routeSend(
   return steer || turnKind || !questionId ? { steer } : { steer, decisionReplyTo: questionId }
 }
 
-/** A server-owned approval can be released by a queued send even on a legacy runtime. */
+/** A message can join the server queue while the approval is waiting. */
 export function canQueuePastApproval(cards: readonly AgentApprovalCard[] | undefined): boolean {
   return (
-    cards?.some((card) => card.status === 'waiting' && card.canAnswer && card.chatClosable) === true
+    cards?.some(
+      (card) =>
+        card.status === 'waiting' && card.canAnswer && (card.canQueueMessage ?? card.chatClosable),
+    ) === true
   )
 }

@@ -37,7 +37,7 @@ export type QueuedChatTurn = {
   credentialAccess?: AgentCredentialAccess
   /** Mexerica: recorded by the server when the send came from a signed-in app (owner-typed.ts). */
   signedIn?: true
-  /** A verified composer send with text, eligible to close decision cards. */
+  /** A verified composer send with text. */
   composer?: true
   /** Mexerica: the same send with only a file or a crop: it too drops what Skyberga had left. */
   filesOnly?: true

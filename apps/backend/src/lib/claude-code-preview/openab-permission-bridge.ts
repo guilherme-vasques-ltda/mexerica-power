@@ -47,14 +47,9 @@ import {
 import { PAUSED_BY_PERSON } from '@/mexerica/skyberga/session-status'
 import { onlyAsksForWork } from '@/mexerica/skyberga/steps-tool'
 
-import {
-  awaitPreviewDecision,
-  previewToolCall,
-  registerPreviewWait,
-  supersedePendingAgentPermissions,
-} from './decision-waiter'
+import { awaitPreviewDecision, previewToolCall, registerPreviewWait } from './decision-waiter'
 import { onceSent } from './openab-acp-permission'
-import { approvalCardOf, logSupersededPermission } from './openab-permission-card'
+import { approvalCardOf } from './openab-permission-card'
 import { askableInOwnerBotChat } from './owner-bot-chat'
 import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
 import {
@@ -120,7 +115,6 @@ type PermissionBridgeDeps = {
     | { timedOut: false; decision: PreviewDecision; sent?: () => void }
   >
   hasPendingMessages?: typeof hasWaitingMessageFrom
-  supersedePermissions?: typeof supersedePendingAgentPermissions
   inOwnerBotChat?: typeof wokenInOwnerBotChat
   delegated?: typeof inDelegatedTask
   skybergaChat?: typeof skybergaChatSession
@@ -559,27 +553,6 @@ export async function handleOpenAbPermissionRequest(
       ...(read ? { waitId: read.waitId } : {}),
       timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
     }))
-
-  const conversationOwnerUserId = args.conversationOwnerUserId ?? args.userId
-  const supersedePermissions = deps.supersedePermissions ?? supersedePendingAgentPermissions
-
-  // Only the person whose turn this is supersedes it; an agent's message waits its turn.
-  if (
-    approvalCard.chatClosable &&
-    (await hasPendingMessages(conversationOwnerUserId, args.conversationId, args.userId))
-  ) {
-    const superseded = await supersedePermissions({
-      userId: args.userId,
-      sessionId: args.conversationId,
-      waitId: wait.waitId,
-    })
-
-    if (!deps.supersedePermissions) await awaitPreviewDecision({ ...wait, timeoutMs: 0 })
-
-    logSupersededPermission(wait, conversationOwnerUserId, superseded)
-
-    return settleDenied(PERMISSION_SUPERSEDED_TEXT)
-  }
 
   args.emit({
     type: 'authorization-decision',

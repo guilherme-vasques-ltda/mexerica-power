@@ -21,7 +21,7 @@ import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-s
 import { serializeConversationForViewer } from '@/routes/agent/conversation-view'
 
 import { askedAction } from './asked'
-import { closeCardsForAcceptedSend } from './chat-reply'
+import { recordAcceptedComposerSend } from './chat-reply'
 import { answerLateApproval, sweepLateAnswers } from './late-answer'
 import { reconcileApprovalWaits } from './reconcile'
 import { setApprovalAside } from './set-aside'
@@ -57,6 +57,7 @@ useSessionExecutionState({
 
 const {
   awaitPreviewDecision,
+  readPreviewRequest,
   listPendingPreviewWaits,
   registerPreviewWait,
   resolvePreviewDecision,
@@ -179,20 +180,20 @@ const question = (id: string, extra?: Partial<InputRequest>): InputRequest => ({
 })
 
 test.skipIf(!mongoEnabled)(
-  'Android runtime-reply queues its user text and closes eligible cards once',
+  'Android runtime-reply keeps questions and approvals open for explicit answers',
   async () => {
     const { agent } = await import('@/routes/agent/router')
     const app = new Hono().route('/agent', agent).onError(errorHandler)
-    const row = await conversation([question('android-question')])
+    const row = await conversation([
+      question('android-question'),
+      question('send-request', { category: 'approval', options: ['Yes', 'No'] }),
+    ])
     const active = await open(row)
     const vault = await open(row, userId, false)
     const message = {
       id: 'android-text-1',
       role: 'user',
-      parts: [
-        { type: 'text', text: 'Yes, please use the revised plan.' },
-        { type: 'file', mediaType: 'image/png', url: 'https://example.test/attachment.png' },
-      ],
+      parts: [{ type: 'text', text: 'Yes' }],
     }
     const post = (streamId: string, extra = {}) =>
       app.request('/agent/chat', {
@@ -230,27 +231,63 @@ test.skipIf(!mongoEnabled)(
       const response = await post('android-stream')
 
       expect(response.status).toBe(202)
-      expect(await awaitPreviewDecision(active)).toMatchObject({
-        timedOut: false,
-        decision: { payload: { decision: 'rejected', messageId: message.id } },
+      const stored = await load(row)
+
+      expect(stored?.composerCardReceipts).toMatchObject([{ messageId: message.id, done: true }])
+      expect(stored?.inputRequests).toMatchObject([
+        { id: 'android-question', status: 'open' },
+        { id: 'send-request', status: 'open' },
+      ])
+      expect(stored?.closedInputRequests ?? []).toEqual([])
+      expect(stored?.approvalCards).toMatchObject([
+        { waitId: active.waitId, status: 'waiting' },
+        { waitId: vault.waitId, status: 'waiting' },
+      ])
+      expect(await readPreviewRequest(active)).toMatchObject({
+        wait: { waitId: active.waitId },
+        decision: null,
       })
-      expect(await takePreviewDecision(userId, row.sessionId, vault.waitId)).toBeNull()
-      expect((await load(row))?.approvalCards).toMatchObject([
-        { status: 'answered_in_chat', messageId: message.id },
-        { status: 'waiting' },
-      ])
-      expect((await load(row))?.closedInputRequests).toMatchObject([
-        { id: 'android-question', outcome: 'answered_in_chat', messageId: message.id },
-      ])
       await agentConversations().updateOne(
         { sessionId: row.sessionId },
         { $push: { inputRequests: question('new-question', { askedAt: new Date() }) } },
       )
       expect((await post('android-retry')).status).toBe(202)
-      expect((await load(row))?.inputRequests?.map(({ id }) => id)).toEqual(['new-question'])
+      expect((await load(row))?.inputRequests?.map(({ id }) => id)).toEqual([
+        'android-question',
+        'send-request',
+        'new-question',
+      ])
       expect(await listPendingUserMessages(userId, row.sessionId)).toMatchObject([
         { id: message.id, chat: { composer: true, message } },
       ])
+
+      const reply = (path: string, body: unknown) =>
+        app.request(`/agent/conversations/${row.sessionId}/${path}?teamId=${teamId}`, {
+          method: 'POST',
+          headers: { authorization: 'Bearer test-token', 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+
+      const answer = await reply('decisions/android-question/answer', { text: 'Tuesday' })
+
+      expect(answer.status).toBe(200)
+      expect((await load(row))?.inputRequests?.map(({ id }) => id)).toEqual([
+        'send-request',
+        'new-question',
+      ])
+      const dismiss = await reply('decisions/send-request/resolve', { resolution: 'dismissed' })
+
+      expect(dismiss.status).toBe(200)
+      const approve = await reply(`tool-approvals/${active.ref}`, {
+        waitId: active.waitId,
+        decision: 'allow',
+      })
+
+      expect(approve.status).toBe(200)
+      expect(await awaitPreviewDecision(active)).toMatchObject({
+        timedOut: false,
+        decision: { payload: { decision: 'approved' } },
+      })
     } finally {
       await drainPendingUserMessages(userId, row.sessionId)
     }
@@ -258,7 +295,7 @@ test.skipIf(!mongoEnabled)(
 )
 
 test.skipIf(!mongoEnabled)(
-  'an admitted message closes eligible questions and only that actor’s eligible approvals',
+  'admitting and retrying a message leaves questions and approvals in their prior state',
   async () => {
     const row = await conversation([
       question('q1'),
@@ -280,36 +317,19 @@ test.skipIf(!mongoEnabled)(
     const elsewhere = await conversation([question('unrelated')])
     const send = { actorUserId: userId, messageId: randomUUID(), acceptedAt: new Date() }
 
-    await closeCardsForAcceptedSend(row, send)
-    await closeCardsForAcceptedSend(row, { ...send, acceptedAt: new Date(Date.now() + 30_000) })
+    await recordAcceptedComposerSend(row, send)
+    await recordAcceptedComposerSend(row, { ...send, acceptedAt: new Date(Date.now() + 30_000) })
     const stored = await load(row)
 
-    expect(stored?.closedInputRequests).toEqual(
-      ['q1', 'q2'].map((id) => ({
-        id,
-        question: id,
-        outcome: 'answered_in_chat',
-        messageId: send.messageId,
-      })),
-    )
-    expect(stored?.inputRequests?.map(({ id }) => id)).toEqual([
-      'plugin',
-      'settings',
-      'vault',
-      'computer',
-      'plan',
-      'expired',
-      'after',
-    ])
+    expect(stored?.closedInputRequests ?? []).toEqual([])
+    expect(stored?.inputRequests).toEqual(row.inputRequests)
     expect(stored?.approvalCards?.map(({ status }) => status)).toEqual([
-      'answered_in_chat',
       'waiting',
       'waiting',
-      'answered_in_chat',
+      'waiting',
+      'timed_out',
     ])
-    expect(await takePreviewDecision(userId, row.sessionId, live.waitId)).toMatchObject({
-      payload: { decision: 'rejected', messageId: send.messageId },
-    })
+    expect(await readPreviewRequest(live)).toMatchObject({ decision: null })
     expect(await takePreviewDecision(userId, row.sessionId, protectedCard.waitId)).toBeNull()
     expect(
       await takePreviewDecision(otherActor.userId, row.sessionId, otherActor.waitId),
@@ -364,29 +384,36 @@ test.skipIf(!mongoEnabled)(
   },
 )
 
-test.skipIf(!mongoEnabled)(
-  'a teammate’s message leaves owner approvals and risk questions open',
-  async () => {
-    const row = await conversation([
-      question('approval', { category: 'approval' }),
-      question('risk', { category: 'risk_tradeoff' }),
-      question('preference'),
-    ])
-    const send = { messageId: randomUUID(), acceptedAt: new Date() }
+test.skipIf(!mongoEnabled)('a queued message settles no approval registered after it', async () => {
+  const row = await conversation()
+  const id = randomUUID()
 
-    await closeCardsForAcceptedSend(row, { ...send, actorUserId: 'teammate' })
-    expect((await load(row))?.inputRequests?.map(({ id }) => id)).toEqual(['approval', 'risk'])
-    expect((await load(row))?.closedInputRequests).toMatchObject([{ id: 'preference' }])
+  await enqueuePendingUserMessage(userId, row.sessionId, {
+    id,
+    source: 'app',
+    renderedText: 'Another topic',
+    actorUserId: userId,
+    receivedAt: new Date().toISOString(),
+    chat: {
+      streamId: id,
+      locale: 'en',
+      localTools: false,
+      composer: true,
+      message: { id, role: 'user', parts: [{ type: 'text', text: 'Another topic' }] },
+    },
+  })
+  try {
+    const wait = await open(row)
 
-    await closeCardsForAcceptedSend(row, { ...send, messageId: randomUUID(), actorUserId: userId })
-    expect((await load(row))?.inputRequests).toEqual([])
-    expect((await load(row))?.closedInputRequests?.map(({ id }) => id)).toEqual([
-      'preference',
-      'approval',
-      'risk',
-    ])
-  },
-)
+    expect(await readPreviewRequest(wait)).toMatchObject({
+      wait: { waitId: wait.waitId },
+      decision: null,
+    })
+    expect(await resolvePreviewDecision({ ...wait, payload: { decision: 'rejected' } })).toBe(true)
+  } finally {
+    await drainPendingUserMessages(userId, row.sessionId)
+  }
+})
 
 test.skipIf(!mongoEnabled)(
   'a card past its time expires in sight, its request vanished, offline or still there',

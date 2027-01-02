@@ -1,22 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { closeInputRequest } from '@/lib/agent/db/closed-input-requests'
 import { agentConversations } from '@/lib/agent/db/shared'
-import {
-  resolvePreviewDecision,
-  takePreviewDecision,
-} from '@/lib/claude-code-preview/decision-waiter'
 import { logError } from '@/lib/observability'
 
-import { isCloudCard } from '../cloud-work/ending-card'
-import { OWN_CARD_FIELDS } from '../question-explain/record'
-
 import { dropKeptYeses } from './kept-yes'
-import { finishApprovalInChat } from './store'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { CardScope } from './store'
-import type { InputRequest } from '@/lib/agent/db/pending-decision'
 import type { UIMessage } from 'ai'
 import type { Document } from 'mongodb'
 
@@ -35,86 +25,21 @@ export function hasComposerText(message: UIMessage | undefined): message is UIMe
   )
 }
 
-const plainQuestion = {
-  status: 'open' as InputRequest['status'],
-  ...Object.fromEntries(OWN_CARD_FIELDS.map((field) => [field, { $exists: false }])),
-}
-
 const scopeOf = ({ sessionId, userId, teamId }: CardScope): CardScope => ({
   sessionId,
   userId,
   teamId,
 })
 
-export async function resolveOpenCardsFromChat(
-  scope: CardScope,
-  send: ComposerSend,
-): Promise<void> {
-  const questionMatch = {
-    ...plainQuestion,
-    category: {
-      $in:
-        send.actorUserId === scope.userId
-          ? ['preference', 'integration', 'approval', 'risk_tradeoff']
-          : ['preference', 'integration'],
-    },
-    askedAt: { $lte: send.acceptedAt },
-    $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: send.acceptedAt } }],
-  }
+async function settleComposerReceipt(scope: CardScope, send: ComposerSend) {
+  // A new message invalidates an earlier approval saved during a disconnect.
+  // Waiting cards are still decided through their own answer paths.
   const conversation = await agentConversations().findOne(scope, {
-    projection: { inputRequests: 1, approvalCards: 1 },
+    projection: { approvalCards: 1 },
   })
-
-  for (const { id } of (conversation?.inputRequests ?? []).filter((card) => !isCloudCard(card)))
-    await closeInputRequest(
-      { ...scope, inputRequests: { $elemMatch: { ...questionMatch, id } } },
-      id,
-      'answered_in_chat',
-      undefined,
-      send.messageId,
-    )
 
   if (conversation?.approvalCards?.some((card) => card.cut))
     await dropKeptYeses(scope.sessionId, send.actorUserId, send.acceptedAt)
-  for (const card of conversation?.approvalCards ?? []) {
-    if (
-      !card.chatClosable ||
-      card.actorUserId !== send.actorUserId ||
-      card.askedAt > send.acceptedAt
-    )
-      continue
-    const address = { sessionId: scope.sessionId, userId: card.actorUserId, waitId: card.waitId }
-
-    if (card.status === 'waiting') {
-      const won = await resolvePreviewDecision({
-        ...address,
-        payload: {
-          decision: 'rejected',
-          reason: 'superseded_by_user_message',
-          messageId: send.messageId,
-        },
-      }).catch(() => false)
-
-      if (!won) {
-        const decision = await takePreviewDecision(
-          address.userId,
-          address.sessionId,
-          address.waitId,
-        )
-
-        if (decision?.payload.messageId !== send.messageId) {
-          // The waiter may already have removed the native timeout marker.
-          await finishApprovalInChat(address, send.messageId, scope, 'timed_out')
-          continue
-        }
-      }
-    } else if (card.status !== 'timed_out') continue
-    await finishApprovalInChat(address, send.messageId, scope)
-  }
-}
-
-async function settleComposerReceipt(scope: CardScope, send: ComposerSend) {
-  await resolveOpenCardsFromChat(scope, send)
   await agentConversations().updateOne(
     {
       ...scope,
@@ -126,7 +51,7 @@ async function settleComposerReceipt(scope: CardScope, send: ComposerSend) {
   )
 }
 
-export async function closeCardsForAcceptedSend(
+export async function recordAcceptedComposerSend(
   conversation: AgentConversation,
   send: ComposerSend,
 ) {
@@ -142,7 +67,7 @@ export async function closeCardsForAcceptedSend(
 
     if (inserted.modifiedCount) await settleComposerReceipt(scope, send)
   } catch (error) {
-    logError('agent.decision_cards.chat_close_failed', error, { session_id: scope.sessionId })
+    logError('agent.decision_cards.composer_receipt_failed', error, { session_id: scope.sessionId })
   }
 }
 
@@ -160,7 +85,7 @@ export async function sweepComposerReceipts(now = new Date()) {
     for (const send of conversation.composerCardReceipts ?? [])
       if (!send.done)
         await settleComposerReceipt(scopeOf(conversation), send).catch((error: unknown) =>
-          logError('agent.decision_cards.chat_close_failed', error, {
+          logError('agent.decision_cards.composer_receipt_failed', error, {
             session_id: conversation.sessionId,
           }),
         )
@@ -171,16 +96,15 @@ export async function sweepComposerReceipts(now = new Date()) {
   })
 }
 
-/** Recover an admission whose producer stopped before it could record the card receipt. */
-export async function recoverQueuedCardReplies(
+/** Recover an admission whose producer stopped before it could record the composer receipt. */
+export async function recoverQueuedComposerSends(
   conversation: AgentConversation | null,
   queued: readonly PendingUserMessage[],
 ) {
-  if (!conversation || !(conversation.inputRequests?.length || conversation.approvalCards?.length))
-    return
+  if (!conversation?.approvalCards?.length) return
   for (const message of queued)
     if (message.chat?.composer && message.actorUserId)
-      await closeCardsForAcceptedSend(conversation, {
+      await recordAcceptedComposerSend(conversation, {
         actorUserId: message.actorUserId,
         messageId: message.id,
         acceptedAt: new Date(message.receivedAt),

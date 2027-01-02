@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "fixed",
+      "text": {
+        "en": "Agent questions and approval requests stay open when you send another message in the conversation.",
+        "pt-BR": "Perguntas e pedidos de aprovação do Agente continuam abertos quando você manda outra mensagem na conversa.",
+        "pt-PT": "As perguntas e os pedidos de aprovação do Agente continuam abertos quando envias outra mensagem na conversa.",
+        "es": "Las preguntas y solicitudes de aprobación del Agente siguen abiertas cuando envías otro mensaje en la conversación.",
+        "es-AR": "Las preguntas y solicitudes de aprobación del Agente siguen abiertas cuando mandás otro mensaje en la conversación.",
+        "fr": "Les questions et les demandes d’approbation de l’Agent restent ouvertes quand vous envoyez un autre message dans la conversation.",
+        "it": "Le domande e le richieste di approvazione dell’Agente restano aperte quando invii un altro messaggio nella conversazione.",
+        "de": "Fragen und Freigabeanfragen des Agenten bleiben offen, wenn du eine weitere Nachricht in der Unterhaltung sendest.",
+        "pl": "Pytania i prośby Agenta o zatwierdzenie pozostają otwarte, gdy wysyłasz kolejną wiadomość w rozmowie.",
+        "ru": "Вопросы Агента и запросы на подтверждение остаются открытыми, когда вы отправляете другое сообщение в разговоре.",
+        "uk": "Запитання Агента й запити на підтвердження залишаються відкритими, коли ви надсилаєте інше повідомлення в розмові.",
+        "id": "Pertanyaan dan permintaan persetujuan Agen tetap terbuka saat Anda mengirim pesan lain dalam percakapan.",
+        "ja": "会話で別のメッセージを送っても、エージェントの質問や承認リクエストは開いたままになります。",
+        "ko": "대화에서 다른 메시지를 보내도 에이전트의 질문과 승인 요청은 계속 열려 있습니다.",
+        "zh-CN": "在对话中发送其他消息后，智能体的问题和审批请求仍保持开启。",
+        "zh-TW": "在對話中傳送其他訊息後，智慧體的問題和核准請求仍會保持開啟。",
+        "th": "คำถามและคำขออนุมัติของเอเจนต์ยังคงเปิดอยู่เมื่อคุณส่งข้อความอื่นในการสนทนา",
+        "hi": "बातचीत में दूसरा संदेश भेजने पर भी एजेंट के सवाल और मंज़ूरी के अनुरोध खुले रहते हैं।",
+        "bn": "কথোপকথনে আরেকটি বার্তা পাঠালেও এজেন্টের প্রশ্ন ও অনুমোদনের অনুরোধ খোলা থাকে।",
+        "ur": "گفتگو میں دوسرا پیغام بھیجنے پر بھی ایجنٹ کے سوالات اور منظوری کی درخواستیں کھلی رہتی ہیں۔",
+        "gn": "Pe Agente porandu ha ijerure ñemoneĩ opyta gueteri eñe’ẽjovái aja emondo ramo ambue marandu."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On Desktop, before a conversation moves to another computer, you see what works there when something would be lost or couldn’t be checked.",

@@ -10,7 +10,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
 import { missingToolMessage } from '@/mexerica/computer-wait/agent-reachability'
 import { recoverAbandonedComputerWait } from '@/mexerica/computer-wait/queries'
-import { recoverQueuedCardReplies } from '@/mexerica/decision-cards/chat-reply'
+import { recoverQueuedComposerSends } from '@/mexerica/decision-cards/chat-reply'
 import { isLateApprovalNotice, lateAnswerGaveUp } from '@/mexerica/decision-cards/store'
 import { mayWaitForSlot, noteRefusedFires } from '@/mexerica/box-slot-wait/wait'
 import { mayRecoverAbandoned, recoverAbandoned } from '@/mexerica/queue-delivery/deliver'
@@ -234,7 +234,7 @@ export async function startQueuedTurn(
   const pending = await listPendingUserMessages(userId, sessionId)
   const target = await getConversationBySessionId(sessionId)
 
-  await recoverQueuedCardReplies(target, pending)
+  await recoverQueuedComposerSends(target, pending)
   // A paused turn keeps its queue for the person to decide, but for what it admits (MEP-1574).
   const gate = await pauseGate(sessionId, target)
   const waiting = queueHead(gate ? pending.filter(gate.admits) : pending, userId)

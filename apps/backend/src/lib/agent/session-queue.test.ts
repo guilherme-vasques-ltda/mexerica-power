@@ -1300,7 +1300,7 @@ test("an agent message never joins or interrupts a person's turn; it runs next a
   // The person's running turn folds nothing in and keeps its pending approval.
   expect(await takeTurnQueue(OWNER, SESSION, OWNER)).toEqual([])
   expect(await hasWaitingMessageFrom(OWNER, SESSION, OWNER)).toBe(false)
-  // Their own next message would supersede it.
+  // A message from the person still counts as a follow-up.
   await queue(human('wait, use staging'))
   expect(await hasWaitingMessageFrom(OWNER, SESSION, OWNER)).toBe(true)
   await clearPendingUserMessages(OWNER, SESSION)

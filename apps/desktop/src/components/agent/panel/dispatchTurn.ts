@@ -16,7 +16,7 @@ import { answeringInbox } from '../../../views/inbox/useInbox.ts'
 import { toast } from '../../ui/toast.ts'
 
 import { makeAttachmentTurn } from './attachments.ts'
-import { supersedePendingApprovals, finalizeIncompleteTools } from './clientTools.ts'
+import { finalizeIncompleteTools } from './clientTools.ts'
 import { prepareAttachmentTurn } from './prepareAttachmentTurn.ts'
 import {
   failQueued,
@@ -141,7 +141,7 @@ export async function runDispatchTurn(
   const baseMessages =
     tab.claudeCodeRuntimeAttached || tab.runtimeState?.schemaVersion === 2
       ? tab.messages
-      : supersedePendingApprovals(finalizeIncompleteTools(tab.messages, INTERRUPTED_TOOL_MESSAGE))
+      : finalizeIncompleteTools(tab.messages, INTERRUPTED_TOOL_MESSAGE)
   const keepable =
     keepsTurns(tab) &&
     takesOfflineSends() &&

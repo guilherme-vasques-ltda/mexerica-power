@@ -21,7 +21,7 @@ import { sendOnce } from '@/mexerica/chat-receipts/send-once'
 import { normalizeClientChartTypes } from '@/mexerica/chat-ui/chart-capabilities'
 import { normalizeDirectChatUiCatalog } from '@/mexerica/chat-ui/ui-catalog-capabilities'
 import { refuseAgentAcrossReserved } from './reserved-guard'
-import { closeCardsForAcceptedSend, hasComposerText } from '@/mexerica/decision-cards/chat-reply'
+import { recordAcceptedComposerSend, hasComposerText } from '@/mexerica/decision-cards/chat-reply'
 import { assertConversationModel } from '@/mexerica/ios-model-limits/guard'
 import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
 import { reserveDirect } from '@/mexerica/queue-delivery/deliver'
@@ -473,7 +473,7 @@ async function postChat(
             if (requiredReview)
               appendAgentRunFrame(run, 'data: {"type":"atlas-review-accepted"}\n\n')
             if (composer && conversationForResume)
-              await closeCardsForAcceptedSend(conversationForResume, composer)
+              await recordAcceptedComposerSend(conversationForResume, composer)
           },
         }),
       })

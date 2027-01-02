@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
 import { track, trackError } from '../../../lib/analytics.ts'
 import { withClientToolDeadline } from '../../../lib/clientToolDeadline.ts'
@@ -65,34 +66,6 @@ export function latchTabError(
     lastErrorKey: err,
     errorStreak: streak,
   }
-}
-
-// A turn can end with a tool still paused on approval-requested. If the user
-// replies instead of deciding, no tool-approval-response can ever arrive for
-// it, and the transcript would carry a tool-call with neither result nor
-// response — the backend rejects that on every retry, permanently wedging the
-// conversation. Sending a new message is an
-// implicit "no": stamp the pending approval as declined, exactly like the Deny
-// button, so the SDK records the denial and the new turn proceeds. Only the
-// user-send path may call this — resume/reconnect flows must leave a live
-// approval answerable.
-export function supersedePendingApprovals(messages: Message[]): Message[] {
-  return messages.map((m) =>
-    m.parts.some((p) => p.type === 'tool' && p.state === 'approval-requested')
-      ? {
-          ...m,
-          parts: m.parts.map((p) =>
-            p.type === 'tool' && p.state === 'approval-requested' && p.approval
-              ? {
-                  ...p,
-                  state: 'approval-responded' as const,
-                  approval: { ...p.approval, approved: false },
-                }
-              : p,
-          ),
-        }
-      : m,
-  )
 }
 
 export function findPendingClientSideLocalTools(messages: Message[]): ToolPart[] {
