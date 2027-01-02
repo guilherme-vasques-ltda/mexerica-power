@@ -398,6 +398,7 @@ private final class Voice: NSObject {
             if let buffer { return _ = self.open(buffer.format) }
             self.making = false
             self.make()
+            self.rest()
         }
     }
 
@@ -500,6 +501,7 @@ private final class Voice: NSObject {
             waiting.removeFirst()
             made -= 1
             if waiting.isEmpty { listener.stop() }
+            rest()
         } else {
             guard item.part > begunPart else { return }
             begunPart = item.part
@@ -513,6 +515,14 @@ private final class Voice: NSObject {
         guard !waiting.isEmpty else { return }
         hush()
         make()
+    }
+
+    /// With nothing to say the output is let go: an open one costs, and keeps the Mac awake. What took
+    /// long the first time stays ready.
+    private func rest() {
+        guard waiting.isEmpty else { return }
+        player.stop()
+        engine.pause()
     }
 
     private func hush() {
@@ -530,6 +540,7 @@ private final class Voice: NSObject {
         waiting = []
         guard !left.isEmpty else { return }
         hush()
+        rest()
         for item in left { tell("cancelled", item.speechId, item.part) }
     }
 
