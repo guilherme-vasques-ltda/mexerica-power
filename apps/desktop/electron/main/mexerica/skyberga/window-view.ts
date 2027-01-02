@@ -9,11 +9,13 @@ import { calledIn, redactedBeside, speaksOfBirth, toldApart, withBeside } from '
 import { redactAxLabel } from './decision-client.ts'
 import { redactKeepingDates } from './readable-dates.ts'
 import { ordinaryOrigin } from './browser-page.ts'
+import { optionTwins } from './named-alike.ts'
 import { openNames } from './window-names.ts'
 import { asksPassword, withoutBrowserChanges } from './browser-content.ts'
 import { asksCard } from './confirm-policy.ts'
 import { causeIn } from './step-cause.ts'
 import { showsPage } from './recipient.ts'
+import { withoutScrollBars } from './scroll-bars.ts'
 import { FIELDS, singleField } from './single-field.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
 import { expectedDraft, messageItems } from './step-draft.ts'
@@ -134,20 +136,6 @@ function insideField({ nodes }: AxSnapshot, editing?: AxSnapshot['windowsEditing
 
     return false
   }
-}
-
-/** A page that grows past its window gets a scroll bar, which says nothing when it has no text. */
-function withoutScrollBars(nodes: AxSnapshot['nodes']) {
-  const bars = new Set<number>()
-
-  return nodes.filter(({ index, role, parent_index, label, title, description }) => {
-    const bare = !label && !title && !description
-
-    if (!bare || (role !== 'AXScrollBar' && !bars.has(parent_index ?? -1))) return true
-    bars.add(index)
-
-    return false
-  })
 }
 
 /** Every text of the window, digits too: another order number is another conversation. */
@@ -343,10 +331,12 @@ export function windowView(snapshot: AxSnapshot): WindowView {
   const typed = insideField(snapshot, snapshot.windowsEditing)
   let above = ''
   const birth = speaksOfBirth(snapshot)
+  const twins = optionTwins(snapshot.nodes)
   const controls = snapshot.nodes.flatMap((node) => {
     const { role, label, title, description, enabled, parent_index, index } = node
 
     if (role === 'AXSecureTextField' || enabled === false || typed(parent_index, index)) return []
+    if (twins.has(index)) return []
     if (snapshot.windowsEditing?.hideLabel.has(index)) return []
     const fixedLabel = FIELDS.has(role) ? snapshot.windowsEditing?.fileNames.get(index) : label
     const text = fixedLabel || title || description || ''

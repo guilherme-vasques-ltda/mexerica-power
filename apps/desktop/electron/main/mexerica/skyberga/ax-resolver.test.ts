@@ -1233,6 +1233,47 @@ test('a drag reads both ends again, and is dropped when either is gone', async (
   assert.equal(resolver.reobserve({ ...again, nodes: again.nodes.slice(0, 2) }, drag), null)
 })
 
+test('an item of an open menu is found where another only shown with Option shares its place', async () => {
+  const resolver = createAxResolver(async () => ({ ok: false, reason: 'consent_required' }))
+  const item = (index: number, label: string, y: number) => ({
+    depth: 2,
+    parent_index: 1,
+    index,
+    role: 'AXMenuItem',
+    label,
+    frame: { ...frame, y },
+    element_token: 's1:' + index,
+  })
+  const nodes = [
+    snapshot.nodes[0]!,
+    { ...item(1, '', 20), depth: 1, parent_index: 0, role: 'AXMenu' },
+    item(2, 'Get Info', 20),
+    item(3, 'Show Inspector', 20),
+    item(4, 'Compress “Beach”', 30),
+    item(5, 'Compress “Beach”', 30),
+    item(6, 'Duplicate', 40),
+    item(7, 'Duplicate Exactly', 40),
+    item(8, 'Rename', 50),
+  ]
+  const state = { ...snapshot, observedAt: performance.now(), nodes }
+  const find = (label: string) =>
+    resolver.resolve(state, { ...query, role: 'AXMenuItem', label }, new AbortController().signal)
+  const token = async (label: string) => {
+    const found = await find(label)
+
+    return 'target' in found ? found.target.token : null
+  }
+
+  assert.deepEqual(
+    [await token('Get Info'), await token('Compress “Beach”'), await token('Duplicate')],
+    ['s1:2', 's1:4', 's1:6'],
+  )
+  assert.equal(await token('Rename'), 's1:8')
+  // What is not on the screen is not clicked.
+  assert.equal(await token('Duplicate Exactly'), null)
+  assert.equal(await token('Show Inspector'), null)
+})
+
 test('a choice of a list is taken from the open menu, not from the closed list', async () => {
   const resolver = createAxResolver(async () => ({ ok: false, reason: 'consent_required' }))
   const node = (
