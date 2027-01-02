@@ -86,6 +86,10 @@ struct BotListSearch: View {
         HStack(spacing: compact ? 4 : 8) {
             MexericaIcon("search", size: 16)
                 .foregroundStyle(focused ? Theme.brandAccent : Theme.muted)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .onTapGesture { focused = true }
+                .accessibilityHidden(true)
             TextField(placeholder, text: $query)
                 .font(compact ? .footnote : .subheadline)
                 .autocorrectionDisabled()
@@ -96,6 +100,7 @@ struct BotListSearch: View {
                 .preference(key: ComposerOwnsKeyboard.self, value: focused)
                 .onSubmit { focused = false }
                 .onChange(of: focused) { _, now in onFocus?(now) }
+                .frame(minHeight: 44)
                 .accessibilityIdentifier(id)
             if !query.isEmpty {
                 Button { query = "" } label: {

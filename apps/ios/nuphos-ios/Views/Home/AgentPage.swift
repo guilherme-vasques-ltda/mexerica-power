@@ -143,9 +143,9 @@ struct AgentPage: View {
                 }
             }
             #endif
-            // A chat's keyboard is not this page's to make room for: a back
-            // swipe would show this composer gliding down from it.
-            .ignoresSafeArea(ownsKeyboard ? [] : .keyboard, edges: .bottom)
+            // Let the list follow the keyboard from the first frame of a search.
+            // Only ignore a different chat's keyboard during a back swipe or in split view.
+            .ignoresSafeArea(openChat != nil && !ownsKeyboard ? .keyboard : [], edges: .bottom)
             .onPreferenceChange(ComposerOwnsKeyboard.self) { ownsKeyboard = $0 }
             .task(id: store.selectedTeam?.id) { await store.loadCredentialOptions() }
             .task(id: store.selectedTeam?.id) { await loadInvitations() }

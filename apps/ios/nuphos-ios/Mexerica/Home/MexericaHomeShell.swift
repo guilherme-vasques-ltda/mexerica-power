@@ -21,7 +21,7 @@ struct MexericaHomeShell: ViewModifier {
     /// The bar gives its place to the keyboard: above it, it would cover the list being searched.
     @State private var typing = false
     // Keyboard notifications can arrive late, or never arrive with a hardware keyboard.
-    @FocusedValue(\.mexericaListSearch) private var searching
+    let searching: Bool
 
     func body(content: Content) -> some View {
         @Bindable var home = home
@@ -84,12 +84,12 @@ struct MexericaHomeShell: ViewModifier {
                             MexericaToastView(toast: toast)
                                 .transition(.move(edge: .bottom).combined(with: .opacity))
                         }
-                        if !typing, searching != true {
+                        if !typing, !searching {
                             MexericaHomeBar(page: page, inboxCount: (inbox?.waiting.count ?? 0) + home.inboxExtras, select: select,
                                             automations: { account(.automations) })
                         }
                     }
-                    .padding(.bottom, typing || searching == true ? 10 : 0)
+                    .padding(.bottom, typing || searching ? 10 : 0)
                     .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: home.toast)
                 } else if !enabled, let toast = home.toast {
                     MexericaToastView(toast: toast).padding(.bottom, 16)
@@ -133,11 +133,11 @@ struct MexericaHomeShell: ViewModifier {
 extension View {
     /// A tab under the bottom bar: no system tab bar, and room at the bottom for ours.
     @ViewBuilder
-    func mexericaTab(_ enabled: Bool) -> some View {
+    func mexericaTab(_ enabled: Bool, searching: Bool = false) -> some View {
         if enabled {
             toolbar(.hidden, for: .tabBar)
                 .safeAreaInset(edge: .top, spacing: 0) { HomeOrchard() }
-                .safeAreaPadding(.bottom, MexericaHomeBar.room)
+                .safeAreaPadding(.bottom, searching ? 0 : MexericaHomeBar.room)
         } else {
             self
         }

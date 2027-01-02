@@ -29,6 +29,7 @@ struct HomeView: View {
 
     @State private var page: HomePage = Self.initialPage
     @State private var chooseStart = true
+    @FocusedValue(\.mexericaListSearch) private var searchingList
     @State private var showTeamPicker = false
     @State private var sideTabBar = false
     @State private var showProfile = false
@@ -496,13 +497,17 @@ struct HomeView: View {
         .onChange(of: usesMexericaBar, initial: true) { _, bar in
             if !bar, page == .areas || page == .berga || page == .you { page = .chats }
         }
+        .onChange(of: searchingList) { _, focused in
+            if focused == true { chooseStart = false }
+        }
         .onChange(of: home.berga.checked, initial: true) { _, checked in
             // Only a cold start may choose the first tab. A slow capability
             // response must never displace an opened link, draft or selection.
             guard checked, chooseStart else { return }
             chooseStart = false
             if usesMexericaBar, home.berga.enabled, page == .chats, openChat == nil,
-               !home.searchOpen, !home.railOpen, !showNewBot, !showNewTask, !showProfile {
+               searchingList != true, home.botQuery.isEmpty, !home.searchOpen, !home.railOpen,
+               !showNewBot, !showNewTask, !showProfile {
                 page = .berga
             }
         }
@@ -788,14 +793,14 @@ struct HomeView: View {
                 }
             }
             Tab("Conversations", image: "mx-bots", value: HomePage.chats) {
-                withCoverHeader(homeList(.chats)).mexericaTab(usesMexericaBar)
+                withCoverHeader(homeList(.chats)).mexericaTab(usesMexericaBar, searching: searchingList == true)
             }
             Tab("Tasks", image: "mx-tasks", value: HomePage.agent) {
-                withCoverHeader(homeList(.agent)).mexericaTab(usesMexericaBar)
+                withCoverHeader(homeList(.agent)).mexericaTab(usesMexericaBar, searching: searchingList == true)
             }
             .badge(store?.unreadTaskCount ?? 0)
             Tab("Inbox", image: "mx-inbox", value: HomePage.inbox) {
-                withCoverHeader(InboxPage(inbox: inbox, wide: sizeClass == .regular, userId: user.id) { openAccount(.vault) }).mexericaTab(usesMexericaBar)
+                withCoverHeader(InboxPage(inbox: inbox, wide: sizeClass == .regular, userId: user.id) { openAccount(.vault) }).mexericaTab(usesMexericaBar, searching: searchingList == true)
             }
             .badge((inbox?.waiting.count ?? 0) + home.inboxExtras)
             // The iPhone's bar only: wider, the account and computers sit in the toolbar.
@@ -810,7 +815,8 @@ struct HomeView: View {
             }
         }
         .modifier(MexericaHomeShell(enabled: usesMexericaBar, showBar: openChat == nil, page: page, user: user, inbox: inbox,
-                                    select: show, openConversation: openListed, openMessage: openFound, account: openAccount, openBerga: openSearchedBerga)))
+                                    select: show, openConversation: openListed, openMessage: openFound, account: openAccount, openBerga: openSearchedBerga,
+                                    searching: searchingList == true)))
     }
 
     /// Opens a conversation the lists already hold, as picking its row does; nothing else (MEP-413).

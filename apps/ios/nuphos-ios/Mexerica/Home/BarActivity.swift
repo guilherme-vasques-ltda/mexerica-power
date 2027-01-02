@@ -53,9 +53,11 @@ struct HomeActivity {
             if let project = job.mexericaProjectId, visible.contains(project) { projects.include(state) }
         }
         var seen = Set<String>()
-        for row in rows + store.bots where row.isBot || row.isChannel {
-            guard row.teamId == nil || row.teamId == team, seen.insert(row.sessionId).inserted else { continue }
-            conversations.include(store.jobState(row))
+        for source in [store.channels, store.bots, rows] {
+            for row in source where row.isBot || row.isChannel {
+                guard row.teamId == nil || row.teamId == team, seen.insert(row.sessionId).inserted else { continue }
+                conversations.include(store.jobState(row))
+            }
         }
     }
 }
@@ -66,6 +68,7 @@ struct LiveBarIcon: View {
     let selected: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scene
+    @Environment(\.layoutDirection) private var direction
 
     var body: some View {
         tab.barSymbol(size: 18)
@@ -77,11 +80,11 @@ struct LiveBarIcon: View {
                         .symbolRenderingMode(.palette)
                         .foregroundStyle(Theme.surface, activity.waiting > 0 ? Theme.attention : Theme.muted)
                         .background(Theme.surface, in: Circle())
-                        .offset(x: 6, y: -4)
+                        .offset(x: direction == .rightToLeft ? -6 : 6, y: -4)
                 } else if selected && activity.running == 0 && tab != .berga && tab != .you {
                     Image(systemName: "leaf.fill")
                         .font(.system(size: 7)).foregroundStyle(Theme.success)
-                        .offset(x: 4, y: -4)
+                        .offset(x: direction == .rightToLeft ? -4 : 4, y: -4)
                 }
             }
             .overlay(alignment: .bottom) {
