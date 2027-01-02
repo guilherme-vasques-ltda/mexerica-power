@@ -5,17 +5,19 @@ import '@/routes/agent'
 import { afterAll, afterEach, beforeAll, expect, setSystemTime, test } from 'bun:test'
 import { randomBytes, randomUUID } from 'node:crypto'
 
-import { agentConversations } from '@/lib/agent/db/shared'
+import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { drainPendingUserMessages } from '@/lib/agent/pending-messages'
 import { closeDb, connectDb } from '@/lib/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
 
 import { markOf } from '../payment-card/mark'
 import { askedAlready } from '../payment-card/repeated'
 
 import { YES_LEASE_MS } from './claimed-yes'
-import { sweepLateAnswers } from './late-answer'
+import { doubtYes, sweepLateAnswers } from './late-answer'
 import { reconcileApprovalWaits } from './reconcile'
 import { resumedApprovalWait } from './resumed-wait'
 
@@ -27,13 +29,25 @@ const userId = randomBytes(12).toString('hex')
 const later = () => new Date(Date.now() + 400_000)
 const toolCall = { title: 'pay_invoice', input: { to: 'shop', amount: 10 } }
 
-useFakeRuntimeRequests()
+const rt = useFakeRuntimeRequests()
+
+usePlanFirst(noPlanFirst)
+useReservedBoundary(noReservedBots)
 useIdentity({ getTeamMembership: async () => ({ role: 'MEMBER' }) as never })
-const { expirePreviewWait, readPreviewRequest, registerPreviewWait, resolvePreviewDecision } =
-  await import('@/lib/claude-code-preview/decision-waiter')
+const {
+  awaitPreviewDecision,
+  expirePreviewWait,
+  readPreviewRequest,
+  registerPreviewWait,
+  resolvePreviewDecision,
+} = await import('@/lib/claude-code-preview/decision-waiter')
 const { waitForPreviewDecision } = await import('@/lib/claude-code-preview/decision-wait-loop')
 const { settlePreviewDecision } = await import('@/lib/claude-code-preview/decision-waiter')
 const { notAsApproved } = await import('../payment-card/approved')
+const { awaitDecisionOnce } = await import('@/lib/claude-code-preview/preview-tools/decision-wait')
+const { answerPermissionRequest } = await import('@/lib/claude-code-preview/openab-acp-permission')
+const { handleOpenAbPermissionRequest } =
+  await import('@/lib/claude-code-preview/openab-permission-bridge')
 
 beforeAll(async () => {
   if (process.env.TEST_MONGODB_URI) await connectDb()
@@ -43,12 +57,12 @@ afterEach(() => {
 })
 afterAll(async () => {
   if (!process.env.TEST_MONGODB_URI) return
+  await agentMessages().deleteMany({ userId })
   await agentConversations().deleteMany({ teamId })
   await closeDb()
 })
 
-/** A card the person said yes to. */
-async function approved(payment?: (sessionId: string) => PaymentMark) {
+async function conversation() {
   const sessionId = randomUUID()
   const now = new Date()
 
@@ -62,6 +76,13 @@ async function approved(payment?: (sessionId: string) => PaymentMark) {
     createdAt: now,
     lastActiveAt: now,
   })
+
+  return sessionId
+}
+
+/** A card the person said yes to. */
+async function approved(payment?: (sessionId: string) => PaymentMark) {
+  const sessionId = await conversation()
   const asked = {
     userId,
     sessionId,
@@ -210,3 +231,160 @@ mongo.each([
     true,
   )
 })
+
+const invoice = (id: string) => markOf(id, 'pay_invoice', toolCall.input)
+const payAgain = (sessionId: string) =>
+  notAsApproved(
+    { userId, sessionId },
+    'pay_invoice',
+    toolCall.input,
+    undefined,
+    async () => 'rejected',
+  )
+
+mongo('a payment in doubt still asks in the turns that come after', async () => {
+  const { wait, sessionId } = await approved(invoice)
+
+  await turn(wait)
+  await cleanup()
+  await agentConversations().updateOne(
+    { sessionId },
+    {
+      $set: {
+        mexericaLastTurn: {
+          ended: 'normal',
+          startedAt: new Date(),
+          at: new Date(Date.now() + 1_000),
+        } as never,
+      },
+    },
+  )
+  expect((await payAgain(sessionId)).told).toContain('this same payment already left')
+})
+
+mongo('a payment that leaves while the cleanup looks at its card keeps when it left', async () => {
+  const { wait, sessionId } = await approved(invoice)
+
+  await turn(wait)
+  const seen = (await cardOf(sessionId))!
+
+  expect(await payAgain(sessionId)).toEqual({})
+  const left = (await cardOf(sessionId))?.payment?.usedAt
+
+  await doubtYes(sessionId, seen)
+  expect(await cardOf(sessionId)).toMatchObject({
+    status: 'finished',
+    decision: 'allow',
+    payment: { usedAt: left },
+  })
+  expect(await told(sessionId)).toEqual([])
+})
+
+mongo('a yes heard while the cleanup looks at its card is not in doubt', async () => {
+  const { wait, sessionId } = await approved()
+  const outcome = await turn(wait)
+  const seen = (await cardOf(sessionId))!
+
+  if (!outcome.timedOut) outcome.sent?.()
+  await Bun.sleep(1_200)
+  await doubtYes(sessionId, seen)
+  expect(await cardOf(sessionId)).toMatchObject({ status: 'finished', runtimeReleased: true })
+  expect(await told(sessionId)).toEqual([])
+})
+
+mongo('a call that came back with its result is not in doubt, marked or not', async () => {
+  const { asked, wait, sessionId } = await approved()
+
+  await turn(wait)
+  await agentMessages().insertOne({
+    sessionId,
+    userId,
+    messageId: randomUUID(),
+    index: 1,
+    role: 'assistant',
+    createdAt: new Date(),
+    parts: [{ type: 'tool', toolCallId: asked.ref, toolName: 'pay', state: 'output-available' }],
+  } as never)
+  await cleanup()
+  expect(await cardOf(sessionId)).toMatchObject({ status: 'finished', runtimeReleased: true })
+  expect(await told(sessionId)).toEqual([])
+})
+
+const ordinary = {
+  'the computer asks': async (sessionId: string) => {
+    const sent: unknown[] = []
+    const click = (async () => {
+      let open: { waitId: string } | undefined
+
+      while (!open) {
+        await Bun.sleep(1)
+        open = [...rt.records.values()].find(({ wait }) => wait.sessionId === sessionId)?.wait
+      }
+      await resolvePreviewDecision({
+        userId,
+        sessionId,
+        waitId: open.waitId,
+        payload: { decision: 'approved' },
+      })
+    })()
+
+    await answerPermissionRequest({
+      params: {
+        sessionId: 'acp',
+        toolCall: { toolCallId: randomUUID(), title: 'mcp__shop__pay_invoice', rawInput: {} },
+        options: [{ optionId: 'yes', name: 'Allow', kind: 'allow_once' }],
+      },
+      targets: [
+        {
+          sessionId: 'acp',
+          onPermissionRequest: (request) =>
+            handleOpenAbPermissionRequest(
+              {
+                userId,
+                conversationId: sessionId,
+                request,
+                emit: () => {},
+                handleTool: () => {},
+              },
+              {
+                getSessionBypass: async () => false,
+                registerWait: registerPreviewWait,
+                awaitDecision: (args) => awaitPreviewDecision({ ...args, pollMs: 1 }),
+                hasPendingMessages: async () => false,
+                skybergaChat: async () => null,
+              },
+            ),
+        },
+      ],
+      send: (result) => sent.push(result),
+    })
+    await click
+    expect(sent).toEqual([{ outcome: { outcome: 'selected', optionId: 'yes' } }])
+  },
+  'this server asks': async (sessionId: string) => {
+    const wait = await registerPreviewWait({
+      userId,
+      sessionId,
+      kind: 'authorization-rule',
+      toolCall,
+      approvalCard: { toolName: 'pay', chatClosable: false },
+      timeoutMs: 45_000,
+    })
+
+    await resolvePreviewDecision({ ...wait, payload: { decision: 'approved' } })
+    expect((await awaitDecisionOnce(wait)).status).toBe('decided')
+  },
+}
+
+mongo.each(Object.entries(ordinary))(
+  'an ordinary yes is never in doubt later: %s',
+  async (_who, answer) => {
+    const sessionId = await conversation()
+
+    await answer(sessionId)
+    await Bun.sleep(1_200)
+    await cleanup()
+    expect(await cardOf(sessionId)).toMatchObject({ status: 'finished', runtimeReleased: true })
+    expect(await told(sessionId)).toEqual([])
+  },
+)
