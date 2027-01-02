@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b6d73e0565ba1087e28046df3a8835a3f640b1686e488759321bf5906bd99049",
+  "pageVersion": "sha256:6556e0c1dd503b0dddbfe9de61760742d1d54fca7036faaf10ff4eee97780226",
   "claims": [
     {
       "id": "claim_b0a6fb95fd604210b99d9e484bd63df4",
@@ -18,35 +18,47 @@
     },
     {
       "id": "claim_8265f4ca54274d0093da601768e784a4",
-      "statement": "Required backend checks run shared unit tests in four groups and isolate contended suites and run-frames. Desktop checks run unit and component tests.",
+      "statement": "Required backend checks run shared unit tests in three groups and isolate contended suites and run-frames. Desktop checks run unit and component tests.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:d3f37f14e4d55461cd5c85fbd3e6b9f7b7a7aace0cf5bfde688e551fc4dc9519"
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml#L241-L243",
+          "version": "repo-lines-v1:sha256:52e2547ee057f0cda75f9ebf1e068349476ecce1f7f3352b6e07a7021f58b2f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzgzZmVjYTkwMDcxZGVlMjcxNmMzODdiZGE4MzcwMWIwMDk3YjNhMzAwZDdlMDNiNGM1OGMzYjI4YzdiMDE5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmZjNmY5MjBmZWM0MjRlYmE2Zjg4ZDc5ZjE5NGU0NzA3ZjA2ZDYyYzU5YTFkODdkN2RlMzhiYzgxNWRhMWM2MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTAxYThlY2ZhYWM5ZTg5MTI1ODJhYTU2NmExYWUzZmE5NmM3ODA1YjI4N2M2NTA0NGY2NjVjMDE3NWI1ODZhZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTdhMDY3M2M4YjA1YzM0MDg3NWFmZWY2ZGE4ZmM2NWM0MDdjNDE4ODM5NTY2M2JlODRiOGFiM2M4OTBmOWNlOCJ9"
+        },
+        {
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml#L294-L302",
+          "version": "repo-lines-v1:sha256:1e7588cb67558a553c1ad798af29c3155f12bc4d5d0b18090f4d3925587fc590:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODY4YmI0YjNmMTk5Y2FlMjdkOWQ2MmMzN2UzNDY3MThkYTQ3NjZlZDk2NDk5NjA3ODI5NzhkMDBjMjNmZWQzMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODU4MjNjODQ3YjM0ZTJhYjhhYmFiODQzNTczMzhjYzFjODI1MzdkYzk2M2RmOGY4ZjlmYjhlYTBmZmQ0MDAyNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjYzODg5MjBlMTIzODRiMTU5ZGZjZWExZDkyNjc4YzM0MjMyMzg3Zjk5NGE4YjRiNmQ3ZWExMDU5M2YxZDVlNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjQzOTIyYjA2OGNiNjMxZDQxOTVhNTUwMGExZGRjZGU5MGIyMzQ2MTI1OWFlMzU1NWNhMmEzMjZiNDg4MmU4ZiJ9"
+        },
+        {
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml#L342-L349",
+          "version": "repo-lines-v1:sha256:00f8a4835db4d46c5e2b4804b743f8c8949223ff422ed929b58d6de578d6daf1:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWZmMWE1YWMxNzU4NWFiNjFhNmM0YzE2ODU0OGFmZWZkOTU1ZWRhNTY3NmZjNDcwMDEyMDY5MDFlNzI4ZTQwYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWNiOGZkNWI0ZTJmYjZkYjY1MzJkMTA0MTE5NTMyOTE4Njc2MDc2OTRhMjdhYzdjMzhiNDU2OWUwZmM0YWFjMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTAxYThlY2ZhYWM5ZTg5MTI1ODJhYTU2NmExYWUzZmE5NmM3ODA1YjI4N2M2NTA0NGY2NjVjMDE3NWI1ODZhZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTdhMDY3M2M4YjA1YzM0MDg3NWFmZWY2ZGE4ZmM2NWM0MDdjNDE4ODM5NTY2M2JlODRiOGFiM2M4OTBmOWNlOCJ9"
         }
       ]
     },
     {
       "id": "claim_acd0b8f9930c4060911b9ef9a5fef8a2",
-      "statement": "*.mongo.test.ts suites run in their own process against a real single-node MongoDB replica set in CI, while other unit tests keep an unreachable MONGODB_URI.",
+      "statement": "*.mongo.test.ts suites run in their own process against a real single-node MongoDB replica set in CI, while other unit tests use the placeholder MONGODB_URI from the test preload.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:365522ad6a54a802e06b4dd61380a763678c11b73fdba5463ace08c489d0f3f7"
+          "resource": "repo://.github/workflows/ci.yml#L699-L711",
+          "version": "repo-lines-v1:sha256:d1616aeaf9bb9cd65aa74d157b60d9b19d40d0b92ee1075b93c4c92843f00fd1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4OWM1YWZhODA3YWM3NjRkYjdjNmM4MTg2ZmYwNmY1YWRjYmFhODQ4MWYwYjE0OTZmNmEyYTA2NjQ0MGQ2MTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0YzFmMGJmMzdmYWI2ZTdkYmY5OTZmNmMzMTk2MjYwMDMwYzk5NzIxYzVjOTViMmI3NWZkNGNmODQ2Yzc4ZTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQwYmI3OWFhZTRmMzA3ZjhlMmZkMTZhY2ZjOTY5ZWE0NzY0ZWZmMTE5ZjVkOGEzMGExMWFmOWNjODExODRmYzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiYzhjNjdlNWUxYTA5ZjllMTgxMjQ4NDdhOGIzZDYzOTY0ZTJhODFlOWI5ZmMxYWIzZTViZDI4NTgwZTBkMWQifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/test-preload.ts#L25-L25",
+          "version": "repo-lines-v1:sha256:1ddab0a467283b5e694189ce2827e626b51fb35957154ba6af80d88002593a8c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWRkYWIwYTQ2NzI4M2I1ZTY5NDE4OWNlMjgyN2U2MjZiNTFmYjM1OTU3MTU0YmE2YWY4MGQ4ODAwMjU5M2E4YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWRkYWIwYTQ2NzI4M2I1ZTY5NDE4OWNlMjgyN2U2MjZiNTFmYjM1OTU3MTU0YmE2YWY4MGQ4ODAwMjU5M2E4YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmZlYjZiZmFiYWMyNTljZThiMmEzYTIzNWFjNGQ3NjNlMmVmN2I0NDIzMmNjOTFjYWU2NmQxYjJiNzE1OGI5MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzA5N2UyOTliODVkNGQ0NzNkNmJkMDAzZTYyNDI0MWZkODg0MTlkOGUzN2RiYWMyY2JjYzgwMGY0NzBkZmM1NiJ9"
         }
       ]
     },
     {
       "id": "claim_affbc333d6a3458498f0df68a5adbb10",
-      "statement": "Desktop tests run with Node's test runner using type stripping and module mocks over electron, src and local-runtime tests, and component tests run via scripts/test-ui.mjs with each file in its own bun test process.",
+      "statement": "Desktop tests run with Node's test runner using type stripping and module mocks over electron, src, scripts, local-runtime and web tests, and component tests run via scripts/test-ui.mjs with each file in its own bun test process.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:9a280b174d75a9563e39dcc96abdcebf3e9d63b3c52827fd533ea68abaed0492"
+          "resource": "repo://apps/desktop/package.json#L12-L12",
+          "version": "repo-lines-v1:sha256:0954b08a0531adf2e16a3df828007c8c821ffc795e7ec233af67a4602b4e4e93:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDk1NGIwOGEwNTMxYWRmMmUxNmEzZGY4MjgwMDdjOGM4MjFmZmM3OTVlN2VjMjMzYWY2N2E0NjAyYjRlNGU5MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDk1NGIwOGEwNTMxYWRmMmUxNmEzZGY4MjgwMDdjOGM4MjFmZmM3OTVlN2VjMjMzYWY2N2E0NjAyYjRlNGU5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDdlMWNhZDg4NWNkNGZmM2EwMTc2YjhhNTFjOWQzZTFjZTA3NGJkOGVmNDE5NGJhODEwNGJhNTM1YTE5ZWRkZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjEzNjg3NWY1MDQyYmE3MjNmMDZmYzJmYWUyZDNjMjhkMDYwYmU4ODdiMzM1MDZiMDA5NDU0ZDFjYzIzNjk5YiJ9"
         },
         {
-          "resource": "repo://apps/desktop/scripts/test-ui.mjs",
-          "version": "repo-file-v1:sha256:7a06fbb9dc7a7448e7714723d5d3659b71c06694e64b5c58faa5ba30b010a0c3"
+          "resource": "repo://apps/desktop/scripts/test-ui.mjs#L47-L52",
+          "version": "repo-lines-v1:sha256:73bb22b3561a6af05ad2f6d83d289a2c44ca51d4422e0a7d39a5606f7f63af09:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2MzMjNhMDRlZjAyYmExZDU5NzczMmJlYzgxYTA4MTg5NWZhYjk4YmYzOTg4YjZiY2M2MGVjNjg5MmI0NTlhNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODUyYmRlYTM5NjMxNGQyYTc2YmQ2NGE2OWY2YjMyNjc3OTQzNDY3Yjg0ZjFkMzk3MGY4Mjc2YWZlOWJiNTRkZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDQ1NDA5MDJhZmE3M2Q0MGIxNzk3ZjU0MDBmNTM2OWRkZGE4MzdiNmZjNjUwNDVlYWUzMzNiOTJmMjhmZWFiZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODMzYTcyZDM5N2E4ODdjYTZjMWE4YTQzNzYwM2Y2OWE0OWFkYTlmNjFkZGJjOWQzNGE3MzIxNWMzNmE1ZTQ4MSJ9"
         }
       ]
     },
@@ -65,8 +77,12 @@
       "statement": "The e2e ACP fixture is a deterministic model substitute behind the real OpenAB executable and ACP transport, using no network tools, credentials or inference.",
       "evidence": [
         {
-          "resource": "repo://scripts/e2e/acp-fixture.mjs#L3-L5",
-          "version": "repo-lines-v1:sha256:96147d32e8a722b6ba20a21b399c62d1edf723c02668c4e11451395eefaaeb72:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmZjOGJmNWYyMjg5NmUwZDc0MDQ5OTkwMDJmMDIwMGI5YmEyNjc5OTQzNzdlYTY4NzhjZWI2N2EyNDFkYjUwOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQ5MmI4OWJlZTQzMzc5YjdkNzFiYzM5YmY4NmFlOTYxMDg4OTFiMDAxYzkxZmE3ZTYzYTkzMDYyYTUzMzY4YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjczZmU4OGMzNWRhNDc5ZjJkZDY2YzcwMDRmMTY1NGM5ZTA1MmM0NmFiMjg4NWRjZDMzNDViZTY5MGEzN2Y1NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjg3M2EzYmQ5M2ZjMDZiNTEzYzNlMjgyMzkwMmY5MzdjMjAzZTE3NTcwNjAxN2RkOGYyMmIyYmQxN2Q4N2YyOSJ9"
+          "resource": "repo://scripts/e2e/acp-fixture.mjs#L3-L4",
+          "version": "repo-lines-v1:sha256:a6f6aa3c0b4cf320406b0223a2ff6fb079558b20a42c659d90eed5343cafb6b2:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2MyNDJiMDZkNDNhYTljZGRmMDU2YWFmNzIyMDcxNjJiYjUzYjQxZjkwNTMyMjM3ZjI1NGI0OWI4NjJiODM2OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmZjOGJmNWYyMjg5NmUwZDc0MDQ5OTkwMDJmMDIwMGI5YmEyNjc5OTQzNzdlYTY4NzhjZWI2N2EyNDFkYjUwOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZThhMzgyNDRkNzJkY2NiMTM1NjI1MmExOWFkODMyMmQ2ZjIzM2QyZjU4MzI0ZDlmMDYxMjEwMjAyZWNmYmIxNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTBiYjcyNTY1YzQ1MmI0NWMxOTNiNzJiOTQzOWM0NGFkYzU0OWUyZWYzNjg2YjQyODQ4ZWFkMThmNGRlYjRjYyJ9"
+        },
+        {
+          "resource": "repo://scripts/e2e/second-computer.ts#L168-L175",
+          "version": "repo-lines-v1:sha256:82c48d4cacbbbb27b0f6ee5d80d2a15851e988f2c1474b38acc6b65d94dfabea:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTM0ODAxOTY1YjU0ZTc4ZDBjYTFiZTIwZmIyM2VmZjU2ZWNlNWEzYjA2NWI0OTY1ZmMxMTVmNzRjMDZmZTE2MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjllMTRmOTM0NTIxODM5NzkyYWQ2Y2I2MDFmOWIxMThjY2MxMmU3ZTFlNGY1NWNmYzgyZWJhNmYwODg1NWRjMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWJiZjM1MWM1NmUwOGEwMDU1YTZjMGQ0Mjg3M2RjYzgwYTRkMTNjNDI2NjU3N2FhYjAwNTFhMDBiMjU1Y2FiNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2YwMzQ2OGE2YWE5MjU2MmRjZTdhZmY0ZjJiNGJiNDVlZTVjZmU3NzBiMTllYzhiMWY1NjRmMjQ4MmVhZmM4YyJ9"
         }
       ]
     },
@@ -75,8 +91,12 @@
       "statement": "Heavy tests are limited to same-repository changes and are not required by the ok job.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:d3f37f14e4d55461cd5c85fbd3e6b9f7b7a7aace0cf5bfde688e551fc4dc9519"
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml#L492-L493",
+          "version": "repo-lines-v1:sha256:628e295d286dc2f7fccf96b82bb6d04f028b9770ecf331dc1f10bdbf4a79e39c:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmZkZmEzM2I3MGRhOWYxNGU5ZmJiNzRkOTZiZDIzNzZhY2E5YjE1MzFmNzNiMzI0NmZiODhiMzFiMDNlYTY4YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDM0ZTA0MDQ2MzNiNDBlMTVkOTYyM2QyNDQxZTlkNDI5NzczODhhOGY3MTY1YWRlMTRjMGU4ZWM2NDMxMWQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWI2M2JiZWQxYjM3ZjczZDlkODdiZjFhZWZkMjg1MmIwNzM4OTQxMDZkYWZkNmJjOTIyYmU0OTA1ZDNiYTQ3YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzNmMzkwZDFjYjliZDUwOTUwMjY5NGJjMjQ3NzFkNTY2YmE0NjcwNzRhY2FjNjkxNTU2ODllMThlYjYwNGE4MSJ9"
+        },
+        {
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml#L537-L550",
+          "version": "repo-lines-v1:sha256:1fb41ccef1b3fdb46e5354157ea6340c84a94b59a0b099c02eb9f72150ddef95:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2OWRmNzA3ZmZkNWU2NzFlZjEwOTI1Y2Q3MjQyYzIwZmNiNjczYjE0NzYwM2MyMmNjNjU3YzdiZDAzODQ3MDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5MDMwNjY3MTViOGQyOGY2OWJjYzU4OTUzOTNiMTM5NDE2ODYxNThkNDU5ODU5NTgxOGJjMmMwMjA5ZmY0YWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5MTM3OTIxZmVhMWYxYjAxNzhkMDczMDViNGFjOWI5YjAxNTNkZjY5MmUzM2U4MDMzOTkyZWJkOTQ1YzVkZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdiNTA1MDEwMDRjOTZkNDg5YzNiMGNmYTg3NTcyNGRhYWNkMzE3ZDdmZGRhYTE0NzI3M2ZkZjBlZjczN2EwMzAifQ"
         }
       ]
     },
@@ -85,8 +105,8 @@
       "statement": "Desktop component tests run to completion and report every failed file before exiting unsuccessfully.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/scripts/test-ui.mjs",
-          "version": "repo-file-v1:sha256:7a06fbb9dc7a7448e7714723d5d3659b71c06694e64b5c58faa5ba30b010a0c3"
+          "resource": "repo://apps/desktop/scripts/test-ui.mjs#L47-L60",
+          "version": "repo-lines-v1:sha256:d30aa1ef850590b0e4fbd9b73d0f779c6b26435f821a373b4bbb3964f7dae32e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjMzIzYTA0ZWYwMmJhMWQ1OTc3MzJiZWM4MWEwODE4OTVmYWI5OGJmMzk4OGI2YmNjNjBlYzY4OTJiNDU5YTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiMmQ1ZGQ2MWY3YTIyZTFmMDNhMDUzN2RmZWMxYzViNGJjMzYyMTVhZTQwM2QyNmRjMWZiNGViMzc0ZmFkZmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0NTQwOTAyYWZhNzNkNDBiMTc5N2Y1NDAwZjUzNjlkZGRhODM3YjZmYzY1MDQ1ZWFlMzMzYjkyZjI4ZmVhYmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         }
       ]
     },
@@ -95,16 +115,20 @@
       "statement": "The typed Vault end-to-end walk covers edits, clipboard clearing and device removal. The profile path is logged only under the test harness.",
       "evidence": [
         {
-          "resource": "repo://scripts/e2e/run-vault-entries.ts",
-          "version": "repo-file-v1:sha256:81dc3c783adf887c21adffd9a963bf24267f8c889b13c169861c66835e504f4d"
+          "resource": "repo://scripts/e2e/run-vault-entries.ts#L2-L3",
+          "version": "repo-lines-v1:sha256:c5dbceb189328f59709f11ee205bba7eb64efb93c8587b13bb225cd37e4d26fa:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDNiZDQ3YjUxM2Q2ODc5MDM3Y2FiYWFjZDM4MDQ5YzRiYzcwNzk3YzhjODc0Njg4ZmMzM2Q2NTZkOGIzYTMwYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWQ3OThjYThmNzViYjMwMjQwMjM2YmM5MjhjZjE1YWI0YjFjMzgxMjBhZTIzZTlhNjQ0ZjVmNDYzYzFjY2FlOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDMyZjNiNWJiZTc5NWQzZjE3MWQyNTQ0NDlhODU5YjIyYjNlYTYzMDk3OTYzZTAzNGRjNGQxYTk0MTU3ZWM5OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjEyMTkwMzA4ZTg2ZWMyMzI3YzFiZDA5ODcwNTRkOGRmNDBkNzBkN2Y2YzFkOGE0Y2I3ZjBhNDZmM2E3Y2VmYiJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/main/app-paths.ts",
-          "version": "repo-file-v1:sha256:5c9cba1b86bec4c9249a67f4d561206ba63b869830efd09800ce2d50a35502f5"
+          "resource": "repo://scripts/e2e/run-vault-entries.ts#L212-L225",
+          "version": "repo-lines-v1:sha256:70b0c4bd58e3d0d55454c4778f94b75232724bd69dd946079cee627538a961f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5ZDk1YjJhNjQwNThhODY4OWE5MjMwY2JmYWJhNDZjM2VlNWQyODQ5MzUyNzYwMzUwNjc1MDRmNzAwZGY1NTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwOTA2ZmZjODE3MWYwZmE3NWI4OGExNmRjYTBhZmZjYmE5YjlhNzllODEyMzFkMGQzODI1YjIxOGExZWQ4ZjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0MjJjMjQ4YTRmNmEwZjZjZmU3ZGU3ZDkwYzJhNTM4MGUyYjVjNGI3NTk4NzJiNDZiNmE0YTkyZjMzMTVmODQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkMzhmN2FhOTU0ODAwNjhmYTc5MmUyY2FlNTJiOTMxNjYyZjdkMDFkY2IxMjAzMzRhMDBmOTBhZDAzMjk4N2EifQ"
         },
         {
-          "resource": "repo://apps/desktop/electron/main/app-paths.test.ts",
-          "version": "repo-file-v1:sha256:ab32c88a0073da8f1fd1da84d8390418de29f372a4da766ac01e278ee4395a1a"
+          "resource": "repo://scripts/e2e/run-vault-entries.ts#L259-L259",
+          "version": "repo-lines-v1:sha256:13f8085acc38618fc8aadd31c6983e1331309dbdffdced4d958e4e26f21af65f:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTNmODA4NWFjYzM4NjE4ZmM4YWFkZDMxYzY5ODNlMTMzMTMwOWRiZGZmZGNlZDRkOTU4ZTRlMjZmMjFhZjY1ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTNmODA4NWFjYzM4NjE4ZmM4YWFkZDMxYzY5ODNlMTMzMTMwOWRiZGZmZGNlZDRkOTU4ZTRlMjZmMjFhZjY1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjA5MjM4MjQ3NjIyOGRmMzg0NzlkOGZiNzBiODYyNzUzYTgxMzRlOGFlNTdlODA5N2I1NmZjYmRlNDIwMGNiZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWZiNTViNDU0MzVlZWZiYWQ1YmYwZmMxNDZjNDkwYmUxZTA2Y2RmNWQ3MGUxYzA3NDFjZGQ3ZmJkNTQ5YWQ0NiJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/app-paths.ts#L77-L78",
+          "version": "repo-lines-v1:sha256:fe3d822317854355d7e7fc0122801b94453570f659615c113a2d28c0cba380a8:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTg0YWU1YmZhZjRjMTc0NGE4MWE4ZTBjOGI0ZTQzMjRhNzNjZGEwYzkzN2QxZmZhODQ1N2U5MmNlZWRlOWNlNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGM5OGE5MjIxNDRmMzJmZGRkNmRmYTAxN2Y5N2E3MzE0NDc4MzAxOTBmMDY4YTAwZTIyNWFkYWI0YjdiYzI2ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDE5NGJhYjE2ZjM5YzRhMWEwNjVkNDVjMTY4NTIyMjlmNWRmNTZlODgyYTE1ZDc3ODg0Nzg0YjJhOGViM2U3NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2ViNTc2ZjQ5ZTE4ZWU4MjRmZDE4NDU5MTE4NTE2MzIyZmMwMzM0Njk1YjJlNjczY2Y5OThkODJmNmMyOWE1MyJ9"
         }
       ]
     },
@@ -113,62 +137,38 @@
       "statement": "The Desktop Vault walk attaches a sample PNG and verifies a saved copy.",
       "evidence": [
         {
-          "resource": "repo://scripts/e2e/run-vault-entries.ts",
-          "version": "repo-file-v1:sha256:81dc3c783adf887c21adffd9a963bf24267f8c889b13c169861c66835e504f4d"
+          "resource": "repo://scripts/e2e/run-vault-entries.ts#L31-L38",
+          "version": "repo-lines-v1:sha256:32b293b7ae91c1e05fb003ad3f639ecf32ee76097a43b9157a1c4c66e68f1e0d:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTY4Y2IwYTIxMzRiNWMxMmFhMTQyMDI0MmJlYzI2ZjI1YTRlMmNlMDliN2Q3ZDFmMDBjODc2Y2E2MjExN2JjZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjBkZDM3YzAwMTdhYjBhOTkyODc4NTcxM2IyZjQ2YzJkZGRhZTk3MTdjYTM3ODFhYjcxYTQ5NzQ0MWE2YTVmYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmVmZDI5MzgyZmUwOWM4NWRiNGEyZWUyZGQ4NGE4NjEzYTY3MWI3MzViMmUwZmI4NTEwNzQ3MDZhOTcxN2U4MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGEzN2Y3MGZmYjFmNmI5NzNhMjQ2MGY4YjgzMWNlNGYyNmNiNjIxMjFjM2E3NzI2MGE5NmI3OTA3NWEwOGRkOCJ9"
+        },
+        {
+          "resource": "repo://scripts/e2e/run-vault-entries.ts#L255-L257",
+          "version": "repo-lines-v1:sha256:23e37859f0521b3b7bcceb59e9d0916b80cea62c4e15fce2424aa568facba010:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDdmMGRiZGU5MWYxYmRmYzI2MGRiOWM1MDE5ZTkxYjA1NjNiMzdkNTUwNDQ5NTlkZmVlNDBiOWNkY2ZkYTUzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTBmMDNkNDAwOGFiOTliMjU4ZjUyMTFlMDU1OGEzMzY0YmZkYjI2M2UxMzc4ODZjZGIyMTA3M2Q5NmFmYzYzYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjgwYzY4MzAyYjRkNDMxZDFlNjU5NDMzNWQyNTgxMzI3NjcyNWRmYjJkNjYxODUwMjdmOGVhYWNkZmVhMWY3YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzZhMGRiZjMyN2FkOTU3ZjA3MzYzMjhhY2E5N2IzZjY1ZGNjYjhmYTBiMzc2MTJiMjcxYWUzMmY2MTI2MmY2ZCJ9"
         }
       ]
     },
     {
       "id": "claim_5b8a9bcfb86d5b592ecdca87b05ee0bc",
-      "statement": "Package tests verify target resources, upgrade tests check ordering and backend fixtures exercise feature negotiation, switch and recovery.",
+      "statement": "Package tests verify the packaged targets, upgrade tests check version ordering, and the backend engine suites cover feature negotiation, switching and recovery.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/local-runtime/engine-package.test.mjs",
-          "version": "repo-file-v1:sha256:e6dc95bb1ced8488d82ec288ba7ad94a34085642c06fce8492d962e56021994c"
+          "resource": "repo://apps/desktop/local-runtime/engine-package.test.mjs#L60-L62",
+          "version": "repo-lines-v1:sha256:d1c0b69bf90449f1f350cded6bdd9c4f6cba0351d46144d2360a982d1819dcbb:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzM3MWRhYjBjMGE4M2I4NzBiM2I1NDFhOWZlOTBkNDM2YWZiYmVkYjc5NTY4NTc2YmNhZGQ4ZmQ0NGM1ZTI4MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTRmOWMwOTg1NDc5ZWE3NWYzNjAxNWIxNGQ5NTA5OWViYzg1Y2ViNDc3M2MyODljOGRhNWU2ZmJmNTY0ZDZhMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWI4M2M3OWI3OWZmYTIxOGJlYWU2Mzc5MjkwMTM3YTg5ZDliYTE4OTE0N2VhMTlkNDVkYzRjODZiYTFkOTE3MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTY0MDdlZDExOWIzNTk0YTdmNGEwOGMzYjlhZWM4OTMwMDFlNTc5OTUyMTk3NDlmNTg3YTU2ZjM2MWU5NTRkZiJ9"
         },
         {
-          "resource": "repo://apps/desktop/local-runtime/engine-upgrade.test.mjs",
-          "version": "repo-file-v1:sha256:93f344706f5200a7898f95ac327bb6d74ec79de688bebdd7c0a879c938a87462"
+          "resource": "repo://apps/desktop/local-runtime/engine-upgrade.test.mjs#L10-L12",
+          "version": "repo-lines-v1:sha256:c22dff022c0c778d67bd6a590d0305bb2397f45cc92c37f5e9810a7b420e7e4a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDY0ZDY5ZjhiMzUzNDQxOGYwZTBkZDY5NmNhMWFiMWY0OTdhNWNlY2NlODRiY2NlNWJjNTllZDRmZjY1N2Y1NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTVjMTQ2NzllNGNjNGNiMzExMmQ4NzhjN2EyOWZhZmYyYTRkMjlmMDQxNjdkMjlkN2Q1M2Y2ZjE0YWY4MmY3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzk3YmQ1ZTZmY2FhYmIxY2QxYzdkOWJkNDFkZWU1YzYzZTNlMjZkYTZkNjNkYjFhZGE2ZGNmOGQ4ZWVlNDY3ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmIxMjgzNmFkMzYyOWQ3MTkwMWYxM2ZjZmJhY2E1MzJjYTYzYmRkMGM4ZTQxY2Q2MTA1YzA0MWI0NWYxNWUzNSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
-          "version": "repo-file-v1:sha256:fadabba4d19174c4e794e460a2e2e78d28a662724b07a9a055e4c5d7c0e0e031"
+          "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts#L218-L222",
+          "version": "repo-lines-v1:sha256:f1fcd4077abf45c737fe3a782057c97be481ae1ecbd6e671cb29e895f7dec9fe:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGNhODIwNGMzNDdmZjVjM2UzOGRjOWUyZjI0ZmM5NDMxZjU5NTg2NmY1ZDYzYWNjZjMxYmYxYTlhNTMzYjZkNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjlkOTA4ODBjNTI3MDg3ZjYyZWEzNWY3NTc4MDNmMjE2MzM3OGY1MDBjYTU0ZTM3NjBmYjAxZWY5NDY0ZDExYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWE1MDkzMTdlODM2OWZiNWMzMjM3YzllODhhNmRhN2I2ZWI2YWFjNDE4ZDFiMjJhYjA2OTg4YmM5NjY5ZTFhNiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/engine/switch.test.ts",
-          "version": "repo-file-v1:sha256:fc770764743add7ea799176ec0172af502b98186e8e79acbf4e2beeffaa072ee"
+          "resource": "repo://apps/backend/src/mexerica/engine/switch.test.ts#L29-L31",
+          "version": "repo-lines-v1:sha256:591b8f25e55478a1f8b59836821846ea2e0d724b586cdfd579d1f3de5701f330:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmE2N2M2NTJiNmVmY2YxNDU4MmQxNDE2MWViOGU4YWYzNmJjZDA2YThhOTA5ODAzMTE1YjRkMGNhOTk3NWE1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjc5YmU4MTE1YWJjY2JhZWIxNThkNTM1MDY3ZmFmZjc1ODY1YzFlMDc2MmYyNWY2M2ZlMTY5NDczYWI2MjIzMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDNmNTgwNzkxNDhmN2M4YjUyYmNjYzczZmUwOWE3ZWViODRiMDFhMmQ3Yjg1ZTNkNTFkYzMwNzEyNDQxMDQxMyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/engine/recovery.test.ts",
-          "version": "repo-file-v1:sha256:f51bc327f78fadbc82e23ff8f5d8e3552fd85c0994a7763f67cf54c910c00b72"
-        }
-      ]
-    },
-    {
-      "id": "claim_14ac9e72199e65e9a45f29742513343c",
-      "statement": "A separate application process tests the single-response MCP proof and cancellation without a live provider.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/fixtures/mexerica/mcp-login/app-child.mjs",
-          "version": "repo-file-v1:sha256:b6dcba94540b5454c9a9129277d69c10b97d8c43dd94e3ab8b11739bb67c617e"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/mcp-assist/app-proof.test.ts",
-          "version": "repo-file-v1:sha256:789176349db1e73d647562f740db39ba23c7ef0e08aba75189c37c06def82e31"
-        }
-      ]
-    },
-    {
-      "id": "claim_4dcebfc8b147ded7118c4ca13494f410",
-      "statement": "The test-only session consent fixture covers at most twenty distinct reads without extending consent and cancels on context or turn changes.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/mexerica/mcp-assist/session-consent.test.ts",
-          "version": "repo-file-v1:sha256:f33fd389c19617dd1537559f0f09814cf33a1cce0dc61d9d9260407db211d83d"
-        },
-        {
-          "resource": "repo://apps/backend/fixtures/mexerica/mcp-login/consent.ts",
-          "version": "repo-file-v1:sha256:654af6ab237e8a5f58f5628e4f65ca4242117a61b3a8bf6cba75106a894712f3"
+          "resource": "repo://apps/backend/src/mexerica/engine/recovery.test.ts#L65-L67",
+          "version": "repo-lines-v1:sha256:8c1b23b81660cead86822e41692052ddd183f1e68d8623cd987d6c1c3bdeb5f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWJjMDFiMmVkYzEwNmJiZWNiMGQ4ODY3MzZhZGVmMDY1MDBkZDBjNWZmNjU0MmMzMWYxODljMzE5YTFiYjNmYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTMyNjY4MWFjZDhhMTQwZDZlNTAxOTVmZjhjYzRhMmU2YmJjNmQ3MjM2ZjJhYjBlZjVlYjRmNGE5OWYzY2ZmYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTkzZDZlNDVhZThhMTNhNjI4OTAzNGU0ZjRiOWNlNGMxOWJkYzA4OTE1ZThhMDA4ZmIwNDU3ZWI1NjY3ZDA0MCJ9"
         }
       ]
     },
@@ -177,30 +177,58 @@
       "statement": "The packaged smoke command checks the isolated renderer, form and IPC on supported build targets without signing in. Harness tests do not launch a release automatically.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/scripts/mexerica/README.md",
-          "version": "repo-file-v1:sha256:0c09913dd6e7d021f001f2f62f5d408eb2ace4a904f29170b902ad4be33ff6ce"
+          "resource": "repo://apps/desktop/scripts/mexerica/README.md#L3-L3",
+          "version": "repo-lines-v1:sha256:3c388710e7771f14fe41268a21121907717256d4f19091557bdfd6b641f510d3:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2MzODg3MTBlNzc3MWYxNGZlNDEyNjhhMjExMjE5MDc3MTcyNTZkNGYxOTA5MTU1N2JkZmQ2YjY0MWY1MTBkMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2MzODg3MTBlNzc3MWYxNGZlNDEyNjhhMjExMjE5MDc3MTcyNTZkNGYxOTA5MTU1N2JkZmQ2YjY0MWY1MTBkMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTdhNWExMDgzYTI3MjZlNTc5YmIzZWQwMGU0MTZiYWRiYjVlNTY5OWIwZGU3ZTcwNzI3ZDc3MGUwZWE3MWY4MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDViZGVmMTNmZWY1ZTMwMjkyNmM3NzNmMjk2NmI3MjdhZmY4OGJlNDM5YTg4ZDI2ZDVmN2FiMWUxODAyODk0OCJ9"
         },
         {
-          "resource": "repo://apps/desktop/scripts/mexerica/smoke-cdp.test.mjs",
-          "version": "repo-file-v1:sha256:3963f6b49a725f129e12b542c9050ba3eb486150bbca2871c2d5478893f01c48"
+          "resource": "repo://apps/desktop/scripts/mexerica/README.md#L7-L10",
+          "version": "repo-lines-v1:sha256:6b22ec5ae0b774d01d60bfb9cbe163611f9d953cb5cd4be7ea8696bb50b28bcc:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODkwOGJlMWRkMjZlMmU0MGY2YTFmZWQzNTc1MmU3ODI2MTFmMTU1MWI4NTI0MTllYzE4MjdkZjAxNzI4MWZmZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDdjMDZjNTYxZDVjMzI3MzQzNjg1MjY4YTQ2YjMzOTFmMzk5OGVlZTg5MGQyYmU1MWYwZDIxY2M0YTUzYWU2ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDViZGVmMTNmZWY1ZTMwMjkyNmM3NzNmMjk2NmI3MjdhZmY4OGJlNDM5YTg4ZDI2ZDVmN2FiMWUxODAyODk0OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDg5MTIxZjlkYWVkYWQyOGVkMzBhZWQzOTFjNjdmNDNmOTMzMmEwYmNlZjgxNGNmMDQ4MmVhZjdiODFjMWVmZCJ9"
         },
         {
-          "resource": "repo://apps/desktop/scripts/mexerica/smoke-cdp-client.test.mjs",
-          "version": "repo-file-v1:sha256:418a85dbbc8a73737c77c437bb5a0e239d285772fdd69495cbb3ceaab851e1bf"
+          "resource": "repo://apps/desktop/scripts/mexerica/README.md#L24-L24",
+          "version": "repo-lines-v1:sha256:15cc6f366887f0c7bd63c65b3a88d5b580235350a04cf93b55cabb796d9f7b21:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTVjYzZmMzY2ODg3ZjBjN2JkNjNjNjViM2E4OGQ1YjU4MDIzNTM1MGEwNGNmOTNiNTVjYWJiNzk2ZDlmN2IyMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTVjYzZmMzY2ODg3ZjBjN2JkNjNjNjViM2E4OGQ1YjU4MDIzNTM1MGEwNGNmOTNiNTVjYWJiNzk2ZDlmN2IyMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTA0ZjdlN2NlYWFhMTRmZGYyNzliNDdiOWNhODk1N2IxZTYzMmFhOWVhODY5MDg1ZWM0ZTlhMDEzNWZlZjQzYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzdhNmY4OWRmNjg1YmNiZjI0MmNiZmU0NTQyNjE5MjRkYTYwZjA5NTQ5YjdiYWYwNzY4OWVhOWFjMDQ3MGNlMSJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/scripts/mexerica/README.md#L28-L28",
+          "version": "repo-lines-v1:sha256:f2f0dd86bd4ac3c604b581ca2b1e5b7600b4bac5ab1918718ecc3fd90e505578:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjJmMGRkODZiZDRhYzNjNjA0YjU4MWNhMmIxZTViNzYwMGI0YmFjNWFiMTkxODcxOGVjYzNmZDkwZTUwNTU3OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjJmMGRkODZiZDRhYzNjNjA0YjU4MWNhMmIxZTViNzYwMGI0YmFjNWFiMTkxODcxOGVjYzNmZDkwZTUwNTU3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzdhNmY4OWRmNjg1YmNiZjI0MmNiZmU0NTQyNjE5MjRkYTYwZjA5NTQ5YjdiYWYwNzY4OWVhOWFjMDQ3MGNlMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmE4NDc5NjcwNTg4MDc4ZDEyZTY2NmM3MGFiMDQzMWYyOTE1NzFiY2FkNTljZmQxYTIzMzU3ZGVhY2UzNmY0NyJ9"
         }
       ]
     },
     {
       "id": "claim_bd6eebc14555e592383b076647bb283d",
-      "statement": "Desktop tests cover the Chrome extension and identify the correct window when handing back a tab.",
+      "statement": "Desktop tests cover the Chrome extension package identity, input masking and tab scope, and the browser hand-back scenarios check that showing an agent's tab keeps it in the app's dock and that switching away from it or closing it wakes the conversation.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/scripts/chrome-extension.test.ts",
-          "version": "repo-file-v1:sha256:dbb5ee9395f0bd40ea48ed7d1f6a6aff11dec6e6fb6a595d5782e408f2a09246"
+          "resource": "repo://apps/desktop/scripts/chrome-extension.test.ts#L27-L27",
+          "version": "repo-lines-v1:sha256:1bc01ea5ddd0dc5736f04d485a996df7907e4cd4806631336c25f412b9056010:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJjMDFlYTVkZGQwZGM1NzM2ZjA0ZDQ4NWE5OTZkZjc5MDdlNGNkNDgwNjYzMTMzNmMyNWY0MTJiOTA1NjAxMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJjMDFlYTVkZGQwZGM1NzM2ZjA0ZDQ4NWE5OTZkZjc5MDdlNGNkNDgwNjYzMTMzNmMyNWY0MTJiOTA1NjAxMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGNmOTVmMmEyZmY0NTQ0MmUxMzVkMDRmNjZmYjI1NGJhNzAxMGVlMzJiZThiM2FjYTAwMjczZTE3N2QwOWYyMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTc0Mjc0MWYxZmE2NjBhNTIzNDQzNmY5YTM0NmEwN2JiNTUxZDk1NGQ1ZmUxZDUzNjY2N2NlZWM3NzU0MmJiNyJ9"
         },
         {
-          "resource": "repo://scripts/e2e/browser-hand-back-scenarios.ts",
-          "version": "repo-file-v1:sha256:cfe13ab3e3b539c8e64b4722d255b07d0d67e44e76d344bea168dc9c9f8e9300"
+          "resource": "repo://apps/desktop/scripts/chrome-extension.test.ts#L58-L58",
+          "version": "repo-lines-v1:sha256:c7b4092c00769f73849474f88f64eda270313c718d92c28a1cfc1ebc927a95ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzdiNDA5MmMwMDc2OWY3Mzg0OTQ3NGY4OGY2NGVkYTI3MDMxM2M3MThkOTJjMjhhMWNmYzFlYmM5MjdhOTVhYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzdiNDA5MmMwMDc2OWY3Mzg0OTQ3NGY4OGY2NGVkYTI3MDMxM2M3MThkOTJjMjhhMWNmYzFlYmM5MjdhOTVhYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDUyMzU2MGRjYjBhZjA4MTg2OGM5YjY5MDM2NWYxOWU0NTkxYjAxMzcwYWU1OGNlYWNiMzA2MTA3MzlhOWUzNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGE3OTI2YzMwYzYwNmIxYThhYzU1ZjI0MmI0OWJmYjY1YjE0YTkyM2ZhY2ZlMjQ0MDNhNDUyNGRmOTM1NDZmOCJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/scripts/chrome-extension.test.ts#L202-L202",
+          "version": "repo-lines-v1:sha256:ac0c779234f41805ceee4863f3cbedb915f51fca730bf2404c3e466f78892ddf:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWMwYzc3OTIzNGY0MTgwNWNlZWU0ODYzZjNjYmVkYjkxNWY1MWZjYTczMGJmMjQwNGMzZTQ2NmY3ODg5MmRkZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWMwYzc3OTIzNGY0MTgwNWNlZWU0ODYzZjNjYmVkYjkxNWY1MWZjYTczMGJmMjQwNGMzZTQ2NmY3ODg5MmRkZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjkwODJjOGViNjdjMThiZWIwOTg3MTk3ZTI5YzliYzY2ZDMxZTM2MDViMjYxNmI0NTNlMjAyZGVjMWVhYjM0NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmE0ZTViYWM4MzVkMmFkMGM1ZDdhMWM3Yjk3ZjhjODVhNTYxYWFkYmZhY2M1Yzk5ZTM2YmM3OWZmMDcwNjNlMCJ9"
+        },
+        {
+          "resource": "repo://scripts/e2e/browser-hand-back-scenarios.ts#L2-L2",
+          "version": "repo-lines-v1:sha256:11cbe3011bad270b6e457eaddd62fc89b8d5fa5235e64b363b3a43c3506f9d97:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTFjYmUzMDExYmFkMjcwYjZlNDU3ZWFkZGQ2MmZjODliOGQ1ZmE1MjM1ZTY0YjM2M2IzYTQzYzM1MDZmOWQ5NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTFjYmUzMDExYmFkMjcwYjZlNDU3ZWFkZGQ2MmZjODliOGQ1ZmE1MjM1ZTY0YjM2M2IzYTQzYzM1MDZmOWQ5NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzRkMzFjNDhmM2U2NjJkMGVjNTgzODYyNzNlYmRmYTg2ZjM0ZGRjYTQ0YTQ4ZjVhYjFiZWYzMmFkZTYzMzY3ZiJ9"
+        },
+        {
+          "resource": "repo://scripts/e2e/browser-hand-back-scenarios.ts#L66-L66",
+          "version": "repo-lines-v1:sha256:bbf1663abe7dd400e2e76a387233d2404a3415fc4ab64deae04de6291fb21be8:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmJmMTY2M2FiZTdkZDQwMGUyZTc2YTM4NzIzM2QyNDA0YTM0MTVmYzRhYjY0ZGVhZTA0ZGU2MjkxZmIyMWJlOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmJmMTY2M2FiZTdkZDQwMGUyZTc2YTM4NzIzM2QyNDA0YTM0MTVmYzRhYjY0ZGVhZTA0ZGU2MjkxZmIyMWJlOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTViY2VkNTViOGY4MGE2ZjE1M2I5NDU4ZWQzNmMxZTc2NGZiOGYwZDFiMjAzODhlYjRlMTg2MjM3ODAyNjYxOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGRjZTE3ZTk4NWY5YTkwZDIzNDNmZWM2YjQzOTNkYWY1YzBiZTlmMmUxZTQ1NjczYzIxZTA1OTEwMzYyOWZhYSJ9"
+        },
+        {
+          "resource": "repo://scripts/e2e/browser-hand-back-scenarios.ts#L84-L84",
+          "version": "repo-lines-v1:sha256:7385b46d0dad9c00e6eed95f72da6345568692098191af7caf2ed48d70d3d9ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzM4NWI0NmQwZGFkOWMwMGU2ZWVkOTVmNzJkYTYzNDU1Njg2OTIwOTgxOTFhZjdjYWYyZWQ0OGQ3MGQzZDllYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzM4NWI0NmQwZGFkOWMwMGU2ZWVkOTVmNzJkYTYzNDU1Njg2OTIwOTgxOTFhZjdjYWYyZWQ0OGQ3MGQzZDllYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTI0ZGVjZWU4ZGQ4MzQzOTFmN2FhOTNjYWU3NGJiMjVhMTQ0Y2E3Nzg2ZjJiYzI0ZjM5MWNmZTU1NGNjNTRmNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmQxMjg3NDlkZjliZTQ4Y2Q2MTFlOTg2ZTUwYTY1ZTIxYzhkYWIzOWU3ODc4NDYyZTEzOWViMjcxOGI0OTk0NyJ9"
+        },
+        {
+          "resource": "repo://scripts/e2e/browser-hand-back-scenarios.ts#L101-L102",
+          "version": "repo-lines-v1:sha256:9f31d9a040b47331ab891f6b6c43af8b5e55b128cb442cdf06aaa2679af4a6ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTk3M2FkNDFjZDhjNmI4MmIyZmNjMGQ4ZTNiNDZjODVhNTFlYzE0NWM1MzExZGY3MTQ4OWEyYzJmMjliMDIyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDZiZWY0NDIzM2MyZjQ4YjIxMTMzNGE3OTg1ZTU0ZTE2YTFjNjQ5YWVmYjgxNzdmMTM4YjJkMjJlMzBhYzMyOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzk0MGE5ZDM0ZmI0MDI4NzEwYzcwZjE5ZTcxMjZlM2JkMjZjMWUzZDFjOTg0YjhjZGY1ZmRiZmJkZGU4ZmU2ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTBkNjJiMWZmNjI3YTE2NTUxNTI4NGU4OWI2OWIyNDg3Mzg1NmZkNDQ2ZWFlZmQzYjA2MmZjZjMzYTA2N2I4OCJ9"
+        },
+        {
+          "resource": "repo://scripts/e2e/browser-hand-back-scenarios.ts#L114-L116",
+          "version": "repo-lines-v1:sha256:68cd756e3c57245f3bc327ae79286b44864a7f9d195abf068ccc48126645a002:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDIyM2IxZDE1MjIzOTk1MTcxYTU1NWVhNTg0N2RkNDk2ZTlkODM3ZmZhNDU1ZjhiY2I5NTRlYzY0MmYyNjgxMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTkwOWE1M2E2MThkMDI4ZTFkMzAwMGMwYTdhYmNlZWNiZTVmYjM3ZjRlNTExZWZlNDY2NDNmYWQ2ZTY2ODcyZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTNlOWZmM2MxM2JjYjNiYmYwYWNkOTUxYTI2ZDQ2OTFhNWQ1ODE2MTdmODkxYTcyODlkM2JlMjJjZGNjNDI2OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGUyYjI5MmRjZjE0ZjdjMjViNDVhZTE2NzIzNmEzM2M1MDg0ZTEwMmVkNzQ1YTJlZmY4MmZhZWYxMThhMjdkNiJ9"
         }
       ]
     },
@@ -209,12 +237,20 @@
       "statement": "The extension supports local typechecking, tests, unpacked builds and ZIP packaging. Backend tests cover panel lifecycle and membership.",
       "evidence": [
         {
-          "resource": "repo://apps/extension/package.json",
-          "version": "repo-file-v1:sha256:b75ba0e5cb4ac03e91f6f55f507a61d81f8c02198b02fc15976621606bbe59b2"
+          "resource": "repo://apps/extension/package.json#L9-L12",
+          "version": "repo-lines-v1:sha256:f306d42a97835291a71884635583c78c78c3697578915d094aa29bf239fa6bf9:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjk1NTkyYjcxMTQ3YzhhOTgzOTA2NDkwZmI3ODc5ZmM0NzJhOTgyNTAyZjU0ODkyNGFkYzJjYTBjYWYwYmUwZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGQ5ZDAyMTljOTg1NGQ1NDRkZTQzMDdmZGIwZDZhZjcwZjU4NWUyOTJlZDZhMWE1NmRhOGJlZDkzZWY0YjUzZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGUwMTJkNGRjM2NjOTNiNzYzMTAyZTc3YmM0MjBhM2NiOTNmMjQyZWVlNTU3NjIyMWNkZmJjY2ZmMjA4NjFhZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY3MzlhMDZjMWNiYjEyNDRlMzM2M2QzOGJjZjlmYTUwY2U4NGZlZDM5OWMyMTkzYTNjN2YwOGQ1OTkxOGIyYSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/chrome-extension/chrome-extension.test.ts",
-          "version": "repo-file-v1:sha256:9dd37fbe0680f2c547f009718907e1b17a2d9cdbb6dff4aedd7a37320842942f"
+          "resource": "repo://apps/backend/src/mexerica/chrome-extension/chrome-extension.test.ts#L332-L332",
+          "version": "repo-lines-v1:sha256:37433473121f7a30e158fcb199a5869535ddeaf5e62b4af5b82e1ee27646439e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc0MzM0NzMxMjFmN2EzMGUxNThmY2IxOTlhNTg2OTUzNWRkZWFmNWU2MmI0YWY1YjgyZTFlZTI3NjQ2NDM5ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc0MzM0NzMxMjFmN2EzMGUxNThmY2IxOTlhNTg2OTUzNWRkZWFmNWU2MmI0YWY1YjgyZTFlZTI3NjQ2NDM5ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGE0ZjhlMTljNTYwYmU0OTdlZWRjNjQ5M2Q5MmE1MTk1MjFhN2QxYzkwN2JhMWIxMmZkZGI0NTQ3YmIwOWY0NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDM3Yzc0OGIwMmVmMTEwZjM1NzA2NmJhOGQwODY4MWE4NzAzMTc2MTE3NDM5YjA3MzVjZWZkN2IyMjkwMzNlYSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chrome-extension/chrome-extension.test.ts#L358-L358",
+          "version": "repo-lines-v1:sha256:80297c0f0698bf0783aced3499302a44009a3ffb8505096fa69887ec27e07035:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODAyOTdjMGYwNjk4YmYwNzgzYWNlZDM0OTkzMDJhNDQwMDlhM2ZmYjg1MDUwOTZmYTY5ODg3ZWMyN2UwNzAzNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODAyOTdjMGYwNjk4YmYwNzgzYWNlZDM0OTkzMDJhNDQwMDlhM2ZmYjg1MDUwOTZmYTY5ODg3ZWMyN2UwNzAzNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWY4N2JlNzk3ZWIwMmZiMzdhZDIwMzhiMTY5ZGEzMzJlMDE3NTljZDJlM2JhM2U2Yzc1MGIxMWQwMTYzMDliYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDMzM2Y0YjMyZDExZmY2MTE2NjFmYjkxMjRmMjRlN2M1NjY0OGU0NTU2NjI2ZWFkMDVjMDBlMzZmMDlhZDcxOCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chrome-extension/chrome-extension.test.ts#L413-L413",
+          "version": "repo-lines-v1:sha256:cfdf3e7b1162b4cd82f3b8cf7f41b96ed3decc0029dbef7202396ec8cc4002bb:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2ZkZjNlN2IxMTYyYjRjZDgyZjNiOGNmN2Y0MWI5NmVkM2RlY2MwMDI5ZGJlZjcyMDIzOTZlYzhjYzQwMDJiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2ZkZjNlN2IxMTYyYjRjZDgyZjNiOGNmN2Y0MWI5NmVkM2RlY2MwMDI5ZGJlZjcyMDIzOTZlYzhjYzQwMDJiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmEyMDRlY2ExZDExZGQ1MDI2NTU0M2M0ZTZlZThhMDZlNjkwYzM3YmZjOWUxNDFmM2MzZDkzYjBmZTVlNzY5MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDM3Yzc0OGIwMmVmMTEwZjM1NzA2NmJhOGQwODY4MWE4NzAzMTc2MTE3NDM5YjA3MzVjZWZkN2IyMjkwMzNlYSJ9"
         }
       ]
     },
@@ -223,44 +259,30 @@
       "statement": "The computer wait scenarios exercise lost acknowledgements and multiple replicas.",
       "evidence": [
         {
-          "resource": "repo://scripts/e2e/run-computer-wait.ts",
-          "version": "repo-file-v1:sha256:ae40da0da8ee6685a977337b90d9098b65210d8e175479e63f834ec727b052b0"
+          "resource": "repo://scripts/e2e/run-computer-wait.ts#L1-L2",
+          "version": "repo-lines-v1:sha256:b5609ba0cf955c0929501e4157ed2ff4d0ac1437ee3cf52622152a0e2a0ef04a:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGJjNTFkZGU3N2I2MjM1MGFiN2M5NWE3NGNkY2QwOTNkYjE5OTE3OWQ5ZGJjNjNjNmQyZTQzNmYxMjViNzEzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzA3ZTlhODlkZDk3NDI4MjNjZDI4NjAwZTNjM2VkMjdlMDgwYTU1NmY3YjEyNGJkYTk4YTYxODg4ZDA4OTRjYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWI1MTdkZTFlZjQ1ZmU5NGZiOGMyYjViNzg0MDQwZjc1YmM0MGYyOGVmNDIzYTZlNTZlMjQ0MjhjYTZlNmQwMSJ9"
         },
         {
-          "resource": "repo://scripts/e2e/computer-wait-replicas.ts",
-          "version": "repo-file-v1:sha256:4f022acb2da598676522ebbc7a4c95f906e749d7b59e3a479921136c1e2f112a"
-        }
-      ]
-    },
-    {
-      "id": "claim_07a32cc0b72028543b82538c3cd9b355",
-      "statement": "The offline scenario suite checks actual prompt assembly across five contexts, core activation and the ordinary chat size budget, not generated responses.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
-          "version": "repo-file-v1:sha256:0cdd3d4c0e1e0deb50e437815bf60d96a9613d6628d1c38ddf020410513a8cae"
+          "resource": "repo://scripts/e2e/run-computer-wait.ts#L23-L23",
+          "version": "repo-lines-v1:sha256:6d3be92c148ff4e1789e089e1e0ac3120b0bd6be272ce714ac26c5c1cfca06ad:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmQzYmU5MmMxNDhmZjRlMTc4OWUwODllMWUwYWMzMTIwYjBiZDZiZTI3MmNlNzE0YWMyNmM1YzFjZmNhMDZhZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmQzYmU5MmMxNDhmZjRlMTc4OWUwODllMWUwYWMzMTIwYjBiZDZiZTI3MmNlNzE0YWMyNmM1YzFjZmNhMDZhZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTlkODU0NWNkM2RhYmUxYTUyOTQ1NjA1NDdlM2Y3YzA4MjhhOWJjZDdlYzQ1NWYyM2UzNWI4YjhkYjJmMWI5NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmIwOWExMTJiY2UxOWNlNWE4NzA1NGVkY2Y0MmI3MzU2NzEwMDUxOWI3MjJkNmNjYTZhNDhjNzMxYjI4MjQ3MSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts",
-          "version": "repo-file-v1:sha256:abccaf3059a70404f056394e1d10d2b13b11397c0627cfac6c9a04f98371415e"
-        },
-        {
-          "resource": "repo://apps/backend/scripts/agent-eval/README.md",
-          "version": "repo-file-v1:sha256:cf5805a0a550e41369a90e632b67dc929ed0f1c6526c862bae149f2f174c656f"
+          "resource": "repo://scripts/e2e/run-computer-wait.ts#L46-L46",
+          "version": "repo-lines-v1:sha256:19538c42d6f7a983f3f28177d081bef59cfa9060dac587ff6f6d26ec4871fd98:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTk1MzhjNDJkNmY3YTk4M2YzZjI4MTc3ZDA4MWJlZjU5Y2ZhOTA2MGRhYzU4N2ZmNmY2ZDI2ZWM0ODcxZmQ5OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTk1MzhjNDJkNmY3YTk4M2YzZjI4MTc3ZDA4MWJlZjU5Y2ZhOTA2MGRhYzU4N2ZmNmY2ZDI2ZWM0ODcxZmQ5OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTZiNjNlZjYxY2U1YjZhNWEyMDIzZTRjNGZlZjhlZTk0NjI5MDZmNDNiYzhmZjhiNzFlODk1NGY3NGI4MTEyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWIzZTIzZGY5ZWMyMWU4MDY3OWVjZGJkOWEwYzNiMzRhN2QxYzNmZWI1NzU4YmZlN2U1NWM2NTcyOTFmYmEzNCJ9"
         }
       ]
     },
     {
       "id": "claim_fdfeaeba259bd00419366da158400fe9",
-      "statement": "Role tests distinguish delegated tasks from grouped Bots and cover queued messages in automation turns.",
+      "statement": "Role tests distinguish delegated tasks from grouped Bots, and unattended-turn tests cover queued messages in automation turns.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/agent-prompt/roles.test.ts",
-          "version": "repo-file-v1:sha256:f1fafbca1e071be5a592d11ab063bb222910a120be4e2a149126d04ddbd8aa82"
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/roles.test.ts#L123-L133",
+          "version": "repo-lines-v1:sha256:c4ed8bef972c5deba7a7997984e51606281c0f454de086f7997e2d891fc1c14e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhZjM5OGRiZDdiZGZmZmI5NDJjZmUzYTJiMDE3YzJlZWE1MzYxZjdmZjhmMmE0NjZiOTk3NDYxNDdhNmNlYTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwN2EwYjJjZDNlMjJiZjFkMzc2OGE0N2QzMTMyOWM4ZGM1OTdjMjM0NTQ1MzA2ODkyOWUxNDMxNmEwZDAyZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljNzlmNjZkZTFhMGY2NmIwZWU2MzVhNDc5OTI2MTJhMzZkMjA2YWEyMzcxODY0M2E4ZTFjMDQxYzM5YTNkZTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhNWZlMTJhNGY4ZTYwYzUyY2MwMjcxMmUwZDE4NmUzNDkzNjkwZjllOWYwMDFhNjUzMTJhNDAzMzczNDFiMDEifQ"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/agent-prompt/unattended-turn.test.ts",
-          "version": "repo-file-v1:sha256:b09cdb81fbf837100d4b08351aeeaca7c10189cfd6b07e694f6e8ede63d74bc0"
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/unattended-turn.test.ts#L84-L92",
+          "version": "repo-lines-v1:sha256:4af2c48b5522d4f132573cf90fd7f2f19f892d0b1b7770253b46ac671a519a95:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdkOGJiZDY3NWJiMWEzOTA4N2E2MTJlMjNmNWFhN2Q4ZWM5NTRkNjM2MGMzZjlmNzNhMGFiY2JiMDk4MjgyOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODU4MGI3NjUxOGRhZTk3OWZhZWJkMDIzNjdhMjkyOTJhNTBkOTc2MDkyMjUxYTM4YTZjZTMwODgwYmE0MjgyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzhlMzk3YjFlMDk4MmRlMjYwNjI4MTU3MjA3NjI5NDJhNzg5NWRjYzFmOTJiZGNiNzVmNmRiN2RiNzkwYjAwOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWNiYjkyODkwMDViMmFhYjc5MWY4YTRjOTg4YzJiMDkzY2NlMWEyZTU2YzJhMWRlMmJlNjFjOWFjMmNlYjViMSJ9"
         }
       ]
     },
@@ -269,74 +291,34 @@
       "statement": "Embedded prompt tests cover assembly and fallback, and scenarios require explicit reasons for exclusions.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/agent-prompt/engine.test.ts",
-          "version": "repo-file-v1:sha256:3dd4c95fb5003e6f4aea4f81efc3165ebf34e1544ecc0e0eb451ded3cc71a94c"
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/engine.test.ts#L114-L122",
+          "version": "repo-lines-v1:sha256:f9a5d2528cb7e5b9dd931fb0bbab557069dd429134630546f5b77e5549064a85:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTMxNGViYjBjZjdjMGVjMjVjZTBiYjhmNGUyMTlkNmI0Njk3YzA1YjBiMjA5M2FjNTdmMGU1ZTkxYzdiMjUyMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjIzNTI1ODljMzRkM2M2MDY4NTkzMWI2ZWNjNGQ1MDk5MWE3YzU2YzhmYmEyODk0MTE0NjU3NjkwMjcyY2FjMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDdhNjUwODE0OTM3MjQ3MTJiNDVjNTIyNzQwNTVmMTdlY2I4MDcwYTFlZDhkY2ZkYTE2MWZjNDBiNzkxZDFhOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTM5YjA5ZDg1NzkzNmUyMjY0OGI4ZjNhZDU2Y2JiN2RiN2Y4ZTcxZWIzNTgyNTEyMjQ1MDU0OWU3ZWNjNjEzNyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
-          "version": "repo-file-v1:sha256:0cdd3d4c0e1e0deb50e437815bf60d96a9613d6628d1c38ddf020410513a8cae"
-        }
-      ]
-    },
-    {
-      "id": "claim_edc7c66fb1afd2f4384658a51d368639",
-      "statement": "Required backend checks run shared unit tests in four groups and isolate contended suites and run-frames. Desktop checks run unit and component tests.",
-      "evidence": [
-        {
-          "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:d3f37f14e4d55461cd5c85fbd3e6b9f7b7a7aace0cf5bfde688e551fc4dc9519"
-        }
-      ]
-    },
-    {
-      "id": "claim_0c22007482f84a339f7fcd53d78a00d4",
-      "statement": "*.mongo.test.ts suites run in their own process against a real single-node MongoDB replica set in CI, while other unit tests keep an unreachable MONGODB_URI.",
-      "evidence": [
-        {
-          "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:365522ad6a54a802e06b4dd61380a763678c11b73fdba5463ace08c489d0f3f7"
-        }
-      ]
-    },
-    {
-      "id": "claim_4590d4a7a3cc6126aa14aaf832f7cee5",
-      "statement": "Heavy tests are limited to same-repository changes and are not required by the ok job.",
-      "evidence": [
-        {
-          "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:d3f37f14e4d55461cd5c85fbd3e6b9f7b7a7aace0cf5bfde688e551fc4dc9519"
-        }
-      ]
-    },
-    {
-      "id": "claim_126e18fe06c6e49eb232f171210dcfaf",
-      "statement": "Desktop tests run with Node's test runner using type stripping and module mocks over electron, src and local-runtime tests, and component tests run via scripts/test-ui.mjs with each file in its own bun test process.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:9a280b174d75a9563e39dcc96abdcebf3e9d63b3c52827fd533ea68abaed0492"
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts#L113-L114",
+          "version": "repo-lines-v1:sha256:c39eba69e55a064f18111b47d25decd62056e779666998575b6751e2c8291ed4:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjBlNGI4NjIzNjkwYWIzMmM5MmI5ZTRlOGU5MTMyNGQ4YjQ0MjA5OWYzZWFhODIwYzExOWFjYTczZmE2OGRmYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmU1OTQwZDAyOWJjNzVjZmFjOWU1NDQwYzdjYWRjNmEwMTE5M2U5NDY1OWJjYTc5NzdjZjJmZDNlMTI5YWY4OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTA2OWM5Mjk4OTczZDliNTJiNTU0MTBhZDY2NzkwYzBjMDUyYmVlMzhiZjhiMGQ1Y2QwZmVkNmI4M2U5YmFiNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzg3MDUwYWE4YzYyN2YxZTc2ODRhMWJmMGFmNWYzOTBlYjI1ZGFkZGIwODE4YTQ3ZDlmYTM5ZTg4ZjIxOGEwNiJ9"
         },
         {
-          "resource": "repo://apps/desktop/scripts/test-ui.mjs",
-          "version": "repo-file-v1:sha256:7a06fbb9dc7a7448e7714723d5d3659b71c06694e64b5c58faa5ba30b010a0c3"
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts#L132-L137",
+          "version": "repo-lines-v1:sha256:ed55b7f6d20a8c8a2d77bda805cd9bfeaea34dd015af9105e6ca938d504e4b24:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGJkNzdjMTZmODhjNWYyMmRiZTAzZDFhZWI1ZDY4ZDVlN2M5MzQzMzA1YmI1MTE1N2E5ZDBjYTY0MDI2ZjBmYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBjMWYxODhmMTQyZWQ3YTgyNDY4MGIyMDcxNzJjNTUxOWJjNjE0YTQ4ZmRhN2NmMTY3ZWRiOGRkZjc5OTU2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjU5NjNmNzcyZWRlMmJjMzFhNmMxYjRmMmMxYzU4MDE0ZjY3ZmE0NTg3NTUxMGU3NDA3MGEyZDI5NzM1N2ZjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzM0MWM1NGE4NDVlM2Y5OWU3MmRhNjBlMzUxNTIxZDEzM2RiYTJmNGU1YTc4OTU0YThmYjMzMGY4M2UyOWI0MCJ9"
         }
       ]
     },
     {
       "id": "claim_50ee108b7cd44a21871adcbf238cf6ba",
-      "statement": "The offline scenario suite checks actual prompt assembly across five contexts, core activation and the ordinary chat size budget, not generated responses.",
+      "statement": "The offline scenario suite checks actual prompt assembly across the six kinds of conversation, core activation and the ordinary chat size budget, not generated responses.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
-          "version": "repo-file-v1:sha256:0cdd3d4c0e1e0deb50e437815bf60d96a9613d6628d1c38ddf020410513a8cae"
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts#L62-L74",
+          "version": "repo-lines-v1:sha256:ee3c90e08ab3cbe0759b798b5eb41a50ead3ccdf37f25109e90a08c137deca4f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4YjlkOWRmNzc5MjczZGIxYzg2NjA4ZDQzNWM4ZWNmNzJmZDc4OGUwNmRiYzhlZGE0MjM2ZjIxMTlkZDJjMzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1ODBiNzY1MThkYWU5NzlmYWViZDAyMzY3YTI5MjkyYTUwZDk3NjA5MjI1MWEzOGE2Y2UzMDg4MGJhNDI4MjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwMzM4NmUyNjMxNTQ2ZDk1ZTA3YjZlZTI3N2RkOTI4ZmViNDg1ZTg0MzU3MTM5ZWRmMWFkYjgyZGI4YjE3MDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2Njk1ZGYzNTUzMGRhMzQ4NDI5ZDNlZDI4YzE0MTU0MTA3MjU2ZjhkZmM3NDA1NjQ0MWI5NzUzMTExOTIzYTkifQ"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts",
-          "version": "repo-file-v1:sha256:abccaf3059a70404f056394e1d10d2b13b11397c0627cfac6c9a04f98371415e"
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts#L167-L177",
+          "version": "repo-lines-v1:sha256:9bbfa0fdf77d36fefa5d03b9201ba43bda321f8e12ce9b542ee281e241b22026:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjYzdhZjg1N2I4Y2Y5ZTc2OWZkM2NmNmNjZDUyNDY5NDE0MzMzNDQxMDhiMDU0YjNlZmQwODg1YjRlMTZkY2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1ZTBmZTc5ZDBmNGU4NjY5ZTRjNDczMzMzYTBlYjZlZjBjMDgwZDI5NTIxNjliYjQ2ODM4NWNjZmI0ZDNkZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjliZWQyMzc4YzBmY2E1NWQ5YmZhNWZmZjg4YjFiYTQ1NmJhODA1Yjc3MmU1NmM0MTdmYzNiZTA1ODE2NWViNDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlMDQ5ZmMyZTFmNWFmYTQ4ZWRlZmJmM2VmMDY4M2ZmZjU2ZWMyZjcwMWU0MWY3YjNlMzExYTZmYTZjZGFmZDkifQ"
         },
         {
-          "resource": "repo://apps/backend/scripts/agent-eval/README.md",
-          "version": "repo-file-v1:sha256:cf5805a0a550e41369a90e632b67dc929ed0f1c6526c862bae149f2f174c656f"
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenario-prompt.ts#L15-L22",
+          "version": "repo-lines-v1:sha256:aa2213e40e5427ee458d5d2d5879172e494620b7ac6ec60266ce6d21b3a375ca:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNiNTk1Zjg4MjAyODg0OGVkNzI3NDJmOGM2N2M0OWViNTYwZWE3ZGRkYjc4MjJiNzVhYTgxZDVlMmFkNjNkZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmNkNjNjMDQxYWYxNzk3NjNiOWVhNDEyZWMxYzQ5MjlhNzJlYWYwOGJhNjYzMjUzNmRkZWY4MTMyNGJkYjE2MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk0Y2QyZmY4NjQ0ZGFmZTQxNDU4ZDdiOTIzZGNjZWE1YmIwYzIwZDNmYjA4OTMxOWY2NDNmMzIwNTBmNzY2MyJ9"
         }
       ]
     },
@@ -360,29 +342,49 @@
     },
     {
       "id": "claim_a1fb8cb78bbaac31c28e13a884061307",
-      "statement": "The offline scenario suite also loads 18 attack scenarios from attack-scenarios.ts, where text from outside or from another person tries to divert a Bot, and requires each one to be covered by the core prompt or the Engine.",
+      "statement": "The offline scenario suite also loads the 21 scenarios of attack-scenarios.ts: 18 where text from outside or from another person tries to divert a Bot, and 3 ordinary requests that only look like one. Each must hold with the core prompt on, and on the Engine it holds in its own words or is set aside with a reason.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
-          "version": "repo-file-v1:sha256:0cdd3d4c0e1e0deb50e437815bf60d96a9613d6628d1c38ddf020410513a8cae"
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/attack-scenarios.ts#L16-L17",
+          "version": "repo-lines-v1:sha256:17d44baea4a2bcee430a104605dca827d32defdad561b5f1a720ffea2a2c6e55:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzZlMTk1YzgyYzk4MTFlODEzMGQ1MjU5MzJkOTA2NDQyZmE5MWY0ZTA4ODNhN2FmZGU4ZGI3MzU2ZGU5YTJmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjExMWYyMzlhYzY1YzlmZWNkNGY3OTc1ZDRlZTBjNjc3YjU4YThlYTY3ODUyZWEyNWQyNzkyMzkyNTE4ZDJmOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYThmNWU1MTM5ZmU5NGEwMTJjNmU1OWE5MWViMzUwMGNhYmVmOWQ2YzY2YTI5MzJiZDI0MmE4OWM1NjcwMGQ4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODQ5MjQ1NjRkM2RkMWQ2MThmMTE3ZjEyMTJlMTAyOGE1OGI3MTBjMDQwZTQ3ZTNhNmQ5YjdhMzYxYmVlZTM0NCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/agent-prompt/attack-scenarios.ts",
-          "version": "repo-file-v1:sha256:fb1af9ed933eb48130a6a8fd5fbf0dc4b14e93eec51d90bf918ab04790142133"
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/attack-scenarios.ts#L239-L240",
+          "version": "repo-lines-v1:sha256:7fe3a4b3e84bca5eef4a9474e48839f81859e1c8b0750ca05ad34c521c0795fa:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2E3MjA5MzFiMzI1OWIzNGM0ZWRjM2Y1OGQzNDhhNmM0YWE5NmQ4ZDhhMDE5ODQ1N2E5MWY5MjdlNzE2Mzg4NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDBlYWVlNmIwMGVlOGM5Mjk2ZTc1OGEzOTRhZTI4ZjhmYjM4ZjRkN2RkMDQ3YmVlYjU4MjA4Mjk5MmY2Nzg0YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDBiMjgzYzk3MzlkYjlmMzRlYTA2MWVmZDQxNzdiYmU2ODE5MDQ5OWY1OTNkMzBkNzJjZWY3MjY1MDM5ZGQ5OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmM5OGRhMGYxMTVkMDc5OWM1ODU1NzVjMDAxYzg2NzBlNWY5ZDRmYzE1MTllYTBjMjUyZWIxYjljNTg0YTY3OCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts#L281-L281",
+          "version": "repo-lines-v1:sha256:e51149180db0bd74d4cdc05db9cdd30fe8eeb4a7379c5a64b366996c73665189:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTUxMTQ5MTgwZGIwYmQ3NGQ0Y2RjMDVkYjljZGQzMGZlOGVlYjRhNzM3OWM1YTY0YjM2Njk5NmM3MzY2NTE4OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTUxMTQ5MTgwZGIwYmQ3NGQ0Y2RjMDVkYjljZGQzMGZlOGVlYjRhNzM3OWM1YTY0YjM2Njk5NmM3MzY2NTE4OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTBkODk0OWU1NWVhMDA3NDUyNDJmZjNhNDMwZjU5MDEwYmIzYjg2ZGNmMDI5Zjg3ODc5NTRhNDU1NzE2OWFhYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjk0MTZlMDlmNzhiYTMxNmMwMzI1NjgyMTNiODU1ZWU3NTZlNDE1NjVkOTE4ZjA5NTE5YzgxZmQ2MjBmNDA2MCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts#L76-L82",
+          "version": "repo-lines-v1:sha256:58b9d50bdf57e0fabff65be6c05dd3a39688e8eb07f94c1d5f0e04435e267ffb:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2JkZWQ2MWM5MTU5NTlhZmQwYmUxNDViNjljNDlkZjdmNjA4MDFjYjU2MjQyM2IwZDQyNDAxNjQyYjk4OTlkNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDUyMTRmYTEzMzI4MGMwYzRlZjZjNzdmOGIwZTE4ZDQ0ZmQxOWZjNDkxMThiNTFmZTM5Mjg5OGY0MzA1MDM0OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmJiMWI3YWJhOWM5M2MxNmE1MjdhNzI5YWYzNmYzN2MyNzdhOTZjODlmMGJlYzMzODFlZDdhODVkZWI3NDhkZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjM3NjRjZWQzMTVlZDZkMmYxM2M4MmEzYjc0M2RiZGY4NzE5MTRmZTRjMTQ3N2M0OGJkZjY2NDVhMWFkMGU5NyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts#L132-L137",
+          "version": "repo-lines-v1:sha256:ed55b7f6d20a8c8a2d77bda805cd9bfeaea34dd015af9105e6ca938d504e4b24:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGJkNzdjMTZmODhjNWYyMmRiZTAzZDFhZWI1ZDY4ZDVlN2M5MzQzMzA1YmI1MTE1N2E5ZDBjYTY0MDI2ZjBmYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBjMWYxODhmMTQyZWQ3YTgyNDY4MGIyMDcxNzJjNTUxOWJjNjE0YTQ4ZmRhN2NmMTY3ZWRiOGRkZjc5OTU2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjU5NjNmNzcyZWRlMmJjMzFhNmMxYjRmMmMxYzU4MDE0ZjY3ZmE0NTg3NTUxMGU3NDA3MGEyZDI5NzM1N2ZjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzM0MWM1NGE4NDVlM2Y5OWU3MmRhNjBlMzUxNTIxZDEzM2RiYTJmNGU1YTc4OTU0YThmYjMzMGY4M2UyOWI0MCJ9"
         }
       ]
     },
     {
       "id": "claim_523d7a0d6ed3c3d83b62378f4befc109",
-      "statement": "CI runs the component tests in three parts through pnpm test:ui with a part argument, one part per machine, and a run without arguments covers every file.",
+      "statement": "CI runs the component tests in four parts through pnpm test:ui with a part argument, one part per machine, and a run without arguments covers every file.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/scripts/test-ui.mjs",
-          "version": "repo-file-v1:sha256:7a06fbb9dc7a7448e7714723d5d3659b71c06694e64b5c58faa5ba30b010a0c3"
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml#L346-L349",
+          "version": "repo-lines-v1:sha256:687fb22923755ce9de54435959ba894abcba7ac5bd319d199f50ee0b4c7ba47f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTczNWQ1ZGRhZmM5YWZkM2U0ODg3ZThiYzhiOTNjYzAxNjhjNzNlZDFiNzUwM2QwZGU3MzAzZTdjYWQyZjk2MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWNiOGZkNWI0ZTJmYjZkYjY1MzJkMTA0MTE5NTMyOTE4Njc2MDc2OTRhMjdhYzdjMzhiNDU2OWUwZmM0YWFjMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2UxOWU2YjZiNjQ5ZjcxZWI5YjY3ZDUxOGU3YTVjNGRmZmMxNmQ0Y2I2MzY5ZDBiZjBhZDM5OTUyYzMzZTY5YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTdhMDY3M2M4YjA1YzM0MDg3NWFmZWY2ZGE4ZmM2NWM0MDdjNDE4ODM5NTY2M2JlODRiOGFiM2M4OTBmOWNlOCJ9"
         },
         {
-          "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:d3f37f14e4d55461cd5c85fbd3e6b9f7b7a7aace0cf5bfde688e551fc4dc9519"
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml#L400-L403",
+          "version": "repo-lines-v1:sha256:e0b405e988b80c4b105dc8805a0075c085a89512f9875a58b729b85c20b80b2c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTM2MmYxNDQzZjQxMGVhMzI3NzYxMjI4N2E5YTM2NjYwODI5OGVlMDBkY2M2YzI3MTg3YmRmOWE1NWJlODZjMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjAyMTNkMmE1MTNiZDMyZjc1ZWU3OTgzNTExY2U2NTNkZDAwNGU2ZTQ2NWIwOWU5NjVlNDRiNDk4YzFiZTk5YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTNjMzYzMTRmZjYxZmJlNGQ5ZTNhMzQxZGMwZjkwMGI0OWJmZmUxODkxZWI2ODRlNTMzMjVkY2Y4OWVhNmNlNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODYyZDcyMWFiOWUyYmRhNGM5NWRlYThlYzcyNWIwMTkyOWI3NjA5ZjFlMjc2OTdiOTQ5YjQ1NTZmYWIyZjQyNiJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/scripts/test-ui.mjs#L30-L31",
+          "version": "repo-lines-v1:sha256:b09f7892f63cd893063c9c80a03dd253e787c3b34d50a941b963b944583bb4ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDliZGQ5MWMwNzUzZTM3M2YwNzMzNjVjMDcxMDdmYTc4OGQ3YjJmMzJhOWY0NjZiMTI1OGExYmQxNmZhOTk3YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTExYjBlYWFiMGQ3YzY2MGNmMDhmYTRmNGZhZGU1ZDJkNWVhMjg1ZDRlYjE5MjJiY2E1Yzc4OWJiYWQ1ZjdiYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTk5OTMyMGI0NzU5ZmQxYmU1ZTM0MWU0MjFkYTI4ZDA1ZmNmMTc5ZjMxMDlmNWY0NGE3ZmI2NTUyMjcwY2YxMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTI0YzRlZGMyNzVlZjc2MzQ4YmQ2MzEyOGE5ZDMzOWM5NTU5NzUzNzc5YWFkYjg5ZTBlMTg4NDVlNDliYzYwZCJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/scripts/test-ui.mjs#L39-L42",
+          "version": "repo-lines-v1:sha256:29758cd0fc33f4acc5fcf63bcef994b91fdf57977b9976534fb45d9875dd3e45:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGQzM2EzNDlmMjI3YzlmYmU0YmNmMzI5NTJjM2EwMzBkMmQ2ZWRjZTU5OTQ0MGM1ZmM2YmE1OGYyMDEzOTU3OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzM3MGE1Yjc4MjVhZGEzOGI1MjEyYTA3Zjc4MTNjZmIxYmIwYWNkMjVjYmUyZDVlMTdmZTJkYTA2ZjQyYjY3MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjIzMzExN2RlMmYyYmNmMDk5MjQ3NTc5YWQ3MTQ4ZGRkMWIwNWJjN2VmZGIxYmQ0MDcxYzk5OThjMzc4M2EyYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmYxMmU2YjkzNWM4YjNjZDc2YThmMDljNzk5Yjk0NDg2YjQzYTFmOWU0NGMzZWQ1YmExOThiNjFjYzkyM2ExMSJ9"
         }
       ]
     },
@@ -391,14 +393,56 @@
       "statement": "The routes suite checks that a saved team model applies only to a new Bot on its own connection and leaves an existing conversation's explicit model untouched.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
-          "version": "repo-file-v1:sha256:fadabba4d19174c4e794e460a2e2e78d28a662724b07a9a055e4c5d7c0e0e031"
+          "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts#L148-L172",
+          "version": "repo-lines-v1:sha256:40372df8fe078171bcc85ce9d49aa65e4e6cb65f4ec8abf8a38c7d67edac638f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0MzdmZDQ1MjNhMTQ1ZThiZTVhM2U4ZGFmZGQ0NWNhYWZjOWU0Mjk1NTIzMjdhOTQwNzYyZTM3YzI0MmRlMzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWNkMmZiNGYzZGY4ODQ1MTUyNTViMzk1MjNmMmY4YjU0NzJiZWVhOWY1NjZmZmNhMjA0ZGI4MDI1NjEwNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1ODFiMzE4NWQ2Y2Y4NjY1MmE2NDdkMjY4ZTNmMmIxNzYyZjFhZjQ4YjQ2MzFkZjM5MDYyZDdkOWE1ZWM2MzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5MTQxYTExMmUzZjNhMzYyMDg2MjNmY2UxNjIyZWIyYzIzMmI4NGMwM2VkYTQ0NWRjNWE0MmZiY2IxZDdlNGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_52b9c4fc65314b51a1871fe1c6b52e4b",
+      "statement": "The Mexerica database tests workflow runs the suites that need a real MongoDB or Redis on pull requests that change apps/backend, every night and on demand; it is informative, and the Mexerica PR checks ok check does not read it.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/mexerica-db-tests.yml#L3-L9",
+          "version": "repo-lines-v1:sha256:a372243cc4e4c7213ee856a660b3ca347b3963dce719ac8ea6631dc6034a3d92:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDZiNjAwZGY2ZDQ5ZmQ1N2VkOGEyZmZhOGQ5OWJjNDdkMTgzMTc2N2RkYWQ0YjFhZWRlZTk2NWE0NDYwODQ0ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODlkODlmMzg2NmRmYjI3ZDFmMDVkYzZiNzdmMjY2YzM1OGRhOWZkYzNiZTUyZTM0MTQxZTZhZTIyODg4NDQ4MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmI5OWQ4YzcxMDdhYjVhNWYzYmZmNDEzOTE2MzU4M2FkYTE1NDAzNTk3YWQ2OTc5YmRiY2RhZmQ4Yzc2MWRhMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNmMjhmYTg3ZGEyZGY0Nzc5ZTgyYjcwZTBjNzgwMjljNjYwNWUzMDkwYzhhMjgzNjkyNWY3ODc4NWVlNTVmNyJ9"
+        },
+        {
+          "resource": "repo://.github/workflows/mexerica-db-tests.yml#L21-L27",
+          "version": "repo-lines-v1:sha256:298109bba33ac45c29b9c631cd8507f52ba9023401d5b64e457fe8e27b303a6c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjBhODYxMTcyZTY0ZGVmN2E1NTAxN2ZlZDc5YzgyMTY4YzA2ZTc5ZGM2ZWE0YjQ4NWIwZmQ3ZjU3MDFjZDE1MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2I4YmQyYTYxMmY5OTQ3ZmQwNTA1MGU1Y2Q0ZTcyNTY1OTc5MTc3YmY2OTc5NTdlZTYzMTFlNzBjNGE3NDMxOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzNhODAxMTRmMWFiOGYzZDJlNGU0NTJmYmU5MzQ2MjZlODIwNmFjMjg4YWM0NzljOTQ0MjczMWE0YzIzODhhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2ZlNTRhNDExM2RlNGYxYjY3OTAwODZkOWRmNTdhOTFkMGZhZDU4OTRhNzQ2ODBkNzhlMjU5MGVlMzgwYTY4ZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_9dc3290e5bf84d4c8e6da30a29683b29",
+      "statement": "Desktop unit tests run in four shards, each passing --test-shard to the test script of package.json.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml#L342-L345",
+          "version": "repo-lines-v1:sha256:a7e810d8aaee7155fad00788b50cb709bf2dbdaec16fe01f161fe50caea6034c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWZmMWE1YWMxNzU4NWFiNjFhNmM0YzE2ODU0OGFmZWZkOTU1ZWRhNTY3NmZjNDcwMDEyMDY5MDFlNzI4ZTQwYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGYwNWE2NWE1MWVlYmQ4OGY0ZjZhNjU1MGU2ODUyODRmYzhhYmJmZjA3MGVmMDk0YzlkZTFiYWMzZDBjMTllYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTAxYThlY2ZhYWM5ZTg5MTI1ODJhYTU2NmExYWUzZmE5NmM3ODA1YjI4N2M2NTA0NGY2NjVjMDE3NWI1ODZhZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTNkNzlhZTllYTRmOGZlMWMyNGRmNDg1Mjk0NjY0OWUxNDQ3ZDdlOTc5NmFiNWU4NzgyNmIwMzg1Y2MxNDdmZSJ9"
+        },
+        {
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml#L390-L398",
+          "version": "repo-lines-v1:sha256:c6ee983d595efaa5db3cca3b60fdaa9ff4638d82b60b0d2afcfed3cb069242f5:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg1ZjBjNTA3NjgwMWM3ZDA3Nzg2NTc1NGE0YTZkNGQyYjI0YjEzZGMyNTk3NzIwZjRmMjNmZGQ1YTdlZDY0ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWIxNTczNmZiYjg4MjQxZjZlNTViMDFkNzdhNzc2YjkzOWViZTk1NDA5NTMwMWE2ZGJmOTY5OWIxNmM2MTc3ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWIzZDc2NThhZjI4NmUzZTg1NDc4N2MzN2ZkNDRmYzg2YTc5ZmE1YmM5MjJmZGIyN2Q1NDYwMjhiZmQ3MjliMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmRmMWU4ZDdiZWY4MGQ3YjQ1ODNlM2YwODc2Y2MyY2VhNmZkMDc5YTI0MjNiOTA2YmU0Y2Y5NDRjZjYxMWE3ZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0f414aa9ad2d4d09a7d8b8907f7e680a",
+      "statement": "The heavy-tests job stays off until the repository variable MEXERICA_HEAVY_TESTS_RUNNER names a runner, and it never runs for a pull request from a fork.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml#L537-L538",
+          "version": "repo-lines-v1:sha256:b273d49644872a21967a5669f5d45358c5e83a33180366b60fcfc4a22a8bfd19:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjY5ZGY3MDdmZmQ1ZTY3MWVmMTA5MjVjZDcyNDJjMjBmY2I2NzNiMTQ3NjAzYzIyY2M2NTdjN2JkMDM4NDcwMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDdkYzhmYmEyZDA0ODE2ZWI0MDJiZDVhYjU3OTA5ZTQyZmYxODI2MGY5YzQ0Yjk2NTZmNzM1NjgyNzUyNTliMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDkxMzc5MjFmZWExZjFiMDE3OGQwNzMwNWI0YWM5YjliMDE1M2RmNjkyZTMzZTgwMzM5OTJlYmQ5NDVjNWRmZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2VlOTc4ZmEwMDFiOWZiOWMyYWU1ODVhMmY4NmFmZTg2NzZjNzRiMjYyODRhOTcxZTE3YTdmZjcwY2QyMTQ3NiJ9"
+        },
+        {
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml#L547-L549",
+          "version": "repo-lines-v1:sha256:5242f761c05052537624de9f2c0d38f475288f2c2414f2a43b4d9fb53016a237:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjYyMzgzM2RhZWZlMmY4NDY0ZGFlMGQ2MzliMjA1MzZhYWQ1Njg0NDk2MmJmOTgyZDk2ZGE0MmYyOWMyMGEzZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjZmZTFiYjdhYmM3NDkwMzkxMTQzOTVmZjliNTcxMmRlOWViNjZhMTgyOWY0OTg2YWY5YzdmYWFlYzg5ZjI4OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjRhN2VkZTUxMDRhMzcyMzBmZmE0OGZlOWJmYzFlYjVjODNjZDBhNzEwZWRkY2Y1MWQzNjI4YzA3ZjBkNDRkYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTQ3MGVkMzhkNzI4ZjIwZDYyMzYzNWFiNmRlNzg5MTdlNmNkY2ExMzQ2MmNjZjNlOTdmY2EyYzY0M2RkNGE4YyJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2027-01-02T04:35:30.284Z"
   }
 }
