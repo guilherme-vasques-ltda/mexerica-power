@@ -73,7 +73,7 @@ async function refusal(scope: string, name: string, files: Files, digest: string
 
 const HARMFUL: ReadonlySet<Reason> = new Set(['credential_transfer', 'hidden_instruction'])
 /** Rules newer than the records that say which files passed. */
-const NEWER_THAN_RECORDS: ReadonlySet<Reason> = new Set(['vector_image'])
+const NEWER_THAN_RECORDS: ReadonlySet<Reason> = new Set(['active_image'])
 
 export type InstalledOutcome = 'deliver' | 'ask' | 'stop' | 'refuse'
 

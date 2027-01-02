@@ -6340,6 +6340,7 @@
   "It handles what it can and asks you about the rest.": "এটি যা করতে পারে তা পরিচালনা করে এবং বাকিগুলি সম্পর্কে আপনাকে জিজ্ঞাসা করে।",
   "It has a file that cannot be checked.": "এতে এমন একটি ফাইল আছে যা যাচাই করা যায় না।",
   "It has a key or password written in it.": "এতে একটি কী বা পাসওয়ার্ড লেখা আছে।",
+  "It has an image that can run code or open a site.": "এতে এমন একটি ছবি আছে যা কোড চালাতে বা সাইট খুলতে পারে।",
   "It has orders for the Agent that are hidden from you.": "এতে এজেন্টের জন্য এমন নির্দেশ আছে যা আপনার কাছ থেকে লুকানো।",
   "It is not a simulation: the Bot does the work for real.": "এটি সিমুলেশন নয়: এজেন্ট সত্যিই কাজটি করে।",
   "It is not there": "নেই",

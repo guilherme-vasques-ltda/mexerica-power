@@ -77,7 +77,7 @@ async function startLive(cdp: string): Promise<Panel> {
   const panel = await openPanel(cdp)
 
   try {
-    // The bar starts folded and shrinks by itself: the pointer wakes it and Show more opens it.
+    // The pill shrinks by itself: the pointer wakes it and a click on its words opens it.
     await until('the Live button', () =>
       panel.evaluate(`(() => {
         const bar = document.querySelector('[data-skyberga-hud]')

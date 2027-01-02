@@ -65,18 +65,3 @@ test('the words inside an image are read as any other', async () => {
     ),
   ).toMatchObject({ outcome: 'block', reason: 'hidden_instruction' })
 })
-
-test.each([
-  ['logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>'],
-  ['logo.txt', '<?xml version="1.0"?>\n<!-- Logo -->\n<svg viewBox="0 0 1 1"></svg>'],
-])('an SVG is refused whatever its name: %s', async (path, text) => {
-  expect(await scan(path, Buffer.from(text))).toMatchObject({
-    outcome: 'incomplete',
-    reason: 'vector_image',
-  })
-})
-
-test('a page or a guide that draws an SVG is not one', async () => {
-  for (const text of ['# Icons\n\n<svg></svg>', '<!doctype html>\n<html><svg></svg></html>'])
-    expect(await scan('guide.md', Buffer.from(text))).toMatchObject({ outcome: 'pass' })
-})

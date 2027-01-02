@@ -19,7 +19,7 @@ export type SkillCount = {
   notInUse: number
   /** Passed when they were saved, and have a record of it. */
   recorded: number
-  /** What happens to each skill in use, with the rule: `ask:vector_image`. */
+  /** What happens to each skill in use, with the rule: `ask:active_image`. */
   outcomes: Counts
   /** How many skills have each warning that stops nothing. */
   warnings: Counts

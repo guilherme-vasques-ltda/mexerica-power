@@ -6340,6 +6340,7 @@
   "It handles what it can and asks you about the rest.": "할 수 있는 일은 처리하고 나머지는 사용자에게 물어봅니다.",
   "It has a file that cannot be checked.": "검사할 수 없는 파일이 있습니다.",
   "It has a key or password written in it.": "키나 비밀번호가 적혀 있습니다.",
+  "It has an image that can run code or open a site.": "코드를 실행하거나 사이트를 열 수 있는 이미지가 있습니다.",
   "It has orders for the Agent that are hidden from you.": "나에게 숨겨진 에이전트용 지시가 있습니다.",
   "It is not a simulation: the Bot does the work for real.": "시뮬레이션이 아닙니다. 에이전트가 실제로 작업합니다.",
   "It is not there": "없음",
