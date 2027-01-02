@@ -3,6 +3,7 @@ import { Sandbox } from '@insforge/instabox-sdk'
 import { describe, expect, spyOn, test } from 'bun:test'
 
 import { config } from '@/config'
+import { normalizeCredentialAccess } from '@/lib/agent/credential-normalize'
 import { useAgentDevicePresence } from '@/lib/test/doubles/agent-devices-presence'
 import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
 import { useBoxInstaboxAccount } from '@/lib/test/doubles/box-instabox-account'
@@ -292,11 +293,11 @@ test('stock without a shell or sandbox id is discoverable only for isolated comm
     available: false,
     box: { ready: false },
   }
-  const selection = (deviceIds: string[], allDevices = false) =>
+  const selection = (deviceIds: string[]) =>
     Promise.resolve([
-      { ...access, deviceIds, allDevices },
+      normalizeCredentialAccess({ ...access, deviceIds }),
       { ...options, devices: [stock] },
-    ] as [AgentCredentialAccess, AgentCredentialOptions])
+    ] as [ReturnType<typeof normalizeCredentialAccess>, AgentCredentialOptions])
   const isolated = () => resolveAvailableLocalExecDevices(ctx, 'exec', selection(['stock']), true)
 
   config.mexericaSandboxStockDevices.add('stock')
@@ -311,9 +312,6 @@ test('stock without a shell or sandbox id is discoverable only for isolated comm
 
     expect(found.map((device) => device.deviceId)).toEqual(['stock'])
     expect(found[0]?.wake).toBeUndefined()
-    expect(
-      await resolveAvailableLocalExecDevices(ctx, 'exec', selection([], true), true),
-    ).toHaveLength(1)
     expect(await resolveAvailableLocalExecDevices(ctx, 'exec', selection([]), true)).toEqual([])
     expect(await resolveAvailableLocalExecDevices(ctx, 'exec', selection(['stock']))).toEqual([])
     expect(

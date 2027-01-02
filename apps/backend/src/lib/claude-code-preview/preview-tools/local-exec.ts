@@ -61,9 +61,7 @@ export async function resolveAvailableLocalExecDevices(
   // Sharing delegates this conversation's selected devices, not computer-wide access.
   const devices = await Promise.all(
     options.devices
-      .filter(
-        (device) => selected.has(device.deviceId) || (nested && access.allDevices && device.box),
-      )
+      .filter((device) => selected.has(device.deviceId))
       .map(async (device): Promise<AvailableDevice | null> => {
         if (!device.available && !device.box?.ready && !(nested && device.box)) return null
         // A device removed or unshared since the list was read is just not offered.
@@ -76,7 +74,7 @@ export async function resolveAvailableLocalExecDevices(
         // command even when the conversation cannot use the host shell.
         const isolated = nested && nestedAllowed(target)
 
-        if (!isolated && (!selected.has(device.deviceId) || !target.allowLocalExec)) return null
+        if (!isolated && !target.allowLocalExec) return null
         if (!device.available && isolated) {
           const presence = await runtimePresenceStore().get(target.userId, device.deviceId)
 
