@@ -7,8 +7,20 @@ mkdir -p "$out" "$RUNNER_TEMP/sky-page-tools"
 tool="$RUNNER_TEMP/sky-page-tools"
 step=tools
 log=
+keychain=
+previous_default=
+previous_list=()
 failed() {
   local status=$?
+  if [ -n "$keychain" ]; then
+    if [ -n "$previous_default" ]; then
+      security default-keychain -d user -s "$previous_default" >/dev/null 2>&1 || true
+    fi
+    if [ -n "${previous_list[0]:-}" ]; then
+      security list-keychains -d user -s "${previous_list[@]}" >/dev/null 2>&1 || true
+    fi
+    security delete-keychain "$keychain" >/dev/null 2>&1 || true
+  fi
   if [ "$status" != 0 ] && [ -n "$log" ]; then
     grep -E -i 'error|failed|unresolved|could not|fatal|killed|not found' "$log" |
       cut -c1-260 | tail -20 || true
@@ -51,6 +63,25 @@ step=install
 test ! -e "$installed"
 sudo ditto "$app" "$installed"
 test -s "$installed/Contents/Resources/chrome-extension/page-document.js"
+step=keychain
+log=
+test "${RUNNER_ENVIRONMENT:-}" = github-hosted
+previous_default=$(security default-keychain -d user 2>/dev/null | xargs || true)
+while IFS= read -r item; do
+  item=$(printf '%s' "$item" | xargs)
+  if [ -n "$item" ]; then previous_list+=("$item"); fi
+done < <(security list-keychains -d user)
+password=$(openssl rand -hex 24)
+keychain="$tool/proof.keychain-db"
+security create-keychain -p "$password" "$keychain"
+security unlock-keychain -p "$password" "$keychain"
+unset password
+if [ -n "${previous_list[0]:-}" ]; then
+  security list-keychains -d user -s "$keychain" "${previous_list[@]}"
+else
+  security list-keychains -d user -s "$keychain"
+fi
+security default-keychain -d user -s "$keychain"
 step=smoke
 log=
 printf 'version=' >"$out/installed-version.txt"
