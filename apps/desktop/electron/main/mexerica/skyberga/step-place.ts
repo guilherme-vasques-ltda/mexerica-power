@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 348] -- Where a step belongs is one decision, read in one place. */
+/* eslint max-lines: ["error", 392] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
+import { paysNow } from './pay-labels.ts'
 import { isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
@@ -16,7 +17,7 @@ import {
   safariForm,
   settledPage,
 } from './step-retry.ts'
-import { wholeToType } from './step-whole.ts'
+import { wholeFor } from './step-whole.ts'
 import { filled, otherTab, placeFrom, stillInTab } from './step-tab.ts'
 import { sameWindow } from './window-view.ts'
 import { editsDraft, goesOut, moves, needsPlace, offScreen, opens } from './work-step.ts'
@@ -31,7 +32,27 @@ export type Place = { window: StepWindow; content: string | null; draft?: DraftC
 
 const atWindow = (window: StepWindow | null) => window && { window, content: null }
 
-export type Shown = Place & { form?: string | null; tab?: string; exact?: boolean }
+export type Shown = Place & {
+  form?: string | null
+  tab?: string
+  exact?: boolean
+  /** The same content without the buttons of Safari itself, and how many they were. */
+  beside?: Sight['beside']
+}
+
+/**
+ * A button that sends, pays or deletes goes on when Safari itself only renamed its buttons or showed
+ * one more, such as Share, as it does once a page has loaded. A notice brings a text, or more than one
+ * button. The page is the same, word for word, and what the yes was for is compared again after this.
+ */
+const onlyLoaded = ({ step, ends }: WorkStep, sight: Sight, place: Shown) =>
+  !!ends &&
+  step?.action === 'click' &&
+  !!place.beside &&
+  place.beside.rest === sight.beside?.rest &&
+  Math.abs(place.beside.buttons - sight.beside.buttons) < 2 &&
+  !!sight.tab &&
+  sight.tab === place.tab
 
 type Deps = {
   steps: readonly WorkStep[]
@@ -72,6 +93,8 @@ export function createStepPlace({
   let sending: Sending | null = null
   /** What a send was checked against, to tell what its page showed only afterwards. */
   let checked: Sight | null = null
+  /** How far the control of a step was from view when the page was last scrolled for it. */
+  let away: { index: number; gap: number } | null = null
   const app = (window: StepWindow) => window.bundleId || String(window.appPid)
   const afterTyping = (index: number) => steps.slice(index).find(moves)
 
@@ -211,17 +234,28 @@ export function createStepPlace({
       if (!place.window.site) place.window = { ...place.window, site: sight.window.site }
       // While it was paused the person may have opened another record in the same tab.
       if (otherTab(place.tab, sight.tab, paused || place.exact)) return 'changed'
-      if (place.content && sight.content !== place.content) {
+      if (
+        place.content &&
+        sight.content !== place.content &&
+        (paused || !onlyLoaded(step, sight, place))
+      ) {
         sight = paused ? null : await refreshedForm(retrying && firstForm, sight, look, step, place)
         if (!sight) return 'changed'
       }
       if (!isOpen(sight) && !(await filled(shown, sight, steps, index, drafts))) return 'recipient'
       const earlier = pending.get(app(sight.window))
+      // Text left in another page of the browser does not go with a payment, whose question says it.
+      const pays =
+        sight.page &&
+        step.ends === 'send' &&
+        step.step?.action === 'click' &&
+        paysNow(step.selector?.redactedLabel ?? '', false)
 
       if (
         goesOut(step) &&
         step.ends !== 'delete' &&
         earlier &&
+        !pays &&
         (!step.ends || (!recipient && !step.recipient))
       )
         return 'recipient'
@@ -231,7 +265,7 @@ export function createStepPlace({
         place.draft = earlier.draft
       }
       if (isDraft(step) && !sight.page) place.draft = sight.draft?.(step) ?? null
-      const whole = await wholeToType(sight, step, read, readWhole, !shown?.wrote)
+      const whole = await wholeFor(sight, step, read, readWhole, !shown?.wrote)
 
       if (typeof whole === 'string') return whole
       if (whole !== sight) firstForm &&= safariForm(whole)
@@ -242,12 +276,22 @@ export function createStepPlace({
           : null
       checked = sight
       place.content = sight.content
+      place.beside = sight.beside
       place.tab = sight.tab ?? place.tab
       around ??= sight.around
 
-      return sight.scrollTo?.(step) ?? 'here'
+      const to = sight.scrollTo?.(step)
+
+      if (!to) return 'here'
+      // The page did not bring it any nearer.
+      if (away?.index === index && to.gap >= away.gap) return 'changed'
+      away = { index, gap: to.gap }
+
+      return to.way
     },
     checked: () => checked,
+    /** How far from view the control of the step is, when the page has to be scrolled for it. */
+    gap: () => away?.gap ?? 0,
     /** The only place where this step may land. */
     of(index: number, bind = false): Shown | null {
       if (bind) {

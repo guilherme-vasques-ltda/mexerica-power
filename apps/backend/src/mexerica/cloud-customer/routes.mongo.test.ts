@@ -416,6 +416,33 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
     expect(await stockOrders().countDocuments({ teamId })).toBe(0)
   })
 
+  test("the delivered computer is named in the buyer's language", async () => {
+    await available()
+    const { paymentUrl } = (
+      (await (
+        await app.request(`${customerPath()}/reserve`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${adminToken}`,
+            'Content-Type': 'application/json',
+            'X-Atlas-Locale': 'pt-BR',
+          },
+          body: JSON.stringify(await review('business', 2, 'named-purchase')),
+        })
+      ).json()) as { purchase: { paymentUrl: string } }
+    ).purchase
+
+    await app.request(`${new URL(paymentUrl).pathname}/action`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ action: 'approve', delivery: 'once' }),
+    })
+    const order = await stockOrders().findOne({ teamId, status: 'linked' })
+    const device = await agentDevices().findOne({ deviceId: order!.deviceId! })
+
+    expect(device?.label).toBe('Computador na nuvem')
+  })
+
   test('a machine taken after the offer is shown cannot be reserved twice', async () => {
     await available()
     const reviewed = await review()

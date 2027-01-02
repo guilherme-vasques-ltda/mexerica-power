@@ -2,11 +2,11 @@ import { ChevronRight } from 'lucide-react'
 
 import { SubSection } from '../../views/settings/sub-section'
 
-import { SECTION_HINTS } from './pages'
 import { MoreOptions } from './MoreOptions'
+import { SECTION_HINTS } from './pages'
 
-import type { SettingsPageDef } from './pages'
 import type { SettingsNavItem } from '../../views/settings/settingsNav'
+import type { SettingsPageDef } from './pages'
 import type { ReactNode } from 'react'
 
 function SectionLinks({
@@ -32,7 +32,7 @@ function SectionLinks({
                 <span className="mt-0.5 block text-[12px] text-tertiary">{SECTION_HINTS[key]}</span>
               )}
             </span>
-            <ChevronRight aria-hidden className="size-4 shrink-0 text-tertiary rtl:rotate-180" />
+            <ChevronRight aria-hidden className="size-4 shrink-0 text-tertiary" />
           </button>
         </li>
       ))}

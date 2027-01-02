@@ -1,21 +1,20 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 313] -- One driver, with every way it reads and acts. */
+/* eslint max-lines: ["error", 350] -- One driver, with every way it reads and acts. */
+import { downloadAsk } from './download-ask.ts'
 import { fileMark } from './save-sheet.ts'
-import { screen } from 'electron'
+import { clipboard } from 'electron'
 import { CuaHost } from '../../local-runtime/cua-host.ts'
 import type { ServerConfig } from '../../local-runtime/cua-host.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
-import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
+import type { SurfaceIdentity } from './safety-gate.ts'
 import { sameSurface } from './surface-policy.ts'
 import { sameTab, tabOf } from './step-tab.ts'
 import type { InputTarget } from './step-tab.ts'
 import type { DraftCheck } from './step-draft.ts'
 import type { MessageFrom } from './execution-adapter.ts'
-import {
-  createDriverWindowObserver,
-  createDriverPointPinLocator,
-  windowSelector,
-} from './driver-window.ts'
+import { windowSelector } from './driver-window.ts'
+import { driverReading } from './driver-reading.ts'
+import type { DriverRead } from './driver-reading.ts'
 import { driverRecord } from './browser-attachment.ts'
 import {
   focusReader,
@@ -27,7 +26,6 @@ import {
   stepWindow,
   watchSurface,
 } from './surface-look.ts'
-import type { Sample } from './surface-look.ts'
 import { createBrowserHost } from './browser-host.ts'
 import {
   checkNativeDraft,
@@ -39,14 +37,30 @@ import {
 } from './execution-adapter.ts'
 import type { DriverResult } from './session-controller.ts'
 import type { PointWindow } from './point-reply.ts'
-import { ordinaryOrigin } from './browser-page.ts'
-import type { WindowInput } from './live-keys.ts'
+import { overSelected } from './live-keys.ts'
+import type { PutBackInput, WindowInput } from './live-keys.ts'
 import type { createActionRunner } from './action-runner.ts'
-import { toElectron } from './windows-places.ts'
 import { namedAsMac } from './windows-ax.ts'
-import { x11Action, x11Ax } from './x11-driver.ts'
+import { atRest, cellCall, leavesSheet, pastesOut } from './engine-cell.ts'
+import { engineAction, x11Ax } from './x11-driver.ts'
 
 type Runner = Parameters<typeof createActionRunner>[0]
+
+/** What was copied last, as plain text and as a page gives it. */
+async function copied() {
+  const items = await clipboard.read()
+  const as = async (type: string) => {
+    const parts = items
+      .filter(({ types }) => types.includes(type))
+      .map((item) => item.getType(type))
+
+    return (
+      await Promise.all((await Promise.all(parts)).map((part) => (part as Blob).text()))
+    ).join('\n')
+  }
+
+  return { text: await as('text/plain'), html: await as('text/html') }
+}
 
 export function desktopDriver(
   executable: string,
@@ -63,7 +77,7 @@ export function desktopDriver(
   const surface = sharedLook(executable, quick?.read)
 
   const focus = focusReader(executable)
-  const read: Parameters<typeof createDriverWindowObserver>[0] = async (tool, args, signal) => {
+  const read: DriverRead = async (tool, args, signal) => {
     const live = grant()
 
     if (!live || !current(live) || args.session !== live.sessionId) return null
@@ -86,28 +100,7 @@ export function desktopDriver(
       ? x11Ax(driverRecord(reply))
       : namedAsMac(driverRecord(reply))
   }
-  const describe = (target: WindowAddress, live: Sample | null) => {
-    if (!live || live.windowId !== target.windowId || live.appPid !== target.appPid) return null
-    const display = screen.getDisplayMatching(toElectron(live.windowFrame))
-
-    return {
-      ...live,
-      site: ordinaryOrigin(live.pages),
-      frontmost: true,
-      surfaceIdentity: live.identity,
-      displayId: String(display.id),
-      scale: display.scaleFactor,
-    }
-  }
-  const metadata = (target: WindowAddress, seen = surface()) => describe(target, seen)
-  const snapshot = createDriverWindowObserver(read, async (intent, signal) =>
-    describe(intent.target, await stepWindow(intent, probe, surface, signal)),
-  )
-  const locate = createDriverPointPinLocator(
-    read,
-    async (target, signal) => describe(target, await probe.read(signal)),
-    () => screen.getCursorScreenPoint(),
-  )
+  const { metadata, snapshot, locate } = driverReading(executable, read, probe, surface)
   const prepare: Runner['prepare'] = async (...args) => {
     const [intent, call, signal, expiresAt, controlIdentity, draft, drop, held] = args
 
@@ -121,8 +114,11 @@ export function desktopDriver(
         (process.platform !== 'win32' ||
           intent.grant.mode !== 'act' ||
           !Object.values(controlIdentity).some(Boolean))) ||
-      // A search box may have no name at all. The executor checks that it still has none.
-      (intent.action !== 'type_text' && !Object.values(controlIdentity).some(Boolean))
+      // A search box and the body of a note may have no name at all. The executor checks that it
+      // still has none.
+      (intent.action !== 'type_text' &&
+        intent.target.semantic.role !== 'AXTextArea' &&
+        !Object.values(controlIdentity).some(Boolean))
     )
       return null
     const { target } = intent
@@ -136,7 +132,15 @@ export function desktopDriver(
     )
       return null
     if (process.platform === 'linux')
-      return draft || drop ? null : x11Action(host, call, signal, expiresAt)
+      return draft || drop ? null : engineAction(host, call, signal, expiresAt)
+    const names = [intent.target.semantic.redactedLabel]
+
+    if (leavesSheet(intent, sample.bundleId)) return null
+    if (await pastesOut({ names }, sample.bundleId, copied)) return null
+    const cell = !draft && cellCall(intent, sample.bundleId, call.args)
+
+    // What the person is writing in a cell stays as they left it.
+    if (cell) return atRest(focus(sample)) ? engineAction(host, cell, signal, expiresAt) : null
     const job = await prepareNativeExecution(
       executorPath,
       {
@@ -159,7 +163,11 @@ export function desktopDriver(
     if (!job) return null
     let result: DriverResult = 'unknown'
     const tab = tabOf(sample)
-    const still = async () => sameTab(tab, tabOf(await probe.read(signal, target)))
+    const still = async () => {
+      const now = tabOf(await probe.read(signal, target))
+
+      return sample.bundleId === 'msedge' ? tab === now : sameTab(tab, now)
+    }
 
     return {
       child: job.child,
@@ -183,13 +191,17 @@ export function desktopDriver(
     return prepareWindowRequest({ action: 'paste', text }, target, signal)
   }
 
+  const preparePutBack = (input: PutBackInput, target: PointWindow, signal: AbortSignal) =>
+    prepareWindowRequest(overSelected(input), target, signal)
+
   function prepareQuickInput(input: WindowInput, target: InputTarget, signal: AbortSignal) {
     return prepareWindowRequest(input, target, signal)
   }
 
   /** One executor request for the exact front window the caller admitted. Pasting is for Act only. */
   async function prepareWindowRequest(
-    input: WindowInput | { action: 'paste'; text: string },
+    input: (WindowInput | { action: 'paste'; text: string }) &
+      Partial<Pick<PutBackInput, 'chosen'>>,
     target: InputTarget,
     signal: AbortSignal,
   ) {
@@ -200,7 +212,7 @@ export function desktopDriver(
       signal.aborted ||
       !active ||
       active.mode === 'show' ||
-      (input.action === 'paste' && active.mode !== 'act') ||
+      ((input.action === 'paste' || input.chosen) && active.mode !== 'act') ||
       !current(active) ||
       !sample ||
       sample.appPid !== target.appPid ||
@@ -279,13 +291,16 @@ export function desktopDriver(
     look: () => lookAtSurface(executable),
     glance: () => watch.read(),
     focus,
+    copied,
     written: fileMark(executorPath),
+    downloadAsk: downloadAsk(executorPath),
     reading: { checkDraft, readMessage, readsBack: readsFields(executorPath) },
     snapshot,
     locate,
     metadata,
     prepare,
     preparePaste,
+    preparePutBack,
     prepareQuickInput,
     browser,
     prepareBrowserAction: isolated.prepare,

@@ -9,8 +9,11 @@ import { logError, logEvent } from '@/lib/observability'
 import { BOAT_PROVIDER } from '../box-drivers/boat/driver'
 import { hostStartFor } from '../box-drivers/host-start'
 import { endCloudMachine, ref } from '../box-drivers/lifecycle'
+import { goes, waitsForKeys } from '../box-drivers/machines'
 
 import { markCloudStart, readyCloudDevice, removeCloudDevice } from './device'
+import { dropKept, keptFiles } from './kept'
+import { prepared } from './package'
 import { closeSpan, markSpanReady, openSpan, openSpanOf } from './spans'
 
 import type { CloudMachine } from '../box-drivers/machines'
@@ -120,17 +123,30 @@ async function order(row: CloudMachine, stopAfterSeconds: number, deps: CloudWor
     await deps.lifecycle.revokeJoinToken(joinTokenRef)
     throw gone()
   }
-  await driver.create({
-    label: 'Mexerica Cloud',
-    requestId: row._id,
-    size: row.size,
-    stopAfterSeconds,
-    setup: deps.setup(),
-    host: hostStartFor(driver, { ...hostEnv(), NUPHOS_JOIN_TOKEN: token }),
-    ordered: async (machineId) => {
-      if (!(await machines.setMachine(row._id, machineId))) throw gone()
-    },
-  })
+  const kept = row.workId
+    ? await keptFiles({ workId: row.workId, teamId: row.teamId, userId: row.userId })
+    : null
+  const stage = kept && (await deps.openStage(row.teamId, kept.size))
+
+  try {
+    if (kept && stage) await stage.fill(await kept.read())
+    await driver.create({
+      label: 'Mexerica Cloud',
+      requestId: row._id,
+      size: row.size,
+      stopAfterSeconds,
+      setup: prepared(
+        deps.setup(),
+        kept && stage ? { url: stage.downloadUrl, sha256: kept.sha256 } : undefined,
+      ),
+      host: hostStartFor(driver, { ...hostEnv(), NUPHOS_JOIN_TOKEN: token }),
+      ordered: async (machineId) => {
+        if (!(await machines.setMachine(row._id, machineId))) throw gone()
+      },
+    })
+  } finally {
+    await stage?.drop().catch(() => undefined)
+  }
 }
 
 /**
@@ -181,6 +197,7 @@ async function bringUp(
     else await order(row, seconds, deps)
     if (!(await joined(row, deps))) throw new Error('The cloud computer did not join in time')
     await markSpanReady(span._id, deps.now())
+    deps.arrived(owner)
     logEvent('info', 'mexerica.cloud_work.started', fields)
 
     return true
@@ -221,6 +238,12 @@ export async function startCloudComputer(
     return span
   }
 
+  // Its disk may have begun to go since the record was read.
+  if (goes(await deps.lifecycle.machines.find(cloudMachineId))) {
+    await closeSpan(span._id, deps.now())
+
+    return { refused: 'busy' }
+  }
   await markCloudStart(owner)
 
   return { cloudMachineId, done: bringUp(owner, row, span, deps) }
@@ -238,7 +261,7 @@ export async function abandonStart(
   await stop(row, span, deps)
 }
 
-/** Ends the computer of this person's work, with its disk: they deleted it, or the work. */
+/** Ends the computer of this person's work, with its disk and the files kept of it: they deleted it, or the work. */
 export async function endCloudWork(owner: CloudWorkOwner, deps: CloudWorkDeps): Promise<void> {
   const row = await deps.lifecycle.machines.findByWork(owner.workId)
 
@@ -246,15 +269,19 @@ export async function endCloudWork(owner: CloudWorkOwner, deps: CloudWorkDeps): 
   if (row?.teamId === owner.teamId && row.userId === owner.userId)
     await endCloudMachine(deps.lifecycle, row)
   await removeCloudDevice(owner)
+  // Last, so a server still keeping its files sees the computer gone, or has them dropped here.
+  await dropKept(owner)
 }
 
 /** Starts it again when something has needed it since. */
 export async function restartIfNeeded(
-  { workId, teamId, userId, deviceId }: CloudMachine,
+  row: CloudMachine,
   deps: CloudWorkDeps,
   since?: Date,
 ): Promise<void> {
-  if (!workId || !deviceId || !(await deps.isMember(userId, teamId))) return
+  const { workId, teamId, userId, deviceId } = row
+
+  if (waitsForKeys(row) || !workId || !deviceId || !(await deps.isMember(userId, teamId))) return
   if (await deps.busy(userId, deviceId, since))
     await startCloudComputer({ workId, teamId, userId }, deps)
 }

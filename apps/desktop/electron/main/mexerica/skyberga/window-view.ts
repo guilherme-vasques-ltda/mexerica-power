@@ -1,13 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 314] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 378] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
-import { aimFor } from './aim.ts'
+import { aimFor, checkoutIn } from './aim.ts'
+import { eventIn } from './calendar-event.ts'
 import { endingOfButton } from './label-ending.ts'
+import { calledIn, redactedBeside, toldApart, withBeside } from './beside.ts'
 import { redactAxLabel } from './decision-client.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { openNames } from './window-names.ts'
 import { asksPassword, withoutBrowserChanges } from './browser-content.ts'
+import { asksCard } from './confirm-policy.ts'
+import { causeIn } from './step-cause.ts'
 import { showsPage } from './recipient.ts'
 import { FIELDS, singleField } from './single-field.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
@@ -16,15 +20,17 @@ import { isTextEditSaveSheet } from './save-desktop.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
+import type { StepCause } from './step-cause.ts'
 import type { MessageProbe } from './step-draft.ts'
 import type { WorkStep } from './work-step.ts'
 
-const MAX_CONTROLS = 150
+const MAX_CONTROLS = 400
+const MAX_TEXTS = 150
 
 export type WindowView = {
   app: string
   title: string
-  controls: { role: string; label: string; text?: string }[]
+  controls: { role: string; label: string; on?: boolean; text?: string }[]
   pageText?: string[]
   pageTextMore?: true
   /** More controls than fit here. */
@@ -41,23 +47,35 @@ export type Sight = {
   saveSheet?: true
   /** A long page of which this reading has only the start. */
   longer?: true
-  /** On such a page of Safari, its content with the browser's own buttons unnamed. */
+  /** In Safari, the content with the browser's own buttons unnamed. */
   unnamedButtons?: string
+  /** In Safari, how many buttons of its own it shows, and the content without them. */
+  beside?: { buttons: number; rest: string }
   pageContent: string | null
   /** Every text of the page itself, without the menus and buttons of the browser. Never sent. */
   pageTexts?: string[]
   /** The names on the tabs of the browser, as many times as each is there. Never sent. */
   tabNames?: string[]
-  scrollTo?: (step: WorkStep) => 'up' | 'down' | undefined
+  scrollTo?: (step: WorkStep) => { way: 'up' | 'down'; gap: number } | undefined
   pair?: string
   /** Every control of a role by its name, also past what `screen` holds. Never sent. */
   named?: (role: string) => string[]
+  /** The name of this control itself, without what the app added to it. Null when in doubt. */
+  called?: (role: string, label: string) => string | null
   /** What a press on this control does and for whom, read whole. Never sent. */
   aim?: (role: string, label: string) => ReturnType<typeof aimFor>
+  /** Why this control was not found, when the window says. */
+  cause?: (role: string, label: string) => StepCause | undefined
   /** Whether any of its buttons sends. */
   sends?: () => boolean
   /** The page, or a window with no page, has a password field. Nothing else is said of it. */
   secure?: boolean
+  /** The page asks for a card. Never sent. */
+  checkout?: ReturnType<typeof checkoutIn>
+  /** It asks for a card. Null when none was seen and it was not read whole. */
+  takesCard?: boolean | null
+  /** What Calendar has open. In an editor, the event may not be saved. */
+  event?: ReturnType<typeof eventIn>
   /** A field of the browser itself, outside the page. */
   own?: (step: WorkStep) => boolean
   /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
@@ -115,6 +133,20 @@ function insideField({ nodes }: AxSnapshot, editing?: AxSnapshot['windowsEditing
   }
 }
 
+/** A page that grows past its window gets a scroll bar, which says nothing when it has no text. */
+function withoutScrollBars(nodes: AxSnapshot['nodes']) {
+  const bars = new Set<number>()
+
+  return nodes.filter(({ index, role, parent_index, label, title, description }) => {
+    const bare = !label && !title && !description
+
+    if (!bare || (role !== 'AXScrollBar' && !bars.has(parent_index ?? -1))) return true
+    bars.add(index)
+
+    return false
+  })
+}
+
 /** Every text of the window, digits too: another order number is another conversation. */
 const contentOf = ({
   nodes,
@@ -126,7 +158,12 @@ const contentOf = ({
       JSON.stringify([
         windowTitle,
         site,
-        nodes.map(({ role, label, title, description }) => [role, label, title, description]),
+        withoutScrollBars(nodes).map(({ role, label, title, description }) => [
+          role,
+          label,
+          title,
+          description,
+        ]),
       ]),
     )
     .digest('hex')
@@ -153,6 +190,7 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
   })
 
   const called = ({ role: wanted, redactedLabel }: NonNullable<WorkStep['selector']>) =>
+    toldApart(snapshot.nodes, wanted, redactedLabel) ??
     snapshot.nodes.filter(
       ({ role, title, label, description }) =>
         role === wanted && [title, label, description].includes(redactedLabel),
@@ -175,9 +213,9 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
 
       return matches.length > 0 && matches.every(({ index }) => !area.has(index))
     },
-    scrollTo({ selector, step, ends }: WorkStep) {
+    scrollTo({ selector, step }: WorkStep) {
       if (!snapshot.site || !selector?.redactedLabel || !snapshot.frontmost) return
-      if (step?.action !== 'type_text' && !(step?.action === 'click' && ends === 'send')) return
+      if (step?.action !== 'type_text' && step?.action !== 'click') return
       const matches = called(selector)
       const [target] = matches
 
@@ -192,8 +230,10 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
       const field = target.frame
 
       if (field.height > height) return
-      if (field.y < y) return 'up' as const
-      if (field.y + field.height > y + height) return 'down' as const
+      const below = field.y + field.height - y - height
+
+      if (field.y < y) return { way: 'up' as const, gap: y - field.y }
+      if (below > 0) return { way: 'down' as const, gap: below }
     },
     pageContent: nodes.some(({ role }) => FIELDS.has(role))
       ? contentOf({ ...snapshot, nodes })
@@ -202,20 +242,31 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
   }
 }
 
-/** A page still loading renames a button of Safari. Those outside the page stay, without names. */
+/**
+ * A page still loading renames a button of Safari. Those outside the page stay, without names.
+ * `beside`: how many they are, and all the rest.
+ */
 function unnameBrowserButtons(snapshot: AxSnapshot) {
   const area = new Set<number>()
+  const own = new Set<number>()
   const nodes = snapshot.nodes.map((node) => {
     const inside = node.role === 'AXWebArea' || area.has(node.parent_index ?? -1)
 
     if (inside) area.add(node.index)
 
-    return inside || node.role !== 'AXButton'
-      ? node
-      : { ...node, label: '', title: '', description: '' }
+    if (inside || node.role !== 'AXButton') return node
+    own.add(node.index)
+
+    return { ...node, label: '', title: '', description: '' }
   })
 
-  return area.size ? contentOf({ ...snapshot, nodes }) : undefined
+  if (!area.size) return {}
+  const rest = nodes.filter(({ index }) => !own.has(index))
+
+  return {
+    unnamedButtons: contentOf({ ...snapshot, nodes }),
+    beside: { buttons: own.size, rest: contentOf({ ...snapshot, nodes: rest }) },
+  }
 }
 
 export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
@@ -240,11 +291,16 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
   return {
     screen: windowView(snapshot),
     secure: asksPassword(snapshot),
+    checkout: showsPage(snapshot) ? checkoutIn(snapshot) : null,
+    takesCard: asksCard(snapshot.nodes) || (snapshot.cut ? null : false),
+    event: eventIn(snapshot),
     named: (role) =>
       snapshot.nodes.flatMap((node) =>
         node.role === role && node.enabled !== false ? node.label || node.title || [] : [],
       ),
+    called: (role, label) => calledIn(snapshot, role, label),
     aim: (role, label) => aimFor(snapshot, role, label),
+    cause: (role, label) => causeIn(snapshot, role, label),
     // Cut, the button may be in the part that was not read.
     sends: () =>
       !!snapshot.cut ||
@@ -266,7 +322,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
     // Cut short, its end was never seen: it matches no other reading.
     around: snapshot.cut === true ? snapshot.snapshot_id : contentOf({ ...snapshot, nodes }),
     ...(snapshot.cut === 'start' && { longer: true as const }),
-    ...(snapshot.cut === 'start' && safari && { unnamedButtons: unnameBrowserButtons(snapshot) }),
+    ...(safari && unnameBrowserButtons(snapshot)),
     ...(safari && {
       tabs: contentOf({ ...snapshot, nodes: snapshot.nodes.filter(({ role }) => TAB.test(role)) }),
     }),
@@ -289,16 +345,24 @@ export function windowView(snapshot: AxSnapshot): WindowView {
     if (snapshot.windowsEditing?.hideLabel.has(index)) return []
     const fixedLabel = FIELDS.has(role) ? snapshot.windowsEditing?.fileNames.get(index) : label
     const text = fixedLabel || title || description || ''
-    const name = redactKeepingReceipt(text, above)
+    const own = redactKeepingReceipt(text, above)
+    const name = own && withBeside(own, redactedBeside(snapshot.nodes, node))
 
     above = text
 
     return name || FIELDS.has(role)
-      ? [{ role, label: name, ...(node.text && { text: node.text }) }]
+      ? [
+          {
+            role,
+            label: name,
+            ...(node.on !== undefined && { on: node.on }),
+            ...(node.text && { text: node.text }),
+          },
+        ]
       : []
   })
   const pageText = snapshot.pageText
-    ?.slice(0, MAX_CONTROLS)
+    ?.slice(0, MAX_TEXTS)
     .map((text, at, words) => redactKeepingReceipt(text, words[at - 1] ?? ''))
     .filter(Boolean)
 
@@ -307,8 +371,8 @@ export function windowView(snapshot: AxSnapshot): WindowView {
     title: redactAxLabel(snapshot.windowTitle),
     controls: controls.slice(0, MAX_CONTROLS),
     ...(pageText?.length && { pageText }),
-    ...((snapshot.pageText?.length ?? 0) > MAX_CONTROLS && { pageTextMore: true as const }),
-    more: snapshot.cut === true || controls.length > MAX_CONTROLS,
+    ...((snapshot.pageText?.length ?? 0) > MAX_TEXTS && { pageTextMore: true as const }),
+    more: snapshot.cut !== undefined || controls.length > MAX_CONTROLS,
     ...(snapshot.cut === true && { cut: snapshot.cut }),
   }
 }

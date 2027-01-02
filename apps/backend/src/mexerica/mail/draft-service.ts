@@ -15,6 +15,7 @@ import {
   editable,
   fileBytes,
   listDrafts,
+  mailDrafts,
   removeDraft,
   removeFile,
   reopenDraft,
@@ -22,6 +23,7 @@ import {
   settle,
 } from './drafts'
 import { mailErrors } from './errors'
+import { guardStockReply } from './stock-reply'
 import { runMail } from './plugin'
 
 import type { AccountRow } from './accounts'
@@ -52,7 +54,11 @@ const recorded = (step: string, work: Promise<unknown>) =>
     },
   )
 
-export function createDraftService(mailbox: Mailbox, sender: Sender<AccountRow>) {
+export function createDraftService(
+  mailbox: Mailbox,
+  sender: Sender<AccountRow>,
+  connection?: import('./follow-up-guard').WatchContext['connection'],
+) {
   const view = async (scope: MailScope, row: DraftRow): Promise<Draft> => {
     const accounts = await listAccounts(scope)
 
@@ -79,6 +85,7 @@ export function createDraftService(mailbox: Mailbox, sender: Sender<AccountRow>)
     row: DraftRow,
     apart: { content: DraftContent; bytes: Buffer[] },
     raw: Buffer,
+    beforeSend?: MailRun['guard'],
   ): Promise<SendResult> {
     try {
       await guard()
@@ -88,13 +95,16 @@ export function createDraftService(mailbox: Mailbox, sender: Sender<AccountRow>)
     }
     const { content } = apart
     const to = recipientsOf(content)
-    const outcome = await sender.send(account, raw, to, signal, content.reply, {
-      ...apart,
-      guard,
-    })
+    const outcome = await sender
+      .send(account, raw, to, signal, content.reply, { ...apart, guard, beforeSend })
+      .catch(async (error: unknown) => {
+        if (beforeSend && error instanceof AppError && error.code === 'mail_draft_changed')
+          await recorded('release', settle(row, 'draft', true))
+        throw error
+      })
 
     if (outcome.state === 'refused') {
-      await recorded('refused', settle(row, 'draft'))
+      await recorded('refused', settle(row, 'draft', Boolean(row.stockBinding)))
       throw mailErrors.refused()
     }
     if (outcome.state === 'uncertain') {
@@ -102,7 +112,7 @@ export function createDraftService(mailbox: Mailbox, sender: Sender<AccountRow>)
 
       return { state: 'uncertain', draft: draftView({ ...row, state: 'uncertain' }, account) }
     }
-    await recorded('sent', dropDraft(row))
+    await recorded('sent', dropDraft(row, 'sending'))
     const run = { signal, guard }
     const [savedToSent] = await Promise.all([
       mailbox.keepSent(account, run, raw).catch(() => false),
@@ -206,6 +216,8 @@ export function createDraftService(mailbox: Mailbox, sender: Sender<AccountRow>)
           const account = await getAccount(scope, row.accountId)
 
           if (draftView(row, account).digest !== digest) throw mailErrors.changed()
+          if (row.stockBinding && (account.provider !== 'gmail' || !account.direct || !connection))
+            throw mailErrors.changed()
           const content = contentOf(row)
 
           if (!recipientsOf(content).length)
@@ -216,7 +228,40 @@ export function createDraftService(mailbox: Mailbox, sender: Sender<AccountRow>)
           await sender.ready(account, run, raw)
           const taken = await claimForSending(row)
 
-          delivery = deliver(run, account, taken, { content, bytes }, raw)
+          const beforeSend =
+            taken.stockBinding && connection
+              ? async () => {
+                  try {
+                    await guardStockReply(
+                      { scope, run, connection, now: () => new Date() },
+                      account,
+                      taken,
+                      content,
+                      async () => {
+                        if (await connection.switchedOff(scope, 'send')) throw mailErrors.changed()
+                      },
+                    )
+                    const reserved = await mailDrafts().findOne(
+                      {
+                        _id: taken._id,
+                        teamId: taken.teamId,
+                        ownerUserId: taken.ownerUserId,
+                        accountId: taken.accountId,
+                        revision: taken.revision,
+                        state: 'sending',
+                        sendingSince: taken.sendingSince,
+                      },
+                      { projection: { _id: 1 } },
+                    )
+
+                    if (!reserved) throw mailErrors.changed()
+                  } catch {
+                    throw mailErrors.changed()
+                  }
+                }
+              : undefined
+
+          delivery = deliver(run, account, taken, { content, bytes }, raw, beforeSend)
 
           return delivery
         })

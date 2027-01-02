@@ -5,6 +5,7 @@ import Carbon
 import CryptoKit
 import Darwin
 import Foundation
+import Security
 
 private func fingerprint(_ text: String) -> String {
     SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -61,6 +62,7 @@ private struct Request: Decodable {
     let drop: Bounds?
     let amount: Double?
     let hold: Bool?
+    var chosen: Chosen?
 }
 
 private struct Bounds: Decodable {
@@ -102,6 +104,23 @@ private struct DraftCheck: Decodable {
         guard AXUIElementGetPid(field, &pid) == .success, pid == request.pid,
               identity.matches(field) else { return nil }
         return field
+    }
+}
+
+/// A stretch of the text of a field, which "undo" selected. It only writes while that is still what is
+/// selected, in the same text, where the cursor is: the page may take the cursor elsewhere meanwhile.
+private struct Chosen: Decodable {
+    let at, length: Int
+    let whole: String
+
+    func holds(_ app: AXUIElement) -> Bool {
+        var now = CFRange()
+        guard let field = element(attr(app, kAXFocusedUIElementAttribute)), !secure(field),
+              let role = attr(field, kAXRoleAttribute) as? String, textRoles.contains(role),
+              let text = written(field), fingerprint(text) == whole,
+              let value = attr(field, kAXSelectedTextRangeAttribute), CFGetTypeID(value) == AXValueGetTypeID(),
+              AXValueGetValue(unsafeBitCast(value, to: AXValue.self), .cfRange, &now) else { return false }
+        return now.location == at && now.length == length
     }
 }
 
@@ -378,40 +397,71 @@ private func aimed(_ type: NSEvent.EventType, at point: CGPoint, clicks: Int, _ 
     return event
 }
 
+/// What left for the app. After `part` nobody knows what it did with it, so it is never a refusal.
+private enum Sent { case nothing, part, all }
+
+/// The order of a press by the pointer. Moving takes time and another window may come up meanwhile, so
+/// the place is looked at again right before the button goes down, each time, and before a drag lets go.
+/// A drag that lost its end goes back to where it began: the button never stays down.
+private func presses(from: CGPoint, to: CGPoint?, times: Int, clear: (CGPoint) -> Bool, ends: (CGPoint) -> Bool,
+                     move: (CGPoint) -> Bool, down: (Int) -> Bool, drag: (CGPoint) -> Void,
+                     up: (CGPoint, Int) -> Void) -> Sent {
+    guard clear(from), to.map(ends) ?? true, move(from) else { return .nothing }
+    for click in 1...times {
+        guard clear(from), down(click) else { return click == 1 ? .nothing : .part }
+        guard let to else {
+            up(from, click)
+            continue
+        }
+        Thread.sleep(forTimeInterval: 0.1)
+        for step in 1...15 {
+            let part = CGFloat(step) / 15
+            drag(CGPoint(x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part))
+        }
+        Thread.sleep(forTimeInterval: 0.15)
+        guard ends(to) else {
+            drag(from)
+            up(from, click)
+            return .part
+        }
+        up(to, click)
+    }
+    return .all
+}
+
+/// Whether the app of the request is in front, with its window where it was.
+private func ahead(_ request: Request, _ window: CGRect) -> Bool {
+    NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid && windowFrame(request) == window
+}
+
 /// The real pointer: some controls, a double click and a drag only answer to it. Never over a window
 /// of another app, nor over Mexerica's own.
-private func pointer(_ request: Request) -> Bool {
-    let from = CGPoint(x: request.bounds.rect.midX, y: request.bounds.rect.midY)
-    let to = request.drop.map { CGPoint(x: $0.rect.midX, y: $0.rect.midY) }
-    guard request.mode == "act", ([from] + (to.map { [$0] } ?? [])).allSatisfy({ onTop(request, $0) })
-    else { return false }
+private func pointer(_ request: Request, _ window: CGRect) -> Sent {
+    guard request.mode == "act" else { return .nothing }
     let source = CGEventSource(stateID: .privateState)
     let right = request.button == "right"
-    func send(_ type: CGEventType, _ point: CGPoint, _ clicks: Int64 = 1) -> Bool {
+    func send(_ type: CGEventType, _ point: CGPoint, _ clicks: Int = 1) -> Bool {
         guard let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point,
                                   mouseButton: right ? .right : .left) else { return false }
         event.flags = []
-        event.setIntegerValueField(.mouseEventClickState, value: type == .mouseMoved ? 0 : clicks)
+        event.setIntegerValueField(.mouseEventClickState, value: type == .mouseMoved ? 0 : Int64(clicks))
         event.setIntegerValueField(.eventSourceUserData, value: request.eventTag)
         event.post(tap: .cghidEventTap)
         Thread.sleep(forTimeInterval: 0.02)
         return true
     }
-    guard send(.mouseMoved, from) else { return false }
-    for click in 1...(request.button == "double" ? 2 : 1) {
-        _ = send(right ? .rightMouseDown : .leftMouseDown, from, Int64(click))
-        if let to {
-            Thread.sleep(forTimeInterval: 0.1)
-            for step in 1...15 {
-                let part = CGFloat(step) / 15
-                _ = send(.leftMouseDragged, CGPoint(x: from.x + (to.x - from.x) * part,
-                                                    y: from.y + (to.y - from.y) * part))
-            }
-            Thread.sleep(forTimeInterval: 0.15)
-        }
-        _ = send(right ? .rightMouseUp : .leftMouseUp, to ?? from, Int64(click))
-    }
-    return true
+    return presses(
+        from: CGPoint(x: request.bounds.rect.midX, y: request.bounds.rect.midY),
+        to: request.drop.map { CGPoint(x: $0.rect.midX, y: $0.rect.midY) },
+        times: request.button == "double" ? 2 : 1,
+        clear: { ahead(request, window) && onTop(request, $0) },
+        // What is dragged may move the window itself.
+        ends: { onTop(request, $0) },
+        move: { send(.mouseMoved, $0) },
+        down: { send(right ? .rightMouseDown : .leftMouseDown,
+                     CGPoint(x: request.bounds.rect.midX, y: request.bounds.rect.midY), $0) },
+        drag: { _ = send(.leftMouseDragged, $0) },
+        up: { _ = send(right ? .rightMouseUp : .leftMouseUp, $0, $1) })
 }
 
 /// A turn of the wheel moves five lines, about as one of a mouse. In Act the pointer goes there first:
@@ -432,13 +482,14 @@ private func wheel(_ request: Request, _ point: CGPoint) -> Bool {
         event.postToPid(request.pid)
         return true
     }
-    guard let spot = wheelPoint(request, point),
+    guard let window = windowFrame(request), let spot = wheelPoint(request, point),
           let move = CGEvent(mouseEventSource: CGEventSource(stateID: .privateState), mouseType: .mouseMoved,
                              mouseCursorPosition: spot, mouseButton: .left) else { return false }
     event.location = spot
     move.setIntegerValueField(.eventSourceUserData, value: request.eventTag)
     move.post(tap: .cghidEventTap)
     Thread.sleep(forTimeInterval: 0.03)
+    guard ahead(request, window), onTop(request, spot) else { return false }
     event.post(tap: .cghidEventTap)
     return true
 }
@@ -502,38 +553,38 @@ private func uncoveredPoint(_ window: CGRect, matches: (CGPoint) -> Bool) -> CGP
     ].first(where: matches)
 }
 
-private func pidEvents(_ request: Request, _ window: CGRect) -> Bool {
+private func pidEvents(_ request: Request, _ window: CGRect) -> Sent {
     let source = CGEventSource(stateID: .privateState)
     switch request.action {
     case "click":
-        if request.mode == "act" { return pointer(request) }
-        guard request.drop == nil else { return false }
+        if request.mode == "act" { return pointer(request, window) }
+        guard request.drop == nil else { return .nothing }
         let right = request.button == "right"
         let point = CGPoint(x: request.bounds.rect.midX, y: request.bounds.rect.midY)
         for click in 1...(request.button == "double" ? 2 : 1) {
             guard let down = aimed(right ? .rightMouseDown : .leftMouseDown, at: point, clicks: click, window, request),
                   let up = aimed(right ? .rightMouseUp : .leftMouseUp, at: point, clicks: click, window, request)
-            else { return false }
+            else { return .nothing }
             post(down, request: request)
             post(up, request: request)
         }
-        return true
+        return .all
     case "type_text", "paste":
-        guard let text = request.text, !text.isEmpty, text.utf16.count <= 20 else { return false }
+        guard let text = request.text, !text.isEmpty, text.utf16.count <= 20 else { return .nothing }
         let key = KeyboardLayout.key(for: text) ?? 0
         guard let down = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: true),
               let up = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: false)
-        else { return false }
+        else { return .nothing }
         let units = Array(text.utf16)
         units.withUnsafeBufferPointer {
             down.keyboardSetUnicodeString(stringLength: $0.count, unicodeString: $0.baseAddress)
         }
         post(down, request: request)
         post(up, request: request)
-        return true
+        return .all
     case "scroll":
-        return wheel(request, CGPoint(x: request.bounds.rect.midX, y: request.bounds.rect.midY))
-    default: return false
+        return wheel(request, CGPoint(x: request.bounds.rect.midX, y: request.bounds.rect.midY)) ? .all : .nothing
+    default: return .nothing
     }
 }
 
@@ -547,6 +598,24 @@ private func insideWebPage(_ item: AXUIElement) -> Bool {
         current = element(attr(next, kAXParentAttribute))
     }
     return false
+}
+
+/// The site and the path of the page a control is in. What follows them may change while a text is
+/// typed, as in a search.
+private func pageAddress(_ item: AXUIElement) -> String? {
+    var current: AXUIElement? = item
+    for _ in 0..<64 {
+        guard let next = current else { return nil }
+        if attr(next, kAXRoleAttribute) as? String == "AXWebArea" {
+            guard let url = attr(next, kAXURLAttribute) as? URL,
+                  var parts = URLComponents(url: url, resolvingAgainstBaseURL: true) else { return nil }
+            parts.query = nil
+            parts.fragment = nil
+            return parts.string
+        }
+        current = element(attr(next, kAXParentAttribute))
+    }
+    return nil
 }
 
 /// The keys for a text, up to 20 UTF-16 units each. A line break is Shift+Return, so it never sends
@@ -574,6 +643,12 @@ private func webKeys(_ text: String, role: String) -> [String]? {
 
 private func canStartWebText(_ parts: Int, deadline: UInt64, now: UInt64) -> Bool {
     now < deadline && (parts == 1 || deadline - now >= 250_000_000)
+}
+
+/// The deadline is how long the reading of the screen is good for, and it is for starting. From then
+/// on the field itself is read before each part, so a long text only has a limit of its own.
+private func webTextEnds(_ parts: Int, deadline: UInt64) -> UInt64 {
+    deadline + UInt64(parts - 1) * 150_000_000
 }
 
 private func prepareKeys(_ part: String) -> (down: CGEvent, up: CGEvent)? {
@@ -838,7 +913,7 @@ private func performNameField(_ request: Request, _ app: AXUIElement, _ window: 
         }
         return Evidence(verified: false, via: "ax-insert", observedSummary: "unconfirmed")
     }
-    guard request.draft == nil else { return refused }
+    guard request.draft == nil, request.chosen == nil else { return refused }
     if request.action == "name_text" {
         guard let text = request.text, !text.isEmpty, text.utf16.count <= 255,
               !text.unicodeScalars.contains(where: { $0.properties.generalCategory == .control })
@@ -890,7 +965,8 @@ private func performFrontWindow(_ request: Request) -> Evidence {
     // Both are drawn by another process, which never sees a key sent to this one.
     let sheet = attr(focusedWindow, kAXRoleAttribute) as? String == "AXSheet" ||
         attr(focusedWindow, kAXIdentifierAttribute) as? String == "open-panel"
-    guard frontWindowEvents(request, window, sheet: sheet) else { return refused }
+    guard request.chosen?.holds(app) ?? true,
+          frontWindowEvents(request, window, sheet: sheet) else { return refused }
     // Let posted events drain before main disarms the watchdog for this tag.
     Thread.sleep(forTimeInterval: 0.08)
     let mouse = request.action == "window_scroll" && request.mode == "act"
@@ -935,12 +1011,34 @@ private func drawnBySystem(_ item: AXUIElement) -> Bool {
     return role == "AXSheet" || (role == "AXSplitGroup" && attr(item, kAXWindowAttribute) == nil)
 }
 
+/// Safari counts the words beside an option as part of it, and at its middle those words answer and
+/// not the option. It is then the only one of its kind, at that very place, next to them.
+private func ownOption(in parent: AXUIElement, _ role: String, _ place: CGRect) -> AXUIElement? {
+    guard role == "AXRadioButton" || role == "AXCheckBox",
+          let children = attr(parent, kAXChildrenAttribute) as? [AXUIElement], children.count <= 64 else { return nil }
+    let options = children.filter { child in
+        attr(child, kAXRoleAttribute) as? String == role && frame(child).map { near($0, place) } == true
+    }
+    var actions: CFArray?
+    guard options.count == 1, AXUIElementCopyActionNames(options[0], &actions) == .success,
+          (actions as? [String])?.contains(kAXPressAction) == true else { return nil }
+    return options[0]
+}
+
+/// Whether this is only words inside that place, and not something that covers it.
+private func isWords(_ item: AXUIElement, in place: CGRect) -> Bool {
+    ["AXStaticText", "AXGroup"].contains(attr(item, kAXRoleAttribute) as? String ?? "") &&
+        frame(item).map { place.insetBy(dx: -1, dy: -1).contains($0) } == true
+}
+
 /// The requested control at its own center. What is drawn there may be a part of it, as the words of
 /// a button in a page, so its parents count. Chrome answers the first question from its last look at
 /// the page and only then looks again, so a different answer is asked a few more times. The windows that
 /// open and save a file answer for all they hold, so the control is looked for inside them. A menu opened
 /// there answers for nothing past their edges, so its items are looked for from the window.
-private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field: DraftCheck? = nil) -> AXUIElement? {
+/// `words`: an option may be found by the words beside it, which only a press on itself can use.
+private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field: DraftCheck? = nil,
+                                  words: Bool = false) -> AXUIElement? {
     let center = (field?.bounds ?? request.bounds).rect
     let role = field?.role ?? request.role
     for attempt in 0..<5 {
@@ -950,10 +1048,13 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field:
         var current: AXUIElement?
         _ = AXUIElementCopyElementAtPosition(app, Float(center.midX), Float(center.midY), &current)
         if let current, drawnBySystem(current) { return onlyElement(in: current, request, field: field) }
+        var onlyWords = words
         for _ in 0..<8 {
             guard let item = current else { break }
             if attr(item, kAXRoleAttribute) as? String == role,
                let place = frame(item), near(place, center) { return item }
+            if onlyWords, let option = ownOption(in: item, role, center) { return option }
+            onlyWords = onlyWords && isWords(item, in: center)
             current = element(attr(item, kAXParentAttribute))
         }
     }
@@ -1043,7 +1144,8 @@ private func perform(_ request: Request) -> Evidence {
     } else if request.mode == "background" {
         hit = exactBackgroundElement(app, window, request)
     } else {
-        hit = exactElementAtCenter(app, request)
+        hit = exactElementAtCenter(app, request, words: request.action == "click" && request.button == "left" &&
+                                       request.drop == nil)
     }
     guard let hit, !secure(hit), let hitFrame = frame(hit),
           let enclosing = container(hit), let bounds = frame(enclosing),
@@ -1111,14 +1213,32 @@ private func perform(_ request: Request) -> Evidence {
     let draft = request.action == "click" ? Draft(app, besides: hit) : nil
     let expected = isText ? expectedText(hit, prior, request.text) : nil
     if isText && (expected == nil || expected == prior.value) { return refused }
+    guard request.chosen?.holds(app) ?? true else { return refused }
     var via: String?
+    var looks = webText ? 20 : draft == nil ? 4 : 8
     var result: AXError = .actionUnsupported
     if webText, let text = request.text {
         guard text.utf16.count <= 4096, let parts = webKeys(text, role: role) else { return refused }
         via = "pid-events"
+        let ends = webTextEnds(parts.count, deadline: deadline)
+        let address = pageAddress(hit)
+        let owner = getppid()
+        // A box for messages grows with the text, and nothing here is aimed at a place on the screen:
+        // the keys go to the field with the focus.
+        func stillThere() -> Bool {
+            guard getppid() == owner, allowedProcess(request), windowFrame(request) == window, !secure(hit), hasFocus(),
+                  attr(hit, kAXRoleAttribute) as? String == role,
+                  let place = container(hit), CFEqual(place, enclosing),
+                  let now = frame(hit), abs(now.minX - hitFrame.minX) <= 1, abs(now.width - hitFrame.width) <= 1,
+                  pageAddress(hit) == address, DispatchTime.now().uptimeNanoseconds < ends else { return false }
+            // A paste names no control: it is for the app in front, as when it started.
+            return request.action == "paste"
+                ? NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid
+                : request.controlIdentity?.matches(hit) == true
+        }
         for (index, part) in parts.enumerated() {
             let unsure = Evidence(verified: false, via: via, observedSummary: "unconfirmed")
-            guard let keys = prepareKeys(part), hasFocus(), permitsWrite() else {
+            guard let keys = prepareKeys(part), index == 0 ? hasFocus() && permitsWrite() : stillThere() else {
                 return index == 0 ? refused : unsure
             }
             if index == 0 && !canStartWebText(parts.count, deadline: deadline, now: DispatchTime.now().uptimeNanoseconds) {
@@ -1127,6 +1247,7 @@ private func perform(_ request: Request) -> Evidence {
             post(keys.down, request: request)
             post(keys.up, request: request)
         }
+        looks += min(parts.count, 50)
         result = .success
     } else if request.action == "click", request.button == "left", request.drop == nil {
         // In a list of files the name is a field that takes no focus, also in front.
@@ -1192,12 +1313,15 @@ private func perform(_ request: Request) -> Evidence {
             }
             guard let current, CFEqual(current, hit) else { return refused }
         }
-        guard !isText || prior.focused == true, permitsWrite(), pidEvents(request, window) else { return refused }
+        guard !isText || prior.focused == true, permitsWrite() else { return refused }
+        let sent = pidEvents(request, window)
+        guard sent != .nothing else { return refused }
         via = !isText && request.mode == "act" ? "hid-events" : "pid-events"
+        if sent == .part { return Evidence(verified: false, via: via, observedSummary: "unconfirmed") }
         result = .success
     }
     if request.action == "paste" { via = "paste-protected" }
-    for _ in 0..<(webText ? 20 : draft == nil ? 4 : 8) {
+    for _ in 0..<looks {
         Thread.sleep(forTimeInterval: 0.04)
         guard allowedProcess(request), !secure(hit) else {
             return Evidence(verified: false, via: via, observedSummary: "unconfirmed")
@@ -1279,6 +1403,230 @@ private func writtenMark(_ pid: pid_t, _ windowId: CGWindowID, save: [String]) -
     return proof
 }
 
+/// What Safari itself asks before a site downloads a file, and nothing else it or a page may ask: the
+/// dialog is Safari's own, outside the page, and its words are those of Safari in this Mac, in any of
+/// its languages. Whatever differs is not recognized, and is left to the person.
+private struct DownloadAsk {
+    let dialog, allow: AXUIElement
+    let site, name, text: String
+
+    private static let question = "Do you want to allow downloads on “%@”?"
+    private static let accept =
+        "Accept button for in-tab prompt asking if the user wants to allow a website to download files"
+    private static let frameworks = ["/System/Library/PrivateFrameworks/Safari.framework",
+                                     "/System/Cryptexes/OS/System/Library/PrivateFrameworks/Safari.framework"]
+
+    /// The question and its button in each language that Safari has here.
+    private static func words() -> [(question: String, accept: String)] {
+        guard let bundle = frameworks.lazy.compactMap({ Bundle(path: $0) }).first(where: { !$0.localizations.isEmpty })
+        else { return [] }
+        return bundle.localizations.compactMap { language in
+            guard let file = bundle.url(forResource: "Localizable", withExtension: "strings",
+                                        subdirectory: nil, localization: language),
+                  let table = NSDictionary(contentsOf: file) as? [String: Any],
+                  let question = table[question] as? String, let accept = table[accept] as? String,
+                  // A page can ask anything in a box of its own, whose button is OK.
+                  accept.uppercased() != "OK"
+            else { return nil }
+            return (question, accept)
+        }
+    }
+
+    static func site(in text: String, _ question: String) -> String? {
+        let marks = CharacterSet(charactersIn: "\u{200E}\u{200F}\u{2066}\u{2067}\u{2068}\u{2069}")
+        func plain(_ text: String) -> String { text.components(separatedBy: marks).joined() }
+        let around = plain(question).components(separatedBy: "%@")
+        let text = plain(text)
+        guard around.count == 2, text.count > around[0].count + around[1].count,
+              text.hasPrefix(around[0]), text.hasSuffix(around[1]) else { return nil }
+        let site = String(text.dropFirst(around[0].count).dropLast(around[1].count))
+        let host = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: ".-:[]"))
+        return site.count <= 253 && site.unicodeScalars.allSatisfy(host.contains) ? site : nil
+    }
+
+    static func dialogs(of pid: pid_t) -> [AXUIElement] {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.2)
+        guard let window = element(attr(app, kAXFocusedWindowAttribute)) else { return [] }
+        var found: [AXUIElement] = []
+        var pending = [window]
+        for _ in 0..<300 where !pending.isEmpty {
+            let item = pending.removeFirst()
+            // A page can draw the same words, and never a dialog of Safari.
+            if attr(item, kAXRoleAttribute) as? String == "AXWebArea" { continue }
+            if attr(item, kAXIdentifierAttribute) as? String == "AXSafariModalDialog",
+               attr(item, kAXSubroleAttribute) as? String == kAXDialogSubrole as String { found.append(item) }
+            pending.append(contentsOf: attr(item, kAXChildrenAttribute) as? [AXUIElement] ?? [])
+        }
+        return found
+    }
+
+    init?(_ dialog: AXUIElement) {
+        let parts = attr(dialog, kAXChildrenAttribute) as? [AXUIElement] ?? []
+        func all(_ role: String) -> [AXUIElement] { parts.filter { attr($0, kAXRoleAttribute) as? String == role } }
+        let texts = all(kAXStaticTextRole).compactMap { attr($0, kAXValueAttribute) as? String }.filter { !$0.isEmpty }
+        let buttons = all(kAXButtonRole)
+        guard buttons.count == 2 else { return nil }
+        for words in Self.words() {
+            let asked = texts.filter { Self.site(in: $0, words.question) != nil }
+            let sites = asked.compactMap { Self.site(in: $0, words.question) }
+            let allow = buttons.filter { attr($0, kAXTitleAttribute) as? String == words.accept }
+            // Besides the question it only says the address of the file.
+            let rest = texts.filter { Self.site(in: $0, words.question) == nil }
+            guard sites.count == 1, allow.count == 1, attr(allow[0], kAXEnabledAttribute) as? Bool != false,
+                  rest.allSatisfy({ $0.range(of: "^(?:blob:)?https?://\\S+$", options: .regularExpression) != nil })
+            else { continue }
+            (self.dialog, self.allow, site, name, text) = (dialog, allow[0], sites[0], words.accept, asked[0])
+            return
+        }
+        return nil
+    }
+
+    static func isSafari(_ pid: pid_t) -> Bool {
+        var code: SecCode?
+        var rule: SecRequirement?
+        return SecCodeCopyGuestWithAttributes(nil, [kSecGuestAttributePid: pid] as CFDictionary, [], &code) == errSecSuccess &&
+            SecRequirementCreateWithString("anchor apple and identifier \"com.apple.Safari\"" as CFString, [], &rule) ==
+                errSecSuccess && code.map { SecCodeCheckValidity($0, [], rule) == errSecSuccess } == true
+    }
+
+    /// Presses it once, only while this same dialog still asks the same.
+    func press(_ pid: pid_t) -> String {
+        let now = Self.dialogs(of: pid)
+        guard now.count == 1, CFEqual(now[0], dialog), let again = DownloadAsk(now[0]),
+              again.site == site, CFEqual(again.allow, allow) else { return "changed" }
+        guard AXUIElementPerformAction(allow, kAXPressAction as CFString) == .success else { return "unconfirmed" }
+        for _ in 0..<30 {
+            usleep(100_000)
+            if !Self.dialogs(of: pid).contains(where: { CFEqual($0, dialog) }) { return "pressed" }
+        }
+        return "unconfirmed"
+    }
+}
+
+/// Says what is asked, and then waits for the answer of the person about this very dialog.
+private func askDownload() {
+    func say(_ value: [String: Any]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: value) else { return }
+        FileHandle.standardOutput.write(data + Data("\n".utf8))
+    }
+    guard let front = NSWorkspace.shared.frontmostApplication, front.bundleIdentifier == "com.apple.Safari" else { return }
+    let pid = front.processIdentifier
+    let dialogs = DownloadAsk.dialogs(of: pid)
+    guard !dialogs.isEmpty else { return }
+    guard dialogs.count == 1, DownloadAsk.isSafari(pid), let ask = DownloadAsk(dialogs[0]) else { return say(["other": true]) }
+    say(["site": ask.site, "allow": ask.name, "text": ask.text])
+    if readLine() == "yes" { say(["result": ask.press(pid)]) }
+}
+
+if CommandLine.arguments.dropFirst() == ["--download-ask"] {
+    askDownload()
+    exit(0)
+}
+
+/// The text of one field, or the selection of a part of it, for "undo". The names of the field go out
+/// first, and its text is only read after main says that they are not the ones of a password.
+private struct FieldProbe: Decodable {
+    let pid: Int32
+    let startTime: String
+    let windowId: CGWindowID
+    let role: String?
+    let bounds: Bounds?
+    let part: Chosen?
+
+    static let maxText = 20_000
+
+    private func say(_ answer: [String: Any]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: answer) else { return }
+        FileHandle.standardOutput.write(data + Data([10]))
+    }
+
+    /// A field grows with what is written in it, but keeps its edge and its width.
+    private func find(_ app: AXUIElement, _ request: Request) -> AXUIElement? {
+        let focused = element(attr(app, kAXFocusedUIElementAttribute))
+        guard let role, let bounds else { return focused }
+        if let focused, attr(focused, kAXRoleAttribute) as? String == role, let place = frame(focused),
+           abs(place.minX - bounds.x) <= 1, abs(place.width - bounds.width) <= 1,
+           place.intersects(bounds.rect) { return focused }
+        return exactElementAtCenter(app, request)
+    }
+
+    private func select(_ part: Chosen, in field: AXUIElement, of app: AXUIElement, _ text: String) -> Bool {
+        let whole = text as NSString
+        guard fingerprint(text) == part.whole, part.at >= 0, part.length >= 0, part.at <= whole.length,
+              part.length <= whole.length - part.at else { return false }
+        func focused() -> Bool { element(attr(app, kAXFocusedUIElementAttribute)).map { CFEqual($0, field) } == true }
+        if !focused() {
+            AXUIElementSetAttributeValue(field, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+            for _ in 0..<10 where !focused() { Thread.sleep(forTimeInterval: 0.02) }
+        }
+        var wanted = CFRange(location: part.at, length: part.length)
+        guard focused(), let range = AXValueCreate(.cfRange, &wanted) else { return false }
+        AXUIElementSetAttributeValue(field, kAXSelectedTextRangeAttribute as CFString, range)
+        let words = whole.substring(with: NSRange(location: part.at, length: part.length))
+        for _ in 0..<10 {
+            var now = CFRange()
+            if let value = attr(field, kAXSelectedTextRangeAttribute), CFGetTypeID(value) == AXValueGetTypeID(),
+               AXValueGetValue(unsafeBitCast(value, to: AXValue.self), .cfRange, &now),
+               now.location == part.at, now.length == part.length {
+                return (attr(field, kAXSelectedTextAttribute) as? String ?? "") == words && focused()
+            }
+            Thread.sleep(forTimeInterval: 0.02)
+        }
+        return false
+    }
+
+    func run() {
+        let request = Request(pid: pid, startTime: startTime, windowId: windowId, mode: "act", action: "type_text",
+                              role: role ?? "", deadlineNs: String(DispatchTime.now().uptimeNanoseconds + 400_000_000),
+                              bounds: bounds ?? Bounds(x: 0, y: 0, width: 1, height: 1), controlIdentity: nil,
+                              draft: nil, eventTag: 0, button: nil, text: nil, direction: nil,
+                              keys: nil, menu: nil, drop: nil, amount: nil, hold: nil)
+        guard allowedProcess(request), let window = windowFrame(request) else { return }
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.15)
+        func plain(_ item: AXUIElement) -> Bool {
+            guard let role = attr(item, kAXRoleAttribute) as? String, let subrole = subroleRead(item) else { return false }
+            return textRoles.contains(role) && subrole != "AXSecureTextField" && !secure(item)
+        }
+        guard let field = find(app, request), plain(field), let place = frame(field),
+              let role = attr(field, kAXRoleAttribute) as? String,
+              let outer = container(field).flatMap(frame), near(outer, window) else { return }
+        var names = [kAXTitleAttribute, kAXDescriptionAttribute, kAXPlaceholderValueAttribute, kAXHelpAttribute,
+                     kAXIdentifierAttribute, "AXLabel", "AXDOMIdentifier"].compactMap { attr(field, $0) as? String }
+        if let caption = element(attr(field, kAXTitleUIElementAttribute)) {
+            names += [kAXValueAttribute, kAXTitleAttribute].compactMap { attr(caption, $0) as? String }
+        }
+        say(["role": role, "names": names.map { String($0.prefix(200)) }])
+        // The page may turn the field into a password while main looks at its names.
+        guard readLine() == "go", allowedProcess(request), plain(field),
+              attr(field, kAXNumberOfCharactersAttribute) as? Int ?? 0 <= Self.maxText,
+              let text = written(field), text.utf16.count <= Self.maxText else { return }
+        if let part { return say(["selected": select(part, in: field, of: app, text)]) }
+        say(["role": role, "text": text,
+             "bounds": ["x": place.minX, "y": place.minY, "width": place.width, "height": place.height]])
+    }
+}
+
+/// The subrole of a control, empty when it has none. Nil when the app did not answer, which is no proof
+/// of an ordinary field.
+private func subroleRead(_ item: AXUIElement) -> String? {
+    var value: CFTypeRef?
+    let status = AXUIElementCopyAttributeValue(item, kAXSubroleAttribute as CFString, &value)
+    if status == .success { return value as? String ?? "" }
+    return [.noValue, .attributeUnsupported, .failure].contains(status) ? "" : nil
+}
+
+if CommandLine.arguments.dropFirst() == ["--field"] {
+    // It waits open for its one question, so what is slow the first time is done before.
+    _ = NSRunningApplication.current.bundleIdentifier
+    _ = AXIsProcessTrusted()
+    _ = CGWindowListCopyWindowInfo([.optionIncludingWindow], kCGNullWindowID)
+    guard let input = readLine(), input.utf8.count <= 4096,
+          let probe = try? JSONDecoder().decode(FieldProbe.self, from: Data(input.utf8)) else { exit(1) }
+    probe.run()
+    exit(0)
+}
 if CommandLine.arguments.dropFirst() == ["--check-draft"] {
     guard let input = readLine(), input.utf8.count <= 4096,
           let probe = try? JSONDecoder().decode(DraftProbe.self, from: Data(input.utf8)),
@@ -1305,6 +1653,24 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     let clear = uncoveredPoint(text) { text.contains($0) && !panel.contains($0) }
     precondition(clear.map { $0.x < panel.minX } == true)
     precondition(uncoveredPoint(text) { _ in false } == nil)
+    // Another window comes up after the given number of looks at the place.
+    func pressed(_ times: Int, drop: CGPoint? = nil, clearFor looks: Int, endsFor ends: Int = .max) -> (Sent, [String]) {
+        var left = looks, ending = ends, log: [String] = []
+        let sent = presses(from: .zero, to: drop, times: times,
+                           clear: { _ in left -= 1; return left >= 0 }, ends: { _ in ending -= 1; return ending >= 0 },
+                           move: { _ in log.append("move"); return true }, down: { _ in log.append("down"); return true },
+                           drag: { _ in }, up: { at, _ in log.append(at == .zero ? "up" : "drop") })
+        return (sent, log)
+    }
+    precondition(pressed(1, clearFor: 0) == (.nothing, []))
+    precondition(pressed(1, clearFor: 1) == (.nothing, ["move"]))
+    precondition(pressed(1, clearFor: 2) == (.all, ["move", "down", "up"]))
+    precondition(pressed(2, clearFor: 2) == (.part, ["move", "down", "up"]))
+    precondition(pressed(2, clearFor: 3) == (.all, ["move", "down", "up", "down", "up"]))
+    let drop = CGPoint(x: 9, y: 9)
+    precondition(pressed(1, drop: drop, clearFor: 2) == (.all, ["move", "down", "drop"]))
+    precondition(pressed(1, drop: drop, clearFor: 2, endsFor: 0) == (.nothing, []))
+    precondition(pressed(1, drop: drop, clearFor: 2, endsFor: 1) == (.part, ["move", "down", "up"]))
     _ = KeyboardLayout.key(for: "v")
     let state: [String: Any] = ["mode": "background", "action": "paste", "pid": 2,
         "startTime": "0:0", "windowId": 1, "role": "AXTextField", "deadlineNs": "0",
@@ -1315,6 +1681,10 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
         precondition(Shortcut.allowed[keys] == nil)
     }
     precondition(Shortcut.allowed.count == 19)
+    let asks = "Deseja permitir downloads de “%@”?"
+    precondition(DownloadAsk.site(in: "Deseja permitir downloads de “lab.test”?", asks) == "lab.test")
+    precondition(DownloadAsk.site(in: "“lab.test” deseja usar sua localização atual.", asks) == nil)
+    precondition(DownloadAsk.site(in: "Deseja permitir downloads de “a” e “b”?", asks) == nil)
     for keys in LiveKeys.draftShortcuts { precondition(LiveKeys.shortcut(keys) != nil, keys) }
     precondition(webKeys("Olá, São Paulo e região inteira", role: "AXTextField")?.joined() ==
                  "Olá, São Paulo e região inteira")
@@ -1326,6 +1696,8 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     precondition(!canStartWebText(2, deadline: 335_000_000, now: 100_000_000))
     precondition(canStartWebText(2, deadline: 350_000_000, now: 100_000_000))
     precondition(!canStartWebText(2, deadline: 1, now: 2))
+    precondition(webTextEnds(1, deadline: 100) == 100)
+    precondition(webTextEnds(21, deadline: 0) == 3_000_000_000)
     let pair = prepareKeys("Texto do campo")
     precondition(pair?.down.type == .keyDown && pair?.up.type == .keyUp)
     let line = prepareKeys("\n")

@@ -31,6 +31,7 @@ export const FAMILIES = [
   '/teams/:/asana-accounts',
   '/teams/:/berga',
   '/teams/:/boards',
+  '/teams/:/box-accounts',
   '/teams/:/calendly',
   '/teams/:/connection-names',
   '/teams/:/dashboards',
@@ -100,8 +101,8 @@ export const REFUSED = {
     /\/notes\/(?:key|sealed)/u,
   ],
   'A stream that needs an upgrade, or a shell, which the page does not have': [
-    /\/runtime-(?:desktop|terminal)(?:\/|$)/u,
-    /\/ssh(?:\/|$)/u,
+    /\/runtime-(?:desktop|terminal|tunnel)(?:\/|$)/u,
+    /\/ssh(?:-access)?(?:\/|$)/u,
   ],
 }
 

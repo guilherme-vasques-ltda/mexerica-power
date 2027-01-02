@@ -48,6 +48,61 @@ const PRICE = /(?<!\p{L})\p{L}{0,3}\p{Sc}\s?[\p{Nd}.,]{1,12}|[\p{Nd}.,]{1,12}\s?
 /** What is left before a price: "Book for $120". */
 const FOR = / (?:for|from|por|a partir de|desde|pour|für|ab|per|da|za|od|за|от|від|seharga)$/u
 
+/** To finish or go on with what a page asks, by a whole name that says nothing of what that does. */
+const FINISH_WORDS = `
+  complete|finish|finalize|finalise|confirm|continue|proceed
+  |concluir|conclua|finalizar|confirmar|confirme|continuar|prosseguir|prossiga|completar
+  |terminar|proceder|confirmá|continuá|finalizá
+  |terminer|finaliser|confirmer|continuer|valider|poursuivre
+  |completa|conferma|continua|procedi|concludi|termina
+  |abschlie(?:ß|ss)en|bestätigen|fortfahren|fortsetzen|fertigstellen
+  |zakończ|potwierdź|zatwierdź|kontynuuj|sfinalizuj
+  |завершить|подтвердить|продолжить|закончить|завершити|підтвердити|продовжити|закінчити
+  |selesaikan|konfirmasi|lanjutkan|lanjut
+  |確定(?:する)?|確認する|完了(?:する)?|続ける|続行(?:する)?|확인|확정(?:하기)?|완료(?:하기)?|계속(?:하기)?
+  |完成|确认|確認|确定|继续|繼續|ยืนยัน|ดำเนินการต่อ|เสร็จสิ้น
+  |पुष्टि करें|जारी रखें|पूरा करें|নিশ্চিত করুন|চালিয়ে যান|সম্পূর্ণ করুন
+  |تصدیق کریں|جاری رکھیں|مکمل کریں|emohu ã|emoañete
+`.replace(/\n\s*/gu, '')
+const FINISHES = new RegExp(
+  `^(?:.+ (?:and|e|y|et|und|i|и|і|dan) )?(?:${FINISH_WORDS})(?: (?:now|agora|ahora|maintenant|ora|jetzt|teraz|сейчас|зараз|sekarang))?$`,
+  'u',
+)
+
+const wordsOf = (label: string) =>
+  (
+    label
+      .normalize('NFC')
+      .toLowerCase()
+      .match(/[\p{L}\p{M}\p{N}]+/gu) ?? []
+  ).join(' ')
+
+export const finishes = (label: string) => FINISHES.test(wordsOf(label))
+
+/** What a page may draw as a button: a link, a picture or only words. */
+const DRAWN = /^AX(?:Link|Image|StaticText|Group|Heading|Unknown)$/u
+
+export const isDrawn = (role: string) => DRAWN.test(role)
+
+/** Whether a press on this finishes what the page asks, for a button or for what is drawn as one. */
+export const finishesAs = (role: string, label: string) =>
+  (role === 'AXButton' || isDrawn(role)) && finishes(label)
+
+/** To subscribe, by a whole name: a longer one is a text about it. */
+const SUBSCRIBES = new Set(
+  `
+    subscribe|subscribe now|assinar|assinar agora|assine|assine agora|assine já|subscrever|subscrever agora
+    |suscribirse|suscribirme|suscríbete|suscribite|suscribirse ahora|s abonner|je m abonne|abonnez vous
+    |abonnieren|jetzt abonnieren|abbonati|abbonati ora|subskrybuj|подписаться|оформить подписку
+    |підписатися|оформити підписку|berlangganan|berlangganan sekarang|登録する|定期購入|購読する
+    |구독|구독하기|订阅|訂閱|立即订阅|立即訂閱|สมัครสมาชิก|सदस्यता लें|সাবস্ক্রাইব করুন|سبسکرائب کریں
+  `
+    .split('|')
+    .map((name) => name.trim()),
+)
+
+export const subscribes = (label: string) => SUBSCRIBES.has(wordsOf(label))
+
 export function books(label: string): boolean {
   const name = label.normalize('NFC').toLowerCase()
   const bare = name.replace(PRICE, ' ')

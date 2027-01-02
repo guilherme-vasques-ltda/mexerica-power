@@ -185,7 +185,7 @@ export function WikiArticle({
               className="min-w-0 rounded-xl border border-line-control px-3.5 py-3 text-start outline-none transition-colors hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-line-focus"
             >
               <small className="flex items-center gap-1 text-[12px] text-secondary">
-                <ArrowLeft aria-hidden className="size-3.5 rtl:rotate-180" />
+                <ArrowLeft aria-hidden className="size-3.5" />
                 {t('Previous')}
               </small>
               <strong className="block text-[13px] font-semibold break-words text-primary">
@@ -201,7 +201,7 @@ export function WikiArticle({
             >
               <small className="flex items-center justify-end gap-1 text-[12px] text-secondary">
                 {t('Next|wiki')}
-                <ArrowRight aria-hidden className="size-3.5 rtl:rotate-180" />
+                <ArrowRight aria-hidden className="size-3.5" />
               </small>
               <strong className="block text-[13px] font-semibold break-words text-primary">
                 {next.title}

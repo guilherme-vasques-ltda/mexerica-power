@@ -18,7 +18,12 @@ import * as commandGuard from '@/mexerica/command-guard/guard'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { resumedApprovalWait } from '@/mexerica/decision-cards/resumed-wait'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
-import { refusedChannel, refusedChannelText } from '@/mexerica/dispatched-tool/refused-channel'
+import {
+  refusedChannel,
+  refusedChannelText,
+  refusedWork,
+  refusedWorkText,
+} from '@/mexerica/dispatched-tool/refused-channel'
 import { runsUnasked } from '@/mexerica/dispatched-tool/unasked'
 import { withFileChanges } from '@/mexerica/file-approval/request'
 import { permissionToolRisk } from '@/mexerica/outside-signals/permission-risk'
@@ -41,6 +46,7 @@ import {
   registerPreviewWait,
   supersedePendingAgentPermissions,
 } from './decision-waiter'
+import { onceSent } from './openab-acp-permission'
 import { approvalCardOf, logSupersededPermission } from './openab-permission-card'
 import { askableInOwnerBotChat } from './owner-bot-chat'
 import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
@@ -96,7 +102,10 @@ type PermissionBridgeDeps = {
   resumeWait?: typeof resumedApprovalWait
   awaitDecision: (
     args: Parameters<typeof awaitPreviewDecision>[0] & { timeoutMs: number },
-  ) => Promise<{ timedOut: true; reason?: string } | { timedOut: false; decision: PreviewDecision }>
+  ) => Promise<
+    | { timedOut: true; reason?: string }
+    | { timedOut: false; decision: PreviewDecision; sent?: () => void }
+  >
   hasPendingMessages?: typeof hasWaitingMessageFrom
   supersedePermissions?: typeof supersedePendingAgentPermissions
   inOwnerBotChat?: typeof wokenInOwnerBotChat
@@ -218,6 +227,8 @@ export async function handleOpenAbPermissionRequest(
     errorText: string,
     answer: 'cancel' | 'reject' = 'cancel',
     needsFullAccess = false,
+    /** What the server's log keeps, when the text shown names something private. */
+    logged = errorText,
   ): OpenAbPermissionOutcome => {
     args.handleTool({
       kind: 'tool',
@@ -231,7 +242,7 @@ export async function handleOpenAbPermissionRequest(
     logEvent('info', 'agent.openab_permission.denied', {
       conversation_id: args.conversationId,
       tool_call_id: toolCallId,
-      reason: errorText,
+      reason: logged,
     })
 
     return deniedOutcome(request.options, answer)
@@ -402,11 +413,16 @@ export async function handleOpenAbPermissionRequest(
 
   // Mexerica: Full Access is all it takes, so the person is told, in the chat and in the automation.
   const otherChannel = mustAsk ? undefined : refusedChannel(revealedTool)
+  const ownWork =
+    mustAsk || revealedTool !== null || guard.risk || guard.catastrophic
+      ? undefined
+      : refusedWork(request.toolCall.kind, args.provider)
   const leftOut = (unanswered: boolean) =>
     void args.automation?.leftOut(request.toolCall, {
       alwaysAsks: mustAsk || revealedTool !== null,
       unanswered,
       otherChannel,
+      ownWork,
     })
 
   // Headless turns can only ask in the owner's Bot chat, or in a rehearsal the owner watches.
@@ -416,20 +432,30 @@ export async function handleOpenAbPermissionRequest(
     !(await askableInOwnerBotChat(args, deps.inOwnerBotChat))
   ) {
     leftOut(false)
-    if (otherChannel)
+    if (otherChannel || ownWork) {
+      const language = await accountLanguage(args.userId)
+
       return settleDenied(
-        refusedChannelText(otherChannel, await accountLanguage(args.userId)),
+        otherChannel
+          ? refusedChannelText(otherChannel, language)
+          : refusedWorkText(ownWork!, language),
         'reject',
         true,
       )
+    }
 
+    const refusal = commandGuard.unanswered(guard, () =>
+      mustAsk
+        ? alwaysAskDeniedText(call.shown.title)
+        : (alone ?? unattendedDeniedText(call.shown.title)),
+    )
+
+    // An automation's refusal says where a file really is, which is not for the server's log.
     return settleDenied(
-      commandGuard.unanswered(guard, () =>
-        mustAsk
-          ? alwaysAskDeniedText(call.shown.title)
-          : (alone ?? unattendedDeniedText(call.shown.title)),
-      ),
+      refusal,
       'reject',
+      false,
+      refusal === alone ? 'automation_not_allowed' : refusal,
     )
   }
 
@@ -542,6 +568,7 @@ export async function handleOpenAbPermissionRequest(
     return settleDenied(PERMISSION_TIMED_OUT_TEXT, unattended.refusal)
   }
   args.onDecision?.(resolved.decision)
+  const { sent } = resolved
   const { payload } = resolved.decision
 
   if (read?.waitId === wait.waitId)
@@ -549,7 +576,7 @@ export async function handleOpenAbPermissionRequest(
       .observe(payload, () => deps.getSessionBypass(args.conversationId, args.userId))
       .catch(() => null)
   if (read && args.signal?.aborted && !isHandedOff(args.signal))
-    return settleDenied(PERMISSION_CANCELLED_TEXT)
+    return onceSent(settleDenied(PERMISSION_CANCELLED_TEXT), sent)
   if (payload.decision !== 'approved') {
     if (payload.reason === 'superseded_by_user_message')
       return settleDenied(PERMISSION_SUPERSEDED_TEXT)
@@ -565,7 +592,7 @@ export async function handleOpenAbPermissionRequest(
       ? allowOnce(shownOptions)
       : answeredOption(request.options, shownOptions, payload.selectedOptionId, call.dispatched)
 
-  if (!selected) return settleDenied('Permission denied')
+  if (!selected) return onceSent(settleDenied('Permission denied'), sent)
   const kept = await deps.keepPagesAnswer?.(
     args.conversationId,
     request.toolCall,
@@ -573,5 +600,5 @@ export async function handleOpenAbPermissionRequest(
     selected,
   )
 
-  return { outcome: { outcome: 'selected', optionId: (kept ?? selected).optionId } }
+  return onceSent({ outcome: { outcome: 'selected', optionId: (kept ?? selected).optionId } }, sent)
 }

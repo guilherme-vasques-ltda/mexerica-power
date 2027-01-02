@@ -1,5 +1,8 @@
 // The cloud computer of a deleted Agent whose Tasks still work there.
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
+import { rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
@@ -22,9 +25,11 @@ import { runtimeMoveUpdate } from '../conversation-move/move-update'
 import { LIMITS, cloudBench } from './bench.fixture'
 import { startCloudComputer } from './computer'
 import { cloudDeviceId, plantCloudDevice } from './device'
+import { answerEnding } from './ending-answer'
 import { tellEnding } from './ending-notice'
+import { keepFiles, keptWork } from './kept'
 import { placeInCloud } from './place'
-import { cloudWorkSpans } from './spans'
+import { cloudWorkSpans, lastSpans } from './spans'
 import { sweepCloudWork } from './sweep'
 
 import type { AgentConversation } from '@/lib/agent/db'
@@ -40,6 +45,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
   let bot = ''
   let machineId = ''
   let tasks: string[] = []
+  const dir = join(tmpdir(), randomUUID())
+  const { files } = config.mexericaCloudWork
 
   const sweep = () => sweepCloudWork(bench.deps)
   const state = () => bench.api.server.machineState(machineId)
@@ -49,6 +56,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
     botDeletions().insertOne({ _id: bot, teamId, userId, sessionIds: [bot] } as BotDeletion)
   const clear = async () => {
     await cloudMachines().deleteMany({})
+    await keptWork().deleteMany({ teamId })
     await cloudWorkSpans().deleteMany({})
     await agentDevices().deleteMany({ userId })
     await agentConversations().deleteMany({ teamId })
@@ -56,11 +64,29 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
     await botDeletions().deleteMany({ teamId })
   }
 
+  /** Asleep with its files kept, as the real commands do in the tests of what is delivered. */
+  const saved = async () => {
+    bench.pass(11)
+    await sweep()
+    const bytes = Buffer.from('files')
+    const packed = { size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') }
+    const row = (await bench.machines.findByWork(bot))!
+    const { tried } = await lastSpans(row._id)
+
+    await keepFiles({ workId: bot, teamId, userId }, packed, new Blob([bytes]).stream(), new Date())
+    await bench.machines.clearTold(row._id)
+    await bench.machines.setSaved(row._id, { span: tried!._id, sha256: packed.sha256 })
+    bench.told.length = 0
+    bench.kinds.length = 0
+    await sweep()
+  }
+
   beforeAll(async () => {
     await connectDb()
   })
   beforeEach(async () => {
     await clear()
+    Object.assign(config.mexericaCloudWork, { files: { dir } })
     bench = cloudBench()
     bench.limits.set(teamId, LIMITS)
     bot = randomUUID()
@@ -91,32 +117,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
   })
   afterAll(async () => {
     await clear()
+    Object.assign(config.mexericaCloudWork, { files })
+    rmSync(dir, { recursive: true, force: true })
     await closeDb()
-  })
-
-  test('stays for its two Tasks until the last is archived, and goes a day after saying so', async () => {
-    await deleteBot()
-    bench.pass(11)
-    await sweep()
-    // Nobody uses it now: asleep, with its disk.
-    expect(state()).toBe('paused')
-    await archive(tasks[0]!)
-    bench.pass(48 * HOUR)
-    await sweep()
-    expect(state()).toBe('paused')
-    expect(bench.told).toEqual([])
-
-    await archive(tasks[1]!)
-    await sweep()
-    await sweep()
-    expect(bench.told).toEqual([tasks[1]!])
-    bench.pass(23 * HOUR)
-    await sweep()
-    expect(state()).toBe('paused')
-    bench.pass(2 * HOUR)
-    await sweep()
-    expect(bench.api.sandboxes.size).toBe(0)
-    expect(await cloudMachines().countDocuments()).toBe(0)
   })
 
   const moveAway = async (sessionId: string) => {
@@ -136,26 +139,151 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
     await agentConversations().updateOne({ sessionId }, update)
   }
 
-  test('a Task moved to another computer left its files there, so its person is told the same', async () => {
-    await deleteBot()
-    for (const task of tasks) await moveAway(task)
-    await sweep()
-    bench.pass(48 * HOUR)
-    await sweep()
-    expect(bench.told).toEqual([])
-    expect(bench.api.sandboxes.size).toBe(1)
+  test.each(['there', 'moved away'])(
+    'its files kept, it stays for its two Tasks (%s) until the last is archived',
+    async (where) => {
+      await deleteBot()
+      if (where === 'moved away') for (const task of tasks) await moveAway(task)
+      await saved()
+      await archive(tasks[0]!)
+      bench.pass(48 * HOUR)
+      await sweep()
+      expect(state()).toBe('paused')
+      await archive(tasks[1]!)
+      // Archived, what it left on the old computer may be cleared at any time.
+      await agentConversations().updateMany({ teamId }, { $set: { archiveHomePendingEpochs: [] } })
+      await sweep()
+      expect(bench.kinds).toEqual(['idle'])
+      bench.pass(23 * HOUR)
+      await sweep()
+      expect(state()).toBe('paused')
+      bench.pass(2 * HOUR)
+      await sweep()
+      expect(bench.api.sandboxes.size).toBe(0)
+      expect(bench.told).toHaveLength(1)
+      expect(await cloudMachines().countDocuments()).toBe(0)
+      expect(await keptWork().countDocuments({ workId: bot, ready: true })).toBe(1)
+    },
+  )
 
+  test.each(['answered', 'dismissed'])(
+    'told, and %s: it goes, but only on its day',
+    async (how) => {
+      bench.deps.tellEnding = (task) =>
+        tellEnding({ ...task, until: new Date(Date.now() + 24 * HOUR * 60_000) })
+      await deleteBot()
+      await saved()
+      for (const task of tasks) await archive(task)
+      await sweep()
+      const held = (await agentConversations().findOne({
+        'inputRequests.0': { $exists: true },
+        teamId,
+      }))!
+      const [request] = held.inputRequests!
+
+      await answerEnding(
+        { sessionId: held.sessionId, userId },
+        request!,
+        how === 'answered' ? { choices: [request!.options![1]!] } : 'dismissed',
+        userId,
+        bench.deps,
+      )
+      bench.pass(23 * HOUR)
+      await sweep()
+      expect(state()).toBe('paused')
+      bench.pass(2 * HOUR)
+      await sweep()
+      expect(bench.api.sandboxes.size).toBe(0)
+    },
+  )
+
+  test('told as the last is archived, and one is brought back near its 14 days: it has a whole day again', async () => {
+    await deleteBot()
+    await saved()
+    bench.pass(12.8 * 24 * HOUR)
     for (const task of tasks) await archive(task)
-    // Archived, what it left on the old computer may be cleared at any time.
-    await agentConversations().updateMany({ teamId }, { $set: { archiveHomePendingEpochs: [] } })
     await sweep()
-    expect(bench.told).toHaveLength(1)
-    bench.pass(23 * HOUR)
+    const first = (await bench.machines.findByWork(bot))!.notice!.tasks[0]!
+
+    bench.pass(20 * HOUR)
+    await archive(first, false)
+    await sweep()
+    bench.pass(20 * HOUR)
+    await sweep()
+    expect(bench.kinds).toEqual(['idle', 'idle'])
+    expect(state()).toBe('paused')
+  })
+
+  test('its package is gone when its day comes: it stays, and its person is told', async () => {
+    await deleteBot()
+    await saved()
+    rmSync(dir, { recursive: true })
+    for (const task of tasks) await archive(task)
+    await sweep()
+    bench.pass(25 * HOUR)
+    await sweep()
     await sweep()
     expect(bench.api.sandboxes.size).toBe(1)
-    bench.pass(2 * HOUR)
+    expect(bench.kinds).toEqual(['idle', 'unkept'])
+  })
+
+  test('the last is archived with it at work: it goes once it is off', async () => {
+    await deleteBot()
+    await saved()
+    const start = await startCloudComputer({ workId: bot, teamId, userId }, bench.deps)
+
+    expect('done' in start && (await start.done)).toBe(true)
+    for (const task of tasks) await archive(task)
+    await sweep()
+    expect(state()).toBe('running')
+    await saved()
+    expect(bench.api.sandboxes.size).toBe(1)
+    bench.pass(25 * HOUR)
     await sweep()
     expect(bench.api.sandboxes.size).toBe(0)
+  })
+
+  test('told as the last is archived, and one is brought back: it stays, and the card goes', async () => {
+    bench.deps.tellEnding = async (task) => {
+      bench.kinds.push(task.kind)
+      await tellEnding({ ...task, until: new Date(Date.now() + 24 * HOUR * 60_000) })
+    }
+    await deleteBot()
+    await saved()
+    for (const task of tasks) await archive(task)
+    await sweep()
+    const open = async () =>
+      (await agentConversations().find({ teamId }).toArray()).flatMap(
+        ({ sessionId, inputRequests = [] }) =>
+          inputRequests.map((request) => ({ sessionId, request })),
+      )
+    const [{ sessionId, request }] = (await open()) as [Awaited<ReturnType<typeof open>>[0]]
+
+    await archive(sessionId, false)
+    bench.pass(25 * HOUR)
+    await sweep()
+    expect(bench.api.sandboxes.size).toBe(1)
+    expect(await open()).toEqual([])
+
+    // Kept from its card instead: the Task is brought back with it.
+    await archive(sessionId)
+    await sweep()
+    const [{ request: again }] = (await open()) as [Awaited<ReturnType<typeof open>>[0]]
+
+    expect(again.id).toBe(request.id)
+    await answerEnding(
+      { sessionId: (await open())[0]!.sessionId, userId },
+      again,
+      { choices: [again.options![0]!] },
+      userId,
+      bench.deps,
+    )
+    expect(state()).toBe('running')
+    expect((await agentConversations().findOne({ sessionId }))?.archivedAt).toBeUndefined()
+    await saved()
+    bench.pass(48 * HOUR)
+    await sweep()
+    expect(bench.api.sandboxes.size).toBe(1)
   })
 
   test('the Agent’s own conversations, not yet erased, are no Task', async () => {
@@ -179,16 +307,29 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
 
   test('the notice stays in the Task’s conversation, which stays archived', async () => {
     const [task] = tasks as [string]
-    const told = { key: 'k', until: new Date(Date.now() + 60_000) }
 
     await archive(task)
-    await tellEnding({ userId, teamId, sessionId: task, name: 'Planilha', ...told })
+    await tellEnding({
+      kind: 'unkept',
+      userId,
+      teamId,
+      sessionId: task,
+      names: ['Planilha'],
+      key: 'k',
+    })
     const kept = await agentMessages().find({ sessionId: task }).toArray()
 
     expect(JSON.stringify(kept)).toContain('Planilha')
     expect((await agentConversations().findOne({ sessionId: task }))?.archivedAt).toBeDefined()
     expect(
-      await tellEnding({ userId, teamId, sessionId: randomUUID(), name: 'x', ...told }).then(
+      await tellEnding({
+        kind: 'unkept',
+        userId,
+        teamId,
+        sessionId: randomUUID(),
+        names: ['x'],
+        key: 'k',
+      }).then(
         () => 'told',
         () => 'not told',
       ),
@@ -218,10 +359,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
     })
     beforeEach(async () => {
       Object.assign(config.mexericaCloudWork, { provider: {} })
-      bench.deps.tellEnding = (task) =>
-        tellEnding({ ...task, until: new Date(Date.now() + 24 * HOUR * 60_000) })
+      bench.deps.tellEnding = tellEnding
       await deleteBot()
       for (const task of tasks) await archive(task)
+      // No store in this test: its files cannot be kept.
+      bench.pass(11)
+      await sweep()
+      expect(state()).toBe('paused')
     })
 
     test('it waits there, silenced and with no phone, and leads to the archived Task', async () => {
@@ -258,114 +402,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
     test('a try cut short is said once', async () => {
       const [task] = tasks as [string]
       const told = {
+        kind: 'unkept' as const,
         userId,
         teamId,
         sessionId: task,
-        name: 'x',
+        names: ['x'],
         key: 'k',
-        until: new Date(Date.now() + 60_000),
       }
 
       await tellEnding(told)
       await tellEnding(told)
       expect(await inbox()).toHaveLength(1)
       expect(await agentMessages().countDocuments({ sessionId: task })).toBe(1)
-    })
-
-    test('keeping it there brings the Task back, and the computer stays', async () => {
-      await sweep()
-      const [{ sessionId, request }] = (await inbox()) as [Awaited<ReturnType<typeof inbox>>[0]]
-
-      await answerDecision({
-        conversation: await conversation(sessionId),
-        requestId: request.id,
-        answer: { choices: [request.options![0]!] },
-        actor,
-        teamId,
-      })
-      expect((await conversation(sessionId)).archivedAt).toBeUndefined()
-      expect(await inbox()).toEqual([])
-      bench.pass(48 * HOUR)
-      await sweep()
-      expect(bench.api.sandboxes.size).toBe(1)
-    })
-
-    test.each([
-      ['answered', 2],
-      ['by hand', 2],
-      ['answered', 1],
-    ])('a moved Task brought back, %s, %i moved, keeps it', async (how, count) => {
-      for (const task of tasks) await archive(task, false)
-      // The last archived is the one told about.
-      for (const task of tasks.slice(-count)) {
-        await moveAway(task)
-      }
-      await sweep()
-      for (const task of tasks) {
-        await archive(task)
-        await Bun.sleep(5)
-        await sweep()
-      }
-      await agentConversations().updateMany({ teamId }, { $set: { archiveHomePendingEpochs: [] } })
-      const [{ sessionId, request }] = (await inbox()) as [Awaited<ReturnType<typeof inbox>>[0]]
-
-      expect(sessionId).toBe(tasks.at(-1)!)
-      if (how === 'by hand') await archive(sessionId, false)
-      else
-        await answerDecision({
-          conversation: await conversation(sessionId),
-          requestId: request.id,
-          answer: { choices: [request.options![0]!] },
-          actor,
-          teamId,
-        })
-      await sweep()
-      expect(await inbox()).toEqual([])
-      bench.pass(48 * HOUR)
-      await sweep()
-      expect(bench.api.sandboxes.size).toBe(1)
-      await archive(sessionId)
-      await sweep()
-      expect(await inbox()).toHaveLength(1)
-      bench.pass(25 * HOUR)
-      await sweep()
-      expect(bench.api.sandboxes.size).toBe(0)
-    })
-
-    test('of two moved Tasks, the one not told about keeps it too', async () => {
-      for (const task of tasks) {
-        await archive(task, false)
-        await moveAway(task)
-      }
-      await sweep()
-      for (const task of tasks) await archive(task)
-      await sweep()
-      await agentConversations().updateMany({ teamId }, { $set: { archiveHomePendingEpochs: [] } })
-      const [card] = await inbox()
-
-      await archive(
-        tasks.find((task) => task !== card!.sessionId)!,
-        false,
-      )
-      await sweep()
-      expect(await inbox()).toEqual([])
-      bench.pass(48 * HOUR)
-      await sweep()
-      expect(bench.api.sandboxes.size).toBe(1)
-    })
-
-    test('words written beside the answer that lets go keep it', async () => {
-      await sweep()
-      const [{ sessionId, request }] = (await inbox()) as [Awaited<ReturnType<typeof inbox>>[0]]
-
-      await answerDecision({
-        conversation: await conversation(sessionId),
-        requestId: request.id,
-        answer: { choices: [request.options![1]!], text: 'Espera' },
-        actor,
-        teamId,
-      })
-      expect((await conversation(sessionId)).archivedAt).toBeUndefined()
     })
 
     test('only its person answers it: no colleague, no message, no reply', async () => {
@@ -398,67 +446,39 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
       expect((await conversation(sessionId)).archivedAt).toBeDefined()
     })
 
-    test.each(['answered', 'dismissed'])('let go, %s, it goes on its day', async (how) => {
+    test.each(['answered', 'dismissed'])('%s: only a yes to deleting lets it go', async (how) => {
       await sweep()
       const [{ sessionId, request }] = (await inbox()) as [Awaited<ReturnType<typeof inbox>>[0]]
-      const args = {
-        conversation: await conversation(sessionId),
-        requestId: request.id,
-        actor,
-        teamId,
+
+      if (how === 'answered') {
+        await answerEnding(
+          { sessionId, userId },
+          request,
+          { choices: [request.options![1]!] },
+          userId,
+          bench.deps,
+        )
+        expect(bench.api.sandboxes.size).toBe(0)
+      } else {
+        await dismissDecision({
+          conversation: await conversation(sessionId),
+          requestId: request.id,
+          actor,
+          teamId,
+        })
+        bench.pass(40 * 24 * HOUR)
+        await sweep()
+        expect(bench.api.sandboxes.size).toBe(1)
       }
-
-      await (how === 'dismissed'
-        ? dismissDecision(args)
-        : answerDecision({ ...args, answer: { choices: [request.options![1]!] } }))
-      expect(await inbox()).toEqual([])
-      bench.pass(23 * HOUR)
-      await sweep()
-      expect(bench.api.sandboxes.size).toBe(1)
-      bench.pass(2 * HOUR)
-      await sweep()
-      expect(bench.api.sandboxes.size).toBe(0)
+      expect(await inbox()).toHaveLength(how === 'answered' ? 0 : 1)
     })
-
-    test('a Task brought back by hand takes the card with it', async () => {
-      await sweep()
-      await archive((await inbox())[0]!.sessionId, false)
-      await sweep()
-      expect(await inbox()).toEqual([])
-    })
-  })
-
-  test('it is never given a day to go before its person was told', async () => {
-    await deleteBot()
-    for (const task of tasks) await archive(task)
-    bench.deps.tellEnding = async () => {
-      throw new Error('down')
-    }
-    await sweep()
-    bench.pass(48 * HOUR)
-    await sweep()
-    expect(bench.api.sandboxes.size).toBe(1)
-  })
-
-  test('a Task brought back in that day keeps it', async () => {
-    await deleteBot()
-    for (const task of tasks) await archive(task)
-    await sweep()
-    await archive(tasks[0]!, false)
-    bench.pass(25 * HOUR)
-    await sweep()
-    expect(bench.api.sandboxes.size).toBe(1)
-    // Archived again, they are told again.
-    await archive(tasks[0]!)
-    await sweep()
-    expect(bench.told).toHaveLength(2)
   })
 
   test('a Task the server filed away by itself is not the person’s word', async () => {
     await deleteBot()
     await archive(tasks[0]!)
     await archive(tasks[1]!, true, 'auto_archive')
-    await sweep()
+    await saved()
     bench.pass(48 * HOUR)
     await sweep()
     expect(bench.told).toEqual([])

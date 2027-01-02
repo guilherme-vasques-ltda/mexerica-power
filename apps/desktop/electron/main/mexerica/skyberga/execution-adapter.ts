@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 304] -- One place talks to the helper that writes. */
 import { execFile, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { createInterface } from 'node:readline'
@@ -12,6 +13,7 @@ import type { DriverResult } from './session-controller.ts'
 import { isFreshGeometry } from './geometry.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import type { DraftCheck } from './step-draft.ts'
+import type { Part } from './field-reader.ts'
 
 type Request = {
   pid: number
@@ -31,6 +33,8 @@ type Request = {
   role: string
   controlIdentity?: ControlIdentity
   draft?: DraftCheck
+  /** What has to be selected still, with the same text around it, for anything to be written. */
+  chosen?: Part
   bounds: Bounds
   button?: string
   text?: string
@@ -235,7 +239,11 @@ export async function prepareNativeExecution(
       sent = true
 
       return new Promise((resolve) => {
-        const timer = setTimeout(() => finish('unknown'), 1500)
+        // A long text goes in parts of 20 letters and of one line break, and the field is read before
+        // each one.
+        const rows = (request.text ?? '').split('\n')
+        const parts = rows.reduce((sum, row) => sum + Math.ceil(row.length / 20), rows.length - 2)
+        const timer = setTimeout(() => finish('unknown'), 1500 + Math.max(0, parts) * 250)
         const aborted = () => finish('unknown')
 
         finish = (result) => {

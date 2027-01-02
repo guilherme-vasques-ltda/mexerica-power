@@ -87,6 +87,7 @@ import { mexericaPrivateRoomsConfig } from './config/mexerica-private-rooms'
 import { mexericaReservedBotsConfig } from './config/mexerica-reserved-bots'
 import { mexericaSpecialistsConfig } from './config/mexerica-specialists'
 import { mexericaSharedTasksConfig } from './config/mexerica-shared-tasks'
+import { mexericaGuestFoldersConfig } from './config/mexerica-guest-folders'
 import { mexericaOfficialMcpConfig } from './config/mexerica-official-mcp'
 import { mexericaGoogleCalendarConfig } from './config/mexerica-google-calendar'
 import { mexericaPublicBotsConfig } from './config/mexerica-public-bots'
@@ -99,6 +100,7 @@ import { mexericaSkillLinksConfig } from './config/mexerica-skill-links'
 import { mexericaCalendlyConfig } from './config/mexerica-calendly'
 import { mexericaTodoistConfig } from './config/mexerica-todoist'
 import { mexericaPersonalInboxConfig } from './config/mexerica-personal-inbox'
+import { mexericaSleepReviewConfig } from './config/mexerica-sleep-review'
 import { mexericaOpenAIAsyncConfig } from './config/mexerica-openai-async'
 import { mexericaSkillPacksConfig } from './config/mexerica-skill-packs'
 import { mexericaSkillApprovalConfig } from './config/mexerica-skill-approval'
@@ -190,6 +192,8 @@ export const config = {
   mexericaEngineConcentrate: bool('MEXERICA_ENGINE_CONCENTRATE', true),
   mexericaGestao: mexericaGestaoConfig(),
   mexericaCloudSale: mexericaCloudSaleConfig(core.nodeEnv),
+  mexericaSandboxRouting: bool('MEXERICA_SANDBOX_ROUTING', true),
+  mexericaSandboxStockDevices: new Set(optionalList('MEXERICA_SANDBOX_STOCK_DEVICES')),
   mexericaCloudWork: mexericaCloudWorkConfig(),
   mexericaModeration: mexericaModerationConfig(),
   ...mexericaMemoryConfig(),
@@ -243,6 +247,7 @@ export const config = {
   mexericaReservedBots: mexericaReservedBotsConfig(),
   mexericaSpecialists: mexericaSpecialistsConfig(),
   mexericaSharedTasks: mexericaSharedTasksConfig(),
+  mexericaGuestFolders: mexericaGuestFoldersConfig(),
   mexericaOfficialMcp: mexericaOfficialMcpConfig(),
   mexericaGoogleCalendar: mexericaGoogleCalendarConfig(),
   mexericaVaultEntries: mexericaVaultEntriesConfig(),
@@ -262,6 +267,7 @@ export const config = {
   mexericaCalendly: mexericaCalendlyConfig(),
   mexericaTodoist: mexericaTodoistConfig(),
   mexericaPersonalInbox: mexericaPersonalInboxConfig(),
+  mexericaSleepReview: mexericaSleepReviewConfig(),
   mexericaOpenAIAsync: mexericaOpenAIAsyncConfig(),
   mexericaSkillLinks: mexericaSkillLinksConfig(),
   mexericaLinear: mexericaLinearConfig(),

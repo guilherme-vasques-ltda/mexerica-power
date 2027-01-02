@@ -11,7 +11,7 @@ import { downloadEnv, requireBackendUrl } from '@/lib/agent/devices/box-instabox
 import { deleteAgentDevice, revokeAgentDeviceCredential } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
-import { protectBox } from '@/mexerica/vault-readers'
+import { protectBox, releaseBoxKeys } from '@/mexerica/vault-readers'
 
 import { settleEndedMachine } from '../box-accounts/settle'
 import { closeSpansOf } from '../cloud-work/spans'
@@ -36,6 +36,8 @@ export type CloudMachineLifecycleDeps = {
   revokeJoinToken: (ref: string) => Promise<void>
   forgetDeviceShares: (userId: string, deviceId: string) => Promise<void>
   deleteDevice: (userId: string, deviceId: string) => Promise<boolean>
+  /** Takes back the vault keys the computer was given; deleting it does too. */
+  releaseKeys: (userId: string, deviceId: string) => Promise<void>
   /** Keeps what the ending machine ran up today on its account, before its record goes. */
   settle: (machine: CloudMachine) => Promise<void>
   /** What the host needs in its environment, whatever the machine's platform. */
@@ -54,10 +56,10 @@ function requireDriver(deps: CloudMachineLifecycleDeps, machine: CloudMachine): 
   return driver
 }
 
-export function ref({ machineId, accountId }: CloudMachine): CloudMachineRef {
+export function ref({ machineId, accountId, teamId }: CloudMachine): CloudMachineRef {
   if (!machineId) throw new AppError(409, 'box_state', 'The computer is still being created')
 
-  return { machineId, ...(accountId ? { accountId } : {}) }
+  return { machineId, ...(accountId ? { accountId, teamId } : {}) }
 }
 
 /** The machine to remove: an order whose answer never came back is looked for by its own id. */
@@ -66,12 +68,28 @@ async function orderedMachine(
   machine: CloudMachine,
 ): Promise<CloudMachineRef | null> {
   if (machine.machineId) return ref(machine)
+  if (machine.accountId && driver.recoverOrder) {
+    const machineId = await driver.recoverOrder({
+      teamId: machine.teamId,
+      accountId: machine.accountId,
+      requestId: machine._id,
+    })
+
+    if (!machineId && Date.now() - machine.createdAt.getTime() < 12 * 60_000)
+      throw new AppError(503, 'box_unavailable', 'The provider order is still being reconciled.')
+
+    return machineId ? ref({ ...machine, machineId }) : null
+  }
   const found = (await driver.listOwn?.())?.find(({ requestId }) => requestId === machine._id)
 
   return found ? ref({ ...machine, machineId: found.machineId }) : null
 }
 
-async function removeComputer(deps: CloudMachineLifecycleDeps, userId: string, deviceId: string) {
+async function disconnectComputer(
+  deps: CloudMachineLifecycleDeps,
+  userId: string,
+  deviceId: string,
+) {
   await Promise.all([
     deps.revokeCredential(userId, deviceId),
     deps.disconnect(userId, deviceId),
@@ -83,6 +101,10 @@ async function removeComputer(deps: CloudMachineLifecycleDeps, userId: string, d
   })
   await deps.deleteJoinTokens(deviceId)
   await deps.forgetDeviceShares(userId, deviceId)
+}
+
+async function removeComputer(deps: CloudMachineLifecycleDeps, userId: string, deviceId: string) {
+  await disconnectComputer(deps, userId, deviceId)
   await deps.deleteDevice(userId, deviceId)
 }
 
@@ -104,7 +126,10 @@ export async function endCloudMachine(
       'box_unavailable',
       'Could not delete the computer. Try again in a few minutes.',
     )
-  if (machine.deviceId) await removeComputer(deps, machine.userId, machine.deviceId)
+  if (machine.deviceId && machine.delivered) {
+    await disconnectComputer(deps, machine.userId, machine.deviceId)
+    await deps.releaseKeys(machine.userId, machine.deviceId)
+  } else if (machine.deviceId) await removeComputer(deps, machine.userId, machine.deviceId)
   await deps.settle(machine)
   await deps.machines.remove(machine._id)
 }
@@ -185,7 +210,15 @@ export async function resumeCloudMachine(
 
   if (!driver.resume)
     throw new AppError(409, 'box_action_unsupported', 'This computer cannot be started again.')
-  await driver.resume(ref(machine), hostStartFor(driver, deps.hostEnv()))
+  const host = hostStartFor(driver, deps.hostEnv())
+
+  if (machine.accountId && machine.expiresAt)
+    await driver.resume(
+      ref(machine),
+      host,
+      Math.ceil((machine.expiresAt.getTime() - now.getTime()) / 1000),
+    )
+  else await driver.resume(ref(machine), host)
 }
 
 /** The same environment a resumed Box's host gets: this server's URL and where the CLI comes from. */
@@ -204,6 +237,7 @@ export function cloudMachineLifecycleDeps(): CloudMachineLifecycleDeps {
     revokeJoinToken,
     forgetDeviceShares,
     deleteDevice: deleteAgentDevice,
+    releaseKeys: releaseBoxKeys,
     settle: async (machine) => {
       await settleEndedMachine()(machine)
       await closeSpansOf(machine._id, new Date())

@@ -22,7 +22,9 @@ import { ConversationLifecyclePreference } from './ConversationLifecyclePreferen
 import { LiveReplyPreference } from './LiveReplyPreference'
 import { MentionModelsPreference } from './MentionModelsPreference'
 import { MobileSimulatorPreference } from './MobileSimulatorPreference'
+import { ModelPresetPreference } from './ModelPresetPreference'
 import { PromptLinkPreference } from './PromptLinkPreference'
+import { QuietWakesPreference } from './QuietWakesPreference'
 import { SidebarCountersPreference } from './SidebarCountersPreference'
 import { WaitingTipsPreference } from './WaitingTipsPreference'
 import { WhereYouLeftOffPreference } from './WhereYouLeftOffPreference'
@@ -56,8 +58,10 @@ export function AppearanceOptions({
         <SubHeader title={t('Conversations')} />
         <ActivityDetailPreference />
         <LiveReplyPreference />
+        <QuietWakesPreference />
         <TurnChangesPreference />
         <ModelDetailsPreference />
+        <ModelPresetPreference />
         <ContentMinimapPreference />
         <DetectCodePreference />
         <WaitingTipsPreference />

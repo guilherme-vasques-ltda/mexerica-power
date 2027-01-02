@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 420] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 433] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -42,6 +42,7 @@ import { defaultBrowserClosed } from '../../mexerica/skyberga/browser-closed.ts'
 import { createStepHands } from '../../mexerica/skyberga/step-hands.ts'
 import { createStepWork } from '../../mexerica/skyberga/step-work.ts'
 import { keepTabs } from '../../mexerica/skyberga/step-tab-kept.ts'
+import { createUntoldNote } from '../../mexerica/skyberga/notes/told.ts'
 import { permitsLive } from './live-preferences.ts'
 import { besideOwnApp, linkLost, sightPause } from './live-surface.ts'
 import { createScreenPermission } from './live-screen-permission.ts'
@@ -66,6 +67,7 @@ export function registerDesktopLive(
     job: NonNullable<Parameters<typeof createStepWork>[0]['over']>
     outside: () => void
     planned: Parameters<typeof desktopRequest>[0]['planned']
+    note: Parameters<typeof createUntoldNote>[0]
   },
 ) {
   const { runtime, driver, controller, liveCapture, screenAllowed, appsAllowed, liveInput } = core
@@ -145,6 +147,8 @@ export function registerDesktopLive(
         { byCursor: byKey },
         signal,
       ),
+    core.addressed,
+    { look: (grant, signal) => hands.look(grant, signal), mayPay: core.purchase.mayPay },
   )
   const direct = question.guard(liveDirectFor(core))
   const liveDeps = liveDirectDeps(core)
@@ -156,6 +160,7 @@ export function registerDesktopLive(
     written: driver.written,
     knownWindow: driver.surface,
     focus: driver.focus,
+    copied: driver.copied,
     snapshot: driver.snapshot,
     seen: core.seen,
     ...behind,
@@ -165,12 +170,16 @@ export function registerDesktopLive(
     browserClosed: defaultBrowserClosed,
   })
   const steps = createStepWork({
+    addressed: core.addressed,
     work: core.work,
     hold: core.hold,
     mayPay: core.purchase.mayPay,
     declined: core.purchase.declined,
+    downloadAsk: driver.downloadAsk,
+    mayAnswer: (grant, site) => runtime.checkPrompt(grant, site).kind === 'allowed',
     over: done?.job,
     paid: core.purchase.settled,
+    untoldNote: done && createUntoldNote(done.note),
     activity: (line, hold) =>
       core.work.step(line ? liveStepText(line, activeLocaleCode()) : null, { hold }),
     sessions: controller,
@@ -185,10 +194,12 @@ export function registerDesktopLive(
     session: () => controller.grant()?.sessionId ?? null,
   })
   const pointer = createLivePoint({ ink: core.ink, sessions: controller })
+  const untoldNote = done && createUntoldNote(done.note)
   const tool = createLiveToolBridge({
     direct,
     askBot: handoff.ask,
     botWorking: handoff.working,
+    untoldNote: (grant, stream) => untoldNote?.(stream, allowed(grant)?.bundleId) ?? null,
     acted() {
       handoff.forget()
       done?.outside()
@@ -211,7 +222,9 @@ export function registerDesktopLive(
       if (intent.action === 'type_text') {
         const { role, redactedLabel } = intent.target.semantic
 
-        question.typed(role, redactedLabel, intent.args.text)
+        const field = question.typed(role, redactedLabel, intent.args.text)
+
+        if (field) core.addressed.typed(field, intent.target)
       }
       if (intent.action === 'show') pointer.forget()
       try {

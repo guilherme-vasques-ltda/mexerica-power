@@ -23,6 +23,10 @@ import type {
 
 import type { SkybergaQuickPatch, SkybergaQuickSettings } from './quick-preferences.ts'
 import type { EngineStatus } from '../../../../../packages/skyberga/src/engine-status.ts'
+import type {
+  PlanningAiView,
+  PlanningPreference,
+} from '../../../../../packages/skyberga/src/planning-ai.ts'
 
 export type {
   CommandReply,
@@ -78,6 +82,7 @@ export type ProtectedApp = { bundleId: string; name: string }
 export type SkybergaShortcuts = { pointAndAsk: string; focusHud: string }
 
 export type SkybergaSettingsState = JevKeyStatus & {
+  planningAi?: PlanningAiView
   liveConfig?: LiveConfig | null
   windowsLive?: boolean
   liveConsent?: boolean
@@ -90,6 +95,7 @@ export type SkybergaSettingsState = JevKeyStatus & {
   allowAct: boolean
   listenWhilePointing: boolean
   windowWatch?: boolean
+  cornerBrowser?: boolean
   shortcuts: SkybergaShortcuts
   /** Shipped with Mexerica. Shown locked; nothing here removes one. */
   mandatoryApps: readonly ProtectedApp[]
@@ -115,6 +121,7 @@ export type SkybergaSettingsPatch = Partial<
     | 'allowAct'
     | 'listenWhilePointing'
     | 'windowWatch'
+    | 'cornerBrowser'
     | 'userApps'
     | 'openrouterModel'
     | 'geminiReuseMexericaKey'
@@ -127,6 +134,7 @@ export type SkybergaSettingsPatch = Partial<
     liveConfig: LiveConfig
     liveConsent: boolean
     liveConsentFor: LiveConfig
+    planningPreference: PlanningPreference
     quick: SkybergaQuickPatch
   }
 >

@@ -15,6 +15,7 @@ import type { UIMessage } from 'ai'
 import { getNuphosUserById } from '@/lib/identity/auth'
 import { AppError } from '@/lib/errors'
 import { parseModelHint } from '@/mexerica/model-hint'
+import { agentWrittenMark } from '@/mexerica/own-request/agent-written'
 import { logError } from '@/lib/observability'
 import { resolveSessionReplyQuote } from '@/mexerica/quote/resolve-reply-quote'
 import { SAVED_HELP, claimsSavedHelp } from '@/mexerica/skyberga/saved-help'
@@ -36,7 +37,7 @@ export async function createMessageMetadata(
   ])
 
   const displayName = user?.name || user?.username || userId
-  const token = cliToken ? { cliTokenId: cliToken.id } : {}
+  const token = { ...(cliToken ? { cliTokenId: cliToken.id } : {}), ...agentWrittenMark() }
 
   if (cliToken?.kind === 'agent') {
     return {

@@ -24,6 +24,7 @@ WORKDIR /app
 COPY apps/backend/package.json apps/backend/bun.lock ./
 COPY packages/chat-ui /packages/chat-ui
 COPY packages/plugin-sdk /packages/plugin-sdk
+COPY packages/sandbox /packages/sandbox
 RUN bun install --frozen-lockfile --production
 
 # --- runtime: copy deps + source, run with bun -----------------------------
@@ -37,6 +38,7 @@ COPY apps/backend/package.json ./package.json
 COPY apps/backend/tsconfig.json ./tsconfig.json
 COPY apps/backend/src ./src
 COPY packages/skyberga/src /packages/skyberga/src
+COPY packages/agent-capabilities/src /packages/agent-capabilities/src
 COPY packages/redaction/src /packages/redaction/src
 COPY packages/comment-anchor/src /packages/comment-anchor/src
 COPY packages/context-budget/src /packages/context-budget/src
@@ -51,7 +53,7 @@ COPY --chmod=0755 apps/backend/bin/nuphos-admin /usr/local/bin/nuphos-admin
 
 # Drop privileges. The oven/bun image ships with the `bun` user (uid 1000).
 USER bun
-RUN --network=none bun -e 'await import("@mexerica/chat-ui"); await import("@mexerica/chat-ui/schema"); await import("@mexerica/plugin-sdk")'
+RUN --network=none bun -e 'await import("@mexerica/chat-ui"); await import("@mexerica/chat-ui/schema"); await import("@mexerica/plugin-sdk"); await import("@mexerica/sandbox")'
 
 EXPOSE 3000
 CMD ["bun", "run", "src/index.ts"]

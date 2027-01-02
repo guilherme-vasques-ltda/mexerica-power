@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createRequire } from 'node:module'
 import { isAbsolute } from 'node:path'
+import { setTimeout as wait } from 'node:timers/promises'
 
-import { activeLocaleCode } from '../../i18n.ts'
+import { appearanceArgs } from './window-appearance.ts'
 
 import { createBarPlace } from './bar-place.ts'
+import { fitPanel, hasSize } from './panel-fit.ts'
 import { createPointerForwardingGate } from './pointer-forwarding-gate.ts'
 import { letKeyboardGo } from './windows.ts'
 
@@ -13,6 +15,9 @@ import type { BarMove } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { BrowserWindow, BrowserWindowConstructorOptions, Point, Rectangle } from 'electron'
 
 export const HUD_URL = 'app://./local-runtime/skyberga-hud.html'
+
+/** How long the bar waits for its first size. Out of shape beats a question nobody sees. */
+const FIRST_SIZE_MS = 500
 
 type Focus = 'passive' | 'composer' | 'approval'
 export type HudInputScope = { windowId: number; bounds: Rectangle; keyboard: boolean } | null
@@ -59,11 +64,13 @@ export function createSkybergaHudWindow(
     webPreferences: {
       preload: options.preload,
       partition: options.partition,
-      additionalArguments: ['--mexerica-skyberga=hud', `--mexerica-locale=${activeLocaleCode()}`],
+      additionalArguments: ['--mexerica-skyberga=hud', ...appearanceArgs()],
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
       nodeIntegrationInSubFrames: false,
+      // A hidden page is given less of the processor, and the bar would take longer to appear.
+      backgroundThrottling: false,
     },
   })
   let focus: Focus = 'passive'
@@ -107,6 +114,7 @@ export function createSkybergaHudWindow(
       { getBounds: () => win.getBounds(), setBounds: (bounds) => win.setBounds(bounds, false) },
       options.bar,
     )
+  const sized = new AbortController()
 
   function placed(moved: boolean) {
     if (!moved) return
@@ -138,16 +146,12 @@ export function createSkybergaHudWindow(
   }
 
   function resizeContent(size: { width: number; height: number }) {
-    if (
-      !size ||
-      !Number.isFinite(size.width) ||
-      size.width <= 0 ||
-      !Number.isFinite(size.height) ||
-      size.height <= 0 ||
-      win.isDestroyed()
-    )
-      return
-    if (bar) return placed(bar.resize(size))
+    if (!hasSize(size) || win.isDestroyed()) return
+    if (bar) {
+      sized.abort()
+
+      return placed(bar.resize(size))
+    }
     const bounds = win.getBounds()
     let area: Rectangle | undefined
 
@@ -158,26 +162,10 @@ export function createSkybergaHudWindow(
     } catch {
       return
     }
-    if (!area || ![area.x, area.y, area.width, area.height].every(Number.isFinite)) return
-    const left = Math.ceil(area.x)
-    const top = Math.ceil(area.y)
-    const right = Math.floor(area.x + area.width)
-    const bottom = Math.floor(area.y + area.height)
+    const next = area && fitPanel(size, bounds, area)
 
-    if (!Number.isFinite(right) || !Number.isFinite(bottom) || right <= left || bottom <= top)
-      return
-
-    const maxWidth = Math.min(480, Math.max(1, right - left - 16))
-    const maxHeight = Math.max(1, bottom - top - 16)
-    const width = Math.min(maxWidth, Math.max(320, Math.ceil(size.width)))
-    const height = Math.min(maxHeight, Math.max(120, Math.ceil(size.height)))
-    const x = Math.max(left, Math.min(bounds.x, right - width))
-    const y = Math.max(top, Math.min(bounds.y, bottom - height))
-
-    if (x === bounds.x && y === bounds.y && width === bounds.width && height === bounds.height)
-      return
-
-    win.setBounds({ x, y, width, height }, false)
+    if (!next) return
+    win.setBounds(next, false)
     // The old mouse hit and polling delay belong to the previous bounds.
     pointer?.stop()
     updateInputScope()
@@ -202,6 +190,7 @@ export function createSkybergaHudWindow(
   win.on('responsive', () => {
     answering = true
   })
+  win.once('show', () => win.webContents.setBackgroundThrottling(true))
   win.on('show', updateInputScope)
   win.on('hide', () => {
     options.onUnavailable?.(win)
@@ -240,11 +229,18 @@ export function createSkybergaHudWindow(
     updateInputScope()
   }
 
-  const ready = options.document === HUD_URL ? win.loadURL(HUD_URL) : win.loadFile(options.document)
+  const load = options.document === HUD_URL ? win.loadURL(HUD_URL) : win.loadFile(options.document)
+
+  async function inPlace() {
+    await load
+    await wait(FIRST_SIZE_MS, null, { signal: sized.signal }).catch(() => null)
+    if (!sized.signal.aborted && !win.isDestroyed()) placed(bar?.resize(win.getBounds()) ?? false)
+  }
 
   return {
     win,
-    ready,
+    /** Loaded, and the bar already where it belongs: shown before that, it is seen moving there. */
+    ready: bar ? inPlace() : load,
     show: () => setFocus('passive'),
     setFocus,
     setClickThrough,

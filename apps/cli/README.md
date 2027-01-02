@@ -32,16 +32,19 @@ Automatic updates are off.
 ## Stock machines
 
 For whoever runs a server's stock of cloud computers, not for people's own computers. A machine
-enrolls with a one-time code that lasts 10 minutes, keeps its own key and only reports its
-health; it joins no team, opens no port and runs nothing the server sends. On an empty Ubuntu
-24.04 or Debian 12 or 13 x86_64 server, as root, with `install-machine.sh` beside `install.sh`:
+enrolls with a one-time code that lasts 10 minutes, keeps its own key, reports its health and
+opens no port. While in stock it belongs to no team and runs nothing the server sends. Within a
+minute of a team getting it, it joins by itself and starts that team's Agents, as the user
+`mexerica-agent`: without administrator rights and without access to the machine's own key. On an
+empty Ubuntu 24.04 or Debian 12 or 13 x86_64 server, as root, with `install-machine.sh` beside
+`install.sh`:
 
 ```sh
 sh install-machine.sh --server URL
 ```
 
 Running it again with a new code reinstalls the identity, and the earlier one stops being
-accepted. No server offers these routes yet.
+accepted. A machine a team has used is refused: wipe it first.
 
 ## Usage
 

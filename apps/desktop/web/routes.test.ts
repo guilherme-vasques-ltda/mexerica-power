@@ -44,9 +44,26 @@ void test('no route that makes a credential or another way in is on the list', (
     'PUT /mexerica-vault/password',
     'PUT /teams/:teamId/mexerica-projects/notes/key',
     'GET /teams/:teamId/runtime-terminal/:sessionId',
+    'GET /agent/devices/:deviceId/runtime-tunnel',
+    'POST /teams/:teamId/gcp-projects/:projectId/gce-instances/:name/ssh-access',
   ])
     assert.ok(!committed.passed.includes(route), route)
   assert.ok(committed.passed.every((route) => !route.includes('/admin/')))
+})
+
+void test('routes asked through a helper, or with a method given from outside, are on the list', () => {
+  for (const route of [
+    'GET /auth/ai-consent',
+    'PUT /auth/ai-consent',
+    'GET /invitations',
+    'GET /teams/:teamId/invitations',
+    'GET /mexerica-search/messages',
+    'GET /mexerica-plugins/v1/:teamId/catalog',
+    'GET /mexerica-mcp-calls/calls',
+    'POST /mexerica-bot-bridge/owner/:teamId',
+    'GET /teams/:teamId/box-accounts',
+  ])
+    assert.ok(committed.passed.includes(route), route)
 })
 
 void test('no header kept out of the API is sent to it', () => {

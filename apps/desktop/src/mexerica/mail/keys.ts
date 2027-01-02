@@ -8,6 +8,8 @@ export const mailKeys = {
   all: ({ teamId, userId }: MailScope) => [...queryKeys.team(teamId), 'mail', userId] as const,
   state: (scope: MailScope) => [...mailKeys.all(scope), 'state'] as const,
   reminders: (scope: MailScope) => [...mailKeys.all(scope), 'reminders'] as const,
+  stock: (scope: MailScope, account: string, message: string, watch: string, source: string) =>
+    [...mailKeys.all(scope), 'stock', account, message, watch, source] as const,
   accounts: (scope: MailScope) => [...mailKeys.all(scope), 'accounts'] as const,
   gmail: (scope: MailScope) => [...mailKeys.all(scope), 'gmail'] as const,
   lists: (scope: MailScope) => [...mailKeys.all(scope), 'list'] as const,

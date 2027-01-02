@@ -115,7 +115,7 @@ export function DelegationCard({
         {onOpenTower && (
           <Button size="sm" variant="secondary" onClick={onOpenTower}>
             {t('Open Control tower')}
-            <ChevronRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
+            <ChevronRight aria-hidden className="size-3.5" />
           </Button>
         )}
       </div>

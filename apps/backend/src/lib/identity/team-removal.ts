@@ -5,6 +5,7 @@ import { withTransaction } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 import { revokeComposioOnTeamDeletion } from '@/mexerica/composio-departures'
 import { revokeDriveMembership } from '@/mexerica/drive/departure'
+import { revokeGuestFolderMembership } from '@/mexerica/guest-folders/store'
 import { revokeProjectMembership } from '@/mexerica/shared-projects/store'
 import { revokeSharedTaskMembership } from '@/mexerica/shared-tasks/departure'
 import { protectTeamBoxes } from '@/mexerica/vault-readers'
@@ -87,6 +88,7 @@ export async function removeUserFromTeam(
     if (removed) {
       await revokeSharedTaskMembership(teamObjectId, target, at, session)
       await revokeDriveMembership(teamId, userId, session)
+      await revokeGuestFolderMembership(teamId, userId, session)
       await revokeProjectMembership(teamId, userId, session)
     }
   })
@@ -266,6 +268,7 @@ export async function leaveTeam(teamId: string, actorUserId: string): Promise<Le
     if (removed) {
       await revokeSharedTaskMembership(teamObjectId, self, at, session)
       await revokeDriveMembership(teamId, actorUserId, session)
+      await revokeGuestFolderMembership(teamId, actorUserId, session)
       await revokeProjectMembership(teamId, actorUserId, session)
     }
   })

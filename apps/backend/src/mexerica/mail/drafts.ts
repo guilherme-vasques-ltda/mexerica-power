@@ -15,7 +15,7 @@ import type { Draft, DraftInput, DraftState, MailAttachment } from './contract'
 import type { NewFile } from './message-view'
 import type { MailScope } from './plugin'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
-import type { Filter } from 'mongodb'
+import type { ClientSession, Filter } from 'mongodb'
 
 export const DRAFTS = 'mexerica_mail_drafts'
 export const DRAFT_FILES = 'mexerica_mail_draft_files'
@@ -36,6 +36,7 @@ export type DraftContent = Pick<DraftInput, 'to' | 'cc' | 'bcc' | 'subject' | 't
   files: DraftFile[]
 }
 export type DraftRow = {
+  stockBinding?: import('./stock-reply').StockBinding
   _id: string
   teamId: string
   ownerUserId: string
@@ -139,13 +140,16 @@ export async function createDraft(
   scope: MailScope,
   accountId: string,
   content: DraftContent,
+  stockBinding?: DraftRow['stockBinding'],
+  session?: ClientSession,
 ): Promise<DraftRow> {
   await indexes()
-  if ((await mailDrafts().countDocuments(owned(scope))) >= LIMITS.drafts)
+  if ((await mailDrafts().countDocuments(owned(scope), { session })) >= LIMITS.drafts)
     throw mailErrors.draftLimit()
   const _id = randomUUID()
   const row: DraftRow = {
     _id,
+    ...(stockBinding ? { stockBinding } : {}),
     ...owned(scope),
     accountId,
     content: sealFor(scope, _id, content),
@@ -154,7 +158,7 @@ export async function createDraft(
     updatedAt: new Date(),
   }
 
-  await mailDrafts().insertOne(row)
+  await mailDrafts().insertOne(row, { session })
 
   return row
 }
@@ -187,8 +191,8 @@ export const saveDraft = (
 export const claimForSending = (row: DraftRow) =>
   change(row, { state: 'draft' }, { state: 'sending', sendingSince: new Date() }, { bump: false })
 
-export const settle = (row: DraftRow, state: 'draft' | 'uncertain') =>
-  change(row, { state: 'sending' }, { state }, { bump: false })
+export const settle = (row: DraftRow, state: 'draft' | 'uncertain', bump = false) =>
+  change(row, { state: 'sending' }, { state }, { bump })
 
 /** The person looked and decided to go on. It becomes another version, so it needs another yes. */
 export async function reopenDraft(scope: MailScope, id: string, revision: number) {
@@ -270,26 +274,25 @@ export async function fileBytes(scope: MailScope, file: DraftFile): Promise<Buff
   return bytes
 }
 
-export async function dropDraft(row: DraftRow, only: Filter<DraftRow> = {}): Promise<void> {
-  const { deletedCount } = await mailDrafts().deleteOne({
-    _id: row._id,
-    ownerUserId: row.ownerUserId,
-    ...only,
-  })
+export async function dropDraft(row: DraftRow, state: DraftState): Promise<boolean> {
+  const owner = { teamId: row.teamId, ownerUserId: row.ownerUserId }
+  const { _id, revision } = row
+  const { deletedCount } = await mailDrafts().deleteOne({ ...owner, _id, revision, state })
 
-  if (deletedCount || !Object.keys(only).length)
-    await mailDraftFiles().deleteMany({ draftId: row._id, ownerUserId: row.ownerUserId })
+  if (!deletedCount) return false
+  await mailDraftFiles().deleteMany({ ...owner, draftId: _id })
+
+  return true
 }
 
 /** Only as it was left here: one edited or sent from another window meanwhile stays. */
-export const dropUntouched = (row: DraftRow) =>
-  dropDraft(row, { revision: row.revision, state: 'draft' })
+export const dropUntouched = (row: DraftRow) => dropDraft(row, 'draft')
 
 export async function removeDraft(scope: MailScope, id: string): Promise<void> {
   const row = await getDraft(scope, id)
 
   if (stateOf(row) === 'sending') throw mailErrors.changed()
-  await dropDraft(row)
+  if (!(await dropDraft(row, row.state))) throw mailErrors.changed()
 }
 
 export const eraseMailDrafts = (scope: MailScope) =>

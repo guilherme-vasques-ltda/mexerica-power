@@ -17,12 +17,12 @@ import {
 } from 'lucide-react'
 
 import { t } from '../../i18n/index.ts'
+import { isMac, isWindows } from '../../lib/platform.ts'
 import { ACTION_APPROVAL_SECTION } from '../approval-default/mode.ts'
 import { BERGA_NAME } from '../berga/name.ts'
 import { BOTS_SECTION, resolveBotEditor } from '../bot-settings/route.ts'
 import { STORAGE_CONNECT_ANCHOR } from '../files/settings-link.ts'
 import { MEMORY_SETTINGS_SECTION, resolveMemorySettings } from '../memory-center/settings-route.ts'
-import { isMac, isWindows } from '../../lib/platform.ts'
 import { desktopBridge, SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 
 import { CHAT_SETTINGS_ENTRY, teamChatKeywords } from './chat-settings-entry.ts'
@@ -109,6 +109,9 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('Technical activity'),
     t('Replies as they are written'),
     t("Shows the Bot's reply in your chat with it while it is still being written."),
+    t(
+      'Groups Berga’s background activity into one line. Questions, approvals and updates for you always appear.',
+    ),
     t('Tips while you wait'),
     t('Shows a short tip about the app when a reply takes a while.'),
   ],

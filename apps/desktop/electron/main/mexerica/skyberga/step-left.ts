@@ -1,20 +1,27 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 315] -- What is told of a list of steps is kept in one place. */
 // What a work that stopped still has to do, from its own record and not from what the Bot remembers.
-import { namesUnder, pressedName } from './approve-step.ts'
+import { namesUnder, pressedNames } from './approve-step.ts'
 import { textFingerprint } from './step-draft.ts'
 import { norm } from './named-alike.ts'
 import { DRAFT_SHORTCUTS, saves } from './work-step.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
 import type { Place } from './step-place.ts'
+import type { StepCause } from './step-cause.ts'
+import type { DownloadAnswer } from './download-ask.ts'
 import type { WindowView } from './window-view.ts'
 import type { WorkMark, WorkStep } from './work-step.ts'
+import type { PersonNote } from '../../../../shared/mexerica/skyberga-notes.ts'
 import type { ToolRefusal } from '../../skyberga/live/live-transport.ts'
 
 export type StepReport = {
   index: number
   status: 'done' | 'unconfirmed' | 'failed' | 'uncertain' | 'cancelled'
-  reason?: ToolRefusal | 'recipient_unknown' | 'notice_unavailable' | 'effect_unknown'
+  /** `read_note`: the person has a note for that app, and the Agent did not have it yet. */
+  reason?: ToolRefusal | 'recipient_unknown' | 'notice_unavailable' | 'effect_unknown' | 'read_note'
+  /** Why the control was not found, as the window says after the step. */
+  cause?: StepCause
   saved?: true
   savedOnDesktop?: true
   sentItem?: true
@@ -32,6 +39,12 @@ export type WorkReport = {
   marks: ({ index: number } & WorkMark)[]
   left: Record<string, unknown>[]
   screen: WindowView | null
+  /** Safari asked whether this site may download files, and what the person said on the bar. */
+  download?: DownloadAnswer
+  /** Safari asks something else that only the person may answer. */
+  asksPerson?: true
+  /** An event of Calendar that may not be saved: its editor is open, or none was seen to open. */
+  unsaved?: true
   /** The person or a safety check paused this work and it went on. */
   resumed?: true
   /** Calls in a row of this request that did nothing, this one too. */
@@ -40,6 +53,8 @@ export type WorkReport = {
   repeated?: true
   /** A form button was held back: fields it would send were typed before a pause. */
   fieldsBeforePause?: true
+  /** What the person wrote for the app of `screen`. Nothing here reads it. */
+  personNote?: PersonNote
 }
 
 const appOf = ({ direct }: WorkStep) =>
@@ -125,10 +140,10 @@ export function effectRecord(typed: Map<string, string>, planned?: readonly Work
     },
     /** Pressed, and nobody saw what it did: it is never pressed again by guess. */
     unseen(step: WorkStep, place: Place | null, under: readonly string[] = []) {
-      const name = pressedName(step)
+      const names = pressedNames(step)
 
       if (!place) return
-      for (const one of name ? [name] : under)
+      for (const one of names.length ? names : under)
         unseen.set(windowKey(place), [...(unseen.get(windowKey(place)) ?? []), one])
     },
     /** Whether this presses one of those again, also by a key with the cursor on it. */
@@ -136,8 +151,8 @@ export function effectRecord(typed: Map<string, string>, planned?: readonly Work
       const before = place && unseen.get(windowKey(place))
 
       if (!before) return false
-      const name = pressedName(step)
-      const names = name ? [name] : namesUnder(step, focus)
+      const own = pressedNames(step)
+      const names = own.length ? own : namesUnder(step, focus)
 
       // A button is also found by part of its name, so either one may be the other cut short.
       // With no answer about the cursor, it may still be on that same button.
@@ -247,13 +262,20 @@ export function stepReport(
   began: number,
   status: StepReport['status'],
   reason?: StepReport['reason'],
-  proof?: { sentItem: boolean; savedOnDesktop?: true; askedName?: true; answered?: boolean },
+  proof?: {
+    sentItem: boolean
+    savedOnDesktop?: true
+    askedName?: true
+    answered?: boolean
+    event?: boolean
+  },
 ): StepReport {
   return {
     index,
     status,
     ...(reason && { reason }),
-    ...(status === 'done' && saves(step) && !proof?.askedName && { saved: true }),
+    ...(status === 'done' &&
+      (proof?.event || (saves(step) && !proof?.askedName)) && { saved: true }),
     ...(status === 'done' && step.saveAs && proof?.savedOnDesktop && { savedOnDesktop: true }),
     ...(proof?.sentItem && { sentItem: true }),
     ...(proof?.askedName && { askedName: true }),

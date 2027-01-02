@@ -32,7 +32,7 @@ export function ChatEngineRow({ engine, onLeave }: { engine: ChatEngine; onLeave
       />
       <span className="shrink-0 text-main">{t('Where it runs')}</span>
       <span className="min-w-0 flex-1 truncate text-end text-secondary">{name}</span>
-      <ChevronRight aria-hidden className="size-3.5 shrink-0 text-tertiary rtl:rotate-180" />
+      <ChevronRight aria-hidden className="size-3.5 shrink-0 text-tertiary" />
     </button>
   )
 }

@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
+import { isPlanningPreference } from '../../../../../../packages/skyberga/src/planning-ai.ts'
 import {
   asksAnyQuickEnable,
   asksChildQuickEnable,
@@ -44,7 +45,7 @@ export function preferences(dir: string) {
   let path = ''
   let current = defaults()
   let consentRevision = 0
-  let watchChoice: boolean | undefined
+  const featureChoices = new Map<string, boolean>()
 
   function load(account: string) {
     const file = join(
@@ -55,7 +56,7 @@ export function preferences(dir: string) {
     if (path !== file) {
       consentRevision++
       path = file
-      watchChoice = undefined
+      featureChoices.clear()
       current = defaults()
       try {
         const stored = JSON.parse(readFileSync(path, 'utf8')) as MutableSettings & {
@@ -107,28 +108,47 @@ export function preferences(dir: string) {
     return current
   }
 
+  function feature(account: string, name: string, setting?: boolean): boolean {
+    load(account)
+    const file = `${path}.${name}`
+
+    if (setting !== undefined) {
+      writeFileSync(file + '.new', setting ? 'on' : 'off', { mode: 0o600 })
+      renameSync(file + '.new', file)
+      featureChoices.set(name, setting)
+
+      return setting
+    }
+    const known = featureChoices.get(name)
+
+    if (known !== undefined) return known
+    let enabled: boolean
+
+    try {
+      enabled = readFileSync(file, 'utf8') === 'on'
+    } catch (error) {
+      enabled = (error as NodeJS.ErrnoException).code === 'ENOENT'
+    }
+    featureChoices.set(name, enabled)
+
+    return enabled
+  }
+
   return {
     load,
-    windowWatch(account: string, setting?: boolean) {
+    planningPreference(account: string) {
       load(account)
-      const file = path + '.window-watch'
-
-      if (setting !== undefined) {
-        writeFileSync(file + '.new', setting ? 'on' : 'off', { mode: 0o600 })
-        renameSync(file + '.new', file)
-        watchChoice = setting
-
-        return setting
-      }
-      if (watchChoice !== undefined) return watchChoice
       try {
-        watchChoice = readFileSync(file, 'utf8') === 'on'
-      } catch (error) {
-        watchChoice = (error as NodeJS.ErrnoException).code === 'ENOENT'
-      }
+        const saved = readFileSync(`${path}.planning`, 'utf8')
 
-      return watchChoice
+        return isPlanningPreference(saved) ? saved : 'agent'
+      } catch (error) {
+        return (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'fast' : 'agent'
+      }
     },
+    windowWatch: (account: string, setting?: boolean) => feature(account, 'window-watch', setting),
+    cornerBrowser: (account: string, setting?: boolean) =>
+      feature(account, 'corner-browser', setting),
     /** Act for who never chose one. */
     mode(account: string): SessionMode {
       load(account)
@@ -155,6 +175,7 @@ export function preferences(dir: string) {
         consent,
         shortcuts,
         liveConsentFor,
+        planningPreference,
         quick,
         ...rest
       } = patch
@@ -213,6 +234,10 @@ export function preferences(dir: string) {
         consentRevision++
       writeFileSync(path + '.new', JSON.stringify(next), { mode: 0o600 })
       renameSync(path + '.new', path)
+      if (planningPreference !== undefined) {
+        writeFileSync(`${path}.planning.new`, planningPreference, { mode: 0o600 })
+        renameSync(`${path}.planning.new`, `${path}.planning`)
+      }
       if (patch.enabled !== undefined) writeFileSync(chosen(path), '', { mode: 0o600 })
       current = next
 

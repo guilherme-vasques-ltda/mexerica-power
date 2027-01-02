@@ -184,7 +184,7 @@ export function FollowUps({
       : []
   const account = commonAccount(items)
   const needsYou = items.filter(
-    (item) => item.state !== 'scheduled' && item.state !== 'paused',
+    (item) => item.stockNotice?.proof || (item.state !== 'scheduled' && item.state !== 'paused'),
   ).length
   const list = (
     <div
@@ -239,7 +239,7 @@ export function FollowUps({
           </span>
           <ChevronRight
             aria-hidden
-            className="size-3.5 shrink-0 text-tertiary transition-colors duration-150 group-hover:text-link rtl:rotate-180 motion-reduce:transition-none"
+            className="size-3.5 shrink-0 text-tertiary transition-colors duration-150 group-hover:text-link motion-reduce:transition-none"
           />
         </Button>
         {offer?.action === 'prepare' && (

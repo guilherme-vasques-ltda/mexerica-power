@@ -2,17 +2,21 @@
 // A click that came alone, from Live or "click this": nobody asked about it yet, so what it presses
 // says whether the person is asked first.
 import { forBar } from './amount.ts'
+import { everyone } from './addressed.ts'
 import { aimedAt, aimKey } from './aim.ts'
 import { endingOfDrop, endingOfLabel } from './label-ending.ts'
 
 import type { ActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { HoldFor, SkybergaHold } from './hold.ts'
+import type { createAddressed } from './addressed.ts'
 import type { Agreed, Aim } from './aim.ts'
 
 /** Null when it takes no question. */
 export function clickQuestion(
   { action, args, target }: ActionIntent,
   aim?: Aim | null,
+  /** Who the message in that window was written to. */
+  people: readonly string[] = [],
 ): HoldFor | null {
   if (action !== 'click' || args.button === 'right') return null
   const { role, redactedLabel } = target.semantic
@@ -20,7 +24,11 @@ export function clickQuestion(
     ? endingOfDrop(args.to.redactedLabel)
     : (aim?.ends ?? endingOfLabel(redactedLabel, role))
 
-  return ends && { kind: ends, what: 'other', to: forBar(args.to ? aim?.name : aimedAt(aim)) }
+  if (!ends && aim?.unsaid) return { kind: 'approve', what: 'other', to: forBar(aim.name) }
+
+  const to = forBar(args.to ? aim?.name : aimedAt(aim))
+
+  return ends && { kind: ends, what: 'other', to: ends === 'send' ? everyone(to, people) : to }
 }
 
 /**
@@ -28,17 +36,25 @@ export function clickQuestion(
  * button, and `changed` when the yes was for another.
  */
 export const asksFirst =
-  (hold: () => Pick<SkybergaHold, 'wait'>) =>
+  (
+    hold: () => Pick<SkybergaHold, 'wait'>,
+    addressed?: Pick<ReturnType<typeof createAddressed>, 'at' | 'sent'>,
+  ) =>
   (intent: ActionIntent, aim?: Aim | null, agreed?: Agreed) => {
     if (agreed && agreed.kind !== 'approve' && agreed.aim !== aimKey(aim))
       return async () => 'changed' as const
-    const question = clickQuestion(intent, aim)
+    const question = clickQuestion(intent, aim, addressed?.at(intent.target))
 
-    if (!question || question.kind === agreed?.kind) return null
+    // Any yes to this button is enough for one that does not say what it does.
+    if (!question || question.kind === agreed?.kind || (agreed && question.kind === 'approve'))
+      return null
 
     return async (signal: AbortSignal) => {
       const held = await hold().wait(intent.grant, question, signal)
+      const yes = held !== null && typeof held === 'object'
 
-      return held !== null && typeof held === 'object'
+      if (yes && question.kind === 'send') addressed?.sent(intent.target, false)
+
+      return yes
     }
   }

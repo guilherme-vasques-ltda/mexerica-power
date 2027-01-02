@@ -3,11 +3,19 @@
 import { ObjectId } from 'mongodb'
 
 import { triggerIdOf } from '@/lib/agent/trigger-missed-runs'
+import { runtimeProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { logError } from '@/lib/observability'
+import { supportOf } from '@/mexerica/agent-capabilities'
 
 import { standingAutomation } from './automation'
 import { recordLeftOut } from './left-out'
-import { actionTarget, allowsAction, nativeAction, savesInstructions } from './rule'
+import {
+  actionTarget,
+  allowsAction,
+  instructionsDigest,
+  nativeAction,
+  savesInstructions,
+} from './rule'
 import { listPermissions } from './store'
 
 import type { AutomationAction } from './rule'
@@ -27,6 +35,10 @@ export function automationOf(messages: PendingUserMessage[]): string | undefined
     : undefined
 }
 
+/** The instructions the fire was written from, or nothing for one queued without saying. */
+export const instructionsOf = (messages: PendingUserMessage[]): string | undefined =>
+  automationOf(messages) === undefined ? undefined : messages[0]?.automationInstructions
+
 /** What a run its owner watches started from, or nothing for any other. Only the server marks it. */
 export const rehearsalOf = (messages: PendingUserMessage[]): string | undefined =>
   automationOf(messages) !== undefined && messages[0]?.manualFire === true
@@ -44,6 +56,8 @@ type SkippedStep = {
   unanswered: boolean
   /** A channel other than the one that called: Full Access lets it. */
   otherChannel?: 'post' | 'use'
+  /** A command or a file of an AI that takes no permissions: Full Access lets it. */
+  ownWork?: 'command' | 'file'
 }
 
 /** What the permission bridge asks of a run. */
@@ -67,9 +81,11 @@ export class AutomationRun {
       sessionId: string
       runtimeId: string
     },
+    /** The `instructionsDigest` of what this run was told to do. */
+    private readonly instructions?: string,
     /** The `permissionBasis` a rehearsal started from. */
     private readonly rehearsed?: string,
-    /** Its AI takes no permissions: the run only tells the owner of a channel it could not use. */
+    /** Its AI takes no permissions: the run only tells the owner what Full Access would let it do. */
     private readonly channelsOnly = false,
   ) {
     this.rehearsal = rehearsed !== undefined
@@ -96,7 +112,11 @@ export class AutomationRun {
         live.conversation.pendingUnsignedSteers?.length
       )
         return
-      const permissions = (await listPermissions(scope)).filter(({ basis }) => basis === live.basis)
+      // A run that waited while the instructions changed takes nothing allowed to the new ones.
+      const current = this.instructions === instructionsDigest(live.trigger.messageTemplate)
+      const permissions = current
+        ? (await listPermissions(scope)).filter(({ basis }) => basis === live.basis)
+        : []
 
       if (permissions.some((permission) => allowsAction(permission, action)) && !this.isJoined())
         return true
@@ -141,14 +161,14 @@ export class AutomationRun {
   /** Like a card, it offers no folder or site to allow for good once the turn has words of others. */
   private async keepLeftOut(
     toolCall: OpenAbPermissionRequest['toolCall'],
-    { alwaysAsks, unanswered, otherChannel }: SkippedStep,
+    { alwaysAsks, unanswered, otherChannel, ownWork }: SkippedStep,
     onlyOnce: boolean,
   ): Promise<void> {
-    if (this.channelsOnly && !otherChannel) return
+    if (this.channelsOnly && !otherChannel && !ownWork) return
     const { sessionId: _sessionId, runtimeId: _runtimeId, ...scope } = this.scope
 
     try {
-      const action = alwaysAsks ? undefined : nativeAction(toolCall)
+      const action = alwaysAsks || ownWork ? undefined : nativeAction(toolCall)
 
       // An automation deleted during its run keeps nothing.
       if (!(await standingAutomation(scope))) return
@@ -158,6 +178,7 @@ export class AutomationRun {
         ...(action ? (target ?? { kind: action.kind }) : {}),
         ...(unanswered ? { unanswered } : {}),
         ...(otherChannel && !unanswered ? { otherChannel } : {}),
+        ...(ownWork && !unanswered ? { ownWork } : {}),
       })
     } catch (error) {
       logError('mexerica.automation_left_out.failed', error, { trigger_id: scope.triggerId })
@@ -169,13 +190,11 @@ export class AutomationRun {
   }
 }
 
-/** They take no permissions, and are refused another channel all the same. */
-const CHANNELS_ONLY = new Set(['pi', 'opencode'])
-
 /** The run a turn starts with, or none for any turn but an automation's own. */
 export function automationRun(
   turn: {
     automationId?: string
+    automationInstructions?: string
     rehearsal?: string
     teamId: string
     userId: string
@@ -190,12 +209,16 @@ export function automationRun(
   if (!automationId || carried || !endpoint.runtimeId || (turn.actorUserId ?? userId) !== userId)
     return
 
-  const takesPermissions = endpoint.provider === 'claude-code'
+  // A computer's own Claude Code has no `provider` on its endpoint.
+  const support = supportOf(runtimeProvider(endpoint.provider), 'automationPermissions')
 
-  if (!takesPermissions && !CHANNELS_ONLY.has(endpoint.provider ?? '')) return
+  if (support === 'none') return
+  // `partial`: it takes no permissions, and is refused another channel all the same.
+  const takesPermissions = support === 'mexerica'
 
   return new AutomationRun(
     { triggerId: automationId, teamId, userId, sessionId, runtimeId: endpoint.runtimeId },
+    turn.automationInstructions,
     takesPermissions ? turn.rehearsal : undefined,
     !takesPermissions,
   )

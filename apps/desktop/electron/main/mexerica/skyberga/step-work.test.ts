@@ -249,6 +249,34 @@ test('a web field or send button outside the window is brought into view only on
   }
 })
 
+test('a button far down a page is brought into view before anyone is asked about it', async () => {
+  for (const reached of [true, false]) {
+    const { all, mac, hold } = await rig()
+    const asked = new Set<string>()
+    const safari = mac.windows.Safari!
+    const remove = {
+      role: 'AXButton',
+      label: 'Remove',
+      inside: 0,
+      frame: { x: 10, y: 2100, width: 200, height: 20 },
+      press: () => {
+        mac.sent.push('removed')
+        safari.title = 'Removed'
+      },
+    }
+
+    safari.controls = [{ role: 'AXWebArea', label: 'Orders' }, remove]
+    safari.key = () => {
+      if (reached || remove.frame.y > 1500) remove.frame.y -= 400
+    }
+    hold.subscribe((now) => now && asked.add(now.id))
+    const report = await all([site, click('Remove', { ends: 'delete' })])
+
+    assert.equal(report?.status, reached ? 'done' : 'failed')
+    assert.deepEqual([asked.size, mac.sent], reached ? [1, ['removed']] : [0, []])
+  }
+})
+
 test('a late Safari menu update while waiting for a refused field is not a different form', async () => {
   for (const change of ['menu', 'button', 'field', 'heading', 'sheet', 'site', 'window']) {
     const { all, mac, steps } = await rig()
@@ -2953,6 +2981,23 @@ const textIn = ({ controls }: { controls: { role: string; value?: string }[] }) 
   controls.filter(({ role }) => role === 'AXTextField').map(({ value }) => value)
 
 // Reading whole is slower: only typing asks for it.
+test('a long page is told to its end when the Bot looks at it or misses something there', async () => {
+  const { all, mac, window } = await longPage()
+  const last = { role: 'AXStaticText', label: window.controls.at(-1)!.label }
+  const ends = (report: WorkReport | null) =>
+    report?.screen?.controls.some(({ label }) => label === last.label)
+
+  const opened = await all([site])
+
+  assert.deepEqual([ends(opened), opened?.screen?.more, mac.whole], [false, true, 0])
+  const looked = await all([])
+
+  assert.deepEqual([ends(looked), looked?.screen?.more, mac.whole], [true, false, 1])
+  const missed = await all([click('Nowhere')])
+
+  assert.deepEqual([ends(missed), missed?.status], [true, 'failed'])
+})
+
 test('clicking or scrolling a long page never reads it whole', async () => {
   const { all, mac, window } = await longPage()
 
@@ -3065,23 +3110,208 @@ test('a page too long to be read whole, changed past a short read, is not sent',
   assert.deepEqual(split.mac.sent, [])
 })
 
-// Only typing turns a long page whole: any other step goes by the short read it was checked with.
-test('a step that sends without typing does not read a long page whole', async () => {
-  const { all, mac, window } = await longPage()
+for (const [what, label, twice] of [
+  ['with another button of that name', 'Send form', true],
+  ['that says how much it is', 'Confirm $50', false],
+  ['that pays', 'Pay now', false],
+] as const)
+  test('the button of a form ' + what + ' waits when the page cannot be read whole', async () => {
+    const { all, counts, mac, window } = await splitForm(longPage)
 
-  window.controls.splice(3, 0, {
-    role: 'AXButton',
-    label: 'Remove',
-    row: 0,
-    press: () => {
-      window.title = 'Removed'
+    window.cut = true
+    window.controls[2]!.label = label
+    if (twice) window.controls.splice(3, 0, { ...window.controls[2]! })
+    assert.equal((await all(form.slice(0, 3)))?.status, 'done')
+    const report = await all([click(label, { what: 'form', ends: 'send' })])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.deepEqual([counts.size, mac.sent], [0, []])
+  })
+
+// A click that is asked about first needs the whole page, where a button like it may be. Any other
+// step that does not type goes by the short read it was checked with.
+for (const cut of [false, true])
+  test(
+    'a button that deletes on a long page ' +
+      (cut ? 'that cannot be read to its end is not pressed' : 'is pressed once it was read whole'),
+    async () => {
+      const { all, mac, window } = await longPage()
+
+      window.controls.splice(3, 0, {
+        role: 'AXButton',
+        label: 'Remove',
+        row: 0,
+        press: () => {
+          window.title = 'Removed'
+        },
+      })
+      window.short = window.controls.length - 1
+      if (cut) window.cut = true
+      const { title } = window
+      const report = await all([site, click('Remove', { ends: 'delete' })])
+
+      assert.ok(mac.whole > 0)
+      assert.equal(report?.status, cut ? 'failed' : 'done')
+      assert.equal(window.title, cut ? title : 'Removed')
+      assert.equal(report?.screen?.cut, cut || undefined)
+    },
+  )
+
+/** Cards with the same button in each, at the top of a page long enough for Safari to offer its reader. */
+async function longOrders({ apart = 40 } = {}) {
+  const session = await rig()
+  const window = session.mac.windows.Safari!
+  const reader = { role: 'AXButton', label: 'Show Reader' }
+  const at = (y: number, height = 20) => ({ x: 10, y, width: 100, height })
+  const cancelled: number[] = []
+
+  window.tab = TAB
+  window.controls = [
+    reader,
+    { role: 'AXWebArea', label: 'Orders' },
+    ...[0, 1, 2].flatMap((n) => [
+      { role: 'AXGroup', label: '', inside: 1, frame: at(80 + n * apart, 50) },
+      { role: 'AXStaticText', label: `Shirt ${n}`, inside: 2 + n * 3, frame: at(80 + n * apart) },
+      {
+        role: 'AXButton',
+        label: 'Cancel',
+        inside: 2 + n * 3,
+        frame: at(100 + n * apart),
+        press: () => {
+          cancelled.push(n)
+          window.title = 'Cancelled'
+        },
+      },
+    ]),
+    ...Array.from({ length: 300 }, (_, n) => ({
+      role: 'AXStaticText',
+      label: `Item ${n}`,
+      inside: 1,
+      frame: at(3000 + n * 30),
+    })),
+  ]
+  window.short = 250
+  session.mac.front = 'Safari'
+  await session.all([])
+
+  return { ...session, window, reader, cancelled }
+}
+
+const cancelLast = click('Cancel › Shirt 2', { ends: 'delete', to: 'Shirt 2' })
+
+for (const when of ['before the press', 'during the question'] as const)
+  test(`a delete goes on when only the reader button of Safari is renamed ${when}`, async () => {
+    for (const moved of ['nothing', 'row', 'page', 'tab']) {
+      const { all, hold, window, reader, cancelled } = await longOrders()
+      const change = () => {
+        reader.label = 'Page Menu'
+        if (moved === 'row') window.controls[9]!.label = 'Shirt 3'
+        if (moved === 'page') window.controls.at(-1)!.label = 'Another item'
+        if (moved === 'tab') window.tab = OTHER_TAB
+      }
+
+      if (when === 'before the press') change()
+      else hold.subscribe((now) => now && change())
+      const report = await all([cancelLast])
+      // Past the start of a long page, what changed before the press was never shown.
+      const unseen = moved === 'page' && when === 'before the press'
+      const pressed = moved === 'nothing' || unseen
+
+      assert.deepEqual([report?.status, cancelled], pressed ? ['done', [2]] : ['failed', []], moved)
+    }
+  })
+
+for (const [what, added, pressed] of [
+  ['one button more', ['AXButton'], [2]],
+  ['two buttons more', ['AXButton', 'AXButton'], []],
+  ['a notice with a button', ['AXStaticText', 'AXButton'], []],
+] as const)
+  test(`once its page loaded, Safari with ${what} is ${pressed.length ? 'the same' : 'another'}`, async () => {
+    const { all, window, cancelled } = await longOrders()
+
+    // A short page, with the buttons of Safari read after it.
+    window.controls.length = 11
+    delete window.short
+    await all([])
+    window.controls.push(...added.map((role, n) => ({ role, label: `Share ${n}` })))
+    await all([cancelLast])
+
+    assert.deepEqual(cancelled, pressed)
+  })
+
+test('the same page at another address is another, though only Safari seems to have changed', async () => {
+  for (const [tab, pressed] of [
+    [TAB, [2]],
+    [OTHER_ADDRESS, []],
+  ] as const) {
+    const { all, window, cancelled } = await longOrders()
+    const more = (...labels: string[]) =>
+      window.controls.push(...labels.map((label) => ({ role: 'AXButton', label })))
+
+    window.controls.length = 11
+    delete window.short
+    await all([])
+    more('Share', 'Downloads')
+    assert.equal((await all([cancelLast]))?.steps[0]?.reason, 'target_changed')
+    more('Extensions')
+    window.tab = tab
+    await all([cancelLast])
+
+    assert.deepEqual(cancelled, pressed, tab)
+  }
+})
+
+test('a message that makes the page taller than its window is still sent', async () => {
+  const { all, hold, mac } = await rig()
+  const window = mac.windows.Safari!
+  const area = window.controls[1]!
+  let text: string | undefined
+
+  mac.front = 'Safari'
+  Object.defineProperty(area, 'value', {
+    get: () => text,
+    set: (value: string) => {
+      text = value
+      window.controls.push(
+        { role: 'AXScrollBar', label: '' },
+        { role: 'AXValueIndicator', label: '', inside: window.controls.length },
+      )
     },
   })
-  window.short = window.controls.length - 1
-  const report = await all([site, click('Remove', { ends: 'delete' })])
+  hold.subscribe((now) => now && hold.accept(now.id))
+  const report = await all(form)
 
-  assert.equal(report?.status, 'done')
-  assert.equal(mac.whole, 0)
+  assert.deepEqual([report?.status, mac.sent.length], ['done', 1])
+})
+
+test('a scroll bar with a text, or with one in it, is another page', async () => {
+  for (const [label, inside] of [
+    ['Order 77', ''],
+    ['', 'Order 77'],
+  ] as const) {
+    const { all, window, cancelled } = await longOrders()
+
+    window.controls.length = 11
+    delete window.short
+    await all([])
+    window.controls.push({ role: 'AXScrollBar', label, inside: 1 })
+    window.controls.push({ role: 'AXStaticText', label: inside, inside: 11 })
+    await all([cancelLast])
+
+    assert.deepEqual(cancelled, [], label || inside)
+  }
+})
+
+test('a button just below the fold of a long page is not passed by', async () => {
+  const { all, window, cancelled } = await longOrders({ apart: 400 })
+
+  // As on a Mac: a turn of the wheel takes the page 200 points.
+  window.key = (_, __, amount = 0) => {
+    for (const { frame } of window.controls) if (frame) frame.y -= amount * 200
+  }
+  const report = await all([cancelLast])
+
+  assert.deepEqual([report?.status, cancelled], ['done', [2]])
 })
 
 for (const [what, during] of [

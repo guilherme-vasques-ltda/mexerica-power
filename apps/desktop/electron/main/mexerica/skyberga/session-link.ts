@@ -25,16 +25,11 @@ import { readWorkSteps } from './work-step.ts'
 import { afterHeld, isHeld } from './step-held.ts'
 import type { Checks } from './step-held.ts'
 import type { WorkStep } from './work-step.ts'
+import { matches } from './session-owner.ts'
+import type { Binding } from './session-owner.ts'
 
-export type Binding = SessionOwner & { teamId: string }
-export function matches(owner: SessionOwner, other: SessionOwner | null) {
-  return (
-    !!other &&
-    owner.userId === other.userId &&
-    owner.deviceId === other.deviceId &&
-    owner.conversationId === other.conversationId
-  )
-}
+export { matches } from './session-owner.ts'
+export type { Binding } from './session-owner.ts'
 
 /** Shorter than the server waits for one answer. */
 const STEPS_WAIT_MS = 15_000

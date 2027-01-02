@@ -43,7 +43,7 @@ export type SpanAnswer = { until: Date } | { refused: SpanRefusal }
 
 /** How long a computer is granted at a time, and the least worth starting for. */
 export const LEASE_SEC = 30 * 60
-export const LEAST_LEASE_SEC = 5 * 60
+export const LEAST_LEASE_SEC = 10 * 60
 
 const GATE = 'gate'
 
@@ -238,6 +238,18 @@ export const openSpans = () =>
 
 export const openSpanOf = (cloudMachineId: string) =>
   cloudWorkSpans().findOne({ cloudMachineId, to: { $exists: false } })
+
+/** The last time the machine was on and, later or the same, the last start, which may have failed. */
+export async function lastSpans(cloudMachineId: string) {
+  const last = (ready: object) =>
+    cloudWorkSpans().findOne(
+      { cloudMachineId, to: { $exists: true }, ...ready },
+      { sort: { to: -1, from: -1 } },
+    )
+  const [on, tried] = await Promise.all([last({ readyAt: { $exists: true } }), last({})])
+
+  return { on, tried }
+}
 
 export async function markSpanReady(spanId: string, now: Date): Promise<void> {
   await cloudWorkSpans().updateOne(

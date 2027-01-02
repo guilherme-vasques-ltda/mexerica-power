@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { OverlayTarget } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { WindowsPagePresentation } from './windows-ax.ts'
+import type { PageHeadings } from './windows-headings.ts'
 
 type Bounds = OverlayTarget['bounds']
 export type Node = {
@@ -13,6 +14,8 @@ export type Node = {
   description?: string
   text?: string
   automation_id?: string
+  /** Whether an option is chosen, when it says so. */
+  on?: boolean
   enabled?: boolean
   frame?: Bounds
   element_token?: string
@@ -34,6 +37,7 @@ export type AxSnapshot = WindowsPagePresentation & {
   bundleId?: string
   /** `started/helper:number`: when the app started and the helper's number for the tab in front. */
   tab?: string
+  windowsHeadings?: PageHeadings
   numbers?: string
   /** The driver stopped before the end: of a whole read, or only of a short one (`start`). */
   cut?: true | 'start'

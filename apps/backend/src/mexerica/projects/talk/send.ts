@@ -25,7 +25,13 @@ import type { TalkRunDeps } from './run'
 import type { TalkRunDoc } from './store'
 import type { ClientSession } from 'mongodb'
 
-export type TalkSend = { messageId: string; text: string; agentIds: string[] }
+export type TalkSend = {
+  messageId: string
+  text: string
+  agentIds: string[]
+  /** The app could not be sure of the copy its computer holds: answer without reading it. */
+  noFiles?: boolean
+}
 
 const duplicate = (error: unknown) => (error as { code?: unknown }).code === 11000
 
@@ -139,9 +145,11 @@ export async function sendToTalk(
 
     if (run) runs.push(run)
   }
-  const done = Promise.all(runs.map((run) => runTalk(scope, run, deps))).catch((error: unknown) => {
-    logError('mexerica.projects.talk_settle_failed', error, { team_id: scope.teamId })
-  })
+  const done = Promise.all(runs.map((run) => runTalk(scope, run, deps, !send.noFiles))).catch(
+    (error: unknown) => {
+      logError('mexerica.projects.talk_settle_failed', error, { team_id: scope.teamId })
+    },
+  )
 
   return { done }
 }

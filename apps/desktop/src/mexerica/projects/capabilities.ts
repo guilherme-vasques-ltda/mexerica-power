@@ -29,6 +29,8 @@ export type ProjectCapabilities = {
   bot: boolean
   /** Other Agents answer in a project's conversation when cited (MEP-2961). */
   agents?: boolean
+  /** A shared project opens on its one conversation (MEP-2716). */
+  talk?: boolean
   /** A project keeps rules, in force or as drafts (MEP-1974). */
   rules: boolean
   ruleExpiry?: boolean
@@ -82,6 +84,7 @@ export function parseProjectCapabilities(input: unknown): ProjectCapabilities {
     ...(value?.projectOwnFolder === 1 ? { ownFolder: true } : {}),
     bot: value?.projectBot === 1,
     ...(value?.projectAgents === 1 ? { agents: true } : {}),
+    ...(value?.projectTalk === 1 ? { talk: true } : {}),
     rules: value?.projectRules === 1,
     ...(value?.projectRuleExpiry === 1 ? { ruleExpiry: true } : {}),
     ...(value?.projectRuleReceipt === 1 ? { ruleReceipt: true } : {}),

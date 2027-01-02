@@ -48,7 +48,7 @@ test('only a requested screen reading includes the text, without changing the ta
   const document = { role: 'AXTextArea', label: 'New address: Elm Street 42\nBoxes: 2' }
 
   assert.deepEqual(await read([document]), [
-    { role: document.role, label: '', text: 'New address: Elm Street 42 Boxes: 2' },
+    { role: document.role, label: '', text: 'New address: Elm Street 42\nBoxes: 2' },
   ])
 })
 
@@ -87,4 +87,20 @@ test('document previews mask personal numbers and leave secrets out', async () =
 
   assert.match(JSON.stringify(controls), /Call \[redacted\]/)
   assert.doesNotMatch(JSON.stringify(controls), /1112223333|not for sharing/)
+})
+
+test('each line of a document is told apart, and covering what is private comes first', async () => {
+  const shown = async (value: string) => (await read([{ role: 'AXTextArea', value }]))[0]?.text
+
+  assert.equal(await shown('8h15\nCorredor\n8h50\n'), '8h15\nCorredor\n8h50')
+  assert.equal(await shown('Blue  door\r\n\r\nRed\u2028Green'), 'Blue  door\n\nRed\nGreen')
+  assert.equal(await shown('Ana\nCall 1112223333\nBia'), 'Ana\nCall [redacted]\nBia')
+  // A number that goes on in the next line is still covered whole, here with no line break.
+  assert.doesNotMatch((await shown('Call 111 222\n3333 at noon'))!, /\d/u)
+  assert.doesNotMatch((await shown('The token:\nblue42 is new'))!, /blue42/u)
+
+  const long = (await shown(Array.from({ length: 40 }, (_, at) => `line ${at}`).join('\n')))!
+
+  assert.ok(long.startsWith('line 0\nline 1\n'))
+  assert.ok(long.length <= 160)
 })

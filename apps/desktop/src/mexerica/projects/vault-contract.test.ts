@@ -21,6 +21,40 @@ test('nothing but the name, the id and the switch is kept of what the server sen
       before: false,
       items: [{ id: P, name: 'LOJA', on: true, ciphertext: 'x' }, { name: 'sem id' }],
     }),
-    { before: false, opened: false, items: [{ id: P, name: 'LOJA', on: true }] },
+    {
+      before: false,
+      opened: false,
+      items: [{ id: P, name: 'LOJA', on: true, added: false }],
+      sharing: null,
+    },
   )
+})
+
+test('a key is placed by id, with the audience the page showed', () => {
+  const version = 'a'.repeat(64)
+  const op = { kind: 'placeVaultKey', projectId: P, item: P, to: 'shared', on: true } as const
+
+  assert.deepEqual(vaultRequest('t1', { ...op, audience: version }), {
+    method: 'POST',
+    path: `/teams/t1/mexerica-projects/${P}/vault/keys`,
+    body: { item: P, to: 'shared', on: true, audience: version },
+  })
+  assert.throws(() => vaultRequest('t1', { ...op, item: 'LOJA' }))
+  assert.throws(() => vaultRequest('t1', { ...op, to: 'all' as never }))
+  assert.throws(() => vaultRequest('t1', { ...op, audience: 'x' }))
+})
+
+test('what is shared keeps only names, and its audience', () => {
+  const { sharing } = parseProjectVault({
+    items: [],
+    audience: { team: false, version: 'v', people: ['Ana', 3] },
+    shared: [{ id: P, name: 'LOJA', on: true, mine: true, waiting: ['Carla'], ciphertext: 'x' }],
+    closing: 1,
+  })
+
+  assert.deepEqual(sharing, {
+    audience: { team: false, version: 'v', people: ['Ana'] },
+    items: [{ id: P, name: 'LOJA', on: true, mine: true, ownerName: '', waiting: ['Carla'] }],
+    closing: 1,
+  })
 })

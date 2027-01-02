@@ -2,6 +2,7 @@ import { isFolderOperation } from '../../shared/mexerica/project-folders.ts'
 import { agentsRequest, isAgentsOperation } from '../../shared/mexerica/project-agents.ts'
 import { homeRequest, isHomeOperation } from '../../shared/mexerica/project-home.ts'
 import { isIssuesOperation, issuesRequest } from '../../shared/mexerica/project-issues/request.ts'
+import { isTalkOperation, talkRequest } from '../../shared/mexerica/project-talk.ts'
 import { isVaultOperation, vaultRequest } from '../../shared/mexerica/project-vault.ts'
 import { isWikiOperation, wikiRequest } from '../../shared/mexerica/project-wiki.ts'
 import {
@@ -46,6 +47,12 @@ export async function runProjects(
 
       return { ok: true, value: null }
     }
+    // Without the copy the answer just has no files, so the message goes all the same.
+    if (op.kind === 'askProjectTalk') {
+      const copy = await import('./project-copy.ts')
+
+      if (!(await copy.prepareProjectCopy(teamId, op.projectId))) op = { ...op, noFiles: true }
+    }
     const own = isIssuesOperation(op) ? null : await privateOperation(teamId, op)
 
     if (own) return own
@@ -56,6 +63,7 @@ export async function runProjects(
     else if (isAreaOperation(op)) request = areaRequest(teamId, op)
     else if (isHomeOperation(op)) request = homeRequest(teamId, op)
     else if (isAgentsOperation(op)) request = agentsRequest(teamId, op)
+    else if (isTalkOperation(op)) request = talkRequest(teamId, op)
     else if (isVaultOperation(op)) request = vaultRequest(teamId, op)
     else if (isWikiOperation(op)) request = wikiRequest(teamId, op)
     else if (isIssuesOperation(op)) request = issuesRequest(teamId, op)

@@ -30,7 +30,7 @@ Se a atualização falhar por indisponibilidade, a última versão carregada e o
 
 ## No chat
 
-- **Vigia da revisão do PR** (`mexerica/pr-watch/`): no cartão que abre ao passar o mouse na etiqueta de um PR aberto, a linha de estado ganha o vigia em texto ("Vigiando a revisão…", "Corrigindo falha (1/3)", "Tudo verde · pronto para aprovar", "Vigia pausado · precisa de você", "Vigia da revisão desligado") e, só para o dono da conversa, o `Switch` "Vigiar revisão até ficar verde". Na janela do Trabalho (Projetos) a mesma linha aparece na seção "Revisão", com uma frase de explicação. Servidor sem vigia: nada aparece. Falha ao mudar: toast "Não foi possível mudar o vigia da revisão. Tente de novo." e o estado fica como estava.
+- **Vigia da revisão do PR** (`mexerica/pr-watch/`): no cartão que abre ao passar o mouse na etiqueta de um PR aberto, a linha de estado ganha o vigia em texto ("Vigiando a revisão…", "Corrigindo falha (1/3)", "Tudo verde · pronto para aprovar", "Vigia pausado · precisa de você", "Vigia da revisão desligado") e, só para o dono da conversa, o `Switch` "Vigiar revisão até ficar verde". Na janela do Trabalho (Projetos) a mesma linha aparece na seção "Revisão", com uma frase de explicação. O título sublinhado abre a revisão vinculada no GitHub por clique ou Enter, inclusive para quem pode só consultar. Endereço inválido ou divergente mantém o título sem link. Servidor sem vigia: nada aparece. Falha ao mudar: toast "Não foi possível mudar o vigia da revisão. Tente de novo." e o estado fica como estava.
 
 No envio de uma cópia, diferencie o bloqueio antes de salvar do bloqueio de um arquivo confidencial já salvo. Neste último caso, peça para conferir as versões salvas. Só apresente o link de revisão depois de conferir a versão enviada e a pasta e o destino no GitHub.
 
@@ -41,6 +41,10 @@ No envio de uma cópia, diferencie o bloqueio antes de salvar do bloqueio de um 
 Dentro de uma conversa, cada linha de adição, remoção ou contexto vira alvo de comentário (`role="button"`, foco por teclado, `aria-label` "Comentar a linha N"): clicar ou apertar Enter/Espaço seleciona a linha com uma marca lateral de 3 px em `action.primary`; Shift+clique numa linha do mesmo lado estende o intervalo, e trocar de lado começa outra seleção. No empilhado, adições e contexto usam a linha nova (lado `new`) e remoções usam a antiga (lado `old`); no lado a lado, a coluna esquerda é `old` e a direita é `new`. Abaixo da última linha selecionada abre a caixa de comentário (`DiffCommentBox`, `surface.raised`, borda `line.control`, texto `12 px`, `textarea` limitado a 500 caracteres e `Button`/`fieldClass` existentes): **Adicionar comentário** (primário) e **Cancelar** (`ghost`), com Esc cancelando e devolvendo o foco à linha e Cmd/Ctrl+Enter enviando. O envio cria uma citação `diff` no rascunho da conversa (`filePath`, `startLine`–`endLine`, `side`, trecho com os marcadores `+`/`−`/espaço e o comentário), que aparece como chip no compositor e segue no texto enviado ao Agente. Linhas dentro de um intervalo já comentado mostram um `MessageSquare` de 12 px em `text.tertiary` no gutter ("Tem um comentário"); clicar nelas reabre a caixa com o comentário atual, salvar atualiza (`updateCitationComment`) e a caixa ganha **Remover** (`ghost`) para tirar a citação (`removeCitation`). Com pelo menos um comentário `diff` de arquivo do painel no rascunho, o cabeçalho mostra "N comentários na mensagem" e "Eles vão para o Agente quando você enviar a mensagem."; sem conversa (`draftKey` ausente), as linhas não são selecionáveis e uma linha discreta diz "Abra este painel a partir de uma conversa para comentar.".
 
 Ao atualizar o painel, o campo conserva o rascunho quando o arquivo e a comparação continuam iguais. Se a comparação mudar ou falhar, **Rascunhos** oferece o texto para copiar ou descartar. A pessoa pode escolher um novo trecho e colar o texto. O painel guarda o rascunho em memória até fechar ou trocar de conversa, pasta, equipe ou conta.
+
+### Convidados externos
+
+A página de convidados reutiliza a moldura da Mexerica no servidor, com claro, escuro e urdu da direita para a esquerda. **Entrar** é a ação da primeira tela e só o clique usa o convite. A lista mostra a hora da publicação em UTC. A página de arquivo exibe as mudanças como texto e o conteúdo indisponível tem aviso próprio. Se houver nova publicação, o endereço do arquivo volta à lista atual com um aviso. Em **Mensagens**, mostre o saldo e as mensagens da pessoa. O limite diário diz quando voltar, e o total diz com quem falar. Lista e arquivo reconferem acesso a cada 30 segundos. O formulário preserva o que a pessoa está escrevendo ao ficar aberto.
 
 ## Árvore de trabalhos auxiliares
 
@@ -119,7 +123,7 @@ No painel de comentários, **Transformar em correção** vira **Ver correção**
 
 No histórico, quem tem permissão para alterar o entregável pode selecionar também a versão atual. O texto completo vem antes das diferenças. “Aprovar esta versão” registra a pessoa e a data ao lado daquela versão. “Revogar” desfaz o aceite. “Pronto” continua mostrando apenas o andamento. Uma restauração cria uma nova versão sem aceite.
 
-“Baixar versões aprovadas” abre a prévia dos itens visíveis. A ordem segue pasta, título e versão. A pessoa marca cada versão de propósito, inclusive quando há duas do mesmo trabalho. Cada escolha recebe um número que vai para o nome da cópia, sem tocar no original. Links externos podem mudar e ficam de fora. O pacote inteiro para se o acesso, a versão ou o aceite mudar durante a montagem. Feche e abra a prévia de novo para conferir. O aceite só vale enquanto a versão estiver guardada no histórico.
+“Baixar versões aprovadas” abre a prévia dos itens visíveis. A ordem segue pasta e título. Quando o mesmo entregável tem duas versões na mesma pasta e com o mesmo título, a mais antiga aparece primeiro. A pessoa marca cada versão de propósito. Cada escolha recebe um número que vai para o nome da cópia, sem tocar no original. Links externos podem mudar e ficam de fora. O pacote inteiro para se o acesso, a versão ou o aceite mudar durante a montagem. Feche e abra a prévia de novo para conferir. O aceite só vale enquanto a versão estiver guardada no histórico.
 
 ### Levar a versão aprovada ao Drive
 
@@ -187,6 +191,18 @@ Abre por cima da lista, que fica montada: voltar cai na mesma linha e rolagem.
 - **Atividade**: comentários, mudanças, pull requests e resultados numa linha só; o que o Agente escreveu leva a etiqueta **Agente**. Mudanças seguidas da mesma pessoa viram uma.
 - **Comentar** fica sempre embaixo; o rascunho sobrevive a uma falha e a ir e voltar.
 - **Propriedades** ao lado.
+
+## Conversa do projeto compartilhado (Desktop)
+
+`mexerica/project-talk/`: projeto de equipe ou de pessoas escolhidas, em servidor com `projectTalk`.
+
+- **Abre na conversa.** No topo, gomo, nome, quem participa e quem vê; **Trabalhos** leva à página de grupos, que tem **Voltar à conversa**.
+- **Falas:** pessoas com foto e nome; respostas com rosto, nome do Agente e, em cinza, de quem foi a IA ("na IA de Caio", "na sua IA").
+- **Caixa:** **@** oferece o Agente do projeto e só os Agentes da própria pessoa ("só os seus Agentes"); embaixo, "Quem responde: …, na sua IA" e quais IAs respondem. Na primeira citação de um Agente seu, uma confirmação diz que a resposta fica visível para quem vê o projeto.
+- **Sem computador ou IA:** aviso em `status.attention` embaixo da mensagem, com **Pedir de novo** ou **Escolher IA**. Outra falha usa a frase de sempre, acima da caixa.
+- **Linhas no meio:** quem entrou e quem mudou Instruções (com **Ver**) ou Regras.
+- **Adicionar pessoa:** antes de salvar, confirmação de que ela lê a conversa inteira.
+- Imagem de fora só carrega com um clique.
 
 ## Vários Agentes na conversa do projeto (Desktop)
 
