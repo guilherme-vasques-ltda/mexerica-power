@@ -59,12 +59,18 @@ export async function openProofChrome(profile: string, extension: string, expect
     const session = await browser.newBrowserCDPSession()
     const result = await session.send('Extensions.loadUnpacked', { path: extension })
     assert.equal(result.id, expected)
-    await session.detach()
     const context = browser.contexts()[0]
     assert(context)
     console.log('Loaded the bundled extension in Google Chrome (com.google.Chrome).')
 
-    return { context, stop }
+    const openWindow = async (url: string) => {
+      assert(browser.isConnected(), 'Google Chrome did not remain running after its windows closed')
+      const waiting = context.waitForEvent('page')
+      await session.send('Target.createTarget', { url, newWindow: true })
+      return waiting
+    }
+
+    return { context, stop, openWindow, isConnected: () => browser.isConnected() }
   } catch (error) {
     await stop()
     throw error

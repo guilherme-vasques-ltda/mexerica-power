@@ -177,8 +177,11 @@ try {
   step = 'close every Chrome window and reopen after worker idle'
   for (const tab of browser.pages()) await tab.close()
   await delay(32_000)
-  const reopened = await browser.newPage()
-  await reopened.goto(`chrome-extension://${extensionId}/popup.html`)
+  console.log(`After closing all windows: browser connected=${chrome.isConnected()}`)
+  step = 'open a new Google Chrome window'
+  const reopened = await chrome.openWindow(`chrome-extension://${extensionId}/popup.html`)
+  await reopened.waitForLoadState()
+  step = 'check pairing in the reopened window'
   assert.equal(await connected(reopened), true)
   console.log('Chrome stayed paired after closing all its windows and reopening.')
 
