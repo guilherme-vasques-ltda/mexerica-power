@@ -97,6 +97,10 @@
       "gitHead": "00e43aab079006f85f80318ee0546b084857c1fc",
       "pageVersion": "sha256:90215e8a88b27c47446027758f711072c190bfe3384e107e7beff7acecb684b1"
     },
+    "/openwiki/features/inbox-and-questions.md": {
+      "pageVersion": "sha256:efa8b9efc0949472480bc36eabd4b8cc0ac6dc3e952a953a700a97ed6c24c471",
+      "gitHead": "9d56e96bdf1d1d671d9ff0d29fad03f5d8c0e86c"
+    },
     "/openwiki/features/pages.md": {
       "gitHead": "95cbd9cb9c1a305410d7954e7cd997aab81e4c02",
       "pageVersion": "sha256:92d50e805982ae095889cab3cece4df76b713e7ef80f17ae663b67c51f0b02a9"
@@ -130,8 +134,8 @@
       "pageVersion": "sha256:69c8dd5eadb049da384b8f374619b9e9c5ed1dcbd97ebd12336210803641bf72"
     },
     "/openwiki/quickstart.md": {
-      "pageVersion": "sha256:b4ed4fbda97958f65f0458ec1517e7f596b8fb427d2bf12212944962e413ae71",
-      "gitHead": "9d56e96bdf1d1d671d9ff0d29fad03f5d8c0e86c"
+      "gitHead": "9d56e96bdf1d1d671d9ff0d29fad03f5d8c0e86c",
+      "pageVersion": "sha256:d77c5da535ff0f20e23e79dab207335e7a56277181c4d6944bebf190e6febb4e"
     },
     "/openwiki/runtime/openab-gateway.md": {
       "gitHead": "95cbd9cb9c1a305410d7954e7cd997aab81e4c02",
