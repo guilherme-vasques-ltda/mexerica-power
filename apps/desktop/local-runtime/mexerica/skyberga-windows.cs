@@ -427,7 +427,6 @@ static class Windows {
       var titles = new List<string>();
       var names = new List<KeyValuePair<string, Rect>>();
       var fields = new List<KeyValuePair<string, Rect>>();
-      object levelTwo = null;
       var viewport = page.Current.BoundingRectangle;
       var checkedNodes = 0;
       queue.Enqueue(page);
@@ -464,10 +463,7 @@ static class Windows {
                 if (parent != null && runtime.SequenceEqual(parent.GetRuntimeId())) {
                   if (string.IsNullOrWhiteSpace(name) || name.Length > 512) return null;
                   if (number == 1) titles.Add(name);
-                  else {
-                    levelTwo = value;
-                    names.Add(new KeyValuePair<string, Rect>(name, frame));
-                  }
+                  else names.Add(new KeyValuePair<string, Rect>(name, frame));
                 }
               }
             }
@@ -479,11 +475,12 @@ static class Windows {
       if (names.Count == 1 && fields.Count == 1 && names[0].Value.Bottom <= fields[0].Value.Top) {
         var named = Regex.Match(fields[0].Key, @"^(?:write to|message|escreva para|mensagem para|escribe a|mensaje para) (.+)\z", RegexOptions.IgnoreCase);
         if (named.Success && SameHeading(named.Groups[1].Value, names[0].Key)) {
-          var allHeadings = page.FindAll(TreeScope.Descendants, new PropertyCondition(level, levelTwo));
+          var allHeadings = HeadingCount(page, level, until);
+          if (allHeadings < 0) return null;
           var allFields = page.FindAll(TreeScope.Descendants, new OrCondition(
             new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit),
             new PropertyCondition(ValuePattern.IsReadOnlyProperty, false)));
-          if (allHeadings.Count == 1 && allFields.Count == 1) recipient = names[0].Key;
+          if (allHeadings == 1 && allFields.Count == 1) recipient = names[0].Key;
         }
       }
       if (Tools.Now() > until) return null;
@@ -495,6 +492,22 @@ static class Windows {
       if (recipient != null) result["recipient"] = recipient;
       return result;
     } catch (Exception) { return null; }
+  }
+
+  static int HeadingCount(AutomationElement page, AutomationProperty level, long until) {
+    var cache = new CacheRequest { TreeScope = TreeScope.Element };
+    cache.Add(level);
+    var count = 0;
+    using (cache.Activate()) {
+      var descendants = page.FindAll(TreeScope.Descendants, Condition.TrueCondition);
+      if (descendants.Count > 250) return -1;
+      foreach (AutomationElement item in descendants) {
+        if (Tools.Now() > until) return -1;
+        var value = item.GetCachedPropertyValue(level, true);
+        if (value != null && value.GetType().IsEnum && Convert.ToInt32(value) == 2) count++;
+      }
+    }
+    return count;
   }
 
   static bool SameHeading(string left, string right) {
