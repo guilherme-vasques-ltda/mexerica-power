@@ -136,26 +136,31 @@ try {
   })
   const popup = await browser.newPage()
   await popup.goto(`chrome-extension://${extensionId}/popup.html`)
-  step = 'activate Mexerica at the macOS level'
-  await exec('/usr/bin/open', ['-a', app], { timeout: 5000 })
-  await page.waitForFunction(() => document.hasFocus())
-  step = 'copy the invitation from the first-use dialog'
-  const proceed = dialog.getByRole('button', { name: 'Continuar no Chrome' })
-  await proceed.focus()
-  await proceed.press('Enter')
-  step = 'finish creating the invitation'
-  await Promise.race([
-    dialog.waitFor({ state: 'hidden' }),
-    dialog
-      .getByRole('alert')
-      .waitFor({ state: 'visible' })
-      .then(() => {
-        throw new Error('Invitation was refused after the visible button was pressed')
-      }),
-  ])
-  step = 'paste the invitation in the Chrome popup'
-  await popup.bringToFront()
-  await popup.keyboard.press('Meta+V')
+  const activateApp = async () => {
+    await exec('/usr/bin/open', ['-a', app], { timeout: 5000 })
+    await page.waitForFunction(() => document.hasFocus())
+  }
+  const pairPopup = async (view: Page) => {
+    step = 'activate Mexerica at the macOS level'
+    await activateApp()
+    step = 'copy the invitation from the first-use dialog'
+    const proceed = dialog.getByRole('button', { name: 'Continuar no Chrome' })
+    await proceed.press('Enter')
+    step = 'finish creating the invitation'
+    await Promise.race([
+      dialog.waitFor({ state: 'hidden' }),
+      dialog
+        .getByRole('alert')
+        .waitFor({ state: 'visible' })
+        .then(() => {
+          throw new Error('Invitation was refused after the visible button was pressed')
+        }),
+    ])
+    step = 'paste the invitation in the Chrome popup'
+    await view.bringToFront()
+    await view.keyboard.press('Meta+V')
+  }
+  await pairPopup(popup)
   const permission = popup.getByRole('switch', {
     name: 'A Skyberga pode usar as páginas pelo Chrome',
   })
@@ -181,8 +186,7 @@ try {
   console.log('Chrome stayed paired after closing all its windows and reopening.')
 
   step = 'disable from the installed app'
-  await exec('/usr/bin/open', ['-a', app], { timeout: 5000 })
-  await page.waitForFunction(() => document.hasFocus())
+  await activateApp()
   assert.equal(await access.isChecked(), true)
   await access.press('Space')
   await page.waitForFunction(() =>
@@ -194,6 +198,12 @@ try {
   )
   await until('extension disconnected', async () => !(await connected(reopened)))
   console.log('The installed app disconnected Chrome without uninstalling the extension.')
+
+  step = 'open the same Chrome access switch again'
+  await access.press('Space')
+  await pairPopup(reopened)
+  await until('extension reconnected', async () => connected(reopened))
+  console.log('The same installed extension paired again through the real settings dialog.')
 } catch (error) {
   console.error(
     `Installed proof stopped at: ${step} (${error instanceof Error ? error.name : 'error'})`,
