@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 334] -- The three ways of opening one microphone stay together. */
+/* eslint max-lines: ["error", 333] -- The three ways of opening one microphone stay together. */
 // The panel's voice on this Mac: one microphone, three ways of opening it. Holding the button is one
 // take, pointing is another, and with the wake word on the microphone waits in between. Whoever
 // opened it says where the words go: commands happen right away, the rest is the person's text.
@@ -52,8 +52,8 @@ export function createPanelVoice(options: PanelVoiceOptions) {
       speaker = take && { ...take, early: take.mode === 'hold' && !take.ending }
     // Waiting for the name, only a request turns the sound down, not any voice nearby.
     if (take?.mode !== 'wake') return
-    if (event.type === 'final') quiet(false)
-    else if (event.type === 'partial' && voice.called(event.text)) {
+    if (event.type === 'final') return quiet(!event.text && !!event.alone && voice.named())
+    if (event.type === 'partial' && voice.called(event.text)) {
       quiet(true)
       turn.heard(true)
       options.onCalled?.()
@@ -61,7 +61,7 @@ export function createPanelVoice(options: PanelVoiceOptions) {
   })
 
   /** Nothing acts on half of a request: it fills the box, for the person to check and send. */
-  function review(text: string) {
+  function review(text: string, unsure = true) {
     const by = speaker
 
     if (!by || !here(by)) return
@@ -70,7 +70,7 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     options.show({ type: 'transcript', text })
     options.show({
       type: 'notice',
-      code: by.mode === 'wake' ? 'request_too_long' : 'request_unsure',
+      code: by.mode === 'wake' && !unsure ? 'request_too_long' : 'request_unsure',
     })
   }
 

@@ -1,11 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 337] -- What a step is and what it does are read in one place. */
+/* eslint max-lines: ["error", 333] -- What a step is and what it does are read in one place. */
 // Who a message goes to. The Bot says who it is for, and only the window can say who is open: how
 // its title begins, or the heading above where the message is written. A name anywhere else, such as
 // in a list of conversations, inside a message or after the first part of the title, proves nothing.
 import { BROWSER_APPS } from '../../../mexerica/own-desktop.ts'
 import { namesOf } from './beside.ts'
-import { handsOver } from './form-names.ts'
 import { paysNow } from './pay-labels.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
@@ -303,9 +302,7 @@ export function recipientOf(
   const site = sight?.window.site
   const led = !!then.reopened && !!site && !!then.typed?.has(site)
   const draft = hasDraft(then) || (then.at === PAGE && (!!then.emptied || led))
-  // A button that invites, shares or lets someone in goes by who it is for, whatever was typed.
-  const calledForm =
-    mark?.what === 'form' && !hasMessage(then) && !namesOf(next.step).some(handsOver)
+  const calledForm = mark?.what === 'form' && !hasMessage(then)
   // What was typed before a purchase is its form, and the question names what is paid.
   const pays = draft && ends === 'send' && namesOf(next.step).some((name) => paysNow(name, false))
   // A key on a button of a page that was read: the question names it.

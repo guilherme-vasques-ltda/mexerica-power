@@ -731,3 +731,78 @@ test('the words the person chose go after the name, and a change reaches the ope
   assert.equal(f.starts.length, 2)
   f.voice.dispose()
 })
+
+type Final = [text: string, ...alone: number[]]
+
+/** What a microphone open for the name does with these, one after the other. */
+async function afterTheName(...finals: (Final | 'its own voice')[]) {
+  const f = rig()
+
+  f.state.result = { handled: true, ok: true, intent: 'tab' }
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  for (const final of finals) {
+    const [text, ...alone] = final === 'its own voice' ? [''] : final
+
+    f.say({ type: 'final', text, ...(alone.length > 0 && { alone }) })
+    await settle()
+  }
+  f.voice.dispose()
+
+  return {
+    acted: [...f.ran, ...f.sent, ...f.controls],
+    box: f.shown.flatMap((one) =>
+      one.type === 'transcript' ? [one.text] : one.type === 'notice' ? [one.code] : [],
+    ),
+  }
+}
+
+test('a request that may have lost its “no” only fills the box, even an immediate command', async () => {
+  const held: [request: string, ...finals: Final[]][] = [
+    ['apaga a pasta Fotos', ['Skyberga apaga a pasta Fotos', 1]],
+    ['fecha a aba', ['Ei Berga', 2], ['fecha a aba']],
+    ['fecha a aba', ['Skyberga'], ['', 0], ['fecha a aba']],
+    ['Música apaga esse arquivo', ['Skyberga'], ['Música apaga esse arquivo', 0]],
+  ]
+
+  for (const [request, ...finals] of held)
+    assert.deepEqual(await afterTheName(...finals), { acted: [], box: [request, 'request_unsure'] })
+})
+
+test('the doubt is only about a voice right before that request', async () => {
+  const goes: [acted: string, ...finals: (Final | 'its own voice')[]][] = [
+    ['fecha a aba', ['', 0], ['Skyberga fecha a aba', 0, 2]],
+    ['abre o Safari', ['Skyberga'], ['', 0], ['Skyberga abre o Safari']],
+    ['rola para baixo', ['Skyberga'], ['', 0], 'its own voice', ['rola para baixo']],
+    // With its "no" written nothing was turned around, and stopping is the safe side.
+    ['não apaga a pasta Fotos', ['Skyberga não apaga a pasta Fotos', 1]],
+    ['pause', ['Skyberga'], ['', 0], ['pausa']],
+    ['cancel', ['Skyberga cancela', 1]],
+  ]
+
+  for (const [acted, ...finals] of goes) {
+    const result = await afterTheName(...finals)
+
+    assert.deepEqual([result.acted[0], result.box], [acted, []])
+  }
+})
+
+test('with the button, a request that may have lost its “no” only fills the box too', async () => {
+  const f = rig()
+
+  f.voice.request('startVoice')
+  await settle()
+  f.voice.request('stopVoice')
+  f.say({ type: 'final', text: 'envia o e-mail', alone: [0] })
+  await settle()
+  assert.deepEqual([f.ran, f.sent], [[], []])
+  assert.deepEqual(
+    f.shown.filter(({ type }) => type !== 'phase'),
+    [
+      { type: 'transcript', text: 'envia o e-mail' },
+      { type: 'notice', code: 'request_unsure' },
+    ],
+  )
+  f.voice.dispose()
+})

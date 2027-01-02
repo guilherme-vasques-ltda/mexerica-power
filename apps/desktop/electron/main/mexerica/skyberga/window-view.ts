@@ -16,7 +16,6 @@ import { asksCard } from './confirm-policy.ts'
 import { causeIn } from './step-cause.ts'
 import { showsPage } from './recipient.ts'
 import { FIELDS, insideField, singleField } from './single-field.ts'
-import { pageForm } from './page-form.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
 import { expectedDraft, messageItems } from './step-draft.ts'
 import { isTextEditSaveSheet } from './save-desktop.ts'
@@ -63,10 +62,6 @@ export type Sight = {
   tabNames?: string[]
   scrollTo?: (step: WorkStep) => { way: 'up' | 'down'; gap: number } | undefined
   pair?: string
-  /** Whether a control is an option of the page, and chosen. `tab`: it only shows something else. */
-  option?: ReturnType<typeof pageForm>['option']
-  /** The form of one field, as the page itself proves it. Never sent. */
-  oneField?: ReturnType<typeof pageForm>['oneField']
   /** Every control of a role by its name, also past what `screen` holds. Never sent. */
   named?: (role: string) => string[]
   /** The name of this control itself, without what the app added to it. Null when in doubt. */
@@ -95,8 +90,8 @@ export type Sight = {
   tabs?: string
   /** The helper's number for the tab and address in front. Compared here, never sent. */
   tab?: string
-  /** Whether fields still show what was typed, read under the grant that wrote them, or this one. */
-  holds?: (fields: readonly WorkStep[], generation?: number) => Promise<boolean>
+  /** Whether fields still show what was typed, read under the grant that wrote them. */
+  holds?: (fields: readonly WorkStep[], generation: number) => Promise<boolean>
   /** Who or what is open, as the window itself says. Compared here, never sent. */
   names: string[]
   sentItems: ReturnType<typeof messageItems>
@@ -232,7 +227,6 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
       ? contentOf({ ...snapshot, nodes })
       : null,
     pair: snapshot.site ? singleField(nodes, snapshot.windowTitle) : undefined,
-    ...pageForm(snapshot, area, called),
   }
 }
 

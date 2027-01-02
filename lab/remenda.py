@@ -15,8 +15,10 @@ private final class Intake: @unchecked Sendable {
         note(String(format: "S %.3f %.1f", at, 10 * log10(Double(sum / Float(max(1, b.frameLength))) + 1e-12))); at += Self.length(b)
     }
     private let lock = NSLock()""")
-r("        if let next { held.forEach(next.append) }","        at = 0; note(next == nil ? \"FECHA\" : \"ABRE\")\n        if let next { held.forEach(gives); held.forEach(next.append) }")
-r("        if let request { return request.append(buffer) }","        if let request { gives(buffer); return request.append(buffer) }")
+r("        pieces.begin()\n        if next","        at = 0; note(next == nil ? \"FECHA\" : \"ABRE\")\n        pieces.begin()\n        if next")
+r("        pieces.read(buffer)\n        request?","        gives(buffer)\n        pieces.read(buffer)\n        request?")
 r("            let closes = result?.speechRecognitionMetadata != nil","""            let closes = result?.speechRecognitionMetadata != nil
-            if let result { let m = result.speechRecognitionMetadata; note("T \\(current) \\(result.isFinal) " + result.bestTranscription.segments.map { String(format: "%@@%.2f+%.2f/%.2f", $0.substring, $0.timestamp, $0.duration, $0.confidence) }.joined(separator: " ") + (m.map { String(format: " META %.2f %.2f", $0.speechStartTimestamp, $0.speechDuration) } ?? "")) } else { note("ERRO \\(current) \\(error.map { String(describing: $0) } ?? "")".replacingOccurrences(of: "\\n", with: " ")) }""")
+            if let result { let m = result.speechRecognitionMetadata; note("T \\(current) \\(result.isFinal) " + result.bestTranscription.segments.map { String(format: "%@@%.2f+%.2f/%.2f", $0.substring, $0.timestamp, $0.duration, $0.confidence) }.joined(separator: " ") + (m.map { String(format: " META %.2f %.2f", $0.speechStartTimestamp, $0.speechDuration) } ?? "")); if result.isFinal { note("OUTRAS " + result.transcriptions.dropFirst().map(\\.formattedString).joined(separator: " | ")) } } else { note("ERRO \\(current) \\(error.map { String(describing: $0) } ?? "")".replacingOccurrences(of: "\\n", with: " ")) }""")
+r("        return teller.most >= voiceAtLeast","        note(String(format: \"VOZ %.3f %.2f\", teller.most, Double(audio.count) / rate))\n        return teller.most >= voiceAtLeast")
+r("        let alone = sounds.alone","        note(\"SONS \" + sounds.all.map { String(format: \"%.2f-%.2f%@\", $0.start, $0.end, $0.short ? \"*\" : \"\") }.joined(separator: \" \"))\n        let alone = sounds.alone")
 open(sys.argv[2],'w').write(s)

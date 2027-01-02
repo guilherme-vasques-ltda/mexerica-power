@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 338] -- Which tab and which form a step belongs to are read in one place. */
+/* eslint max-lines: ["error", 320] -- Which tab and which form a step belongs to are read in one place. */
 // Which tab of a browser the steps are in, and what was typed there. The helper numbers the page's
 // element and its address apart, and only the numbers leave it: `started/helper:element:address`.
 import { putsOff } from './notice-labels.ts'
@@ -123,23 +123,14 @@ export type Wrote = {
   fields: WorkStep[]
   window?: StepWindow
   paused?: boolean
-  /** The options pressed since. */
-  picks?: WorkStep[]
 }
 
 /**
  * The tabs that go from one call to the next. `typed` was typed in and not acted on since. `seen`
  * is the one last shown, unless a step since may have loaded another page (`moved`). `hold` is the
- * one to keep when another is in front. `picks`: the options pressed before any text was typed.
+ * one to keep when another is in front.
  */
-export type Tabs = {
-  typed?: string
-  seen?: string
-  hold?: string
-  moved?: boolean
-  wrote?: Wrote
-  picks?: WorkStep[]
-}
+export type Tabs = { typed?: string; seen?: string; hold?: string; moved?: boolean; wrote?: Wrote }
 
 /** The same tab element, whatever its address says now. Without both numbers nobody knows. */
 export const sameTab = (a?: string, b?: string) =>
@@ -196,21 +187,18 @@ const placed = (wrote: Wrote | undefined, window: StepWindow, tab: string | unde
 const scrolls = ({ step, direct }: WorkStep) =>
   step?.action === 'scroll' || direct?.action === 'window_scroll'
 
-const pressesOnly = ({ ends, step }: WorkStep) =>
-  !ends && step?.action === 'click' && step.args.button !== 'right' && !step.args.to
-
-/** A click on a radio button or a box to tick, or so its role says: a tab is drawn as one. */
-export const isPick = (step: WorkStep) =>
-  pressesOnly(step) && /^AX(?:RadioButton|CheckBox)$/u.test(step.selector?.role ?? '')
-
 /**
  * It only scrolls, chooses an option of the form or sends away a notice over it. What was typed is read back before the form
  * goes, so a page that changed with it still sends nothing.
  */
-export const staysInForm = (step: WorkStep) =>
+const staysInForm = (step: WorkStep) =>
   scrolls(step) ||
-  isPick(step) ||
-  (pressesOnly(step) && step.selector?.role === 'AXButton' && putsOff(step.selector.redactedLabel))
+  (!step.ends &&
+    step.step?.action === 'click' &&
+    step.step.args.button !== 'right' &&
+    !step.step.args.to &&
+    (/^AX(?:RadioButton|CheckBox)$/u.test(step.selector?.role ?? '') ||
+      (step.selector?.role === 'AXButton' && putsOff(step.selector.redactedLabel))))
 
 function adding(wrote: Wrote | undefined, field: WorkStep, tab: string, generation: number): Wrote {
   const here = sameTab(wrote?.tab, tab) ? wrote : undefined
@@ -235,24 +223,19 @@ export function heldTabs(
       typed: at,
       hold: at,
       wrote: ok && at ? adding(tabs.wrote, step, at, generation) : undefined,
-      picks: tabs.picks,
     }
-  if (!staysInForm(step)) return { moved: true }
-  const pick = isPick(step) ? [step] : []
-  const wrote = tabs.wrote && { ...tabs.wrote, picks: [...(tabs.wrote.picks ?? []), ...pick] }
-  const picks = tabs.wrote ? tabs.picks : [...(tabs.picks ?? []), ...pick]
+  const wrote = staysInForm(step) ? tabs.wrote : undefined
 
-  if (step.direct?.action !== 'window_scroll') return { moved: true, wrote, picks }
+  if (step.direct?.action !== 'window_scroll') return { moved: true, wrote }
 
-  return { typed: tabs.typed, seen: tabs.seen, hold: tabs.typed ?? tabs.seen, wrote, picks }
+  return { typed: tabs.typed, seen: tabs.seen, hold: tabs.typed ?? tabs.seen, wrote }
 }
 
 /** What was shown, as where the next steps start: the text typed stays out of it. */
-export function placeFrom(shown: Shown & { wrote?: Wrote; picks?: WorkStep[] }): Shown {
+export function placeFrom(shown: Shown & { wrote?: Wrote }): Shown {
   const place = { ...shown, exact: !!shown.tab && shown.exact !== false }
 
   delete place.wrote
-  delete place.picks
 
   return place
 }
@@ -263,7 +246,7 @@ export function placeFrom(shown: Shown & { wrote?: Wrote; picks?: WorkStep[] }):
  * text. A yes marks what was shown, so that the fields are read again after the count.
  */
 export async function filled(
-  shown: { tab?: string; wrote?: Wrote; picks?: WorkStep[]; reread?: boolean } | null,
+  shown: { tab?: string; wrote?: Wrote; reread?: boolean } | null,
   sight: Sight,
   steps: readonly WorkStep[],
   index: number,
@@ -330,9 +313,8 @@ export function shownAfter(
     tab: kept,
     exact: !told,
     wrote,
-    picks: tabs.picks,
     reread: false,
   }
 
-  return { turnId, place, sight, tabs: { typed, hold: typed, seen, wrote, picks: tabs.picks } }
+  return { turnId, place, sight, tabs: { typed, hold: typed, seen, wrote } }
 }

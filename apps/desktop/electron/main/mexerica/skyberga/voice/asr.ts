@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 338] -- The engine, its stub and its replay share one contract. */
+/* eslint max-lines: ["error", 341] -- The engine, its stub and its replay share one contract. */
 // Common AsrEngine interface with macOS Apple Speech adapter, Windows/Linux stub, and WAV replay fake.
 // Audio stays strictly in memory; no PCM or WAV files are ever written to disk.
 import { spawn } from 'node:child_process'
@@ -21,6 +21,8 @@ type FinalText = {
   text: string
   /** Only part of it: it went past the longest request, or its last words may be missing. */
   cut?: boolean
+  /** How many words came before each short voice followed by a pause. With no text, nothing was written. */
+  alone?: readonly number[]
   earlyUsed?: boolean
   endOfSpeechToTextMs?: number
 }
@@ -141,12 +143,15 @@ export function createAppleSpeechAsrEngine(options: {
               type: 'partial',
               text: msg.text.trim().slice(0, VOICE_LIMITS.maxTranscriptChars),
             })
-          } else if (msg.type === 'final' && typeof msg.text === 'string' && msg.text.trim()) {
+          } else if (msg.type === 'final' && typeof msg.text === 'string') {
+            const alone = Array.isArray(msg.alone) ? msg.alone.filter(Number.isInteger) : []
+
+            if (!msg.text.trim() && !alone.length) return
             const said = msg.text.trim()
             const text = said.slice(0, VOICE_LIMITS.maxTranscriptChars)
             const cut = msg.cut === true || text !== said
 
-            emit({ type: 'final', text, ...(cut ? { cut } : {}) })
+            emit({ type: 'final', text, ...(cut && { cut }), ...(alone.length > 0 && { alone }) })
           } else if (
             msg.type === 'level' &&
             typeof msg.rms === 'number' &&

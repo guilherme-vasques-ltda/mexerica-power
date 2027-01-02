@@ -24,7 +24,7 @@ voice = createPanelVoice({
   session: () => ({ id: 's1', pointing: false }), liveOn: () => false, microphone: { granted: () => true, ask: async () => true },
   work: { activity: () => ({ step: null, hold: false }), onActivity: () => () => {}, paused: () => false },
   control: (a: string) => note('faz', 'controle ' + a), instant: () => ({ handled: false }),
-  send: (t: string) => note('faz', t), show: (u: any) => { if (u.type !== 'phase') note('tela', u.type + (u.on ?? u.code ?? u.text ?? '')) }, used: () => {},
+  send: (t: string) => note('faz', t), show: (u: any) => { if (u.type !== 'phase') note('tela', u.type + ' ' + (u.on ?? u.code ?? u.text ?? '')) }, used: () => {},
   onTurn: () => { aloud.turn('talking', voice.theirs()); speech.turned() }, onCalled: () => speech.warm('pt-BR'), locale: () => 'pt-BR',
 } as any)
 sala.stdin!.write('eco 0.3\n'); voice.changed(); for (let k = 0; k < 150 && !got.some((g) => String(g[2]).startsWith('ready')); k++) await wait(100)
@@ -41,15 +41,17 @@ const falhas = list.filter((v) => /Sandy|Flo/.test(v)), part = process.env.PARTE
 type Caso = { tipo: string; nome: string; fala: string; texto: string; pausa?: number; som?: string; quando?: string; espera: number }
 const casos: Caso[] = []
 if (part[0] === 'n') for (let k = 0; k < 78; k++) { const p = [200, 500, 800, 1100, 1500, 2100, 2700][k % 7]; casos.push({ tipo: 'nao', nome: names[mix(k + Number(part[1]) * 31, 14)], fala: k % 4 === 3 ? list[mix(k, list.length)] : falhas[k % 2], texto: bad[(k >> 1) % 4].replace('P', String(p)), pausa: p, espera: [300, 900, 1800][mix(k, 3)] }) }
-if (part[0] === 's') for (let k = 0; k < 75; k++) { const i = (k + Number(part[1]) * 75) % sons.length; casos.push({ tipo: 'som', nome: names[mix(k, 14)], fala: list[k % list.length], texto: asks[mix(k, 10)], som: sons[i].join(' '), quando: ['entre', 'antes', 'junto'][k % 3], espera: 1500 }) }
+if (part[0] === 'v') for (let k = 0; k < 80; k++) { const i = k + Number(part[1]) * 80, p = [200, 300, 500, 800, 1100, 1500, 2100, 2700][i % 8]; casos.push({ tipo: 'nao', nome: names[mix(i, 14)], fala: falhas[i % 2 === (i >> 3) % 2 ? 0 : 1], texto: bad[(i >> 2) % 4].replace('P', String(p)), pausa: p, espera: [300, 700, 1100, 1500, 1900, 2600][mix(i, 6)] }) }
+if (part[0] === 'j') for (let k = 0; k < 80; k++) { const p = [0, 0, 300, 600, 1000, 1500, 2100, 2700][k % 8]; casos.push({ tipo: 'junto', nome: '', fala: k % 2 ? falhas[(k >> 1) % 2] : list[mix(k, list.length)], texto: (k % 3 ? 'Ei Berga, ' : 'Skyberga, ') + bad[(k >> 1) % 4].replace('[[slnc P]]', p ? '[[slnc ' + p + ']]' : ''), pausa: p, espera: 0 }) }
+if (part[0] === 's') for (let k = 0; k < 75; k++) { const i = (k + Number(part[1]) * 75) % sons.length; casos.push({ tipo: 'som', nome: names[mix(k, 14)], fala: list[k % list.length], texto: asks[mix(k, 10)], som: sons[i].join(' '), quando: ['entre', 'antes', 'junto'][(k + Number(part[1])) % 3], espera: 1500 }) }
 if (part[0] === 'c') for (let k = 0; k < 85; k++) casos.push({ tipo: 'comum', nome: names[mix(k, 14)], fala: list[k % list.length], texto: asks[mix(k, 10)], espera: [150, 500, 1000, 2000, 3000][k % 5] })
 let n = 0
 for (const c of casos) {
   const f = '/tmp/q.aiff' + n; execFileSync('/usr/bin/say', ['-v', c.fala, '-o', f, c.texto]); n++
-  voice.refresh(); await wait(c.tipo === 'nao' ? 7000 : 6500); const from = noted(); got = []; t0 = performance.now()
+  voice.refresh(); await wait(c.tipo === 'nao' || c.tipo === 'junto' ? 7000 : 6500); const from = noted(); got = []; t0 = performance.now()
   const som = c.som?.split(' ')[1], nome = process.cwd() + `/lab/fx/${c.nome}_0-limpo.m4a`
   if (som && c.quando === 'antes') { await play(som); await wait(400) }
-  await play(nome); note('marca', 'nome dito'); if (som && c.quando === 'entre') { await wait(300); sala.stdin!.write('play ' + som + ' 1\n'); await wait(secs(som) * 1000 + 300) } else await wait(c.espera)
+  if (c.nome) await play(nome); note('marca', 'nome dito'); if (som && c.quando === 'entre') { await wait(300); sala.stdin!.write('play ' + som + ' 1\n'); await wait(secs(som) * 1000 + 300) } else await wait(c.espera)
   const named = voice.turn().turn; note('marca', 'pedido ' + named); if (som && c.quando === 'junto') sala.stdin!.write('play ' + som + ' 0.5\n')
   await play(f); note('marca', 'fim'); await wait(4300)
   console.log('CASO ' + JSON.stringify({ ...c, turno: named, faz: got.filter((g) => g[1] === 'faz').map((g) => g[2]), tudo: got, notas: readFileSync(NOTAS).subarray(from).toString() }))
