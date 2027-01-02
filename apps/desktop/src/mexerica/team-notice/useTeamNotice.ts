@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react'
 import { readLocalStorage, writeLocalStorage } from '../../app/localStorage'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { TeamNoticeState } from '../../../shared/mexerica/team-notice'
 
@@ -37,11 +38,7 @@ export function closeTeamNotice(teamId: string, revision: string): void {
   for (const listener of listeners) listener()
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener)
-
-  return () => listeners.delete(listener)
-}
+const subscribe = subscribeTo(listeners)
 
 /** The revision this device closed: another notice has another one, and shows again. */
 export const useClosedTeamNotice = (teamId: string) =>

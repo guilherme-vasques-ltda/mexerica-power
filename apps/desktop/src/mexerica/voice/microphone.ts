@@ -6,6 +6,7 @@ import { useSyncExternalStore } from 'react'
 import { readLocalStorage, writeLocalStorage } from '../../app/localStorage.ts'
 import { t } from '../../i18n/index.ts'
 import { trackDesktopCapture } from '../desktop-updates/restartActivity.ts'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 /** `label` only tells the person which one it was while it is away. */
 export type Microphone = { id: string; label: string }
@@ -76,11 +77,7 @@ export function useMicrophone(): Microphone | null {
 }
 
 /** Told when the chosen microphone goes away during a recording; a call tells it on its own. */
-export function onMicrophoneGone(listener: () => void): () => void {
-  goneListeners.add(listener)
-
-  return () => goneListeners.delete(listener)
-}
+export const onMicrophoneGone = subscribeTo(goneListeners)
 
 function announceGone(): void {
   for (const listener of goneListeners) listener()

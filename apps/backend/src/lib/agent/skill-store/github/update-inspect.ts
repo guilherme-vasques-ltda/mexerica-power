@@ -3,7 +3,7 @@ import { executablesAmong } from '@/mexerica/skill-packs/executables'
 import { sameSkillEtags } from '@/mexerica/skill-validation/store-snapshot'
 
 import { discoverSkills } from './discover'
-import { assess } from './install'
+import { assess } from './assess'
 import { skillContentHash, skillFileHashes } from './origin'
 
 import type { DiscoveredSkill } from './discover'
@@ -103,7 +103,7 @@ export async function inspect(
   const content = skillContentHash(found.files)
   const unchanged = content === origin.contentHash
   const empty = { builtin: new Set<string>(), existing: new Set<string>() }
-  const problem = unchanged ? null : await assess(upstream, empty)
+  const problem = unchanged ? null : (await assess(upstream, empty)).problem
   const changes = problem ? NO_CHANGES : changesSince(origin, skillFileHashes(found.files))
   const report: GithubSkillUpdate = {
     ...base,

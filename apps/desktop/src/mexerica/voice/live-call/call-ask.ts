@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { subscribeTo } from '../../../../shared/mexerica/subscribe-to.ts'
 
 /** A call waiting for the person's answer to something the server announced. */
 export type CallAsk = { sessionId: string; version: number; call: () => void }
@@ -13,11 +14,7 @@ export function createCallAsk() {
   }
   const useAsk = () =>
     useSyncExternalStore(
-      (listener) => {
-        listeners.add(listener)
-
-        return () => listeners.delete(listener)
-      },
+      subscribeTo(listeners),
       () => asking,
       () => null,
     )

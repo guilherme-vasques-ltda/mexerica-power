@@ -249,11 +249,11 @@ export function DesktopHud() {
           localNotice={
             quickNotice ?? (waiting ? sky('Say “Skyberga” and what you want.') : undefined)
           }
-          onSend={(text, back) => {
+          onSend={(text, back, about) => {
             setQuickNotice(undefined)
-            if (!host.sendText) return host.request({ type: 'send', text })
+            if (!host.sendText) return host.request({ type: 'send', text, ...(about && { about }) })
 
-            void host.sendText(text).then((result) => {
+            void host.sendText(text, about).then((result) => {
               if (!result) return
               setQuickNotice(noticeText(result))
               if (!DONE_WITH.has(result)) back()
