@@ -5,7 +5,7 @@ description: How to run your own Mexerica — the minimal service set (MongoDB r
 tags: [operations, self-hosting, docker-compose, helm, railway, deployment]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T04:40:51.170Z
+    at: 2027-01-02T04:57:57.888Z
 sources:
   - id: openwiki-source-6d54ab04c49a6ae3e5ed00f5
     resource: repo://apps/backend/bin/mexerica-admin
@@ -61,8 +61,6 @@ sources:
     resource: repo://apps/backend/src/mexerica/projects/area-routes.ts
   - id: openwiki-source-b91d80aa7205515eb00c97f7
     resource: repo://apps/backend/src/mexerica/projects/capabilities.ts
-  - id: openwiki-source-c890698005169e0b1ac33da9
-    resource: repo://apps/backend/src/mexerica/skyberga/session-policy.test.ts
   - id: openwiki-source-18d80687d8039a672ed72f3f
     resource: repo://apps/backend/src/mexerica/vault-approval/approval.ts
   - id: openwiki-source-31707471c43ab84072495583
@@ -71,8 +69,6 @@ sources:
     resource: repo://apps/backend/src/routes/tool-credits.ts
   - id: openwiki-source-8398e28ef118886d868a36aa
     resource: repo://apps/cli/src/shared.rs
-  - id: openwiki-source-8a5dfc06a14bbd0d90a78922
-    resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
   - id: openwiki-source-e5d71bc94f9bd1b7e8522396
     resource: repo://apps/desktop/src/mexerica/availability.ts
   - id: openwiki-source-278238be4f56653a5f1c422f
@@ -103,12 +99,8 @@ sources:
     resource: repo://deploy/railway/README.md
   - id: openwiki-source-67805057d6901175c74f9b78
     resource: repo://docs/mexerica/engine-desktop.md
-  - id: openwiki-source-e073780f6d66e3d719abfb70
-    resource: repo://scripts/mexerica/backend-image-smoke.sh
   - id: openwiki-source-95cfeea9cbda7d8e0c657428
     resource: repo://scripts/mexerica/receita-flags.sh
-  - id: openwiki-source-6c28bebb92691ea8c8a3a2b7
-    resource: repo://scripts/release-workflows.test.mjs
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -146,7 +138,8 @@ docker compose up -d --build --wait --wait-timeout 600
   agent code, is not on it.
 - Defaults bind `127.0.0.1:3000` (backend), `:9000` (RustFS) and `:18180`
   (runtime console); change them in `.env`.
-- The runtime starts unjoined without a join token. Once joined as a computer, it keeps its credential on the `runtime-home` volume.
+- The runtime starts unjoined without a join token. Once joined as a computer,
+  it keeps its credential on the `runtime-home` volume.
 
 - `bun run dev` reuses these service definitions with a dev override (see
   [Local development](local-development.md)); both stacks bind RustFS to port
@@ -154,22 +147,22 @@ docker compose up -d --build --wait --wait-timeout 600
 
 ## Helm
 
-`deploy/helm/nuphos/` installs onto Kubernetes 1.27+ (default StorageClass and an
-Ingress controller): authenticated single-node MongoDB, RustFS, the released
+`deploy/helm/nuphos/` installs onto Kubernetes 1.27+ (default StorageClass and
+an Ingress controller): authenticated single-node MongoDB, RustFS, the released
 backend and an optional Claude Code runtime, with network policies and an
 optional set of extra objects (`templates/`). It needs two DNS names with TLS —
-backend and storage — because presigned file URLs name the storage host
-and Desktop and the runtime must reach it directly. For server enrollment follow the
+backend and storage — because presigned file URLs name the storage host and
+Desktop and the runtime must reach it directly. For server enrollment follow the
 [runtime guide](../../apps/runtime/README.md#connecting-it-to-mexerica).
 
 ## Railway
 
 `deploy/railway/` holds Railway infrastructure-as-code templates in two
 projects: `.railway/railway.ts` (backend, MongoDB replica set, RustFS with
-volumes) and `.railway/runtime.ts` (one Claude Code runtime in a separate project,
-whose initialisation drops root privileges). Secrets live in an `.env` that must
-stay private and stable across redeploys. Smoke tests are in `smoke.py` and
-`test.mjs`.
+volumes) and `.railway/runtime.ts` (one Claude Code runtime in a separate
+project, whose initialisation drops root privileges). Secrets live in an `.env`
+that must stay private and stable across redeploys. Smoke tests are in
+`smoke.py` and `test.mjs`.
 
 ## First user and team
 
@@ -187,15 +180,16 @@ The backend image ships the `mexerica-admin` operator tool
   team and prints the team id, a sign-in code valid for 10 minutes and an
   `ATLAS_ADMIN_TEAM_ID=<id>` line (set it to enable `/admin` for that team).
   Running it again reuses the same user and team.
-- `mexerica-admin sign-in-code --email <email>` prints a code for another person.
-  Without an email provider (Resend key and sender) email sign-in is otherwise
-  off; **Continue with email** works only while such a code is waiting.
-- `mexerica-admin join-token --team <id> --label <name>` prints a one-time token to
-  join a server as a computer; run the printed `mexerica agent --join -` on it (see
-  [CLI](../clients/cli.md#mexerica-agent-running-local-runtimes)).
+- `mexerica-admin sign-in-code --email <email>` prints a code for another
+  person. Without an email provider (Resend key and sender) email sign-in is
+  otherwise off; **Continue with email** works only while such a code is
+  waiting.
+- `mexerica-admin join-token --team <id> --label <name>` prints a one-time token
+  to join a server as a computer; run the printed `mexerica agent --join -` on
+  it (see [CLI](../clients/cli.md#mexerica-agent-running-local-runtimes)).
 
-The Compose stack also sets `NUPHOS_DEV_EMAIL_OTP_LOG=true`, so sign-in codes are
-written to the backend log instead of emailed (ignored when
+The Compose stack also sets `NUPHOS_DEV_EMAIL_OTP_LOG=true`, so sign-in codes
+are written to the backend log instead of emailed (ignored when
 `NODE_ENV=production`).
 
 ## Pointing clients at your backend
@@ -207,7 +201,8 @@ written to the backend log instead of emailed (ignored when
 - **Android**: **Server settings** on the welcome screen (HTTPS origin only).
 - **CLI**: uses the endpoint saved by Desktop, or `NUPHOS_API_URL`.
 
-Use the configured server’s sign-in options. Android cloud push is unavailable for a custom server; local notifications remain available.
+Use the configured server’s sign-in options. Android cloud push is unavailable
+for a custom server; local notifications remain available.
 
 ## Configuration
 
@@ -215,14 +210,15 @@ Use the configured server’s sign-in options. Android cloud push is unavailable
 the backend reads them only through `src/config/` (see
 [Backend bootstrap and configuration](../backend/server-bootstrap-and-config.md#configuration-rule)).
 Connected cloud accounts federate to **your** deployment's identity — AWS
-assume-role and GCP impersonation trust the self-hosted backend's OIDC issuer, not
-the upstream service (see [Connected accounts](../backend/integrations-and-credentials.md#cloud-federation)).
+assume-role and GCP impersonation trust the self-hosted backend's OIDC issuer,
+not the upstream service (see
+[Connected accounts](../backend/integrations-and-credentials.md#cloud-federation)).
 
 ## Not available self-hosted
 
-Per the README: managed runtime provisioning, managed backups and the operational
-tooling of the hosted service. Multiple teams in one instance is a hosted-product
-feature; a self-hosted deployment serves one team.
+Per the README: managed runtime provisioning, managed backups and the
+operational tooling of the hosted service. Multiple teams in one instance is a
+hosted-product feature; a self-hosted deployment serves one team.
 
 For image versions and signature verification, see [Releases](releases.md).
 
@@ -235,131 +231,140 @@ overlay. Turning it off suppresses the conversation note, not the end date.
 
 ### Outside content notes
 
-`MEXERICA_OUTSIDE_CONTENT_NOTES` defaults to `true` in the backend and
-Compose overlay. Set it to `false` to omit the notes on external MCP
-results and meeting transcript reads without changing the underlying data.
+`MEXERICA_OUTSIDE_CONTENT_NOTES` defaults to `true` in the backend and Compose
+overlay. Set it to `false` to omit the notes on external MCP results and meeting
+transcript reads without changing the underlying data.
 
 ### Bot base prompt
 
 `MEXERICA_AGENT_CORE_PROMPT` defaults to `true` in the backend and Compose
-overlay. Set it to `false` to use the original localized base template
-without changing individual Bot settings.
+overlay. Set it to `false` to use the original localized base template without
+changing individual Bot settings.
 
 ### Connector catalog index
 
 The server offers the full Mexerica Plugins catalog from a stored copy, which it
-reads again from the provider once a day. Until the first copy exists, the catalog
-answers HTTP 503 while it is being prepared. Disabling the index keeps [paged search](../backend/integrations-and-credentials.md#connector-search-on-desktop)
+reads again from the provider once a day. Until the first copy exists, the
+catalog answers HTTP 503 while it is being prepared. Disabling the index keeps
+[paged search](../backend/integrations-and-credentials.md#connector-search-on-desktop)
 available.
 
 ### Embedded engine availability
 
 `MEXERICA_ENGINE_ENABLED` defaults to false. Enabling it advertises
 `mexericaEngine: 1` and supported platforms. Desktop has a separate build
-switch, enabled by default: setting a runtime environment variable cannot change an installed
-build. Mobile catalog support and the CLI build feature are also off by
-default. Return trial Bots to their prior connection before disabling the
-server feature: existing embedded sessions will be refused, not migrated.
-See [Desktop activation](../../docs/mexerica/engine-desktop.md#activation-is-separate-from-installation).
+switch, enabled by default: setting a runtime environment variable cannot change
+an installed build. Mobile catalog support and the CLI build feature are also
+off by default. Return trial Bots to their prior connection before disabling the
+server feature: existing embedded sessions will be refused, not migrated. See
+[Desktop activation](../../docs/mexerica/engine-desktop.md#activation-is-separate-from-installation).
 
 ### Meeting settings
 
-The Compose overlay forwards the meeting configuration to the backend,
-including region, team access, duration and concurrency limits, transcription
-and speech output. The recipe check requires blank examples for these
-options but makes one exception: the overlay defaults
-`MEETING_NEW_JOINS_PAUSED` to `true`. Set it to `false` to allow new joins
-subject to the usual account and workspace checks. Without the overlay,
-the backend treats an unset or blank value, `false` or `0` as unpaused.
-Other nonempty values pause new joins, including typos. The example environment file sets `false`; its comment says the overlay default holds only while the variable is missing from `.env`.
+The Compose overlay forwards the meeting configuration to the backend, including
+region, team access, duration and concurrency limits, transcription and speech
+output. The recipe check requires blank examples for these options but makes one
+exception: the overlay defaults `MEETING_NEW_JOINS_PAUSED` to `true`. Set it to
+`false` to allow new joins subject to the usual account and workspace checks.
+Without the overlay, the backend treats an unset or blank value, `false` or `0`
+as unpaused. Other nonempty values pause new joins, including typos. The example
+environment file sets `false`; its comment says the overlay default holds only
+while the variable is missing from `.env`.
 
 Without `MEXERICA_BILLING_URL`, self-hosted deployments make no tool-credit
 requests and Desktop hides the balance card. When configured, **Settings →
-Billing** shows the workspace balance and usage by tool. Only a signed-in
-team administrator can start checkout. The card also links to the option
-to connect a team-owned meeting account.
+Billing** shows the workspace balance and usage by tool. Only a signed-in team
+administrator can start checkout. The card also links to the option to connect a
+team-owned meeting account.
 
 Optional spoken replies use Google text-to-speech and the meeting provider's
 audio output. The server supports a dedicated speech configuration. Output
 voices cover the 21 meeting locales; this is independent of the transcription
-language. For Traditional Mandarin, request `zh-TW` explicitly for transcription.
+language. For Traditional Mandarin, request `zh-TW` explicitly for
+transcription.
 
-Meeting transcription defaults to multilingual recognition on one mixed
-audio stream, with speaker identification. A call can specify its language.
-Separate speaker streams are optional. See [spoken mentions](../backend/acp-runtime-bridge.md#meeting-participation).
+Meeting transcription defaults to multilingual recognition on one mixed audio
+stream, with speaker identification. A call can specify its language. Separate
+speaker streams are optional. See
+[spoken mentions](../backend/acp-runtime-bridge.md#meeting-participation).
 
-An empty `RECALL_ALLOWED_TEAMS` list excludes all teams from the shared
-server account. A team can instead connect its own Recall.ai account in
-Desktop **Settings**, in the service keys section. Administrators can select a supported region,
-test the connection or remove it. Other members see a read-only notice.
-A rejected team connection is flagged, not silently replaced with the
-server account. The defaults allow one concurrent Bot and 20
-joins per team per day, with five-minute limits for the waiting room and
-for nobody joining, and a two-hour call limit. Reaching the duration limit
-triggers departure. These settings do not replace [individual approval](../backend/acp-runtime-bridge.md#meeting-participation).
+An empty `RECALL_ALLOWED_TEAMS` list excludes all teams from the shared server
+account. A team can instead connect its own Recall.ai account in Desktop
+**Settings**, in the service keys section. Administrators can select a supported
+region, test the connection or remove it. Other members see a read-only notice.
+A rejected team connection is flagged, not silently replaced with the server
+account. The defaults allow one concurrent Bot and 20 joins per team per day,
+with five-minute limits for the waiting room and for nobody joining, and a
+two-hour call limit. Reaching the duration limit triggers departure. These
+settings do not replace
+[individual approval](../backend/acp-runtime-bridge.md#meeting-participation).
 
 ### Own account plugins setting
 
 `MEXERICA_COMPOSIO_CUSTOM_TOOLKITS` defaults to true in the backend example and
-Compose overlay. Set it to false to stop listing plugins connected to an
-account in the Mexerica Plugins catalog.
+Compose overlay. Set it to false to stop listing plugins connected to an account
+in the Mexerica Plugins catalog.
 
 ### Lean tool list for Codex and OpenCode
 
 `MEXERICA_LEAN_TOOLS_CODEX` defaults to true in the backend and Compose overlay.
 When enabled, Codex and OpenCode receive the tools most turns use in full. The
-rest are reached through the same dispatcher Antigravity uses, so every tool
-can still be found and run. Set it to false to send the full tool list again.
+rest are reached through the same dispatcher Antigravity uses, so every tool can
+still be found and run. Set it to false to send the full tool list again.
 
 ### Feature settings
 
 `MEXERICA_SKYBERGA_ENABLED` defaults to true. Set it to false to disable
-[Skyberga on macOS](../desktop/local-runtime.md#skyberga-on-macos).
-Availability is separate from the saved account preference, starting a
-session and consenting to actions or Live media.
+[Skyberga](../features/skyberga.md). Availability is separate from the saved
+account preference, starting a session and consenting to actions or Live media.
 
-`MEXERICA_GMAIL_REVIEW` defaults to false. The deployment overlay passes
-the setting to the backend. Enabling it allows the
+`MEXERICA_GMAIL_REVIEW` defaults to false. The deployment overlay passes the
+setting to the backend. Enabling it allows the
 [Gmail review flow](../backend/integrations-and-credentials.md#gmail-review-before-sending)
 without changing a pending proposal into an automatic send.
 
-`MEXERICA_AI_GATEWAY_L2_PRUNE` defaults to false. The deployment overlay
-passes it to the backend. It affects only eligible outgoing requests, not
-stored conversations. See [gateway context budget](../backend/conversations-and-turns.md#gateway-context-budget).
+`MEXERICA_AI_GATEWAY_L2_PRUNE` defaults to false. The deployment overlay passes
+it to the backend. It affects only eligible outgoing requests, not stored
+conversations. See
+[gateway context budget](../backend/conversations-and-turns.md#gateway-context-budget).
 
-`MEXERICA_CUA_ALLOWED_APPS` is optional. An empty list leaves app filtering
-off. When configured, [Computer Use](../desktop/local-runtime.md#computer-use-permissions)
-rejects whole-screen capture, JavaScript and unlisted apps. Computers that
-do not advertise list enforcement cannot receive these requests.
+`MEXERICA_CUA_ALLOWED_APPS` is optional. An empty list leaves app filtering off.
+When configured,
+[Computer Use](../desktop/local-runtime.md#computer-use-permissions) rejects
+whole-screen capture, JavaScript and unlisted apps. Computers that do not
+advertise list enforcement cannot receive these requests.
 
-`MEXERICA_VAULT_RESTART` and `MEXERICA_VAULT_APPROVAL_V2` default to false.
-The first enables [starting over](../backend/data-model-and-persistence.md#starting-the-vault-again)
+`MEXERICA_VAULT_RESTART` and `MEXERICA_VAULT_APPROVAL_V2` default to false. The
+first enables
+[starting over](../backend/data-model-and-persistence.md#starting-the-vault-again)
 and advertises `vaultRestart: 1`. Both must be enabled for
-`/mexerica-vault/capabilities` to advertise `vaultApproval: 2`.
-These switches are independent of typed entries. See
+`/mexerica-vault/capabilities` to advertise `vaultApproval: 2`. These switches
+are independent of typed entries. See
 [device confirmation](../backend/data-model-and-persistence.md#device-confirmation).
 
-`MEXERICA_PROJECTS_AREA` defaults to true. When disabled, the server omits
-the [project area](../backend/memory-and-skills.md#personal-project-groups)
+`MEXERICA_PROJECTS_AREA` defaults to true. When disabled, the server omits the
+[project area](../backend/memory-and-skills.md#personal-project-groups)
 capability and its routes return 404. Desktop keeps the page closed on older
 servers that do not advertise it.
 
 `MEXERICA_BERGA_AUTOPILOT_SCHEDULER` defaults to true. This permits the
-[Berga scheduler](../architecture/system-overview.md#berga-stalled-tasks)
-to run, but automatic checks remain off until a person opts in for a team.
-Set the switch to false to prevent the backend from starting the timer.
-The Mexerica deployment recipe and the backend both default
-`MEXERICA_BERGA_AUTOPILOT_AUTO` to true. Set it to false to keep scheduled
-checks to proposals, with no automatic replies. The value in your environment
-file overrides the default, so check the effective configuration.
-Enabling both switches does not replace individual consent.
+[Berga scheduler](../architecture/system-overview.md#berga-stalled-tasks) to
+run, but automatic checks remain off until a person opts in for a team. Set the
+switch to false to prevent the backend from starting the timer. The Mexerica
+deployment recipe and the backend both default `MEXERICA_BERGA_AUTOPILOT_AUTO`
+to true. Set it to false to keep scheduled checks to proposals, with no
+automatic replies. The value in your environment file overrides the default, so
+check the effective configuration. Enabling both switches does not replace
+individual consent.
 
-For [development plugins](../backend/integrations-and-credentials.md#development-plugins),
+For
+[development plugins](../backend/integrations-and-credentials.md#development-plugins),
 the overlay forwards two comma-separated lists. `MEXERICA_CODING_PLUGIN_TEAMS`
 restricts access to the listed teams; an empty list imposes no team restriction.
 `MEXERICA_CODING_PLUGIN_DISABLED` disables individual services by ID. These
-settings do not grant Bots access to a project. `scripts/mexerica/receita-flags.sh`
-checks that both lists are present in the deployment recipe.
+settings do not grant Bots access to a project.
+`scripts/mexerica/receita-flags.sh` checks that both lists are present in the
+deployment recipe.
 
 `MEXERICA_VAULT_ENTRIES` defaults to false. Enabling it exposes the
 [typed entry API](../backend/data-model-and-persistence.md#typed-entries);
@@ -371,30 +376,33 @@ Configure either a directory on a persistent volume or a complete bucket
 configuration. The bucket takes precedence. Without usable storage the server
 does not advertise document support; it never falls back to Bot storage.
 
-For local storage, the first Compose start creates the `vault-files` volume
-even when typed entries are off. The directory initially belongs to root.
-After that first start, follow the [deployment recipe](../../deploy/mexerica/README.md)
-to transfer ownership to `bun` once and verify the backend can write there
-before enabling the Vault.
+For local storage, the first Compose start creates the `vault-files` volume even
+when typed entries are off. The directory initially belongs to root. After that
+first start, follow the [deployment recipe](../../deploy/mexerica/README.md) to
+transfer ownership to `bun` once and verify the backend can write there before
+enabling the Vault.
 
 The [encrypted backup recipe](../../deploy/mexerica/backup/README.md) includes
 the local Vault document volume under `arquivos-cofre/` with per-file checksums.
 It skips unfinished `.partial` files. Allow space for a full copy on each run:
-the files are already encrypted and compress poorly. This volume copy does
-not cover a separately configured object bucket. The disposable restore test
-checks file contents, ownership and permissions for both Bot and Vault files.
+the files are already encrypted and compress poorly. This volume copy does not
+cover a separately configured object bucket. The disposable restore test checks
+file contents, ownership and permissions for both Bot and Vault files.
 
 Restore preview checks each volume archive in an isolated container without
-mounting the destination or stopping the stack. The required image must
-already be available locally. Before clearing any volume, restore checks the
-archive checksums again. Directories, ownership and permissions are restored too.
+mounting the destination or stopping the stack. The required image must already
+be available locally. Before clearing any volume, restore checks the archive
+checksums again. Directories, ownership and permissions are restored too.
 
-`MEXERICA_CAPY_FILES` defaults to true; it lets a file a Capy captain delivers be saved to Drive.
+`MEXERICA_CAPY_FILES` defaults to true; it lets a file a Capy captain delivers
+be saved to Drive.
 
-`MEXERICA_WEB` defaults to false. The browser client runs only after its values in `.env` are filled in and `deploy/mexerica/web.compose.yml` is added to the stack.
+`MEXERICA_WEB` defaults to false. The browser client runs only after its values
+in `.env` are filled in and `deploy/mexerica/web.compose.yml` is added to the
+stack.
 
-Follow [the deployment recipe](../../deploy/mexerica/README.md) for the
-Mexerica overlay. Compare `env.exemplo` with `docker-compose.override.yml`:
-an option in the environment file only reaches the backend if it is passed
-through. Check the backend configuration, default and client capability before
-enabling a feature. Keep real values outside the repository.
+Follow [the deployment recipe](../../deploy/mexerica/README.md) for the Mexerica
+overlay. Compare `env.exemplo` with `docker-compose.override.yml`: an option in
+the environment file only reaches the backend if it is passed through. Check the
+backend configuration, default and client capability before enabling a feature.
+Keep real values outside the repository.

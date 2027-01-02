@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4ec093c1594e1aa89b95da9205367eeb2c9c277aaf863f95a9d0d942d3799155",
+  "pageVersion": "sha256:34d62bdd8ea3d99dbedd2733020bd56a0428d958ebdcf3355a701f7f4e296b76",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -15,11 +15,11 @@
           "version": "repo-lines-v1:sha256:25cd17f1fbe429e4fee8180692aaf8a76d0c65a5bf224b913457f58d7296dc42:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjVjZDE3ZjFmYmU0MjllNGZlZTgxODA2OTJhYWY4YTc2ZDBjNjVhNWJmMjI0YjkxMzQ1N2Y1OGQ3Mjk2ZGM0MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjVjZDE3ZjFmYmU0MjllNGZlZTgxODA2OTJhYWY4YTc2ZDBjNjVhNWJmMjI0YjkxMzQ1N2Y1OGQ3Mjk2ZGM0MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzg4ZTMwMDdjZDFmNzhlNGQ3Nzc5ZmQ3ZDlhZWJjYWE5NmVkZjBjOTg2ZmMzMjZkNTcwMzk3MzBjYjk1NTIzMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmUxZmUxMTk1ZWI2MDkwMGUwZGViZDVjNmY1M2E0ZTliZmM3ZGJiZmUwNDYwZTYxYmExYzU0YWU3ZGU0NzRkYyJ9"
         },
         {
-          "resource": "repo://apps/desktop/vite.config.ts#L114-L114",
+          "resource": "repo://apps/desktop/vite.config.ts#L118-L118",
           "version": "repo-lines-v1:sha256:beba239ef79f3f05ea82c01e67447c6c373177172c086cb9880efdcbf5dcbfb9:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmViYTIzOWVmNzlmM2YwNWVhODJjMDFlNjc0NDdjNmMzNzMxNzcxNzJjMDg2Y2I5ODgwZWZkY2JmNWRjYmZiOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmViYTIzOWVmNzlmM2YwNWVhODJjMDFlNjc0NDdjNmMzNzMxNzcxNzJjMDg2Y2I5ODgwZWZkY2JmNWRjYmZiOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzcwOTU3M2ViNDA3NmFhYWQwNmI4YTg0NDBlNmRmZTJkNTlhM2Q2YWU1ZDVkMzgyZDEzYmRiZDZjZjIxZTk1ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjMyY2U0ZWU2MTMwYWNmNGVhNGNjYjUyZmIzMGUwYzE5ZDUyOGZlZTM1NWUwMGQzYzFlOGM1YmQ2N2UxOTc1YyJ9"
         },
         {
-          "resource": "repo://apps/desktop/vite.config.ts#L137-L141",
+          "resource": "repo://apps/desktop/vite.config.ts#L141-L145",
           "version": "repo-lines-v1:sha256:dc1f095b98f4cbf60ab3ea7f70e3c4ab81f77fba820414759def6be01886f7d0:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTBjZDdjZmUyNWMxMjhmNDEyMjg4NzNhZTgxNjc4NjVjMTQwOGY3YzAwMzc2NmFjNmJiOGNiMWFhOTBjOWRkMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTQ2Y2Y1M2NkOGUzNDQ2NDg0ODVlZWY4MzhlNTZhYjk0ZDU4NmRhOTIyNGZjMzNlNjdhOGViNDc0ZWZiNDU0OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDk2NmRlNzU2YTUxZGMwOGFjZDAwODg3MzAyMjczN2MxODZhMWI3ZjJhYTBhZTg2ZWY1ZTdmZTE0ZTdlNDJkMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjg0ZDhjNzBiMzZjZDZiMGUyY2E4MjI4MDIyYWMxZDA2NDk2OTg3MTJiODJhMzU4YzdmYjUwNzc2MDlmYmZiZSJ9"
         }
       ]
@@ -280,15 +280,11 @@
     },
     {
       "id": "claim_403f74586ab52b57150206a1f20d8c6a",
-      "statement": "Bot participation in a Gemini call requires an explicit yes, and the choice is saved for the current version.",
+      "statement": "A Gemini call reaches the Bot only with an explicit yes, saved for the current version. Desktop asks only when the server offers the choice and it is unanswered; a failure to read it never holds the call back.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/mexerica/voice/live-call/GeminiBot.tsx#L15-L18",
-          "version": "repo-lines-v1:sha256:df458d8b19483ab36e2d50792d1fe25489df78d8f61e096cd3dd026cfe8d285f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmE1NGRlN2EyOGM1MzMzMzI4OTgwNmUzYTZlNTY2ODFkMjY3ZmNlOTFjMWE5MzdiNDI5MzJkOWFmOThiOWExNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzkyYjFiMTRjZWQxMzU2ZmIxYTQ2Y2QxNTczOTZhYjgwMmQ1ZDAwZjEwMjNiMzI2N2EzNTA0ZWEzMDM4ZTEzMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmVhMTI2NzcwMjViMWU4ZDg5OGViNzFhNTkyZmJhMzUzMGRkOGIwNGI2NDI1OWYyMTY4NDg4NzZiODQ4MzBkNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjE2ODBlZDA2MWZkZDg0YTJhNjFmYzA2ZjI5ODcxNTVmYjJiNDg3MGIyMTViMGEyNDk2NTk4OGM1MmMyMzBkZiJ9"
-        },
-        {
-          "resource": "repo://apps/desktop/src/mexerica/voice/live-call/GeminiBot.tsx#L33-L36",
-          "version": "repo-lines-v1:sha256:7b190db09e2f95b2a2d9ff8a5cb5c4201a9dbd84e73cc1dd59a2b7bf2992f758:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmYwOWQ2MzdiNDNjMTcyZmVmZjI4YjVjYmJjY2JjMmM1MzJhNWY1OTQwOWZjNGIwYmJmOThhYzMyODVhMmJiMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjUzOWE0MTdiYTdjMjcxZDNjZDgyNWY5NWFmYzExOWIyYzRjMDg5MDBmNzk5YTk1NTIwYWY2YzJlOTc0MWZkZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2Q2MjRlOWRiZTM5MTNiMTBiMGNiMWU5ZTYzZGRlYjEyMTY3OWQ2M2RlMzU0ZTVjNTg2MmJlNjJhYmZiMGZiYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmI2Yzg1YjczZDFiNTJlN2M1N2JmYWIwNjQ4OGQwNTRhYzBiZWU5MzVjY2YwNGUwYjNkNDFjOWVlNjNjZjRmMiJ9"
+          "resource": "repo://apps/desktop/src/mexerica/voice/live-call/gemini-bot.ts#L16-L36",
+          "version": "repo-lines-v1:sha256:f7cdd43b8a6c3593d05f0c5ee47cd3e1458c356947e7676c2571a8d13c947db6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjNGU5NDIyM2E0MDM4NjZkYzE3NjFiOWRiMmExZTlkNjM5YTJmYTM2MTc2OGVhNThlNmJiMTkwZWY5Yzc2ZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2MmZhZjQ1YjEyOTkwZTkwMTMzMDc0ZTVhNWE5YzliMmVhZTgzYjgzNTVlOTE4MDhmMmI5NzA3Mjk4NGEzOTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlMGY3ZTkxOGJmNjE4ZTJkNTdiZWFkYzA0ZTVkYmRjZjEyZWZmOGQxYzVjMTUyNjI0YzZlNTllY2UwOTYzZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0OTUzNjRmZTE3N2Y5NmVkMDY0NGY4MzA1OGJmY2Y5ZGI1MGU4MmZiNTUxOGVlZDU4NDMxMzRlOWVmYjM4OGYifQ"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/voice-relay.ts#L292-L298",
@@ -512,23 +508,19 @@
     },
     {
       "id": "claim_cf2d3a33597ceba1a9208bbe2a92a09e",
-      "statement": "Electron main owns Skyberga transport and execution; the overlay reflects session snapshots. A revoked or uncertain operation is not silently retried.",
+      "statement": "Electron main owns the Skyberga session: work asks it before each step, a grant from before a pause is refused, and a step that may have gone out is not repeated.",
       "evidence": [
         {
-          "resource": "repo://packages/skyberga/README.md",
-          "version": "repo-file-v1:sha256:bb86a2fa58da3194ba2bcb2e1b1fc73f6a37b444419ce5114f7d557bc162e40b"
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/work.ts#L2-L3",
+          "version": "repo-lines-v1:sha256:480a37a008a0d455e73cb41258688565079f19d2fd32f7a87c776b95236e96d6:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzc5NDc3YTc4N2U4NmQxMjRhNzEzMjQ0ZDUzMTY2NjY4ZmY1ZmNlZjg3MWVlMjIyMzcxMmVkM2QxYTZjMzkzYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcwNTgyYzEzOGIwOGI5NjgwZGZhNGQ1YTA2OWFmNDFmMjAxZTZmM2U3MzU4N2NiY2U2NWEzNGRhNWIyNmI0OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmM5ZjcxMjBhMzBjMjIxZGJjNTFhY2NkNmI1MGVkODM2MzNkMTczYWVlNTFkMTk5ZTNmM2E4YjZjYWJmYWUwNSJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:93513af76f61a0f3cd9600c18242b35bb6165fa302fdd6c340510d9b13b27488"
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/work.ts#L18-L25",
+          "version": "repo-lines-v1:sha256:1cfe597eb1b19f742d5063bc7fc0419e2352dd84cd9fe42b40d7f7c1e3736822:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTBlNDVhODFjOTU4ZTk3NGNmNjMzMTg0YTFkYWQ3MWQyNTZlYTEzNWY1N2ZlMDI1MGEwOTkxMTVjZWNiZDkwMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjcwZTU1MTQyZDM2MmUwZWNiMjVjN2UwYjU4MTYxNzEzMTFhMjNkNTYxNmRkYTkyNjU2ZGFmZTdmZGEzYmNmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDEyYzBlNmNiODcxMTg0ZjA4MTk1MGFlM2E0MzQyNDhiOTcxYThjOTQ2NDhlNTQ5NTgxZTIyOTQ0ZGY1ZjBmNiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/skyberga/tools.test.ts",
-          "version": "repo-file-v1:sha256:c3bd526cb666dd61a1ca7c3cb1a5438503d1c0f5538a3d4218f7c28ff43b7810"
-        },
-        {
-          "resource": "repo://apps/desktop/src/mexerica/skyberga/SkybergaSettings.v13.test.tsx",
-          "version": "repo-file-v1:sha256:dc17fa3831a66e171d86fd18ea3a184fb58f4e98c5baf64ea55b871517e47426"
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/work.ts#L169-L182",
+          "version": "repo-lines-v1:sha256:09169e3fd8d90fa30e98866fa98d0ebb7cfcd4c2750f6b37d4c2edaf488270a7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFjZTliZjA1MDVhYTY2Yzg2ZDhmZDYyMjVjMGE2OTlmNGY0Njg4MDVkODIzZTVhMjI4MWE3YjhiMGVlMGQ3Y2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4M2E0ODhiZDM1MTEzNjNkNWRlZDE1NWY0ZDdmNjgzN2M4MmU5ZWFiZjAxM2I5MjE4ZWJmYWU3OTI1ZGEwZTcifQ"
         }
       ]
     },
@@ -567,10 +559,24 @@
           "version": "repo-lines-v1:sha256:e7c7c9833c80c27cc08b4567febb905f74084457529daa6ed711df49080c0d5b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdjN2M5ODMzYzgwYzI3Y2MwOGI0NTY3ZmViYjkwNWY3NDA4NDQ1NzUyOWRhYTZlZDcxMWRmNDkwODBjMGQ1YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdjN2M5ODMzYzgwYzI3Y2MwOGI0NTY3ZmViYjkwNWY3NDA4NDQ1NzUyOWRhYTZlZDcxMWRmNDkwODBjMGQ1YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGEyMGNjZjRjZjVjYmU0ODlmYmUzNGZjYWVmMWJkZDc0MTY3ZGE3MmRmODMyMzRjNGMzOGFjYmY3YWZlZTEzZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTA0NzFjNzY2ZDc1NTE5ZGMwYWE0NTA2NTcxMDk2NTg0YTBlMTNhYjBjZDA5ZjIyOGVmY2RlZDM0MWU1ZDliYSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_b61eeda5e6ea4f2382d3d509f4cd774b",
+      "statement": "Usage data is off until the person turns it on and is sent only while the backend is Mexerica Cloud. It is a separate choice from crash reports.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/analytics.ts#L2-L5",
+          "version": "repo-lines-v1:sha256:9af4d3f42af5a0646bfbc71f0cc57714c2aaec0140796c4e8b1ea2c454b99fa3:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGFhYzY2ZWI2NDAyNWRiMTJlOTcxOGZkNjcyZGUyMzhjZTE4ZDE3MDc5YzMzZjY4YTEyNjI4Mzk2ZDk3ZDRlMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJmYjYxNDg0MDU3MzU2YzNlOTQ1NDE1ZGYxMzNkZTJiYzNmYjhlMDk2Mjc3Nzg4MzE4ODRkZDFmMDkxOWZhYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTAwNzU2NGEyY2QxMDhjNTgwN2YxODMzNTk0ZWIyNTcxY2MyZjlhZWRhMTkyNjdlNjY4NjFmYjIwODUwNzg4MiJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/crash-reporter.ts#L8-L13",
+          "version": "repo-lines-v1:sha256:1680396c90360266a44c99ed0778fde07de079954bcaf0002f7497906750e61c:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTlhZjE2ZDY0NDVlNjgzNDdhMzE4NzkzZDkxYjYyZjBmMDZlOTA4OWJlYTg2YjhiOGI1YzJkNWFkZDRlNDUyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjg2YjZkMWM2ZDc2NmMzNTEwMzUxODQzOWFkOWJkN2M4NTkxMmYwNmNiNmZmZWVmZGI0MTI5N2MxMWJiOGRmZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmIyNmFmMGQ2ZDg1NDBlYTNjODI0ZmJkZjA0OWQ5ZDI5MjZhMTdmZjRmYmUwOGEzMTE1MWIyOTdlZWVkN2EwMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODMwMjJmMzNkNzNhM2JjOTU1ZTMzOTU2ZTY2NWZhNTI0MTBhZmY2ZGZkNDhjYjE1NDA0MTE1NTIzNDliMGIwYyJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T04:48:15.525Z"
+    "at": "2027-01-02T04:57:58.251Z"
   }
 }

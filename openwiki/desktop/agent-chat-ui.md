@@ -5,7 +5,7 @@ description: How Desktop runs a conversation — the renderer asks the main proc
 tags: [desktop, chat, renderer, ipc, react, tanstack-query]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T04:53:24.254Z
+    at: 2027-01-02T04:58:07.477Z
 sources:
   - id: openwiki-source-a0cc7a866c10df99385f11dc
     resource: repo://apps/backend/src/lib/agent/automation-input.ts
@@ -81,8 +81,6 @@ sources:
     resource: repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts
   - id: openwiki-source-99785e457e01832f6783d504
     resource: repo://apps/desktop/src/components/agent/panel/queuedAutoSend.ts
-  - id: openwiki-source-a137d01ceced21b456197a55
-    resource: repo://apps/desktop/src/components/agent/panel/status.test.ts
   - id: openwiki-source-9d0825b858db43e482b08e2a
     resource: repo://apps/desktop/src/components/agent/panel/status.ts
   - id: openwiki-source-1f2be12cf9b77df83a2b362a
@@ -501,6 +499,9 @@ server queue, stores text drafts with operating-system encryption, and scopes th
 to the hub, signed-in account, team and conversation on the device. Delivery starts
 with the saved message id. If the receipt is uncertain, the app checks server
 history and the server queue instead of sending a fresh copy.
+
+The queue can also wait because the Agent's computer has no free memory. The strip
+says so, and those messages start by themselves when there is room.
 
 Taking back a message held by a usage limit does not show that refusal as a
 new failure, even if the runtime reports it after the queue changes. A different

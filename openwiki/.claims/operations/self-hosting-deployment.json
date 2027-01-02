@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:af0c9c6cf26c5dfef0470b176b9c4643c1eaa84221d56e91cbdf96d04c334ea4",
+  "pageVersion": "sha256:0324d5d904174b148d1da5100dfbb4a5029b723713d9b5a68d45cadad2689ca4",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -392,19 +392,11 @@
     },
     {
       "id": "claim_a23ba55c689fb55641d1e0531dfcfd80",
-      "statement": "Server availability defaults on independently from account preference and action consent.",
+      "statement": "MEXERICA_SKYBERGA_ENABLED makes Skyberga available on the server and defaults to on.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config/mexerica-skyberga.ts",
-          "version": "repo-file-v1:sha256:dd9741bf364006b69b984af2f41eabe49d3679b7dbc39a5f57bfa8b495b810f7"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/skyberga/session-policy.test.ts",
-          "version": "repo-file-v1:sha256:f3cc7520c28a346c11c7aba1e7a4c3b4410695da02873594aa38a47bb6678051"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:93513af76f61a0f3cd9600c18242b35bb6165fa302fdd6c340510d9b13b27488"
+          "resource": "repo://apps/backend/src/config/mexerica-skyberga.ts#L16-L19",
+          "version": "repo-lines-v1:sha256:1b126c763898990ecdca7426dc89a7eb60526ec6681d8fb6d504a6e1077b8230:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQ5NzMzNmYxYTY0MWIzZGIzZWFmYzEyODA1NmU3NTA0ZjVkODAzY2NjNjc5MzY1NjMyMjJkYTBiZjM0OTdmZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjFlM2VkNGQ5ZTE5MDM0Y2NlNzI1ZTVlMmE0OTJjZDc1YmNkNTUzN2I1Y2VjNDZlMjNjNDRmYjM0OGU3MWM4MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjY3YmM4NGVkOThlM2M0Mzc5Y2M1MTNlMjU2MTIwNjRlMmQ5NGNhZjg4NjBhMzgwMzk2Njg1YWExYjhhYzk2OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODVjMTkzOTQwMTY2YjM0ZDFhODM2ZGVjMzFjMTViYWI1ZDQxODUwZGMwMzhjZmE5OGYxNmJhMjMxZDdhMzhjMiJ9"
         }
       ]
     },
@@ -499,16 +491,8 @@
       "statement": "The backend image includes the shared Skyberga source.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/Dockerfile",
-          "version": "repo-file-v1:sha256:ef75c05393ffd74641f5e76791acb1f3c8793368a80da0eb3904d9915f66dd3e"
-        },
-        {
-          "resource": "repo://scripts/mexerica/backend-image-smoke.sh",
-          "version": "repo-file-v1:sha256:cc0378551c4516ea03dda875f77ae361b70cf7b41cc9a984318df2b986c45747"
-        },
-        {
-          "resource": "repo://scripts/release-workflows.test.mjs",
-          "version": "repo-file-v1:sha256:4e50cd61172f00fdaade57e8f1244afb37460946fd6c4280eeff26a8e0dfc961"
+          "resource": "repo://apps/backend/Dockerfile#L40-L40",
+          "version": "repo-lines-v1:sha256:c8df6c675a710cbf6e7e6a8fe59a77b7eb9e86f7a0ff91516c400c06974dbc96:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzhkZjZjNjc1YTcxMGNiZjZlN2U2YThmZTU5YTc3YjdlYjllODZmN2EwZmY5MTUxNmM0MDBjMDY5NzRkYmM5NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzhkZjZjNjc1YTcxMGNiZjZlN2U2YThmZTU5YTc3YjdlYjllODZmN2EwZmY5MTUxNmM0MDBjMDY5NzRkYmM5NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWZjYjIyYzQ3Zjc5ZTg4MWIwZjM4YWQ0OTc3MjFjN2QwY2U5MjI5NzRlZDkzYzM0MWRkYzMwODI0ZmI4NzM5YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGY5Mzg0MjgzMjc5Y2NiNjU5M2M1YjY3OWYwODFiOTNiZDc3MmRhYTg4ZGEzYTE2M2I0NWQ5MDA2NjUxOThkZSJ9"
         }
       ]
     },
@@ -685,6 +669,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T04:40:51.170Z"
+    "at": "2027-01-02T04:57:57.888Z"
   }
 }

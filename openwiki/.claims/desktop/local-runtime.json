@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a0a2a4c6698f6a3a2c412ac0f68db8e19e7d26a47f082734a572f73763d25835",
+  "pageVersion": "sha256:49c91b04c74a1beca43b82af072a89c6396296328a80e62e5fa8955eead27f21",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -17,8 +17,12 @@
       "statement": "RUNTIME_SOURCES in bundle-stamp.mjs is the list of runtime image files the local runtime reuses, and the bundle stamp digests them together with the stamp sources.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/local-runtime/bundle-stamp.mjs",
-          "version": "repo-file-v1:sha256:aca52180a5d53e7dd9b744b26741a4c66ba97ef4c8b97580c9b22b8067f82fb3"
+          "resource": "repo://apps/desktop/local-runtime/bundle-stamp.mjs#L47-L49",
+          "version": "repo-lines-v1:sha256:a6fae1f00be7bc8d1b02155f254c2626e3289a80a128d9fbcf0dec649d459f23:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjllMzE2MzczZjI3MDM2YWE2MzBiZTU4ZDYzZjczZTEwODI5MGI2ODQ0M2I5OWU2MjcyZTcyNDkzZWEwNDk1ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDJhZmI1MGU1NWYzYTgyZDk0NTk5MjhjYWExOWE4YzQyMGFiNjBmODcwODE2YzQwNTFiNTEwMWMxOWE0NzA1MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjNiMGIwMzhlOTY4MTE4MzY3MDZjNGZiNzgzODEzNDM3MTE3ZWRmNmZkYjBlMWJmYTUyYmI1YmQ0NzM0N2U1MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzFhNjMzODg1MmE4M2ZmNjc3ODkzNzA2ZTU0NTNjODZmODJlMmIxYjU1YjAyNTQzZmYzZWNiOTgzNmNkNGFiYSJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/local-runtime/bundle-stamp.mjs#L187-L189",
+          "version": "repo-lines-v1:sha256:7068ca0dc5776f25114f0121bf613a909ba9435a652bcaa5bc86919ca94d2717:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk2Y2JiYWU2OWYwMWI5MDU5MTY4NTYxNWNjOWZhOTg5OTZhODE3Nzc1YzkzZjM4NDcxMTgwNjBhZTEyNmYzZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDkyYjNlMjYxYWEzNDE4NmExNTM5NWFiZmRlZjZkZmNmMWM3YzhkMmZlNTFjNmJmYTdmNzcwM2Y2NTNhOGNkMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmVjYjMyMGVmYjBhNWE5NGI2YjIwOWVhYmM4YzdlM2RmMTEyMDZlYzk2NjkyZDlmOTA5ZDFiMTE5NDY3M2Y4MSJ9"
         }
       ]
     },
@@ -176,11 +180,15 @@
     },
     {
       "id": "claim_5fdf13b4904426055a1446964d03ef80",
-      "statement": "A remote desktop attempt that never shows a picture counts as failed, and a refusal carries the backend's status, which decides whether retrying can help. A browser tab appears in the dock of the Bot chat that asked for it.",
+      "statement": "A remote desktop attempt that never shows a picture counts as failed, a refusal carries the backend's status, and a desktop that never answers stops after a few tries. A browser tab appears in the dock of the Bot chat that asked for it.",
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/views/useLiveDesktop.ts#L77-L83",
           "version": "repo-lines-v1:sha256:8340d532786ddd3b83af48537b74587c949cf4d1f69c65ae671cd6859a7a0b1c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzcwNGUyNmQ5N2E2MjMxYWRlYzJmMWQ2YzA5YWJlZmY0MDliMzA0YjNjODFkMzE0YjhiMjBiYjQ2ODA5MzJmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWI2ZDJhMmQ4NmY2ZTVmMDQ1NjQ3Y2ZlNDUxMjVlNGU4YzQ1ZGE2MjdmYzU5ZTY5YTZhY2JmYzc3YWVjOTkwNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWU4ZWZhYTMzYmYzNzdkYmI0OTU4NGM5MjhmNjlmZDEyMDgyNTM3YWY5YWViNjUzZDViOTc5NDQ1MzQxY2RkYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjA1ZjZiYjhmMGUwYTZlMDA0MmE5OTQ2NzUxODQ4OTJhODNjMzQ1ZjdmZmRjNTg0ZjQyM2M0NDBlNzEwNzM0YSJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/src/lib/desktopConnection.test.ts#L177-L187",
+          "version": "repo-lines-v1:sha256:89968130ae173ab4348eacbd01b55d70cad32a6555d24311db6135ab49b8bf84:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1YTg4MmNkYjgzZWU2MTkzZjEwMzE3ZDk5NGY5ZDY2OTMwYjFjZjNlNWRkMTVkNGZiM2NiNTY3ZGU2NDRlMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1ODBiNzY1MThkYWU5NzlmYWViZDAyMzY3YTI5MjkyYTUwZDk3NjA5MjI1MWEzOGE2Y2UzMDg4MGJhNDI4MjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgwODA2YjhhOGM3NDhlYTNmMTkxNzUyMjE3NzNiOGIyMjMyYzE4ZDVkMWZjZWM2YzA0YjhlNGJlNDE3YWI2M2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/browser-tabs.test.ts",
@@ -190,7 +198,7 @@
     },
     {
       "id": "claim_08f4231a1b07ba01f377201071d8c02c",
-      "statement": "Chrome pairing allows only the sites the person confirmed. Control expires after inactivity, while a manual hand-back remains available until the pairing expires.",
+      "statement": "Chrome pairing allows only the sites the person confirmed, and an agent controls only the tabs it opened. Control expires after inactivity, while a manual hand-back remains available until the pairing expires.",
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/chrome-agent/pairing.ts#L16-L17",
@@ -207,58 +215,38 @@
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/chrome-agent/sessions.ts#L142-L142",
           "version": "repo-lines-v1:sha256:65ba9b3f58a36e9fc8f14735d71c21bb5e61fd3bf9c865a2a58e0ddcb428e5df:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjViYTliM2Y1OGEzNmU5ZmM4ZjE0NzM1ZDcxYzIxYmI1ZTYxZmQzYmY5Yzg2NWEyYTU4ZTBkZGNiNDI4ZTVkZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjViYTliM2Y1OGEzNmU5ZmM4ZjE0NzM1ZDcxYzIxYmI1ZTYxZmQzYmY5Yzg2NWEyYTU4ZTBkZGNiNDI4ZTVkZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2FlZTcwMjEwMmRhYzNkOWZhNGNlMjYyOWRjZWMyZGNkMmY3MzQzOTc0OTJmMzM1YmQ5ZjE4NjYzMTM2ODI4YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmU2OTJjMjkxMDk0ODg3Yjk4MTRhMTY1MTk1NTA5MzdlNTY5ZDZlZTRmYmIyNzIxYTZhYmNiMmNlMjFhMTRjOSJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/chrome-extension/agent-tabs.ts#L21-L60",
+          "version": "repo-lines-v1:sha256:37038f94aa077b1481ce96f8bee33f0f0c336a724210a6337a20b5cfcd4339fc:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1MTJmNTY4MDNmZjQzZGExMjk3NjAyMGZkZTgwOWRkYjU1NDAyNjEyOWZkMmUzZGE1NGNlMjQzMWIzNWU1OWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4ZWNlNTQ2NGYxZDc3ZjJkYzFiNGYxNDQ1NDY0YmE2OTIxOGQwNjkyZjU0ZjY5ZjA4ZWQ1MTU1NTQ4ZDI3ZjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjOTFlMjEwNTQyYThmMGU5ZGQ3NTMwMTFkNmYwMzhiMTQ3YWExOTY5ZDEyYjFhMWM0YzYzNjg2YTBjZGEwMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkNGNmODMzNmRmODEzMzVjODhhYjdmMGE3OTBiYzgxZGM1ZmE0Njc1NGNhZjRjYjAwYjIzMDVjNTAwZGUxNTIifQ"
         }
       ]
     },
     {
       "id": "claim_f12789e33bc36c22895d6f83ef8f0aba",
-      "statement": "macOS process-targeted input defaults to background and excludes browsers unless the owner's browser setting allows them; a foreground fallback runs only when the request explicitly allows it.",
+      "statement": "macOS process-targeted input defaults to background and excludes browsers unless the owner's browser setting allows them. A foreground fallback needs both the request and a Desktop switch that closing the connection resets.",
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/mac-pid-input.ts#L208-L247",
           "version": "repo-lines-v1:sha256:ba99a73e0966f69818441c7395b557dfc43eb09d7b863ddeac34449edfecd052:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4NGZiNzZkMzliZjFlODFlZDYyMTA5M2Q0Y2ZhMTc1ZTdlMGE5NDIyOTc0N2U5ZGNhMWQxMjc5MjljOGM4MmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkZWZlODg0ZmQwOTA5M2NlMGMzZDUyZDM2MTdiYjE0OTAxY2IyZWZmNzNjY2M2MTdhNGM2OWRlMzJmNzNiNjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxNjNmMTU4MTgzNzRmZjdhNDU2OTc5MTZkOTQ0NWJhMWIyMDQ3MTBiYTRlMzFiZTNlMzViYzlkODMxYzg3YmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNiOGNmMDAxNjg1MzE3MmM0Y2E3NmU5YTMxYjE5NWRhMmZmOThhZTExYTVmOWIyNDUzN2E2NjUyNmY2MDA0MWQifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_da2327c0cff25794ef6c51902649b967",
-      "statement": "Mac sessions require explicit initiation and separate consent for actions. Pausing retains the reservation.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:93513af76f61a0f3cd9600c18242b35bb6165fa302fdd6c340510d9b13b27488"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/skyberga/session-policy.test.ts",
-          "version": "repo-file-v1:sha256:f3cc7520c28a346c11c7aba1e7a4c3b4410695da02873594aa38a47bb6678051"
+          "resource": "repo://apps/desktop/electron/main/mexerica/chrome-agent/controller.ts#L22-L31",
+          "version": "repo-lines-v1:sha256:70205d8e7fb497a30cdfffb82c0d72ea58ecc1a4ebafbcc1ab81507d0a216053:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1ZGQzYmMwNjNiMjM0MGZmOGEyMWIwZjM5NmRiODAxMzBjMTI5Y2RjNjNmY2ZhNmE3OWU2YzU5OWE3MjE4MjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUyODZiMGEyNTMwOTc0OWQ5N2MxMzYxYWMyMGE2NTM1YjEyYTY2OTBhZjcxZTgyOWJjZjBjMTg5ZTAwYjYwZjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_b2019348c3278815d9dd7f924b9a1fff",
-      "statement": "Point and Ask previews crops before sending and expires them after sixty seconds. A text-only choice sends no image.",
+      "statement": "A pointed crop is previewed and can be confirmed only until it expires after sixty seconds.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/mexerica/skyberga/PointAndAskCard.test.tsx",
-          "version": "repo-file-v1:sha256:e8ddc6532168170c62f68ecbd53a9184a91bfd989d3eded2ba078ffe0d9d06ca"
+          "resource": "repo://packages/skyberga/src/actions.ts#L125-L125",
+          "version": "repo-lines-v1:sha256:4f5817666de039c3923da158b110896224ade71bcb0e5934590eafb60f060e51:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGY1ODE3NjY2ZGUwMzljMzkyM2RhMTU4YjExMDg5NjIyNGFkZTcxYmNiMGU1OTM0NTkwZWFmYjYwZjA2MGU1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGY1ODE3NjY2ZGUwMzljMzkyM2RhMTU4YjExMDg5NjIyNGFkZTcxYmNiMGU1OTM0NTkwZWFmYjYwZjA2MGU1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDU5MGVmMWVkZjFkYzc5OGVmMGNkNzQ4NDQ1ZWM0ODZlZTIwNWIxZDdkZGYwZjRjOGJhZDYyMDA5ODNhYzkyNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGIwN2ZmNmUwOGExZmMzOTQ5MWZlOGU2YjkxYTE1NGY2MmRjMTFkMTUwZGQ2YjhlZDI0MzJjNGM3ZmNlN2VlNSJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:93513af76f61a0f3cd9600c18242b35bb6165fa302fdd6c340510d9b13b27488"
-        }
-      ]
-    },
-    {
-      "id": "claim_e1183a0df21057454cefb58247f7ad7d",
-      "statement": "Live requires consent specific to the chosen configuration and reports current media use. An older panel without the bridge still works.",
-      "evidence": [
-        {
-          "resource": "repo://packages/skyberga/README.md",
-          "version": "repo-file-v1:sha256:bb86a2fa58da3194ba2bcb2e1b1fc73f6a37b444419ce5114f7d557bc162e40b"
-        },
-        {
-          "resource": "repo://apps/desktop/src/mexerica/skyberga/SkybergaLive.test.tsx",
-          "version": "repo-file-v1:sha256:18d40da3b8fffb7c9aa2c713cd86fe92371131e02add3e0a28cc7a84cec4e702"
+          "resource": "repo://packages/skyberga/src/session.ts#L196-L206",
+          "version": "repo-lines-v1:sha256:91b8e03e7c9d14b98186e83d63ee372774a9e4a632607f1c9d3f9bbd41507491:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWE2OWJjZjE4MThlNWMwMGNhNGUxYmZhYmQ4ZWFkMjZmY2Y1NWM3YWQzMmVhZjIwM2UzNDVmMTI1M2IwOTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzNzkxNmI5ZDJjYzAwYjVlNDM1YmRhNmQ4OTI1YzM4M2I2NGI4NjdmOTk1YWU4ZDliMTQxMTIwYTZlODVhZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3NWJmMzM0ZmJhODE0ZjRmOWFhZDI4MzExMWJlN2E0OTY3YTJkNGI4YmRiYWExNGJlYzE3ZjhlZmMyYjY4NWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRmZTk1NDNhNThlY2YwZTQwMTM0Mzg4ZjE1N2M2MTkyYThlZjBlODA3NDE0Mzk2YThkM2I2ZGQ0Y2UwZmM3ZDgifQ"
         }
       ]
     },
@@ -306,23 +294,15 @@
     },
     {
       "id": "claim_834566fb36b7e8ce3e608d6131e633e2",
-      "statement": "Process-targeted input refuses Desktop itself as a target, and the Skyberga safety gate requires a verified destination before computer input.",
+      "statement": "Process-targeted input refuses Desktop itself as a target.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/main/local-runtime/mac-pid-input.ts",
-          "version": "repo-file-v1:sha256:6b591e2eb58447b18de2d17b3115f36cc5996d6af69e4a5f347c6ce8a2175f06"
+          "resource": "repo://apps/desktop/electron/main/local-runtime/mac-pid-input.ts#L201-L204",
+          "version": "repo-lines-v1:sha256:1500c4b1085123e8d70fce1dc930ceecce53d9cf8a9d06106577e08c2054054b:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGY0MTdlMzIxYzA0ZWM0N2E5MTk3YWFlNDI5MzdkNTRjMGY3NzQwMTU3YzJkNGI4MzI0ZWQyY2E5YTliZjdhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGU1ZTA0YmFkMTQyNmUzMTgyOGMwNzViOGQ1MGU2YzFkMDRhZDkxYTNkYTRiYTFjNDEyNjFjMThkZWQ0NTdjYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzE2M2YxNTgxODM3NGZmN2E0NTY5NzkxNmQ5NDQ1YmExYjIwNDcxMGJhNGUzMWJlM2UzNWJjOWQ4MzFjODdiYSJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/main/local-runtime/mac-pid-input.test.ts",
-          "version": "repo-file-v1:sha256:297c65ad43edc9f7361d92c2e22cd423e2b65128f2ce22a3152c85ef9bd2f1fc"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/own-desktop.ts",
-          "version": "repo-file-v1:sha256:6dd2bd95db16fb6e16bcb2ee4ecde60bbdf271d38db09b0ea43ed22578c37d82"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts",
-          "version": "repo-file-v1:sha256:2f566e1238431141257325d736967949f6d7a55b0ca4d4f428c185e119a29622"
+          "resource": "repo://apps/desktop/electron/mexerica/own-desktop.ts#L64-L75",
+          "version": "repo-lines-v1:sha256:460ac54c12e44aebcd16adf2f5c63f9ddd7136caf40679dc511cba162fb0d39f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzZWE3YTQ4NmQxZTk5ZGIzNjFjM2JlMWRiOTk4NTZkOTdiMzVjZmQ3MjI2NTExOTQ1OGEwNTY4M2M0OWVhNjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM0MGM1ZDNkYzNhNzczMDc5M2M4OTI3OTQ4YjU1OTY2NDIwN2Y3OWJhODc3NzNjMjE1MDA0NDMxOTYyZmQ0ODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIxMDExOTM3YjI4NzljYzA1YTI1NDMxZWU2ODJiM2Y4NmU0NTAzY2YxODVjNjBmZWVhYmYyNzhmYjMzYmU1ODkifQ"
         }
       ]
     },
@@ -341,90 +321,6 @@
       ]
     },
     {
-      "id": "claim_6a71dfb34e1dfe9d1ef0c276487621ad",
-      "statement": "Jev can be offered through a personal key for the signed-in account, checked in a separate connection test before it is stored; cloud decisions are not offered, and a new session starts in Show me unless the account allows starting in Act.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:93513af76f61a0f3cd9600c18242b35bb6165fa302fdd6c340510d9b13b27488"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts",
-          "version": "repo-file-v1:sha256:2f566e1238431141257325d736967949f6d7a55b0ca4d4f428c185e119a29622"
-        }
-      ]
-    },
-    {
-      "id": "claim_08703225051a81380885b64ab56d098a",
-      "statement": "When Skyberga is off no Quick flag takes effect, and when the Quick switch is off its child flags do not either.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:93513af76f61a0f3cd9600c18242b35bb6165fa302fdd6c340510d9b13b27488"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/preferences.ts",
-          "version": "repo-file-v1:sha256:3bf2ec86146e423a05ec7082369bf74704f7e36ba575bb88ed7a12412b50c4b2"
-        }
-      ]
-    },
-    {
-      "id": "claim_50ffd21d1eb5a20c33e181b9a304bef5",
-      "statement": "During a Show me or Act session a Bot can draw screen annotations in the allowed window using coordinates only, and they are revoked when the window changes, the drawing is cleared, or the session stops.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:93513af76f61a0f3cd9600c18242b35bb6165fa302fdd6c340510d9b13b27488"
-        },
-        {
-          "resource": "repo://apps/desktop/local-runtime/skyberga-overlay.swift",
-          "version": "repo-file-v1:sha256:92354b8a920b9595a6f99555ae1b7e0f40355bb7e54c64d5daa0e46f4c9a5c09"
-        }
-      ]
-    },
-    {
-      "id": "claim_80f0edeb1699a6430ca38210cbab3bdc",
-      "statement": "When the Quick and instant switches are on, Skyberga recognizes a closed set of local commands, such as tabs, zoom, find, window scrolling and opening apps or web addresses, and runs them in Act mode; Show me refuses them.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:93513af76f61a0f3cd9600c18242b35bb6165fa302fdd6c340510d9b13b27488"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/instant.ts",
-          "version": "repo-file-v1:sha256:5bc9bf8cc989dc226af4279a6ce382386aaec5e3a31c1ce8fb98a30c22917890"
-        }
-      ]
-    },
-    {
-      "id": "claim_5a785c614b2c6a5a269108339e7d200a",
-      "statement": "While the Quick local-only voice setting is on, Live audio sources are rejected, and local voice is wired to the panel's microphone through the panel voice module.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:93513af76f61a0f3cd9600c18242b35bb6165fa302fdd6c340510d9b13b27488"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/quick-voice.ts",
-          "version": "repo-file-v1:sha256:4377c0f15fddee8901527b34e5539582cf080e408fe1f8a08e3943a2a9b741ac"
-        }
-      ]
-    },
-    {
-      "id": "claim_be4f88025913d0f35562879fc48e8646",
-      "statement": "Step and goal verification is tested logic only; a completion notice appears only after a confirmed result, and the settings do not offer verification or retry yet.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:93513af76f61a0f3cd9600c18242b35bb6165fa302fdd6c340510d9b13b27488"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/quick-voice.ts",
-          "version": "repo-file-v1:sha256:4377c0f15fddee8901527b34e5539582cf080e408fe1f8a08e3943a2a9b741ac"
-        }
-      ]
-    },
-    {
       "id": "claim_c926656c5b4a82ad7dc00b2e47c39207",
       "statement": "AI for Bots keeps the automatic updates switch and names only programs in Homebrew's folder, which Mexerica does not update.",
       "evidence": [
@@ -433,10 +329,20 @@
           "version": "repo-file-v1:sha256:a1bf54cbeeb52199e63f9db231c25b6f3b3877cce72b375ba2cd3365307a09c7"
         }
       ]
+    },
+    {
+      "id": "claim_73ff8b4830f84b89bd589d75081cb9a8",
+      "statement": "On Windows one pointer move is sent at a time, only the newest waits, and a waiting one is dropped before a press or release.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/local-runtime/windows-input.ts#L84-L122",
+          "version": "repo-lines-v1:sha256:b90c62187272d5ea33640cba4351bc23c88610b4cd4952808200c444aebb6612:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1YjZjMWYxN2MyMTgxYzI3ODgyZTI4YmI1ZjdjNDU1OWMwNWRlY2NhZDE2NGM0ZGYzODRjM2NiYTEwOTJmODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlMGJlZGY4MzEwOGJhYzgzZGUxZGFmMDgxMmI4ZGMxNDY0ZDkyOWY5MzRjNTQ2YWM5YzM3ZTU5ZmQyOTRiNjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjZjdjMjVkMDlmMTcxMWFjMWUwZDYyODkyNDdkMjU0NzY1ZTM5NmI5YTJhZTYxNTA5ODI1Yzg4YzQ2YTFjNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzZTA2YTBkZDFiYWM3Y2M4MDMyM2U5NDE4MGVlYTNhYTdkNzdjZjk3ZjBhYjE0OTRmMDJmMGFkN2YyZmEyZDcifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T04:52:01.946Z"
+    "at": "2027-01-02T04:57:58.589Z"
   }
 }
