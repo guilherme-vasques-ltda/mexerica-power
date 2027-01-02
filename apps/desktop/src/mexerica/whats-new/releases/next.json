@@ -1953,32 +1953,6 @@
     {
       "kind": "fixed",
       "text": {
-        "en": "**MiniMax Code** now answers in conversations once it is signed in. Before, each message failed asking you to sign in again.",
-        "pt-BR": "O **MiniMax Code** agora responde nas conversas depois que você entra na conta. Antes, cada mensagem falhava pedindo para entrar de novo.",
-        "pt-PT": "O **MiniMax Code** agora responde nas conversas depois de iniciar sessão. Antes, cada mensagem falhava a pedir para iniciar sessão outra vez.",
-        "es": "**MiniMax Code** ahora responde en las conversaciones una vez iniciada la sesión. Antes, cada mensaje fallaba y pedía iniciar sesión otra vez.",
-        "es-AR": "**MiniMax Code** ahora responde en las conversaciones una vez que iniciás sesión. Antes, cada mensaje fallaba y te pedía iniciar sesión otra vez.",
-        "fr": "**MiniMax Code** répond maintenant dans les conversations une fois connecté. Avant, chaque message échouait en vous demandant de vous reconnecter.",
-        "it": "**MiniMax Code** ora risponde nelle conversazioni dopo l’accesso. Prima ogni messaggio falliva chiedendo di accedere di nuovo.",
-        "de": "**MiniMax Code** antwortet jetzt in Unterhaltungen, sobald es angemeldet ist. Vorher schlug jede Nachricht fehl und verlangte eine neue Anmeldung.",
-        "pl": "**MiniMax Code** odpowiada teraz w rozmowach po zalogowaniu. Wcześniej każda wiadomość kończyła się błędem i prośbą o ponowne zalogowanie.",
-        "ru": "**MiniMax Code** теперь отвечает в разговорах после входа. Раньше каждое сообщение завершалось ошибкой с просьбой войти снова.",
-        "uk": "**MiniMax Code** тепер відповідає в розмовах після входу. Раніше кожне повідомлення завершувалося помилкою з проханням увійти знову.",
-        "id": "**MiniMax Code** kini menjawab di percakapan setelah Anda masuk. Sebelumnya, setiap pesan gagal dan meminta Anda masuk lagi.",
-        "ja": "**MiniMax Code** は、ログインすれば会話で応答するようになりました。以前は、メッセージを送るたびに失敗し、再ログインを求められていました。",
-        "ko": "**MiniMax Code**가 이제 로그인하면 대화에서 답합니다. 이전에는 메시지마다 실패하며 다시 로그인하라고 했습니다.",
-        "zh-CN": "**MiniMax Code** 登录后现在可以在对话中回复。以前每条消息都会失败，并要求重新登录。",
-        "zh-TW": "**MiniMax Code** 登入後現在可以在對話中回覆。以前每則訊息都會失敗，並要求重新登入。",
-        "th": "ตอนนี้ **MiniMax Code** ตอบในการสนทนาได้เมื่อเข้าสู่ระบบแล้ว ก่อนหน้านี้ทุกข้อความล้มเหลวและขอให้เข้าสู่ระบบอีกครั้ง",
-        "hi": "साइन इन करने के बाद **MiniMax Code** अब बातचीत में जवाब देता है। पहले हर संदेश विफल होता था और फिर से साइन इन करने को कहता था।",
-        "bn": "সাইন ইন করার পর **MiniMax Code** এখন কথোপকথনে উত্তর দেয়। আগে প্রতিটি বার্তা ব্যর্থ হয়ে আবার সাইন ইন করতে বলত।",
-        "ur": "سائن ان کرنے کے بعد **MiniMax Code** اب گفتگو میں جواب دیتا ہے۔ پہلے ہر پیغام ناکام ہو کر دوبارہ سائن ان کرنے کو کہتا تھا۔",
-        "gn": "**MiniMax Code** ombohovái ko’ág̃a umi ñemongetápe reike rire. Ymave, opaite marandu ojavy ha ojerure reike jey hag̃ua."
-      }
-    },
-    {
-      "kind": "fixed",
-      "text": {
         "en": "With **Antigravity**, when the model sends only empty replies, the reply now stops and tells you so. Before, it kept trying and used up your plan.",
         "pt-BR": "No **Antigravity**, quando o modelo só manda respostas vazias, a resposta agora para e avisa você. Antes, ele continuava tentando e gastava seu plano.",
         "pt-PT": "No **Antigravity**, quando o modelo só envia respostas vazias, a resposta agora para e avisa-o. Antes, continuava a tentar e gastava o seu plano.",
