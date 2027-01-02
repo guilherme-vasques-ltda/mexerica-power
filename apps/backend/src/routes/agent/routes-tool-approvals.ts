@@ -18,6 +18,7 @@ import { localeOf } from '@/mexerica/chat-settings/outcome'
 import { cutIfGone } from '@/mexerica/decision-cards/gone-approvals'
 import { answerLateApproval } from '@/mexerica/decision-cards/late-answer'
 import { setApprovalAside } from '@/mexerica/decision-cards/set-aside'
+import { cutCall } from '@/mexerica/decision-cards/shown-cut'
 import { finishApprovalWait } from '@/mexerica/decision-cards/store'
 
 import { agent } from './router'
@@ -52,7 +53,20 @@ agent.get('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => {
     throw new AppError(404, 'not_found', 'Conversation not found')
   if (!waitId || waitId.length > 200)
     throw new AppError(400, 'invalid_request', 'A tool call id is required')
-  const wait = await findPendingPreviewWait({ userId, sessionId, waitId })
+  const conversation = await getReadableConversation(sessionId, userId, teamId)
+  const kept = (away?: boolean) =>
+    isAgentCaller(c) ? undefined : cutCall(conversation?.approvalCards, userId, waitId, away)
+  const cut = kept()
+
+  c.header('Cache-Control', 'no-store')
+  if (cut) return c.json({ call: cut })
+  const wait = await findPendingPreviewWait({ userId, sessionId, waitId }).catch((error) => {
+    if (kept(true)) return null
+    throw error
+  })
+  const left = wait ? undefined : kept(true)
+
+  if (left) return c.json({ call: left })
 
   const summary = wait?.nativeCuaSummary
   const call =
@@ -63,7 +77,6 @@ agent.get('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => {
   if (!wait || (!summary && !call))
     throw new AppError(404, 'not_found', 'No pending approval summary')
   if (summary) await recordNativeCuaSummaryRead(wait)
-  c.header('Cache-Control', 'no-store')
 
   return c.json({ summary, call })
 })

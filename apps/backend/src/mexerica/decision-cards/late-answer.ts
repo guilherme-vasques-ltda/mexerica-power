@@ -84,7 +84,8 @@ export async function answerLateApproval(conversation: AgentConversation, answer
   return {
     ok: true as const,
     resolved: true,
-    late: true,
+    // One a crash cut came in no other time than it could.
+    late: !card.cut || delivery === 'failed',
     status: 'answered' as const,
     resolutionId,
     delivery,

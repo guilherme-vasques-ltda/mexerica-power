@@ -19,6 +19,7 @@ import { closeCardsForAcceptedSend } from './chat-reply'
 import { cutIfGone } from './gone-approvals'
 import { answerLateApproval } from './late-answer'
 import { reconcileApprovalWaits } from './reconcile'
+import { cutCall, shownStatus } from './shown-cut'
 import { cancelApprovalWaits } from './store'
 
 import type { OpenAbPermissionOutcome } from '@/lib/claude-code-preview/openab-acp-session'
@@ -140,7 +141,7 @@ async function waits(sessionId: string, many = 1) {
 }
 
 /** A call that waits for the person when its computer dies. */
-async function cutCall(input: Record<string, unknown> = SEND) {
+async function crashed(input: Record<string, unknown> = SEND) {
   const sessionId = await conversation()
   const lost = new AbortController()
   const asked = call(sessionId, input, { signal: lost.signal })
@@ -192,10 +193,10 @@ const say = (sessionId: string, messageId: string, text: string, _at = 0) =>
 
 /** The yes arrives after the crash and the agent hears of it. */
 async function allowed(input: Record<string, unknown> = SEND) {
-  const cut = await cutCall(input)
+  const cut = await crashed(input)
 
   expect(await cutIfGone({ sessionId: cut.sessionId, userId, waitId: cut.card.waitId })).toBe(true)
-  expect(await answer(cut.sessionId, cut.card)).toMatchObject({ ok: true, late: true })
+  expect(await answer(cut.sessionId, cut.card)).toMatchObject({ ok: true, late: false })
   const told = await deliver(cut.sessionId)
 
   expect(told).toHaveLength(1)
@@ -295,8 +296,39 @@ mongo(
   },
 )
 
+mongo('the apps show a cut call as one that waits, with what it asked', async () => {
+  const { sessionId, card } = await crashed({ command: 'rm -r old', timeout: 5 })
+  const asked = async (by = userId, away?: boolean) =>
+    cutCall(await cards(sessionId), by, card.waitId, away)
+
+  expect(await asked()).toBeUndefined()
+  // Its computer is away and nothing was cut yet: the app asks for the call only once.
+  expect(await asked(userId, true)).toMatchObject({ input: { command: 'rm -r old', timeout: 5 } })
+  expect(await asked('someone-else', true)).toBeUndefined()
+  await cutIfGone({ sessionId, userId, waitId: card.waitId })
+  expect(shownStatus((await cards(sessionId))[0]!)).toBe('waiting')
+  expect(await asked()).toMatchObject({ input: { command: 'rm -r old', timeout: 5 } })
+  expect(await asked('someone-else')).toBeUndefined()
+  await answer(sessionId, card)
+  expect(shownStatus((await cards(sessionId))[0]!)).toBe('finished')
+  expect(await asked()).toBeUndefined()
+})
+
+test('a call kept only in part is a text, which no app lets be allowed', () => {
+  const shown = (action: object) =>
+    cutCall(
+      [{ waitId: 'w', actorUserId: 'u', status: 'timed_out', cut: true, action } as never],
+      'u',
+      'w',
+    )?.input
+
+  expect(shown({ command: 'echo a…' })).toBe('echo a…')
+  expect(shown({ input: '{"to":"a…' })).toBe('{"to":"a…')
+  expect(shown({ input: '{"to":"a"}' })).toEqual({ to: 'a' })
+})
+
 mongo('a no after the crash runs nothing and the agent hears it', async () => {
-  const { sessionId, card } = await cutCall()
+  const { sessionId, card } = await crashed()
 
   await cutIfGone({ sessionId, userId, waitId: card.waitId })
   expect(await answer(sessionId, card, 'reject')).toMatchObject({ ok: true })
@@ -305,7 +337,7 @@ mongo('a no after the crash runs nothing and the agent hears it', async () => {
 })
 
 mongo('the same click twice is one yes', async () => {
-  const { sessionId, card } = await cutCall()
+  const { sessionId, card } = await crashed()
   const click = randomUUID()
 
   await cutIfGone({ sessionId, userId, waitId: card.waitId })
@@ -320,7 +352,7 @@ mongo('the same click twice is one yes', async () => {
 })
 
 mongo('a newer card for the same call is the one that counts', async () => {
-  const { sessionId, card } = await cutCall()
+  const { sessionId, card } = await crashed()
 
   await cutIfGone({ sessionId, userId, waitId: card.waitId })
   await expectAsks(sessionId)
@@ -422,7 +454,7 @@ mongo(
 
 mongo('with nobody to find it, the cleanup leaves the card answerable', async () => {
   for (const away of [false, true]) {
-    const { sessionId, card } = await cutCall()
+    const { sessionId, card } = await crashed()
 
     if (away) rt.disconnect()
     await reconcileApprovalWaits(later())
@@ -455,7 +487,7 @@ mongo('an answer the computer already had is never taken for one that did not ru
 
 mongo('switched off, a cut card closes as before', async () => {
   process.env.MEXERICA_KEPT_APPROVALS = 'false'
-  const { sessionId, card } = await cutCall()
+  const { sessionId, card } = await crashed()
 
   expect(await cutIfGone({ sessionId, userId, waitId: card.waitId })).toBe(false)
   await reconcileApprovalWaits(later())
