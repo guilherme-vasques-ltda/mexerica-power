@@ -21,12 +21,6 @@ const COPY: Record<EndingKind, [string, string, string, string]> = {
     'cloudComputerEndingKeep',
     'cloudComputerEndingDelete',
   ],
-  idle: [
-    'cloudComputerEndingTitle',
-    'cloudComputerIdleBody',
-    'cloudComputerEndingKeep',
-    'cloudComputerEndingDelete',
-  ],
   unkept: [
     'cloudFilesNotKeptTitle',
     'cloudFilesNotKeptBody',
@@ -44,20 +38,18 @@ export type EndingTask = {
   names: string[]
   /** The same for every try of one notice, so a try cut short is not said twice. */
   key: string
-  /** When the computer goes. */
-  until: Date
-  /** The provider may already have taken the disk: no time is promised. */
-  late?: boolean
+  /** When the computer goes; none for one that stays until its person answers. */
+  until?: Date
 }
 
 /** Throws unless the message and the card are kept; the push is only on top of them. */
 export async function tellEnding(task: EndingTask): Promise<void> {
-  const { kind, userId, teamId, sessionId, names, until, late } = task
+  const { kind, userId, teamId, sessionId, names, until } = task
   const id = endingCardId(kind, task.key)
   const [titled, said, keep, letGo] = COPY[kind]
   const language = await accountLanguage(userId)
   const title = pushTemplate(language, titled)
-  const body = fillTemplate(pushTemplate(language, late ? 'cloudComputerLateBody' : said), {
+  const body = fillTemplate(pushTemplate(language, said), {
     name: new Intl.ListFormat(language).format(names),
   })
   const conversation = await agentConversations().findOne({ sessionId, teamId })
@@ -82,7 +74,7 @@ export async function tellEnding(task: EndingTask): Promise<void> {
     body,
     options: [pushTemplate(language, keep), pushTemplate(language, letGo)],
     askedAt: new Date(),
-    expiresAt: until,
+    ...(until ? { expiresAt: until } : {}),
   })
   if (!(await agentConversations().findOne({ sessionId, 'inputRequests.id': id })))
     throw new Error('The notice could not be kept in the Inbox')

@@ -92,7 +92,7 @@ async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Pr
 
   // What was said while a Task was open no longer counts, should one be brought back.
   for (const id of ids) await closeEndingCards(id)
-  await machines.clearTold(row._id)
+  if (row.unkept) await machines.setUnkept(row._id, { at: row.unkept.at })
 
   await deps.tellEnding({
     kind: 'left',

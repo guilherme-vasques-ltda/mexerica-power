@@ -55,6 +55,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
     await sweep()
     expect(state()).toBe('paused')
   }
+  /** Asleep, and its person told that the store refused its files. */
+  const told = async () => {
+    await asleep()
+    await sweep()
+    expect(bench.kinds).toEqual(['unkept'])
+  }
   /** Its work is done, and the store refuses its files. */
   const unkept = async () => {
     bench.delivered.add(cloudDeviceId(owner))
@@ -95,7 +101,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
     bench.deps.tellEnding = async (task) => {
       bench.kinds.push(task.kind)
       // The card closes by the real clock, not by the one moved here.
-      await tellEnding({ ...task, until: new Date(Date.now() + DAY * 60_000) })
+      await tellEnding({
+        ...task,
+        ...(task.until ? { until: new Date(Date.now() + DAY * 60_000) } : {}),
+      })
     }
     owner = { workId: randomUUID(), teamId, userId }
     const { runtimeId } = await placeInCloud(owner, bench.deps)
@@ -120,30 +129,41 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
     await closeDb()
   })
 
-  test('is told on day 13 and goes on day 14, leaving the Task its place', async () => {
-    await asleep()
+  test('files not kept: its person is told at once, again on day 13, and it never goes by itself', async () => {
+    await told()
+    expect((await card())?.body).toContain('Planilha')
     bench.pass(12.5 * DAY)
     await sweep()
-    expect(bench.kinds).toEqual([])
+    expect(bench.kinds).toEqual(['unkept'])
     bench.pass(0.5 * DAY)
     await sweep()
     await sweep()
-    expect(bench.kinds).toEqual(['idle'])
-    expect((await card())?.body).toContain('Planilha')
-    bench.pass(DAY - 5)
+    expect(bench.kinds).toEqual(['unkept', 'unkept'])
+    bench.pass(60 * DAY)
+    await sweep()
     await sweep()
     expect(state()).toBe('paused')
-    bench.pass(10)
-    await sweep()
-    expect(bench.api.sandboxes.size).toBe(0)
-    expect(await bench.machines.findByWork(owner.workId)).toBeNull()
-    expect(await agentDevices().countDocuments({ deviceId: cloudDeviceId(owner) })).toBe(1)
-    await start()
-    expect(bench.api.sandboxes.size).toBe(1)
+    expect(bench.kinds).toEqual(['unkept', 'unkept'])
   })
 
-  test('kept by its person, it is turned on and its 14 days start over', async () => {
-    await asleep()
+  test('lost before its files could be kept, it stays, and its person is told on day 13', async () => {
+    bench.providerStops(machineId)
+    await sweep()
+    await sweep()
+    expect(bench.kinds).toEqual([])
+    bench.pass(13 * DAY)
+    await sweep()
+    await sweep()
+    expect(bench.kinds).toEqual(['unkept'])
+    expect((await card())?.options).toHaveLength(2)
+    bench.pass(60 * DAY)
+    await sweep()
+    expect(bench.api.sandboxes.has(machineId)).toBe(true)
+    expect(bench.kinds).toEqual(['unkept'])
+  })
+
+  test('tried again by its person, it is turned on and its 14 days start over', async () => {
+    await told()
     bench.pass(13 * DAY)
     await sweep()
     await pick(0)
@@ -151,124 +171,60 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
     expect(await card()).toBeUndefined()
     await sweep()
     await asleep()
+    await sweep()
+    expect(bench.kinds).toEqual(['unkept', 'unkept', 'unkept'])
     bench.pass(12.5 * DAY)
     await sweep()
-    expect(state()).toBe('paused')
-    expect(bench.kinds).toEqual(['idle'])
+    expect(bench.kinds).toHaveLength(3)
     bench.pass(0.5 * DAY)
     await sweep()
-    expect(bench.kinds).toEqual(['idle', 'idle'])
+    expect(bench.kinds).toHaveLength(4)
   })
 
-  test('used again, it stays, and the card goes', async () => {
-    await asleep()
-    bench.pass(13 * DAY)
-    await sweep()
+  test('used again, the card goes', async () => {
+    await told()
     await start()
     await sweep()
     expect(await card()).toBeUndefined()
-    await asleep()
-    bench.pass(2 * DAY)
-    await sweep()
-    expect(state()).toBe('paused')
   })
 
-  test('a server away on day 13 still gives a whole day', async () => {
-    await asleep()
-    bench.pass(20 * DAY)
-    await sweep()
-    expect(state()).toBe('paused')
-    expect(bench.kinds).toEqual(['idle'])
-    bench.pass(DAY - 5)
-    await sweep()
-    expect(state()).toBe('paused')
-  })
+  test('its person could not be told: it is tried again, and nothing goes', async () => {
+    const { tellEnding: tell } = bench.deps
 
-  test('nothing goes while its person could not be told', async () => {
     bench.deps.tellEnding = () => Promise.reject(new Error('not kept'))
     await asleep()
-    bench.pass(20 * DAY)
-    await sweep()
-    bench.pass(20 * DAY)
+    bench.pass(40 * DAY)
     await sweep()
     expect(state()).toBe('paused')
+    bench.deps.tellEnding = tell
+    await sweep()
+    expect(bench.kinds).toEqual(['unkept'])
   })
 
-  const told = async () => {
-    await asleep()
-    bench.pass(13 * DAY)
-    await sweep()
-    expect(bench.kinds).toEqual(['idle'])
-  }
-  /** It is asleep with its files, and its person is told again before it goes. */
-  const toldAgain = async () => {
-    await sweep()
-    expect(bench.api.sandboxes.has(machineId)).toBe(true)
-    bench.pass(DAY - 5)
-    await sweep()
-    expect(bench.api.sandboxes.has(machineId)).toBe(true)
-  }
-
-  test.each(['kept', 'sent a message'])(
-    'on again after the notice (%s), it outlives the old day though the server was away',
-    async (how) => {
-      await told()
-      bench.pass(DAY - 20)
-      await (how === 'kept' ? pick(0) : start())
-      bench.pass(40)
-      bench.providerStops(machineId)
-      await toldAgain()
-      bench.pass(11 * DAY)
-      await sweep()
-      expect(bench.kinds).toEqual(['idle'])
-      bench.pass(1.5 * DAY)
-      await sweep()
-      expect(bench.kinds).toEqual(['idle', 'idle'])
-    },
-  )
-
-  test('kept, but the provider does not start it: the card stays, and a whole day is given', async () => {
+  test('the provider does not start it: the card stays, and so does the computer', async () => {
     await told()
-    bench.pass(DAY - 20)
     const resume = bench.driver.resume
 
     bench.driver.resume = () => Promise.reject(new Error('unavailable'))
     expect(await refusal(pick(0))).toBe('box_unavailable')
     bench.driver.resume = resume
     expect(await card()).toBeDefined()
-    bench.pass(30)
-    await toldAgain()
-    expect(bench.kinds).toEqual(['idle', 'idle'])
-    bench.pass(10)
+    bench.pass(20 * DAY)
     await sweep()
-    expect(bench.api.sandboxes.size).toBe(0)
+    expect(bench.api.sandboxes.has(machineId)).toBe(true)
   })
 
-  test('at work past the old day, it stays whatever the sweep fails to write', async () => {
+  test('while another server holds it, its person cannot delete it', async () => {
     await told()
-    bench.pass(DAY - 1)
-    await start()
-    bench.pass(2)
-    bench.working.add(cloudDeviceId(owner))
-    bench.machines.clearTold = () => Promise.reject(new Error('unavailable'))
-    await sweep()
-    expect(state()).toBe('running')
-  })
-
-  test('while another server holds it, it is left to that one, and the Task keeps its place', async () => {
-    await told()
-    bench.pass(DAY + 5)
     const row = (await bench.machines.findByWork(owner.workId))!
 
     expect(await bench.machines.claimDelivery(row._id)).not.toBeNull()
-    await sweep()
+    expect(await refusal(pick(1))).toBe('decision_already_answered')
     expect(state()).toBe('paused')
-    expect(await agentDevices().countDocuments({ deviceId: cloudDeviceId(owner) })).toBe(1)
   })
 
-  test('turned on as its disk begins to go, it either stays or is never said to be on', async () => {
+  test('turned on as its person deletes it, it either stays or is never said to be on', async () => {
     await told()
-    bench.pass(DAY + 5)
     const { claimDelivery, markDelivered } = bench.machines
     const device = { userId, deviceId: cloudDeviceId(owner), cloudWork: owner }
 
@@ -278,14 +234,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
 
       return claimDelivery(...args)
     }
-    await sweep()
+    expect(await refusal(pick(1))).toBe('decision_already_answered')
     expect(state()).toBe('running')
     bench.machines.claimDelivery = claimDelivery
     await sweep()
     await asleep()
-    bench.pass(13 * DAY)
     await sweep()
-    bench.pass(DAY + 5)
 
     // After it was looked at: the start is refused, and a message waits for the next machine.
     bench.machines.markDelivered = async (...args) => {
@@ -294,7 +248,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
 
       return markDelivered(...args)
     }
-    await sweep()
+    await pick(1)
     expect(bench.api.sandboxes.size).toBe(0)
     expect(await openSpans()).toEqual([])
     await start()
@@ -375,87 +329,48 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
       }
     })
 
-    test('one of them is told on day 13, and it goes on day 14', async () => {
-      await asleep()
+    test('one of them is told, and trying again from it turns the computer on', async () => {
       await deleteBot()
-      bench.pass(13 * DAY)
+      await asleep()
       await sweep()
       await sweep()
-      expect(bench.kinds).toEqual(['idle'])
+      expect(bench.kinds).toEqual(['unkept'])
       expect(await openCards()).toHaveLength(1)
       expect(tasks).toContain((await openCards())[0]!.sessionId)
-      bench.pass(DAY - 5)
-      await sweep()
-      expect(state()).toBe('paused')
-      bench.pass(10)
-      await sweep()
-      await sweep()
-      expect(bench.api.sandboxes.size).toBe(0)
-    })
-
-    test('kept from that Task, it is on again and its days count anew', async () => {
-      await asleep()
-      await deleteBot()
-      bench.pass(13 * DAY)
-      await sweep()
       await choose(0)
       expect(state()).toBe('running')
-      await asleep()
+      await sweep()
       expect(await openCards()).toEqual([])
-      bench.pass(12 * DAY)
-      await sweep()
-      expect(state()).toBe('paused')
-      expect(bench.kinds).toEqual(['idle'])
-    })
-
-    test('told before its Agent was deleted, they are told again with a day to answer', async () => {
-      await asleep()
-      bench.pass(13 * DAY)
-      await sweep()
-      await deleteBot()
-      bench.pass(DAY + 5)
-      await sweep()
-      expect(state()).toBe('paused')
-      expect(bench.kinds).toEqual(['idle', 'idle'])
-      bench.pass(DAY - 5)
-      await sweep()
-      expect(state()).toBe('paused')
-      bench.pass(10)
-      await sweep()
-      await sweep()
-      expect(bench.api.sandboxes.size).toBe(0)
     })
 
     test('the Task told is archived: the other is told, and only its card is open', async () => {
-      await asleep()
       await deleteBot()
-      bench.pass(13 * DAY)
+      await asleep()
       await sweep()
       const first = (await openCards())[0]!.sessionId
 
       await archive(first)
       await sweep()
-      expect(bench.kinds).toEqual(['idle', 'idle'])
+      expect(bench.kinds).toEqual(['unkept', 'unkept'])
       expect((await openCards()).map(({ sessionId }) => sessionId)).toEqual(
         tasks.filter((task) => task !== first),
       )
     })
 
-    test('all archived after the notice, then one brought back: it has a whole day again', async () => {
-      await asleep()
+    test('all archived after the notice, then one brought back: that one is told', async () => {
       await deleteBot()
-      bench.pass(13 * DAY)
+      await asleep()
       await sweep()
       for (const task of tasks) await archive(task)
       await sweep()
-      expect(bench.kinds).toEqual(['idle', 'left'])
+      expect(bench.kinds).toEqual(['unkept', 'left'])
       expect(await openCards()).toHaveLength(1)
       bench.pass(DAY - 5)
       await archive(tasks[0]!, false)
       await sweep()
       await sweep()
       expect(state()).toBe('paused')
-      expect(bench.kinds).toEqual(['idle', 'left', 'idle'])
+      expect(bench.kinds).toEqual(['unkept', 'left', 'unkept'])
       expect((await openCards()).map(({ sessionId }) => sessionId)).toEqual([tasks[0]!])
     })
 
@@ -481,26 +396,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
       await choose(1)
       await sweep()
       expect(bench.api.sandboxes.size).toBe(0)
-    })
-
-    test('a Task that came after the 14-day notice is told of it before anything goes', async () => {
-      await asleep()
-      await deleteBot()
-      bench.pass(13 * DAY)
-      await sweep()
-      const { _id, inputRequests, ...rest } = (await agentConversations().findOne({
-        sessionId: tasks[0]!,
-      }))!
-
-      await agentConversations().insertOne({ ...rest, sessionId: randomUUID(), title: 'Nova' })
-      bench.pass(DAY + 5)
-      await sweep()
-      expect(state()).toBe('paused')
-      const { body } = (await openCards())[0]!.request
-
-      expect(body).toContain('Nova')
-      // The provider may have taken it by now, so no day is promised.
-      expect(body).not.toContain('24 hours')
     })
 
     test.each(['someone else', 'a Task that was not told'])(

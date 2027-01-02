@@ -5,7 +5,7 @@ import { AppError } from '@/lib/errors'
 
 import { cloudReason } from './availability'
 import { startCloudComputer } from './computer'
-import { endUnkept } from './deliver'
+import { endAsleep } from './deliver'
 import { cloudWorkDeps } from './deps'
 import { endingCardId, endingKind, isKeysCard } from './ending-card'
 import { goWithoutKeys } from './keys'
@@ -41,7 +41,7 @@ async function askedAbout(
     row.endingAt ||
     row.userId !== userId ||
     // Its own Task, or the one told of it after its Agent was deleted.
-    ![row.workId, row.notice?.tasks[0], row.unkept?.told?.[0]].includes(sessionId) ||
+    ![row.workId, row.unkept?.told?.[0]].includes(sessionId) ||
     (await openSpanOf(row._id))
   )
     throw noLongerOpen()
@@ -113,7 +113,7 @@ export async function answerEnding(
       !row.unkept ||
       usedSince(row.unkept.at, on) ||
       !named(row.unkept.told, await toTell(row)) ||
-      !(await endUnkept(row, deps))
+      !(await endAsleep(row, deps))
     )
       throw noLongerOpen()
   }
