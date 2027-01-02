@@ -222,10 +222,9 @@ private struct Backdrop {
 
     /// Only the window that already admitted the drawing, never while a password is being typed.
     @MainActor
-    static func read(_ window: InkWindow, from known: SCWindow?) async -> Backdrop? {
-        var source = known
-        if source == nil { source = await Self.source(window) }
-        guard let source, CGPreflightScreenCaptureAccess(), !IsSecureEventInputEnabled(),
+    static func read(_ window: InkWindow) async -> Backdrop? {
+        guard !Task.isCancelled, !IsSecureEventInputEnabled(), window.permittedRect != nil,
+              let source = await Self.source(window), !Task.isCancelled, !IsSecureEventInputEnabled(),
               let frame = window.permittedRect, source.frame == frame else { return nil }
         let scale = min(1, 2048 / max(frame.width, frame.height))
         let config = SCStreamConfiguration()
@@ -236,7 +235,7 @@ private struct Backdrop {
         config.height = max(1, Int(frame.height * scale))
         guard let image = try? await SCScreenshotManager.captureImage(
             contentFilter: SCContentFilter(desktopIndependentWindow: source), configuration: config),
-            !IsSecureEventInputEnabled(), window.permittedRect == frame else { return nil }
+            !Task.isCancelled, !IsSecureEventInputEnabled(), window.permittedRect == frame else { return nil }
         var pixels = [UInt8](repeating: 0, count: image.width * image.height * 4)
         let drawn = pixels.withUnsafeMutableBytes { bytes -> Bool in
             guard let context = CGContext(
@@ -1320,11 +1319,12 @@ private final class Overlay {
     private var hintTimer: Timer?
     private var inkWatch: (id: String, window: InkWindow, observer: AXObserver, expiry: TimeInterval)?
     private var inkInput: Any?
-    private var inkSource: SCWindow?
+    private var inkSample: Task<Void, Never>?
     private var inkPaint: (id: Int, draw: (Backdrop?) -> Void)?
 
     func invalidateInk() {
-        inkSource = nil
+        inkSample?.cancel()
+        inkSample = nil
         if let inkInput { NSEvent.removeMonitor(inkInput); self.inkInput = nil }
         guard let watch = inkWatch else { return }
         inkWatch = nil
@@ -1370,32 +1370,31 @@ private final class Overlay {
         inkInput = NSEvent.addGlobalMonitorForEvents(matching: [.scrollWheel, .keyDown]) { [weak self] event in
             if event.type == .scrollWheel || event.keyCode == 53 { self?.invalidateInk() }
         }
-        Task { @MainActor [weak self] in
-            let source = await Backdrop.source(window)
-            if self?.inkWatch?.id == id { self?.inkSource = source }
-        }
         return true
     }
 
     /// Draws once the place is seen, or after half a second without it: the halo does not depend on it.
     private func lookThenPaint(_ id: Int, _ window: InkWindow, _ draw: @escaping (Backdrop?) -> Void) {
+        inkSample?.cancel()
         inkPaint = (id, draw)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.paintInk(id, over: nil) }
-        Task { @MainActor [weak self] in
-            let backdrop = await Backdrop.read(window, from: self?.inkSource)
+        inkSample = Task { @MainActor [weak self] in
+            let backdrop = await Backdrop.read(window)
             self?.paintInk(id, over: backdrop)
         }
     }
 
     private func paintInk(_ id: Int, over backdrop: Backdrop?) {
         guard let paint = inkPaint, paint.id == id else { return }
+        inkSample?.cancel()
+        inkSample = nil
         inkPaint = nil
         paint.draw(backdrop)
     }
 
     private func drawInk(_ command: Command, over backdrop: Backdrop?) {
         let target = displays.first { String($0.screenId) == command.displayId }
-        if let target, let watch = inkWatch, watch.id == command.inkFrameId,
+        if let target, let watch = inkWatch, watch.id == command.inkFrameId, !IsSecureEventInputEnabled(),
            watch.expiry > ProcessInfo.processInfo.systemUptime,
            let window = watch.window.permittedRect {
             let ops = command.inkOps ?? []
@@ -1408,7 +1407,7 @@ private final class Overlay {
                 send(["inkAck": inkId, "ok": true, "drawnIds": res.drawnIds, "erased": res.erased, "cleared": res.cleared])
             }
         } else if let inkId = command.inkId {
-            invalidateInk()
+            if inkWatch?.id == command.inkFrameId { invalidateInk() }
             send(["inkAck": inkId, "ok": false, "drawnIds": [], "erased": 0, "cleared": 0])
         }
     }
@@ -1483,8 +1482,10 @@ private final class Overlay {
             if let inkId = command.inkId { send(["inkAck": inkId, "ok": ok]) }
             return
         case "ink":
-            let draws = command.inkOps?.contains { $0.op != "clear" && $0.op != "erase" } == true
-            if draws, let inkId = command.inkId, let watch = inkWatch, watch.id == command.inkFrameId {
+            let literal = command.inkOps?.contains {
+                $0.op == "text" && ($0.presentation == "written" || $0.presentation == "written-guide")
+            } == true
+            if literal, let inkId = command.inkId, let watch = inkWatch, watch.id == command.inkFrameId {
                 lookThenPaint(inkId, watch.window) { [weak self] in self?.drawInk(command, over: $0) }
             } else { drawInk(command, over: nil) }
             return
