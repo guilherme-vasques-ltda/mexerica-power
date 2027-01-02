@@ -31,6 +31,8 @@ export type ModelControl = Pick<
   refresh: () => void
   teamId?: string
   runtimeId?: string
+  streaming?: boolean
+  selectPreset?: ReturnType<typeof useSessionConfig>['selectPreset']
   engine?: ChatEngine
 }
 
@@ -222,6 +224,7 @@ export function ModelSelector({
           side={asRow ? 'bottom' : 'top'}
           engineRow={!asRow}
           footer={panelFooter}
+          presets={inComposer ? control : undefined}
           onSelect={pickModel}
           effort={effort}
           onSelectEffort={select}

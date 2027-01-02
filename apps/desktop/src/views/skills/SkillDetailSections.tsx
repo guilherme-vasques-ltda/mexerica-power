@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Trash2, Upload } from 'lucide-react'
 
@@ -52,6 +53,11 @@ export function SkillHistorySection({
               })}{' '}
               · <Age value={event.createdAt} />
             </div>
+            {event.status === 'applied' && event.restoredFrom && (
+              <div className="mt-1 text-xs text-secondary">
+                {t('Version {n} restored', { n: String(event.restoredFrom) })}
+              </div>
+            )}
             {event.error && (
               <div className="mt-1 line-clamp-2 text-[11px] text-status-danger" title={event.error}>
                 <VisibleErrorReporter message={event.error} surface="skill_history_error" />
