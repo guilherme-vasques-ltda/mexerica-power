@@ -55,6 +55,12 @@ const HISTORY_BEYOND_COMPACTION = /too large to compact/iu
 const MODEL_UNAVAILABLE =
   /Invalid model name passed in model=|not_found_error[^}]*"model: |model_not_found|The model `[^`]+` does not exist|\bThis model is not available in your country\b|\bunknown model '[^'\n]+'|\bModel \S+ isn['’]t included in\b/iu
 /**
+ * The same, for a model closed to this account: Google's (`models/gemini-… is no longer available
+ * to new users`, `… is not found for API version`) and OpenAI's (`does not have access to model`).
+ */
+const MODEL_CLOSED =
+  /\bmodels\/\S+ is (?:no longer available|not found for API version)\b|\bdoes not have access to model\b/iu
+/**
  * The agent's CLI could not connect to its provider's API: Claude Code's `Unable to connect to
  * API (<code>)` for a TLS failure, a reset or a timeout, which the computer's own network,
  * proxy or VPN causes.
@@ -110,7 +116,7 @@ export const codexAccountLookupFailed = (error: unknown) =>
  */
 export function userSetupFailure(error: unknown): keyof typeof USER_SETUP_MESSAGE | undefined {
   if (said(error, CONTEXT_TOO_LONG)) return 'context_too_long'
-  if (said(error, MODEL_UNAVAILABLE)) return 'model_unavailable'
+  if (said(error, MODEL_UNAVAILABLE) || said(error, MODEL_CLOSED)) return 'model_unavailable'
   if (said(error, AGENT_CLI_UNSTARTABLE)) return 'agent_cli_unstartable'
   if (said(error, PROVIDER_UNREACHABLE)) return 'provider_unreachable'
 

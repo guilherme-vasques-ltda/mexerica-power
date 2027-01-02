@@ -9,6 +9,7 @@ import { fallbackModelsCapabilities } from '../ai-fallback/routes'
 import { commandGuardCapabilities } from '../command-guard/capability'
 import { ENGINE, engineCapabilities } from '../engine/report'
 import { newBotPlacement } from '../engine/routes'
+import { startOnFirstModel } from '../model-config/waits-for-model'
 import { iosModelLimitCapabilities } from '../ios-model-limits/guard'
 import { modelCatalogCapabilities } from '../model-catalog/routes'
 import { botInterviewCapabilities } from '../bot-interview/capability'
@@ -109,7 +110,8 @@ type Placement = Awaited<ReturnType<typeof newBotPlacement>>
 
 /**
  * "+" on Bots with the team's default model: a Bot nobody placed goes to the default's
- * connection, and a Bot on that connection starts with the default model.
+ * connection, and a Bot on that connection starts with the default model. One still without a
+ * model starts on one of the AI its person connected.
  */
 export async function newBotWithTeamDefault<T extends { sessionId: string }>(
   c: Parameters<typeof newBotPlacement>[0],
@@ -135,6 +137,7 @@ export async function newBotWithTeamDefault<T extends { sessionId: string }>(
       { sessionId: created.sessionId, teamId, userId, runtimeId: placement.runtimeId },
       preset,
     )
+  await startOnFirstModel(created.sessionId)
 
   return created
 }
