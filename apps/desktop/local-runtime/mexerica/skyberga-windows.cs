@@ -1319,10 +1319,12 @@ sealed class Executor {
     var frame = Windows.Frame(window);
     if (frame == null || !frame.Value.Contains(place) || (mode == "act" && !Front())) return Refused;
     var item = Find();
-    if (item == null && action == "click" && role == "AXRow" && mode == "act" &&
-        Tools.Get(request, "button", "left") == "left" && Tools.Get<Fields>(request, "drop", null) == null)
-      return ChooseVisiblePageOption();
-    if (item == null || !Fits(item)) return Refused;
+    if (item == null || !Fits(item)) {
+      if (action == "click" && role == "AXRow" && mode == "act" &&
+          Tools.Get(request, "button", "left") == "left" && Tools.Get<Fields>(request, "drop", null) == null)
+        return ChooseVisiblePageOption();
+      return Refused;
+    }
     if (action == "type_text" || action == "paste") return Type(item);
     if (action == "scroll") {
       var before = new State(item, window);
