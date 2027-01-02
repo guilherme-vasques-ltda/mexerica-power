@@ -136,7 +136,12 @@ function MessageList({
   // Whoever may reply may react, to any message (the rating stays the owner's).
   const reactTo = useReactionTarget(teamId, tab.sessionId, !tab.readOnly)
   const messages = useMemo(() => collapseRepeatedFailures(tab.messages), [tab.messages])
-  const runningReply = tab.streaming ? (tab.streamId ?? undefined) : undefined
+  const { autonomousReply, streamId } = tab
+  const runningReply = tab.streaming
+    ? autonomousReply && streamId && autonomousReply.streamId === streamId
+      ? autonomousReply.messageId
+      : streamId
+    : undefined
   const browser = useMemo(
     () => browserReplyActivity(messages, runningReply),
     [messages, runningReply],
@@ -173,7 +178,7 @@ function MessageList({
     return (
       <BrowserReply
         key={JSON.stringify([viewer, teamId, tab.sessionId, m.id])}
-        scope={browserScope}
+        scope={browser.previewBlocked ? undefined : browserScope}
         steps={steps}
         operation={operation}
         active={

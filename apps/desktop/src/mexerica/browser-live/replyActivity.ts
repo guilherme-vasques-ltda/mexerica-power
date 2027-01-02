@@ -41,13 +41,22 @@ function stepOf(part: ToolPart): BrowserStep | undefined {
       }
     | undefined
 
-  if (typeof action !== 'string' || !actions.has(action) || output?.approved === true) return
+  if (typeof action !== 'string') return
   const managed = input?.mode === 'managed'
   const awaitingDecision =
     part.state === 'approval-requested' || part.state === 'approval-responded'
+  const refused = part.approval?.approved === false || output?.approved === false
+
+  if (refused || awaitingDecision || output?.approved === true)
+    return {
+      operation: part.toolCallId,
+      action,
+      state: refused ? 'failed' : awaitingDecision ? 'approval' : 'working',
+      ...(managed ? { mode: 'managed' as const } : {}),
+    }
+  if (!actions.has(action)) return
   // Older servers identify a successful local execution only in the redacted result.
   const localExecution =
-    !awaitingDecision &&
     !part.approval &&
     (input?.mode === 'local' ||
       (input?.mode === undefined && part.state === 'output-available' && output?.ok === true))
@@ -69,9 +78,7 @@ function stepOf(part: ToolPart): BrowserStep | undefined {
       ? 'failed'
       : part.state === 'output-available'
         ? 'done'
-        : awaitingDecision
-          ? 'approval'
-          : 'working'
+        : 'working'
 
   return {
     operation: part.toolCallId,
@@ -82,21 +89,26 @@ function stepOf(part: ToolPart): BrowserStep | undefined {
   }
 }
 
-export function browserReplyActivity(messages: readonly Message[], runningReply?: string) {
+export function browserReplyActivity(messages: readonly Message[], runningReply?: string | null) {
   const byMessage = new Map<string, BrowserStep[]>()
   const seen = new Set<string>()
   const duplicates = new Set<string>()
   let latest: string | undefined
   let inCurrentRun = runningReply === undefined
+  let previewBlocked = false
 
   for (const message of messages) {
     if (message.id === runningReply) inCurrentRun = true
     if (message.role === 'user') {
       latest = undefined
+      previewBlocked = false
       continue
     }
     // An autonomous run can start after the preceding assistant reply.
-    if (message.turnOrigin === 'autonomous') latest = undefined
+    if (message.turnOrigin === 'autonomous') {
+      latest = undefined
+      previewBlocked = false
+    }
     const steps: BrowserStep[] = []
 
     for (const part of message.parts) {
@@ -106,6 +118,7 @@ export function browserReplyActivity(messages: readonly Message[], runningReply?
       if (seen.has(step.operation)) duplicates.add(step.operation)
       seen.add(step.operation)
       steps.push(step)
+      if (inCurrentRun && step.state === 'approval') previewBlocked = true
     }
     if (steps.length) {
       if (inCurrentRun) latest = message.id
@@ -113,5 +126,5 @@ export function browserReplyActivity(messages: readonly Message[], runningReply?
     }
   }
 
-  return { byMessage, latest, duplicates }
+  return { byMessage, latest, duplicates, previewBlocked }
 }

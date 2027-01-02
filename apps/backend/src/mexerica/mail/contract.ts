@@ -185,6 +185,7 @@ export type MailState = {
     features: MailFeature[]
     followUps?: true
     managedFollowUps?: true
+    followUpStock?: true
     ownReplyDecisionLinks?: true
     signIn: SignInProvider[]
   }

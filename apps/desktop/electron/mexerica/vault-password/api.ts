@@ -96,6 +96,7 @@ export function passwordApi(deps: Partial<ApiDeps> = {}) {
   return {
     userId: d.userId,
     device: d.device,
+    asHolder,
 
     async available(): Promise<boolean> {
       return (await capabilities())?.vaultPassword === 1
