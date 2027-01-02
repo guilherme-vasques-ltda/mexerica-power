@@ -84,8 +84,11 @@ function MessageText({ text }: { text: string }) {
 function answerAt(button: HTMLButtonElement | null) {
   if (!button || button.disabled || document.visibilityState !== 'visible') return null
   const bar = button.closest('[data-skyberga-bar]')
+  const form = bar?.querySelector('[data-bar-form]')
 
   if (!bar || bar.getAttribute('data-skyberga-bar') === 'small') return null
+  // What a form takes is shown whole or not at all: cut, the yes would be for less than goes.
+  if (form && !visibleCenter(form)) return null
   for (const selector of [
     // While the person writes, the box is where the title was.
     '[data-bar-title], .skyberga-pill input',
@@ -157,7 +160,18 @@ export function HoldNotice({ ending, answer }: Props) {
           </span>
         )}
       </p>
-      {message && <MessageText key={id} text={message} />}
+      {message && what === 'form' ? (
+        <p
+          data-bar-message
+          data-bar-form
+          dir="auto"
+          className="whitespace-pre-wrap break-words text-[13px] leading-[18px] text-secondary"
+        >
+          {message}
+        </p>
+      ) : (
+        message && <MessageText key={id} text={message} />
+      )}
       {message === null && (
         <p data-bar-message className="text-[13px] leading-[18px] text-secondary">
           {sky('It has a password or a code. Check it in the window.')}
@@ -174,7 +188,9 @@ export function HoldNotice({ ending, answer }: Props) {
         </Button>
         <Button ref={button} data-bar-yes size="sm" onClick={() => answer({ type: 'holdYes', id })}>
           {sky(
-            kind === 'send' && (what === 'message' || message !== undefined) ? 'Send message' : yes,
+            kind === 'send' && what !== 'form' && (what === 'message' || message !== undefined)
+              ? 'Send message'
+              : yes,
           )}
         </Button>
       </div>

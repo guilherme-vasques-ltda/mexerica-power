@@ -1273,6 +1273,32 @@
         "ur": "Mac پر جب پیغام کے متن میں ایسی تصویر یا فائل ہو جسے بھیجنے سے پہلے کا سوال دکھا نہیں سکتا تو **Skyberga** اب بھیجنا آپ پر چھوڑتا ہے۔",
         "gn": "Mac-pe, peteĩ marandu moñe’ẽrã oguerekóramo ta’ãnga térã marandurenda ndaikatúiva ohechauka pe porandu oñemondo mboyve, **Skyberga** ko’ág̃a oheja ndéve remondo hag̃ua."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, **Skyberga** now sends a page form that has a single field when it also chose an option there, such as a day. The question shows the field, its text, the option and the button before anything goes.",
+        "pt-BR": "No Mac, a **Skyberga** agora envia o formulário de uma página que tem um campo só, quando ela também escolheu uma opção ali, como um dia. A pergunta mostra o campo, o texto, a opção e o botão antes de enviar.",
+        "pt-PT": "No Mac, a **Skyberga** envia agora o formulário de uma página que tem um só campo, quando também escolheu ali uma opção, como um dia. A pergunta mostra o campo, o texto, a opção e o botão antes de enviar.",
+        "es": "En Mac, **Skyberga** ahora envía el formulario de una página que tiene un solo campo cuando también eligió allí una opción, como un día. La pregunta muestra el campo, el texto, la opción y el botón antes de enviar.",
+        "es-AR": "En Mac, **Skyberga** ahora envía el formulario de una página que tiene un solo campo cuando también eligió ahí una opción, como un día. La pregunta muestra el campo, el texto, la opción y el botón antes de enviar.",
+        "fr": "Sur Mac, **Skyberga** envoie désormais le formulaire d’une page qui n’a qu’un seul champ lorsqu’elle y a aussi choisi une option, comme un jour. La question montre le champ, le texte, l’option et le bouton avant tout envoi.",
+        "it": "Su Mac, **Skyberga** ora invia il modulo di una pagina che ha un solo campo quando ha scelto lì anche un’opzione, come un giorno. La domanda mostra il campo, il testo, l’opzione e il pulsante prima di inviare.",
+        "de": "Auf dem Mac sendet **Skyberga** jetzt auch das Formular einer Seite mit nur einem Feld, wenn dort zusätzlich eine Option gewählt wurde, etwa ein Tag. Die Frage zeigt Feld, Text, Option und Schaltfläche, bevor etwas gesendet wird.",
+        "pl": "Na Macu **Skyberga** wysyła teraz formularz strony, który ma tylko jedno pole, jeśli wybrała tam też opcję, na przykład dzień. Pytanie pokazuje pole, tekst, opcję i przycisk, zanim cokolwiek zostanie wysłane.",
+        "ru": "На Mac **Skyberga** теперь отправляет форму на странице, где всего одно поле, если там же выбран вариант, например день. Вопрос показывает поле, текст, вариант и кнопку до отправки.",
+        "uk": "На Mac **Skyberga** тепер надсилає форму на сторінці, де лише одне поле, якщо там також вибрано варіант, наприклад день. Запитання показує поле, текст, варіант і кнопку перед надсиланням.",
+        "id": "Di Mac, **Skyberga** kini mengirim formulir halaman yang hanya punya satu kolom jika ia juga memilih satu opsi di sana, misalnya hari. Pertanyaannya menampilkan kolom, teks, opsi, dan tombol sebelum ada yang dikirim.",
+        "ja": "Macで、**Skyberga**は入力欄が1つだけのページのフォームも、日付などの選択肢を一緒に選んだ場合に送信できるようになりました。送信前の確認には、入力欄、テキスト、選択肢、ボタンが表示されます。",
+        "ko": "Mac에서 **Skyberga**가 입력란이 하나뿐인 페이지 양식도, 날짜 같은 옵션을 함께 선택했다면 보낼 수 있습니다. 보내기 전 질문에 입력란, 텍스트, 옵션, 버튼이 표시됩니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在可以发送只有一个输入框的网页表单，前提是它在那里还选了一个选项，例如日期。发送前的提问会显示输入框、文字、选项和按钮。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在可以送出只有一個欄位的網頁表單，前提是它在那裡也選了一個選項，例如日期。送出前的詢問會顯示欄位、文字、選項和按鈕。",
+        "th": "บน Mac ตอนนี้ **Skyberga** ส่งแบบฟอร์มของหน้าเว็บที่มีช่องกรอกเพียงช่องเดียวได้ เมื่อเลือกตัวเลือกในหน้านั้นด้วย เช่น วัน คำถามจะแสดงช่อง ข้อความ ตัวเลือก และปุ่มก่อนส่ง",
+        "hi": "Mac पर **Skyberga** अब उस पेज का फ़ॉर्म भी भेजता है जिसमें सिर्फ़ एक फ़ील्ड हो, जब उसने वहाँ कोई विकल्प भी चुना हो, जैसे कोई दिन। भेजने से पहले सवाल में फ़ील्ड, टेक्स्ट, विकल्प और बटन दिखते हैं।",
+        "bn": "Mac-এ **Skyberga** এখন এমন পেজের ফর্মও পাঠায় যেখানে মাত্র একটি ঘর আছে, যদি সেখানে কোনো বিকল্পও বেছে নেয়, যেমন একটি দিন। পাঠানোর আগে প্রশ্নে ঘর, লেখা, বিকল্প আর বোতাম দেখা যায়।",
+        "ur": "Mac پر **Skyberga** اب ایسے صفحے کا فارم بھی بھیجتا ہے جس میں صرف ایک خانہ ہو، جب اس نے وہاں کوئی آپشن بھی چنا ہو، جیسے کوئی دن۔ بھیجنے سے پہلے سوال میں خانہ، متن، آپشن اور بٹن دکھائی دیتے ہیں۔",
+        "gn": "Mac-pe, **Skyberga** omondóma peteĩ formulario oguerekóva peteĩ campo añónte, oiporavóramo avei upépe peteĩ opción, peteĩ ára ramo. Porandu ohechauka campo, moñe’ẽrã, opción ha votõ omondo mboyve."
+      }
     }
   ]
 }

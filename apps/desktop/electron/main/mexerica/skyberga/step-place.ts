@@ -1,9 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 409] -- Where a step belongs is one decision, read in one place. */
+/* eslint max-lines: ["error", 422] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
 import { paysNow } from './pay-labels.ts'
+import { oneField, strayed } from './one-field.ts'
 import { isBody, isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
@@ -97,6 +98,8 @@ export function createStepPlace({
   let sending: Sending | null = null
   /** What a send was checked against, to tell what its page showed only afterwards. */
   let checked: Sight | null = null
+  /** The form of one field the send at hand takes, for its question to show. */
+  let form: Awaited<ReturnType<typeof oneField>> = null
   /** How far the control of a step was from view when the page was last scrolled for it. */
   let away: { index: number; gap: number } | null = null
   const app = (window: StepWindow) => window.bundleId || String(window.appPid)
@@ -127,6 +130,7 @@ export function createStepPlace({
     ): Promise<'here' | 'changed' | 'unreadable' | 'recipient' | 'up' | 'down'> {
       const step = steps[index]!
 
+      form = null
       if (offScreen(step)) return 'here'
       if (opens(step)) {
         place = null
@@ -200,9 +204,11 @@ export function createStepPlace({
       if (!paused && !feeds(index) && !writing) return retrying ? stillInTab(place, look) : 'here'
       // A page still loading is not another place.
       if (!place?.content && step.selector) await appears(step)
+      // A tab pressed after the text may have put another conversation under the button.
+      const isForm = (sight: Sight) => sight.page && !strayed(shown, sight, steps, index)
       const isOpen = (sight: Sight, asked = recipientOf(steps, index, drafts, sight)) =>
         !asked ||
-        (asked.form && sight.page && (!asked.pair || asked.pair === sight.pair)) ||
+        (asked.form && isForm(sight) && (!asked.pair || asked.pair === sight.pair)) ||
         (asked.name !== null && sight.names.includes(asked.name))
       let sight = await read((seen) => !recipient?.name || !!place?.content || isOpen(seen))
 
@@ -250,7 +256,13 @@ export function createStepPlace({
         sight = paused ? null : await refreshedForm(retrying && firstForm, sight, look, step, place)
         if (!sight) return 'changed'
       }
-      if (!isOpen(sight) && !(await filled(shown, sight, steps, index, drafts))) return 'recipient'
+      if (
+        !isOpen(sight) &&
+        !(isForm(sight) && (await filled(shown, sight, steps, index, drafts)))
+      ) {
+        form = await oneField(shown, sight, steps, index, drafts)
+        if (!form) return 'recipient'
+      }
       const earlier = pending.get(app(sight.window))
       // Text left in another page of the browser does not go with a payment, whose question says it.
       const pays =
@@ -307,6 +319,7 @@ export function createStepPlace({
       return to.way
     },
     checked: () => checked,
+    form: () => form,
     /** How far from view the control of the step is, when the page has to be scrolled for it. */
     gap: () => away?.gap ?? 0,
     /** The only place where this step may land. */

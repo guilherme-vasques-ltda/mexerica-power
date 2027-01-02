@@ -37,6 +37,9 @@ export function fakeReading(window: FakeWindow, id: string, whole = false): AxSn
       depth: depthOf(controls, inside),
       // As the driver does: a field with no name of its own gets what was typed in it.
       label: label ?? value,
+      ...(value && { filled: true as const }),
+      // As the driver does: every option says whether it is selected, and a plain one is not.
+      ...(facts.on !== undefined && !('selected' in facts) && { selected: false }),
       title: title ?? (facts.role.startsWith('AXText') ? label : undefined),
       frame: frame ?? { x: 10, y: 10 + (row ?? index) * 30, width: 200, height: 20 },
       element_token: id + ':' + String(index),
