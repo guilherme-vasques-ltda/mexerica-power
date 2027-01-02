@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fa0825d19e8b38b17a3453a01c7b6b426da28d0a1dcb5a9f5a9eb3ba18b6c67b",
+  "pageVersion": "sha256:17d2c2d944a7dc0bd47ef33d55d2e3cdaefd7e66e6fb563b238d5bd9ecffbe68",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -518,7 +518,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/Composer.test.tsx",
-          "version": "repo-file-v1:sha256:75cde66e297760ee4b943220a8826f25e1c761d68968913d6e22518f7ecc90b8"
+          "version": "repo-file-v1:sha256:700ed1d408b3f639c708e8cd3cb63deff5c4fb78f660b3d3271060e840ac8b1d"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/composerControls.tsx",
@@ -803,6 +803,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T17:03:11.851Z"
+    "at": "2027-01-02T17:10:02.834Z"
   }
 }
