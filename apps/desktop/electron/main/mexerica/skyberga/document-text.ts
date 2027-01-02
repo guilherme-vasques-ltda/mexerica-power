@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { confirmReason } from './confirm-policy.ts'
 import { redactAxLabel } from './decision-redaction.ts'
-import { born, redactKeepingDates } from './readable-dates.ts'
+import { born, coversDates, redactKeepingDates } from './readable-dates.ts'
 import { showsPage } from './recipient.ts'
 import { matchesProtectedApp, systemApps } from './surface-policy.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
@@ -43,7 +43,10 @@ export function documentText(raw: Record<string, unknown>, { role, frame }: Fiel
   if (confirmReason({ role, label: excerpt })) return
 
   // What the field is called counts for every line in it.
-  return inLines(excerpt, born(names.join(' ')) ? redactAxLabel : redactKeepingDates)
+  const birth = born(excerpt)
+  const cover = (text: string) => redactKeepingDates(text, '', birth)
+
+  return inLines(excerpt, coversDates(names.join(' ')) ? redactAxLabel : cover)
 }
 
 /**

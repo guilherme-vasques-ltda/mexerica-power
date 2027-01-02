@@ -95,7 +95,7 @@ export function isCnpj(digits: string) {
 }
 
 /** The redacted text, with the receipt number left in. `before` is the text just above it. */
-export function redactKeepingReceipt(raw: string, before = ''): string {
+export function redactKeepingReceipt(raw: string, before = '', birth = false): string {
   const text = raw.normalize('NFKC').slice(0, 2048)
 
   for (const match of text.matchAll(number)) {
@@ -128,10 +128,13 @@ export function redactKeepingReceipt(raw: string, before = ''): string {
       (short ? !inline || !explicit : !inline && !protocol)
 
     if (ambiguous || isCard(digits) || isCpf(digits) || isCnpj(digits)) continue
-    const rest = redactKeepingDates(text.slice(match.index + found.length))
+    const rest = redactKeepingDates(text.slice(match.index + found.length), '', birth)
 
-    return [redactKeepingDates(start), found, rest].filter(Boolean).join(' ').slice(0, 160)
+    return [redactKeepingDates(start, '', birth), found, rest]
+      .filter(Boolean)
+      .join(' ')
+      .slice(0, 160)
   }
 
-  return redactKeepingDates(raw, before)
+  return redactKeepingDates(raw, before, birth)
 }

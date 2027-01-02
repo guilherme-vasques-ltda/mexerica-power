@@ -6,7 +6,9 @@ import { test } from 'node:test'
 import { redactAxLabel } from './decision-redaction.ts'
 import { redactKeepingDates } from './readable-dates.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
+import { windowView } from './window-view.ts'
 
+const YEAR = String(new Date().getFullYear())
 const DATES = ['2027-01-02', '02/01/2027', '12/31/2027', '02.01.2027', '02-01-2027', '2027/1/2']
 
 test('a date in digits stays in what the Agent reads', () => {
@@ -29,6 +31,10 @@ test('what is private stays covered, also next to a date', () => {
     ['(11) 02.01.2027', /2027/u],
     ['123.456.789-00 em 02/01/2027', /123|789/u],
     ['senha: 02/01/2027', /2027/u],
+    ['Senha do Wi-Fi: 02/01/2027', /2027/u],
+    ['Passwort\n02.01.2027', /2027/u],
+    ['(11)02-01-2027', /2027/u],
+    ['11  02-01-2027', /2027/u],
     ['https://lab.test/2027-01-02/a', /lab|2027/u],
     ['ana@lab.test 02/01/2027', /ana/u],
     ['10.20.2027.15', /2027/u],
@@ -49,6 +55,9 @@ test('the day a person was born stays covered', () => {
     'Data de nascimento',
     'Date of birth',
     'DOB',
+    'D.N.',
+    'F. nac.',
+    'Bday',
     'Geburtsdatum',
     'Né le',
     '生年月日',
@@ -58,7 +67,49 @@ test('the day a person was born stays covered', () => {
       assert.doesNotMatch(redactKeepingDates(text), /1990/u, text)
   assert.doesNotMatch(redactKeepingReceipt('02/01/1990', 'Data de nascimento'), /1990/u)
   assert.equal(
-    redactKeepingDates('Nascimento: 02/01/1990\nCidade: Recife\nEntrega: 02/01/2027'),
-    'Nascimento: [redacted] Cidade: Recife Entrega: 02/01/2027',
+    redactKeepingDates('Nascimento: 02/01/1990\nCidade: Recife\nEntrega: 02/01/' + YEAR),
+    'Nascimento: [redacted] Cidade: Recife Entrega: 02/01/' + YEAR,
+  )
+})
+
+test('in a table of days of birth each row stays covered, and a day of this year does not', () => {
+  const texts = [
+    'Nome',
+    'Nascimento',
+    'Ana',
+    '12/05/1990',
+    'Bia',
+    '03/08/1985',
+    'Visita',
+    '02/03/' + YEAR,
+  ]
+  const nodes = texts.map((label, index) => ({
+    index,
+    parent_index: null,
+    depth: 0,
+    role: 'AXStaticText',
+    label,
+  }))
+  const view = (snapshot: object) =>
+    windowView({ appName: 'Safari', windowTitle: 'Lista', nodes: [], ...snapshot } as never)
+  const shown = [
+    'Nome',
+    'Nascimento',
+    'Ana',
+    '[redacted]',
+    'Bia',
+    '[redacted]',
+    'Visita',
+    texts.at(-1),
+  ]
+
+  assert.deepEqual(
+    view({ nodes }).controls.map(({ label }) => label),
+    shown,
+  )
+  assert.deepEqual(view({ pageText: texts }).pageText, shown)
+  assert.doesNotMatch(
+    redactKeepingDates('Nome; Nascimento\nAna; 12/05/1990\nBia; 03/08/1985'),
+    /19/u,
   )
 })

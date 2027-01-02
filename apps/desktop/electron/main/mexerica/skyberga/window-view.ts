@@ -1,13 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 379] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 382] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
 import { aimFor, checkoutIn } from './aim.ts'
 import { eventIn } from './calendar-event.ts'
 import { endingOfButton } from './label-ending.ts'
-import { calledIn, redactedBeside, toldApart, withBeside } from './beside.ts'
+import { calledIn, nameOf, redactedBeside, toldApart, withBeside } from './beside.ts'
 import { redactAxLabel } from './decision-client.ts'
-import { redactKeepingDates } from './readable-dates.ts'
+import { born, redactKeepingDates } from './readable-dates.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { openNames } from './window-names.ts'
 import { asksPassword, withoutBrowserChanges } from './browser-content.ts'
@@ -339,6 +339,8 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
 export function windowView(snapshot: AxSnapshot): WindowView {
   const typed = insideField(snapshot, snapshot.windowsEditing)
   let above = ''
+  const said = [snapshot.windowTitle, ...(snapshot.pageText ?? []), ...snapshot.nodes.map(nameOf)]
+  const birth = said.some(born)
   const controls = snapshot.nodes.flatMap((node) => {
     const { role, label, title, description, enabled, parent_index, index } = node
 
@@ -346,7 +348,7 @@ export function windowView(snapshot: AxSnapshot): WindowView {
     if (snapshot.windowsEditing?.hideLabel.has(index)) return []
     const fixedLabel = FIELDS.has(role) ? snapshot.windowsEditing?.fileNames.get(index) : label
     const text = fixedLabel || title || description || ''
-    const own = redactKeepingReceipt(text, above)
+    const own = redactKeepingReceipt(text, above, birth)
     const name = own && withBeside(own, redactedBeside(snapshot.nodes, node))
 
     above = text
@@ -364,12 +366,12 @@ export function windowView(snapshot: AxSnapshot): WindowView {
   })
   const pageText = snapshot.pageText
     ?.slice(0, MAX_TEXTS)
-    .map((text, at, words) => redactKeepingReceipt(text, words[at - 1] ?? ''))
+    .map((text, at, words) => redactKeepingReceipt(text, words[at - 1] ?? '', birth))
     .filter(Boolean)
 
   return {
     app: redactAxLabel(snapshot.appName),
-    title: redactKeepingDates(snapshot.windowTitle),
+    title: redactKeepingDates(snapshot.windowTitle, '', birth),
     controls: controls.slice(0, MAX_CONTROLS),
     ...(pageText?.length && { pageText }),
     ...((snapshot.pageText?.length ?? 0) > MAX_TEXTS && { pageTextMore: true as const }),

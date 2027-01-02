@@ -2,6 +2,7 @@
 // What the row or the card of a button says, as the screen itself shows it: "Blue shirt · Bought on
 // April 2" beside one of seven buttons called Cancel. In doubt it says nothing.
 import { norm } from './named-alike.ts'
+import { born } from './readable-dates.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
 
 type Box = { x: number; y: number; width: number; height: number }
@@ -271,8 +272,21 @@ export function calledIn(
   return !cut && names.size === 1 ? [...names][0]! : null
 }
 
+const births = new WeakMap<readonly Part[], boolean>()
+
+/** Whether this window speaks of a day of birth. Asked of each control, and looked for once. */
+function birthIn(nodes: readonly Part[]) {
+  const known = births.get(nodes) ?? nodes.some((node) => born(nameOf(node)))
+
+  births.set(nodes, known)
+
+  return known
+}
+
 export function redactedBeside(nodes: readonly Part[], node: Part) {
   const beside = apartBy(nodes, node)
 
-  return beside ? redactKeepingReceipt(beside, '') : placeOf(nodes, node)
+  if (!beside) return placeOf(nodes, node)
+
+  return redactKeepingReceipt(beside, '', birthIn(nodes))
 }
