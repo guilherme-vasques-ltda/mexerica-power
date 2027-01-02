@@ -194,7 +194,7 @@ export function DesktopHud() {
 
   return (
     <HudErrorBoundary onFail={() => host.request({ type: 'close' })}>
-      <ThemeProvider isolated>
+      <ThemeProvider isolated followAppAppearance>
         <SkybergaHudApp
           cornerStatus
           bar={bar}

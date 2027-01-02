@@ -8,6 +8,7 @@ import { mustNotRunAgain } from '@/lib/claude-code-preview/runtime-refusal'
 import { logError, logEvent } from '@/lib/observability'
 import { keepUndeliveredComputerWait } from '@/mexerica/computer-wait/notice'
 import { isLateApprovalNotice, markLateApprovalDelivery } from '@/mexerica/decision-cards/store'
+import { tellTurnLost } from '@/mexerica/local-turn-disconnect'
 
 import { channelIdOf } from './channel-wake'
 import { noteReplyFailed } from './reply-failed'
@@ -157,20 +158,23 @@ export async function runtimeRestarted(data: {
 
 /**
  * A person's turn in the app that its runtime's restart cut off: the message is sent again when the
- * agent never had it, and otherwise the conversation says the cut, unless `told` already did.
+ * agent never had it, and otherwise the conversation says the cut. `localTurnKey` is the turn of a
+ * person's computer, whose cut is said as its dropped connection.
  */
 export async function noteLostTurn(data: {
   userId: string
   teamId: string
   targetSessionId: string
   lost?: LostPrompt
-  told?: boolean
+  localTurnKey?: string
 }): Promise<void> {
   try {
     const fate = await lostTurnFate(data)
 
     if (fate === 'undelivered' && (await data.lost?.putBack())) return
-    if (data.told || (fate !== 'undelivered' && fate !== 'restarted')) return
+    if (fate !== 'undelivered' && fate !== 'restarted') return
+    if (data.localTurnKey && fate === 'restarted')
+      return await tellTurnLost(data, data.localTurnKey)
     await sayTurnCutOff(
       data,
       `This message ${fate === 'undelivered' ? NEVER_DELIVERED : LOST_TURN}`,

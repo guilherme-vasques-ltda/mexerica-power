@@ -5,6 +5,9 @@
 // skills the server puts there itself.
 import type { HostStart } from '../box-drivers/types'
 
+/** One that stalls is given up and tried again, or it would hold the computer until its time is over. */
+const CURL = 'curl -fsS --retry 3 --speed-limit 1024 --speed-time 20'
+
 /** More than this is not taken off the computer, which is then kept. */
 export const MAX_PACKAGE_BYTES = 1024 ** 3
 
@@ -95,7 +98,7 @@ export function readPacked(answer: string): { size: number; sha256: string } {
 
 /** The address goes in the environment, so no list of processes shows it. */
 export const sendPackage = (url: string): HostStart => ({
-  command: `set -eu\ncurl -fsS --retry 3 --upload-file ${PACKAGE} "$MEXERICA_WORK_URL"`,
+  command: `set -eu\n${CURL} --upload-file ${PACKAGE} "$MEXERICA_WORK_URL"`,
   envs: { MEXERICA_WORK_URL: url },
 })
 
@@ -109,7 +112,7 @@ export const prepared = (setup: HostStart, files?: { url: string; sha256: string
     `if [ ! -f ${BEFORE} ]; then take . /dev/null "" | tr '\\0' '\\n' | grep '^\\.' > ${BEFORE} || true; fi`,
     ...(files
       ? [
-          `curl -fsS --retry 3 --output ${PACKAGE} "$MEXERICA_WORK_URL"`,
+          `${CURL} --output ${PACKAGE} "$MEXERICA_WORK_URL"`,
           `printf '%s  %s\\n' "$MEXERICA_WORK_SHA256" ${PACKAGE} | sha256sum --check --quiet`,
           `tar --extract --gzip --file ${PACKAGE} --directory "$HOME"`,
           `rm -f ${PACKAGE}`,
