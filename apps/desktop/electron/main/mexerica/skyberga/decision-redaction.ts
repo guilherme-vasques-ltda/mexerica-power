@@ -29,10 +29,15 @@ function redactNamedSecrets(text: string): string {
   return result + text.slice(cursor)
 }
 
-export function redactAxLabel(text: string): string {
+export const redactAxLabel = (text: string) => redactLine(text).slice(0, 160)
+
+export const LINE_MAX = 2048
+
+/** The same, with nothing cut from a line of up to `LINE_MAX`. */
+export function redactLine(text: string): string {
   const clean = text
     .normalize('NFKC')
-    .slice(0, 2048)
+    .slice(0, LINE_MAX)
     .replace(/[\p{Cc}\p{Cf}]/gu, ' ')
 
   return redactNamedSecrets(clean)
@@ -54,7 +59,6 @@ export function redactAxLabel(text: string): string {
     .replace(/\b[A-Za-z0-9_=-]{24,}\b/g, '[redacted]')
     .replace(/\b(?:https?:\/\/|file:\/\/)\S+/gi, '[redacted]')
     .trim()
-    .slice(0, 160)
 }
 
 // Outbound labels come only from this fixed vocabulary. Pattern matching alone cannot

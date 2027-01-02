@@ -9,6 +9,7 @@ import { DRAFT_SHORTCUTS, saves } from './work-step.ts'
 
 import type { Aim } from './aim.ts'
 import type { AxFacts } from './confirm-policy.ts'
+import type { FileFacts } from './file-texts.ts'
 import type { Place } from './step-place.ts'
 import type { StepCause } from './step-cause.ts'
 import type { DownloadAnswer } from './download-ask.ts'
@@ -31,6 +32,7 @@ export type StepReport = {
   askedName?: true
   /** The page confirmed the form in words that were not there before. */
   answered?: true
+  file?: FileFacts
   ms: number
 }
 export type WorkReport = {
@@ -317,6 +319,7 @@ export function stepReport(
     askedName?: true
     answered?: boolean
     event?: boolean
+    file?: FileFacts
   },
 ): StepReport {
   return {
@@ -324,11 +327,14 @@ export function stepReport(
     status,
     ...(reason && { reason }),
     ...(status === 'done' &&
-      (proof?.event || (saves(step) && !proof?.askedName)) && { saved: true }),
+      (proof?.event ||
+        step.direct?.action === 'write_file' ||
+        (saves(step) && !proof?.askedName)) && { saved: true }),
     ...(status === 'done' && step.saveAs && proof?.savedOnDesktop && { savedOnDesktop: true }),
     ...(proof?.sentItem && { sentItem: true }),
     ...(proof?.askedName && { askedName: true }),
     ...(status === 'done' && proof?.answered && { answered: true }),
+    ...(proof?.file && { file: proof.file }),
     ms: Math.round(performance.now() - began),
   }
 }

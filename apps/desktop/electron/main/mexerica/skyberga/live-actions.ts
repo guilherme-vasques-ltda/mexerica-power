@@ -11,6 +11,7 @@ import { appOpenLocked, axLock, confirmReason } from './confirm-policy.ts'
 import { pastesOut, spells } from './engine-cell.ts'
 import type { Copied } from './engine-cell.ts'
 import { createFileMoves } from './file-moves.ts'
+import { createFileTexts } from './file-texts.ts'
 import {
   fitsNameInput,
   isLiveShortcut,
@@ -34,6 +35,7 @@ import type { AxFacts } from './confirm-policy.ts'
 import type { CaptureAdmission, Surface } from './safety-gate.ts'
 import type { createDesktopSession } from './desktop-session.ts'
 import type { MoveFileResult, MoveFileStep } from './file-moves.ts'
+import type { FileFacts } from './file-texts.ts'
 import type { MacSettings, MacSettingStep } from './mac-settings.ts'
 import type { LiveDirectResult, LiveDirectStep } from './live-direct-step.ts'
 import type { LiveKeysInput, WindowInput } from './live-keys.ts'
@@ -90,6 +92,8 @@ export type Deps = {
     signal: AbortSignal,
   ) => Promise<boolean>
   moveFile: (step: MoveFileStep) => Promise<MoveFileResult>
+  /** Left out where no file is read or written. */
+  fileText?: ReturnType<typeof createFileTexts>
   /** Left out where there is no setting to change. */
   changeSetting?: (step: MacSettingStep, grant: SkybergaGrant) => ReturnType<MacSettings['change']>
   /** Whether sending, paying and deleting are left to the person here. */
@@ -107,6 +111,8 @@ export type StillThere = ((surface: Surface) => Promise<boolean>) &
     /** The step is of a list, which ends where a page nobody knows comes to the front: `unseen`. */
     inList?: true
     unseen?: true
+    /** What a step on a file found or read. */
+    file?: FileFacts
   }
 
 /** The reading before a key or a scroll never holds it for longer than this. */
@@ -339,6 +345,21 @@ export function createLiveDirect(deps: Deps) {
 
         return admitted.kind === 'allowed' ? deps.moveFile(step) : refusal(admitted.kind)
       }
+      case 'find_files':
+      case 'read_file':
+      case 'write_file': {
+        const admitted = deps.checkOpen(grant)
+
+        if (admitted.kind !== 'allowed') return refusal(admitted.kind)
+        if (!deps.fileText) return 'invalid_request'
+        const { result, facts } = await deps.fileText(step, signal)
+
+        // The person may have stopped it while the disk was read.
+        if (!ready(grant, signal)) return result === 'done' ? 'unconfirmed' : 'live_paused'
+        if (there && facts) there.file = facts
+
+        return result
+      }
       case 'mac_setting': {
         const admitted = deps.checkOpen(grant)
 
@@ -366,6 +387,12 @@ export function liveDirectTool(deps: Deps) {
 
     return result === 'done' ? toolDone : refused(result)
   }
+}
+
+async function personFolders() {
+  const { app } = await import('electron')
+
+  return (name: keyof typeof FOLDER_PATHS) => app.getPath(FOLDER_PATHS[name])
 }
 
 /** The Live steps wired to this desktop's gate, executor, apps and browser opener. */
@@ -405,10 +432,7 @@ export function liveDirectDeps(core: Core): Deps {
         windowsOpened(url, before, signal, driver.probe, () => core.runtime.checkCapture(grant)),
     }),
     changeSetting: (step, grant) => core.settings.change(step, core.controller.signalFor(grant)),
-    moveFile: async (step) => {
-      const { app } = await import('electron')
-
-      return createFileMoves((name) => app.getPath(FOLDER_PATHS[name]))(step)
-    },
+    moveFile: async (step) => createFileMoves(await personFolders())(step),
+    fileText: async (...args) => createFileTexts(await personFolders())(...args),
   }
 }

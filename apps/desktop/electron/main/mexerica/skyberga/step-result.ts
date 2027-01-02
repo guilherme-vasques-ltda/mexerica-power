@@ -61,6 +61,7 @@ function actionOf(step: WorkStep): ResultLine['action'] {
 
     return item === 'message' ? 'message' : 'send'
   }
+  if (step.direct?.action === 'write_file') return 'file'
   if (saves(step)) return item === 'file' || item === 'note' ? item : 'save'
   if (step.direct?.action === 'keys') return 'key'
   if (step.direct?.action === 'window_scroll' || step.step?.action === 'scroll') return 'scroll'

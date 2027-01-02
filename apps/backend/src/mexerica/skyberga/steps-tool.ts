@@ -19,6 +19,7 @@ const AGAIN_MS = 1500
 const TRIES = 8
 const NEWER_ACTIONS = new Set<unknown>(['double_click', 'drag', 'menu'])
 const FILE_ACTIONS = new Set<unknown>(['move_file'])
+const FILE_TEXT_ACTIONS = new Set<unknown>(['find_files', 'read_file', 'write_file'])
 const SETTING_ACTIONS = new Set<unknown>(['mac_setting'])
 const WINDOW_ACTIONS = new Set<unknown>(['switch_window'])
 
@@ -54,6 +55,9 @@ export const stepsToolDefinition = {
                 'menu',
                 'window_scroll',
                 'move_file',
+                'find_files',
+                'read_file',
+                'write_file',
                 'mac_setting',
               ],
               description:
@@ -71,7 +75,7 @@ export const stepsToolDefinition = {
               type: 'string',
               description:
                 "For type. Keep the person's wording and identifiers intact. Do not abbreviate or " +
-                'drop details to fit a field. Only an AXTextArea takes line breaks.',
+                'drop details to fit a field. Only an AXTextArea takes line breaks. For write_file: all the file says.',
             },
             replace: {
               type: 'boolean',
@@ -95,7 +99,7 @@ export const stepsToolDefinition = {
               type: 'string',
               description:
                 'For move_file: the file or folder, in Desktop, Documents or Downloads, with its ' +
-                'extension, like Desktop/old name.txt.',
+                'extension, like Desktop/old name.txt. For read_file: the text file, the same way.',
             },
             setting: {
               type: 'string',
@@ -106,6 +110,10 @@ export const stepsToolDefinition = {
               type: 'string',
               description:
                 'For mac_setting: on or off. For volume: up, down or a number from 0 to 100.',
+            },
+            name: {
+              type: 'string',
+              description: 'For find_files: words of the name of the file or folder.',
             },
             app: { type: 'string', description: 'For open_app and switch_app.' },
             window: {
@@ -138,6 +146,7 @@ export const stepsToolDefinition = {
               type: 'string',
               description:
                 'For move_file, the new path, like Documents/new name.txt: folders on the way are made. ' +
+                'For write_file, the same, ending in .txt or .md. ' +
                 'For a save, the exact file or note name. For a delete, the name of what is deleted. ' +
                 'For a payment, how much and to whom, in the language of the person. For a send, the person or group, ' +
                 'never the site, app or team. Required for ' +
@@ -154,13 +163,20 @@ export const stepsToolDefinition = {
   },
 }
 
-export function stepActions(pointer: boolean, files = false, settings = false, windows = false) {
+export function stepActions(
+  pointer: boolean,
+  files = false,
+  settings = false,
+  windows = false,
+  fileTexts = false,
+) {
   const actions = stepsToolDefinition.inputSchema.properties.steps.items.properties.action.enum
 
   return actions.filter(
     (action) =>
       (pointer || !NEWER_ACTIONS.has(action)) &&
       (files || !FILE_ACTIONS.has(action)) &&
+      (fileTexts || !FILE_TEXT_ACTIONS.has(action)) &&
       (settings || !SETTING_ACTIONS.has(action)) &&
       (windows || !WINDOW_ACTIONS.has(action)),
   )
@@ -172,6 +188,7 @@ type Device = {
   stepResult?: boolean
   pointer?: boolean
   files?: boolean
+  fileTexts?: boolean
   settings?: boolean
   windows?: boolean
   replaceText?: boolean
@@ -255,6 +272,10 @@ export async function handleSkybergaSteps(params: Params) {
     if (!link.files && steps.some((step) => FILE_ACTIONS.has(step?.action)))
       return toolError(
         'Nothing ran. This computer does not support move_file. Use the other actions.',
+      )
+    if (!link.fileTexts && steps.some((step) => FILE_TEXT_ACTIONS.has(step?.action)))
+      return toolError(
+        'Nothing ran. This computer does not support find_files, read_file and write_file. Use the other actions.',
       )
     if (!link.settings && steps.some((step) => SETTING_ACTIONS.has(step?.action)))
       return toolError(

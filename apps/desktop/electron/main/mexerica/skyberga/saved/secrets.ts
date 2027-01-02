@@ -92,24 +92,28 @@ function holdsSecretAddress(text: string) {
   })
 }
 
+/** A text that says it has a secret: "contraseña: azul", or the words that give a wallet back. */
+export const saysSecret = (text: string) =>
+  tellsSecret(text) ||
+  isRecoveryPhrase(text) ||
+  (namesSecret(text) && /\p{Nd}{3,}|[:=：]\s*\S/u.test(text))
+
 /** A secret in the text itself, wherever it was written. */
 export function holdsSecret(raw: string): boolean {
   const text = raw.normalize('NFKC').replace(/\p{Cf}/gu, '')
   const bare = text.trim()
 
   if (/^\p{Nd}{6}$/u.test(bare) || /^\p{Nd}{3}[ -]\p{Nd}{3}$/u.test(bare)) return true
-  if (tellsSecret(text)) return true
-  if (UUID.test(text) || GROUPS.test(text) || isRecoveryPhrase(text)) return true
+  if (saysSecret(text)) return true
+  if (UUID.test(text) || GROUPS.test(text)) return true
   if ([...text.matchAll(DIGIT_RUN)].some(([found]) => holdsPersonalNumber(found))) return true
   if (holdsSecretAddress(text)) return true
   // An e-mail address is the one thing that rule hides and a request may keep.
   const known = text.replace(/[^\s@]+@[^\s@]+\.[^\s@]+/gu, 'x')
 
   if (redactText(known) !== known && !/[/\\](?:Users|home)[/\\]/iu.test(known)) return true
-  if (text.split(/\s+/u).some(looksMade)) return true
 
-  // "código 482913", "contraseña: azul": the word, and then a value.
-  return namesSecret(text) && /\p{Nd}{3,}|[:=：]\s*\S/u.test(text)
+  return text.split(/\s+/u).some(looksMade)
 }
 
 const SEGMENT_CODE = (part: string) =>
