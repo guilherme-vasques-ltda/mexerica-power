@@ -421,34 +421,6 @@ test.skipIf(!mongoEnabled)(
   },
 )
 
-test.skipIf(!mongoEnabled)(
-  'a yes the server never passed on is not shown as allowed, and the Agent is told once',
-  async () => {
-    const row = await conversation()
-    const lost = await open(row, userId, false)
-    const refused = await open(row, userId, false)
-    const now = new Date(Date.now() + 120_000)
-
-    await resolvePreviewDecision({
-      ...lost,
-      payload: { decision: 'approved', resolutionId: 'the-click' },
-    })
-    await resolvePreviewDecision({ ...refused, payload: { decision: 'rejected' } })
-    // The server that took the answers is gone: no one waits on them any more.
-    await Promise.all([reconcileApprovalWaits(now), reconcileApprovalWaits(now)])
-    await reconcileApprovalWaits(now)
-
-    expect((await load(row))?.approvalCards).toMatchObject([
-      { status: 'answered', decision: 'allow', resolutionId: 'the-click', runtimeReleased: true },
-      { status: 'finished', decision: 'reject', runtimeReleased: true },
-    ])
-    const queue = await drainPendingUserMessages(userId, row.sessionId)
-
-    expect(queue).toHaveLength(1)
-    expect(queue[0]?.renderedText).toContain('The original operation stopped without running.')
-  },
-)
-
 async function acceptAfterTimeout(row: AgentConversation) {
   const wait = await open(row, userId, true, 0)
 

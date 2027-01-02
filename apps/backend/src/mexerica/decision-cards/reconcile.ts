@@ -7,7 +7,8 @@ import {
 } from '@/lib/claude-code-preview/decision-waiter'
 import { logError } from '@/lib/observability'
 
-import { answerLateApproval } from './late-answer'
+import { closeUnanswered } from './claimed-yes'
+import { doubtYes } from './late-answer'
 import {
   chatsWithCard,
   finishApprovalWait,
@@ -21,28 +22,10 @@ const WAIT_GRACE_MS = 60_000
 const LEGACY_WAIT_MS = 120_000
 
 /**
- * A yes still on an open card reached nobody: the server went away before it could pass it on, and
- * the call ended without running. It counts as a late answer, so the Agent hears that and may ask again.
+ * By this server's clock, past the lease of the turn that closed the card (1 min) and longer than the
+ * computer waits for a server to come back and ask it again (2 min).
  */
-async function yesReachedNobody(
-  address: { sessionId: string; userId: string; waitId: string },
-  toolCallId: string,
-  { decision, wait }: Awaited<ReturnType<typeof readPreviewRequest>>,
-  now: Date,
-) {
-  await finishApprovalWait(address, 'timed_out', now, wait?.toolCall)
-  const conversation = await agentConversations().findOne({ sessionId: address.sessionId })
-  const resolutionId = decision?.payload.resolutionId
-
-  if (conversation)
-    await answerLateApproval(conversation, {
-      actorUserId: address.userId,
-      toolCallId,
-      waitId: address.waitId,
-      choice: 'allow',
-      ...(typeof resolutionId === 'string' && { resolutionId }),
-    })
-}
+const YES_GRACE_MS = 180_000
 
 export async function reconcileApprovalWaits(now = new Date()) {
   const cutoff = new Date(now.getTime() - WAIT_GRACE_MS)
@@ -71,27 +54,32 @@ export async function reconcileApprovalWaits(now = new Date()) {
       try {
         const current = await readPreviewRequest(address).catch(() => null)
 
-        if (!current) {
-          await finishApprovalWait(address, 'finished', now)
+        const yes =
+          card.status === 'finished'
+            ? card.decision === 'allow'
+            : card.status === 'waiting' &&
+              !current?.decision?.timedOut &&
+              (card.yesAt !== undefined || current?.decision?.payload.decision === 'approved')
+
+        if (yes) {
+          const since = card.resolvedAt ?? card.deadlineAt ?? card.askedAt
+
+          if (since.getTime() > now.getTime() - YES_GRACE_MS) continue
+          await doubtYes(sessionId, card, current?.decision?.payload.resolutionId)
+        } else if (!current) {
+          await closeUnanswered(address, now)
           continue
-        }
-        if (current.decision) {
+        } else if (current.decision) {
           if (current.decision.resolvedAt > cutoff.getTime()) continue
-          if (
-            ['waiting', 'timed_out'].includes(card.status) &&
-            !current.decision.timedOut &&
-            current.decision.payload.decision === 'approved'
-          )
-            await yesReachedNobody(address, card.toolCallId, current, now)
-          else await persistApprovalDecision(address, current.decision, current.wait?.toolCall)
+          await persistApprovalDecision(address, current.decision, current.wait?.toolCall)
         } else if (current.wait) {
           // On a lost race, leave the winning decision for the active waiter.
           if (!(await settlePreviewDecision({ ...address, payload: {} }, true))) continue
           await finishApprovalWait(address, 'timed_out', now, current.wait.toolCall)
         } else {
-          await finishApprovalWait(address, 'finished', now)
+          await closeUnanswered(address, now)
         }
-        if (current.wait) await expirePreviewWait(address)
+        if (current?.wait) await expirePreviewWait(address)
         await markApprovalRuntimeReleased(address)
       } catch (error) {
         logError('agent.decision_cards.reconcile_failed', error, { session_id: sessionId })
