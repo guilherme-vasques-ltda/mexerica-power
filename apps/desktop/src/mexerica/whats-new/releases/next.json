@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "fixed",
+      "text": {
+        "en": "In Safari on Mac, Skyberga can open some help answers about purchases without clicking a button. You still confirm payments.",
+        "pt-BR": "No Safari do Mac, a Skyberga pode abrir algumas respostas da ajuda sobre compras sem clicar em botões. Você continua confirmando os pagamentos.",
+        "pt-PT": "No Safari do Mac, a Skyberga pode abrir algumas respostas de ajuda sobre compras sem clicar em botões. Continuas a confirmar os pagamentos.",
+        "es": "En Safari para Mac, Skyberga puede abrir algunas respuestas de ayuda sobre compras sin pulsar botones. Tú sigues confirmando los pagos.",
+        "es-AR": "En Safari para Mac, Skyberga puede abrir algunas respuestas de ayuda sobre compras sin hacer clic en botones. Vos seguís confirmando los pagos.",
+        "fr": "Dans Safari sur Mac, Skyberga peut afficher certaines réponses de l’aide sur les achats sans cliquer sur un bouton. Vous confirmez toujours les paiements.",
+        "it": "In Safari sul Mac, Skyberga può aprire alcune risposte della guida sugli acquisti senza fare clic sui pulsanti. Sei sempre tu a confermare i pagamenti.",
+        "de": "In Safari auf dem Mac kann Skyberga manche Antworten zu Einkäufen in der Hilfe einblenden, ohne auf eine Taste zu klicken. Zahlungen bestätigst du weiterhin selbst.",
+        "pl": "W Safari na Macu Skyberga może rozwinąć niektóre odpowiedzi na pytania o zakupy bez klikania przycisków. Nadal samodzielnie potwierdzasz płatności.",
+        "ru": "В Safari на Mac Skyberga может раскрыть некоторые ответы на вопросы о покупках в справке, не нажимая кнопки. Платежи по-прежнему подтверждаете вы.",
+        "uk": "У Safari на Mac Skyberga може розгорнути деякі відповіді на запитання про покупки в довідці, не натискаючи кнопок. Платежі й надалі підтверджуєте ви.",
+        "id": "Di Safari pada Mac, Skyberga bisa membuka beberapa jawaban tentang pembelian di halaman bantuan tanpa mengeklik tombol. Anda tetap harus mengonfirmasi pembayaran.",
+        "ja": "Mac の Safari では、Skyberga がボタンを押さずに購入に関するヘルプの回答を開ける場合があります。支払いには引き続きあなたの確認が必要です。",
+        "ko": "Mac의 Safari에서 Skyberga가 버튼을 누르지 않고 구매 관련 도움말의 일부 답변을 펼칠 수 있습니다. 결제는 여전히 직접 확인해야 합니다.",
+        "zh-CN": "在 Mac 的 Safari 中，Skyberga 可以直接展开帮助页面中部分购物问题的答案，无需点击按钮。付款仍需你确认。",
+        "zh-TW": "在 Mac 的 Safari 中，Skyberga 可以直接展開輔助說明中部分購物問題的解答，無須按下按鈕。付款仍需你確認。",
+        "th": "ใน Safari บน Mac Skyberga เปิดดูคำตอบบางข้อเกี่ยวกับการซื้อในหน้าช่วยเหลือได้โดยไม่ต้องคลิกปุ่ม คุณยังต้องยืนยันการชำระเงินด้วยตัวเอง",
+        "hi": "Mac पर Safari में Skyberga बिना बटन दबाए खरीदारी से जुड़े कुछ सवालों के जवाब सहायता पेज पर खोल सकती है। भुगतान की पुष्टि अब भी आपको ही करनी होगी।",
+        "bn": "Mac-এর Safari-তে Skyberga কোনো বোতাম না চেপেই সহায়তা পাতায় কেনাকাটা নিয়ে কিছু প্রশ্নের উত্তর খুলতে পারে। পেমেন্ট এখনও আপনাকেই নিশ্চিত করতে হবে।",
+        "ur": "Mac پر Safari میں Skyberga کسی بٹن کو دبائے بغیر مدد کے صفحے پر خریداری سے متعلق کچھ سوالوں کے جواب کھول سکتی ہے۔ ادائیگی کی تصدیق اب بھی آپ ہی کو کرنی ہے۔",
+        "gn": "Mac-pe, Safari ryepýpe, Skyberga ikatu ohechauka mbohovái ñemuhã rehegua pytyvõ kuatiaroguépe, ojopyʼỹre votõ. Nde gueteri remoneĩ vaʼerã jehepymeʼẽ."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On Desktop, before a conversation moves to another computer, you see what works there when something would be lost or couldn’t be checked.",

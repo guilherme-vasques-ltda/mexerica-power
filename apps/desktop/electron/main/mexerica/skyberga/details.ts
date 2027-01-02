@@ -19,7 +19,7 @@ export function asExpansion(planned: WorkStep): WorkStep {
     step?.action !== 'click' ||
     step.args.button !== 'left' ||
     step.args.to ||
-    selector.role !== SUMMARY ||
+    selector?.role !== SUMMARY ||
     !/[?？؟]/u.test(selector.redactedLabel) ||
     paysNow(selector.redactedLabel, false)
   )

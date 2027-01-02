@@ -62,6 +62,8 @@ What you write or say in the panel stays with Skyberga: it answers in the panel,
 
 ## Asking for Several Things at Once
 
+On Mac in Act mode, Skyberga can expand a help answer in Safari without clicking the question or a button inside it, even if the question mentions a purchase. The page must let Safari expand the answer directly. This does not confirm a payment.
+
 Type a request in the panel or hold the microphone to dictate it. Check the words, then send it. A request can cross apps and sites, for example, “Send Ana this reference and save it in my open note.” Skyberga can group steps while the target stays the same. When the focus, menu, window or tab changes, it should use the view returned with the last step to choose what to do next. It can start or check a list only in response to a message you send yourself. If it needs to read something new, such as a number a site gives back, it may need a new message from you before it can act on that information.
 
 - **It goes to another window of the same app.** On Mac, the Agent is told the titles of the other windows that the app in front has open, and can bring one of them to the front: “add Paula to the guest list, which is behind this one”. Windows that are minimized or in another space are not in that list, nor is one you would be asked to handle yourself, such as a bank. Of Safari, Chrome and Edge, the Agent is told only how many other windows there are, not the titles of their pages, and never of a private window. It may go to one of them and read its page even if you did not mention it, and it looks at that page before it does anything there. Of any other browser it is told nothing. If two windows have the same title, it does not pick one.

@@ -34,7 +34,7 @@ import type { AxSnapshot } from './ax-resolver.ts'
 import type { AxFacts } from './confirm-policy.ts'
 import type { LongReads } from './driver-read.ts'
 import type { LiveDirectStep, StillThere } from './live-actions.ts'
-import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
+import type { WindowAddress } from './safety-gate.ts'
 import type { Place, Shown } from './step-place.ts'
 import type { ReadBackDeps } from './step-read-back.ts'
 import type { MessageProbe, StepBinding } from './step-draft.ts'
@@ -315,7 +315,7 @@ export function createStepHands(deps: Deps) {
     readWhole: (window: WindowAddress | null) => deps.snapshot.readWhole(window),
     nameField: (grant: SkybergaGrant) => nameFieldOf(deps.checkCapture(grant), deps.focus),
     /** The window in front, when it may be worked on. */
-    here(grant: SkybergaGrant): SurfaceIdentity | null {
+    here(grant: SkybergaGrant): StepWindow | null {
       const admitted = deps.checkCapture(grant)
 
       return admitted.kind === 'allowed' ? admitted.surface : null
