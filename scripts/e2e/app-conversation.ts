@@ -191,7 +191,10 @@ export async function passwordArea({ app, step }: AreaContext) {
   await step('Type it and save: it is kept, and never in the conversation', async () => {
     await field.fill(typed)
     await card.getByRole('button', { name: 'Save to the Vault', exact: true }).click()
-    await page.getByText('Saved to the Vault.').first().waitFor()
+    await card.waitFor({ state: 'hidden' })
+    const kept = () => page.evaluate(async () => JSON.stringify(await window.api.vaultItems()))
+
+    must((await kept()).includes('SENHA_DO_PAINEL'), 'the Vault to keep it')
     must(!sentToTheAi().includes(typed), 'the password not to reach the AI')
     must((await page.getByText(typed).count()) === 0, 'the password not to be on screen')
   })
