@@ -1,20 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
-
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { memoryOn } from '@/mexerica/context-policy'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { readPrepared } from '@/mexerica/request-reads/reads'
 
 import { nextNight } from './dreaming'
 import { allows } from './review-policy'
 
+import type { MemoryChoice } from './model-config'
 import type { ReviewRestrictions } from './review-policy'
 import type { ClientSession, ObjectId } from 'mongodb'
-
-import type { MemoryChoice } from './model-config'
 
 export { allows } from './review-policy'
 
@@ -192,7 +190,7 @@ export async function updatePreferences(owner: Owner, input: PreferencePatch) {
 
     if (!row) stale()
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) stale()
+    if (isDuplicateKey(error)) stale()
     throw error
   }
 

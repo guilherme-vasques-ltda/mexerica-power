@@ -1,3 +1,5 @@
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
+
 import { bergaRequests, isLive, LIMITS } from './dispatch-store'
 
 import type { BergaRequestDoc } from './dispatch-store'
@@ -7,7 +9,7 @@ async function trySlots(limit: number, claim: (slot: number) => Promise<boolean>
     try {
       return await claim(slot)
     } catch (error) {
-      if ((error as { code?: number }).code !== 11000) throw error
+      if (!isDuplicateKey(error)) throw error
     }
   }
 

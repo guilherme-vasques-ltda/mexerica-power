@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 429] -- Reading, choosing and writing share the same freshness rules. */
+/* eslint max-lines: ["error", 440] -- Reading, choosing and writing share the same freshness rules. */
 import { clickEnds, previewLocked } from './preview-lock.ts'
 import { aimAt } from './aim.ts'
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -17,6 +17,7 @@ import type { VisualConfirmation } from './overlay-host.ts'
 
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 import { createMovesAlone } from './moves-alone.ts'
+import { onlyCloses } from './notice-closes.ts'
 import { showsPage } from './recipient.ts'
 import { watchFor, windowTrace } from './step-evidence.ts'
 import { isProbed } from './surface-probe.ts'
@@ -135,13 +136,13 @@ export function createActionRunner(options: Options) {
     options.current(intent.grant) &&
     options.admit(intent).kind === 'allowed' &&
     (!intent.browser || options.browser.beforeWrite(intent))
-  const review = async (intent: ActionIntent, signal: AbortSignal) => {
+  const review = async (intent: ActionIntent, signal: AbortSignal, kind = 'allowed') => {
     if (!options.review || intent.browser || !isProbed(intent.grant.mode))
-      return ready(intent, signal)
+      return kind === 'allowed' && ready(intent, signal)
     if (signal.aborted || !options.current(intent.grant)) return false
     const gate = await options.review(intent, signal)
 
-    return !signal.aborted && options.current(intent.grant) && gate.kind === 'allowed'
+    return !signal.aborted && options.current(intent.grant) && gate.kind === kind
   }
 
   async function snapshot(intent: ActionIntent, signal: AbortSignal) {
@@ -400,6 +401,16 @@ export function createActionRunner(options: Options) {
         return null
       }
       let sent = false
+      const read = traces.get(intent)
+      /** What is in front is not the sheet any more: that is the effect only when the button put it away. */
+      const closing = async (receipt: unknown): Promise<DriverResult> => {
+        if (intent.action !== 'click' || !read || !onlyCloses(read, observed.aim)) return 'unknown'
+        const verified = await prepared.verify(receipt, signal)
+        const closed = typeof verified === 'object' && verified.closed
+
+        // Anything the person did meanwhile, or a protected input, answers in another way.
+        return closed && (await review(intent, signal, 'policy_denied')) ? verified : 'unknown'
+      }
 
       return {
         child: prepared.child,
@@ -415,10 +426,10 @@ export function createActionRunner(options: Options) {
             const receipt = await prepared.write(() => ready(intent, signal) && canWrite())
 
             if (!(await review(intent, signal)) && !(await review(verifiedIntent, signal)))
-              return 'unknown'
+              return await closing(receipt)
             const verified = await prepared.verify(receipt, signal)
 
-            return (await review(verifiedIntent, signal)) ? verified : 'unknown'
+            return (await review(verifiedIntent, signal)) ? verified : await closing(receipt)
           } catch {
             return 'unknown'
           }

@@ -4,6 +4,7 @@ import { composioAuthConfigId } from '@/lib/composio'
 import { db } from '@/lib/db'
 import { logEvent } from '@/lib/observability'
 import { composioUserId, UNVERIFIED_COMPOSIO_LOGIN } from '@/lib/personal-credentials/composio'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { personalCredentials } from '@/models'
 
 import { withMemberRow } from './composio-connection-slots'
@@ -15,14 +16,14 @@ import {
   validComposioAccountId,
 } from './composio-connections'
 import { pairMembership } from './composio-departure-marks'
-import { canonicalPair } from './composio-id-case'
 import { inUseCatalogRows } from './composio-google-live'
-import { leavingAmong } from './composio-team-connections'
 import {
   countedCatalogRows,
   migratedGoogleServices,
   migratedGoogleToolkits,
 } from './composio-google-toolkits'
+import { canonicalPair } from './composio-id-case'
+import { leavingAmong } from './composio-team-connections'
 import { gmailInitialName } from './connection-name-sources'
 
 import type { ComposioConnection } from './composio-connections'
@@ -40,9 +41,6 @@ type NameEntry = { id: string; name: string | null; number: number | null }
 
 const nameStates = () =>
   db().collection<{ _id: string; entries: NameEntry[] }>('mexerica_connection_names')
-
-const isDuplicateKey = (error: unknown) =>
-  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
 
 /** The name and number the older record shows today, so the catalog row starts with them. */
 async function inheritedName(credential: PersonalCredential) {

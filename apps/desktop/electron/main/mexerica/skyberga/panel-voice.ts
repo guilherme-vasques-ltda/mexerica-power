@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 326] -- The three ways of opening one microphone stay together. */
+/* eslint max-lines: ["error", 334] -- The three ways of opening one microphone stay together. */
 // The panel's voice on this Mac: one microphone, three ways of opening it. Holding the button is one
 // take, pointing is another, and with the wake word on the microphone waits in between. Whoever
 // opened it says where the words go: commands happen right away, the rest is the person's text.
@@ -56,6 +56,7 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     else if (event.type === 'partial' && voice.called(event.text)) {
       quiet(true)
       turn.heard(true)
+      options.onCalled?.()
     }
   })
 
@@ -282,6 +283,12 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     refresh,
     hearsStop,
     turn: () => ({ ...turn.read(), missing: denied }),
+    /** The person is talking, or called it by its name and is about to. */
+    theirs() {
+      const { turn: whose, until } = turn.read()
+
+      return whose !== null && (until === null || voice.named())
+    },
     /** The person changed a setting: what could not work before may work now. */
     changed() {
       wakeless = null
@@ -291,7 +298,7 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     },
     /** Skyberga finished answering what was said: the person may go on without the name. */
     answered() {
-      if (!waiting) return
+      if (!waiting || voice.named()) return
       voice.follow(FOLLOW_MS)
       turn.tell()
     },

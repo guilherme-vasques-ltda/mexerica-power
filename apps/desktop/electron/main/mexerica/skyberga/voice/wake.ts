@@ -175,6 +175,8 @@ export function createWakeWordGate(
     },
     /** Until when words count without the name, or null. */
     until: () => (now() <= armedUntil ? armedUntil : null),
+    /** Called by its name alone: the request is still to come. */
+    named: () => now() <= armedUntil && !following,
     isArmed() {
       return now() <= armedUntil
     },

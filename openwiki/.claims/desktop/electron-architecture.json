@@ -1,18 +1,26 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7aee1d81071ed6599339e78474a7d4a97a86e906e93dff033dabf21b1aa228f5",
+  "pageVersion": "sha256:34d62bdd8ea3d99dbedd2733020bd56a0428d958ebdcf3355a701f7f4e296b76",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
       "statement": "Vite builds the renderer and, through vite-plugin-electron, the Electron main entry electron/main.ts and the preload and browser-preload scripts into dist-electron; package.json's main is dist-electron/main.js.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:9a280b174d75a9563e39dcc96abdcebf3e9d63b3c52827fd533ea68abaed0492"
+          "resource": "repo://apps/desktop/package.json#L7-L7",
+          "version": "repo-lines-v1:sha256:fb62744efdc0dffa497180b913147aa504679cf496ec500e8346a0188b1fdd13:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmI2Mjc0NGVmZGMwZGZmYTQ5NzE4MGI5MTMxNDdhYTUwNDY3OWNmNDk2ZWM1MDBlODM0NmEwMTg4YjFmZGQxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmI2Mjc0NGVmZGMwZGZmYTQ5NzE4MGI5MTMxNDdhYTUwNDY3OWNmNDk2ZWM1MDBlODM0NmEwMTg4YjFmZGQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTNkYjViMWE5OTk3ZmNmNjllYmFhMzM2MDM1MmFmNGY3MDdjMjA0NDQ2OWFkZWYyZWNmYmFjZWI5YTE2NzM4ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTMyMGVmODc4OTQ1ZmE3NmU0MDM1ZTc0NzMxNzJmNzU5MDEwN2JlMGVkNmIxZGFkNDM3ZWNkYWQ4ODZiNWI3ZSJ9"
         },
         {
-          "resource": "repo://apps/desktop/vite.config.ts",
-          "version": "repo-file-v1:sha256:31dea00d75d44331cf1fd1b0646f804ad0b511c5b4c1e9cd7458726fe3f3b091"
+          "resource": "repo://apps/desktop/vite.config.ts#L7-L7",
+          "version": "repo-lines-v1:sha256:25cd17f1fbe429e4fee8180692aaf8a76d0c65a5bf224b913457f58d7296dc42:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjVjZDE3ZjFmYmU0MjllNGZlZTgxODA2OTJhYWY4YTc2ZDBjNjVhNWJmMjI0YjkxMzQ1N2Y1OGQ3Mjk2ZGM0MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjVjZDE3ZjFmYmU0MjllNGZlZTgxODA2OTJhYWY4YTc2ZDBjNjVhNWJmMjI0YjkxMzQ1N2Y1OGQ3Mjk2ZGM0MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzg4ZTMwMDdjZDFmNzhlNGQ3Nzc5ZmQ3ZDlhZWJjYWE5NmVkZjBjOTg2ZmMzMjZkNTcwMzk3MzBjYjk1NTIzMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmUxZmUxMTk1ZWI2MDkwMGUwZGViZDVjNmY1M2E0ZTliZmM3ZGJiZmUwNDYwZTYxYmExYzU0YWU3ZGU0NzRkYyJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/vite.config.ts#L118-L118",
+          "version": "repo-lines-v1:sha256:beba239ef79f3f05ea82c01e67447c6c373177172c086cb9880efdcbf5dcbfb9:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmViYTIzOWVmNzlmM2YwNWVhODJjMDFlNjc0NDdjNmMzNzMxNzcxNzJjMDg2Y2I5ODgwZWZkY2JmNWRjYmZiOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmViYTIzOWVmNzlmM2YwNWVhODJjMDFlNjc0NDdjNmMzNzMxNzcxNzJjMDg2Y2I5ODgwZWZkY2JmNWRjYmZiOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzcwOTU3M2ViNDA3NmFhYWQwNmI4YTg0NDBlNmRmZTJkNTlhM2Q2YWU1ZDVkMzgyZDEzYmRiZDZjZjIxZTk1ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjMyY2U0ZWU2MTMwYWNmNGVhNGNjYjUyZmIzMGUwYzE5ZDUyOGZlZTM1NWUwMGQzYzFlOGM1YmQ2N2UxOTc1YyJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/vite.config.ts#L141-L145",
+          "version": "repo-lines-v1:sha256:dc1f095b98f4cbf60ab3ea7f70e3c4ab81f77fba820414759def6be01886f7d0:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTBjZDdjZmUyNWMxMjhmNDEyMjg4NzNhZTgxNjc4NjVjMTQwOGY3YzAwMzc2NmFjNmJiOGNiMWFhOTBjOWRkMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTQ2Y2Y1M2NkOGUzNDQ2NDg0ODVlZWY4MzhlNTZhYjk0ZDU4NmRhOTIyNGZjMzNlNjdhOGViNDc0ZWZiNDU0OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDk2NmRlNzU2YTUxZGMwOGFjZDAwODg3MzAyMjczN2MxODZhMWI3ZjJhYTBhZTg2ZWY1ZTdmZTE0ZTdlNDJkMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjg0ZDhjNzBiMzZjZDZiMGUyY2E4MjI4MDIyYWMxZDA2NDk2OTg3MTJiODJhMzU4YzdmYjUwNzc2MDlmYmZiZSJ9"
         }
       ]
     },
@@ -21,8 +29,20 @@
       "statement": "The preload merges per-area API objects and exposes them to the renderer as window.api through contextBridge, exporting their type as API.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:a45675f415717ea03c14d57635b3894bdd01a334d5674557778c1d09a2e9e51b"
+          "resource": "repo://apps/desktop/electron/preload.ts#L14-L14",
+          "version": "repo-lines-v1:sha256:0624361dabb97ea64075fe2a26b9e238825ba70e45db9edd946bc00c5df5a45b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDYyNDM2MWRhYmI5N2VhNjQwNzVmZTJhMjZiOWUyMzg4MjViYTcwZTQ1ZGI5ZWRkOTQ2YmMwMGM1ZGY1YTQ1YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDYyNDM2MWRhYmI5N2VhNjQwNzVmZTJhMjZiOWUyMzg4MjViYTcwZTQ1ZGI5ZWRkOTQ2YmMwMGM1ZGY1YTQ1YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjcxN2JlYWRiMjViNzFlNzllNTY2YmU1ZmU5NzliOTM2Yjg3MzExMjUxMjUxYzVlYTAzMjI2MzgzMmY5NjY3ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDNkM2NhZGMwODA0Mjk5NTQ0MWJkN2FlZWQwYThiMTgwNmQ1ZmFhNzc5MzRjNjczZDczMTdjNzRlZDczNDhmMiJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/preload.ts#L58-L58",
+          "version": "repo-lines-v1:sha256:f9e0a25f618764c1ff322e412b2e18fbcee5231654e4c3fd8b9e9b0e67f712d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjllMGEyNWY2MTg3NjRjMWZmMzIyZTQxMmIyZTE4ZmJjZWU1MjMxNjU0ZTRjM2ZkOGI5ZTliMGU2N2Y3MTJkMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjllMGEyNWY2MTg3NjRjMWZmMzIyZTQxMmIyZTE4ZmJjZWU1MjMxNjU0ZTRjM2ZkOGI5ZTliMGU2N2Y3MTJkMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2RlZDJiMmNjYTI1ZTA5NjQ2ZjNjMmFmODE1NjMzN2FmYjNmZWQwY2U0MGRiNmY0N2FmYWFjMmMzYTM1MTE3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODRkMGYwODA0YzNkMGRmZWFjYTZmMDkzMzA5NDQ1Mjc0MTA3MTUxNWM1NGZlYmViNGE2MzAxNTM5OWIxYWE4NCJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/preload.ts#L119-L119",
+          "version": "repo-lines-v1:sha256:b535fe86a941f72a482e5386dec51da03e8b266c0f1487576cf0ab52896e3693:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjUzNWZlODZhOTQxZjcyYTQ4MmU1Mzg2ZGVjNTFkYTAzZThiMjY2YzBmMTQ4NzU3NmNmMGFiNTI4OTZlMzY5MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjUzNWZlODZhOTQxZjcyYTQ4MmU1Mzg2ZGVjNTFkYTAzZThiMjY2YzBmMTQ4NzU3NmNmMGFiNTI4OTZlMzY5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTRhNTI1YTliOGUyYjQ2ZGNmZTMwMmI0YWRiN2EzYjNiMWIyNDA1NWVlNzFkMTE5NjliNGZlZDhkYjNlMGE3MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjY2ZTBjMTE5MTZjMTc5MjcxYThiMDgyMjE3OGE5MzVjNjRlZmNmZmQzOTMzNDcyNjY4NjcxNDBmZjAzZjZkMCJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/preload.ts#L149-L149",
+          "version": "repo-lines-v1:sha256:a8eae2a0603bfa6b83e04a244f4260a0e294f867eb6a18edfad734f1625ddf1a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYThlYWUyYTA2MDNiZmE2YjgzZTA0YTI0NGY0MjYwYTBlMjk0Zjg2N2ViNmExOGVkZmFkNzM0ZjE2MjVkZGYxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYThlYWUyYTA2MDNiZmE2YjgzZTA0YTI0NGY0MjYwYTBlMjk0Zjg2N2ViNmExOGVkZmFkNzM0ZjE2MjVkZGYxYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzZmNGI2OGU2NTc3OTVmZTEyM2JkZGQ1NDMzNDgzZDMwYjdjNGRiNWQzMmVjYjVhNjdjZTc2MjY0NTBlODBiZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     },
@@ -31,18 +51,34 @@
       "statement": "main.ts spreads the per-area channel maps into one object and registers each channel with ipcMain.handle.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:0d2632634c6ef05a88750c320a3e297df6375660d75d420025d787347564e5a1"
+          "resource": "repo://apps/desktop/electron/main.ts#L358-L358",
+          "version": "repo-lines-v1:sha256:641c54604f34cecc7f8008d99ace24a1d21c6285b55f99ae6d3dfa25045eb490:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQxYzU0NjA0ZjM0Y2VjYzdmODAwOGQ5OWFjZTI0YTFkMjFjNjI4NWI1NWY5OWFlNmQzZGZhMjUwNDVlYjQ5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQxYzU0NjA0ZjM0Y2VjYzdmODAwOGQ5OWFjZTI0YTFkMjFjNjI4NWI1NWY5OWFlNmQzZGZhMjUwNDVlYjQ5MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTU3NGM3NmIxYWRiMmY4ZDE0YzBmYTYyMmMyYjY5ZjU3YmE2MjI2MGQwMzZkN2I4MzAyMDgyMWFmOTM2YzU3OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjhlOTA2YWViNDg0ZTUyNzg5MWJmZWU5YTRjODZiMDdmOWNkYWM3YTUxZjEzNjZkOTZmNDFjMmExNDIyYzYyMCJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main.ts#L370-L370",
+          "version": "repo-lines-v1:sha256:11a6b9a5975bfc63f25214324b4c8e71d50152096b3e92954b667315e7b0e3c4:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTFhNmI5YTU5NzViZmM2M2YyNTIxNDMyNGI0YzhlNzFkNTAxNTIwOTZiM2U5Mjk1NGI2NjczMTVlN2IwZTNjNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTFhNmI5YTU5NzViZmM2M2YyNTIxNDMyNGI0YzhlNzFkNTAxNTIwOTZiM2U5Mjk1NGI2NjczMTVlN2IwZTNjNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGE4ZDA1OGRjNzhjYmYxYzZlODA0Y2JlY2NkYTIwOTU0NzEwYjM3MTdiYjQzMjYyOTU4YWVhZTZkYzdjNTFmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmY3NzBmZDA0NDFhNmI3ZDIyOTUxYzc3MzlmMzk1OWNlM2MxYmJhMjhmZWIxZTg3NTViYjdjOGU3NTlmN2RiZSJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main.ts#L393-L394",
+          "version": "repo-lines-v1:sha256:2efb35de29c39290dd4402947ba7657c4bc4cff60f9ccbc242daf8c6c9f5c9c2:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjdmNTViZjk2MDdjYTVhNTg0ODk1OGQ1MTZkMzgyYTQ5ZjZjOTFkYmYxOTczNzY2OWJjNTkzN2JhOTQ5Y2JjYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWUwZDJlZjM5NzdjODA3YmJiOWYzOTY0ODM5YWExY2JlNTQwYzc4MTA1YTAxZWI3ZGE3N2VmNjExNmE4MDEzMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzc3YzczYWJkM2VkMTQ4YWJlZTMzYzllYzZiZWM4MTVmZWEyYjlhZWRiZWRmNGE0YWQxNjI2MmI4MDAxZmMwMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
         }
       ]
     },
     {
       "id": "claim_bc7afb50e23e4acd8fb39a3c9f1c14bd",
-      "statement": "app-paths.ts must be imported first because it sets the app name and userData directory before any module reads them, and a build packaged with another productName keeps its own profile.",
+      "statement": "app-paths.ts must be imported first because it sets the app name and userData directory before any module reads them; the app name comes from the build identity.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/main/app-paths.ts",
-          "version": "repo-file-v1:sha256:5c9cba1b86bec4c9249a67f4d561206ba63b869830efd09800ce2d50a35502f5"
+          "resource": "repo://apps/desktop/electron/main.ts#L2-L4",
+          "version": "repo-lines-v1:sha256:f2b642ae320c59bb6bf3363ea6b0e15b28a5b856f106ed5a57d37e28f6579ab0:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTg1MjJjNTE3MjgwNTc3OGNjNjk2NDYzYWI1MWU3YTE4N2I1MDIzN2YxYTE0NzE1OGZjM2JlODE3NGMwZjJlZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWFiNjU0YThmZjdhYzcwNzljYWU0MDUyZjNhYmM1OTI1NTIxYmQyNDA3Njc1ZjkzYThmYjEzMzk2OWEzMjE0ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGZjOWRkMDViZmE3YjgzYTVjODRiZTM5NWVkNmQ4NjU5ZTU4Yzk5YjI4Njc1ZjQ2N2Q4ZDk1ZDE1ZWIxZDc3MiJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/app-paths.ts#L10-L15",
+          "version": "repo-lines-v1:sha256:d7b497aee9790da196f82c714063a26adb833d741abf303bf6d867290b29133e:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTMzYzE4NGVmNjQ0YTNmZWVjZmEwMTg1ZTA2MGU3OTQxYTJhOWEyODE1YTgxNTcwNjk4NDg0OWYwYTlkYzFlMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjgzNTEyYjljNGVjMWRlZmE3NzFmYWEzODJhZGMwOTdkNWFlNjQyMDE2ZDFmYjkwY2M0ZjM0YzIyMTc0YjMwNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTk4MGU5NThkNTU0MTcyNDBmNGQzM2RhZjYxNWEyM2NiOTFmMzQ2ZDE4ZWEzMjdkNjI0MTM4YjRjNDg0NDUwMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTg4ODQyZjJjMWFmYTVlMDYyZDg0YjM1NDBlM2NhZDk3YTE0Zjc2YTE4MzRjZWEzOWExODhlMWE0NGNiZmE3ZiJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/env.ts#L10-L10",
+          "version": "repo-lines-v1:sha256:71fce20996fbe7b9be2524e5999d434da4455fa450a1651dbdb03704aace52e3:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzFmY2UyMDk5NmZiZTdiOWJlMjUyNGU1OTk5ZDQzNGRhNDQ1NWZhNDUwYTE2NTFkYmRiMDM3MDRhYWNlNTJlMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzFmY2UyMDk5NmZiZTdiOWJlMjUyNGU1OTk5ZDQzNGRhNDQ1NWZhNDUwYTE2NTFkYmRiMDM3MDRhYWNlNTJlMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjQwZWQ3YWRiN2FmZTZjMGQ3M2QzNTY0YzgwYzgyYjU4NjRjYjUwOTcyOTc4YzAzZTlhNThmY2RmNmI1ZmQ1ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDI3YmQ1YmZiNWFiYzg1M2Y2YmRhMmRiMTM1NTIxMDc2MGMyMzA2MmRlZjZhZTVkZWFjM2U3YTJlNTllYWRiNyJ9"
         }
       ]
     },
@@ -51,18 +87,50 @@
       "statement": "Desktop takes a single-instance lock so deep-link relaunches reach the running window via second-instance, handles open-url on macOS, registers the mexerica:// protocol only in packaged builds unless opted in, and opens a CDP port only when ATLAS_DEV_CDP_PORT is set.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:0d2632634c6ef05a88750c320a3e297df6375660d75d420025d787347564e5a1"
+          "resource": "repo://apps/desktop/electron/main/instance-lock.ts#L18-L31",
+          "version": "repo-lines-v1:sha256:c12af7fa284534ecc0e53e81f4047e97e0d8d033ffcbf94eb6e323a62a737e97:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyZGUxY2Y3ZjE1M2E0NGZmNTc5YjdiMzc3OTYzZjI2NjMyZWZlZDc1ZmM0OTAxMWE5ZjRhZTNmMTU2NTk5Y2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlZjYzOGMyYzNlYjY0M2RlYzhiMDQ5MzQxMjY5MWY3NGQ0ZDM0N2RjYWMyMzRiODk0YTk4ZTA4N2I5MjA3OWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRhNmE2MzUyMDMxZmIxNjhjNjIzYmRkMDIyNThkZDFhMTY4ZTQ0Yjc5MzQwODJjMmQ5M2QwNDc3OWYwYmE4ZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyNTc5NzY5NzdlMTAyMDY1ZTQ2ZGQ3OWRlYTEyNTYwOGNiMTdiNmFkNzUwMDkyMmYxNDliNTJlMmZkZWE5ZmYifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main.ts#L132-L133",
+          "version": "repo-lines-v1:sha256:26df285cdd2df1b7cf05cb1acd3e03a5cb8d9e2849559c387bc2ea2e9002c2f8:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTgyNzA4ZTc5ODhhZmU1OWZjOTQ1NDQ0MDEwNWFhNTcxMzA3NjExM2M2OWFlZjc1YjdjOGIyYjA4NmVhNTY2OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjhjMTEwODU2NWM4ODg4NmNhNWFiN2Q1NGUzMThiMTY0OTM5OGZiNjMwMDMxNzgwZDc5YmUzOTk1ZjQxNmVhMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjQwMjZkMTg3NTRhNGQ5OGM2NjA4N2M5YWQ2ZTZjNzRhZjE1YWU3NzRkYjE0MzVlYjdkNWIwZTZhN2RhOTJkYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWVkNjQ0YmMyOTgxMTdkMWQ1ZWQyNGIyNjJmN2JiZjEzZDQzMTMzN2ViMzA0MjAyZDUxOGZmMzk4ZGQ3MTkxNiJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main.ts#L151-L156",
+          "version": "repo-lines-v1:sha256:d714b03301dc46b7d757c67a511d655b5eb70e6123aba613b2f55b2a94dccffe:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjc1MjAzZjVjMWMzNjgxNTUzMGFhN2E4OGY5ZDlhNzY1ZjNhZmQ0ZGUyNWQ2NGNkMGU5Zjg1MGE1ZDY3YmFhMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDkzZWFjMTdlN2FjYWU4YmI4Y2ViNmU2N2FlYmEyZjk1YzE0ZGIzMWYzOWNiYjIzN2JhNTYzNGJiNTFhODg5NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTY5ZDkzY2QzYTkxNDVmMGY3N2E3NDU3MDE3MTEwOGY2ZDI5N2MzYzNiYWEzOWM1MDJiN2MyNjI0ZTcyNTdlMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2ZlOTUyNjc0ODRlZTU4MzZiOTNkZTg5ZTVjNzg2N2JlNjE2MzUyYzhlNzkwYTVhMzVlMTEyZmU5NDJhYjg4MSJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main.ts#L174-L174",
+          "version": "repo-lines-v1:sha256:c5996c7fabc84990faeeaa75e40a6bc861da842f8c42998885e80ebb48cc3782:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzU5OTZjN2ZhYmM4NDk5MGZhZWVhYTc1ZTQwYTZiYzg2MWRhODQyZjhjNDI5OTg4ODVlODBlYmI0OGNjMzc4MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzU5OTZjN2ZhYmM4NDk5MGZhZWVhYTc1ZTQwYTZiYzg2MWRhODQyZjhjNDI5OTg4ODVlODBlYmI0OGNjMzc4MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTIzYTM5MWM2N2ZhMjljNjE2Nzg2ZWE4MTU5NDA5ZmZhODc5MDQ5YmU5MTZjZmVhYzBiNjY2ZWY3MGY3NzhhNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWVkMjFmMWZkZDFhYzk3Yjc4OWFlNmNlMzFkY2NmYzRkNzJiYmI4NzI5MTNmMDM5MWRlNzlmMmQzY2I4MGI2NCJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main.ts#L182-L182",
+          "version": "repo-lines-v1:sha256:1ad2ab1fc4252931321f0097367ca92b2c776cca2f7635ba64e7ca24437d58a0:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWFkMmFiMWZjNDI1MjkzMTMyMWYwMDk3MzY3Y2E5MmIyYzc3NmNjYTJmNzYzNWJhNjRlN2NhMjQ0MzdkNThhMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWFkMmFiMWZjNDI1MjkzMTMyMWYwMDk3MzY3Y2E5MmIyYzc3NmNjYTJmNzYzNWJhNjRlN2NhMjQ0MzdkNThhMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTg2MWEwOTJkNzY4NDc2NmJlZGEzOWU4ZWJkYmE3ODY3ZmUyNzI1ZTdjZWJjMTBhMTZkYjIxN2ZlYWE0NzE1MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2Y3ODY3NmI2YzgyZjk5MDczOGM0NTBhYzEyMjIzZmYxNmQyYTdhYzE1YjU2YmNhNmY1NzY5NmJhMTRlNGQzYiJ9"
         }
       ]
     },
     {
       "id": "claim_938eb19385924af9bb5a62880d896ac7",
-      "statement": "On ready, the main process routes fetch through Chromium, initializes browser sessions, resolves the backend socket proxy before starting the local runtime, installs menu and locale, restores windows and starts update and changelog polling.",
+      "statement": "On ready, the main process routes fetch through Chromium, initializes browser sessions, resolves the backend socket proxy before starting the local runtime, and starts update polling.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:0d2632634c6ef05a88750c320a3e297df6375660d75d420025d787347564e5a1"
+          "resource": "repo://apps/desktop/electron/main.ts#L69-L69",
+          "version": "repo-lines-v1:sha256:883682f53799224ee4e015847a1d453a9ae6bad9f646f15e38f5b62dbb43226b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODgzNjgyZjUzNzk5MjI0ZWU0ZTAxNTg0N2ExZDQ1M2E5YWU2YmFkOWY2NDZmMTVlMzhmNWI2MmRiYjQzMjI2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODgzNjgyZjUzNzk5MjI0ZWU0ZTAxNTg0N2ExZDQ1M2E5YWU2YmFkOWY2NDZmMTVlMzhmNWI2MmRiYjQzMjI2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGMwNTgwMDhhYTY5NTM0OTlmMGIxOWJhYTdkOWY5YWIwNTI1ODkwNWZjYmJmOWE0ZGE0YWI4MTQwNWQyMDAzMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjA1ZGUxOGFmNGIzM2ZmMTAyZDMzNGY1ZTNhNTFkMzEwZjg2NmQ0YjYxNTQ3ZDdiOWMxNTY2YTY0YWRjNjJiNyJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main.ts#L215-L215",
+          "version": "repo-lines-v1:sha256:17d90df7e780204e28a0c65663fe0e82ccbeb3d2d92a453159b4ce8e3ae30e2a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTdkOTBkZjdlNzgwMjA0ZTI4YTBjNjU2NjNmZTBlODJjY2JlYjNkMmQ5MmE0NTMxNTliNGNlOGUzYWUzMGUyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTdkOTBkZjdlNzgwMjA0ZTI4YTBjNjU2NjNmZTBlODJjY2JlYjNkMmQ5MmE0NTMxNTliNGNlOGUzYWUzMGUyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTYwMzViNDU5OWM0NGQ1MWQzZDRhZGExNGNhYWU2N2YyMzBkZmIyYTk3NDUxMzRkOTM3NDgyNjQ3YmZmMDZjZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzU0MTc3YjgxZDA3YjZlMzVkMDg0NmQ3MGZjMzY0YzJiYmRhNWMwY2QyZDY2OWQzNjdjMmYzZTBkOGYyYTYxZSJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main.ts#L219-L219",
+          "version": "repo-lines-v1:sha256:a719c4b470c2752b7e286d8b27e67048dddfd19f0e2f453a0b89f25c93b237c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcxOWM0YjQ3MGMyNzUyYjdlMjg2ZDhiMjdlNjcwNDhkZGRmZDE5ZjBlMmY0NTNhMGI4OWYyNWM5M2IyMzdjMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcxOWM0YjQ3MGMyNzUyYjdlMjg2ZDhiMjdlNjcwNDhkZGRmZDE5ZjBlMmY0NTNhMGI4OWYyNWM5M2IyMzdjMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzU0MTc3YjgxZDA3YjZlMzVkMDg0NmQ3MGZjMzY0YzJiYmRhNWMwY2QyZDY2OWQzNjdjMmYzZTBkOGYyYTYxZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjU0ZDY0Y2YyNzY3ZjE3Mzk3NWU4OWQzNDMwYzIyMjAzOWE3ODQ1YzNmMWU1N2JhNWNjMzEwZDNiMGZlOTEzNiJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main.ts#L240-L240",
+          "version": "repo-lines-v1:sha256:9b56898cd043688404c6542a0c591ca0a17675512341fc8dcb8a976f2237b2c6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI1Njg5OGNkMDQzNjg4NDA0YzY1NDJhMGM1OTFjYTBhMTc2NzU1MTIzNDFmYzhkY2I4YTk3NmYyMjM3YjJjNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI1Njg5OGNkMDQzNjg4NDA0YzY1NDJhMGM1OTFjYTBhMTc2NzU1MTIzNDFmYzhkY2I4YTk3NmYyMjM3YjJjNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzU1YTRlNTAwZjRjYmZjNTNjM2NhZDJhZjFkZmY4NGZlNjFlYzhkOGQyOTQ1NDgyYmUxMTkzNGFkZjA1NjkzNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTBiNmExYTE1NDNhZTAwNGFkOGVkN2MxZDJiMTBiMzkzNTY5MGE2OTZkZjAwMTVmNWM3N2Y0MjJmMTRhY2YwMyJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main.ts#L306-L306",
+          "version": "repo-lines-v1:sha256:fe44d00183f7aac8b3b5c06726f3c1d148188307deff635aecedf9fdbbf1493e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmU0NGQwMDE4M2Y3YWFjOGIzYjVjMDY3MjZmM2MxZDE0ODE4ODMwN2RlZmY2MzVhZWNlZGY5ZmRiYmYxNDkzZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmU0NGQwMDE4M2Y3YWFjOGIzYjVjMDY3MjZmM2MxZDE0ODE4ODMwN2RlZmY2MzVhZWNlZGY5ZmRiYmYxNDkzZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjhhMTJlMzdlN2I0M2VkMjUxMzZmNTQwYzZkZDVhNWM0MjE4OGZhMzg5ODI4NTVjNGI4NWFiZWMxZTZmOGQ3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2M4MGUzY2U4ZTRhMGJkYjIxMjRjZTI0YzY2MDA2ZmIzMmY3ZGVkYTBmZWQzNDM5NzQ1ZTFmYzMyOTIzZTBiYyJ9"
         }
       ]
     },
@@ -71,8 +139,12 @@
       "statement": "Quit teardown cancels pending integration installs, stops port-forwards, closes terminals, runtime desktops and pod exec sessions, flushes analytics and stops the local runtime, waiting briefly for node-shell pod cleanup.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:0d2632634c6ef05a88750c320a3e297df6375660d75d420025d787347564e5a1"
+          "resource": "repo://apps/desktop/electron/main.ts#L258-L258",
+          "version": "repo-lines-v1:sha256:4d27506a1991e35df0b2805e34c02ce06a23ce10902e50b6f2048ba72bd28328:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQyNzUwNmExOTkxZTM1ZGYwYjI4MDVlMzRjMDJjZTA2YTIzY2UxMDkwMmU1MGI2ZjIwNDhiYTcyYmQyODMyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQyNzUwNmExOTkxZTM1ZGYwYjI4MDVlMzRjMDJjZTA2YTIzY2UxMDkwMmU1MGI2ZjIwNDhiYTcyYmQyODMyOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYThlMmU4NjQ4MDIyNTNiY2ZkYWEyOTBmZjZhZGFiNTg2YzcxMjVmZGQyZGMwNWUyZGI1ZjEwNjY3Yzg3MWU5NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjM2MWMyODc0MjgzNjQ0YjdjYmQ3ZTc2NDc0ZWZjNWQ3YTc1ZmVjZDgzYjIxNzM5ZWE1YjhjNzFlM2ZmYmJlZCJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main.ts#L283-L295",
+          "version": "repo-lines-v1:sha256:c68f592d9ac257411739f55b0b87fea9c29c4375ab4a42a5af63d1a0f8fcb8e1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0YjFjODMwMTFmMjE4N2Y3Njg0NGNiOGFlMjM2YzdiOGY0ZDFjNDdjZjgzNTE2YTE4M2I4MWZlNzZkYTZmZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExYTAzNTRkNDA4YzM1OTc1NDdmZDkxZGU3MGI1ZWY0YWJjZjZmNTdhODg2NmJlNjVlZjcwMzNhZWZjZWExMmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVkYzliYmM0NDJkZWIzNTA5ZjFkNWQ5ZWQ1MTBkYWE2OTcwNGZkOWZiOTljNzdjNDFlNjQ4MzQzM2JjMzUxNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYwZjk3NzU1MzVjMDliNTA5N2Y0YmI3YzBiOGY0OWFiYTVjY2M1MzdhYzY1YTI0NmViMWY2ZDYzYTgzM2M4NDQifQ"
         }
       ]
     },
@@ -81,44 +153,56 @@
       "statement": "Auto update installs a downloaded update by itself only when no agent task runs on the computer and nobody has used it for a while, unless the owner turned it off.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/main/auto-update.ts#L1-L10",
-          "version": "repo-lines-v1:sha256:dc9e5f5a69b79671ff5d824711aaeabdd93624b31a04dffa5b93b6f4ae8e399b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjY2RiODRkZDg3NmUzM2RjYzU2YmYxMzEzMzMxNzJmNWNlY2JkOTIzZGExODA4NmVkOWFjMDQwYmNiYzE2ZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlMTdiYTJkZTNkZTA0Nzg4YmIwODQzYzI2OTE4Zjk3YzlhOTYwZWI5NWVmYTU5OGJjZTU2OTZjNzA3YjUxYzYifQ"
+          "resource": "repo://apps/desktop/electron/main/auto-update.ts#L9-L9",
+          "version": "repo-lines-v1:sha256:2a03cc26a95ebefd0d57155bfecc88ee641dbde339621d77bd5dc7951959baca:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmEwM2NjMjZhOTVlYmVmZDBkNTcxNTViZmVjYzg4ZWU2NDFkYmRlMzM5NjIxZDc3YmQ1ZGM3OTUxOTU5YmFjYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmEwM2NjMjZhOTVlYmVmZDBkNTcxNTViZmVjYzg4ZWU2NDFkYmRlMzM5NjIxZDc3YmQ1ZGM3OTUxOTU5YmFjYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmJlNTc5ZGZkNWY0OWI2M2VkMjk2NDgxMTU0MmI5NDJkOTc2OWQ0YmE4MGYwZDcyMTBlNWQwMjdlYmMyYmNlYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2ZjNjVlMjY4OWI2ZjA3NWFmZTBiZDc1YzEwZjE2Y2I2YmVhYzlmM2QyYTAwMmVjZjEyMDZhNmEyM2Q0MDEzZSJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/auto-update.ts#L16-L16",
+          "version": "repo-lines-v1:sha256:3ec3cdd362b35bfa91eeefeefa7354f9aa05c9e1c7f6ada212f569fefae2954e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2VjM2NkZDM2MmIzNWJmYTkxZWVlZmVlZmE3MzU0ZjlhYTA1YzllMWM3ZjZhZGEyMTJmNTY5ZmVmYWUyOTU0ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2VjM2NkZDM2MmIzNWJmYTkxZWVlZmVlZmE3MzU0ZjlhYTA1YzllMWM3ZjZhZGEyMTJmNTY5ZmVmYWUyOTU0ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTIxMjg5MWMwYzBlMGU4NDZlY2ExNGQwMDgwOWQzNmE0OTg5YmQwZWEzNjFkY2E2ZmUxNzBmMzBmYWE3YWJhYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWZlYTIzMTg4ZTQ3NmZhNWVkZDY0YTlkZWM5YzQ1N2RhZDJlNjA0MDNlMWRlMmJkZGIzN2Q5YzYyNzI4ZTZmYiJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/auto-update.ts#L40-L49",
+          "version": "repo-lines-v1:sha256:f4f640d13f30ceb2d09dca04e345196579fd8c6d67fc641cad3ba43d4884d83b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5OTQxYjgwOGNhZGVjMmQ0OTk0ZTQ1MGM0YjIzZDZlMGIzMGRlNGQyOTQ1ZWY2YzIxZDI3YzMxMDgyZjgxZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwNzRhOTQ0MDg0M2FlMDRmY2NjMzYwMTc2ZGYxZGI3ZmQ2OWNjYzc3MWMzYTBiNjIzOGIzZjdhOWFjNjdlMTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiZWJhOTBkYTkzN2E3N2QzMmYwOGU4YTM3M2M5MjU1NGI5N2RlN2I2YmNhMjFlNjI1YzIxZGRiZjhmNzExZTYifQ"
         }
       ]
     },
     {
       "id": "claim_44ccb7826fc01f0d6e90ae527c3d5995",
-      "statement": "Desktop defaults to no diagnostics or usage reporting, stops analytics and crash uploads on opt-out and requires a restart to enable crash uploads again. An older client can flag an upload for discard.",
+      "statement": "Desktop sends no crash reports until the person turns them on; after an opt-out, crash uploads need a restart to resume, and an upload the client marks as off is discarded.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/desktop-crash-reports.ts",
-          "version": "repo-file-v1:sha256:501115f20f982310bacc92dc7b088650b799d4e6c1e6a00cbcf91fb936245b8e"
+          "resource": "repo://apps/desktop/electron/crash-reporter.ts#L8-L11",
+          "version": "repo-lines-v1:sha256:ae436d7588176ea6194a271eb7e7cad04d33ea22f88997446e3c05afdeb71d0c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTlhZjE2ZDY0NDVlNjgzNDdhMzE4NzkzZDkxYjYyZjBmMDZlOTA4OWJlYTg2YjhiOGI1YzJkNWFkZDRlNDUyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmZjNjA4M2YxM2RlY2RlZmIxZDI4NTNkZjY4Mzk3ZThlMDI0MjUxZTFhMTQwN2ZjYTBjNDc3NDI2Njk4ZmE0YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmIyNmFmMGQ2ZDg1NDBlYTNjODI0ZmJkZjA0OWQ5ZDI5MjZhMTdmZjRmYmUwOGEzMTE1MWIyOTdlZWVkN2EwMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDVlZjY5MzhkZTA2ZTEzZmU5ODQ1NzJkZGJmN2FiNGYxZjAwYTk3YjFlZjNmZDgwNzk1MzY2YzY4YTBiMWJkYiJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/crash-reporter.ts",
-          "version": "repo-file-v1:sha256:c53f8880b185f12251c8c2269b012c9b69cf91abff3dd16ffcf9bc0f9742fb2c"
+          "resource": "repo://apps/desktop/electron/crash-reporter.ts#L47-L47",
+          "version": "repo-lines-v1:sha256:e65cfc4e5c26da009ae230171911fff8387b6e68c5c3a03b740ae81b082ac058:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTY1Y2ZjNGU1YzI2ZGEwMDlhZTIzMDE3MTkxMWZmZjgzODdiNmU2OGM1YzNhMDNiNzQwYWU4MWIwODJhYzA1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTY1Y2ZjNGU1YzI2ZGEwMDlhZTIzMDE3MTkxMWZmZjgzODdiNmU2OGM1YzNhMDNiNzQwYWU4MWIwODJhYzA1OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjhjYTljOWY5ZDAwMmU2ODYzMmExYWIxYzlhNzY2NGEyNTFjNzcyMTY0NzU0N2Q5ZDhjYWRmMWY4YzM1YjAxMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTQ0YTM0M2JmODI0MzFhNjI3ZWQwNjViNWU5YTI2ODA5ZWIxYjllZjc1NmEwOTU0ZjUyZTc0YThhMGU3NWZmNSJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/crash-reporter.test.ts",
-          "version": "repo-file-v1:sha256:3b7017af3f0096dcf64efbc09a7697e5c39917c22e26a10032d2e54b54707209"
+          "resource": "repo://apps/backend/src/routes/desktop-crash-reports.ts#L72-L72",
+          "version": "repo-lines-v1:sha256:59e34768bafd25e1f6c9d2947304292f415c15e13dcb2b5525ce8fe94ab1234e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTllMzQ3NjhiYWZkMjVlMWY2YzlkMjk0NzMwNDI5MmY0MTVjMTVlMTNkY2IyYjU1MjVjZThmZTk0YWIxMjM0ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTllMzQ3NjhiYWZkMjVlMWY2YzlkMjk0NzMwNDI5MmY0MTVjMTVlMTNkY2IyYjU1MjVjZThmZTk0YWIxMjM0ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWUzN2QyMGIzYzBhODhhY2YzOTE2Y2RjNTI3ZDBlY2EwOTA3ZTg1ODYxZmRjYmQ5NGNmNWJiOGIyNGE2YWU4MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzkxNmI2ZDFiZTY4ODNmMDQzMDE5ZGRhMThjNzE2NmEwYTg1MzA1ZDBhODZhOWVhNzI2YzYwYjdkYjkyMDE5NSJ9"
         }
       ]
     },
     {
       "id": "claim_9a8701b16e8e2b7abee35044362e24c4",
-      "statement": "Desktop Vault screens preserve blank masked edits, reveal fields individually, and request rotation on opening and device removal. The main process clears copied values only if unchanged.",
+      "statement": "Desktop Vault screens preserve blank masked edits, reveal fields individually, and request rotation when the Vault opens or a device leaves. The main process clears copied values only if unchanged.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx",
-          "version": "repo-file-v1:sha256:fba7fc60325ebde95c97772a4f8367790932becfe4712ab16af2d1c7836ac1f9"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/channels.ts#L1-L3",
+          "version": "repo-lines-v1:sha256:daa0cfadaba3f785de9a414f86dd017487ce2886009caf24742908b6c4e913a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJmY2VkMGQ1MjBmZTE2YWZlYjFhNTJjMDcwNzk1MmY2OGE4ZDdmODk2OTg4NGU0NjRkYjcyZWE0MTNjODE4NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmI1MGY0MzBhZWYzZDY1NzgwMTYzYzVmYWFmZDI0NmI2ZGJmYmQxMzNjNjQ1ZWYzNTY3NTY0OGNhYWM4NGEyMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTY0YmQ5MjQyNzRjYjIwZTY0OWFmZTVlMzUxNjg5NmEwMDg0NWZmZGMxZTBhYzBkNTU5YjJkNzczMWVjNWFlNCJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.test.tsx",
-          "version": "repo-file-v1:sha256:413c0f8c8a16e4f597e98274529036ea606f545189bc2fb7f0cb9c73e48bdc0c"
+          "resource": "repo://apps/desktop/src/mexerica/vault-entries/EntryDetail.tsx#L48-L56",
+          "version": "repo-lines-v1:sha256:c5b7fec52474794b244db43e10f5dcde7d4dac79d2e1e0e32e4912721c02dcb4:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzk0NmVmYjhiMDMzMTJjZGI5MGMyM2FiNjM2NDNlM2Q4YmIxMWM1NGU3MzE2Y2YyODE5NmRlOGM5ODExM2IwNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2I2MDRhYjgzYjRiZjI0ZDQ2NzJlMTU1NGI3ODRkNmIyMGM0NmM0ODExYjBmOWMwMjA2MDljZmUwOTNjYjZlOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDFkNDhjZjIzYjljNDNkYWZmNGRkYzRlOTQ3MDVhMzg5NzBmODAxMDhlOTNhNzM2NmJjOWZhOGJmZDA4MjRmYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzI3NmI2Y2JiNzE5ODQwZWUxNjMxMzc3OTA5ZjU5ZGFmMjhlOWVmNzZkNjg3NmY3YmU2Yjk1MDk4Y2FiM2E0MCJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/channels.test.ts",
-          "version": "repo-file-v1:sha256:46fdbbdefe949f41f3fe85c62bb1845fb24f7dc0e2fc27089fd74e9b2473cf79"
+          "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx#L66-L72",
+          "version": "repo-lines-v1:sha256:e612d34fda69d0e4b2e21adcd5719171f1d9209e49a453c1b385108100f16281:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjUyNzc5ZjlkN2YxMmVlYjE0ZWJkNDQxNDJkMjBjOGIxNmM5YjIwNGJlZWQ1OTYxZGFkMDE1MzNmYWViYWNkNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWY0OWVlYWU0YWVlMzI4YjllZTdmNGQwNjNmY2QyMTM0NmRiMDM0MWRkNGM0MjdkNWI3MWRlMjk2ODU4ZDRiYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmI5YjAwNzI3YzNlMDBjMmViZjY3NzYxOGZkNDVhMzFkYWViNWU1ZTBiOGRmYjQ2YzM3YTI3N2I1YmRjYzc3YyJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/channels.ts#L156-L162",
+          "version": "repo-lines-v1:sha256:1160dbaaedab27db7d01f0fae9bb7379ff40a9f140d799a99202b082ebd1acd6:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDBhZTNiY2U2ZDFkYWZmYjk4YzRkZjY1NjQxYWQzOTRmOWNkNDMzOTdlMTIyZDQyOGFmOTVlMDQ4YzE3ODlkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2I4YzFmZjNhOTJkM2ViNTY2ZjYwYjcyNzhkZmQwY2I3MDhhYzg2M2FjODk0Yjg1ZGZiNzMzMDU3NGQ5YjYxZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWY0NWVjNGFjMjZlY2RlNzZiNzgyN2U1NjRjM2M1YWM0ZjdlMTUzYTA4YzUzMDhkMWE5YTFlMDA1NGMyNmJjOSJ9"
         }
       ]
     },
@@ -127,16 +211,16 @@
       "statement": "Desktop checks PDF, JPEG and PNG contents and the 10 MiB limit in the main process. Saving a copy requires confirmation.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/file.ts",
-          "version": "repo-file-v1:sha256:408278678ff1a9d2603ca899650fd59b17ae20c14b01cb142d73f3e3f2f0147c"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/file.ts#L9-L12",
+          "version": "repo-lines-v1:sha256:b2a4319da164a64aafb4b4233cb6a22987b458279f3b7396b6ab90a7e2707c64:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWFiZDhjMjc1OGU1OWRmOTM2Y2NhMGUxZDU2NmM5N2JhZjg1MDdmYWRhYTc4OTgzYWIxOGIzZGJlYjgxOTgzMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWQ4NDVjZTdlMTM2ODU0MjI1OGMyZGRiMmJkYmQ1MmIzYWE1MzlmOWM5ZWE1NGU3MzE3MWI1ZDY5YjgwZWQ4OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGYzYzE0YzA4ZTFmZmNmYmMxMTRlYWYyOTBkZjg5MjE5ZmZlOTI5YjY0OTQyMDlkM2FhMjBhYzdkYmMxZmM3YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODFkMTI1MWMwNzcwMmQ3MDFiYTFkYmYwM2ZlZDRmNzJhZTNiNTBkYjEwZWJiODhmYmM2Y2ZiYjY5OTk4YTBjYyJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/files.ts",
-          "version": "repo-file-v1:sha256:86292265ca54a5d36bf2241b25558be9cd9cfa50ae44a98c78ef86e6be6dd03f"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/files.ts#L3-L3",
+          "version": "repo-lines-v1:sha256:d4129c3a8e38a681df685027b4e4a1e8d48ed3e57134debf1553a4b073c6f8eb:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQxMjljM2E4ZTM4YTY4MWRmNjg1MDI3YjRlNGExZThkNDhlZDNlNTcxMzRkZWJmMTU1M2E0YjA3M2M2ZjhlYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQxMjljM2E4ZTM4YTY4MWRmNjg1MDI3YjRlNGExZThkNDhlZDNlNTcxMzRkZWJmMTU1M2E0YjA3M2M2ZjhlYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDVhODcyY2ExOWM4OWFkYjliMjkxMjg0ZjI2NmY3MzE5ZTQwYzk5MTdhMzQ0MmYxMGEzNjk3NjcxM2JlZGExNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWE2NTU3ZTk3MDJlMTIzZjliODljZGQwYjA4OTYwZDM2M2IzZjM3ODk2M2FlNDdjOWU3NmQwNjhmNjE0Mzc1YiJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/file-channels.test.ts",
-          "version": "repo-file-v1:sha256:f30dc9d89954965964cf75a586ee28be9ea741a81cf82bece3bb44d6ee695e2f"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/files.ts#L11-L16",
+          "version": "repo-lines-v1:sha256:aedeafeeac2d8abb9609fbea67106f804e4f4dca0411fb801d7ea5efe60f23e1:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzU5YzVhY2ExMDFiZGU1YTZlZDVlZDYyZjhmNmJmMWNhMWE2MDMyZTAzNzg5M2ZkMDhiOGMzMWRhZTc2MTA0MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDgyY2U3ZTg4MDY2MWE5YzI3YjA4M2Q4NWMwMGU5MGQ5NTY2ZTRjZWVmZGI0Zjg5MjVkMmRiNDQyMjJmN2ZiMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWNlZWNkMzQzYmQ2MTQxNjZhZWNkYzk0ZjVhZDk3OGM4ODQ0Y2JjNzQ5ODk4NDdmNThhNzYwYjQ2OTRiNmI1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjNjNmJmYjdiMGZjNGZjNDBmYjM2ODQ5MmY1Yzk3YzRlYTZiM2UyMWU4YzZhMGYwNTE2ZDliNzBhMzhkYmYyZCJ9"
         }
       ]
     },
@@ -145,8 +229,12 @@
       "statement": "Desktop loads Workspace lazily and preloads it after startup authentication confirms a session. A test checks the static import graph.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/App.tsx#L34-L45",
-          "version": "repo-lines-v1:sha256:562c7d689bdf081d6b2c1e5466544283a00ca0482aab927192083830c0564d5b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyODAxNWZmNGE2NDg1Zjk1NGE2YzkzODAxZWY3N2NkNjA5YzI0OGFlNjljYjY5ODhhMDdhYjM2M2I5MmMxY2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1ODBiNzY1MThkYWU5NzlmYWViZDAyMzY3YTI5MjkyYTUwZDk3NjA5MjI1MWEzOGE2Y2UzMDg4MGJhNDI4MjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjZjMzODBiYzFjMjEwNzlkNDlkODdiYjE3NGZkMDQwZjEyMzRlZmY4NTFmODNlMzk1MWExZDY4NjQxY2NkMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjODBlODAwMTQ3YmE0YjYyMDc5ODZiM2Q4MGRhNTVhOTYyNWZkZTk5ZmZiNjkwMDYyYmJkZTQyNDBiMGIxYTcifQ"
+          "resource": "repo://apps/desktop/src/App.tsx#L44-L46",
+          "version": "repo-lines-v1:sha256:3c5ab00ac7730b2178b943b2d2238170a0a28ec6f0ece7a4fe451670cfa7c960:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDg0OWMxZmQwYTkyMjJjZDdlZjVjMTdkM2MxZjJiYjBjZTZmZDhlNmEwZDgxNmU2NjE3NzFkY2E1ZDIwZGVjZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTE3ZDUwZDg4MDJmZjk0YmRhYTA2N2EzMDkxYzQ0YWYyZGQ4Zjk3MjI2MmIxNWQ0NzAxNTczN2I1ZTYxMzJhOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDQ4MDcwZTM2OTVmMDc2MjE0MTViOWVkMDIwMzFiNzA4MzIzZTk4NzhjNTI2NWVmNjg3ZmQzNGEzNTIxYzAzYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWZiZmVkNzcwNmIwOWY5ODkzNGQ3YmNjNGEwMTdhODg5MmNkNjhmZjE1YjAxNWI4YTZhNWQxOWUxNzJmODgxYSJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/src/App.tsx#L50-L51",
+          "version": "repo-lines-v1:sha256:45095168c52a2142c389edafb0cce44e2bdcb018fceec5cb2d2e01e4119f8db8:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzE0MWZhNjkwZjU2ZTMzMjhjMzUzZDkzNjk1M2FjMzYxNzVjMzA4ZjE0MjVlNmM4Nzc2MTcyOGI3ZGE1MmQ4MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGRjNTY5MmFjNzRiMTQ0YzRhNDUxMzZmM2MzYTc2OWEzODIzNWNhOGMyOGM5MGIwZmM5YWRlOGYyZWU0MTNiMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWZiZmVkNzcwNmIwOWY5ODkzNGQ3YmNjNGEwMTdhODg5MmNkNjhmZjE1YjAxNWI4YTZhNWQxOWUxNzJmODgxYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGMxMTA0MTEwMzA3NjNjMzE0ZDY2YzMzMjAwMGYzMGM5NWVhMTczMjM3OTlmNDYxNjdiMGJjMTE4Zjg0ZTllNiJ9"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/startup-chunk.test.ts",
@@ -156,23 +244,19 @@
     },
     {
       "id": "claim_d4ab94182ee3f93b0c05ea6e4c8741e6",
-      "statement": "Live artifacts allow approved library sources and pass web and mail links to the app only on a user click. Child frames cannot navigate the app, access its API or use WebRTC.",
+      "statement": "Live artifacts allow library sources only from a few approved CDNs. Child frames get no WebRTC and cannot reach the app API.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts",
-          "version": "repo-file-v1:sha256:371e5f7b6eb4751e1efbd1f7457d99cb3232b96e6c298d5ac2ca2e6d0723427b"
+          "resource": "repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.ts#L10-L12",
+          "version": "repo-lines-v1:sha256:721373a0a3315f1ad4cff802a8162dbd8bb606db2987882b16f4463814d7df9c:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2M4ODJiOTBmZGQyYTYzYTRhNjFjNjAwMzBjOWUyNmNmYmExZTIxN2ZmMzgxMjNhNjYxODMzYWRiNWIzYTQwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGE4ZTZjMjdlYTZjMWMyY2NiYjk5NDY4MGQ1OTJhMzAxZWZjYTU5NjYzMWE0NTA5ZTdkM2YwZjQ2MDA2MTRiYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGVjNjk4ZWY0NDExM2VmMzM3YWM0YjRjN2ZkZTVhMGZjM2Q4YWViYWVjYzBjMGQzOGU4ZWU4ODdkZjNkZDkxOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDQzMWJmY2VlYzBlOTc0MjcxNjI0MzBkZjk4NWFhOWE1ZjBmMDExOWJmMWVkMDgwZGJlOWIxY2NlNzgxYmQ3YSJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx",
-          "version": "repo-file-v1:sha256:ef6a2af08ba41f71aedee4877d0b746277d8063b4504e2b8355091c08ebb9f53"
+          "resource": "repo://apps/desktop/electron/preload.ts#L116-L119",
+          "version": "repo-lines-v1:sha256:8c2b8e5cbcb80d31756213b95ed442818ec7aa404ee4155e6dc1f2c1c4db2d5f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGNiZWI1NzE4N2E3NGJlYjQyNTMyYjE5MTk0MDY1MDM0Mzc3MWIzZWYxOGI1OWMyOTRjMGFhYzA5OTA2NzMzYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjUzNWZlODZhOTQxZjcyYTQ4MmU1Mzg2ZGVjNTFkYTAzZThiMjY2YzBmMTQ4NzU3NmNmMGFiNTI4OTZlMzY5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDdmYTRmNTFjYjFiZGI5MDZkZGQ0Y2I5MDk5NmYxNzFiODFiZmNmZDVkN2FjYTgwOTVhZDE2ZmIyNDc0NjM0NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjY2ZTBjMTE5MTZjMTc5MjcxYThiMDgyMjE3OGE5MzVjNjRlZmNmZmQzOTMzNDcyNjY4NjcxNDBmZjAzZjZkMCJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/preload-parts/subframe-lock.test.ts",
-          "version": "repo-file-v1:sha256:a069223ae45fafc2adf464ae78bb6501dfef2bf519e09526ca6d72a9a076e3a9"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/main/visualize-frame-guard.test.ts",
-          "version": "repo-file-v1:sha256:58b1b0a195b0af01c8d0daa4d8d3e83be225306911e99add18d737e55786fbb8"
+          "resource": "repo://apps/desktop/electron/preload-parts/subframe-lock.ts#L1-L10",
+          "version": "repo-lines-v1:sha256:f83003f41d1f0cd0c0bf1079512e5f277ea016437303011a4b436d864f1d3d30:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0Y2E5NTBiNWMxNTcwNDIzYjVlZjU0NzQ5YWEyMDc3YzFmMWU1NzY3NmRjYWMxOTNhNTMzMDBlMmQ4YWRmNjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzYmVjYzU1YzcxOGM4OGVmYzA2NDA1M2U0OTEzMmI1MzI2ZTRkN2RkNzVmMjViYzE3OGZkMjQxMDQ1MzI5ZjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjOWMxNjhhZTAxNjkyMTFkZWE0ZGI2NmY4NTFmZTVkODQ4MDZmMjMzMWJhMTYxMDQ5ZDRhNGJkYjhkM2ZhMGMifQ"
         }
       ]
     },
@@ -181,44 +265,40 @@
       "statement": "Image analysis requires consent and a current connection. Changing the card, cancelling or switching accounts invalidates pending results.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/main/mexerica/vision/service.test.ts",
-          "version": "repo-file-v1:sha256:3e064f692b3b7f7684ca1fb180ec0eab5b01a8ca6604bfac37bbf51449ed4687"
+          "resource": "repo://apps/desktop/electron/main/mexerica/chat-images/image-dispatch.ts#L108-L114",
+          "version": "repo-lines-v1:sha256:426a38b1bb86e95f06121439de7657dd2104e1655aedf90a455578cd328db0c4:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDk1YjhjNWJmODYzNzQzNjcxZGVmM2Y2MzBlYjIzMmQ1OWE3YTYzNGEwNzBmYzQzNmVlYzM3YTg2NzRlNmMzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjFjZTJkNWFiMjY3Y2Y5ZTQxMDAzNzQwZjBiNDcyMjVkZTRkZjcwNDk2OWRmNmNkZjNlMDU0MWZjYjgxYTliMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjhiNWFkZTMxMWI3NDg3NDM0YjY0YmEyODQ4N2ZhYWZmODE1MWJlY2JmYmIyZmQ4ZTFhNzNhM2FhMzY0ZjU1ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjYyZGE2NDY2OTYzZTMzOTI3OGI2YmFlMjkwN2E0NzNiNTcxYmYzZDljNzg4MmQzNGQ2Mjc3MGUyYTQwZmI4YSJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/main/mexerica/engine/image-cards.test.ts",
-          "version": "repo-file-v1:sha256:b02aea58dec3bb68f9815d44e052818c57d6f282130654b594bdb161bdd3bc2b"
+          "resource": "repo://apps/desktop/electron/main/mexerica/vision/service.ts#L26-L28",
+          "version": "repo-lines-v1:sha256:a1e4f26794629f2715b00ca490c702ce3db6b443b536bd2150a4d73041409797:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTZlZDNjZWIzMzExNWRmNGM4YjJlY2QyN2Y0MjhjYzVlNGJiMjNiMzZjNjZiYzI1ZjAxZDI3ZmZlNTQyODY5NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWQ5YmM3YzI4MzNiMzQxNTZmMzRmZjBhZWRlNDM0NTI3MTcxYjAyYjZmMjNiY2Y2OGJjMjBkNWRkZDdjNTRiNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjI3ZmE1ZTNhMGVlZmUwOWJiOGFkNTU0NTBlNDkwYzVkZDE2YmJiZWUwYTU2ZTBjMjY2NjJiNGZmMDQzZGMzZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGYzMDk5MGVjNmFhYTUyNmUzNWYwOTg1NjRhNjllYmNiYzUxYzU2MGQzNDlkMzZjYTUxMDdlNmE4ZDBjZTcyNSJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/vision/service.ts#L95-L100",
+          "version": "repo-lines-v1:sha256:4bfab7042e2471116121e22d1ab476bd8326b594fef14a41de4d9ece97bf9359:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDRhMWZkNTMyMGZkODBkYTg4NjU5ZTEwZjUzMDg1NGRmMGExMTUwOTAzNTQ1YzFlMTFiNjZlY2Q0MzQyNTViYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzhiODMxMzYyYmFlZTQ2NTlhMzYyOGMzMDczYzIwMDIwYzFmODY2ZTRlNTJmNWIzOTkyZDcwMDYxMGQzYmY4ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjIxN2U5NjM0ODEzMjJjN2RiMjE0MmI4OWFiOTZkYWE3OTE2MDBiYjViY2RiMjEwYmY1NTJmYmJiMWE1MDQ4NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTVlMzQzZGY2YjVmMTAzNmJhNmYyZDY1NmJiMzI5ZWMwNTkwZTgwMTU5ODg0ZTVhZDBiNDM1Y2FhOGViZTUxZiJ9"
         }
       ]
     },
     {
       "id": "claim_403f74586ab52b57150206a1f20d8c6a",
-      "statement": "Desktop separates call consent from provider terms. Bot participation requires a supported explicit yes; a missing choice does not block the call.",
+      "statement": "A Gemini call reaches the Bot only with an explicit yes, saved for the current version. Desktop asks only when the server offers the choice and it is unanswered; a failure to read it never holds the call back.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/mexerica/voice/live-call/GeminiBot.test.tsx",
-          "version": "repo-file-v1:sha256:7aeb7c8d504e18d48b5a60ce24efaadc42f8bea1c87acb1b8d54c7bd855533c7"
+          "resource": "repo://apps/desktop/src/mexerica/voice/live-call/gemini-bot.ts#L16-L36",
+          "version": "repo-lines-v1:sha256:f7cdd43b8a6c3593d05f0c5ee47cd3e1458c356947e7676c2571a8d13c947db6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjNGU5NDIyM2E0MDM4NjZkYzE3NjFiOWRiMmExZTlkNjM5YTJmYTM2MTc2OGVhNThlNmJiMTkwZWY5Yzc2ZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2MmZhZjQ1YjEyOTkwZTkwMTMzMDc0ZTVhNWE5YzliMmVhZTgzYjgzNTVlOTE4MDhmMmI5NzA3Mjk4NGEzOTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlMGY3ZTkxOGJmNjE4ZTJkNTdiZWFkYzA0ZTVkYmRjZjEyZWZmOGQxYzVjMTUyNjI0YzZlNTllY2UwOTYzZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0OTUzNjRmZTE3N2Y5NmVkMDY0NGY4MzA1OGJmY2Y5ZGI1MGU4MmZiNTUxOGVlZDU4NDMxMzRlOWVmYjM4OGYifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/voice/relay-contract.test.ts",
-          "version": "repo-file-v1:sha256:523c179b9885f73528913605f5bd7d08d12201686b0c9db3bfca36fa615ef8d6"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/voice-relay.test.ts",
-          "version": "repo-file-v1:sha256:936c4bee646514bcd1042df2d91d46d94ccc375731159badc60f36c60ec2bd8d"
+          "resource": "repo://apps/desktop/electron/mexerica/voice-relay.ts#L292-L298",
+          "version": "repo-lines-v1:sha256:dc0f306c2d9ec7ecaba15df708d72efd9d96fa8aa354aa9973d335a6e00814ae:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGIwOTkzMWVkMDM0YTNiMTY5MWI3NjkxMTljNTE5ZmI4OTc1MzI3NThmMGU3NGNjYTIxNTViMTliMTQzYmYxZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDhiZjdjY2ZjYjFhZjg4NjljYTA2MzhhNDE3ZTAwMGUxOTIyNGZjZTQwODk5MzAzMjMyZGRjMjE1ZGJhMDIxZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTdhZDEwODc0NDJlZjhhOWQ4ODkyMTE5YTJlZWU5NDFjMzFjMTIyMWU3NmM3MmFhM2E1NDQwM2E4ZDY1OTZmZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODBlZDRkYWQyMWU1ZTFjOGZkZjcyNmM0MzA0OGQ2YWRkNzkzN2E2NzllZjU1MzIyNDk4NWM4ODg0NTVlMmY0NyJ9"
         }
       ]
     },
     {
       "id": "claim_abfa8a36460f15a5d257164a8c203b03",
-      "statement": "Desktop enables microphone echo cancellation and warns about nearby voices.",
+      "statement": "Desktop enables microphone echo cancellation.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/mexerica/voice/live-call/audio.test.ts",
-          "version": "repo-file-v1:sha256:e2133f995dbb7157746b6ce76fa8000689aeb2fe039d8a5a79a5887b6be65de5"
-        },
-        {
-          "resource": "repo://apps/desktop/src/mexerica/voice/live-call/GeminiBot.test.tsx",
-          "version": "repo-file-v1:sha256:7aeb7c8d504e18d48b5a60ce24efaadc42f8bea1c87acb1b8d54c7bd855533c7"
+          "resource": "repo://apps/desktop/src/mexerica/voice/live-call/audio.ts#L173-L173",
+          "version": "repo-lines-v1:sha256:06b9305b035646eb3628a023529986720c21432f12e2fbe353a45abc277efd6c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDZiOTMwNWIwMzU2NDZlYjM2MjhhMDIzNTI5OTg2NzIwYzIxNDMyZjEyZTJmYmUzNTNhNDVhYmMyNzdlZmQ2YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDZiOTMwNWIwMzU2NDZlYjM2MjhhMDIzNTI5OTg2NzIwYzIxNDMyZjEyZTJmYmUzNTNhNDVhYmMyNzdlZmQ2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGYzYTlhOWFjZmMzNWIwMmFlOGYxOTdmZmY3ZGZjYTZhYjY1NjUzOTM0OTFiM2RkNDc1ZDkxMmI0NWQwMzVhNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjg5MDU2ZmU3ZGYwNTRiNTBjMTlkZjgyNjMyNzBiZTgyOTg0NzIxOTllODk1NTEyYTQ0ZmIyZTY5NTY5ZmI3NSJ9"
         }
       ]
     },
@@ -227,12 +307,16 @@
       "statement": "Desktop handles approval proof in the main process and reports the removal outcome without assuming older servers ended a session.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-approval.ts",
-          "version": "repo-file-v1:sha256:42b536bea52949d69033effc61947bb3e7262c9fa0079ce9120466c9a9d239ca"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-approval.ts#L14-L14",
+          "version": "repo-lines-v1:sha256:d9f6d466d1d1b524aaed7b4db22794d05efec5ffd476ed3461978b4a8cda2243:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDlmNmQ0NjZkMWQxYjUyNGFhZWQ3YjRkYjIyNzk0ZDA1ZWZlYzVmZmQ0NzZlZDM0NjE5NzhiNGE4Y2RhMjI0MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDlmNmQ0NjZkMWQxYjUyNGFhZWQ3YjRkYjIyNzk0ZDA1ZWZlYzVmZmQ0NzZlZDM0NjE5NzhiNGE4Y2RhMjI0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDExYTExNTU5ZGY2YzMxNDQxYTk5MTliMmQ5NzM2OTVmMzZiNDQ5YWE0YmEzYTlhNDU4ZDJmZmM5MWNkNTUyYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTM3OTU1YzI1Y2Y4YWI5YmI1YTRlNGU3ZmUzMjgyZGMzY2RhYmVkYTU5ZmFjNGI2OTRlNTJjYzI0YmM5MDRhZiJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/vaultRemoval.test.ts",
-          "version": "repo-file-v1:sha256:76c7117fbd5ce13c90d43c032e4986487a55d2bd602b6ba8356d087cbeaf6c00"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-approval.ts#L19-L20",
+          "version": "repo-lines-v1:sha256:c106c092cf93a6110397ddb9b4f10e8e459a3e2bffb562c5ecd544fa1b6d27b4:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzRiMjY1NmE4ZGExYWE5NzRjYWZjYmE4OTc3MTc2ZTdjNTE0NGM4ZjVjOWI1MzliYTJmYjIwYjU1MmI4NTU2OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzliNGVlNWViODhjOWYyODNlMzYyNmRjYzc5ZDJlYzIzYmVjNzdlYzc1YWJiZDkwYTNhOTFkYzY2Y2M0MmExYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTAwYWQxMTU1MTM4MTY5MTUxYWUxYjljNjMwYWJmOWU4NTk5NDEyMWE4YWRkNDhlZTAyMjhmYWI2YWFiNmZiNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2U4YjJhN2VkYTI4N2ZkOWExMjFmY2YxMzQ2ZWM5NTRkNzE2ZWNiOTFhNDI5ZDJhYzU5ZTYzYTcxYjhlZjZkNCJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-approval.ts#L89-L100",
+          "version": "repo-lines-v1:sha256:4c108354bf2d5fb24c64588f8c39ad12ea207857b2046066bf47d53572772e4b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmMjI3NGFjY2VmZDdhNmNjYzBjMWE2OWUyYzgyZDgzMzFjYWY3NDg0ZTNjNTkyZWIzMzE5MGZhNGQxODIzNGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxZGNjMzM0MmZmY2ZlMDJlNmNhNzJmMTQ2ZGY2NjM0ODE5ZGQ2MWZjZGUzODIyMjgyNjczY2FjOWEwNjM0ZGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhmNTY2N2VhNGRlYmJlMjc5NjllZGIxODhmZmZmNzUyMGJkM2UzNGI1YjliOGJiZTJlZjk2ZDg0NDFhZmE0MTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkNDRlNDFiODQ3YzIwYzM0MTcwYmQ4MzA3MmRhYTZhZjQ2YTJmMmVlYWY1NTBiYWIxNThhMTA1NGY3NjA2NmEifQ"
         }
       ]
     },
@@ -241,30 +325,34 @@
       "statement": "The attachment and offline-draft bridge is also restricted to the app main frame. Local draft commands are bound to the signed-in hub and account, and refuse persistence when operating-system encryption is unavailable.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:a45675f415717ea03c14d57635b3894bdd01a334d5674557778c1d09a2e9e51b"
+          "resource": "repo://apps/desktop/electron/preload.ts#L116-L119",
+          "version": "repo-lines-v1:sha256:8c2b8e5cbcb80d31756213b95ed442818ec7aa404ee4155e6dc1f2c1c4db2d5f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGNiZWI1NzE4N2E3NGJlYjQyNTMyYjE5MTk0MDY1MDM0Mzc3MWIzZWYxOGI1OWMyOTRjMGFhYzA5OTA2NzMzYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjUzNWZlODZhOTQxZjcyYTQ4MmU1Mzg2ZGVjNTFkYTAzZThiMjY2YzBmMTQ4NzU3NmNmMGFiNTI4OTZlMzY5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDdmYTRmNTFjYjFiZGI5MDZkZGQ0Y2I5MDk5NmYxNzFiODFiZmNmZDVkN2FjYTgwOTVhZDE2ZmIyNDc0NjM0NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjY2ZTBjMTE5MTZjMTc5MjcxYThiMDgyMjE3OGE5MzVjNjRlZmNmZmQzOTMzNDcyNjY4NjcxNDBmZjAzZjZkMCJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/mexerica/draft-preload.ts",
-          "version": "repo-file-v1:sha256:16a08a97f9e18a01f41396c58f7a44a1750dbb808f47002f807565fe7d8739cd"
+          "resource": "repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts#L51-L54",
+          "version": "repo-lines-v1:sha256:1afa11a873d61386fb6fbe0757cd53475cb8082394294b94eb4ba90f7289e136:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTRjODkwYTFiYjZiOWNjNjI4NGY3NTU1NWIxZWYwMDY3ZWYxNzUwNDQ1MWNmMTFkZDRhMzc2ZTUwNDQ4Y2RjNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGJkNmFhYTZlZjlkOTMzYmM3ZDI0OWM5MDg5MmZkMzc1MDgyMjRiNjY1MDc0NzJjOWU4ZDIzMjVlMjlkMjc4NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTZmOWU4MmMzOTgwYTFkZjI5MDExYjU1NTUxODM0YmQ5MWJiYTNmYzE3ODUwNWNmODk3YWQyNzg4YzFmNmJmZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNThmZGNlYWNlNzA0NzcyNjYzZmQ4M2I4NmRkNWI2MDI2NmRiOThiOTVlMGU1NGZhZTIzNDM2NTY5NDUzNmNmYSJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts",
-          "version": "repo-file-v1:sha256:2c740fd13ee2f26f25357f257defd1f6431fc51c795c033f72bb7d964fa6d5e0"
+          "resource": "repo://apps/desktop/electron/mexerica/offline-outbox-store.ts#L16-L16",
+          "version": "repo-lines-v1:sha256:5fcea09a8cc0c681b210b7015697c458fb52b7d7b1a677762508bbad14324112:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWZjZWEwOWE4Y2MwYzY4MWIyMTBiNzAxNTY5N2M0NThmYjUyYjdkN2IxYTY3Nzc2MjUwOGJiYWQxNDMyNDExMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWZjZWEwOWE4Y2MwYzY4MWIyMTBiNzAxNTY5N2M0NThmYjUyYjdkN2IxYTY3Nzc2MjUwOGJiYWQxNDMyNDExMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTQzZmQ1MTdlOTc5ZjU1NjY2NDc0OTYxYjI0NGMwNTdiY2UyZDIyM2UzZWUwZDU0ZjIyNWQ5ZGZmNjdiYWMyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODc4ZDQ0NmUxZjQ0NWE2YmY0MzQ2MTY0ODgwNDg3YzBjZGZlYzQ2ODg2MDY3YThjYTMxMmU2Mjk0MmFhZDM4NiJ9"
         }
       ]
     },
     {
       "id": "claim_57d6b62b13cc7f87986d3f3dbdc4fb14",
-      "statement": "Desktop gates restart on the advertised capability, requires loss confirmation and keeps the previous key until enrollment succeeds.",
+      "statement": "Desktop gates restart on the advertised capability and keeps the previous key until enrollment succeeds.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-restart.test.ts",
-          "version": "repo-file-v1:sha256:6f4e72da78a8e4d4e48a2c0f362ef23a9a569aac432876b099ec7aab29ed4fc3"
+          "resource": "repo://apps/desktop/src/mexerica/vault-restart/VaultRestart.tsx#L61-L64",
+          "version": "repo-lines-v1:sha256:fe8010bfc05e078904f90f8fd7b34743a913f242abcd4f324b0d9ab01fc762de:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODYyMzJjOWNiODBjYWMyNTNiMzZlNDlmN2Q3ZGU1ZTQ5MDQ2YTlhYTQ2NGY2YzYwZmQwMzM3NWUyZGIzZGY3YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWQ0ZDMxZDIxMGE3NjA2NGNlMDY1NjcxYTY4YzUxOTQ5ZWFhYTQwMTJiZTNhY2UwNThlNzQ3ZTQwYjFiNzdhOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWRlODFlNTkyNDM4MmEyZmI2MTQ2NjQxMjQ5ZjIzNjJhZmE2YzI4MjE4ZjUwMDBkZDY4NmUzZDJjNGNlZTE2NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjhjNGE1NTJhMzk3ZDNkOTI2ZjE4ZDA3ZmU2YjI3NTZlZTdiOTkzM2MzZmEyZjdiNWZiYzIyOGNhYmJjOWI2NCJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/vault-restart/VaultRestart.test.tsx",
-          "version": "repo-file-v1:sha256:7df25820bfae149395587d06987cdbe41dd526bde774b05c53c70f44e4a816fb"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-restart.ts#L51-L51",
+          "version": "repo-lines-v1:sha256:e08ea3279df80826977abdb12ba8ac8a6d3f46e864955816d716db9ec861b8ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTA4ZWEzMjc5ZGY4MDgyNjk3N2FiZGIxMmJhOGFjOGE2ZDNmNDZlODY0OTU1ODE2ZDcxNmRiOWVjODYxYjhjYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTA4ZWEzMjc5ZGY4MDgyNjk3N2FiZGIxMmJhOGFjOGE2ZDNmNDZlODY0OTU1ODE2ZDcxNmRiOWVjODYxYjhjYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjI1NmJhYzU1NTdhNmM2NTIzNzQxZTRmMGY0NjJiNTc0NDNjZDQ2N2IyMTY4NGMxM2Q2YzFmNTBhMWZhNGNjYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2Y4YTYyNmE1MjgyM2QxNzNkODJjODliMWI0MTYyYmMwNzg2NGUwODQwMjU1MGNjY2M3ZTFhMDFhMjRjZDQ3OCJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-restart-pending.ts#L30-L30",
+          "version": "repo-lines-v1:sha256:5ffd112af2228387aafb8de758eaa3312440585ce68bc0df7f3033a26eb616a9:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWZmZDExMmFmMjIyODM4N2FhZmI4ZGU3NThlYWEzMzEyNDQwNTg1Y2U2OGJjMGRmN2YzMDMzYTI2ZWI2MTZhOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWZmZDExMmFmMjIyODM4N2FhZmI4ZGU3NThlYWEzMzEyNDQwNTg1Y2U2OGJjMGRmN2YzMDMzYTI2ZWI2MTZhOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmI1ODBlOTY0ZjgzYTQ3M2Y0M2Q0NDM4NDYyOTQ5ZDY4YjU2MDBmZGE3ODdmMTYzNzQ1ZDAwZGU4OWNiZjM2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmVhODY3N2NlZDFkOGVjZDhkYThlNTVlMzdkODZhZTVjNGMxMTVjZjEwZDY2YmM2MDVhMTAzMzg5Njc2YTBhMyJ9"
         }
       ]
     },
@@ -273,16 +361,20 @@
       "statement": "Local port conflicts identify the listener, and termination requires confirmation and fresh process and endpoint checks.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/local-diagnostics/service.test.ts",
-          "version": "repo-file-v1:sha256:5f76ec54d23f293c5d17ab0db23520e56d318deb6b725ec03c6e6cda4f132484"
+          "resource": "repo://apps/desktop/electron/local-diagnostics/port-inspector.ts#L10-L10",
+          "version": "repo-lines-v1:sha256:972d6d87578a3b1fdefc75b5b20fe55217bb83e9b12f11867a7a3e095637c672:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyZDZkODc1NzhhM2IxZmRlZmM3NWI1YjIwZmU1NTIxN2JiODNlOWIxMmYxMTg2N2E3YTNlMDk1NjM3YzY3MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyZDZkODc1NzhhM2IxZmRlZmM3NWI1YjIwZmU1NTIxN2JiODNlOWIxMmYxMTg2N2E3YTNlMDk1NjM3YzY3MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2RhZjdiMTYxM2JiNmI4ZWE0YWZmZjZkZGI0MjI4NWZmMDllMGZlNDAwNjJhZTVjOWY5ODgwNzA3NGM2OThhZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODVhOWNiNDRiNTk3NjFmNGIwYzk2ODFkNjY5ZWNhYTVlODEwYjFhMGNkMTY1Yzk3ZWYxMTQwYTRmMThiYmEyZiJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/local-diagnostics/port-inspector.ts",
-          "version": "repo-file-v1:sha256:db628cd45b047773b0305f4519660e7cf86445ff7d66294ace1d8ba312d076e0"
+          "resource": "repo://apps/desktop/electron/local-diagnostics/port-inspector.ts#L54-L55",
+          "version": "repo-lines-v1:sha256:60844bf287458e6b1c31ba346c04c8c8bb311307989f0af92789f42bba4af3b1:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmFhYzZkZTM1MGQwN2IwNGJkN2RjNzAyNjk4OWJjNTZhNWJkMGExNGVhNWQ1ZjQ3YTM5ZDUwYzRiOWU2OGViMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWMxN2M3MmQzODQ1NTdjYmQzMTdhNzAwMDVkNzE0ZTk5MWFiMWY1Nzc3Y2Q2MTQ0YjY5N2QyNjlkNWQ5YTlhOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjU0MTZiZTYwOGY3NTUxZWNlYzFjZmRkMWE4NjBhOThiMDEyMDU2Mjc4N2Y5MWY1MmZiNmE2NjIyNjk5MjU4MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2U5NDM1OTBmNzRkOGZhZTg4NWNhMjc3MzQ1ZjUzYWY5MmEwNzllMjMxOWQyZWFkN2VhMzVmZjJlNGZjMjEwYiJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/local-diagnostics/process-actions.test.ts",
-          "version": "repo-file-v1:sha256:fb09a4fe3d4ae4dcc93f8ab17aad55b2a8ba2c4f0650c15d5131cc41222d682b"
+          "resource": "repo://apps/desktop/electron/local-diagnostics/process-actions.ts#L151-L151",
+          "version": "repo-lines-v1:sha256:a29107571f12fd82f2ec214c45fed8423849bd4576a442ab6c2a933e1fea1543:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTI5MTA3NTcxZjEyZmQ4MmYyZWMyMTRjNDVmZWQ4NDIzODQ5YmQ0NTc2YTQ0MmFiNmMyYTkzM2UxZmVhMTU0MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTI5MTA3NTcxZjEyZmQ4MmYyZWMyMTRjNDVmZWQ4NDIzODQ5YmQ0NTc2YTQ0MmFiNmMyYTkzM2UxZmVhMTU0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzk5YTI1MmI5ZDJiMmE0ZmZmODVjZTAwMThkNTIwM2M5OTI2NmU3MDA4MzFkNmZlYzY4YjcwMmJkMTM1N2ZmZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGJmMzlhODcyMzY3MGViMGExYWZiYTEzNmExOTBhMzcyNzM3NmMyYmZkMDExZjBmZWEyMTM1NzU1YjRmOGQ2MiJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/local-diagnostics/process-actions.ts#L204-L204",
+          "version": "repo-lines-v1:sha256:24cd63ce1a2e4a7c36375130977fd3f61a942605fa22ad1f81dac64cc0d1e8c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjRjZDYzY2UxYTJlNGE3YzM2Mzc1MTMwOTc3ZmQzZjYxYTk0MjYwNWZhMjJhZDFmODFkYWM2NGNjMGQxZThjNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjRjZDYzY2UxYTJlNGE3YzM2Mzc1MTMwOTc3ZmQzZjYxYTk0MjYwNWZhMjJhZDFmODFkYWM2NGNjMGQxZThjNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzQ1YzNhZmRmNTE3YmVhMWExNDU2NTg3MWM1YWU1NWU4MWE0NTNiNGE1YzljOTExOWIzODFmNmNhMjVjZjJmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDlkZDViMzUzODc5YTNjZmE1M2EwNTNkYzlkNmRjNzFmMTY5OTM3YzZjN2FjODIyYTU3NjcyYjM3ZWMxZDM1NiJ9"
         }
       ]
     },
@@ -291,16 +383,16 @@
       "statement": "CPU and thermal notices offer scoped controls. The indicator restores dismissed controls, and Windows does not permit pausing.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/local-diagnostics/pressure.test.ts",
-          "version": "repo-file-v1:sha256:20a6bd53d5227f6a0a799ebc63ce9f9757b4b5241a5f64c44cf23a61a54832ea"
+          "resource": "repo://apps/desktop/electron/local-diagnostics/process-actions.ts#L87-L87",
+          "version": "repo-lines-v1:sha256:0387a34a712c56d5ca03b0f61e56a33ea498ac8526317bef1ebe4f752f771f2c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDM4N2EzNGE3MTJjNTZkNWNhMDNiMGY2MWU1NmEzM2VhNDk4YWM4NTI2MzE3YmVmMWViZTRmNzUyZjc3MWYyYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDM4N2EzNGE3MTJjNTZkNWNhMDNiMGY2MWU1NmEzM2VhNDk4YWM4NTI2MzE3YmVmMWViZTRmNzUyZjc3MWYyYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTFlODRkYzFlYjFiN2I4ODQyMWVhODYwMTc2MGU0N2FjNzVmMjNiM2JhOTk3NGI5YWUxMTNmYmRiOWNlYzhhMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWM5ODYwZWI2MGJkMzljYWNiZmQ1MzgyN2Y0MDhmMzU5Y2ZmZDFkNDA4OTZkZGM1Y2FiYzQxNjNjYTViMGMxMiJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/local-diagnostics/process-actions.ts",
-          "version": "repo-file-v1:sha256:1d15ec9cd21d5abcc8fa0c714eb5f80aa662f70812d5956433dfa8c8d32a51c6"
+          "resource": "repo://apps/desktop/src/mexerica/computers/LocalPressureNotice.tsx#L68-L72",
+          "version": "repo-lines-v1:sha256:1006a7eeae68395c2214f7ef8423de5633971a2934773ff8a0b9f69412bd09e4:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjZlOGE5ZTBhZDY1NGNjNTU0Y2IzODEyY2Q3ZTMyMGQ3MmM1MmU1YmZkNDBmMDg2YjA2Mjk0YTZmOTk5YjJkMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjRlZmUzMGI5YzU3ZjRkZTZiMzE4YmM4MWUxYWZlMTdlNmUzNTIwZDNhZmI5MDkxYjA2NzNmZDZlYmQ2M2Q4YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjUwYzg0M2NjYjY1MDQ4ODY0MjM2MzcxYzcxZWE1MzlhZTEzMTk2NDJlYTIxOWRiZGE5NzZjODBkYTU4NmI0YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTg5NzZiODM5NGNkMDBhNzQyMjNhMTUyNmUzMDQ4YTFmYWZjNjg2ZDZmODA5NDgzMGMxMDM5OGQ0ZmQ3ZWE0YiJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/computers/LocalPressureNotice.test.tsx",
-          "version": "repo-file-v1:sha256:43f1dd0408f90b72d38fe95c14c7e6272f56b23ac1fe4b6f12eb4dc2c93b7d41"
+          "resource": "repo://apps/desktop/src/mexerica/computers/LocalPressureNotice.tsx#L146-L146",
+          "version": "repo-lines-v1:sha256:5eb60f9c7d68de91b6f4b1e28f4679993d308d430379c1918cc645c3a919feea:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWViNjBmOWM3ZDY4ZGU5MWI2ZjRiMWUyOGY0Njc5OTkzZDMwOGQ0MzAzNzljMTkxOGNjNjQ1YzNhOTE5ZmVlYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWViNjBmOWM3ZDY4ZGU5MWI2ZjRiMWUyOGY0Njc5OTkzZDMwOGQ0MzAzNzljMTkxOGNjNjQ1YzNhOTE5ZmVlYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2UxZjFlODM5ZDBiZDA5MWQ1NjRjNTg4MjM2MDI2MGI0YzljMzA3MTZjZDMxMDFiMzkxYWVhNWNhNDUzZjk1MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEwODQxMDAxYjk2OTk2MDI3ZjZmNTJkZmE2ODk5MTFjODc3OTE1NGU3NDkwZWE5ZTlkMWNlMDg3MzYyMGRkNyJ9"
         }
       ]
     },
@@ -309,16 +401,20 @@
       "statement": "Packaged smoke mode isolates writable paths and suppresses the updater.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/main/app-paths.ts",
-          "version": "repo-file-v1:sha256:5c9cba1b86bec4c9249a67f4d561206ba63b869830efd09800ce2d50a35502f5"
+          "resource": "repo://apps/desktop/electron/main/app-paths.ts#L17-L17",
+          "version": "repo-lines-v1:sha256:ae60ff98a5f625006b60ec72c3df574d205251083a3143590d9e83998e4f684f:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWU2MGZmOThhNWY2MjUwMDZiNjBlYzcyYzNkZjU3NGQyMDUyNTEwODNhMzE0MzU5MGQ5ZTgzOTk4ZTRmNjg0ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWU2MGZmOThhNWY2MjUwMDZiNjBlYzcyYzNkZjU3NGQyMDUyNTEwODNhMzE0MzU5MGQ5ZTgzOTk4ZTRmNjg0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDM5M2UyNGFkZTk4YjJmYzYxNTEzN2NmNTgyYmZiYzFiYjVhOTg4NTY1ZDBkNTdkMTRkYjNjYzRhMjJlNzJmMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzkxN2NhMzQ2N2E2MWQxZDA5N2QxYjM0NjMxNDYzZWM0M2Q0MmFmMjg1ZjE4ZDVmZjAwMTA4ZjZhYmM2YzY2NiJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/main/updater.test.ts",
-          "version": "repo-file-v1:sha256:0a7021395657d8b63baa65cf17ce9f37a1331f6f27a456e906f7cf021cea0be9"
+          "resource": "repo://apps/desktop/electron/main/app-paths.ts#L36-L41",
+          "version": "repo-lines-v1:sha256:e499e5cb992c7aaca8f0e8132fcf9b2f538576e8d7aded0627fb2ff5cf8d7fe9:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmI3MGY1ZWZiZmEzN2U1ZDBmODgzM2M1NzdiYmQ2N2NjYWYwYmZiOTUyNDBmYmEzZmM0OTM1MTZiOGE4ZjBkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDM4MWFjZmRhMTg0ZGM1NzljMTBkMmJkOTBmZTU4ZGFkM2M1MGRkZDRhMzI2YzM2NTBlMGUzNjAwZGM1MTAyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWNjYzlkOWIzMTU0M2NlMDYyMDI3N2IwMzhlZTk1MWNiNmYxM2UzZTc1MzNkZDU0NDI4ZTUxZWMxMWYzNThmOSJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/main/updater.ts",
-          "version": "repo-file-v1:sha256:57cd82e7ad50dd6ec305c5f414f17f82a7cb180be63940b96e5b75b81a07ce43"
+          "resource": "repo://apps/desktop/electron/main/updater.ts#L34-L34",
+          "version": "repo-lines-v1:sha256:5b4940436a0d2676a374bd1b0d6af882f2aa617dabc72abf2e990491ec5306d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWI0OTQwNDM2YTBkMjY3NmEzNzRiZDFiMGQ2YWY4ODJmMmFhNjE3ZGFiYzcyYWJmMmU5OTA0OTFlYzUzMDZkNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWI0OTQwNDM2YTBkMjY3NmEzNzRiZDFiMGQ2YWY4ODJmMmFhNjE3ZGFiYzcyYWJmMmU5OTA0OTFlYzUzMDZkNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjljNDZjY2QwNWJhY2ViMWFmNDZhNzY4MmQ4ZTUwNWE4YTk0MmY3NDI0Y2IwZDkwNDhmMDUzZGU1NjM4NzVhYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjY5ZTIwZTE4OGRhZTBmM2RiZGU3NDNlMTA5YjllZGUwM2M4ZTFkZWFlNWY4ODgxZGJhNTU1YjI5ZmI5ZmM2YiJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/updater.ts#L239-L239",
+          "version": "repo-lines-v1:sha256:d18b0f1ad43a8cf099d50beffaa130ae5b3d9ec62d8a3dba531a384e639239ff:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDE4YjBmMWFkNDNhOGNmMDk5ZDUwYmVmZmFhMTMwYWU1YjNkOWVjNjJkOGEzZGJhNTMxYTM4NGU2MzkyMzlmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDE4YjBmMWFkNDNhOGNmMDk5ZDUwYmVmZmFhMTMwYWU1YjNkOWVjNjJkOGEzZGJhNTMxYTM4NGU2MzkyMzlmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2FlNmY5OWNiMThhMDU3N2VmZTBiYWFjM2Q1NmM2MGJiOTE2ZjMzZjY1Y2M5YmI2NTZmZjZlYzVlNzMzMGVjNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2Q0ZjMyYzg1MDNlODVjMmExNWRkYjYyNDgzMDk2MDRlODYxOWFlOGU4OTg1YzBiYWYyZTNjMjdlYmY0ZTI5MSJ9"
         }
       ]
     },
@@ -327,20 +423,16 @@
       "statement": "Project commands are isolated per worktree, deduplicate starts, limit automatic restarts and replay output on reopening.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/project-workspaces/process-manager.test.ts",
-          "version": "repo-file-v1:sha256:2621ade79b5a4b4fa4b6d90d0f3d6a8fdcb3a6a9d84c17b7e63d0060abea9b44"
+          "resource": "repo://apps/desktop/electron/project-workspaces/process-manager.ts#L68-L70",
+          "version": "repo-lines-v1:sha256:fa626f980bc28028197736e0497541aa3699cf0e90ac3b47e57d1d6d668bb829:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjU2NWQxY2Y2NGEyNTI2OWFkOGEzNzBlZDBmM2U2ZjM2Mzk3NWMyZmFlMDYwYzczNDc3ZDQ2Zjc1ZTczMGU3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDFkZDQ0NDc4NmU1Yjc1ZjI4ZjRlNTZlMTk1NTk1OTZkZjA1ZjJkMWE4ZTE5ZDViOWUzODY3Mzk0MmFmZWU1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2QwMjI2YWI4ZTg4ODRmMDAzZDNlMTFhNjhlYmIwYmUxYjVhOGIxNTkzMGVhNjUxMGI2MDA4MDk0NTFiNjk2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWZlNjJjZDVlNjkwMzgxMTNhNzRmYzRhZWVhNTM2YThlYmZkZmU5Yjg5OGNhNTA3MTUzYzk2ZjkyZTJjOThlZSJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/project-workspaces/restart-policy.test.ts",
-          "version": "repo-file-v1:sha256:94ddc61148e9f1e182c067598278034e6551f9058a69a882de88865870dc64a2"
+          "resource": "repo://apps/desktop/electron/project-workspaces/process-manager.ts#L76-L77",
+          "version": "repo-lines-v1:sha256:b18229a5fe124a85aa3d03725fd17ea934ee4636361225352c5ca5dd96a7b809:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjY2ZTQyMGJjZGU2MWI5OGRkNGQ5NWJiNmZhMGI4YjJlNjg4OTZjY2Q2ODc3NjIyYWMwOTg3ODdkMGIzMDA0ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDgyMGJlZDZiNzQzNjUzMDdjOGYwNjM0MjQ2YTg2MGEyZmI3MmIzMGViNzBkODEwMmE3NDU2MjY2ZmUwZWNmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTU4ZGJhODk0MGU4NzQ5ODdhMzExNjNhNmEwMzRlNjViOTc2NzIyZTRjYjU3MmI1YWU4ZjJhODRkNWQwNGY3NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWJkZDQxN2YyOGNmNWViNzg1OGQwNjBiZTk4MGY1NjBmYTRjY2Q2NjE0M2RkNmVkZTFiMDUxM2E4NDBkNDQ5ZCJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/project-workspaces/CommandOutput.test.tsx",
-          "version": "repo-file-v1:sha256:c6704c9174293905db5f705178c01fa6dedbc38531e84d4e1e97d7256cdf2f8c"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/main/project-workspace-ipc.test.ts",
-          "version": "repo-file-v1:sha256:9d0c257d02f7101337c9725bf79dce489c435e93d06fa167bcd871746e432d91"
+          "resource": "repo://apps/desktop/electron/project-workspaces/restart-policy.ts#L2-L3",
+          "version": "repo-lines-v1:sha256:fb5f9313757d93cf9a6956cd4f21dad6db51a373f73a975f78bd6db51c54aee2:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTI0NmE4ZTViY2I2Y2FmMTA0OGRlMmVhODYyNTM4ODhmOTc0MDU5MmY3MWI4NDg2ZDNjNDA4ZWVlNmZlMDY5NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjM3Zjk3NDRlNzhiNDlmYjU2YmY2NzIyMTU3MGIyN2U4NGVkOTQ3NGQwYzZmZTVhYTk4NTJkMTg3MmJiMmQ0ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTVlZjdhMjUxZjczYzVhNWQwODZiZDg5YWY4ZGUwNjA3N2M0ZmEyNDk0MDRjYjc1NDNhOWRkYmNmOTI3NGQ5NSJ9"
         }
       ]
     },
@@ -349,82 +441,86 @@
       "statement": "The local Bot records store uses SQLite and snapshot filters.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/test-fixtures/projects/dados.tsx",
-          "version": "repo-file-v1:sha256:cbeb60f79a96e224fc5162907e15ca41115b857acf864b761430e0dee659fb18"
+          "resource": "repo://apps/desktop/electron/mexerica/bot-data/local.ts#L2-L2",
+          "version": "repo-lines-v1:sha256:93754330e01d2746572a9c263b51aaff5a49bef89494e3f05e70af0b9072c104:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTM3NTQzMzBlMDFkMjc0NjU3MmE5YzI2M2I1MWFhZmY1YTQ5YmVmODk0OTRlM2YwNWU3MGFmMGI5MDcyYzEwNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTM3NTQzMzBlMDFkMjc0NjU3MmE5YzI2M2I1MWFhZmY1YTQ5YmVmODk0OTRlM2YwNWU3MGFmMGI5MDcyYzEwNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzE1OGZkZjMyMTIyMDcwYTE3YmI2ODU1MmZjNjVmYmVhMGRhNzgyMGFkZmEwMzAwYzA1MTk4MTA2OGU1OGFlYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTEzNjA2ZWE1M2Q0YWI0YTQ0NjIwNzNlYjRlNTNkNmQ3NDU2ZjUyY2U0MjIzNjI1NDUzZWM5OWRlYzk2ZjVmMyJ9"
         },
         {
-          "resource": "repo://apps/desktop/test-fixtures/projects/storage-snapshot.ts",
-          "version": "repo-file-v1:sha256:f98cbda8f647fd5f503c21ef9ba67ab90a432d972a08b985357fc6ac5c6d4ffa"
+          "resource": "repo://apps/desktop/electron/mexerica/bot-data/local.ts#L21-L21",
+          "version": "repo-lines-v1:sha256:30c9a238596dd7b2e242588a14abfd5fc11383cc9ce6360e81595f2416885974:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBjOWEyMzg1OTZkZDdiMmUyNDI1ODhhMTRhYmZkNWZjMTEzODNjYzljZTYzNjBlODE1OTVmMjQxNjg4NTk3NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBjOWEyMzg1OTZkZDdiMmUyNDI1ODhhMTRhYmZkNWZjMTEzODNjYzljZTYzNjBlODE1OTVmMjQxNjg4NTk3NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGQ3NzUxMWUxNDE1ODg2NzE1YTAzMzhiYmMwYjk4NjhiYmE3M2IwODc3NGYzODMxMGJlMzhiZjFlMGY4ZDBjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDVlMjJjMDcxNGQ0MjMyZGRjNWJmMDc4YmQxZDhlZDFjNDI2MzhjZjU4NWQ3OGEyNDdhN2UxODEyNDU3MmRjZiJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/bot-data/records.test.ts",
-          "version": "repo-file-v1:sha256:8f2d5c4544dd457f6612bd0329ddab7b185d746b7e9f038ea61b402ce9cae5d1"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/bot-data/local.ts",
-          "version": "repo-file-v1:sha256:02adc96be5dfef7029d7d7f228d1c7d69af4fefc423a28262424b27407d53633"
+          "resource": "repo://apps/desktop/electron/mexerica/bot-data/local.ts#L127-L127",
+          "version": "repo-lines-v1:sha256:7fa7edcf15e8c5b061e587a80c726c39fca20f1bc501e9cf63931528c4518b0b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ZhN2VkY2YxNWU4YzViMDYxZTU4N2E4MGM3MjZjMzlmY2EyMGYxYmM1MDFlOWNmNjM5MzE1MjhjNDUxOGIwYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ZhN2VkY2YxNWU4YzViMDYxZTU4N2E4MGM3MjZjMzlmY2EyMGYxYmM1MDFlOWNmNjM5MzE1MjhjNDUxOGIwYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjBlMTEwNzY3NjdhZjQ1YzBjOGNmNzA5MGZkOThjYTdhMDgwZjQ1NDBjZDEzMTMyNTAwNDRkYTlhZDc4MTAzYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDI4YjYyODE0ZWZmNGI5ZmU1ODE5OGEyY2MzMjY0ZGNiNzhjMjNkYTBjM2RlZjkwYWRkMTVkOGZkZWE4ZmVjNCJ9"
         }
       ]
     },
     {
       "id": "claim_65cc374d4dbb841936c25102358071ea",
-      "statement": "Local cleanup revalidates a current preview and permission in an exclusive transaction. File removal requires separate confirmation.",
+      "statement": "Local cleanup revalidates a current preview and permission inside a write transaction. File removal requires separate confirmation.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/mexerica/bot-data/disposal.test.ts",
-          "version": "repo-file-v1:sha256:5ae57f24a067163e5d95ed26ed7e5425d5db24f4322399b8e1925bcb5e4c00de"
+          "resource": "repo://apps/desktop/electron/mexerica/bot-data/local.ts#L34-L34",
+          "version": "repo-lines-v1:sha256:87d0f4c9fb4d802b2dfc009f299af0b5843c77892638b5bd8ed59575badcae3e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODdkMGY0YzlmYjRkODAyYjJkZmMwMDlmMjk5YWYwYjU4NDNjNzc4OTI2MzhiNWJkOGVkNTk1NzViYWRjYWUzZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODdkMGY0YzlmYjRkODAyYjJkZmMwMDlmMjk5YWYwYjU4NDNjNzc4OTI2MzhiNWJkOGVkNTk1NzViYWRjYWUzZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWZhZDI5ZDYwZWUxYjEwZDY0MWFiOTEwMGU5Njc4MDIwOGRiNTBhNTBlZmQwZjc4ZTQzZDBiZGVjNGFiMDcwMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzkyZGQzMzRhNDQwZTViOTY0ZDY4NzcwM2QwYmI1N2JiMjg4MmE1NDAzZDRmNjc0MzQ0ZDRiZTdhOWYyMWE1NiJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/mexerica/bot-data/local.test.ts",
-          "version": "repo-file-v1:sha256:e3987dc5de530a44bc68ebc71038c47bb920ba33e345dff8d4331acf7f3219b6"
+          "resource": "repo://apps/desktop/electron/mexerica/bot-data/local.ts#L70-L70",
+          "version": "repo-lines-v1:sha256:d72bf65cf9e7849acad71442432434093816e3a37e7e50c97b340d7d54ae3392:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDcyYmY2NWNmOWU3ODQ5YWNhZDcxNDQyNDMyNDM0MDkzODE2ZTNhMzdlN2U1MGM5N2IzNDBkN2Q1NGFlMzM5MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDcyYmY2NWNmOWU3ODQ5YWNhZDcxNDQyNDMyNDM0MDkzODE2ZTNhMzdlN2U1MGM5N2IzNDBkN2Q1NGFlMzM5MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGZmMTc5M2I2ZTlkYzFiZDIzNWU0ZTMxNjEzYWVhYzUwOWNjYTljNDQ5M2NmMjE3NjI4MTNkMjAwNGNiODEwNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzBiMDBmYzg3NTc3Y2IwNWM4NDg5YjdlMDcwZGE4Yjg1N2E2ZjIzNzIxYmUyNDI3M2E3M2JhYzMyMDY0MWE1NCJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/bot-data/StorageActions.tsx",
-          "version": "repo-file-v1:sha256:a6d2de2d263a2915e17d6c93fd6db51af440ee3b843ef71e61f665d0802f824a"
+          "resource": "repo://apps/desktop/electron/mexerica/bot-data/local.ts#L134-L134",
+          "version": "repo-lines-v1:sha256:10c29be2b67d9ec56ae4a21aea6eeb50a3304e324d52332cc1ef47dd6701c8c8:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTBjMjliZTJiNjdkOWVjNTZhZTRhMjFhZWE2ZWViNTBhMzMwNGUzMjRkNTIzMzJjYzFlZjQ3ZGQ2NzAxYzhjOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTBjMjliZTJiNjdkOWVjNTZhZTRhMjFhZWE2ZWViNTBhMzMwNGUzMjRkNTIzMzJjYzFlZjQ3ZGQ2NzAxYzhjOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmExYzhmNDU1MmExNTE4NWRiYzA1MTlkN2UwMTlkYjNmNmUzM2RhYWQ0MGYwODY0NWE3OGQ1NzA1YzQ3NDU2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDllNjk0NTI0ZjgxNThlNmNiOTM1MDY0MDk2MDIwNjlmZDVhZTY3ZjA3NTA1MzE5NTg1NDY2Y2FiMWRiZTMxNSJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/bot-data/StorageActions.tsx#L11-L11",
+          "version": "repo-lines-v1:sha256:609e6c2713751d8d441229c8b05dd83abe0ec87bfa65a832297b1a3c7d1249f6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjA5ZTZjMjcxMzc1MWQ4ZDQ0MTIyOWM4YjA1ZGQ4M2FiZTBlYzg3YmZhNjVhODMyMjk3YjFhM2M3ZDEyNDlmNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjA5ZTZjMjcxMzc1MWQ4ZDQ0MTIyOWM4YjA1ZGQ4M2FiZTBlYzg3YmZhNjVhODMyMjk3YjFhM2M3ZDEyNDlmNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWQ5Nzg2YzUxOGU3MjhiNGUzM2E4MzUzY2M1MjFmNmM0ZmJkMjU4NDdmY2JiY2Y1N2I4NjZhNTBiYjMxYzA4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjc0MTIwZDNlNDA1ZDE2YThmNWY3YjE5MDg5MTg1NGE4ZDlmY2JmNDNkZDRhMTExOWU0NzBkZTc3OWYxZTI0MCJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/bot-data/StorageActions.tsx#L34-L38",
+          "version": "repo-lines-v1:sha256:5cefcf85d3e53cc0975ea362039aaaff9883f8f81126819b5b7906cf64252bda:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjA3ZmRkMjU0NDg1YzFhOTI5NGNlMmMwNWRmZWE3MDU3YWMyYjBhYTBiMzc4ZjIyNDJmZjg3N2M2ZmUxMTlkYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODAyZGE5ZDEwMDU0YzdmZDU1MDliYWM5N2IzM2RjODUwMGYyZDU5MWUzMmZlOGQ3Mzg0YjcyNmYwNjQ4MmRmZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWQzM2YzMWNiNWQ1OWRjYjI1YzY5ZjViNGY5YjAzMjZhOGY3NTNiODhjNzNjYWFmMmEzMGJlNjFkYzRhMWIyMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDFjZTU2Nzg2ZDA0Yzc0NGMxZDNlNjQzMmVhMGIyZmVhMjNiZGRhMDY0NWIzZTU3YjgxNzBiMWQzOTM5MzM2OSJ9"
         }
       ]
     },
     {
       "id": "claim_ba3a4b440338388addf0fae963948057",
-      "statement": "Device-local code setup requires an opted-in packaged supported Windows build and secure storage. It binds to the login revision and prevents capture while active.",
+      "statement": "Device-local code setup requires MEXERICA_VAULT_TOTP, a Windows build that excludes the setup window from capture, and secure storage. It is tied to the login revision and prevents capture while active.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-totp/platform.test.ts",
-          "version": "repo-file-v1:sha256:f174fdabe1b46258c904376432fb17da71391b966fa44b4a049e42cff577abd3"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-totp/platform.ts#L19-L20",
+          "version": "repo-lines-v1:sha256:4e87e8ce66f09c054c6e889e71577133a3fb4d5e08804891224c2f0e331fe8de:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2QyOTg0MTE0YmU0NDA1ODEyNGE1OTkyNTdlZjljYTdjODM5ZTM4NmQ0ZDdkZDIzNjg5NTZiMzg1NTBlMjBjZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWU0NzBlZDRiM2EwYjM1MjQ2OGY4MzZlMGQxZmIyZWJlZWM0MTFlZWQwOGNiMGI2ZDdhNjFlZDdmYWFhMDc3NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjY2NGQ2MTZmY2I5NjRlYzQ1ZTNlZjI1M2MwNmJiMjVhZWI3MTc1MDY5MDU0Yzc0MjM3ZTdmYjRmOWJjYWRjNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjE0Yjc1MzY0MGFhMWYyMWI4NTA1M2NlZDg4MGUyMGY1Y2RhZjU3Nzk4Y2U5MTljZTVlOGUyZDdhMjI5MmE2NyJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-totp/store.test.ts",
-          "version": "repo-file-v1:sha256:6bb7514272c9040918284176c8d27c37ff109ac13041d8ca2447b29f10e848bc"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-totp/platform.ts#L26-L26",
+          "version": "repo-lines-v1:sha256:25205e97201cc80928e0480c5b6f6ecfc9d1300df1fac6a9bc37b481e5a014a2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjUyMDVlOTcyMDFjYzgwOTI4ZTA0ODBjNWI2ZjZlY2ZjOWQxMzAwZGYxZmFjNmE5YmMzN2I0ODFlNWEwMTRhMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjUyMDVlOTcyMDFjYzgwOTI4ZTA0ODBjNWI2ZjZlY2ZjOWQxMzAwZGYxZmFjNmE5YmMzN2I0ODFlNWEwMTRhMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjM4YjhkODRlM2ZlM2M0YTEzYzZhNTg1MjM0ZDZhZTgwNjJhOGFkNmE0NzcwMDgxNWQyZjFlODRhMjU5MjEwNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWUwODdiMGNlZWE1NzVmZWEyMzljN2Y3ZTAzMzk4ODBiM2UyYTZkNTAwZDZiMTQ4ODQ5YjdhODA3MzA3ZmIzNiJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-totp/capture-guard.test.ts",
-          "version": "repo-file-v1:sha256:7309715451185c53615c7e86d19c4f84b0723428e9be63906aafbbc713d37d46"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-totp/platform.ts#L38-L42",
+          "version": "repo-lines-v1:sha256:7f9c9fdd0df7b118590947f1dcbf205aaed62c7b883388cc7d1ccb3ec4f6641f:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzNiYzRhOWZhNjkzM2U1YTJlM2I3ZDYwYmEwZmFmYzljOWRlNjUzMDBhNDU0NTMzOWIyYmQ5MjQ0OWFkYjhhNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzc0MTc0YjQwODgyZjYzNzQ0MDZjOWJlZGNmNzExMDI4YmZjNjRhNDYwZTlhZjZiZDUyZTRkNDUzYTc5MGViYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmVlM2M3MGI0MGU5ZWNkMjcwNTI0YTIxZDdmMmVkYjY5ZDI3ZmI5YjI2NWFlYWE2OWEyYTQ4NzdmYTg0YzQ4MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2YxMzE1MGQyMWM2YzY2NTRiNzk1YWQ2MjBmZjdmZGJkNDVhNDU5NWMyMjg3MzJhZjRiNzdjZjAwNTU2NDYwYSJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/mexerica/vault-totp/channels.test.ts",
-          "version": "repo-file-v1:sha256:cd58b7fad124d4aff388515dddfd702c5043c62ed8ec9fd8ca7dc8098c56d1b2"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/preload.ts#L22-L22",
+          "version": "repo-lines-v1:sha256:3dd4fa99517f1e246a29df58726709874f0f059f5fa2d8cd4af9ba1a7d49d8cf:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2RkNGZhOTk1MTdmMWUyNDZhMjlkZjU4NzI2NzA5ODc0ZjBmMDU5ZjVmYTJkOGNkNGFmOWJhMWE3ZDQ5ZDhjZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2RkNGZhOTk1MTdmMWUyNDZhMjlkZjU4NzI2NzA5ODc0ZjBmMDU5ZjVmYTJkOGNkNGFmOWJhMWE3ZDQ5ZDhjZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTZkMTkwMWRkYjE5YjQzOGRlNTU0NTE3MDRmMmQxMjg0NWQwZDAyODA4OWEwMzJlZGVjNGRkM2U3NjhhNzcwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDliNzQwYjBjY2M4MTkyYjA0NjYxMTc4NmFkZmRjYjA1Mjk0MzcwMTMwYWIwYzk3M2IzYTE5MDk3M2UxOTc2MSJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-totp/capture-guard.ts#L62-L62",
+          "version": "repo-lines-v1:sha256:6cbc62e47fe549bd4be850e6c0c2e371a2af7d17d803bd5dbcc511d83d449765:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNiYzYyZTQ3ZmU1NDliZDRiZTg1MGU2YzBjMmUzNzFhMmFmN2QxN2Q4MDNiZDVkYmNjNTExZDgzZDQ0OTc2NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNiYzYyZTQ3ZmU1NDliZDRiZTg1MGU2YzBjMmUzNzFhMmFmN2QxN2Q4MDNiZDVkYmNjNTExZDgzZDQ0OTc2NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTQ3YzkxZTRkNzlhNDJkMjU3NDAzMmZiY2RhMWJmMjcwNGQ4NWFhM2IzNjI0MzhkZWZmNThhMzhlY2RjZjJmOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDg4Nzk2NDgzNWU4NjQxYmIyMWY5NmUwYmY4YTg5YTAwZTI1ZjljN2QyYjg5YmYyZGIzY2NmMDYwZmFlYjE5YiJ9"
         }
       ]
     },
     {
       "id": "claim_cf2d3a33597ceba1a9208bbe2a92a09e",
-      "statement": "Electron main owns Skyberga transport and execution; the overlay reflects session snapshots. A revoked or uncertain operation is not silently retried.",
+      "statement": "Electron main owns the Skyberga session: work asks it before each step, a grant from before a pause is refused, and a step that may have gone out is not repeated.",
       "evidence": [
         {
-          "resource": "repo://packages/skyberga/README.md",
-          "version": "repo-file-v1:sha256:94fd711e5027738475b0d3220c73147ad6cdf3ef1f13e941ce0b236717418a7a"
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/work.ts#L2-L3",
+          "version": "repo-lines-v1:sha256:480a37a008a0d455e73cb41258688565079f19d2fd32f7a87c776b95236e96d6:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzc5NDc3YTc4N2U4NmQxMjRhNzEzMjQ0ZDUzMTY2NjY4ZmY1ZmNlZjg3MWVlMjIyMzcxMmVkM2QxYTZjMzkzYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcwNTgyYzEzOGIwOGI5NjgwZGZhNGQ1YTA2OWFmNDFmMjAxZTZmM2U3MzU4N2NiY2U2NWEzNGRhNWIyNmI0OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmM5ZjcxMjBhMzBjMjIxZGJjNTFhY2NkNmI1MGVkODM2MzNkMTczYWVlNTFkMTk5ZTNmM2E4YjZjYWJmYWUwNSJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:36693c2b4a7a30fa7c05a978234c08b51eeb2e5cb7123b683c7217a0cccb4d5f"
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/work.ts#L18-L25",
+          "version": "repo-lines-v1:sha256:1cfe597eb1b19f742d5063bc7fc0419e2352dd84cd9fe42b40d7f7c1e3736822:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTBlNDVhODFjOTU4ZTk3NGNmNjMzMTg0YTFkYWQ3MWQyNTZlYTEzNWY1N2ZlMDI1MGEwOTkxMTVjZWNiZDkwMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjcwZTU1MTQyZDM2MmUwZWNiMjVjN2UwYjU4MTYxNzEzMTFhMjNkNTYxNmRkYTkyNjU2ZGFmZTdmZGEzYmNmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDEyYzBlNmNiODcxMTg0ZjA4MTk1MGFlM2E0MzQyNDhiOTcxYThjOTQ2NDhlNTQ5NTgxZTIyOTQ0ZGY1ZjBmNiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/skyberga/tools.test.ts",
-          "version": "repo-file-v1:sha256:c3bd526cb666dd61a1ca7c3cb1a5438503d1c0f5538a3d4218f7c28ff43b7810"
-        },
-        {
-          "resource": "repo://apps/desktop/src/mexerica/skyberga/SkybergaSettings.v13.test.tsx",
-          "version": "repo-file-v1:sha256:5c1605f30a700b5fdc1fe30a62040f8263f54f9c1343c081ce0c69444d1beee2"
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/work.ts#L169-L182",
+          "version": "repo-lines-v1:sha256:09169e3fd8d90fa30e98866fa98d0ebb7cfcd4c2750f6b37d4c2edaf488270a7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5Y2JiYzY1NDY5ZGIxY2EyODQyZWZkOTdkZjdlZTJjZTZjYzE1NzE0ODJkMDFhMThiNzkwYTEwYzdjNTEwZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFjZTliZjA1MDVhYTY2Yzg2ZDhmZDYyMjVjMGE2OTlmNGY0Njg4MDVkODIzZTVhMjI4MWE3YjhiMGVlMGQ3Y2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4M2E0ODhiZDM1MTEzNjNkNWRlZDE1NWY0ZDdmNjgzN2M4MmU5ZWFiZjAxM2I5MjE4ZWJmYWU3OTI1ZGEwZTcifQ"
         }
       ]
     },
@@ -434,7 +530,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/session-controller.test.ts",
-          "version": "repo-file-v1:sha256:297076366fb95799a63536f83840a6ad031c1fea8f06bc806c99854b283dc2cd"
+          "version": "repo-file-v1:sha256:50beed6f3ed5ff5c697ca28d2b93e584598410a33c2e47127999f38ae7bcfb79"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/decision-credentials.test.ts",
@@ -442,25 +538,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/skyberga/SkybergaSettings.test.tsx",
-          "version": "repo-file-v1:sha256:07e989850e341af224b21bf967ec8bb18109f3a4f7cffcbab493d81fca45c697"
+          "version": "repo-file-v1:sha256:83da748de7f3d8553356f92464dfd6b46c4f46fc86146d5ecbfa11b39e717a99"
         },
         {
           "resource": "repo://packages/skyberga/src/providers.test.ts",
-          "version": "repo-file-v1:sha256:b13601b22e138eb5d12959e3a1029ef99db4c96d6a79f89aeb6c6a11388dbb20"
-        }
-      ]
-    },
-    {
-      "id": "claim_89039beb866767a1903ec509607556d8",
-      "statement": "Vite builds the renderer and, through vite-plugin-electron, the Electron main entry electron/main.ts and the preload and browser-preload scripts into dist-electron; package.json's main is dist-electron/main.js.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:9a280b174d75a9563e39dcc96abdcebf3e9d63b3c52827fd533ea68abaed0492"
-        },
-        {
-          "resource": "repo://apps/desktop/vite.config.ts",
-          "version": "repo-file-v1:sha256:31dea00d75d44331cf1fd1b0646f804ad0b511c5b4c1e9cd7458726fe3f3b091"
+          "version": "repo-file-v1:sha256:9e0f616a7b515e5efbd6d3e9a2d5aa2d828318f91e3a8d5d93ecbd356883e2e9"
         }
       ]
     },
@@ -469,86 +551,32 @@
       "statement": "The deployment passes the voice settings version (MEXERICA_VOICE_SETTINGS_V2) through the recipe.",
       "evidence": [
         {
-          "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:c3282457810c1f10858096369199dab9bfa52794507238c770d554c49460e9d5"
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml#L146-L146",
+          "version": "repo-lines-v1:sha256:39c0392cfa730d39e9ab9aed900dfddb342de4e481e59fbd67ba03af10f14f28:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzljMDM5MmNmYTczMGQzOWU5YWI5YWVkOTAwZGZkZGIzNDJkZTRlNDgxZTU5ZmJkNjdiYTAzYWYxMGYxNGYyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzljMDM5MmNmYTczMGQzOWU5YWI5YWVkOTAwZGZkZGIzNDJkZTRlNDgxZTU5ZmJkNjdiYTAzYWYxMGYxNGYyOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzg1NDRiYmVmYzFlNDc1N2RjZDdkN2YyZGVhZjZjZThlYzJjYjlmYTVhZGZmZjYwYmVmZDEwZjI5YjY1MWNjNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTIyYTNiYzBjZmQ5Y2YwNTFjODMwY2Q3NzFkNWQxYWViMGY3N2Q1N2I3Y2M5NmNmODI5MmQwYTk0NTFmMWM2MCJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:e767dce8d3e5ef67d18687f459802f02b0869612fdeff42c03f910cbffbaf72f"
+          "resource": "repo://deploy/mexerica/env.exemplo#L175-L175",
+          "version": "repo-lines-v1:sha256:e7c7c9833c80c27cc08b4567febb905f74084457529daa6ed711df49080c0d5b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdjN2M5ODMzYzgwYzI3Y2MwOGI0NTY3ZmViYjkwNWY3NDA4NDQ1NzUyOWRhYTZlZDcxMWRmNDkwODBjMGQ1YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdjN2M5ODMzYzgwYzI3Y2MwOGI0NTY3ZmViYjkwNWY3NDA4NDQ1NzUyOWRhYTZlZDcxMWRmNDkwODBjMGQ1YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGEyMGNjZjRjZjVjYmU0ODlmYmUzNGZjYWVmMWJkZDc0MTY3ZGE3MmRmODMyMzRjNGMzOGFjYmY3YWZlZTEzZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTA0NzFjNzY2ZDc1NTE5ZGMwYWE0NTA2NTcxMDk2NTg0YTBlMTNhYjBjZDA5ZjIyOGVmY2RlZDM0MWU1ZDliYSJ9"
         }
       ]
     },
     {
-      "id": "claim_e101d44ff0001a653dbddfc80c2488dc",
-      "statement": "main.ts spreads the per-area channel maps into one object and registers each channel with ipcMain.handle.",
+      "id": "claim_b61eeda5e6ea4f2382d3d509f4cd774b",
+      "statement": "Usage data is off until the person turns it on and is sent only while the backend is Mexerica Cloud. It is a separate choice from crash reports.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:0d2632634c6ef05a88750c320a3e297df6375660d75d420025d787347564e5a1"
-        }
-      ]
-    },
-    {
-      "id": "claim_035b69151568b912034a226e0933eaf7",
-      "statement": "Desktop takes a single-instance lock so deep-link relaunches reach the running window via second-instance, handles open-url on macOS, registers the mexerica:// protocol only in packaged builds unless opted in, and opens a CDP port only when ATLAS_DEV_CDP_PORT is set.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:0d2632634c6ef05a88750c320a3e297df6375660d75d420025d787347564e5a1"
-        }
-      ]
-    },
-    {
-      "id": "claim_4bd3301efc0266392b3d24b37c5482ca",
-      "statement": "On ready, the main process routes fetch through Chromium, initializes browser sessions, resolves the backend socket proxy before starting the local runtime, installs menu and locale, restores windows and starts update and changelog polling.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:0d2632634c6ef05a88750c320a3e297df6375660d75d420025d787347564e5a1"
-        }
-      ]
-    },
-    {
-      "id": "claim_aab777a3daa400862ebe0e51d6cd8354",
-      "statement": "Quit teardown cancels pending integration installs, stops port-forwards, closes terminals, runtime desktops and pod exec sessions, flushes analytics and stops the local runtime, waiting briefly for node-shell pod cleanup.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:0d2632634c6ef05a88750c320a3e297df6375660d75d420025d787347564e5a1"
-        }
-      ]
-    },
-    {
-      "id": "claim_16c5ffaccb226184ba005e2b1196c327",
-      "statement": "The preload merges per-area API objects and exposes them to the renderer as window.api through contextBridge, exporting their type as API.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:a45675f415717ea03c14d57635b3894bdd01a334d5674557778c1d09a2e9e51b"
-        }
-      ]
-    },
-    {
-      "id": "claim_f21ef39c469a6537bbbecbdf1a50fc2f",
-      "statement": "The attachment and offline-draft bridge is also restricted to the app main frame. Local draft commands are bound to the signed-in hub and account, and refuse persistence when operating-system encryption is unavailable.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:a45675f415717ea03c14d57635b3894bdd01a334d5674557778c1d09a2e9e51b"
+          "resource": "repo://apps/desktop/electron/analytics.ts#L2-L5",
+          "version": "repo-lines-v1:sha256:9af4d3f42af5a0646bfbc71f0cc57714c2aaec0140796c4e8b1ea2c454b99fa3:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGFhYzY2ZWI2NDAyNWRiMTJlOTcxOGZkNjcyZGUyMzhjZTE4ZDE3MDc5YzMzZjY4YTEyNjI4Mzk2ZDk3ZDRlMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJmYjYxNDg0MDU3MzU2YzNlOTQ1NDE1ZGYxMzNkZTJiYzNmYjhlMDk2Mjc3Nzg4MzE4ODRkZDFmMDkxOWZhYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTAwNzU2NGEyY2QxMDhjNTgwN2YxODMzNTk0ZWIyNTcxY2MyZjlhZWRhMTkyNjdlNjY4NjFmYjIwODUwNzg4MiJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/mexerica/draft-preload.ts",
-          "version": "repo-file-v1:sha256:16a08a97f9e18a01f41396c58f7a44a1750dbb808f47002f807565fe7d8739cd"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts",
-          "version": "repo-file-v1:sha256:2c740fd13ee2f26f25357f257defd1f6431fc51c795c033f72bb7d964fa6d5e0"
+          "resource": "repo://apps/desktop/electron/crash-reporter.ts#L8-L13",
+          "version": "repo-lines-v1:sha256:1680396c90360266a44c99ed0778fde07de079954bcaf0002f7497906750e61c:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTlhZjE2ZDY0NDVlNjgzNDdhMzE4NzkzZDkxYjYyZjBmMDZlOTA4OWJlYTg2YjhiOGI1YzJkNWFkZDRlNDUyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjg2YjZkMWM2ZDc2NmMzNTEwMzUxODQzOWFkOWJkN2M4NTkxMmYwNmNiNmZmZWVmZGI0MTI5N2MxMWJiOGRmZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmIyNmFmMGQ2ZDg1NDBlYTNjODI0ZmJkZjA0OWQ5ZDI5MjZhMTdmZjRmYmUwOGEzMTE1MWIyOTdlZWVkN2EwMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODMwMjJmMzNkNzNhM2JjOTU1ZTMzOTU2ZTY2NWZhNTI0MTBhZmY2ZGZkNDhjYjE1NDA0MTE1NTIzNDliMGIwYyJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-15T00:20:20.717Z"
+    "at": "2027-01-02T04:57:58.251Z"
   }
 }

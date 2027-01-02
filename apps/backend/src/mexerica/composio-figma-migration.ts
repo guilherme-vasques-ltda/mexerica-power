@@ -3,7 +3,9 @@ import { ObjectId } from 'mongodb'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { composioAuthConfigId } from '@/lib/composio'
 import { logEvent } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
+import { nameStates } from './composio-binding-rename'
 import { administratorNow, holdMemberRows, withTeamRow } from './composio-connection-slots'
 import {
   MAX_CONNECTIONS_PER_TEAM,
@@ -13,7 +15,6 @@ import {
 } from './composio-connections'
 import { membershipIn, normalizeId, teamMembers } from './composio-departure-marks'
 import { bindingLets, liveBindingRows, teamBindings } from './composio-figma-live'
-import { nameStates } from './composio-binding-rename'
 import { followReconnects, forgetMigratedBinding, migrationActor } from './composio-figma-migrated'
 import {
   TEAM_CATALOG_KINDS,
@@ -31,9 +32,6 @@ import type { BindingAccess } from '@/models/common'
 import type { ClientSession } from 'mongodb'
 
 type InheritedName = { name?: string; number?: number }
-
-const isDuplicateKey = (error: unknown) =>
-  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
 
 /** The name and number the binding had on the older screen, if any. */
 async function inheritedName(

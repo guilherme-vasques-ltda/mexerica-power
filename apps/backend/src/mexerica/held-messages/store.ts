@@ -5,8 +5,11 @@ import { ObjectId } from 'mongodb'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { readPendingUserMessages } from '@/lib/agent/pending-queue'
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import type { OutsideSpan } from '../outside-content'
+
+export { isDuplicateKey }
 
 export const HELD_PER_TRIGGER_PER_HOUR = 20
 const HOUR_MS = 3_600_000
@@ -81,9 +84,6 @@ export async function setupHeldMessageIndexes(): Promise<void> {
     { name: 'held_message_rate_expire', expireAfterSeconds: 0 },
   )
 }
-
-export const isDuplicateKey = (error: unknown) =>
-  (error as { code?: unknown } | null)?.code === 11000
 
 /**
  * Takes one of the Trigger's places in the last hour, or says in how many seconds one opens. The

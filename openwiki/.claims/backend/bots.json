@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:19e5bb27e20b0dd6d17ffa1471792fad2f3e77b29da69f980cc79d6344fb9e02",
+  "pageVersion": "sha256:ae1f1cbc9df5c80ce0490a06d21344831b97235645750e752caef815dd918110",
   "claims": [
     {
       "id": "claim_a6b98c6ece90452fbbf0df9c71b289fd",
@@ -155,7 +155,7 @@
           "version": "repo-lines-v1:sha256:c7631fd04b305cb559e8133fc17fd50f90e3cc6345cd8ede92faba956634ca59:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQxYThmYTAyMWQ4N2QyMjQ3ODZhMTI4NDk5NDZiMDBiYmNjN2U5ZDAzZGMzYWRjNDYxODIwOTA1ZWY2NzQ1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQ4NmQzOGI5ZDkwMjFiZGZiNzg4OWRiMmU3YWJkY2U4OGQyMjJjNGQ4Mjk1NDIwODJkNDM5ZmZiZmIxZmVjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTU5MWMzMzRhNDk0NjExYjgwMzA5Y2RlZjI2NDkwZTI5Mzk4ZjM2Zjc2ZWQ1NDA3Y2I1ZTdhMzYyNDE1MjBhZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDQ2NDVlOTllOGIwNzM0ZTE4N2ZmYzUyYmY3Mzk4ZWU1M2UzNTcyNjQ1MTNkNDQyMDRjMzZiZjA0ZmQ2NDQ5NyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/home/sections-store.ts#L72-L75",
+          "resource": "repo://apps/backend/src/mexerica/home/sections-store.ts#L73-L76",
           "version": "repo-lines-v1:sha256:ae05c56c1a1cc7ed1c7d6b6f86249df7f1cc5fe3d2c6b227d289bf8bf1b4ff95:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDU4ZjExMzljYmE0YTE4MWFlMzNhOWY2ZTg2NjgzZWMyODZlNTk5ZTdhMjllNmE5Njg1YjkyNDUyYTNjZDc2NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGIzZTlmODBlNTRlZGE4Y2NiNTBkZjc1ZjBkYzFiOTU1OTc3NDA0NDk4MGI4YjNkZTg5OWU5ZTcwM2E1NmMwMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDRiOWEwYjE2Yjk5MTBiYWE1ZDBhNGRjYWZmOGE2MGM0Mjk2MzNiZjJhZTNjYmFjYzgyMDI5MDc1ODBkMTBjYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjYxMmIzNWMwODM4MTExMGM0ODM2MWRhNjBjODIzMjBiZDY0NWEwN2UxMzU3ZTVmYzIwYzQ4NWQ3ZTUzYzRmNSJ9"
         },
         {
@@ -353,6 +353,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T04:05:49.026Z"
+    "at": "2027-01-02T05:16:41.779Z"
   }
 }

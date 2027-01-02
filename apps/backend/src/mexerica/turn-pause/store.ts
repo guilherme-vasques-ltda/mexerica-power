@@ -3,10 +3,9 @@
 // Stop landing at the same moment can each win it only once.
 import { randomUUID } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
-
 import { TURN_PAUSE_KEEP_MS } from '@/config/mexerica-turn-pause'
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { sameTeam } from '@/mexerica/team-data/sign-in-erasure'
 
 import type { PauseCode, PauseSummary } from './observer'
@@ -89,7 +88,7 @@ export async function openTurnPause(pause: NewTurnPause): Promise<TurnPause | nu
 
     return doc
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) return null
+    if (isDuplicateKey(error)) return null
     throw error
   }
 }

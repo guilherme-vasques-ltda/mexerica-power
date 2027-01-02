@@ -1,6 +1,7 @@
 // The same cases answered with the previous and with the new instructions, kept apart from every
 // chat as interviews are. Which side is new stays here until the person has chosen on every case.
 import { db } from '@/lib/db'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { INTERVIEW_STALE_MS } from '../bot-interview/store'
 
@@ -68,7 +69,6 @@ function ready() {
 type Owned = { sessionId: string; userId: string }
 
 const owned = ({ sessionId, userId }: Owned) => ({ sessionId, userId })
-const duplicate = (error: unknown) => (error as { code?: unknown }).code === 11000
 
 export const releaseStaleComparisons = (sessionId: string) =>
   comparisons().updateMany(
@@ -105,7 +105,7 @@ export async function insertComparison(
   try {
     await comparisons().insertOne(row)
   } catch (error) {
-    if (!duplicate(error)) throw error
+    if (!isDuplicateKey(error)) throw error
     const before = await readComparison(row, row._id)
 
     return before && { row: before, created: false }
@@ -130,7 +130,7 @@ export async function claimStopped(bot: Owned, id: string, runId: string) {
       { returnDocument: 'after' },
     )
   } catch (error) {
-    if (duplicate(error)) return null
+    if (isDuplicateKey(error)) return null
     throw error
   }
 }

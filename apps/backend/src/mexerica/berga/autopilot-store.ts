@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { normalizeAutopilotScope } from './autopilot-settings-policy'
 import {
@@ -40,7 +41,6 @@ export type {
 const DAY_MS = 86_400_000
 const RETENTION_MS = 30 * DAY_MS
 const ANALYSIS_LEASE_MS = 2 * 60_000
-const DUPLICATE_KEY = 11000
 const MAX_LISTED = 20
 
 export const autopilotProposals = () =>
@@ -151,7 +151,7 @@ export async function claimAutopilotAnalysis(
 
     return { id, claimed: true, leaseId }
   } catch (error) {
-    if ((error as { code?: number }).code === DUPLICATE_KEY) return { id, claimed: false }
+    if (isDuplicateKey(error)) return { id, claimed: false }
     throw error
   }
 }

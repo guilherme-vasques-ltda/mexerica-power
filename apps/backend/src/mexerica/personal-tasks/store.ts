@@ -1,10 +1,11 @@
 import { createHash, createHmac } from 'node:crypto'
 
-import { MongoServerError, ObjectId } from 'mongodb'
+import { ObjectId } from 'mongodb'
 
 import { db, mongo, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { fenceRow } from '../team-data/fence'
 
@@ -107,7 +108,7 @@ export const mongoPersonalTasks: PersonalTasksRepository = {
         ),
       )
     } catch (error) {
-      if (error instanceof MongoServerError && error.code === 11000) return false
+      if (isDuplicateKey(error)) return false
       throw error
     }
   },

@@ -149,9 +149,11 @@ export function BoxSection({
           return device.box?.provider === 'stock' ? (
             <CloudComputerRow
               key={key}
+              teamId={teamId}
               device={device}
               agents={agents}
               onSelect={onSelect}
+              onChanged={reload}
               isOpenTarget={device.deviceId === openDeviceId}
             />
           ) : (
