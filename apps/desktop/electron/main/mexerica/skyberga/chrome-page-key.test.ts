@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
+import { webcrypto } from 'node:crypto'
 import test from 'node:test'
-
-import { pageVerifier, signPageMessage } from '../../../../chrome-extension/mexerica/page-wire.ts'
 
 import { chromePageKeys } from './chrome-page-key.ts'
 
@@ -28,24 +27,13 @@ test('a paired desktop identity is read back, not regenerated', async () => {
   assert.equal(a, b)
   assert.equal(a.privateKey.extractable, false)
   const recovered = await chromePageKeys(secure)('account')
-  const scope = {
-    installation: 'profile',
-    request: 'request',
-    kind: 'command',
-    tabId: 12,
-    documentId: 'same-page',
-  } as const
-  const message = { ...scope, data: null, commandId: 'step', sequence: 1, expires: 1000 }
+  const signing = { name: 'ECDSA', hash: 'SHA-256' }
+  const bytes = new TextEncoder().encode('test message')
 
   assert.ok(recovered)
-  assert.deepEqual(
-    await pageVerifier(
-      recovered.publicKey,
-      scope,
-      () => 1,
-    )(await signPageMessage(a.privateKey, message)),
-    message,
-  )
+  const signed = await webcrypto.subtle.sign(signing, a.privateKey, bytes)
+
+  assert.equal(await webcrypto.subtle.verify(signing, recovered.publicKey, signed, bytes), true)
   saved = 'not-readable'
   assert.equal(await keys('account', true), null)
   assert.equal(writes, 1)
