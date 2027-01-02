@@ -6,6 +6,7 @@ import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { ConfirmationReason } from '../../mexerica/web-sign-in-again/ConfirmationReason'
 import { agentProvider } from '../../types/runtime'
 
 import { AnsweredRows } from './AnsweredRows'
@@ -268,6 +269,8 @@ export function RuntimeLoginBody({
       </>
     )
   }
+
+  if (state.confirm) return <ConfirmationReason />
 
   return (
     <>

@@ -1,6 +1,7 @@
-import { optionalList } from './env'
+import { bool, optionalList } from './env'
 
-/** Teams that may prepare the usage image, a pilot. Nobody while it is empty. */
+/** The image of a team's last 30 days of use. On unless set false; a list keeps it to those teams. */
 export const mexericaUsageImageConfig = () => ({
+  enabled: bool('MEXERICA_USAGE_IMAGE', true),
   teams: optionalList('MEXERICA_USAGE_IMAGE_TEAMS'),
 })
