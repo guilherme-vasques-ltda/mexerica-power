@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 438] -- Every lock of a key or a scroll is read here, in order. */
+/* eslint max-lines: ["error", 447] -- Every lock of a key or a scroll is read here, in order. */
 // Live steps with no located control: keys and scrolling on the front window, opening or
 // switching apps and opening a web address. They run right away; protected apps, secure input
 // and Mexerica itself are refused, and a payment, password or Vault place is left to the person.
@@ -19,6 +19,7 @@ import {
   keyOf,
   menuPath,
   movesCursor,
+  movesFocus,
 } from './live-keys.ts'
 import { fitsMenu } from './menu-keys.ts'
 import { inputEnds, previewLocked } from './preview-lock.ts'
@@ -117,6 +118,9 @@ export type StillThere = ((surface: Surface) => Promise<boolean>) &
 
 /** The reading before a key or a scroll never holds it for longer than this. */
 const TRACE_MS = 400
+/** The control that has the focus, by what it is and what it is called. */
+const holderOf = ({ role, label, title, description }: AxFacts) =>
+  [role, label, title, description].join('\n')
 const FOLDER_PATHS = {
   Desktop: 'desktop',
   Documents: 'documents',
@@ -231,6 +235,7 @@ export function createLiveDirect(deps: Deps) {
       front.appPid === now.appPid && front.windowId === now.windowId
     const cursor =
       input.action === 'live_keys' && !input.draft && movesCursor(input.keys) && focus.cursor
+    const holder = input.action === 'live_keys' && movesFocus(input.keys) && holderOf(focus)
     const outcome = await deps.sendWindow(grant, input, target, signal)
 
     if (outcome === 'refused')
@@ -250,10 +255,14 @@ export function createLiveDirect(deps: Deps) {
         return file && file.split(':')[0] === onDisk.split(':')[0] && file !== onDisk ? true : null
       }
       if (!sameSurface(surface, front) || front.windowTitle !== surface.windowTitle) return true
-      // The controls stay as they were when only the cursor or the selection moved.
-      const moved = cursor && deps.focus(front)?.cursor
+      // The controls stay as they were when only the cursor, the selection or the focus moved.
+      const at = (cursor || holder) && deps.focus(front)
 
-      if (moved && moved !== cursor) return true
+      if (
+        at &&
+        ((cursor && at.cursor && at.cursor !== cursor) || (holder && holderOf(at) !== holder))
+      )
+        return true
       const after = before && (await deps.trace(grant, target, signal).catch(() => null))
 
       return after && after !== before ? true : null

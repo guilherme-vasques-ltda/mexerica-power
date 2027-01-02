@@ -26,7 +26,7 @@ import vendasEPedidosCard from './templates/vendas-e-pedidos/template.json' with
 type Manifest = {
   source: { templateId: string; version: string }
   requirements: unknown[]
-  bots: { name: string }[]
+  bots: { name: string; schedules?: { key: string; name: string }[] }[]
 }
 
 /** The Bot templates bundled with the app, in the order the picker lists them. */
@@ -54,6 +54,7 @@ export function bundledBotTemplateCatalog() {
       name: manifest.bots[0]?.name,
       ...card,
       requirements: manifest.requirements,
+      routines: manifest.bots[0]?.schedules?.map(({ key, name }) => ({ key, name })) ?? [],
     })),
   }
 }

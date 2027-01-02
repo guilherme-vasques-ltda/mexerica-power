@@ -64,6 +64,22 @@ test('the ZIP carries every skill, and routines that are off', async () => {
   }
 })
 
+test('a package bundle carries the localized Agent name when one is given', async () => {
+  const localized = JSON.parse(
+    strFromU8(unzipSync(await botTemplateBundle('agenda', 'Calendario'))['manifest.json']!),
+  ) as {
+    bots: { name: string }[]
+  }
+  const original = JSON.parse(
+    strFromU8(unzipSync(botPackageBundle('agenda')!)['manifest.json']!),
+  ) as {
+    bots: { name: string }[]
+  }
+
+  assert.equal(localized.bots[0]!.name, 'Calendario')
+  assert.equal(original.bots[0]!.name, 'Agenda')
+})
+
 test('packages and templates never share an id', async () => {
   const templates = new Set((await listBotTemplates()).map((entry) => entry.id))
 

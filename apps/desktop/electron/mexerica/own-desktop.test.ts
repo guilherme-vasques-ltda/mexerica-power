@@ -114,3 +114,27 @@ test('browsers are told by bundle, name or executable', () => {
   assert.equal(isBrowserApp({ path: 'C:\\Program Files\\Mozilla Firefox\\firefox.exe' }), true)
   assert.equal(isBrowserApp({ name: 'Calculator' }), false)
 })
+
+test('less known browsers are told too, and not the other apps of who makes them', () => {
+  for (const app of [
+    { bundleId: 'com.openai.atlas', name: 'ChatGPT Atlas' },
+    { bundleId: 'net.imput.helium', name: 'Helium' },
+    { bundleId: 'com.sigmaos.sigmaos.macos', name: 'SigmaOS' },
+    { bundleId: 'net.mullvad.mullvadbrowser', name: 'Mullvad Browser' },
+    { bundleId: 'ru.yandex.desktop.yandex-browser', name: 'Yandex' },
+    { bundleId: 'com.electron.min', name: 'Min' },
+    { bundleId: 'org.mozilla.floorp', name: 'Floorp' },
+  ])
+    assert.deepEqual(
+      [isBrowserApp({ bundleId: app.bundleId }), isBrowserApp({ name: app.name })],
+      [true, true],
+      app.name,
+    )
+  for (const app of [
+    { bundleId: 'com.openai.chat', name: 'ChatGPT' },
+    { bundleId: 'net.mullvad.vpn', name: 'Mullvad VPN' },
+    { bundleId: 'ru.yandex.desktop.disk2', name: 'Yandex.Disk' },
+    { bundleId: 'com.electron.minutes', name: 'Minutes' },
+  ])
+    assert.equal(isBrowserApp(app), false, app.name)
+})

@@ -15,7 +15,16 @@ const template = {
   summary: 'Organiza pedidos e orçamentos.',
   highlights: ['a', 'b'],
   examples: ['a', 'b'],
-  integrations: [],
+  integrations: [
+    {
+      provider: 'google',
+      name: 'Google Workspace',
+      required: true,
+      reason:
+        'Para manter a lista de pedidos nas Planilhas Google e rascunhar propostas no Gmail. Só é usado se você conectar.',
+    },
+  ],
+  routines: [{ key: 'retornos-pendentes', name: 'Retornos pendentes' }],
 }
 
 mock.module('../../api', () => ({
@@ -36,7 +45,34 @@ test('the bundled catalog loads while the network is down', async () => {
 
   assert.notEqual(loaded, 'paused')
   assert.deepEqual(
-    (loaded as { id: string; role: string }[]).map(({ id, role }) => ({ id, role })),
-    [{ id: 'vendas-e-pedidos', role: 'vendoca' }],
+    (
+      loaded as {
+        id: string
+        role: string
+        name: string
+        category: string
+        routines: { key: string; name: string }[]
+        integrations: { reason: string }[]
+      }[]
+    ).map(({ id, role, name, category, routines, integrations }) => ({
+      id,
+      role,
+      name,
+      category,
+      routines,
+      integrations: integrations.map(({ reason }) => reason),
+    })),
+    [
+      {
+        id: 'vendas-e-pedidos',
+        role: 'vendoca',
+        name: 'Vendoca',
+        category: 'Sales',
+        routines: [{ key: 'retornos-pendentes', name: 'Pending follow-ups' }],
+        integrations: [
+          'To keep the order list in Google Sheets and draft proposals in Gmail. Only used if you connect them.',
+        ],
+      },
+    ],
   )
 })
