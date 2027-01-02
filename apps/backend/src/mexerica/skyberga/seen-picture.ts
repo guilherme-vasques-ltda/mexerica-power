@@ -43,12 +43,12 @@ export function seerOf(ctx: Turn, chat: Chat): string | null {
 
 /**
  * Whether the agent runs on a computer of this person, where a copy its program keeps stays theirs, and
- * that computer tells it answers through the service of its maker. Another provider may be behind the
+ * that computer, which need not be the one on screen, tells it answers through the service of its maker. Another provider may be behind the
  * same name, and an older app does not tell.
  */
 export async function answersByItsMaker(
   { runtimeId, agentRuntime }: Pick<AgentConversation, 'runtimeId' | 'agentRuntime'>,
-  mine: readonly { deviceId: string }[],
+  own: (ref: LocalAgentRef) => Promise<boolean>,
   reported: (ref: LocalAgentRef) => Promise<{ makersService?: true } | undefined>,
 ): Promise<boolean> {
   const ref = runtimeId ? parseLocalRuntimeId(runtimeId) : undefined
@@ -56,7 +56,7 @@ export async function answersByItsMaker(
   return (
     !!ref &&
     ref.provider === agentRuntime &&
-    mine.some(({ deviceId }) => deviceId === ref.deviceId) &&
+    (await own(ref)) &&
     (await reported(ref))?.makersService === true
   )
 }

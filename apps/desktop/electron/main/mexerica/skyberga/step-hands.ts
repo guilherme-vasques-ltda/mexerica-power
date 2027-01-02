@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint max-lines: ["error", 389] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
+import { ordinaryOrigin } from './browser-page.ts'
 import { randomUUID } from 'node:crypto'
 
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -13,7 +14,7 @@ import { pauseFor, savesWith, watchFor } from './step-evidence.ts'
 import { sameSurface } from './safety-gate.ts'
 import { inTab } from './step-tab.ts'
 import type { InTab } from './step-tab.ts'
-import { placeOf, sightOf } from './window-view.ts'
+import { placeOf, sameWindow, sightOf } from './window-view.ts'
 import { finishSave, nameAsked } from './save-sheet.ts'
 import type { fileMark } from './save-sheet.ts'
 import { comes, showsSite, waitForOpenedOrigin } from './live-open-url.ts'
@@ -53,7 +54,7 @@ type Deps = ReadBackDeps & {
   /** Whether this computer's helper can read a field back. */
   readsBack: boolean
   written?: ReturnType<typeof fileMark>
-  knownWindow?: (target: WindowAddress) => StepWindow | null
+  knownWindow?: (target: WindowAddress) => (StepWindow & { pages?: unknown }) | null
   /** The control that takes the next key, as the fixed lock reads it. */
   focus: (target: WindowAddress) => AxFacts | null
   /** The same, also of a window that is behind. */
@@ -315,6 +316,12 @@ export function createStepHands(deps: Deps) {
       const state = await read(grant, signal)
 
       return state && !signal.aborted ? sightOf(state) : null
+    },
+    /** The site this window shows, as the browser itself reports it. */
+    siteIn(window: WindowAddress) {
+      const known = deps.knownWindow?.(window)
+
+      return known && sameWindow(known, window) ? ordinaryOrigin(known.pages) : null
     },
     readWhole: (window: WindowAddress | null) => deps.snapshot.readWhole(window),
     nameField: (grant: SkybergaGrant) => nameFieldOf(deps.checkCapture(grant), deps.focus),

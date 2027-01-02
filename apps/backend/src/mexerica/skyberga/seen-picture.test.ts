@@ -54,7 +54,7 @@ test('the picture is an image beside the text, and its data is nowhere else', ()
 })
 
 test('the service is known only when a computer of the person tells it is the one of the maker', async () => {
-  const mine = [{ deviceId: 'mine' }]
+  const mine = async ({ deviceId }: { deviceId: string }) => deviceId === 'mine'
   const chat = { agentRuntime: 'claude-code', runtimeId: localRuntimeId(ref('mine')) } as const
   const told = async () => ({ makersService: true }) as const
 

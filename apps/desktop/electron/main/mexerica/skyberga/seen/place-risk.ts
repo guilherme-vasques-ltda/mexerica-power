@@ -23,6 +23,9 @@ const MOST = 0.8
 /** Named controls a page that is not a drawing has at least. */
 const FEW = 3
 
+/** Money, a check, a cross or a bin: what an icon that pays, approves, refuses or deletes is read as. */
+const SIGN = /[\p{Sc}✓✔✅×✕✖🗑]/u
+
 const contains = (frame: Bounds, { x, y }: SeenAt) =>
   x >= frame.x && y >= frame.y && x < frame.x + frame.width && y < frame.y + frame.height
 const meets = (a: Bounds, b: Bounds) =>
@@ -42,7 +45,7 @@ const careful = (text: string) => {
 
   return (
     [sends, signs, pays, deletes, trashes, undoes].some(Boolean) ||
-    [paysNow(text, false), approves(text), books(text)].some(Boolean)
+    [paysNow(text, false), approves(text), books(text), SIGN.test(text)].some(Boolean)
   )
 }
 

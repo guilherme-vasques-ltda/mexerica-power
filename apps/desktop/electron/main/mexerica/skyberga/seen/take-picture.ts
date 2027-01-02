@@ -36,6 +36,10 @@ type Deps = {
   shrink: (bytes: Uint8Array) => SmallPicture | null
 }
 
+/** Another tab has another address, title or page, and another picture at the place of the press. */
+export const contentForPicture = (snapshot: AxSnapshot) =>
+  placeOf(withoutBrowserChanges(snapshot, true))
+
 /** The window in front with the part of it that may be in a picture. Null when none may. */
 export function readForPicture(deps: Pick<Deps, 'checkCapture' | 'snapshot' | 'away'>) {
   return async (grant: SkybergaGrant, signal: AbortSignal): Promise<WindowRead | null> => {
@@ -48,8 +52,7 @@ export function readForPicture(deps: Pick<Deps, 'checkCapture' | 'snapshot' | 'a
 
     if (!snapshot || !area) return null
 
-    // Another tab has another address, title or page, and another picture at the place of the press.
-    return { snapshot, area, content: placeOf(withoutBrowserChanges(snapshot, true)) }
+    return { snapshot, area, content: contentForPicture(snapshot) }
   }
 }
 

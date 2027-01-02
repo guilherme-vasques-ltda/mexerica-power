@@ -537,7 +537,11 @@ export function createStepWork(deps: Deps) {
         if (sent && !step.ends && !step.name && !offScreen(step)) {
           place.written(step, outcome.ok, tab)
           drafts = afterStep({ ...drafts, site: target?.window.site }, step)
-          if (isDraft(step) && !drafts.finding) unsent.typed(target?.window, tab)
+          if (isDraft(step) && !drafts.finding) {
+            const window = target?.window
+
+            unsent.typed(window && { ...window, site: window.site ?? deps.siteIn(window) }, tab)
+          }
           if (target) deps.addressed.typed(step, target.window)
         }
 

@@ -72,4 +72,5 @@ test('an icon read as a sign is no word, and letters not really read are asked a
 
   assert.equal(read(['Playing now', 1], ['*', 0.3], ['>', 0.3]), 'clear')
   assert.equal(read(['Playing now', 1], ['Pag', 0.3]), 'press')
+  for (const sign of ['$', '€', '✓', '×', '🗑']) assert.equal(read([sign, 0.3]), 'press', sign)
 })

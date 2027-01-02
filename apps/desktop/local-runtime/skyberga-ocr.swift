@@ -140,7 +140,8 @@ private func recognizeLabels(
     vnRequest.recognitionLanguages = langs
     let fine = VNRecognizeTextRequest()
     fine.recognitionLevel = .accurate
-    fine.usesLanguageCorrection = false
+    // Without it a word with an accent comes as hardly read, though it is right.
+    fine.usesLanguageCorrection = true
     fine.recognitionLanguages = langs
     let part = near.map { near in
         CGRect(x: (near.minX - windowFrame.minX) / windowFrame.width, y: 1 - (near.maxY - windowFrame.minY) / windowFrame.height,

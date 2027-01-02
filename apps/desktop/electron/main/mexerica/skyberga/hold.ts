@@ -55,6 +55,8 @@ export function createHold(
         resolve(how)
       }
       const interrupt = () => end('interrupted')
+      // A no to the picture is kept, so only a plain no says it: without an answer it is asked again.
+      const none = what.kind === 'picture' ? 'notice_unavailable' : 'cancelled'
       const off = sessions.subscribe((snapshot) => {
         if (
           snapshot.state === 'stopped' ||
@@ -64,7 +66,7 @@ export function createHold(
           interrupt()
         // Esc is a pause everywhere else. Here the person is saying no to what is about to go.
         else if (snapshot.state === 'paused_human')
-          end(snapshot.pauseReason === 'escape' ? 'cancelled' : 'interrupted')
+          end(snapshot.pauseReason === 'escape' ? none : 'interrupted')
       })
 
       settle = end
@@ -76,7 +78,7 @@ export function createHold(
         if (seen) return
         seen = true
         clearTimeout(timer)
-        timer = setTimeout(() => end('cancelled'), answerMs)
+        timer = setTimeout(() => end(none), answerMs)
       }
       show({ ...what, id: randomUUID(), check: randomUUID() })
     })
@@ -110,7 +112,7 @@ export function createHold(
     // A yes to what was not in view yet is a yes to nothing.
     if (said === 'yes' && !seen) return 'answered'
     if (!said) change = kind
-    settle?.(said === 'yes' ? 'yes' : 'cancelled')
+    settle?.(said === 'yes' ? 'yes' : !said && kind === 'picture' ? 'notice_unavailable' : 'cancelled')
 
     return said ? 'answered' : 'change'
   }

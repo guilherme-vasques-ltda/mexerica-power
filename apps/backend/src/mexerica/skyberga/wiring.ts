@@ -52,6 +52,16 @@ const TIMEOUTS_MS: Record<string, number> = {
   'open-download': 15_000,
 }
 
+/** Neither a cloud computer nor one that only lends itself to agents. */
+async function ownComputer(userId: string, ref: LocalAgentRef) {
+  if (ref.userId !== userId) return false
+  const { getAgentDevice } = await import('@/lib/agent/devices/store')
+  const { agentOnlyComputer } = await import('@/mexerica/managed-browser/policy')
+  const device = await getAgentDevice(userId, ref.deviceId)
+
+  return !!device && !device.box && !agentOnlyComputer(device)
+}
+
 async function reportedAgent(ref: LocalAgentRef) {
   const { reportedLocalAgent } = await import('@/lib/claude-code-preview/local-runtime-catalog')
   const { presenceOf } = await import('@/mexerica/calm-shutdown/moving')
@@ -101,7 +111,9 @@ export const connect: Link = async (ctx, device) => {
 
       if (op === 'steps-result' && !messageId) return null
       const service = op === 'steps' ? seerOf(ctx, chat) : null
-      const seer = service && (await answersByItsMaker(chat, mine, reportedAgent)) ? service : null
+      const known =
+        service && (await answersByItsMaker(chat, (ref) => ownComputer(userId, ref), reportedAgent))
+      const seer = known ? service : null
       const reply = await requestInstances(
         { userId, actorId: userId, deviceId, teamId },
         {

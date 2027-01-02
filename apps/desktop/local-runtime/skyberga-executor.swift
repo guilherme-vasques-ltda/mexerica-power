@@ -1265,6 +1265,9 @@ private func uncovered(_ request: Request, _ point: CGPoint) -> Bool {
         guard let owner = row[kCGWindowOwnerPID as String] as? Int32,
               let info = row[kCGWindowBounds as String] as? [String: Any],
               let bounds = CGRect(dictionaryRepresentation: info as CFDictionary) else { return false }
+        // The pointer is a small window of macOS, over the place when it was pressed before.
+        if row[kCGWindowLayer as String] as? Int32 == CGWindowLevelForKey(.cursorWindow),
+           row[kCGWindowOwnerName as String] as? String == "Window Server" { continue }
         // The Dock keeps a clear window over the whole screen. Its icons answer for themselves in hitAt.
         if bounds.contains(point), parent(of: owner) != getppid(),
            NSRunningApplication(processIdentifier: owner)?.bundleIdentifier != "com.apple.dock" { return false }

@@ -8,13 +8,12 @@ import { actionOutcome } from '../../../skyberga/live/live-tool-bridge.ts'
 import { refused, toolDone } from '../../../skyberga/live/live-transport.ts'
 import { windowSelector } from '../driver-window.ts'
 import { watchScreenAway } from '../screen-away.ts'
-import { placeOf } from '../window-view.ts'
 
 import { createSeenFlow } from './flow.ts'
 import { cutPicture, shrinkPicture } from './images.ts'
 import { createSeenPictures } from './pictures.ts'
 import { isSeenStep } from './seen-step.ts'
-import { createTakePicture, readForPicture } from './take-picture.ts'
+import { contentForPicture, createTakePicture, readForPicture } from './take-picture.ts'
 
 import type { SkybergaGrant } from '../../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ToolOutcome } from '../../../skyberga/live/live-transport.ts'
@@ -81,7 +80,7 @@ export function wireSeen(core: Core) {
             requestId,
             at,
             () => runtime.submit(intent, turnId),
-            (now) => now.surfaceIdentity === window.identity && placeOf(now) === content,
+            (now) => now.surfaceIdentity === window.identity && contentForPicture(now) === content,
           ),
         )
 
