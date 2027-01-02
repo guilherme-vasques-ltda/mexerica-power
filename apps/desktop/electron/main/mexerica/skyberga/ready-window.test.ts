@@ -21,13 +21,21 @@ function setup(wanted = () => true) {
   const pill = (name: string) => {
     const frame = { url: 'app://./pill.html' }
     let gone = false
+    let crash = () => {}
 
     return {
       name,
+      crash: () => {
+        gone = true
+        crash()
+      },
       ready: Promise.resolve(),
       comesUp: () => void moved.push(`${name} to the screen in use`),
       win: {
         webContents: { mainFrame: frame },
+        once: (_: 'closed', lost: () => void) => {
+          crash = lost
+        },
         isDestroyed: () => gone,
         destroy: () => {
           gone = true
@@ -90,6 +98,19 @@ test('a pill that was shown goes when no session opens, and another one waits', 
   said()
   t.mock.timers.tick(15_000)
   assert.deepEqual(said(), ['pill 2 gone'], 'also when the window that asked went away')
+})
+
+test('a pill whose page died does not keep the next click from showing one', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { ready, made, settled, said } = setup()
+
+  ready.show()
+  await settled()
+  made[0]!.crash()
+  said()
+  ready.show()
+  await settled()
+  assert.deepEqual(said(), ['pill 2 to the screen in use', 'pill 2 slides in'])
 })
 
 test('a session that opens by itself has its pill, and one in another language is made again', (t) => {

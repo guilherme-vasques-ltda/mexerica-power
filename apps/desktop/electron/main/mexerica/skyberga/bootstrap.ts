@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 540] -- Skyberga's features share the panel lifecycle. */
+/* eslint max-lines: ["error", 542] -- Skyberga's features share the panel lifecycle. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -22,6 +22,7 @@ import { createQuickHostHooks } from './quick-host.ts'
 import { createNumbersHost } from './numbers/host.ts'
 import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
 import { createReadyWindow } from './ready-window.ts'
+import { markAuxiliaryWindow } from '../auxiliary-windows.ts'
 import { createIdleStop } from './idle-stop.ts'
 import { slidesIn } from './slides-in.ts'
 import { staysBehind } from './stays-behind.ts'
@@ -141,6 +142,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       })
 
       staysBehind(panel.win)
+      markAuxiliaryWindow(panel.win)
 
       return panel
     },

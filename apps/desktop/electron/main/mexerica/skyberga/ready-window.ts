@@ -38,8 +38,11 @@ export function createReadyWindow(make: () => Panel, wanted: () => boolean) {
     if (!next) {
       const made = { panel: make(), locale: activeLocaleCode() }
 
+      const lost = () => next === made && drop()
+
       next = made
-      made.panel.ready.catch(() => next === made && drop())
+      made.panel.win.once('closed', lost)
+      made.panel.ready.catch(lost)
     }
 
     return next.panel
