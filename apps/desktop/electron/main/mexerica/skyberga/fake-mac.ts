@@ -29,6 +29,7 @@ import type { CaptureAdmission, Surface, WindowAddress } from './safety-gate.ts'
 import type { SessionDependencies } from './session-controller.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { DraftCheck } from './step-draft.ts'
+import type { MessageRead } from './message-text.ts'
 
 export type FakeControl = AxFacts & {
   automation_id?: string
@@ -76,7 +77,7 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow' 
   displayed?: () => object[]
   checkDraft?: (draft: DraftCheck) => boolean
   /** What the field about to be sent holds, when it can be read. */
-  message?: () => string | null
+  message?: () => MessageRead
   /** As a computer whose helper has no way to read a field back: it answers that none matches. */
   readsNoFields?: boolean
   /** As on the preview of Windows: sending, paying and deleting are left to the person. */

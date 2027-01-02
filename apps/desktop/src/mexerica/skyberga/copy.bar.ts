@@ -80,6 +80,7 @@ export const BAR_PT_BR = {
   "Don't pay": 'Não pagar',
   Pay: 'Pagar',
   'See all': 'Ver tudo',
+  'Also going: {files}': 'Junto vai: {files}',
   'It has a password or a code. Check it in the window.':
     'Tem uma senha ou um código. Confira na janela.',
 } as const
@@ -166,6 +167,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Não pagar',
     Pay: 'Pagar',
     'See all': 'Ver tudo',
+    'Also going: {files}': 'Também vai: {files}',
     'It has a password or a code. Check it in the window.':
       'Tem uma palavra-passe ou um código. Confirme na janela.',
   },
@@ -247,6 +249,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'No pagar',
     Pay: 'Pagar',
     'See all': 'Ver todo',
+    'Also going: {files}': 'También va: {files}',
     'It has a password or a code. Check it in the window.':
       'Tiene una contraseña o un código. Revísalo en la ventana.',
   },
@@ -328,6 +331,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'No pagar',
     Pay: 'Pagar',
     'See all': 'Ver todo',
+    'Also going: {files}': 'También va: {files}',
     'It has a password or a code. Check it in the window.':
       'Tiene una contraseña o un código. Revisalo en la ventana.',
   },
@@ -410,6 +414,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Ne pas payer',
     Pay: 'Payer',
     'See all': 'Tout voir',
+    'Also going: {files}': 'Envoyé avec : {files}',
     'It has a password or a code. Check it in the window.':
       'Il contient un mot de passe ou un code. Vérifiez-le dans la fenêtre.',
   },
@@ -492,6 +497,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Non pagare',
     Pay: 'Paga',
     'See all': 'Vedi tutto',
+    'Also going: {files}': 'Insieme parte: {files}',
     'It has a password or a code. Check it in the window.':
       'Contiene una password o un codice. Controllalo nella finestra.',
   },
@@ -575,6 +581,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Nicht bezahlen',
     Pay: 'Bezahlen',
     'See all': 'Alles anzeigen',
+    'Also going: {files}': 'Geht mit: {files}',
     'It has a password or a code. Check it in the window.':
       'Enthält ein Passwort oder einen Code. Prüfe es im Fenster.',
   },
@@ -656,6 +663,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Nie płać',
     Pay: 'Zapłać',
     'See all': 'Pokaż całość',
+    'Also going: {files}': 'Razem z tym: {files}',
     'It has a password or a code. Check it in the window.':
       'Zawiera hasło lub kod. Sprawdź to w oknie.',
   },
@@ -739,6 +747,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Не платить',
     Pay: 'Оплатить',
     'See all': 'Показать всё',
+    'Also going: {files}': 'Вместе уйдёт: {files}',
     'It has a password or a code. Check it in the window.':
       'Здесь есть пароль или код. Проверьте в окне.',
   },
@@ -821,6 +830,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Не платити',
     Pay: 'Сплатити',
     'See all': 'Показати все',
+    'Also going: {files}': 'Разом піде: {files}',
     'It has a password or a code. Check it in the window.':
       'Тут є пароль або код. Перевірте у вікні.',
   },
@@ -899,6 +909,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": '不付款',
     Pay: '付款',
     'See all': '查看全部',
+    'Also going: {files}': '一并发送：{files}',
     'It has a password or a code. Check it in the window.':
       '内容含有密码或验证码，请在窗口中核对。',
   },
@@ -978,6 +989,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": '不付款',
     Pay: '付款',
     'See all': '查看全部',
+    'Also going: {files}': '一併傳送：{files}',
     'It has a password or a code. Check it in the window.':
       '內容含有密碼或驗證碼，請在視窗中確認。',
   },
@@ -1060,6 +1072,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": '支払わない',
     Pay: '支払う',
     'See all': 'すべて表示',
+    'Also going: {files}': '一緒に送るもの：{files}',
     'It has a password or a code. Check it in the window.':
       'パスワードかコードが含まれています。ウィンドウで確認してください。',
   },
@@ -1141,6 +1154,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": '결제하지 않기',
     Pay: '결제',
     'See all': '모두 보기',
+    'Also going: {files}': '함께 보냄: {files}',
     'It has a password or a code. Check it in the window.':
       '비밀번호나 코드가 들어 있어요. 창에서 확인하세요.',
   },
@@ -1221,6 +1235,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'ไม่จ่าย',
     Pay: 'จ่าย',
     'See all': 'ดูทั้งหมด',
+    'Also going: {files}': 'ส่งไปด้วย: {files}',
     'It has a password or a code. Check it in the window.':
       'มีรหัสผ่านหรือรหัสอยู่ ตรวจดูในหน้าต่างนั้น',
   },
@@ -1303,6 +1318,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Jangan bayar',
     Pay: 'Bayar',
     'See all': 'Lihat semua',
+    'Also going: {files}': 'Ikut terkirim: {files}',
     'It has a password or a code. Check it in the window.':
       'Ada kata sandi atau kode. Periksa di jendelanya.',
   },
@@ -1385,6 +1401,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'भुगतान न करें',
     Pay: 'भुगतान करें',
     'See all': 'पूरा देखें',
+    'Also going: {files}': 'साथ में जाएगा: {files}',
     'It has a password or a code. Check it in the window.':
       'इसमें पासवर्ड या कोड है। विंडो में देख लें।',
   },
@@ -1467,6 +1484,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'পেমেন্ট করবেন না',
     Pay: 'পেমেন্ট করুন',
     'See all': 'পুরোটা দেখুন',
+    'Also going: {files}': 'সঙ্গে যাবে: {files}',
     'It has a password or a code. Check it in the window.':
       'এতে পাসওয়ার্ড বা কোড আছে। উইন্ডোতে দেখে নিন।',
   },
@@ -1549,6 +1567,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'ادائیگی نہ کریں',
     Pay: 'ادائیگی کریں',
     'See all': 'پورا دیکھیں',
+    'Also going: {files}': 'ساتھ جائے گا: {files}',
     'It has a password or a code. Check it in the window.':
       'اس میں پاس ورڈ یا کوڈ ہے۔ ونڈو میں دیکھ لیں۔',
   },
@@ -1631,6 +1650,7 @@ export const BAR_LOCALES: Record<Exclude<Locale, 'en'>, Record<BarKey, string>> 
     "Don't pay": 'Ani ehepyme’ẽ',
     Pay: 'Ehepyme’ẽ',
     'See all': 'Ehecha opavave',
+    'Also going: {files}': 'Oho avei: {files}',
     'It has a password or a code. Check it in the window.':
       'Oreko peteĩ ñe’ẽñemi térã código. Ehecha ventana-pe.',
   },

@@ -12,6 +12,7 @@ import {
   NUMBER_STATES,
   POINT_PROBLEMS,
   WORK_KINDS,
+  areShownFiles,
   isBarDestination,
   isReceiptId,
   isShownMessage,
@@ -97,12 +98,16 @@ const line = (v: unknown) => v === null || (typeof v === 'string' && v.length <=
 const positive = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v > 0
 const uuid = (v: unknown) => typeof v === 'string' && /^[a-f0-9-]{36}$/.test(v)
 
+const QUESTION = ['id', 'check', 'kind', 'what', 'to']
+
 export const isBarQuestion = (v: unknown) =>
   v === null ||
-  ((fields(v, ['id', 'check', 'kind', 'what', 'to']) ||
-    (fields(v, ['id', 'check', 'kind', 'what', 'to', 'message']) &&
-      ((v.kind === 'send' && v.message === null) ||
-        (v.kind !== 'pay' && isShownMessage(v.message))))) &&
+  (fields(v, [...QUESTION, 'message', 'files'], false) &&
+    QUESTION.every((key) => Object.hasOwn(v, key)) &&
+    (!Object.hasOwn(v, 'message') ||
+      (v.kind === 'send' && v.message === null) ||
+      (v.kind !== 'pay' && isShownMessage(v.message))) &&
+    (!Object.hasOwn(v, 'files') || (v.kind === 'send' && areShownFiles(v.files))) &&
     uuid(v.id) &&
     uuid(v.check) &&
     (v.kind === 'send' || v.kind === 'delete' || v.kind === 'pay' || v.kind === 'approve') &&

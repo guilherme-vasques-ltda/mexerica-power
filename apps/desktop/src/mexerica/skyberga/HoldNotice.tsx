@@ -84,11 +84,11 @@ function MessageText({ text }: { text: string }) {
 function answerAt(button: HTMLButtonElement | null) {
   if (!button || button.disabled || document.visibilityState !== 'visible') return null
   const bar = button.closest('[data-skyberga-bar]')
-  const form = bar?.querySelector('[data-bar-form]')
+  const whole = bar?.querySelectorAll('[data-bar-form], [data-bar-files]') ?? []
 
   if (!bar || bar.getAttribute('data-skyberga-bar') === 'small') return null
-  // What a form takes is shown whole or not at all: cut, the yes would be for less than goes.
-  if (form && !visibleCenter(form)) return null
+  // What a form or a message takes along is shown whole: cut, the yes would be for less than goes.
+  for (const part of whole) if (!visibleCenter(part)) return null
   for (const selector of [
     // While the person writes, the box is where the title was.
     '[data-bar-title], .skyberga-pill input',
@@ -103,7 +103,7 @@ function answerAt(button: HTMLButtonElement | null) {
 
 export function HoldNotice({ ending, answer }: Props) {
   const button = useRef<HTMLButtonElement>(null)
-  const { id, check, kind, what, to, message } = ending
+  const { id, check, kind, what, to, message, files } = ending
   const [plain, named] = QUESTION[kind]
   const [no, yes] = ANSWERS[kind]
 
@@ -177,6 +177,15 @@ export function HoldNotice({ ending, answer }: Props) {
           {sky('It has a password or a code. Check it in the window.')}
         </p>
       )}
+      {files && (
+        <p
+          data-bar-files
+          dir="auto"
+          className="break-words text-[13px] leading-[18px] text-secondary"
+        >
+          {sky('Also going: {files}', { files: files.join(', ') })}
+        </p>
+      )}
       <div className="mt-1 flex flex-wrap justify-end gap-2">
         <Button
           data-bar-cancel
@@ -188,7 +197,9 @@ export function HoldNotice({ ending, answer }: Props) {
         </Button>
         <Button ref={button} data-bar-yes size="sm" onClick={() => answer({ type: 'holdYes', id })}>
           {sky(
-            kind === 'send' && what !== 'form' && (what === 'message' || message !== undefined)
+            kind === 'send' &&
+              what !== 'form' &&
+              (what === 'message' || message !== undefined || files)
               ? 'Send message'
               : yes,
           )}

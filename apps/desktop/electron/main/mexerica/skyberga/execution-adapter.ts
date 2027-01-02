@@ -14,6 +14,7 @@ import { isFreshGeometry } from './geometry.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import type { DraftCheck } from './step-draft.ts'
 import type { Part } from './field-reader.ts'
+import type { Around } from './message-beside.ts'
 
 type Request = {
   pid: number
@@ -129,10 +130,13 @@ export async function checkNativeDraft(
   })
 }
 
-/** `draft`: the field that was written in. `byCursor`: it is surely the one with the cursor. */
-export type MessageFrom = { draft?: DraftCheck; byCursor: boolean; tab?: string }
+/**
+ * `draft`: the field that was written in. `byCursor`: it is surely the one with the cursor.
+ * `alone`: what is around the field was already read from the page.
+ */
+export type MessageFrom = { draft?: DraftCheck; byCursor: boolean; tab?: string; alone?: true }
 
-/** The text of the message about to go, or null when it was not read. Only this process gets it. */
+/** The message about to go, or null when it was not read. Only this process gets it. */
 export async function readNativeMessage(
   executable: string,
   target: Pick<Request, 'pid' | 'startTime' | 'windowId'> & { behind: boolean },
@@ -141,17 +145,17 @@ export async function readNativeMessage(
 ) {
   if (signal.aborted) return null
 
-  return new Promise<string | null>((resolve) => {
+  return new Promise<{ text: string; around?: Around } | null>((resolve) => {
     const child = execFile(
       executable,
       ['--read-message'],
-      { encoding: 'utf8', timeout: 750, maxBuffer: 256 * 1024, signal },
+      { encoding: 'utf8', timeout: 750, maxBuffer: 1024 * 1024, signal },
       (error, out) => {
         if (error || signal.aborted) return resolve(null)
         try {
-          const { text } = JSON.parse(out) as { text?: unknown }
+          const { text, around } = JSON.parse(out) as { text?: unknown; around?: Around }
 
-          resolve(typeof text === 'string' ? text : null)
+          resolve(typeof text === 'string' ? { text, around } : null)
         } catch {
           resolve(null)
         }

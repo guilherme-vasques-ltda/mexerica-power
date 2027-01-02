@@ -1,12 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The message the question shows before it goes: what its field holds now, never what the AI wrote.
-import { isShownMessage } from '../../../../../../packages/skyberga/src/bar.ts'
+import { areShownFiles, isShownMessage } from '../../../../../../packages/skyberga/src/bar.ts'
 import { holdsSecret } from './saved/secrets.ts'
 import { sameSurface } from './surface-policy.ts'
 import { textFingerprint } from './step-draft.ts'
 
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { MessageFrom } from './execution-adapter.ts'
+import type { Beside } from './message-beside.ts'
 import type { HoldFor } from './hold.ts'
 import type { CaptureAdmission, SurfaceIdentity } from './safety-gate.ts'
 
@@ -28,10 +29,19 @@ const UNSEEN = /[^\P{Cc}\n]|[\u061c\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\
 const OBJECT = '\ufffc'
 
 /**
- * What a question shows, and the mark of the whole text a yes to it is good for. `partial`: it also
- * has something that is not text, so the question cannot show all that would go.
+ * What a question shows, and the mark of the whole text a yes to it is good for. `files`: what goes
+ * too and is beside the field, with `beside` as its mark. `partial`: the question cannot show all
+ * that would go.
  */
-export type MessageShown = { message?: string | null; mark: string | null; partial?: true }
+export type MessageShown = {
+  message?: string | null
+  mark: string | null
+  files?: string[]
+  beside?: string
+  partial?: true
+}
+/** What a field holds and, where the window can be looked at around it, what waits beside it. */
+export type MessageRead = string | { text: string; beside: Beside } | null
 
 export function messageShown(raw: string | null, exact = false): MessageShown {
   if (raw === null) return { mark: null }
@@ -52,13 +62,31 @@ export function messageShown(raw: string | null, exact = false): MessageShown {
   return { message: hasSecret(text) ? null : text, ...whole }
 }
 
+/** The names are shown whole, and never one that holds a password or a code. */
+function withBeside(shown: MessageShown, { names, mark }: Beside): MessageShown {
+  if (!names?.length) return { ...shown, beside: mark, ...(!names && { partial: true as const }) }
+  if (!areShownFiles(names) || names.some(hasSecret))
+    return { ...shown, beside: mark, partial: true as const }
+
+  return { ...shown, beside: mark, files: names }
+}
+
+/** Whether a yes to one of them is good for the other. */
+export const sameShown = (a: MessageShown, b: MessageShown) =>
+  a.mark === b.mark && a.beside === b.beside
+
+/** Whether something the yes was for can no longer be read. */
+export const lostSight = (now: MessageShown, before: MessageShown) =>
+  (now.mark === null && before.mark !== null) ||
+  (now.beside === undefined && before.beside !== undefined)
+
 export type MessageDeps = {
   checkCapture: (grant: SkybergaGrant) => CaptureAdmission
   readMessage: (
     window: SurfaceIdentity,
     from: MessageFrom,
     signal: AbortSignal,
-  ) => Promise<string | null>
+  ) => Promise<MessageRead>
 }
 export const NOT_READ: MessageShown = { mark: null }
 
@@ -70,8 +98,6 @@ export async function readShown(
   from: MessageFrom,
   signal: AbortSignal,
 ): Promise<MessageShown> {
-  // A click says nothing of where the text it sends is: the cursor may be in another box.
-  if (!from.draft && !from.byCursor) return NOT_READ
   const here = () => {
     const now = checkCapture(grant)
 
@@ -80,14 +106,22 @@ export async function readShown(
 
   if (!here()) return NOT_READ
   const read = () => readMessage(window, from, signal).catch(() => null)
-  const raw = (await read()) ?? (await read())
+  const found = (await read()) ?? (await read())
 
-  return here() ? messageShown(raw, process.platform === 'win32') : NOT_READ
+  if (!here()) return NOT_READ
+  const { text, beside } = found && typeof found === 'object' ? found : { text: found }
+  // A click says nothing of where the text it sends is: the cursor may be in another box.
+  const sure = from.draft || from.byCursor
+  const shown = sure ? messageShown(text, process.platform === 'win32') : NOT_READ
+
+  return beside ? withBeside(shown, beside) : shown
 }
 
 /** Only a question about sending has a message. */
-export const withMessage = (question: HoldFor, { message }: MessageShown): HoldFor =>
-  question.kind === 'send' && message !== undefined ? { ...question, message } : question
+export const withMessage = (question: HoldFor, { message, files }: MessageShown): HoldFor =>
+  question.kind === 'send'
+    ? { ...question, ...(message !== undefined && { message }), ...(files && { files }) }
+    : question
 
 /**
  * Asks, and asks again when the message is another one by the time of the yes: that yes was not for
@@ -108,8 +142,8 @@ export async function askShowing<Held>(
     if (!held || typeof held !== 'object') return held
     const now = await read()
 
-    if (now.mark === shown.mark) return held
-    if (now.mark === null) return 'changed'
+    if (sameShown(now, shown)) return held
+    if (lostSight(now, shown)) return 'changed'
     shown = now
   }
 }

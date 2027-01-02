@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 432] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 439] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -220,7 +220,14 @@ export function createDesktopSession(state: PanelState) {
     },
   })
   const executor = nativeHelper(root, 'executor')
-  const driver = desktopDriver(guardPath, driverConfig, current, () => live, executor)
+  const driver = desktopDriver(
+    guardPath,
+    driverConfig,
+    current,
+    () => live,
+    executor,
+    pictures.options,
+  )
 
   function sessionDecision(): DecisionConfig {
     return withSessionConsent(decision(), live && runtime.controller.snapshot(live)?.decision)

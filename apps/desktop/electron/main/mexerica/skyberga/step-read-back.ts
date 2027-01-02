@@ -74,7 +74,7 @@ export function createReadBack(deps: ReadBackDeps) {
     const key = step.direct?.action === 'keys' && step.under === undefined
     const wrote = before?.step?.action === 'type_text' && isBody(before)
     const from = form
-      ? { byCursor: false, tab: place.tab, draft: form.draft }
+      ? { byCursor: false, tab: place.tab, draft: form.draft, alone: true as const }
       : { byCursor: key || wrote, tab: place.tab, ...(place.draft && { draft: place.draft }) }
     const shown = await readShown(deps, grant, place.window, from, AbortSignal.any([live, signal]))
 
