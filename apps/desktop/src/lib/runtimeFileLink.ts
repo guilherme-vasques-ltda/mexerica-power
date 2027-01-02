@@ -1,3 +1,5 @@
+import { decodeCsv, isCsvFile } from './csvPreview.ts'
+
 // Agents cite files they touched as plain markdown links — an absolute
 // runtime path, or one relative to the workspace, optionally with a `:line`
 // suffix. Those paths live on the conversation's runtime, so a click opens
@@ -68,6 +70,11 @@ export function runtimeFilePreview(
   )
     type = 'image/webp'
   if (type) return { image: `data:${type};base64,${file.data}` }
+  if (isCsvFile(file.name)) {
+    const text = decodeCsv(bytes)
+
+    return text === null ? null : { text }
+  }
   if (bytes.includes(0)) return null
   try {
     return { text: new TextDecoder('utf-8', { fatal: true }).decode(bytes) }

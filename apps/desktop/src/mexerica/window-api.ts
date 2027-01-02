@@ -140,6 +140,7 @@ import type {
 import type { SkillApprovalWindowApi } from './skill-approval/window-api'
 import type { SkillAlertsWindowApi } from './skill-alerts/window-api'
 import type { SkillCheckupWindowApi } from './skill-checkup/window-api'
+import type { SkillTrialWindowApi } from './skill-trial/window-api'
 import type { SkillLinksWindowApi } from './skill-links/window-api'
 import type {
   SkillPack,
@@ -221,6 +222,7 @@ export type MexericaWindowApi = BrowserProfilesApi &
   TerminalKeyWindowApi &
   SkillAlertsWindowApi &
   SkillCheckupWindowApi &
+  SkillTrialWindowApi &
   SkillLinksWindowApi &
   SkillsDiscoverWindowApi &
   SkillApprovalWindowApi &

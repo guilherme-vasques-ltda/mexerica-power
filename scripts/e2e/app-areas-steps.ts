@@ -1,6 +1,16 @@
 // Mexerica: what app-areas.ts does in each area, by the names a person reads on screen.
+import {
+  attachmentsArea,
+  commandsArea,
+  connectAccountArea,
+  CONVERSATION_ANSWERS,
+  failedAnswerArea,
+  passwordArea,
+} from './app-conversation.ts'
+import { AGENT } from './app-names.ts'
 import { screensArea, settingsPagesArea } from './app-screens.ts'
 import { skillsArea } from './app-skills.ts'
+import { connectorArea, skillLineArea, teamMenuArea, twoStepArea } from './app-team.ts'
 import { must } from './binding-access-scenarios.ts'
 import { post, type } from './pi-installed-app.ts'
 import { signInCode } from './processes.ts'
@@ -22,10 +32,9 @@ export type AreaContext = {
 }
 type Area = { id: string; run: (context: AreaContext) => Promise<unknown> }
 
-const AGENT = 'Ana da Loja'
-
 /** What the simulated AI answers to what is said below. */
 export const ANSWERS = {
+  ...CONVERSATION_ANSWERS,
   'Qual o prazo de troca?': [post('O prazo é de 30 dias.'), { text: 'ok' }],
   'Conte o estoque': [{ text: 'Estoque contado: 12 caixas.' }],
 }
@@ -198,9 +207,19 @@ export const AREAS: Area[] = [
   { id: 'start-screen', run: startScreenArea },
   { id: 'new-agent', run: newAgentArea },
   { id: 'chat', run: chatArea },
+  { id: 'commands', run: commandsArea },
+  { id: 'attachments', run: attachmentsArea },
+  { id: 'failed-answer', run: failedAnswerArea },
+  { id: 'connect-account', run: connectAccountArea },
+  { id: 'password', run: passwordArea },
   { id: 'jobs', run: jobsArea },
+  { id: 'team-menu', run: teamMenuArea },
+  { id: 'skill-line', run: skillLineArea },
+  { id: 'connector', run: connectorArea },
   { id: 'settings', run: settingsArea },
   { id: 'screens', run: screensArea },
   { id: 'settings-pages', run: settingsPagesArea },
   { id: 'skills', run: skillsArea },
+  // Last: the account asks for a second step from here on.
+  { id: 'two-step', run: twoStepArea },
 ]

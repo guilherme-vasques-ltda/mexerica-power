@@ -7,6 +7,8 @@ pub mod callouts;
 pub mod chart_fallback;
 pub mod checklist;
 pub mod compact;
+#[cfg(target_os = "linux")]
+pub mod confine;
 pub mod engine;
 pub mod files;
 pub mod files_upload;
