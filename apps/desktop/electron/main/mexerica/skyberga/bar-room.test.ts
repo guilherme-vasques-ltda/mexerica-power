@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
-import { test } from 'node:test'
+import { mock, test } from 'node:test'
 
 import { createBarRoom } from './bar-room.ts'
 
 import type { BrowserWindow, Rectangle } from 'electron'
 
+/** The pointer stays where it is for long enough. */
+const stay = () => mock.timers.tick(100)
+
 function rig() {
+  mock.timers.reset()
+  mock.timers.enable({ apis: ['setTimeout'] })
   const state = { cursor: { x: 0, y: 0 }, closed: false, gone: false }
   const passes: boolean[] = []
   const win = Object.assign(new EventEmitter(), {
@@ -59,6 +64,7 @@ test('a click beside the pill is for the app below, and a click on it is for the
     [200, 0, false],
   ] as const) {
     mouse('mouseMove', x, y)
+    stay()
     assert.equal(now(), passes, `${x}, ${y}`)
   }
 })
@@ -68,12 +74,14 @@ test('a card that opens under a still pointer takes the click, and what closes g
 
   room.around({ width: 200, height: 36 })
   mouse('mouseMove', 200, 50)
+  stay()
   assert.equal(now(), true)
   room.around({ width: 344, height: 160 })
   room.changed()
   assert.equal(now(), false)
   room.around({ width: 200, height: 36 })
   room.changed()
+  stay()
   assert.equal(now(), true)
 })
 
@@ -85,14 +93,17 @@ test('a drag that goes ahead of the window is heard to its end', () => {
   mouse('mouseDown', 200, 18, ['leftbuttondown'])
   mouse('mouseMove', 380, 18, ['leftbuttondown'])
   room.changed()
+  stay()
   assert.equal(now(), false)
   mouse('mouseUp', 380)
+  stay()
   assert.equal(now(), true)
   mouse('mouseMove', 200)
   mouse('mouseMove', 200, 18, ['leftbuttondown'])
   win.emit('hide')
-  win.bounds = { ...win.bounds, x: 900 }
+  win.bounds = { ...win.bounds, x: 320 }
   room.changed()
+  stay()
   assert.equal(now(), true, 'a hidden window forgets the press')
 })
 
@@ -116,4 +127,19 @@ test('the button coming up after Stop closed the window breaks nothing', () => {
   state.gone = true
   win.webContents.emit('before-mouse-event', {}, { type: 'mouseUp', x: 200, y: 18, modifiers: [] })
   assert.equal(passes.length, before)
+})
+
+test('the pointer on its way to Stop, or taken away by a step, never makes its press wait', () => {
+  const { room, state, mouse, passes, now } = rig()
+
+  room.around({ width: 200, height: 36 })
+  mouse('mouseMove', 390)
+  mock.timers.tick(60)
+  mouse('mouseMove', 290)
+  stay()
+  assert.ok(!passes.includes(true), 'it only crossed the empty part')
+  state.cursor = { x: 700, y: 400 }
+  room.changed()
+  stay()
+  assert.equal(now(), false, 'away from the window nothing but the bar can be pressed')
 })

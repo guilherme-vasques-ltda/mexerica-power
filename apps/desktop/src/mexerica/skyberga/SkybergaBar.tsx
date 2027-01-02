@@ -90,7 +90,6 @@ function EndButton({ view, onEnd }: Pick<SkybergaBarProps, 'view' | 'onEnd'>) {
 export function SkybergaBar(props: SkybergaBarProps) {
   const { view, small, open, onOpen, onWatchStop, mic, children } = props
   const drag = useDrag(props.onMove)
-  const { slot, row } = usePillWidth(view.phase === 'working')
   // Kept here, not in the button, which is drawn again when it changes place.
   const clickCounts = useClickGuard(`${view.action ?? ''}/${String(view.canResume)}`)
   const beganRef = useRef<BarView['action']>(null)
@@ -105,6 +104,7 @@ export function SkybergaBar(props: SkybergaBarProps) {
     />
   )
   const rests = view.phase === 'ready' && !view.attention
+  const { slot, row } = usePillWidth(view.end === 'stop' && !rests)
   const detail = !small && !view.attention && !inCard(view) && view.detail
 
   return (

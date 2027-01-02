@@ -4,17 +4,24 @@ import type { BrowserWindow, Point, Rectangle } from 'electron'
 const WIDTH = 400
 /** What the shadow takes beside and under the bar. */
 const HALO = 18
+/** On its way to Stop the pointer crosses the empty part in less than this, and main may be busy. */
+const STAY_MS = 100
 
 type Size = { width: number; height: number }
 
+const holds = ({ x, y, width, height }: Rectangle, at: Point) =>
+  at.x >= x && at.x < x + width && at.y >= y && at.y < y + height
+
 /**
  * On the Mac the window is wider than the bar drawn in the middle of it. Over the empty part the
- * mouse is for the app below, and a window of Electron takes it all or none.
+ * mouse is for the app below, and a window of Electron takes it all or none. It takes it until the
+ * pointer stays over the empty part, so a press on Stop never waits for main to give the mouse back.
  */
 export function createBarRoom(win: BrowserWindow, cursor: () => Point, closed: () => boolean) {
   let content: Size | null = null
   let through: boolean | undefined
   let pressed = false
+  let stays: ReturnType<typeof setTimeout> | undefined
 
   /** The bar on the screen. All of the window while its size is not known. */
   function seen(): Rectangle {
@@ -24,18 +31,17 @@ export function createBarRoom(win: BrowserWindow, cursor: () => Point, closed: (
     return { ...bar, x: x + Math.max(0, (width - bar.width) / 2), y }
   }
 
-  function look(at: Point) {
-    const bar = seen()
-    const over =
-      !closed() &&
-      at.x >= bar.x &&
-      at.x < bar.x + bar.width &&
-      at.y >= bar.y &&
-      at.y < bar.y + bar.height
+  function pass(next: boolean) {
+    if (through === next || win.isDestroyed()) return
+    through = next
+    win.setIgnoreMouseEvents(next, { forward: true })
+  }
 
-    if (through === !over) return
-    through = !over
-    win.setIgnoreMouseEvents(through, { forward: true })
+  function look(at: Point) {
+    clearTimeout(stays)
+    if (closed()) pass(true)
+    else if (holds(seen(), at) || !holds(win.getBounds(), at)) pass(false)
+    else stays = setTimeout(() => pass(true), STAY_MS)
   }
 
   win.webContents.on('before-mouse-event', (_event, { type, modifiers, x, y }) => {
@@ -45,7 +51,8 @@ export function createBarRoom(win: BrowserWindow, cursor: () => Point, closed: (
     const now = win.getBounds()
 
     // The window follows a drag a little behind the pointer, and still has to hear of its end.
-    if (!pressed) look({ x: now.x + x, y: now.y + y })
+    if (pressed) clearTimeout(stays)
+    else look(type === 'mouseLeave' ? cursor() : { x: now.x + x, y: now.y + y })
   })
   win.on('hide', () => {
     pressed = false

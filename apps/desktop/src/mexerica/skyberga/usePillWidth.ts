@@ -2,10 +2,10 @@ import { useLayoutEffect, useRef } from 'react'
 
 /**
  * The pill goes to the width of what it says in one movement. Its place takes the new width at
- * once, which is what the window hears of, and the pill moves inside it. While she works, the
- * steps change under a pointer that is on its way to Stop, so the pill keeps its width there.
+ * once, which is what the window hears of, and the pill moves inside it. With something to stop, it
+ * keeps its width under the pointer for as long as everything fits, so Stop stays where it was seen.
  */
-export function usePillWidth(works: boolean) {
+export function usePillWidth(stops: boolean) {
   const slot = useRef<HTMLDivElement>(null)
   const row = useRef<HTMLDivElement>(null)
 
@@ -34,7 +34,7 @@ export function usePillWidth(works: boolean) {
     const words = row.current
     const pill = words?.parentElement
 
-    if (!works || !words || !pill) return
+    if (!stops || !words || !pill) return
     const hold = () => {
       words.style.width = `${String(words.offsetWidth)}px`
     }
@@ -51,7 +51,12 @@ export function usePillWidth(works: boolean) {
       pill.removeEventListener('pointerleave', letGo)
       letGo()
     }
-  }, [works])
+  }, [stops])
+  useLayoutEffect(() => {
+    const words = row.current
+
+    if (words?.style.width && words.scrollWidth > words.clientWidth) words.style.width = ''
+  })
 
   return { slot, row }
 }
