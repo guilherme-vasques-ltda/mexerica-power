@@ -641,6 +641,21 @@ test('a late handshake is closed on revocation and cannot activate media', async
   assert.equal(r.live.snapshot()?.broadcast.pausedReason, 'protected_app')
 })
 
+test('Live opens nothing when the look at the keyboard is refused', async (t) => {
+  let opened = 0
+  const open = async (): Promise<never> => {
+    opened++
+    throw new Error('opened')
+  }
+  const r = rig({ ready: async () => false, connect: open, openAudio: open })
+
+  t.after(() => r.live.dispose())
+  assert.equal((await r.live.command(start)).ok, false)
+  assert.equal(opened, 0)
+  assert.equal(r.live.snapshot()?.broadcast.active, false)
+  assert.equal(r.live.snapshot()?.broadcast.pausedReason, 'window_lost')
+})
+
 test('the meter shows time on the air and the estimated spend against the cap', async (t) => {
   t.mock.timers.enable({ apis: ['setInterval'] })
   let clock = 0
