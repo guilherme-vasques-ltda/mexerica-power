@@ -24,7 +24,8 @@ function Spent({ trial: { ai, spent } }: { trial: SkillTrial }) {
         {t('Waiting for {name} to say how much was used. It takes some minutes.', { name: ai })}
       </p>
     )
-  if (spent.length === 0) return <p>{t('{name} does not say how much was used.', { name: ai })}</p>
+  if (spent.length === 0)
+    return <p>{t('It was not possible to measure how much this test used.')}</p>
 
   return (
     <>
@@ -37,7 +38,7 @@ function Spent({ trial: { ai, spent } }: { trial: SkillTrial }) {
           })}
         </p>
       ))}
-      <p>{t('It includes what else you used in this account at that time.')}</p>
+      <p>{t('This is the use of the whole account at that time, not only of this test.')}</p>
     </>
   )
 }

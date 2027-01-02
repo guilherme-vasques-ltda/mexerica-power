@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createWriteStream } from 'node:fs'
+import { open } from 'node:fs/promises'
 import { Readable, Transform } from 'node:stream'
-import { pipeline } from 'node:stream/promises'
+import { finished, pipeline } from 'node:stream/promises'
 
 import type { LocalEntry } from './types'
 
@@ -23,12 +24,13 @@ export function safeZipEntryName(rel: string, fallback: string): string {
 
 // Zip the collected entries into a temp file, preserving relPath structure and
 // UTF-8 filename flags (cross-platform). Used for the folder / multi-file path.
+// A file deleted since it was listed is left out; returns how many went in.
 export async function zipEntriesToFile(
   entries: LocalEntry[],
   dest: string,
   signal?: AbortSignal,
   maxBytes = 100 * 1024 * 1024,
-): Promise<void> {
+): Promise<number> {
   signal?.throwIfAborted()
   const { ZipArchive } = await import('archiver')
   const archive = new ZipArchive({ zlib: { level: 6 } })
@@ -40,16 +42,39 @@ export async function zipEntriesToFile(
       done(null, chunk)
     },
   })
+  const stopped = new AbortController()
+  const written = pipeline(archive, limit, createWriteStream(dest), { signal })
+  let packed = 0
 
-  archive.on('warning', (error) => archive.destroy(error))
-  for (const e of entries) archive.file(e.path, { name: e.relPath })
-  const finished = pipeline(archive, limit, createWriteStream(dest), { signal })
+  // Nothing reads the open file once the archive has failed, so it is let go here.
+  written.catch((error: unknown) => stopped.abort(error))
 
   try {
-    await Promise.all([finished, archive.finalize()])
+    // One file at a time, opened by us: the archive would check them all first and read them later.
+    for (const e of entries) {
+      const file = await open(e.path).catch((error: unknown) => {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+      })
+
+      if (!file) continue
+      const stats = await file.stat()
+      const reading = file.createReadStream({ signal: stopped.signal })
+
+      archive.append(reading, { name: e.relPath, stats })
+      await finished(reading)
+      packed += 1
+    }
+    if (!packed) throw new Error('No files to upload')
+    await Promise.all([written, archive.finalize()])
+
+    return packed
   } catch (error) {
+    const cause: unknown = stopped.signal.aborted ? stopped.signal.reason : error
+
+    // An abort alone never ends an archive nothing has read from.
     archive.abort()
-    await finished.catch(() => {})
-    throw error
+    archive.destroy()
+    await written.catch(() => {})
+    throw cause
   }
 }

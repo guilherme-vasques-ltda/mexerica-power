@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useRef, useState } from 'react'
 
 import { api } from '../../api'
@@ -6,6 +7,8 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n/index.ts'
 import { pollWhileVisible } from '../../lib/pollWhileVisible'
 import { mapPatch, mapWriteMode, readMapUpdate } from '../mapProtocol'
+
+import { mergeDiagram } from './mergeDiagram'
 
 import type { Snapshot } from './helpers'
 import type { Diagram } from '../schema'
@@ -21,6 +24,32 @@ type Args = {
   setPast: Dispatch<SetStateAction<Snapshot[]>>
   setFuture: Dispatch<SetStateAction<Snapshot[]>>
   dragSnap: RefObject<Snapshot | null>
+}
+
+/**
+ * Saves `sent`, which was edited from `base`. When someone else saved first,
+ * replays this client's changes on theirs and saves that instead.
+ */
+async function saveMerged(teamId: string, base: Diagram, sent: Diagram) {
+  let from = base
+  let doc = sent
+
+  for (let attempt = 1; ; attempt++) {
+    const patch = mapPatch(from, doc)
+
+    // Nothing left to send: what they saved already has it.
+    if (!patch) return { saved: from, merged: from !== base }
+    try {
+      const saved = await api.archSaveDiagram(teamId, sent.id, patch)
+
+      return { saved, merged: from !== base }
+    } catch (e) {
+      if (attempt === 3 || parseAtlasError(e).code !== 'diagram_conflict') throw e
+      from = await api.archGetDiagram(teamId, sent.id)
+      if (mapWriteMode(from) === 'read-only') throw e
+      doc = mergeDiagram(base, sent, from)
+    }
+  }
 }
 
 export function useDiagramSync({
@@ -76,23 +105,28 @@ export function useDiagramSync({
     const save = () => {
       waiting.current = undefined
       saving.current = true
-      api
-        .archSaveDiagram(teamId, diagram.id, patch)
-        .then((saved) => {
-          baseline.current = {
-            ...diagram,
-            updatedAt: saved.updatedAt,
-            capabilities: saved.capabilities,
+      saveMerged(teamId, base, diagram)
+        .then(({ saved, merged }) => {
+          const untouched = diagramRef.current === diagram
+          // What others saved goes under any edit made since this was sent.
+          const onSaved = (local: Diagram) => (merged ? mergeDiagram(diagram, local, saved) : local)
+
+          baseline.current =
+            merged || untouched
+              ? saved
+              : { ...diagram, updatedAt: saved.updatedAt, capabilities: saved.capabilities }
+          setDiagram((local) => (local === diagram ? saved : onSaved(local)))
+          if (merged) {
+            // As when the poll brings a change: an older step would take theirs back.
+            setPast([])
+            setFuture([])
           }
-          setDiagram((local) => (local === diagram ? saved : local))
-          if (diagramRef.current === diagram) baseline.current = saved
           setSaveState('saved')
           retry()
           // Nothing draws a closed map again to send what changed during this save.
-          if (!closed.current || diagramRef.current === diagram) return
-          const rest = mapPatch(baseline.current, diagramRef.current)
+          if (!closed.current || untouched) return
 
-          return rest ? api.archSaveDiagram(teamId, diagram.id, rest) : undefined
+          return saveMerged(teamId, baseline.current, onSaved(diagramRef.current))
         })
         .catch((e: unknown) => {
           setSaveState('error')
@@ -117,7 +151,7 @@ export function useDiagramSync({
       clearTimeout(timer)
       waiting.current = undefined
     }
-  }, [diagram, teamId, tick, setDiagram, diagramRef])
+  }, [diagram, teamId, tick, setDiagram, setPast, setFuture, diagramRef])
 
   // A stale poll must never replace a local draft, even during the debounce or after a failure.
   useEffect(() => {

@@ -89,7 +89,7 @@ A revisão espera meio segundo sem digitação e mantém a anterior enquanto a n
 
 ### Ela ajuda mesmo?
 
-`mexerica/skill-trial/`, no painel de uma Skill. **Testar a skill** abre um diálogo com quem responde, os três pedidos da pessoa, quanto gasta e o que é enviado; o rodapé diz “Nada foi enviado ainda.” até o clique em **Testar**. As respostas aparecem lado a lado como **Resposta A** e **Resposta B**, com **Certa** e **Errada**, e só depois da última marca o diálogo diz qual usou a skill. O resultado fica no painel: um gomo por pedido, com a skill e sem ela, uma frase, **Ver respostas**, **Testar de novo** e o gasto do plano. Sem número da IA, a tela diz que ela não informa; nunca uma estimativa.
+`mexerica/skill-trial/`, no painel de uma Skill. **Testar a skill** abre um diálogo com quem responde, os três pedidos da pessoa, quanto gasta e o que é enviado; o rodapé diz “Nada foi enviado ainda.” até o clique em **Testar**. As respostas aparecem lado a lado como **Resposta A** e **Resposta B**, com **Certa** e **Errada**, e só depois da última marca o diálogo diz qual usou a skill. O resultado fica no painel: um gomo por pedido, com a skill e sem ela, uma frase, **Ver respostas**, **Testar de novo** e o gasto do plano. O número é sempre da conta inteira nesse tempo, e a tela diz isso. Sem leitura, ela diz que não foi possível medir; nunca uma estimativa.
 
 ### Revisar a atualização de uma Skill vinculada
 
