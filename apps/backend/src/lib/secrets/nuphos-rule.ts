@@ -14,6 +14,7 @@
 import { percentAsSpace } from '@/mexerica/secrets/escaped-text'
 import { PROVIDER_SHAPES } from '@/mexerica/secrets/provider-shapes'
 
+import { AWS_SECRET_JOINT, AWS_SECRET_NAMES } from './aws-secret-names'
 import { PEM_BLOCK } from './pem-block'
 
 import type { SecretLintRuleCreator, SecretLintSourceCode } from '@secretlint/types'
@@ -58,12 +59,13 @@ const TOKEN_SHAPES: Shape[] = [
   },
   { kind: 'aws-access-key-id', pattern: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/dg },
   // The secret key and session token have no shape of their own, so they are
-  // caught by the names AWS's CLI, SDKs and STS JSON print them under. A
-  // backslash may precede a quote: callers also scan JSON-encoded text.
+  // caught by the names AWS's CLI, SDKs and STS JSON print them under.
   {
     kind: 'aws-secret',
-    pattern:
-      /\b(?:aws_secret_access_key|secretaccesskey|aws_session_token|sessiontoken)\\?["']?\s*[=:]\s*\\?["']?([a-z0-9/+=]{40,})/dgi,
+    pattern: new RegExp(
+      String.raw`\b(?:${AWS_SECRET_NAMES.join('|')})${AWS_SECRET_JOINT}([a-z0-9/+=]{40,})`,
+      'dgi',
+    ),
     group: 1,
   },
   // A session token printed on its own: STS tokens begin with a fixed prefix.

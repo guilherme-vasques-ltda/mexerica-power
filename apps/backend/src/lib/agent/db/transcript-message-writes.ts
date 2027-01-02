@@ -71,7 +71,7 @@ async function mapStrings(
   if (value && typeof value === 'object') {
     const entries = Object.entries(value).map(async ([key, item]): Promise<[string, unknown]> => [
       await map(key),
-      await mapStrings(item, map, fieldPrefix(key)),
+      await mapStrings(item, map, fieldPrefix(key, value)),
     ])
 
     return maskedObject(await Promise.all(entries))
