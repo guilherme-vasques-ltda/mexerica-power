@@ -73,12 +73,36 @@ Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
           let slot = obj["slot"] as? Int, windows.indices.contains(slot) else { return }
     saw = raw
     if obj["probe"] as? Bool == true { buttons[slot].performClick(nil); return }
+    if let input = obj["physical"] as? String, let view = buttons[slot].superview, let screen = NSScreen.screens.first {
+        let button = buttons[slot]
+        let rect = windows[slot].convertToScreen(view.convert(button.frame, to: nil))
+        let point = CGPoint(x: rect.midX, y: screen.frame.maxY - rect.midY)
+        switch input {
+        case "scroll":
+            CGWarpMouseCursorPosition(point)
+            CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: -3, wheel2: 0, wheel3: 0)?
+                .post(tap: .cghidEventTap)
+        case "click":
+            CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: point, mouseButton: .left)?
+                .post(tap: .cghidEventTap)
+            CGEvent(mouseEventSource: nil, mouseType: .leftMouseUp, mouseCursorPosition: point, mouseButton: .left)?
+                .post(tap: .cghidEventTap)
+        case "escape":
+            CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: true)?.post(tap: .cghidEventTap)
+            CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: false)?.post(tap: .cghidEventTap)
+        default: break
+        }
+        return
+    }
     if obj["close"] as? Bool == true { windows[slot].close(); return }
     if let text = obj["text"] as? String {
         labels[slot].stringValue = text
         labels[slot].setAccessibilityLabel(text)
     }
-    if let secure = obj["secure"] as? Bool { passwords[slot].isHidden = !secure }
+    if let secure = obj["secure"] as? Bool {
+        if !secure && passwords[slot].currentEditor() != nil { _ = windows[slot].makeFirstResponder(nil) }
+        passwords[slot].isHidden = !secure
+    }
     if let dark = obj["dark"] as? Bool { windows[slot].appearance = NSAppearance(named: dark ? .darkAqua : .aqua) }
     if let photo = obj["photo"] as? Bool { photos[slot].isHidden = !photo }
     if obj["minimize"] as? Bool == true { windows[slot].miniaturize(nil); return }

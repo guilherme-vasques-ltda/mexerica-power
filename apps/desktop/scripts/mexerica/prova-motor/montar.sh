@@ -10,6 +10,11 @@ git fetch -q --depth 1 https://github.com/guilherme-vasques-ltda/mexerica-power.
 s source "$(git rev-parse HEAD)"
 node "$HERE/capture-ink.mjs"
 node "$HERE/capture-voice.mjs"
+if [[ -f apps/runtime/image/mexerica/project-files/server.mjs ]] &&
+   grep -q "import('./secret-rule.mjs')" apps/runtime/image/mexerica/project-files/server.mjs &&
+   [[ ! -f apps/runtime/image/mexerica/project-files/secret-rule.mjs ]]; then
+  node --input-type=module -e 'import { stageSecretRule } from "./apps/desktop/local-runtime/mexerica/secret-rule.mjs"; stageSecretRule("apps/runtime/image/mexerica/project-files")'
+fi
 npm install --no-audit --no-fund --silent --prefix ~/t bun@1.4.5 pnpm@10.34.9
 export PATH="$HOME/t/node_modules/.bin:$PATH"; command -v go >/dev/null || brew install --quiet go >/dev/null
 wait; unzip -q -o -j /tmp/old.zip 'Mexerica.app/Contents/Resources/local-runtime/openab' -d ~/t

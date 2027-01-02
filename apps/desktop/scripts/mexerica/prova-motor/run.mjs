@@ -531,6 +531,25 @@ try {
     const beforeControl = actionCount()
     await replace({ slot: 0, probe: true })
     emit({ case: 'input-positive-control', actions: actionCount() - beforeControl })
+    for (const physical of ['scroll', 'click', 'escape']) {
+      await send({ type: 'clearInk' })
+      await replace({ slot: 0, front: true, secure: false })
+      await resetTrace()
+      await type(panel, 'mostre onde clico para salvar')
+      const shown = await sawInk(4000)
+      const before = actionCount()
+      const triggered = Date.now()
+      await replace({ slot: 0, physical })
+      const cleared = await until(
+        'physical input removed ink',
+        async () => panel.evaluate('window.drawingBaseline.clearedAt >= ' + triggered),
+        1100,
+      ).then(
+        () => true,
+        () => false,
+      )
+      emit({ case: `user-${physical}`, shown, cleared, fixtureInputs: actionCount() - before })
+    }
     await panel.evaluate('window.drawingBaseline.off()')
   }
   if (releaseOnly) {
