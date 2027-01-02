@@ -1,24 +1,44 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b47bdeac025e27602fc0edd8925c2adba2d7886f89c01ddf8bd3d5d8acf33375",
+  "pageVersion": "sha256:75ed3299248fd48e0dc50a12cf1c60237653432db2e0bf1187977e5082c5f6ae",
   "claims": [
     {
       "id": "claim_a6b98c6ece90452fbbf0df9c71b289fd",
-      "statement": "createBot stores a Bot as a conversation shell owned by its creator before any message, resolving its runtime, avatar, starter instructions and credential access (its owner's default for a person's Bot, the maker agent's selection for an agent's Bot) and setting its permission mode.",
+      "statement": "createBot stores a Bot as a conversation shell owned by its creator before any message, resolving its avatar, credential access and starter instructions and setting its permission mode.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/bots.ts",
-          "version": "repo-file-v1:sha256:57375bd04b5c047a3f4f3079b0b9a15bf8bb8e2477b08f223036fde0bc560d82"
+          "resource": "repo://apps/backend/src/lib/agent/bots.ts#L71-L71",
+          "version": "repo-lines-v1:sha256:b9e47215ea9ac54cd858c5affc6ccef40dd8d4c8090802244f8c0de2359a3574:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjllNDcyMTVlYTlhYzU0Y2Q4NThjNWFmZmM2Y2NlZjQwZGQ4ZDRjODA5MDgwMjI0NGY4YzBkZTIzNTlhMzU3NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjllNDcyMTVlYTlhYzU0Y2Q4NThjNWFmZmM2Y2NlZjQwZGQ4ZDRjODA5MDgwMjI0NGY4YzBkZTIzNTlhMzU3NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjhlNTRjZGZkNmQzYmUzYzY5ODczMjZhMmUxM2JhMDZkOTkyNzc4YzlmNTNiOWI3NzkyNzkzOTdjZGE3YjBlMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWQ0MTkzZDFjMTQ5NmM2ZTNkM2IzNDQ1MTk0MGZmYTM0OTAyMjE2N2VjZDY1YTU5OGU4NmI1NTE0MzkwZjM0ZCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/bots.ts#L84-L96",
+          "version": "repo-lines-v1:sha256:2907cd7835bc10f5ecebd435d79ced1ffe008cdfc7e4ce723dcf425f14e0375e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjZThjMTRmZjNiZmJiNDg4YzlmOWUxMDNiMjcyZWZlMGVlNTE3MDRkYjU5NTFhNzNmYTNmMTRkYzZlZGY0MTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwMzAxYzhhZDI0NDk5NTdmZDExODIxZWVmOGM3MzEwYTJlMjlhZTU1OWEzMTk5YmU5YjBmM2JjNmYwMWFjNjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY3YzJkOGYyNWUxYjk1NmRhMjlmZjY1OTBiYWU2YjM0YTgzNjJlYjAxMjFjMzE0NTc4YTE3YTZkNTZlMDFmZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ4M2U4ZWY4MWY0YWUzNmViNDNiYzQwMWNkYjk0NGYwMGUxMDc4OTlhMzY1NDI2MWQxZjVjZmI4MDYwYmM2YmMifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/bots.ts#L116-L116",
+          "version": "repo-lines-v1:sha256:20c720934c235bfae320a1e31ac3db415962dc3f1acb2e4dc991f391bade84e1:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjBjNzIwOTM0YzIzNWJmYWUzMjBhMWUzMWFjM2RiNDE1OTYyZGMzZjFhY2IyZTRkYzk5MWYzOTFiYWRlODRlMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjBjNzIwOTM0YzIzNWJmYWUzMjBhMWUzMWFjM2RiNDE1OTYyZGMzZjFhY2IyZTRkYzk5MWYzOTFiYWRlODRlMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjVhNTMwNzA0N2FkMWM4YTJiYjRjY2Q4Y2YyMjFiYjAwYmUzZTM4ZDRmNzBiOGM5MWIzM2NkOTdjMjU0NzRjMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzRjM2ZlNmM2MTljOTU1MTdjMDQxODVjMmYwNjBkY2M4OGM5NTkyZjlmMDU2OTQ0ZDZjZGFjYWMzZWM1Y2Q3YiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/bots.ts#L128-L128",
+          "version": "repo-lines-v1:sha256:ecd40ec03addbb9d036fb2f69cc294d2c9f3de94c0f04bffd326459bf6fb50c2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWNkNDBlYzAzYWRkYmI5ZDAzNmZiMmY2OWNjMjk0ZDJjOWYzZGU5NGMwZjA0YmZmZDMyNjQ1OWJmNmZiNTBjMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWNkNDBlYzAzYWRkYmI5ZDAzNmZiMmY2OWNjMjk0ZDJjOWYzZGU5NGMwZjA0YmZmZDMyNjQ1OWJmNmZiNTBjMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjExNWIzMzhlZWNkNTUwNjhhMDQ5ZmU1NDZjOWViZWM0MWIzNmI2NTc2MzMyOGJmYzNiNTkwNmQ4N2Q1NzViOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmQwMjFjODBjNmJkNjVhNTEyMTkyOTE3OGQ4OTFmNmQyNmRiZTZkNDllNWNhZjlmZjMzOGQ4ZjU1ZGQxNDc0NyJ9"
         }
       ]
     },
     {
       "id": "claim_b9632a4a1d804e6cafb91eca30e12d13",
-      "statement": "Every Bot is an ordinary persistent agent with no primary or chair identity; the default starter does discovery and the optional coordination starter establishes delegation and follow-up through ordinary Tasks without changing runtime, credentials or permissions.",
+      "statement": "Every Bot is an ordinary persistent agent with no primary or chair identity; the default starter does discovery and the optional coordination starter sets up delegation and follow-up through ordinary Tasks.",
       "evidence": [
         {
-          "resource": "repo://docs/bot-starters.md#L1-L34",
-          "version": "repo-lines-v1:sha256:0536b60b484456796aa5e0818ddf15597a63f8636222934314d8a901dc2a9d86:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjNGRiOTdiOWQwMGM4ZTFiNTM4NTk0NzZmNjZiMDU2YjI4MTRlM2NiMjZiNzdiMzlhZWVjYzM5YTY0Yjg4NDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiMWQxYjQ0ZGUyZmI4M2E5NWFjNGY1OWMzNTVlY2JhMGI2ZTM3NjJmODEwZGE4ZjQ0MDU5YTkwYTcyZmI0ZmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkODFlZGE5OGFkMDg1MDVlZGRmNjMwM2RiN2QyNWJhMDA2M2RmMjBkOTU2NDI3MzdlMWU1ODhjZGM5NTU3NjkifQ"
+          "resource": "repo://docs/bot-starters.md#L3-L9",
+          "version": "repo-lines-v1:sha256:0e27a86b8355d24fc5b6ec00b240cd2062c15d0ef082f8b2822cfb78b93edafb:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjc2Mjk0NTY0MGJmNTQwZTI5N2M5NjQ3NGQzMTBhYjlmNWRlNTUwZjIyOGZhZWVhZTQ0YmJlZjdmMDYzYTljZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmUyNTZiMzQ1Yzc1M2VjNTM3MjhjZjc2NmEwM2YyNDE3ZmE1NGVlZDk2Mzg5Yzg3NTg1NWY1YjhmYzEyZjE0MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDhhZjhkNDY5MDQ0YzdjNjI3NGY5YTE4NjVkOTljMTdjNGYwZGI0NDMwYzE4MzE3NzdjZDM3YjVmODlkOTdlYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzg2MTEzMTJkYjdmNzQ4YTJlY2Y0ZDhmOTc0NGEwZDQ0MjhlNDFkZDM0NmI5NTU2NTljNmQ4OTg1ZjhkOWM4OCJ9"
+        },
+        {
+          "resource": "repo://docs/bot-starters.md#L15-L18",
+          "version": "repo-lines-v1:sha256:4f1d72cc26709ef388c248d883335cfb9764eb2ca2a301344829e79aa05c99d4:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjExOTk4MzU5ZGMwOTlkOGE0ZjFiZTE4NTk2MDRlOTA1MGQyMTVlMjEzMzNhMjEyNGVmZGI5MDlkOTZkYzI2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjYxYmIwYjgzYjIzMmYyZjNjNWRiYzdlZjVmZmM2YzY0YTRkOWI4OTQ4NTAyOWY1MDk1ZWRhOGNhMDg4ZTU4YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzE5Y2YzYTVjYzA2M2YwY2MxYWNlYmNiMWQ1OTM2OWFmNTYzMzY0YTczOWJlYjExNmViMzJhMzNmMDU1ZDhlZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmQ0MzJmMzQzNzY5NDc5M2NjMDNlODQxZjU4Y2U3Y2ZhZDQ2OTVmMmQ2YWNmNTA5NmQ2YjM1YmNmY2RlZDUyOSJ9"
+        },
+        {
+          "resource": "repo://docs/bot-starters.md#L30-L31",
+          "version": "repo-lines-v1:sha256:2022d534d4f5c172002c9001639433b6934356ac021e2bcd1ca3fc80e7eb4d98:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmQ2Y2FiODkzOTgyMDNmNWNmMWU4OWNkYWMyYzlkN2FiMGIwYzFhOTBkMWViNDA4YjM4Yzg0OTg0ZDM3NzE5MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTQ4MTczNjQ4YzMyYjNiNzg5YTk5NGI0NzdjNWRmM2Q3OWQyNGQyNjczMGJhYWQ1N2QwMzM4NDljMDg2NjdmNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzFiZDY2Mzk2ODgwN2NlMDI2ZDYxNmRmODhiZmYxMmM5ZTczNTNkYjFjYjMxZDI0YTI4ZmZiNzYyYjc5NzJhNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWI3YmMzNzgxYzdkY2MyYWUyMDk0OTZkNjQzZDZhNmJkZTliZWNlZDY1NzZjODMyMDYwYzk5MWExNGJkMTE0NyJ9"
         }
       ]
     },
@@ -27,12 +47,12 @@
       "statement": "Bot onboarding starts once when the owner opens the new Bot's private chat and never wakes an existing Bot; a Bot made by a Task greets its owner once in their private chat.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/bot-onboarding.ts#L109-L118",
-          "version": "repo-lines-v1:sha256:d49b910717c8e5b109dfbcd12e910505af2f7fcb1a134736887a6d496a8db061:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlNzg0ODIwNDI5ZDk3MmI4NzlkYjUzMWZkM2FhMTU1YmYxYTgzNmZlMDUyMDg5MzYyNGMzYmFlNGFhMTU3ZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiMzFiYWJmYzJmMWIyZDRlZGRhMzU4ZTQ1NTM3NGE5ZTcxNTBjNDQyMGNmZGFjYTU4NGIxODU0Y2NhY2YwNGIifQ"
+          "resource": "repo://apps/backend/src/lib/agent/bot-onboarding.ts#L58-L64",
+          "version": "repo-lines-v1:sha256:2456c8564641e6743d0349d227f1a5805669c98b217a51c924725b3fc9e28bfd:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmVkYjI2ODdhYzAzNTFkY2M2OTg4YTg0MjQ1ZGY4MTRmZWIwNzMxNzZlYjgwMWNkMzk2ZmVlODlhZjkyZDYzYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDFmZmYwNWNjN2E3YTdiNTAwYzZjMzRlMTUzMzNjNjExOWViYzllNGNjZWRlNWNmM2E1NTA2NDZkMzJmNTc1YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTAyZjNhY2Q2OTlhMmM2M2Q3ZjU2ZDg1NGEyNmU0NzY5ODIxNzllMjEyZmYzNjcxYTMzZWNlMzhhMzc2NmI4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWNjOTFiZmY2ZmUyN2JjZjI2NGYyNzBjYWMyMzkwZjJiZDU4NzZhOWIxZmFjMGNjNGYwMzM0ZjYwNTk2MzRmOCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/agent/bot-onboarding.ts#L12-L41",
-          "version": "repo-lines-v1:sha256:060a07e77bce7c11b7912bb75c2dca0ab2263f2df0f14936687c13876f5176b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwZWRmZjExN2M1YWZjZGI1ZmEwNGFmYzc4ZGRjMzkxYWUzODJkNWJlMTNiMDA2NGM1ZjJhNDQ2N2IzM2QwNWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0OWRlNjM0ZjQ0N2VkM2Y5YThjNjlhNTFiOTQ3ZDFkOGZmNTU1YmMwZDE1NTFkOWZhOWQ1NTU4Nzk2YmFiZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2YzA0Yjk1OWEzMTc2Y2ZlZTRlZTRhMjQ1ODg5ZWMyNDMyN2Y4NDMxZGVhM2I2OGEyOWUzYmQ0ZjM5NjQxZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1NmQxMzI2NzYxODQzMmUxOWM5YmU2NzIxZWRkODNkY2JhZjY5YWRjOGE4ZTM4MWQyMDk4OTE0MjdiMWQyNjMifQ"
+          "resource": "repo://apps/backend/src/lib/agent/bot-onboarding.ts#L114-L117",
+          "version": "repo-lines-v1:sha256:73d662507e4847b7977a103a8531ab2e8066a91b1f21f1b945f68ac2af96223d:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDE3NGZmYWFkNmRiOGE4NjgyNDdmZWNhYjZiZGUwY2I3MmIwZDAzODY4NzZiYTE5MmZkNTQ1NTQ2M2MyNjUxMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzc5MjllOTFlMGY5OWMzZTgyNWRlNjliNDM1ZmI2NDg0ZDFiMGExZGYyZjQ2NTYxYWJmMWEyOWYwNDE4OGI4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTE1ZDUyOTUxYjZiMGVlNjUxZmI1OWM5NWFlM2FiNWE1M2RlMDJkZTM4ZjgyYjEzZWU0YWVlN2QxZmZmOThhOCJ9"
         }
       ]
     },
@@ -41,70 +61,94 @@
       "statement": "Bot import bundles are bounded to 100 MB uploaded, 500 MB expanded, 25 MB per file, 5 MB manifest, 10,000 entries and a maximum compression ratio of 100.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/bot-import/manifest.ts",
-          "version": "repo-file-v1:sha256:be0364ad9e75be00f85dc63a67c718aea9dd7d49e651695e035a1b5325870dc3"
+          "resource": "repo://apps/backend/src/lib/agent/bot-import/manifest.ts#L8-L15",
+          "version": "repo-lines-v1:sha256:d7097242bb625128b561f21deba8a51128d572ab8962a8957612b143271eba70:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Q3NzkwZGVhNDVkM2U1NGMwZDM3MWE4ZDA1ODczNGQ5ODg4N2IwMzE5MDIzOGY4NTI5OWIyYjQwNzg3OGUzMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWRjNGE3Y2U0MTlkNTZhYjEyNDFhNjgwYmMyNmMwYWEwMWI1M2ViMDZmYTZiYmZjYWM2OTk2MTU4OGY1ODc3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDI4ZDc4ZGU1OTUyZDBlNGZlMmExZWNhMmIzNTNiZDcxYTYwZGM4ZDY1ZjhhNTM0Zjg2YjRhYTZmZTIyOWZiYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTM1ZGE0MmYyN2ExMmYxMTg0ODYxMWU4OTI1NzRjNDAxYzI1MGUxYWY4NjdhZmRiMTExYTkyODNiMDRjYTI2OCJ9"
         }
       ]
     },
     {
       "id": "claim_0243622d4b3143b38287e63fdd5833ec",
-      "statement": "Bot presence is computed, not stored: online, busy, or offline with a reason of owner_removed, runtime_deleted, runtime_disabled, computer_offline, sign_in_required or usage_limit.",
+      "statement": "Bot presence is computed, not stored: online, busy, or offline with a reason of owner_removed, runtime_deleted, runtime_disabled, computer_offline, agent_unavailable, sign_in_required or usage_limit.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/bot-presence.ts",
-          "version": "repo-file-v1:sha256:b093bd7ef7f368f5ec973bcd2c669870d54a5362e06bfe8cff235ca109c144fb"
+          "resource": "repo://apps/backend/src/lib/agent/bot-presence.ts#L15-L25",
+          "version": "repo-lines-v1:sha256:c05b99fc0cc588087229224b72a21c7a1c1c43ac466a37125aa8df8bd2844efe:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczNzkwMGRmZjRkYTg3MDNlZjkyODlmZGI3MWI0ZGRlZDczYWQ5ZTJiNDJiOTZmODEyZjQ2ZDBlMzI1YjQyODkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiNDczNGE1NjA2OGEyNTk3NmU1N2NkYTQ4Y2Q3ZGNmNThhZmE5NDM4OTM0YTgxODA0MTQzNTgwNjhkYjM1ZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlMGQyNDQyMzg1OWE5NTNjOGU3ODdjOTI5NDkxNDhlNjkxOGJhNTNjODIwOGIwMTdmMDkzZDgxNWE5MWE3Y2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3NDhiOWVlYjc2YWNhM2JhOGRiNmMzMGRkODYxOGVmNWUyN2UzZjk0MmY1ZjMyYTc2OWE1MThjYWQwNWIzNWEifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/bot-presence.ts#L52-L56",
+          "version": "repo-lines-v1:sha256:c78f77139ecf5fdd025f205ee8ab9b76ec4f0f3cc4d8b161c287e70e32a181a7:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWUxNDMzZGY3MDFjN2RlNTU5YWJkYTc4MGUxODg4ODFiMTMzMzdlNmRjZDIwOGQxMWNjN2QxOWRlODgwMzQ4NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjQ3OTY0YWQ3OTNhZGIyMWE1OGFmMDI0NDMyMzIzMmVkYjViYTMwYTljOThhMmE4ZTA4YWQ1ZjBlOThiYmFmNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTIzNDI1YjNiNmNjZjUxYzQ3YzI3MDE4NTQzNDVkNzY4NGUxZDdiYmNiMDc3MzU3ZWEzZGRlNWQ5Yjg2NDkxYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzBlMTAwOTYwYzllZmFlMjA0MDliYTQ0NTBlOGQ3MTkzOTVlMjg4N2IwYTc1ODAwNjIzYjEzZDNjNWQ5MzBhMCJ9"
         }
       ]
     },
     {
       "id": "claim_346acd83c7004a808f434101d9305605",
-      "statement": "A person's channel post wakes the channel's agents immediately, while an agent's posts wake the other agents once when its turn ends; no counter limits agents waking each other.",
+      "statement": "A person's channel post wakes the channel's agents; an agent's posts wake the other agents once when its turn ends. While owed wakes are on, a person's post is recorded before delivery so a server that dies first still wakes them.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/channel-chat.ts",
-          "version": "repo-file-v1:sha256:44e1b04c565d789d30ed4488ab90d12ed3ef8f339b0c112652cd47b08a1fe3b7"
+          "resource": "repo://apps/backend/src/lib/agent/channel-chat.ts#L94-L103",
+          "version": "repo-lines-v1:sha256:56bdbbd31b8f0e271fb40983257dd8180cdd85279e7082d5fcc371610f48459f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxZDAxZjBjYTJlOWVjNmZjNjE3MzA1ZjJmMzFiYjVmZmViM2ZiMTJlYTBjZjMxY2ZlMWMyZWEyODU0MzU5ZDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzUwMjY3ODYzNGQyNDMzMzhmZGEyODQyOWI5YjZjMzhjYzExYWMyYWI5OTY0MTUyMWNlYTRjYTY3MDRhYTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyOGE1ZDQzZDFkOGUxZjc1NjMxNDIzODFmMDMyYTA2NzczMWZiNGMyZjNlZTAyZmE5NDQ3NTE1OTg1NjM0ODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzODg5MGMzMmYwYTQ5Nzc5ODE3NjJlZWE2ZTVhZWY2NWY2MTg5NTcwMDdiYWRhODljOGExMmFmMWRiMmMxYzMifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/channel-chat.ts#L160-L166",
+          "version": "repo-lines-v1:sha256:58434e91d6c103372f1637110f5fe83963096de996412b447ff72f7b6cf58217:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDNhZjJiMzNmOWY0MTJkZTJkYThmYzk1ODg5MTdjNjFlN2ZkYzYxOTI1YjNlNzFkN2ZmYjAxMGNmYWQ5YjkyMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTBiZjNiNDQyNDUzYzQ2N2U2NzhkMzUwMzBkM2RmZDY4NzVjMTFmZTYwMDgyNWZkOTRkY2YyOGE4Y2JjMmNmOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzc5MjllOTFlMGY5OWMzZTgyNWRlNjliNDM1ZmI2NDg0ZDFiMGExZGYyZjQ2NTYxYWJmMWEyOWYwNDE4OGI4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2RiOGMwMTMwNDk1ZjdkZDc5ZWFlMjIwODMwMmFhMGZiZjI2YzAzZWI4NGJkZTk3YmIxNmVlN2Q4NjQ5YmFmMSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-owed-wakes.ts#L3-L8",
+          "version": "repo-lines-v1:sha256:6a1eca2be905317fa8ab546685f1ee4f826680b8d5116b6acbf8104e3684837c:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzgyMjJjMDY2MWRiZThhMmZiNGNiM2I4NTU1ZTFkZmU1M2EyY2YwNzY5OWY5ZWE4OGIxOWJmYjgyZDJjMzJlNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDlhYTUzMDA2OTdmNjBlZGQxMDc2YmJmNzQwMzZiNDg0ZGIwZDYyNDdkNTIwZTFkNDcxYWQzYmIyMGE3MDJjZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/owed-wakes/sweep.ts#L130-L137",
+          "version": "repo-lines-v1:sha256:7299849460684b8d82d6fdea20f58ed938c331535aad4e115d4ba160bb3acb15:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODVlNzNlNmQxYzYzZTg4ZTFmOWZhNjkxMWJhNzg4N2QxMWZjMjIwMjQwYmRhMzVhY2Y5OTU2NjcxMmRiMTMzOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjFiYTE0NGRkNDMxMWZmOTAzMzY3NWQ4NjI0ODEyMjcyZjBmZjI1OGI0NDE5M2IzZjk5MjZlMjJhMWM3ZDRlNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDE3YjBjMDNjNDQxNjRlOTg2YmUwOTY1MzA0NjI3OWUxYjI0YmVkZmZiNGEzMzFmYjQxZDljN2RlY2MwZDE1NSJ9"
         }
       ]
     },
     {
       "id": "claim_eb4f1cba08b0483486ee6bf0c3a74865",
-      "statement": "A channel wake notice steers the owner's running turn when possible, otherwise queues; a queued notice retries steering 15 times at 2-second intervals, and unread posts are embedded in the notice and only marked read when the turn is handed over.",
+      "statement": "A channel wake notice steers the owner's running turn when possible, otherwise queues; a queued notice retries steering up to 15 times at 2-second intervals, and unread posts are embedded in the notice.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/channel-wake.ts",
-          "version": "repo-file-v1:sha256:df1a792b8a2b2f4d3c671bfebe9e6c64572e0d990300d1eeb22f35d0bc592e28"
+          "resource": "repo://apps/backend/src/lib/agent/channel-wake.ts#L78-L78",
+          "version": "repo-lines-v1:sha256:8b69d5f6b0f26307e75fc83f99902856354010f1eabeb2cada183a71692345fb:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGI2OWQ1ZjZiMGYyNjMwN2U3NWZjODNmOTk5MDI4NTYzNTQwMTBmMWVhYmViMmNhZGExODNhNzE2OTIzNDVmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGI2OWQ1ZjZiMGYyNjMwN2U3NWZjODNmOTk5MDI4NTYzNTQwMTBmMWVhYmViMmNhZGExODNhNzE2OTIzNDVmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDUwMmQ3MzNkMjNlZmY0MWU3ZjEwZDlhNTc0YTczMGI0NzVhYzQ1MmY5NTk2MzkzYTM5ZjIxNTUyZDczMjM1MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjM3MWU0NWY2YjA2MjFmNGRkYmNjMzQwYmRjNmM4NjlmYjU4OWY4YWYxOWRhMjYwNjU4MTk4MjRlYTZlZTJiZiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/channel-wake.ts#L108-L108",
+          "version": "repo-lines-v1:sha256:4fe5850e4ef9543dd78734e8016c485bd302664a3c955b60c4d31b2ad85d8992:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGZlNTg1MGU0ZWY5NTQzZGQ3ODczNGU4MDE2YzQ4NWJkMzAyNjY0YTNjOTU1YjYwYzRkMzFiMmFkODVkODk5MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGZlNTg1MGU0ZWY5NTQzZGQ3ODczNGU4MDE2YzQ4NWJkMzAyNjY0YTNjOTU1YjYwYzRkMzFiMmFkODVkODk5MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDY3Yjk4ZDBhMWY3MzU5YzRlN2UyY2M5N2ZkNjA5Y2YwOWMxMWMzY2Y1NDg3OGYwY2Q5Y2I5MGJhNjIxMjVmNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjY2MWYyYzhlOTY4NDMxMWZkNzk0YzYxYzRmYmU0ZmQ3NDg2ZDRmMGM3YmIxNmZjNjZlYTAyYjg4NjVkOTVmNyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/channel-wake.ts#L142-L154",
+          "version": "repo-lines-v1:sha256:36f7490dcd22d36711c7fc3832063bf0582fb7eec7df760c2bcaeeb1bbbc67d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1M2U1MzU1OWUyZTdjMGUxZWM5ZmUyMjk5NjA1YTRjOTlkYmU4N2U5OTYzNzI5YWJkNDU1ZTY2ZjVlZTIxMWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4NWE1MDFjYWM1M2ExMzA5YTI5MjlmZmNlNGI3ZjQyNmE5OGM4Zjk0NGYwNmQzZDlkNDNmMGZkOTVkZjFmNzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5ZjlhZDlkMmMzNmE3YmQyYmI1MWNiOWExNTc2NjgzODNlN2ViNjg2MzE2OTc0MDk4YTZiMzUyYjA0OTg4Y2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViZmU3OGM1YTIyN2Y0ZWM5MGY1YmNkMWUxNWM2MWRjZDNlZjE5YTU0NzEyZTEyMmYzYjcwZDMyZmFkYzExN2UifQ"
         }
       ]
     },
     {
       "id": "claim_f84555cfd16443dea208c3ff13b501b3",
-      "statement": "Mentions are narrowed to team members and named server-side; mentioned people get a push and an Inbox entry until they speak in the conversation.",
+      "statement": "Mentions are resolved against the team on the server; each mentioned person gets a push, and those who can reply in the conversation keep an Inbox entry until they speak there or, in a channel, read it.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/mentions.ts",
-          "version": "repo-file-v1:sha256:bc131f8b35551a88743634ee60ab221780648330377f0768e959e903601f2a0f"
+          "resource": "repo://apps/backend/src/lib/agent/mentions.ts#L33-L40",
+          "version": "repo-lines-v1:sha256:65ec96045de5e00326d319871cbfd38bd08c290317fdd5b5756e6dc9dd215081:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTBmNGZjM2MzNTg5YWU1YzI4MjdiMTYwZWMyYjcxODQxYTY3OWFhNGIyMDFmZGMyY2Q2NTBmZGU5YTBmNmQxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwM2M5MTJlM2Y3OWFhZDZkZjg0N2Y2ZDgwZGVmNzNhMTM3NGRkZmIwMzk1ZjUwNjI5ZTFlYjY1NjQ1YzMxNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDIxODA1ZTA5MzE3YTc2ZjExZGUwMmVjZDE3NzJiNmI5MGNmNDZjZTI2NTkyNmVjNWVmYmJjYTczYTkwZThlNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDhlNDkyZTI0ZjExYjcxZDBkZWY0Mzc2M2NkN2I3MmQ2N2EwMzY1MGUwNWEyYzAyMWQ5N2VhNDY2Y2I3MmQ4YyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/mentions.ts#L89-L91",
+          "version": "repo-lines-v1:sha256:62b301c6158da0c345e3e645df2eda4e34db936b594c26a1ef0058f68c3896a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmM3Mzg2NDFhYWZkZWMwNGYxYzYyZDM3NDczOTU5MTI3MWRkNjY5MjczYTQ4NGQ0MzRhYmUyZWMzOTQ3MTE4ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjZjOTczZDFjMThlYjkyOTIzMjY3MWMwZDhmYmE5YTE0MTkzYzIzYzEwODliYzg3ZWIxZmJhYmQwNTcyZjNiNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWU4NDI3MDYwMWExMzdhY2MwY2U5MmY5OGVjOTVmMTEzMWEwNTE5OTM1NmQ1NWM5NTI1N2U0YjJmN2E2ODk1ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTFlZTVmMmE3NTQyNDFlMzFhMDNiNTY4MGYyYTFjZmJlMjU3ZjJhOGQ2NjljZTA4ZTgyM2NkOTk5ZGFlOThhNyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/mentions.ts#L108-L113",
+          "version": "repo-lines-v1:sha256:d604490199624e77884cefde03e4cb77103193bdc282058d6fe16c7f14f98476:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTYyM2U4NjdjYmE1YmEyNDk0ODM3YzljZDhiNWI4NGJmODk0ZDNmYmUzZTgzM2ZiOTgwZjQ3ZWZmZDFlYjJiMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2U0YjdhMzU4MmIyMDViNTZhYjZhZmQzYmQ5NmU5NmFkZmJhMDAyZDAwNzE4M2MyMmNkZDE2YzhmM2I1OGM2MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2MxOWZjMGRjNWYwZDYxODY5NjVkZDhhMzllMmRiMGEyZWIxMmQ1YzQ1ZWE4YzQ1ODYzMWY5MDQ4OTJmYTRlMSJ9"
         }
       ]
     },
     {
       "id": "claim_515d2651c39a81523cab87589895997d",
-      "statement": "Sessions in the Bots list organize session IDs into named, collapsible groups. Desktop sends a revision with layout changes; refresh before retrying a conflict. The agenda reads automation runs separately. Moving a session between groups is not the same operation as rescheduling its trigger.",
+      "statement": "Sessions in the Bots list are named, collapsible groups, and each layout change is saved with a revision that Desktop sends.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/home/sections.ts",
-          "version": "repo-file-v1:sha256:e3fd1156d7fe99698f613e7b0e2a342517a619e9afaa1bfab357485f201e8fa1"
+          "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx#L77-L80",
+          "version": "repo-lines-v1:sha256:c7631fd04b305cb559e8133fc17fd50f90e3cc6345cd8ede92faba956634ca59:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQxYThmYTAyMWQ4N2QyMjQ3ODZhMTI4NDk5NDZiMDBiYmNjN2U5ZDAzZGMzYWRjNDYxODIwOTA1ZWY2NzQ1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQ4NmQzOGI5ZDkwMjFiZGZiNzg4OWRiMmU3YWJkY2U4OGQyMjJjNGQ4Mjk1NDIwODJkNDM5ZmZiZmIxZmVjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTU5MWMzMzRhNDk0NjExYjgwMzA5Y2RlZjI2NDkwZTI5Mzk4ZjM2Zjc2ZWQ1NDA3Y2I1ZTdhMzYyNDE1MjBhZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDQ2NDVlOTllOGIwNzM0ZTE4N2ZmYzUyYmY3Mzk4ZWU1M2UzNTcyNjQ1MTNkNDQyMDRjMzZiZjA0ZmQ2NDQ5NyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/home/sections-store.ts",
-          "version": "repo-file-v1:sha256:7bf75bc50767e6afa400876d1ebdd4019870a04e6ac2bf41dfbd896a4ca1e052"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/home/automation-runs.ts",
-          "version": "repo-file-v1:sha256:0bdeab8d6a1affb262fd69bc6e7b205a52a8b644e010595f8bb3ecf1b277ac96"
-        },
-        {
-          "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
-          "version": "repo-file-v1:sha256:5d560f8211645212cef605422deff6e97cc142d03e1a0250501a397e44dec2d4"
+          "resource": "repo://apps/backend/src/mexerica/home/sections-store.ts#L72-L75",
+          "version": "repo-lines-v1:sha256:ae05c56c1a1cc7ed1c7d6b6f86249df7f1cc5fe3d2c6b227d289bf8bf1b4ff95:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDU4ZjExMzljYmE0YTE4MWFlMzNhOWY2ZTg2NjgzZWMyODZlNTk5ZTdhMjllNmE5Njg1YjkyNDUyYTNjZDc2NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGIzZTlmODBlNTRlZGE4Y2NiNTBkZjc1ZjBkYzFiOTU1OTc3NDA0NDk4MGI4YjNkZTg5OWU5ZTcwM2E1NmMwMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDRiOWEwYjE2Yjk5MTBiYWE1ZDBhNGRjYWZmOGE2MGM0Mjk2MzNiZjJhZTNjYmFjYzgyMDI5MDc1ODBkMTBjYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjYxMmIzNWMwODM4MTExMGM0ODM2MWRhNjBjODIzMjBiZDY0NWEwN2UxMzU3ZTVmYzIwYzQ4NWQ3ZTUzYzRmNSJ9"
         }
       ]
     },
@@ -113,26 +157,22 @@
       "statement": "Disabled servers reject direct placement, switches and saved sessions without falling back to another runtime.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
-          "version": "repo-file-v1:sha256:fadabba4d19174c4e794e460a2e2e78d28a662724b07a9a055e4c5d7c0e0e031"
+          "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts#L175-L199",
+          "version": "repo-lines-v1:sha256:ebaa7b9dd107a72cf097d720b9d02f00bdfd2fe8c6fb0e25364ef0f718219733:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhMmZiYjM1NzA3MjgyYmJhMjUyZTRiNzFkZjJiMGZhNWJjOGUwYWQ2MzRmYzJmMTg1ZWYxNmZjNmEyNDhlYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2YTM4N2E2YTRhMDViYjVhZTg0NDE4MzA3NmU2YThlOGQ0NjBlNjI3ZWNjODgyZTg1M2UyNjUwNmRlZTFmY2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY5ZDkwODgwYzUyNzA4N2Y2MmVhMzVmNzU3ODAzZjIxNjMzNzhmNTAwY2E1NGUzNzYwZmIwMWVmOTQ2NGQxMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQyNDYyMmU2NjBkYjBiMDFkM2I2OWNiMmY4MzM4MjRjNmJmZDgxMWIwNThhMWM0YTFkYzM4Y2JkZjFkYjcyZTUifQ"
         }
       ]
     },
     {
       "id": "claim_d3014ac6e9adda39e85cb030d7cf8e",
-      "statement": "Tools can return typed references and inline links for channel posts; clients resolve object access for the viewer.",
+      "statement": "Tools name a Mexerica object in a channel post with a typed ref on the post, or a mexerica:// link in its text.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/entity-link.ts",
-          "version": "repo-file-v1:sha256:d60d0435cc65babef8d3d73748f0ee6c0a5fba2424ba2148df53ab9bfcbaec69"
+          "resource": "repo://apps/backend/src/lib/agent/entity-link.ts#L5-L10",
+          "version": "repo-lines-v1:sha256:a96da9086f36b3b9f23fc9802417c3ce1e7f65313c31dcfdf02f0dae0c82eed4:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNmZDhhZjlhZDc5NWM1ZTIxMDkxNTA4YmVkODc4MzI5Y2RhY2NiNGZkOGI3ZWI5YmVmYzE2NzE1YmRmMTg2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDEyY2Y2NTY4OWNmZjMxOTk1ODkxMWM4ZTRhNjE3NDdmNzY4ZTU2ZGIwZjJlODY4YjA1YzMzMDY2NzRiZDNjYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTkwNTkxNTcwZTYwNWNlZWFjOTFiOTM2MzgxYmIwMWY4M2YxOWIyMTJkY2JhMTFjYzZiMWFmNzE0ZDBhNDg5ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmJiMzcyYWM4NWNhM2Q0MzM3ZmNhYzMzOGJjMDdmN2RkNzRjZDMzN2VkMmJjODBhMzc2NWJiMTU5NzJjOGY0MSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/agent/entity-refs.ts",
-          "version": "repo-file-v1:sha256:ca621052ac295bb03b8e08f14d901c5797761598fe4610217961ddaf5dc9be40"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
-          "version": "repo-file-v1:sha256:4436e30d658a90e85bfecc73e3706f1a887832dee2716ba2f2cfd1d76daf8810"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts#L92-L96",
+          "version": "repo-lines-v1:sha256:7c8060e5aa496378eb206158589dbf725106640c70bc4e7add4e6ef63bb9557b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjk2NjNjN2JjNGQ5NTZkZTEzMDI1MzQ0MjQ0MzQ4ZmE1MTFlNDM1Y2IzZDNiOTI0ZTZkN2IyZGY2Mzg5MDBiZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZhNGFjNzlmZmMwMjRmMDZlY2RmNzk1NGFkM2UxNmQ2ZWU2MTI5ZTdiMmRkODBhMjI5Zjk2ZjYxZDM0Y2U5NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzk4ZjdhMGQzMWVhODFjYzQ5ODc3MTBlNjIyMDAwNTU2ZDY0OTU3MGZkY2I4ZTc1YWFhMDRiZDQzZTkzMDE3OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjU2ZmFhOGI3ZDU0M2Y5MWY4ZjRiODBhMWU0ZjBiMTVlM2E1OGVkMTY4NDA5YjQwZWQ2NDcxYWQ5NmQ5ZDgwMSJ9"
         }
       ]
     },
@@ -141,8 +181,12 @@
       "statement": "Move to on a pinned Bot unpins it first, so it shows in the selected Session.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx",
-          "version": "repo-file-v1:sha256:6032f0a11998bcd458d451fb4fd2e349984fc2b4e1f3cb399bef2bc4e58e88f7"
+          "resource": "repo://apps/desktop/src/mexerica/home/moveToItems.ts#L20-L24",
+          "version": "repo-lines-v1:sha256:8d0b452d159df725f79cd85664029dcfd480c3e061da8d1276f781b8c1f5a694:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzk4NWEwYTllMGIxZDdmMGE3ZTkzYTFhYzcwOWQ1OTk2Y2JhYjczYjdhZDE4ZTdmNWRjMmE4ZGI0YzczZGUxZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzJlYjVhYWI0YzY5MzhhODIxZTVkNGMyOWEzZDczZGM1NTE5Yzk1MjQ5MzQ0YjhlM2QxMDg0YWFmMjMyZTU1YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmNhOTU3Mjc1MTNiN2M5ZTFlZWMxM2UxZWVmM2Y1NTkzZjNhZWRiYzRiZmRmYjUzZDZkNWFlNDk2Nzc2YTU1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjNiMTAyOGIzYjFiYTc1YzY5NDQ2NzY4ZDhhNjg5ZWQ0Njk0NGI2ODhiMWVmMmE0ZmVlNzM0MWI2ZWYyNjMzNSJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/home/moveToItems.ts#L46-L50",
+          "version": "repo-lines-v1:sha256:ad228843e977ff8128c6f52f5dbee693f726d098f142d8010d497e19f8ab65e7:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzc5ZGU4MjVlZjU1OTUxNTI3OWFkZmFmNGI3YWRiMTk1NjA0OWIxZjJkOGU5ZmIwMzIwMzU1Y2NmMTNlZjA4ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2VhNjNjZGJjNmI3NGVhZThlODFmZTJiNzY0NWI4MDA3MjdkZDM2MTI2MDU1ODRiYzBhNmY3NWYwZDc0MDFkYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzVlZWNmYTU2ZDU1ZTEwYTRiOWYyMjQwNmE3M2ZlZTU0NzU2NjA0N2YyYzQ0YTNiODJjZjE0NmUyNTdmMGJhYiJ9"
         }
       ]
     },
@@ -151,248 +195,118 @@
       "statement": "On Desktop, the Bots heading has a New Session button, and it shows how many Sessions there are.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/components/sidebar/SidebarPageList.tsx",
-          "version": "repo-file-v1:sha256:a000c59049d4c8c63f26296fd0b2418f371e148b1c73baaab279bc1c8ad456a7"
+          "resource": "repo://apps/desktop/src/components/sidebar/SidebarPageList.tsx#L177-L177",
+          "version": "repo-lines-v1:sha256:2a71eabd6a41fe74e292aedeee2e960b16eb25921d2024c96b3090cad675cf8f:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmE3MWVhYmQ2YTQxZmU3NGUyOTJhZWRlZWUyZTk2MGIxNmViMjU5MjFkMjAyNGM5NmIzMDkwY2FkNjc1Y2Y4ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmE3MWVhYmQ2YTQxZmU3NGUyOTJhZWRlZWUyZTk2MGIxNmViMjU5MjFkMjAyNGM5NmIzMDkwY2FkNjc1Y2Y4ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTNmYjIxM2E5NGE5ZjkyNjc3YmI5MTIwMDUwNmFiYjYyY2ZmOTNiY2E4OTgxZDVkNmExNTkxODA3NGEzZDBlOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODg4MTkwYWI5Zjc2OTI4YjdkNWY2ZDgwZmNmYmNiYTRkMGE4MzRiMzRjM2E2MjAwM2VjMjQ5NGI0Yjc4MzQ2MCJ9"
         }
       ]
     },
     {
       "id": "claim_687819ad5b2d56e7a477e6a0b790c0d3",
-      "statement": "New Bot marks the mascot visual-only, so Berga ignores its role while keeping explicit routing signals.",
+      "statement": "When the server advertises visualOnlyAvatar, Desktop sends that flag for an onboarding Bot on creation, and the conversation stores it.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.ts",
-          "version": "repo-file-v1:sha256:37d9c67ab56b71381479742e0789cc8315b6e7b58f59bb10fc7a84c99e9bad7f"
+          "resource": "repo://apps/desktop/electron/agent/channels.ts#L68-L71",
+          "version": "repo-lines-v1:sha256:a9403812e81f31760c2d3c85e8b432c231e23a48c8a25ef3355e2561878aef5a:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjljYTg5MWJmZjdhYzFmN2NlYWFlNDBlZjA1MTA2NmJlOWVmZTQ3YjRlNDI4MWU4NmMzMTliZTJjNTVlYmNlNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjI5NjIxNTYwYzUwYWMxOWQwMmY5NjRlYmY3ODE5N2ZiMDE2ZTcyMzVmYmJkNDUzZTM2ZDZiNzhmZDMzMjYzNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGY4ZTY2ZjFlMjg2NzBkNzUwNDVlYmM5NzU5YmEzNDZlMDVmOWVlYjY3NzIwYjY0NzAyNjcyMmE2YzI2ZDRkZSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.mongo.test.ts",
-          "version": "repo-file-v1:sha256:8674af80bfa735f914c049d811d345f467cb2f53a8d844729f155f6cbcf77b28"
+          "resource": "repo://apps/backend/src/lib/agent/bots.ts#L104-L106",
+          "version": "repo-lines-v1:sha256:a86f17344192536050b7d8e0aa0c58d2bf3755a42c6a0c9e57176052ec339dd4:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTVjZWUzNWRiN2UxZTc5OTdkNWE0M2YwYWZkYmRkZTc2MWUwMGQ3NDgyODYwODVlMWMxMzRkY2MyZGUyNzMxNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjAzYzk2MTRhYTQ2NWVkZDUyZWZjYmU0YWU4ZDAwZTYyMjQzOTVjYTVkNzNmMWFiZTUxNzEwNjdiMjU5NDgxZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWYzODZiNDA1MWFjOGMxMzE5NTc3NzMxOTI4NzE2ZWRlYzM1YjgxZTA4MTIxNzc3MGUyOWRkODljNGNmMGQwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDYxODY4MTY0MTA4ZDljMWJkY2QzMTYwMTBhYjE2Yjk2Mjg5YjlmZmM5YTBkMTZiOWQ4ZDMzZTIxMzY2YTQxMiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/agent/db/conversations.ts",
-          "version": "repo-file-v1:sha256:88253600c17d1e7024cfc3c38dccc638710ff622c226e8f18084d9e6867dd24a"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/agent/bots.ts",
-          "version": "repo-file-v1:sha256:57375bd04b5c047a3f4f3079b0b9a15bf8bb8e2477b08f223036fde0bc560d82"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/agent/mexeriquinhas.ts",
-          "version": "repo-file-v1:sha256:ed6fab871cd3d0a6e132fd4b58d1b0e8e00708a9615a3b80fb601ebbf118a470"
-        },
-        {
-          "resource": "repo://apps/backend/src/routes/agent/routes-conversations-avatar.ts",
-          "version": "repo-file-v1:sha256:d241b94fede2b9f7c2729dfbf572c96104d76057a1d54105bbffb99eb4c1f860"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/agent/channels.ts",
-          "version": "repo-file-v1:sha256:b89d75adcc187a3c9b6daff6352477e7f7ec011dad6305ad9b9b9e629be17502"
-        },
-        {
-          "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.tsx",
-          "version": "repo-file-v1:sha256:47531d2d639e48b7ed9fdd023521d22532da9606e5e52249a4ff028116885e8c"
-        },
-        {
-          "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
-          "version": "repo-file-v1:sha256:bf2ff70be2316fc59df1b6e3d1bd35bbdf7a91955ad80ffc7b0ec722f8b35cca"
+          "resource": "repo://apps/desktop/electron/mexerica/bot-faces.ts#L8-L18",
+          "version": "repo-lines-v1:sha256:3842377b6a25b3fa428780ed7762309fdc3c0d2ce9817032dd06f8c07562a48b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwNTM4MzdmNzJhOTQ1MGMzNzM1MjE4ZWYwZDJjNTI2ODc0OWQzZjQwMmQ4YWM1NzQwNjBiNWQ1YmQ4MmUzZTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2NDI2YTNlOWNkZWQ4NWVkYWFkMWZmZTI5MDUxMzA2OGQ5ZTcyMzUyMjA1ZDJkNTJiY2FhNDA5MWM0ZWY0YjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiZDZhZmRkYWFjMGYyNjUyNzFhNzI2MTM3ZjU1MTA0N2Y3MDI1MzAzYjMzMmFmYTc5MzBlZjdiMTRiMzUzZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxMDViZWZjNzVkOThlYTNmNWRlY2YwY2NlNDFlYzdhNDlkOTRhOGI3ZTYzZGM5NWQxZWY5YTFjYjhmNjdmYjEifQ"
         }
       ]
     },
     {
       "id": "claim_bf8d0d3362c87c98b7ce3e3f29933243",
-      "statement": "A successful Move to command announces the Bot and destination once to screen readers, not on a failed save.",
+      "statement": "A successful Move to announces the Bot and its destination to screen readers once, after the change is saved.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/mexerica/home/moveToItems.ts",
-          "version": "repo-file-v1:sha256:13fe9be98b10123f212c347f2d1454157d7a83fbf24324ed9a13d6318ac21b44"
-        },
-        {
-          "resource": "repo://apps/desktop/src/mexerica/home/moveToItems.test.tsx",
-          "version": "repo-file-v1:sha256:289698661e7b5bf67fbe7a2e012e2cf6badf8422abd050d2d786c88c1cb0369b"
+          "resource": "repo://apps/desktop/src/mexerica/home/moveToItems.ts#L48-L56",
+          "version": "repo-lines-v1:sha256:71be3f24753e523fe54341b2bc6a8ddbe7e1cf36e46f1c20e94082afeb421bcc:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2M4ODgzNjQxZmJlOTAwMzVmMDA2Mjc2NzBkMWM0ZjEyYmM2ODE1ZGIyM2FjMDFmZmE1MTE0ZjM3NDc2YjNmYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWVhNzQwMTc2ZGM2NGE4NjQ0NmE2YjUxMmVlMzQ2MDA3MGNiNGUxNzcxMDJmZDAyMWRmNjc5OGMzYTVhMGVkMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzhmMjJhODU0NTFkYWZhMDMyMWIzZjU2N2VhOGUxZTIwNzFkYjRmYjE0ZGYyNDVjYjY1ZDA4NGNlMDFjOWI4MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTE4MTcwZTc2MzZmZGY5MDg2NGMwMzRjOWYyMTM3YjZhZjJlYzQ3NTNhNDg4NDhhM2VmZWJjNzM3OWE3NzNiYyJ9"
         }
       ]
     },
     {
       "id": "claim_9b5092568578ec144b349c70a28319fc",
-      "statement": "A one-to-one Bot chat cannot take invitations or another Bot. Group work uses a new group chat.",
+      "statement": "A one-to-one Bot chat stays one-to-one: an agent's channel invite cannot add people or Bots there, and group work opens a new chat.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channel-invites.ts",
-          "version": "repo-file-v1:sha256:f07ebf781bb6d77118a278cf9f4727a91d5bbf93c5e7f5a7e3f651a236db585c"
-        },
-        {
-          "resource": "repo://apps/backend/src/routes/agent/routes-channels.test.ts",
-          "version": "repo-file-v1:sha256:02cafa73d18c4f0ecf78c6b77c8a891270ab8b8ffa2ec29a515266cb914b49c9"
-        },
-        {
-          "resource": "repo://scripts/e2e/channel/dm-invite-refused.ts",
-          "version": "repo-file-v1:sha256:68ad3649fd44bd06aea67a03953209c4b45f6187349fefa5e7caebb6318f9381"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channel-invites.ts#L57-L67",
+          "version": "repo-lines-v1:sha256:7621b8b01a39975b225d00cf91cff9d815a470a7a09e34233524633c563ce6d2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0MTU5MzI1YTk0MWYxMjI2OTM1OTk1MDE0Njk4MDc4ZDI4N2M4YWIzMzczNWYxOTEyZThlZDhmNDc5MGEzYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2MzlkYTEyMjQ5OWVjZWFiYmRjNjIyNWJlNGFlMTBhOTNkZjlkZWUxMmY2ODhiMjJhYWZjMDBmZWRiZmU4NGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmMGU2ZTczNzJiNTJiZWE0MDJmNDI5NWQ1ZGNkZGM3OWE0ZTQyOTlmNjRhZjY3N2NlZmQxMTJjZDc3YTE3ZTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY3OWU0OTdjN2NkZjE2ZjMzZjRkMzk0ZDJkMjE1OTYxOGIzZWE1NGNhZTkzNTZmMWM0NTMyMjI1MTRmZWE0NjcifQ"
         }
       ]
     },
     {
       "id": "claim_2fddfcfa7ebae704db40123f6de0e621",
-      "statement": "Desktop opens Bot details in Settings with a separate chat action, ownership-aware controls and a return to the list.",
+      "statement": "Bot details open inside Settings with a Back action to the list and an Open chat action.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/mexerica/bot-settings/BotsSettings.test.tsx",
-          "version": "repo-file-v1:sha256:03bb011fe2f5c0b23f0cead42950db165731631cb06ac6c2cf23aed09aa4d9cc"
+          "resource": "repo://apps/desktop/src/mexerica/bot-settings/BotSettingsDetail.tsx#L34-L35",
+          "version": "repo-lines-v1:sha256:6197087f1e11e92aa93d7515934b4b3ab0f5769cbae28658906983a9e23772de:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGUwYzRmZDZlNWY5OWYzZWZmMTRkMzExYzJlZTkwYjhlMGFhZTZlZWFhODc4ZWNmNjJkOWFhODNlMjRmYjk5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGY3MDI5YmI5MzUxOGVmZDdmY2EyMDM5NzYyYWUzZmRkYzY3MThmMTljNDY1ZmRlNjlmNGFjYzIzZTViNGZmOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGU0OWI0NjE5NDc2YjM1MzliOWQyNjgzMTFmMDA0N2QxYWU1ZmYxNGJmODEzZmE5N2I1NmIwN2JjZDFhODc5YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWIzMzE1NWNlYWNjNGJlZjJhNjE5YTA2ZDQ0ZGYwZGIyZmI5YjU2NDhiNmY1NDQ3ZDMyMzQ2NzJjYmE3ZDZiMSJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/bot-settings/BotSettingsDetail.tsx",
-          "version": "repo-file-v1:sha256:b1fa891929d590b1d0972be63bc59b6a4948af92f995ff61d3cd3ebf9855d521"
-        },
-        {
-          "resource": "repo://apps/desktop/src/components/channels/BotRuntimeSection.tsx",
-          "version": "repo-file-v1:sha256:f4d29a8beafb108318d2993c83396045cb5f75c966c49ed4dd31d914a8f67584"
-        },
-        {
-          "resource": "repo://apps/desktop/src/components/agent/panel/ModelSelector.tsx",
-          "version": "repo-file-v1:sha256:237ffbfd66696ff8de4b579b76bfd36febe1bb54fd9a92b3e519a3a83ca7a04c"
+          "resource": "repo://apps/desktop/src/mexerica/bot-settings/BotSettingsDetail.tsx#L79-L99",
+          "version": "repo-lines-v1:sha256:20024174f9102849c9a09ea447ee6c2197e5eaf8fec76f8bd0b7969957bb85fa:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3MjE2ZThlOWMwYTFhNjhkMDZjMmZiYWE1ZmQyMTM5NDgyYjhlZmQwYTE5MzE1YjkxNWU2Y2NlODQ5ZDg5ZGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4NDhjZjcwNmMwYTdhNWNlZDNkMDc1MWIwZDE3OWU3MTFkZGQ2NmNkOTQ4YmIxZmE3YTNkYjkzNmNjNTg1M2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU1OWMyOTUyYTc2MzM5Y2JjOGE0MDU3MDE5NDk0ZjNjOTNjNmRhYTViN2M3M2QyNTM3Y2RkNGM1ZjM5NGRjOTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlN2E2MmU3ZGZhMzU5Y2ViNTUwODcyOGUxMDdiYzAyNmFiYzRlYjgyMmI1MzkyOTdlZWM5MjNmNGY2NzVmYjkifQ"
         }
       ]
     },
     {
       "id": "claim_4a279502e518d130c4fc4812813e78af",
-      "statement": "The linked Grok Bot keeps its account and tools outside Desktop, checks for messages manually and distinguishes private chats from group mentions.",
+      "statement": "The linked Grok Bot keeps its account and tools outside Desktop and checks for messages itself with check_in, for the rooms it is told are pending.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotPage.tsx",
-          "version": "repo-file-v1:sha256:85b0f02c1ff3544573c4f85261f567b795e4163bbf0624b683f22e803011e055"
+          "resource": "repo://apps/backend/src/mexerica/bot-bridge/visit-guide.ts#L8-L10",
+          "version": "repo-lines-v1:sha256:051e9811d12720a4030e2bc98df5da0d1b318ddc49266cea017033d680abb165:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzgzZWQ1MjdiMzliYzAxNzE2NmE3ZmQwN2M3MDcyYjhhZDYxM2Y0MWQ0NzE5NGM1MmZmYTZjMDcyMjJlNDk0YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2M0NmJjNjk1OWRkYTY2M2ViNDZjNDg4N2FkMWI3MTVjZDZiZmYwNDNhNDBhM2Q1NGRiNThmZGY3NTVmOGU0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjhlMGJhYzA5NmEwMjMwODVmZmM0MzFiN2FkNWMxYWFkZGRiOTViNWQ5NmZmY2Q3N2FhOWEyNjU2YjA5NDg4NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGFjNjk2MjU1Y2ZhZDdiYzVhYWU5NTg4ZTE3ZjNjNmUyNDhmN2M4ZGFjZGFmMzZlNzJhZjQxMzhlYTg2NTJkNyJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotContext.tsx",
-          "version": "repo-file-v1:sha256:ae43a11aea9893b00d5f6904f337962de4caeaa8fdf651a9e9ca32603e14f3da"
-        },
-        {
-          "resource": "repo://apps/desktop/src/mexerica/bot-bridge/useExternalBots.test.ts",
-          "version": "repo-file-v1:sha256:4f5793edaedaa778fcd46d7256a516266c8c2f2b7daa724081f25abd481efc33"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/bot-bridge/channel.mongo.test.ts",
-          "version": "repo-file-v1:sha256:96b4d705165b51a2b09273dbd9da71503f105e1daf229cb1fb833f526d4ecb00"
+          "resource": "repo://apps/backend/src/mexerica/bot-bridge/visit-guide.ts#L19-L19",
+          "version": "repo-lines-v1:sha256:2eb58503963a917cbb24c68fb8625c67b8715939ec5da5c6c04b66a429b142f6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmViNTg1MDM5NjNhOTE3Y2JiMjRjNjhmYjg2MjVjNjdiODcxNTkzOWVjNWRhNWM2YzA0YjY2YTQyOWIxNDJmNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmViNTg1MDM5NjNhOTE3Y2JiMjRjNjhmYjg2MjVjNjdiODcxNTkzOWVjNWRhNWM2YzA0YjY2YTQyOWIxNDJmNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWFlODY0OGFhODc5Y2Y4YzBmNmEyNjY2NzFhNmExZDcwM2ZkZWQ1MTU2MTUyY2FhZWNhM2E3ZWIwYzRmNGYyNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjRkOGMxNmY4ODBmYTZkMjEzNTA2ZDMwN2EzOWY0MDViOTNlYmZhYzM1YTIwOTY1OGJmYWE0ZDJiNWJkNzE4MyJ9"
         }
       ]
     },
     {
       "id": "claim_4ce10d4f77ef67e81bc4b2c8e35b005b",
-      "statement": "The worker disabling an expired trigger attempts a localized note only in its own active team conversation; note failure does not block expiration.",
+      "statement": "The worker disabling an expired trigger attempts a localized note in the trigger's own conversation; a failed note never stops the trigger.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/follow-up-end.ts",
-          "version": "repo-file-v1:sha256:28918933d9de48103e1aa72104d4fada03a0cbfec450abd64a30e430aa86d5b0"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/follow-up-end.test.ts",
-          "version": "repo-file-v1:sha256:704330fe6eed7565fc8e2aea413f01104b49384106d1f25580b86ca33d9ec28c"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/follow-up-end-sweep.test.ts",
-          "version": "repo-file-v1:sha256:a384075df316505cf08cc27b7ef8da90a2dbab61f1f6ef6b5727997a6bff2890"
+          "resource": "repo://apps/backend/src/mexerica/follow-up-end.ts#L41-L52",
+          "version": "repo-lines-v1:sha256:2e80804b31c9844996b57b48b0a87f027b320fde96069df509417b12c8479b17:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwOThhYzhhZDJiNzk0MTg5YTA2MGYwZTk2YTA4MmUyYWFmMDhjNzA4N2RiNzllNWEwNzUwZGQyOTVlYTM5ZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkYTM1MzI5ZTBjNWY2ODc2OTg5ZmFiNzQyNDBlNTFkZGVjZDA4ZTBmOTNhY2MxM2NkYTE5YzBjMmJhM2JjMzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiMmZkM2RjMTNmNWI3N2JkNWZkYTBjYWNmODI3Y2I4ZjE5Y2ZlZWMzMTRkZTVlNjYxNjBlMjYzMTU0ODJiNzUifQ"
         }
       ]
     },
     {
       "id": "claim_fd920ffe896c6cd728529e119ef0579c",
-      "statement": "Desktop shows each Bot's connection permissions in one list, grouped by service, with read, custom and all-actions choices. Services with many connections start closed. Confirmation is required before applying all actions to a service.",
+      "statement": "Connection permissions list each connection grouped by service with none, read, custom or all-actions levels; services with more than 20 connections start closed, and all actions for a service need confirmation.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/mexerica/BotConnectionPolicies.tsx",
-          "version": "repo-file-v1:sha256:82302eb127d7319bc8c76b6b76a46cdc4043849b512ff7b1724685784fb15263"
+          "resource": "repo://apps/desktop/src/mexerica/BotConnectionPolicies.tsx#L26-L29",
+          "version": "repo-lines-v1:sha256:42455952d099f218ecdcd910f0b925e1fa523d853781a673d9fe002104cbc5da:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjBhZjI4OGQzOTIzYTMzYjQ5N2JmNzcxY2Y0N2Q0MzZlNWFlYTQ1MDgxYzBkOGJmZTU0ZWQ4Y2VlZDczNzVlYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmMyZTAwMDNjMTdhNjcyYjA4YTg1NjdkYjQ0ZmQzYTVmOGUzMDM4ZDA1NTQwMWVjNWFhMWZjMTY2MTY4NmYwZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTc4MzgxZDcxMDg0OTlhOGJiNDQ0MzZmMWU1NDY5OTlmYWYwNWUyMmJiMGJmODcwOWE4YmRhYjk0ZGY5M2ZiNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2ZhODQ0YzFkMTZmNmY0YzgxYzdlYjE4NTE2YjM5ZjM2NmExYjE1NDZjYzZiYWYwZjY2YzhkODU2ZTY3YjVjNCJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/BotConnectionPolicies.test.tsx",
-          "version": "repo-file-v1:sha256:c2d92c06eb3572f9ed921655167bc0a53d43f8905bd6d50c51f6560990482d93"
+          "resource": "repo://apps/desktop/src/mexerica/BotConnectionPolicies.tsx#L56-L56",
+          "version": "repo-lines-v1:sha256:b570e24f4732b1fb0d68bdd10a1bbe03233c1bc3e47e70614ee12a828da3ed23:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjU3MGUyNGY0NzMyYjFmYjBkNjhiZGQxMGExYmJlMDMyMzNjMWJjM2U0N2U3MDYxNGVlMTJhODI4ZGEzZWQyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjU3MGUyNGY0NzMyYjFmYjBkNjhiZGQxMGExYmJlMDMyMzNjMWJjM2U0N2U3MDYxNGVlMTJhODI4ZGEzZWQyMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZThkZGQ4MDBjNmI5Njg4ZWVmNDlmMzUzNzA3YmQwZjY4MTBiNTYwMDUyODExYzA1MWQ0MTcyNWQxMzNmMmRiMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWM0MzY1NDA3NTMxZTRiZjk3MjExZmIxZGQyYmFiYzBmMDYwMTZiZWM5Y2RkYzNjNWNjYzBlMTViZTQyYmVlMyJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/connection-policy-view.ts",
-          "version": "repo-file-v1:sha256:c5fceed9b23bb83ffaa55e63524de2d46324227f5821381f4ae15e4e59c44437"
-        },
-        {
-          "resource": "repo://apps/desktop/src/mexerica/connection-policy-view.test.ts",
-          "version": "repo-file-v1:sha256:2379379bed8acaed96a0924275a8a6bd79e42d9c4abd02c60337b055d1c2aa22"
-        }
-      ]
-    },
-    {
-      "id": "claim_6dd5f895bbc90d36ea93a8bf7da1c593",
-      "statement": "createBot stores a Bot as a conversation shell owned by its creator before any message, resolving its runtime, avatar, starter instructions and credential access (its owner's default for a person's Bot, the maker agent's selection for an agent's Bot) and setting its permission mode.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/lib/agent/bots.ts",
-          "version": "repo-file-v1:sha256:57375bd04b5c047a3f4f3079b0b9a15bf8bb8e2477b08f223036fde0bc560d82"
+          "resource": "repo://apps/desktop/src/mexerica/BotConnectionPolicies.tsx#L200-L204",
+          "version": "repo-lines-v1:sha256:e2fc039f395fc357f849cd215a7b46c908844de42263f27681356c20c0ed8c73:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUzOWU1YmEwYzcwZTgwNzg5ODAyMjcwYTlhMmI0OGJmZjBkMDdhNzQzMTJmMzY5MDRkZjZiNTg5OWVkYTczOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTdkODYzMmU1NGU5Mjk4YWJiOTU4NzI3ZTJkNTE0MDhhYmFmMTM2NjAzNTM3OTEwMTQwYWJmNjViMzBhYjYxMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDdjODYwNGQ3MmI0MTVhZjdjOGVmNDBkMWIxY2QzODkxN2QyZTVjNmM5MTZiMTMxZmRiYzdhNGIyNWU0YjgxZCJ9"
         }
       ]
     },
     {
       "id": "claim_810d6f4817fb14a1be8739b1f22afc84",
-      "statement": "A Bot can schedule checks on itself through loops, with a cost per check and backoff between checks, controlled by server configuration.",
+      "statement": "A Bot can schedule checks on itself through loops, and the wait after each check grows with the number of checks done.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/loops/policy.ts",
-          "version": "repo-file-v1:sha256:ef9862d18f4799718140867b97cbeeb79ffe6b4613a730d2bac44b73e5d9e7d1"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/loops/policy.test.ts",
-          "version": "repo-file-v1:sha256:2a6899c8a2dde158a9740249723f2ac6d95477752a5b3130a46f89a23ff88f55"
-        },
-        {
-          "resource": "repo://apps/backend/src/config/mexerica-loops.ts",
-          "version": "repo-file-v1:sha256:e6879763406cfed0f4b6ecb65a4ec912020174d6306142ca82b0cc4a8b552ad3"
-        }
-      ]
-    },
-    {
-      "id": "claim_d3014ac6e9adda39e85cb030d7cf8e41",
-      "statement": "Tools can return typed references and inline links for channel posts; clients resolve object access for the viewer.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/lib/agent/entity-link.ts",
-          "version": "repo-file-v1:sha256:d60d0435cc65babef8d3d73748f0ee6c0a5fba2424ba2148df53ab9bfcbaec69"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/agent/entity-refs.ts",
-          "version": "repo-file-v1:sha256:ca621052ac295bb03b8e08f14d901c5797761598fe4610217961ddaf5dc9be40"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
-          "version": "repo-file-v1:sha256:4436e30d658a90e85bfecc73e3706f1a887832dee2716ba2f2cfd1d76daf8810"
-        }
-      ]
-    },
-    {
-      "id": "claim_f239758829f8d89c565d6da5755eba8f",
-      "statement": "On Desktop, the Bots heading has a New Session button, and it shows how many Sessions there are.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/src/components/sidebar/SidebarPageList.tsx",
-          "version": "repo-file-v1:sha256:a000c59049d4c8c63f26296fd0b2418f371e148b1c73baaab279bc1c8ad456a7"
-        }
-      ]
-    },
-    {
-      "id": "claim_da4390a7c6879b1c2bb57b9ef969a7d4",
-      "statement": "A channel wake notice steers the owner's running turn when possible, otherwise queues; a queued notice retries steering 15 times at 2-second intervals, and unread posts are embedded in the notice and only marked read when the turn is handed over.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/lib/agent/channel-wake.ts",
-          "version": "repo-file-v1:sha256:df1a792b8a2b2f4d3c671bfebe9e6c64572e0d990300d1eeb22f35d0bc592e28"
-        }
-      ]
-    },
-    {
-      "id": "claim_2a8f8c60b30119dcc25ef7beed34c0e2",
-      "statement": "A person's channel post wakes the channel's agents immediately, while an agent's posts wake the other agents once when its turn ends; no counter limits agents waking each other.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/lib/agent/channel-chat.ts",
-          "version": "repo-file-v1:sha256:44e1b04c565d789d30ed4488ab90d12ed3ef8f339b0c112652cd47b08a1fe3b7"
+          "resource": "repo://apps/backend/src/mexerica/loops/policy.ts#L104-L109",
+          "version": "repo-lines-v1:sha256:673520a7759ac00ea84b8c241dfc1f752e19aeb7d9cf132c241399e1ab894e2a:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTlhMmI3MDAzYTI1NTI5ZTExMGZlOWExMzRkYzY0OGZiMzY0NWQ1MWRkNjhiYWUxMWY5MzFmNGQ2Zjk1OWYwYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzgzNDAzNjk3MmI0OThhMDliNDg1NTI1NjgwOTFhOWFiMjMxOTAyNGU1NmU0OGEzODUxN2VkMzM0ZjczNDI3ZSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2027-01-02T04:04:34.619Z"
   }
 }

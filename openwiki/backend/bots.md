@@ -5,10 +5,10 @@ description: What a Mexerica Bot is (a persistent agent conversation with a name
 tags: [backend, bots, channels, mentions, onboarding]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2027-01-02T04:04:34.619Z
 sources:
-  - id: openwiki-source-df92602e8add99696b771cc3
-    resource: repo://apps/backend/src/config/mexerica-loops.ts
+  - id: openwiki-source-7674629c81458ba7539a2046
+    resource: repo://apps/backend/src/config/mexerica-owed-wakes.ts
   - id: openwiki-source-46e0bbef85c6bf4a0e7d8548
     resource: repo://apps/backend/src/lib/agent/bot-import/manifest.ts
   - id: openwiki-source-feed55ec6731e5a7c525a2e5
@@ -21,90 +21,42 @@ sources:
     resource: repo://apps/backend/src/lib/agent/channel-chat.ts
   - id: openwiki-source-779d95bf27794d7fa3275966
     resource: repo://apps/backend/src/lib/agent/channel-wake.ts
-  - id: openwiki-source-2cc180a3af469fef04a4b32a
-    resource: repo://apps/backend/src/lib/agent/db/conversations.ts
   - id: openwiki-source-311e957350ac3ba0c2bd6d50
     resource: repo://apps/backend/src/lib/agent/entity-link.ts
-  - id: openwiki-source-c7d219a7b78f5c232eddbcd7
-    resource: repo://apps/backend/src/lib/agent/entity-refs.ts
   - id: openwiki-source-fb958706942973dd95d8671a
     resource: repo://apps/backend/src/lib/agent/mentions.ts
-  - id: openwiki-source-9c155e54bedd07e1c54a39f7
-    resource: repo://apps/backend/src/lib/agent/mexeriquinhas.ts
   - id: openwiki-source-b8c20fb2ed6b167cc13ce723
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/channel-invites.ts
   - id: openwiki-source-d296e57467c69e4eb24726d0
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts
-  - id: openwiki-source-4071569e1bc1b8fabc8b2c1e
-    resource: repo://apps/backend/src/mexerica/berga/routing-catalog.mongo.test.ts
-  - id: openwiki-source-311f4eee15f663a3a5e3cd7e
-    resource: repo://apps/backend/src/mexerica/berga/routing-catalog.ts
-  - id: openwiki-source-b710d6ef95089a941ba5d66d
-    resource: repo://apps/backend/src/mexerica/bot-bridge/channel.mongo.test.ts
+  - id: openwiki-source-90e91384d657c65eeabbb29f
+    resource: repo://apps/backend/src/mexerica/bot-bridge/visit-guide.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
-  - id: openwiki-source-e2a8d529e61967f17ac4037d
-    resource: repo://apps/backend/src/mexerica/follow-up-end-sweep.test.ts
-  - id: openwiki-source-8fc2cd31872928f067643534
-    resource: repo://apps/backend/src/mexerica/follow-up-end.test.ts
   - id: openwiki-source-06cd8fc5d1ebe4a0b0fe30f4
     resource: repo://apps/backend/src/mexerica/follow-up-end.ts
-  - id: openwiki-source-928dfae6aa05d9bd25cdc117
-    resource: repo://apps/backend/src/mexerica/home/automation-runs.ts
   - id: openwiki-source-71a1793910d6fc8db67e934d
     resource: repo://apps/backend/src/mexerica/home/sections-store.ts
-  - id: openwiki-source-1248c1df8c151cb4771d2ce2
-    resource: repo://apps/backend/src/mexerica/home/sections.ts
-  - id: openwiki-source-9fdaae7013c3baacf8a3d5d9
-    resource: repo://apps/backend/src/mexerica/loops/policy.test.ts
   - id: openwiki-source-97f95205cb47f0e5dd99f3b1
     resource: repo://apps/backend/src/mexerica/loops/policy.ts
-  - id: openwiki-source-7859c0e4c24f1b1ca543aedf
-    resource: repo://apps/backend/src/routes/agent/routes-channels.test.ts
-  - id: openwiki-source-fdde486056ddce8635cc6a5e
-    resource: repo://apps/backend/src/routes/agent/routes-conversations-avatar.ts
+  - id: openwiki-source-3a57fa193caa9189efe39fd5
+    resource: repo://apps/backend/src/mexerica/owed-wakes/sweep.ts
   - id: openwiki-source-408efa2c75bc9cd7f1415ee2
     resource: repo://apps/desktop/electron/agent/channels.ts
-  - id: openwiki-source-f75c1589b3a6789d8d82f91c
-    resource: repo://apps/desktop/src/components/agent/panel/ModelSelector.tsx
-  - id: openwiki-source-f11025ccfdf1fd50372f8023
-    resource: repo://apps/desktop/src/components/channels/BotRuntimeSection.tsx
-  - id: openwiki-source-37e8e78ceda4765e41f343ab
-    resource: repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx
-  - id: openwiki-source-ad67b02301aa719d3f4df798
-    resource: repo://apps/desktop/src/components/sidebar/NewChatButton.tsx
+  - id: openwiki-source-0427201c814245a7b97b190c
+    resource: repo://apps/desktop/electron/mexerica/bot-faces.ts
   - id: openwiki-source-70d0d92d5c9005b3c8aca5f1
     resource: repo://apps/desktop/src/components/sidebar/SidebarPageList.tsx
-  - id: openwiki-source-37f00a6007c5953a79399e47
-    resource: repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx
-  - id: openwiki-source-42703c7a91fd15e7bd43e019
-    resource: repo://apps/desktop/src/mexerica/BotConnectionPolicies.test.tsx
-  - id: openwiki-source-d16492cd7672df249d26c0bb
-    resource: repo://apps/desktop/src/mexerica/BotConnectionPolicies.tsx
-  - id: openwiki-source-4df3b0f95b65855a9fbcc91b
-    resource: repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotContext.tsx
-  - id: openwiki-source-00cfa5cb82dc56de502e08ce
-    resource: repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotPage.tsx
-  - id: openwiki-source-7ab2643c2ae7a15d1d3bdcaf
-    resource: repo://apps/desktop/src/mexerica/bot-bridge/useExternalBots.test.ts
   - id: openwiki-source-322cde77cfe40948b6f3abc6
     resource: repo://apps/desktop/src/mexerica/bot-settings/BotSettingsDetail.tsx
-  - id: openwiki-source-d014175afba8e646d7b1f903
-    resource: repo://apps/desktop/src/mexerica/bot-settings/BotsSettings.test.tsx
-  - id: openwiki-source-63cbc8c49410269146436c0e
-    resource: repo://apps/desktop/src/mexerica/connection-policy-view.test.ts
-  - id: openwiki-source-28f461bbe011450ea021e9fd
-    resource: repo://apps/desktop/src/mexerica/connection-policy-view.ts
+  - id: openwiki-source-d16492cd7672df249d26c0bb
+    resource: repo://apps/desktop/src/mexerica/BotConnectionPolicies.tsx
   - id: openwiki-source-7823bdf9a19b658ecd583028
     resource: repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx
-  - id: openwiki-source-4de85e20d47b4d20d51dea43
-    resource: repo://apps/desktop/src/mexerica/home/moveToItems.test.tsx
   - id: openwiki-source-01086d93e3991de3c04de29f
     resource: repo://apps/desktop/src/mexerica/home/moveToItems.ts
   - id: openwiki-source-30235e7950c333bd644a7581
     resource: repo://docs/bot-starters.md
-  - id: openwiki-source-704b8cd6dd156984eeec0e6a
-    resource: repo://scripts/e2e/channel/dm-invite-refused.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -125,10 +77,10 @@ the `create_bot` tool. It stores the conversation shell before anyone types:
 - **Owner and chat**: the creating user owns it, so it is their 1:1 chat.
 - **Runtime**: resolved for a new conversation unless one was given, and stored
   before the first turn so every list shows the right agent mark.
-- **Credentials**: a person's Bot may use everything its owner may use (the
-  team's default credential access); a Bot made by an agent gets that agent's
-  own selection, so it never has more than its maker. If the default cannot be
-  computed the Bot is still created and asks its owner to choose.
+- **Credentials**: the selection given when the Bot is made; otherwise the
+  owner's default team credential access. A migrated Bot import gets no
+  conversation credentials. If the default cannot be computed the Bot is still
+  created with none and asks its owner to choose.
 - **Avatar**: given, or derived deterministically from the session id.
 - **Permission mode**: full access when a person chose it, the calling agent's
   own mode when an agent made it (`initializeSessionBypass`).
@@ -145,18 +97,9 @@ replace a stored role with a legacy face. See the
 
 ### Mascots in New Bot
 
-Desktop filters mascots by name or role. Choosing a mascot does not apply a
-job description or template instructions. When the server advertises
-`visualOnlyAvatar`, Desktop sends that flag on creation with a catalog
-avatar and onboarding. The conversation stores it on insert. Berga then
-ignores the avatar when deriving the Bot's summary and capabilities, keeping
-explicit routing preferences and connection signals. Older clients and
-servers retain their existing behavior; no existing record is migrated.
-
-Mexerica Engine uses its own onboarding instructions instead of the
-coordination starter. Desktop disables that option for a known Engine target.
-If the final binding reveals an Engine after coordination was requested,
-creation pauses for the user to continue without coordination.
+When the server advertises `visualOnlyAvatar`, Desktop sends that flag when it
+creates an onboarding Bot with a catalog avatar. The conversation stores it on
+insert.
 
 ### Starters and onboarding
 
@@ -188,19 +131,14 @@ computer, or an indication that no computer is selected. Selecting a Bot
 opens its details inside Settings, not a conversation. Use **Bot settings**
 to return to the list or **Open chat** when available to start chatting.
 
-The editor reuses the Bot's details and access controls, including ownership
-checks. **Where it runs** identifies the execution environment, while
-**AI used** identifies the model.
-
 ### Connection permissions
 
-Under the Bot's settings, **Connection permissions** lists each connection
-the person manages, grouped by service. Each row offers the levels the
-connection supports: none, read only, custom selected actions or all
-actions. A connection that cannot tell its actions apart offers only none
-or all. Choosing all actions for a whole service asks for confirmation
-first. Services with many connections start closed, and search or a
-not-yet-chosen filter narrows the list.
+Under the Bot's settings, **Connection permissions** lists each connection the
+person manages, grouped by service. Each row offers the levels the connection
+supports: none, read only, custom selected actions or all actions. A connection
+that cannot tell its actions apart offers only none or all. Services with more
+than 20 connections start closed. Choosing all actions for a whole service asks
+for confirmation first.
 
 ## Choosing an engine
 
@@ -220,16 +158,14 @@ Recovery does not silently select another provider. See
 `botPresence` (`bot-presence.ts`) gives every surface the same answer to "can
 this Bot reply now?" without storing anything: `online`, `busy` (a turn is
 running) or `offline` with a reason — `owner_removed`, `runtime_deleted`,
-`runtime_disabled`, `computer_offline`, `sign_in_required` or `usage_limit`
+`runtime_disabled`, `computer_offline`, `agent_unavailable`, `sign_in_required` or `usage_limit`
 (with a reset time when known).
 
 ### Connecting an external Grok Bot
 
-For eligible accounts, **Connect external Bot** links the original Bot
-rather than importing a copy. Its account and tools stay in Grok. The
-original Bot checks for messages manually. Desktop distinguishes a private
-chat from a directed group mention. Pausing the Bot in one group does not
-pause the private chat.
+The linked Grok Bot keeps its account and tools outside Desktop. It checks for
+messages itself with `check_in`, and rooms listed as pending are checked again
+by room id.
 
 ## Channels
 
@@ -254,22 +190,17 @@ sequenceDiagram
 - `postChannelMessage` (`channel-chat.ts`) records a post with its files. A
   **person's** post wakes the channel's agents immediately; an **agent's** post
   waits until its turn ends, so everything it said in that turn wakes the others
-  once (`wakeAfterTurn`). A resent id is stored and announced once.
+  once (`wakeAfterTurn`). A resent id is stored and announced once. While `MEXERICA_OWED_WAKES_ENABLED` is on, a person's post is recorded as owed wakes before it is delivered, so a server that dies first still wakes the agents (`mexerica/owed-wakes/sweep.ts`).
 - `wakeChannelAgents` notifies every member agent except the author. A failed
   wake is logged and recorded as a failed reply so it can be retried.
-- No counter stops agents from waking each other; the channel guidance given to
-  agents tells them to post only when a message concerns them.
 - `channel-wake.ts` delivers the notice: if the Bot's owner is already running a
   turn, the notice **steers** that turn; otherwise it queues and becomes its own
   turn. A queued notice keeps trying to steer for a bounded number of attempts
   (15 × 2 s). `withChannelPosts` embeds the posts the agent has not read into the
-  notice, and marks them read only when the turn is handed over; a refused or
-  failed turn gets the same posts again.
+  notice.
 
-Tools that return a task, trigger or decision can supply a typed reference and
-an inline link. Posts can attach the typed reference so clients that do not
-render inline links can still display the referenced object. Object access is
-checked for each viewer; a link does not grant access.
+Tools can name a Mexerica object in a channel post with a typed `ref` on the post,
+or with a `uri` link in its text (`entity-link.ts`, `channels.ts`).
 
 ## Mentions and invites
 
@@ -278,21 +209,16 @@ checked for each viewer; a link does not grant access.
 - `resolveMentions` narrows the ids the composer claims to the team's members and
   names them on the server, so stored metadata never carries client-supplied names.
 - An agent's post has no chips; its `@Name` text is matched against the team.
-- `noteMentions` sends each mentioned person a push and keeps an Inbox entry until
-  they speak in that conversation (people who cannot reply there get the push only).
+- `noteMentions` sends each mentioned person a push. People who can reply there also get an Inbox entry, kept until they speak there or, in a channel, read it.
 - `notePost` pushes a channel post to its mentions and, for an agent's post, to
   people watching the channel.
 - `inviteToConversation` brings teammates into a shareable conversation on
   someone's behalf, with an entry so their Desktop announces the invite.
-- A one-to-one Bot chat stays private. `channel_invite` cannot add people or
-  Bots there, and the membership route refuses another Bot. Use `channel_create`
-  for a separate group chat; the original conversation remains unchanged.
+- A one-to-one Bot chat stays one-to-one. An agent's channel invite cannot add people or Bots there, and group work opens a new chat.
 
 ## Sessions and scheduled runs
 
-A Bot can schedule checks on itself through loops. Each check has a cost and
-the interval backs off between checks. Loops are controlled by the server
-configuration and by the routes and tools that the repository checks for them.
+A Bot can schedule checks on itself through loops, and the interval backs off between checks.
 
 When a scheduled follow-up reaches its end date, only the worker that
 disables the trigger attempts to post a system note in the owner's language.
@@ -302,13 +228,10 @@ See [follow-up notices](../operations/self-hosting-deployment.md#follow-up-notic
 
 Sessions in the Bots list organize session IDs into named, collapsible groups.
 On Desktop, the Bots heading has a **New Session** button, and it shows how many
-Sessions there are. Drag a pinned Bot onto a Session or use **Move to**. Both paths
-unpin the Bot so it appears in the destination.
-After **Move to** succeeds, the screen reader announces the Bot and its
-destination once. A failed move shows an error instead of announcing success.
-Desktop sends a revision with layout changes; refresh before retrying a conflict.
-The agenda reads automation runs separately. Moving a session between groups
-is not the same operation as rescheduling its trigger.
+Sessions there are. Drag a pinned Bot onto a Session or use **Move to**. Both
+paths unpin the Bot so it appears in the destination. After **Move to**
+succeeds, the screen reader announces the Bot and its destination once. Desktop
+sends a revision with layout changes.
 
 ## Related
 
