@@ -26,7 +26,7 @@ export const shell={openExternal:(u)=>new Promise((r,j)=>execFile('/usr/bin/open
 export const powerMonitor={on(){},off(){},once(){},removeListener(){},getSystemIdleTime:()=>999,getSystemIdleState:()=>'active',isOnBatteryPower:()=>false};export const powerSaveBlocker={start:()=>1,stop(){},isStarted:()=>false}
 export const Notification=class{show(){}on(){}static isSupported(){return false}};export const Menu={};export const globalShortcut={};export const desktopCapturer={}
 export const systemPreferences={getMediaAccessStatus:()=>'denied'}
-export class BrowserWindow{static getAllWindows(){return[]}}
+export class BrowserWindow{static getAllWindows(){return[]}static getFocusedWindow(){return null}}
 export const ipcMain={handle(){},removeHandler(){},on(){}};export const session={};export const nativeImage={};export const net={};export const dialog={};export const safeStorage={isEncryptionAvailable:()=>false}
 export default {app,screen,clipboard,shell,systemPreferences,BrowserWindow,ipcMain,powerMonitor,powerSaveBlocker}`
 const js = (s) => 'data:text/javascript,' + encodeURIComponent(s)
