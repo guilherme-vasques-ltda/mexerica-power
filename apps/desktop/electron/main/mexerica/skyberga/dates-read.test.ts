@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { aimFor } from './aim.ts'
 import { redactAxLabel } from './decision-redaction.ts'
 import { redactKeepingDates } from './readable-dates.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
@@ -112,4 +113,44 @@ test('in a table of days of birth each row stays covered, and a day of this year
     redactKeepingDates('Nome; Nascimento\nAna; 12/05/1990\nBia; 03/08/1985'),
     /19/u,
   )
+})
+
+test('the row beside a button follows what the window speaks of, when shown and when pressed', () => {
+  const people = [
+    ['Ana', '12/05/1990'],
+    ['Bia', '03/08/1985'],
+  ]
+  const nodes = people.flatMap(([name, day], at) => {
+    const row = at * 3
+
+    return [
+      { index: row, parent_index: null, depth: 0, role: 'AXRow', label: '' },
+      {
+        index: row + 1,
+        parent_index: row,
+        depth: 1,
+        role: 'AXStaticText',
+        label: `${name} ${day}`,
+      },
+      { index: row + 2, parent_index: row, depth: 1, role: 'AXButton', label: 'Editar' },
+    ]
+  })
+  const window = { appName: 'Safari', windowTitle: 'Lista', nodes }
+
+  for (const said of [{ windowTitle: 'Aniversariantes' }, { pageText: ['Aniversariantes'] }]) {
+    const snapshot = { ...window, ...said } as never
+    const buttons = windowView(snapshot).controls.filter(({ role }) => role === 'AXButton')
+
+    assert.deepEqual(
+      buttons.map(({ label }) => label),
+      ['Editar › Ana [redacted]', 'Editar › Bia [redacted]'],
+    )
+    for (const [at, { label }] of buttons.entries()) {
+      const aim = aimFor(snapshot, 'AXButton', label)
+
+      assert.ok(aim && aim !== 'many')
+      assert.match(aim.row ?? '', new RegExp(people[at]![0]!, 'u'))
+    }
+  }
+  assert.match(JSON.stringify(windowView(window as never)), /Editar › Ana 12\/05\/1990/u)
 })
