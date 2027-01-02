@@ -7,6 +7,7 @@ cd apps/desktop
 xcrun swiftc -O -target arm64-apple-macosx14.0 local-runtime/skyberga-asr.swift -o $RT/skyberga-asr || exit 1
 xcrun swiftc -O $R/lab/sala.swift -o $RT/sala || exit 1
 xcrun swiftc -O -target arm64-apple-macosx14.0 $R/lab/ouvido.swift -o $RT/ouvido || exit 1
+xcrun swiftc -O -target arm64-apple-macosx14.0 $R/lab/vpio.swift -o $RT/vpio || exit 1
 xcrun swiftc $R/lab/idiomas.swift -o $RT/idiomas
 xcrun swiftc -parse-as-library -target arm64-apple-macosx26.0 $R/lab/instalar.swift -o $RT/instalar
 cd $R; $RT/skyberga-asr --self-test
