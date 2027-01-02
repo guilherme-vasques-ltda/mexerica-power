@@ -1,11 +1,15 @@
 // Automation permissions against a real MongoDB: who allows, what a run may do, and what ends it.
 // Runs when TEST_MONGODB_URI is set.
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db'
 import { agentTriggers } from '@/lib/agent/trigger-db'
+import { deliverToTargetSession } from '@/lib/agent/trigger-executor'
+import { drainPendingUserMessages } from '@/lib/agent/pending-messages'
+import { turnRunner } from '@/lib/agent/turn-runner'
+import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
@@ -17,7 +21,7 @@ import {
 import { automationOf, automationRun, rehearsalOf } from './decide'
 import { leftOutRuns } from './left-out'
 import { createAutomationPermissionRoutes } from './routes'
-import { MAX_PERMISSIONS, permissionBasis } from './rule'
+import { instructionsDigest, MAX_PERMISSIONS, permissionBasis } from './rule'
 import {
   automationPermissions,
   removeAutomationPermissions,
@@ -58,6 +62,7 @@ const turn = (extra = {}) => ({
   teamId,
   userId,
   sessionId,
+  automationInstructions: instructionsDigest('Save the report'),
   endpoint: { runtimeId, provider: 'claude-code' },
   ...extra,
 })
@@ -115,6 +120,40 @@ type Listed = {
 
 const list = async () => (await (await app().request(`/${triggerId}`)).json()) as Listed
 
+/** A scheduled fire that finds its conversation busy: what really waits in the queue. */
+async function queuedFire() {
+  const [automation, conversation] = await Promise.all([
+    agentTriggers().findOne({ _id: trigger }),
+    agentConversations().findOne({ sessionId }),
+  ])
+  const release = await turnRunner.claimAgentRunForSession(userId, sessionId)
+
+  await deliverToTargetSession(automation!, conversation!, automation!.messageTemplate, {
+    trigger: { id: triggerId, kind: 'scheduled' } as never,
+    outside: [],
+    fireId: new ObjectId().toHexString(),
+  })
+  const queued = await drainPendingUserMessages(userId, sessionId)
+
+  release?.()
+
+  return queued
+}
+
+/** The run of what waited, on a computer's own Claude Code or on one that names its AI. */
+const runOf = (queued: Awaited<ReturnType<typeof queuedFire>>, provider?: string) =>
+  automationRun(
+    turn({
+      automationId: automationOf(queued),
+      automationInstructions: queued[0]?.automationInstructions,
+      endpoint: { runtimeId, ...(provider ? { provider } : {}) },
+    }),
+    false,
+  )
+
+const instructions = (messageTemplate: string) =>
+  agentTriggers().updateOne({ _id: trigger }, { $set: { messageTemplate } })
+
 describe.skipIf(!process.env.TEST_MONGODB_URI)('automation permissions', () => {
   beforeAll(async () => {
     await connectDb()
@@ -165,6 +204,82 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation permissions', () => {
     expect(await run?.decide(write('/Users/ana/Other/may.md'))).toContain('not allowed')
   })
 
+  for (const provider of [undefined, 'claude-code']) {
+    const on = provider ?? "the computer's own"
+
+    test(`a queued run never takes what was allowed to newer instructions (${on})`, async () => {
+      const queued = await queuedFire()
+
+      expect(queued).toHaveLength(1)
+      await instructions('Delete old reports')
+      expect((await allow(folder)).status).toBe(200)
+
+      expect(await runOf(queued, provider)?.decide(inside)).toContain('not allowed')
+      // The next fire carries the instructions the owner allowed.
+      expect(await runOf(await queuedFire(), provider)?.decide(inside)).toBe(true)
+    })
+
+    test(`what is revoked while a run waits does not reach it (${on})`, async () => {
+      expect((await allow(folder)).status).toBe(200)
+      const queued = await queuedFire()
+      const [permission] = (await list()).permissions
+
+      expect(await runOf(queued, provider)?.decide(inside)).toBe(true)
+      await app().request(`/${triggerId}/${permission!.id}`, { method: 'DELETE' })
+      expect(await runOf(queued, provider)?.decide(inside)).toContain('not allowed')
+    })
+  }
+
+  test('a run that cannot tell which instructions it carries is refused', async () => {
+    await allow(folder)
+    const run = automationRun(turn({ automationInstructions: undefined }), false)
+
+    expect(await run?.decide(inside)).toContain('not allowed')
+  })
+
+  test('the server log never has the real path of a file outside the allowed folder', async () => {
+    await allow(folder)
+    const logged: string[] = []
+    const spies = (['log', 'info', 'warn', 'error'] as const).map((level) =>
+      spyOn(console, level).mockImplementation((...line) => {
+        logged.push(line.join(' '))
+      }),
+    )
+    const told: string[] = []
+
+    try {
+      // A shortcut inside the allowed folder that leads to a private file.
+      await handleOpenAbPermissionRequest(
+        {
+          userId,
+          conversationId: sessionId,
+          request: {
+            sessionId,
+            toolCall: write('/Users/ana/Private/diary.md'),
+            options: [{ optionId: 'r', kind: 'reject_once', name: 'Reject' }],
+          } as never,
+          run: { deadlineAt: Date.now() + 60_000, trace: { route: 'agent.resource' } } as never,
+          automation: runOf(await queuedFire()),
+          emit: () => {},
+          handleTool: (update) => told.push(update.contentText ?? ''),
+        },
+        {
+          getSessionBypass: () => Promise.resolve(false),
+          registerWait: () => Promise.reject(new Error('nobody to ask')),
+          awaitDecision: () => Promise.reject(new Error('nobody to ask')),
+          inOwnerBotChat: () => Promise.resolve(false),
+        } as never,
+      )
+    } finally {
+      for (const spy of spies) spy.mockRestore()
+    }
+
+    expect(told.join()).toContain('/Users/ana/Private/diary.md')
+    expect(logged.join()).toContain('agent.openab_permission.denied')
+    expect(logged.join()).toContain('automation_not_allowed')
+    expect(logged.join()).not.toContain('Private')
+  })
+
   test('without a permission the run is refused, and with it only that folder passes', async () => {
     const run = automationRun(turn(), false)
 
@@ -202,7 +317,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation permissions', () => {
     expect(await run?.decide(inside)).toContain('not allowed')
     expect((await list()).permissions[0]?.current).toBe(false)
     await allow(folder)
-    expect(await run?.decide(inside)).toBe(true)
+    expect(await run?.decide(inside)).toContain('not allowed')
+    const next = turn({ automationInstructions: instructionsDigest('Do more') })
+
+    expect(await automationRun(next, false)?.decide(inside)).toBe(true)
     expect((await list()).permissions).toHaveLength(1)
   })
 

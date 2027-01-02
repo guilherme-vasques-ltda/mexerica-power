@@ -223,6 +223,8 @@ export async function handleOpenAbPermissionRequest(
     errorText: string,
     answer: 'cancel' | 'reject' = 'cancel',
     needsFullAccess = false,
+    /** What the server's log keeps, when the text shown names something private. */
+    logged = errorText,
   ): OpenAbPermissionOutcome => {
     args.handleTool({
       kind: 'tool',
@@ -236,7 +238,7 @@ export async function handleOpenAbPermissionRequest(
     logEvent('info', 'agent.openab_permission.denied', {
       conversation_id: args.conversationId,
       tool_call_id: toolCallId,
-      reason: errorText,
+      reason: logged,
     })
 
     return deniedOutcome(request.options, answer)
@@ -438,13 +440,18 @@ export async function handleOpenAbPermissionRequest(
       )
     }
 
+    const refusal = commandGuard.unanswered(guard, () =>
+      mustAsk
+        ? alwaysAskDeniedText(call.shown.title)
+        : (alone ?? unattendedDeniedText(call.shown.title)),
+    )
+
+    // An automation's refusal says where a file really is, which is not for the server's log.
     return settleDenied(
-      commandGuard.unanswered(guard, () =>
-        mustAsk
-          ? alwaysAskDeniedText(call.shown.title)
-          : (alone ?? unattendedDeniedText(call.shown.title)),
-      ),
+      refusal,
       'reject',
+      false,
+      refusal === alone ? 'automation_not_allowed' : refusal,
     )
   }
 

@@ -12,7 +12,7 @@ import {
 import { AppError } from '@/lib/errors'
 import { getTeamMembership, signNuphosToken } from '@/lib/identity'
 import { logError } from '@/lib/observability'
-import { automationOf, rehearsalOf } from '@/mexerica/automation-permissions/decide'
+import { automationOf, instructionsOf, rehearsalOf } from '@/mexerica/automation-permissions/decide'
 import { packageRoutineConnections } from '@/mexerica/bot-packages/routine-connections'
 import {
   claimOrDeferTurn,
@@ -98,6 +98,7 @@ type ConversationTurn = {
   | 'reservedFire'
   | 'heldMessage'
   | 'rehearsal'
+  | 'automationInstructions'
   | 'routineRecovery'
 >
 
@@ -152,6 +153,9 @@ export async function startTriggerOrConversationTurn(
     ...(data.reservedFire ? { reservedFire: data.reservedFire } : {}),
     ...(data.heldMessage ? { heldMessage: data.heldMessage } : {}),
     ...(data.rehearsal ? { rehearsal: data.rehearsal } : {}),
+    ...(data.automationInstructions
+      ? { automationInstructions: data.automationInstructions }
+      : {}),
     ...(data.routineRecovery ? { routineRecovery: data.routineRecovery } : {}),
     ...(data.triggerTimeoutSeconds !== undefined
       ? { triggerTimeoutSeconds: data.triggerTimeoutSeconds }
@@ -427,6 +431,7 @@ export async function runTurn(
         ...(botTopicQuestionIds.length ? { botTopicQuestionIds } : {}),
         scheduledTriggerId,
         automationId: automationOf(fresh),
+        automationInstructions: instructionsOf(fresh),
         ...(packageRoutineId ? { packageRoutineId } : {}),
         ...(recoveryAccount ? { recoveryAccount } : {}),
         rehearsal: rehearsalOf(fresh),
