@@ -5,7 +5,7 @@ description: The professional GUI panes beside the chat in Mexerica Desktop — 
 tags: [desktop, kubernetes, grafana, dashboards, cloud, browser]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T03:50:24.341Z
+    at: 2027-01-02T04:01:05.527Z
 sources:
   - id: openwiki-source-4e1e4f1760e9cb336c9c0564
     resource: repo://apps/backend/src/lib/dashboards/refresh-cadence.ts
@@ -21,6 +21,8 @@ sources:
     resource: repo://apps/desktop/electron/k8s/kubeconfig.ts
   - id: openwiki-source-217fc6af2be0ff4206612c74
     resource: repo://apps/desktop/electron/k8s/log-stream-resume.test.ts
+  - id: openwiki-source-f60917a309b7d1e57a1d8b6a
+    resource: repo://apps/desktop/electron/main/browser-extensions/manage.ts
   - id: openwiki-source-1e150a426ec231ed7c8f663e
     resource: repo://apps/desktop/electron/main/browser-sessions.ts
   - id: openwiki-source-45d0dd09ee87c120a9eb19d5
@@ -120,9 +122,10 @@ issues; cloud consoles list resources per bound account. Bind dialogs
 ## Built-in browser
 
 The workspace browser (`src/views/BrowserView.tsx`) uses Electron web contents
-with their own history. `electron/main/browser-sessions.ts` installs, before any
-window exists, the webview guard, passkey watching and a download hold
-(`holdBrowserDownload` in `browser-downloads.ts`) on the default session.
+with their own history. Before any window exists, `electron/main/browser-sessions.ts`
+installs the webview guard, watches passkeys on the in-app browser's own session
+(`persist:browser`) and holds downloads (`holdBrowserDownload` in
+`browser-downloads.ts`) on the app's default session.
 
 Browser profiles (`electron/mexerica/browser-profiles/`) give each webview partition
 its session through `resolvePartition`. A profile's Chrome extensions load the first

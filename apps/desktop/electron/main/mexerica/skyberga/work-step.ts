@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 376] -- What a step is, and what it does, is read in one place. */
+/* eslint max-lines: ["error", 378] -- What a step is, and what it does, is read in one place. */
 // One step of a longer job, as the Bot writes it: the same fields as a Live `act`, plus whether
 // it sends or deletes for good.
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'
@@ -11,7 +11,7 @@ import { namesOf } from './beside.ts'
 import { paysNow } from './pay-labels.ts'
 import { readMoveFile } from './file-moves.ts'
 import { readMacSetting } from './mac-settings.ts'
-import { menuPath } from './live-keys.ts'
+import { endingOfMenuPath } from './menu-ending.ts'
 import { savesWith } from './step-evidence.ts'
 import { afterStep, hasDraft, isBrowser, isDraft, NO_DRAFTS } from './recipient.ts'
 
@@ -151,12 +151,12 @@ function endingOf(
     if ((cmd || shift) && (key === 'delete' || key === 'backspace' || key === 'forwarddelete'))
       return 'delete'
   }
-  const item = direct?.action === 'menu' ? menuPath(direct.menu).at(-1) : undefined
-  const pressed = item
-    ? endingOfLabel(item, 'AXMenuItem')
-    : step?.action === 'click' && !step.args.to
-      ? endingOfButton({ role: selector.role, label: name })?.ends
-      : null
+  const pressed =
+    direct?.action === 'menu'
+      ? endingOfMenuPath(direct.menu)
+      : step?.action === 'click' && !step.args.to
+        ? endingOfButton({ role: selector.role, label: name })?.ends
+        : null
 
   // What the button says it does comes before what the Bot says of it.
   if (pressed) return pressed

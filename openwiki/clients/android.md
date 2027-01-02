@@ -5,24 +5,14 @@ description: The Mexerica Android client (Kotlin + Jetpack Compose) — package 
 tags: [android, kotlin, compose, mobile, client]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2027-01-02T04:13:00.190Z
 sources:
-  - id: openwiki-source-117684dcb27da584db2e0329
-    resource: repo://apps/android/README.md
   - id: openwiki-source-9f9369621445ee87b9c25002
     resource: repo://apps/android/app/build.gradle.kts
-  - id: openwiki-source-e4e27a34fda606b0abc3471d
-    resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/ConversationLinksFixtureDeviceTest.kt
-  - id: openwiki-source-b5a8fe984c1d788d02591e5e
-    resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/RemovedTeamFixtureDeviceTest.kt
-  - id: openwiki-source-df5693628a5ff04cd72247b4
-    resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/TaskMarkdownChartParityDeviceTest.kt
-  - id: openwiki-source-9b8dfedee15797de942567cf
-    resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/ProfileVaultDeviceTest.kt
   - id: openwiki-source-96fc8a346ec01a3e596730c3
     resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/berga/BergaRowDeviceTest.kt
-  - id: openwiki-source-3352e55b397557840032bac4
-    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/AccountApi.kt
+  - id: openwiki-source-9b8dfedee15797de942567cf
+    resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/ProfileVaultDeviceTest.kt
   - id: openwiki-source-552e253426d3b857bf6487b8
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/BackendOrigin.kt
   - id: openwiki-source-72970e59753a69f93a1767fd
@@ -31,10 +21,18 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/desktop/DesktopSession.kt
   - id: openwiki-source-6106358146ddb2499685a09f
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/desktop/RfbProtocol.kt
+  - id: openwiki-source-698feb1a8e649286dd95396f
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/approvaldefault/ApprovalDefault.kt
+  - id: openwiki-source-6aa463cc82606e0330cada4f
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/approvaldefault/ApprovalDefaultModel.kt
+  - id: openwiki-source-1bcec9d53430b6dfc4283c2b
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/berga/BergaApi.kt
   - id: openwiki-source-2e48d2a691415dbe13d7e212
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/berga/BergaRequestCard.kt
   - id: openwiki-source-d753c7db3575b909b2710af5
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/berga/BergaRow.kt
+  - id: openwiki-source-d2e513ac9ab67be26931c68f
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/berga/BergaState.kt
   - id: openwiki-source-a9c24112503f61bcbd3fce02
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultapproval/VaultApprover.kt
   - id: openwiki-source-7501f606bbb733e44f625786
@@ -45,6 +43,8 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/GeminiBot.kt
   - id: openwiki-source-d0071c30dcc9add3a900b7fc
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSwitch.kt
+  - id: openwiki-source-34142fb7823031ada7f11710
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/model/ReplyFiles.kt
   - id: openwiki-source-5970e35c2d22f5f5b16ac2db
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/model/TeamRoleCapabilities.kt
   - id: openwiki-source-365d4eb145ae1aa2a949ee02
@@ -67,24 +67,12 @@ sources:
     resource: repo://apps/android/app/src/main/res/values-pt-rBR/strings_team_roles.xml
   - id: openwiki-source-1153cc0febfcf5e704e58f2d
     resource: repo://apps/android/app/src/main/res/values-pt/strings_team_roles.xml
-  - id: openwiki-source-789f30f8cdbcbf3c647ccf0d
-    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/NubieOnboardingImportTest.kt
-  - id: openwiki-source-86fb9c98fe7a8cb467f029a6
-    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/TeamRoleStringsParityTest.kt
-  - id: openwiki-source-9e957e9332b89a64359945df
-    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/VaultStringsTest.kt
-  - id: openwiki-source-63881aefede9fcf4a58e27a4
-    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/chats/ChannelTest.kt
   - id: openwiki-source-7f2b416b8450b1bc321d2ab2
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/desktop/RfbProtocolTest.kt
-  - id: openwiki-source-a4e3f09791f9f94c68c563dd
-    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/LiveCallGeminiBotTest.kt
-  - id: openwiki-source-8fe4d4bce7fba5be727c70e6
-    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceMarkTest.kt
-  - id: openwiki-source-bf73033cfef796ad850ae503
-    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceSuspendedSwitchTest.kt
   - id: openwiki-source-65c3d1a3f5b22516818518a0
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/berga/BergaTest.kt
+  - id: openwiki-source-a4e3f09791f9f94c68c563dd
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/LiveCallGeminiBotTest.kt
   - id: openwiki-source-3c1450a37b8c71a74c401911
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultapproval/VaultApprovalTest.kt
   - id: openwiki-source-c294195a6e728765312fdaf8
@@ -99,16 +87,26 @@ sources:
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultrestart/VaultRestartTest.kt
   - id: openwiki-source-5720fba4e1e5a5d795875fb9
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaulttrust/VaultTrustTest.kt
+  - id: openwiki-source-8fe4d4bce7fba5be727c70e6
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceMarkTest.kt
+  - id: openwiki-source-bf73033cfef796ad850ae503
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceSuspendedSwitchTest.kt
+  - id: openwiki-source-86fb9c98fe7a8cb467f029a6
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/TeamRoleStringsParityTest.kt
   - id: openwiki-source-006e5c11ef9bd21083d2e980
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/ArtifactDocumentTest.kt
   - id: openwiki-source-117819f3730cc069fa5d6f41
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/VisualizeTest.kt
+  - id: openwiki-source-9e957e9332b89a64359945df
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/VaultStringsTest.kt
   - id: openwiki-source-23a38e06665b8f2ba014ea95
     resource: repo://apps/android/mexerica/res/values-fr/mexerica_vault_card_strings.xml
   - id: openwiki-source-91eea2fb60ef3a6e13ea385b
     resource: repo://apps/android/mexerica/res/values-pt-rBR/mexerica_vault_card_strings.xml
   - id: openwiki-source-f9a448eccd41549fde5c78ab
     resource: repo://apps/android/package.json
+  - id: openwiki-source-117684dcb27da584db2e0329
+    resource: repo://apps/android/README.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -209,11 +207,11 @@ its initial conversation starts.
 
 ## Berga in the Bots list
 
-Android shows Berga at the top of Bots only when the server announces
+Android shows Berga at the top of the chats list only when the server announces
 `berga: 1`. The badge combines proposals and work waiting for the person,
 and disappears at zero. The person can approve or decline a proposal or
 open a task at the step awaiting a reply. A refused answer leaves the
-proposal visible. Older servers do not receive follow-up requests.
+proposal visible. Without `berga: 1`, the app makes no further Berga requests.
 
 With `requestPause: 1`, the owner can [pause future steps](../architecture/system-overview.md#pausing-berga-dispatch)
 and confirm a resume. Paused requests remain accessible even with no open
@@ -299,6 +297,14 @@ person's Bot. Either answer is saved on the server and the call starts; "Not
 now" keeps the call that only talks. Settings > Voice shows the same choice
 with a button to change it. An older server, an unknown version or a failed
 read places the call without asking, and never counts as a yes.
+
+## New conversations
+
+A new conversation starts in the mode the person saved. With no saved pick, it
+starts in Full Access only when the server announces `catastropheGuard: 1` and
+the one-time notice is on disk; otherwise it starts in Auto Mode. Before a first
+turn in Full Access that nobody picked, the app asks the server again, and a
+pick saved in the meantime wins.
 
 ## Translations
 
