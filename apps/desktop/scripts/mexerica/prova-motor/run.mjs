@@ -194,6 +194,8 @@ try {
     }
     if (withSpeech) await toggleSpeech(false)
     const actionCount = () => Number(readFileSync(input + '.actions', 'utf8'))
+    const sampleEvents = () =>
+      readdirSync(out).filter((name) => /^sample-\d+\.event$/.test(name)).length
     const distance = ([x, y, w, h], [a, b]) =>
       Math.hypot(Math.max(x - a, a - x - w, 0), Math.max(y - b, b - y - h, 0))
     const composition = async (suffix, since, target) => {
@@ -303,6 +305,7 @@ try {
       const target = JSON.parse(readFileSync(input + '.save', 'utf8'))
       const controls = JSON.parse(readFileSync(input + '.controls', 'utf8'))
       const before = actionCount()
+      const beforeArrow = sampleEvents()
       await panel.evaluate(
         'Object.assign(window.drawingBaseline, {visibleAt:null,sentAt:null,clearedAt:null}) && true',
       )
@@ -341,6 +344,7 @@ try {
         cleared,
         msToInkEvent: shown && times.sentAt !== null ? times.visibleAt - times.sentAt : null,
         msToClearEvent: cleared ? times.clearedAt - switchStarted : null,
+        colorSamples: sampleEvents() - beforeArrow,
         ...details,
         actions: actionCount() - before,
       })
@@ -348,6 +352,7 @@ try {
       await replace({ slot, front: true })
       await resetTrace()
       const since = Date.now()
+      const beforeSteps = sampleEvents()
       await type(panel, 'explique esta tela')
       const marks = (await sawInk(3000)) ? await composition(`numeros-${i + 1}`, since, target) : {}
       const steps = (marks.shapes ?? []).filter(({ op }) => op === 'step')
@@ -365,9 +370,29 @@ try {
               values.length === 3 &&
               values.every((distance, other) => other === index || values[index] < distance),
           ),
+        colorSamples: sampleEvents() - beforeSteps,
         actions: actionCount() - before,
       })
     }
+    await send({ type: 'clearInk' })
+    await replace({ slot: 0, front: true })
+    await resetTrace()
+    const beforeSample = sampleEvents()
+    writeFileSync(join(out, 'delay-ink-read'), '')
+    const measuring = type(panel, 'escreva olá na tela')
+    const began = await until(
+      'sample scheduled before clearing',
+      async () => sampleEvents() > beforeSample,
+      1900,
+    ).then(
+      () => true,
+      () => false,
+    )
+    await send({ type: 'clearInk' })
+    await measuring
+    const leaked = await sawInk(850)
+    unlinkSync(join(out, 'delay-ink-read'))
+    emit({ case: 'clear-during-color-sample', began, leaked })
     const notePrompt = 'Mostre onde clico para salvar e escreva “Clique aqui para salvar”'
     for (const [suffix, opts] of [
       ['frase-claro', { dark: false, photo: false }],
@@ -394,6 +419,16 @@ try {
       }
       emit({ case: suffix, ...drawn, actions: actionCount() - before })
     }
+    await send({ type: 'clearInk' })
+    await replace({ slot: 0, front: true, photo: false, dark: false })
+    await resetTrace()
+    const rtlSince = Date.now()
+    await type(panel, 'Escreva “یہ ایک نوٹ ہے” na tela')
+    screen('rtl')
+    emit({
+      case: 'rtl',
+      ...((await sawInk(3500)) ? await composition('rtl', rtlSince, []) : {}),
+    })
     await send({ type: 'clearInk' })
     const finder = join(input + '.finder', 'Organização de recibos')
     mkdirSync(finder, { recursive: true })

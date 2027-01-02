@@ -22,6 +22,8 @@ s deps; bun install --frozen-lockfile >/tmp/bun.log 2>&1 || { tail -20 /tmp/bun.
 cd apps/desktop; pnpm install --frozen-lockfile >/tmp/pnpm.log 2>&1 || { tail -20 /tmp/pnpm.log; exit 1; }
 s runtime; node local-runtime/prepare.mjs --targets darwin-arm64 --require --openab ~/t/openab >/tmp/prep.log 2>&1 || { tail -20 /tmp/prep.log; exit 1; }
 build/local-runtime/darwin-arm64/skyberga-executor --self-test >/dev/null && s selftest-ok
+xcrun swiftc -D SKYBERGA_TEST -target arm64-apple-macosx14.0 local-runtime/skyberga-overlay.swift -o "$HOME/t/proof-overlay"
+"$HOME/t/proof-overlay"
 s vite; pnpm exec vite build >/tmp/vite.log 2>&1 || { grep -aE -C 6 'UNRESOLVED|not exported|Could not resolve|vite.* failed|Error:' /tmp/vite.log | tail -70; exit 1; }
 s pack; ./node_modules/.bin/electron-builder --mac dir --arm64 --publish never -c.mac.identity=null -c.mac.notarize=false >/tmp/eb.log 2>&1 || { tail -20 /tmp/eb.log; exit 1; }
 A=$(find release -maxdepth 2 -name Mexerica.app | head -1)

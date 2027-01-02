@@ -57,4 +57,28 @@ const fixture = `
             }
         }
 `
-writeFileSync(file, source.replace(anchor, fixture + anchor))
+let instrumented = source.replace(anchor, fixture + anchor)
+const callback = '        inkPaint = (id, draw)'
+const sampler = '            let backdrop = await Backdrop.read(window)'
+if (instrumented.includes(callback) && instrumented.includes(sampler)) {
+  instrumented = instrumented.replace(
+    callback,
+    `${callback}
+        if let folder = ProcessInfo.processInfo.environment["DRAW_PROOF_INK_DIR"] {
+            try? Data(String(id).utf8).write(to: URL(fileURLWithPath: folder).appendingPathComponent("sample-\\(id).event"))
+        }`,
+  )
+  instrumented = instrumented.replace(
+    sampler,
+    `
+            if let folder = ProcessInfo.processInfo.environment["DRAW_PROOF_INK_DIR"],
+               FileManager.default.fileExists(atPath: folder + "/delay-ink-read") {
+                try? await Task.sleep(nanoseconds: 375_000_000)
+            }
+${sampler}
+            if let folder = ProcessInfo.processInfo.environment["DRAW_PROOF_INK_DIR"], backdrop != nil {
+                try? Data("sampled".utf8).write(to: URL(fileURLWithPath: folder).appendingPathComponent("sample-\\(id).done"))
+            }`,
+  )
+}
+writeFileSync(file, instrumented)
