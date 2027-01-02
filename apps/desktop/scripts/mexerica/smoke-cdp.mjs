@@ -84,13 +84,20 @@ export async function isolatedEnvironment(root, source, platform) {
   env.NUPHOS_E2E = '1'
   env.MEXERICA_SMOKE_HOME = root
   env.ELECTRON_ENABLE_LOGGING = '1'
-  if (platform === 'darwin' && source.GITHUB_ACTIONS === 'true') {
+  if (
+    platform === 'darwin' &&
+    source.GITHUB_ACTIONS === 'true' &&
+    source.RUNNER_ENVIRONMENT === 'github-hosted'
+  ) {
+    env.HOME = homedir()
+    delete env.CFFIXED_USER_HOME
     for (const flag of ['MEXERICA_SKYBERGA_CHROME_PAGES', 'MEXERICA_SKYBERGA_CHROME_WRITE']) {
       if (source[flag] === '1') env[flag] = '1'
     }
   }
   const profile = join(env.APPDATA, 'Mexerica')
   for (const directory of new Set([
+    join(root, 'home'),
     ...Object.values(ISOLATED_ENV).map((name) => join(root, name)),
     profile,
     join(root, 'session-data'),
