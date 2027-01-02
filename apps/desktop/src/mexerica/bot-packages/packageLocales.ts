@@ -5,7 +5,7 @@ export type CatalogMessages = Record<string, string>
 export function localizePackageCard(
   card: BotPackageCard,
   messages: CatalogMessages = {},
-  ui: (text: string) => string,
+  t: (text: string) => string,
 ): BotPackageCard {
   const tr = (value: string) => messages[value] ?? value
   const lines = (values: string[]) => values.map(tr)
@@ -27,15 +27,15 @@ export function localizePackageCard(
 
   return {
     ...localized,
-    summary: ui(
+    summary: t(
       'Get help with business accounting in Brazil, from Simples Nacional to importing goods from China for resale.',
     ),
     highlights: [
-      ui(
+      t(
         'Check debts with Receita Federal and PGFN and track separate deadlines for appeals and settling debts.',
       ),
-      ui('Compare tax regimes, payment plans and costs using each company’s data.'),
-      ui('Find each state’s tax portals and learn which documents to keep.'),
+      t('Compare tax regimes, payment plans and costs using each company’s data.'),
+      t('Find each state’s tax portals and learn which documents to keep.'),
     ],
   }
 }
