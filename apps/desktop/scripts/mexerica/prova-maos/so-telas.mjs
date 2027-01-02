@@ -37,6 +37,7 @@ paginas['/f-aviso'] = LONGA.replaceAll(regra, '').replace('<p>Total: R$ 80,00</p
 paginas['/f-media'] = LONGA.replace(regra, regra.repeat(200)) + espia
 let troca = null
 paginas['/recado'] = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Bia</title><h1>Bia</h1><label>Mensagem <textarea id=m></textarea></label><p><label>Assunto <input id=a></label><p><button>Enviar</button><p id=s></p><script>const m=document.getElementById('m');document.querySelector('button').onclick=()=>{fetch('/recado',{method:'POST',body:m.value});m.value='';document.getElementById('s').textContent='Enviada'};setInterval(async()=>{const t=await(await fetch('/troca')).text();if(t)m.value=t},60)</script></html>`
+paginas['/precos'] = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Preços</title><style>body{font:16px system-ui;margin:30px}td{padding:8px}</style><h1>Preços</h1><table>${Array.from({ length: 60 }, (_, i) => `<tr><td>Produto ${i + 1}</td><td>R$ ${i + 10},00</td></tr>`).join('')}</table><p id=n></p><script>const v=location.search.slice(1).split('&')[0];document.getElementById('n').innerHTML=[2,3].map(p=>'<a href="/precos?'+v+'&p='+p+'">Página '+p+'</a>').join(' ')</script></html>`
 const servidor = createServer((q, r) => {
   const u = new URL(q.url, 'http://x')
   if (u.pathname === '/troca') { const t = troca?.() ?? ''; if (t) troca = null; return r.end(t) }
@@ -44,6 +45,7 @@ const servidor = createServer((q, r) => {
   if (q.method === 'POST') { let c = ''; q.on('data', (d) => (c += d)); q.on('end', () => { enviados.push(c); r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end('<title>Pronto</title><h1>Reserva recebida</h1>') }); return }
   if (u.pathname === '/ev') { eventos.push(decodeURIComponent(u.search.slice(1))); return r.end() }
   if (u.pathname === '/boleto.pdf') return r.writeHead(200, { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename=boleto.pdf' }).end('%PDF-1.4 teste')
+  if (u.pathname === '/precos' && u.searchParams.has('p')) enviados.push('p' + u.searchParams.get('p'))
   r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(paginas[u.pathname] ?? '')
 })
 export async function telas({ core, steps, driver, session, readWorkSteps, trilha, limpa, perguntas }) {
@@ -179,8 +181,20 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
     }
     sh('/usr/bin/pkill', '-f', { Safari: 'Safari', Chrome: 'Google Chrome' }[nome]); await wait(1500)
   }
+  const links = async (b, nome) => {
+    for (let k = 0; k < 30; k++) {
+      const caso = ['visto', 'direto', 'rola'][k % 3]; vez = `${nome}-l${k}`; enviados.length = 0
+      sh('/usr/bin/open', '-b', b, `${base}/precos?${vez}`); await wait(k ? 4500 : 20000)
+      if (!k) await crua('precos-' + nome)
+      if (caso !== 'direto') await faz('links ver ' + nome, [], `t-${vez}`)
+      if (caso === 'rola') await faz('links rola ' + nome, [{ action: 'window_scroll', direction: 'down', amount: 10 }], `t-${vez}`)
+      const { r, ok, ms } = await passo('links clica ' + nome, [C('AXLink', 'Página 3')], `t-${vez}`); await wait(900)
+      conta1(`link ${nome} ${caso}`, ok && enviados.join() === 'p3', ms, `${r?.status} ${r?.steps?.[0]?.reason ?? ''} ${JSON.stringify(enviados)}`)
+    }
+    sh('/usr/bin/pkill', '-f', { Safari: 'Safari', Chrome: 'Google Chrome' }[nome]); await wait(1500)
+  }
   sh('/usr/bin/open', '-b', SAFARI); await wait(4000)
-  await recado(SAFARI, 'Safari')
-  await recado(CHROME, 'Chrome')
+  await links(SAFARI, 'Safari')
+  await links(CHROME, 'Chrome')
   console.log('PLACAR', JSON.stringify(placar, null, 1))
 }
