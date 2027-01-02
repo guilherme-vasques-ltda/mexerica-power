@@ -2,6 +2,8 @@ import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
 import type { BarView } from './bar-view.ts'
 
+type Shown = Pick<BarView, 'phase' | 'mascot' | 'steps'>
+
 const SEGMENTS = Array.from({ length: 8 }, (_, i) => {
   const at = (degrees: number) => {
     const turn = ((degrees - 90) * Math.PI) / 180
@@ -13,12 +15,12 @@ const SEGMENTS = Array.from({ length: 8 }, (_, i) => {
 })
 
 /** How many of the eight segments stand for what is done. None when nobody knows how much is left. */
-function done({ phase, steps }: BarView) {
+function done({ phase, steps }: Shown) {
   return phase === 'working' && steps ? Math.round((steps.at / steps.total) * 8) : null
 }
 
 /** Her face inside the eight segments of a tangerine, which say the state beside the word. */
-export function PillFace({ view }: { view: BarView }) {
+export function PillFace({ view }: { view: Shown }) {
   const full = done(view)
 
   return (

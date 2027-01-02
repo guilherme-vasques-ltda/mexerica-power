@@ -65,6 +65,7 @@ import { ownDecision, scopedDecisionKeychain } from './byok-settings.ts'
 import { toElectron } from './windows-places.ts'
 import type { SkybergaGrant, DecisionConfig } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { createSkybergaHudWindow } from './hud-window.ts'
+import type { createReadyWindow } from './ready-window.ts'
 import type { Binding } from './session-link.ts'
 import type { BrowserWindow } from 'electron'
 export type PanelState = {
@@ -72,6 +73,8 @@ export type PanelState = {
   source: BrowserWindow | null
   binding: Binding | null
   hud?: ReturnType<typeof createSkybergaHudWindow>
+  /** The pill of the next session, while it waits. */
+  ready?: ReturnType<typeof createReadyWindow>
   /** Tells the page what changed in the bar. */
   barMoved?: () => void
   /** What the person pointed at went to the conversation, with or without a question. */

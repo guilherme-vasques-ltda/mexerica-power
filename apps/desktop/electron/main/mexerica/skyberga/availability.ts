@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BrowserWindow, ipcMain } from 'electron'
 
-import { AVAILABILITY_IPC, CHAT_IPC } from './host-wire.ts'
+import { AVAILABILITY_IPC, CHAT_IPC, OPENING_IPC } from './host-wire.ts'
 
 import type { createDesktopSession } from './desktop-session.ts'
 import type { Availability } from './host-wire.ts'
@@ -42,6 +42,8 @@ export async function cloudAvailability({
 export function registerAvailability(
   core: NonNullable<ReturnType<typeof createDesktopSession>>,
   appUrl: () => string,
+  /** The pill shows itself at the click, while the server is asked, and goes if nothing opens. */
+  pill: { show: () => void; giveUp: () => void },
 ) {
   /** Why each window's last start was refused, so the answer does not wait on the server twice. */
   const refused = new WeakMap<WebContents, Availability>()
@@ -61,6 +63,9 @@ export function registerAvailability(
     return core.controller.grant() ? 'busy' : null
   }
 
+  ipcMain.handle(OPENING_IPC, (event) => {
+    if (windowOf(event) && !inTheWay()) pill.show()
+  })
   // Skyberga's own conversation in the team on screen: its id, or why there is none.
   ipcMain.handle(CHAT_IPC, async (event, teamId: unknown) => {
     const win = windowOf(event)
@@ -71,14 +76,19 @@ export function registerAvailability(
 
     if (reason) return { refused: reason }
     teams.set(event.sender, teamId)
+    pill.show()
     const chat = await core.openChat(win, teamId)
 
-    return typeof chat === 'string' ? { refused: chat } : { conversationId: chat.conversationId }
+    if (typeof chat !== 'string') return { conversationId: chat.conversationId }
+    pill.giveUp()
+
+    return { refused: chat }
   })
   ipcMain.handle(AVAILABILITY_IPC, async (event): Promise<Availability> => {
     const { sender } = event
     const reason = refused.get(sender)
 
+    pill.giveUp()
     refused.delete(sender)
     const win = windowOf(event)
 
@@ -105,6 +115,7 @@ export function registerAvailability(
     dispose: () => {
       ipcMain.removeHandler(AVAILABILITY_IPC)
       ipcMain.removeHandler(CHAT_IPC)
+      ipcMain.removeHandler(OPENING_IPC)
     },
   }
 }

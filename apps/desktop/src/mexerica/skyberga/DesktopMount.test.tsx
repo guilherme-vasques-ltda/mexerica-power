@@ -71,7 +71,14 @@ test('without the preload switch, in a subframe or with an incomplete bridge not
 })
 test('real preload mounts Settings and the isolated panel; dictation fills the composer and never sends', async () => {
   const invoked: unknown[][] = []
-  const listeners = new Map<string, (event: unknown, value: unknown) => void>()
+  type Listener = (event: unknown, value: unknown) => void
+  const heard = new Map<string, Set<Listener>>()
+  // As in Electron, each part of the page that listens hears it.
+  const listeners = {
+    get: (ch: string) => (event: unknown, value: unknown) => {
+      for (const listener of [...(heard.get(ch) ?? [])]) listener(event, value)
+    },
+  }
   const ipc = {
     invoke: async (channel: string, ...args: unknown[]) => {
       invoked.push([channel, ...args])
@@ -85,8 +92,8 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
 
       return null
     },
-    on: (ch: string, fn: (event: unknown, value: unknown) => void) => listeners.set(ch, fn),
-    removeListener: (ch: string) => listeners.delete(ch),
+    on: (ch: string, fn: Listener) => heard.set(ch, (heard.get(ch) ?? new Set()).add(fn)),
+    removeListener: (ch: string, fn: Listener) => heard.get(ch)?.delete(fn),
   }
 
   Object.assign(dom, { mexericaSkyberga: createSkybergaPreloadApi(ipc, true) })
@@ -122,11 +129,11 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
 
   assert.match(bar()?.textContent ?? '', /Ready/)
   await act(() => {
-    listeners.get(HOST_IPC)?.({}, { type: 'phase', phase: 'recording' })
+    listeners.get(HOST_IPC)({}, { type: 'phase', phase: 'recording' })
   })
   assert.match(bar()?.textContent ?? '', /Listening/)
   await act(() => {
-    listeners.get(HOST_IPC)?.({}, { type: 'phase', phase: 'idle' })
+    listeners.get(HOST_IPC)({}, { type: 'phase', phase: 'idle' })
   })
   assert.match(bar()?.textContent ?? '', /Ready/)
   assert.equal(hud.querySelector('input'), null, 'the box is there only while the bar is open')
@@ -140,7 +147,7 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
   )
   assert.equal(Reflect.get(dom, 'api'), undefined)
   await act(() => {
-    listeners.get(HOST_IPC)?.({}, { type: 'transcript', text: 'Question' })
+    listeners.get(HOST_IPC)({}, { type: 'transcript', text: 'Question' })
   })
   assert.equal(hud.querySelector('input')?.value, 'Question')
   assert.ok(
@@ -160,12 +167,12 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
 
   assert.equal(clear(), undefined)
   await act(() => {
-    listeners.get(INK_STATE_IPC)?.({}, { type: 'inkState', visible: true })
+    listeners.get(INK_STATE_IPC)({}, { type: 'inkState', visible: true })
   })
   assert.ok(clear())
   await act(() => {
     clear()?.click()
-    listeners.get(INK_STATE_IPC)?.({}, { type: 'inkState', visible: false })
+    listeners.get(INK_STATE_IPC)({}, { type: 'inkState', visible: false })
   })
   assert.deepEqual(invoked.at(-1), [HOST_IPC, { type: 'clearInk' }])
   assert.equal(clear(), undefined)
@@ -180,6 +187,36 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
   )
 })
 
+test('loaded before the click, the page shows that it opens and becomes the bar of the session', async () => {
+  let open!: (id: string) => void
+  const invoked: string[] = []
+  const sizes: unknown[] = []
+  const ipc = {
+    invoke: (channel: string, value: unknown) => {
+      invoked.push(channel)
+      if (channel === SETTINGS_IPC.resize) sizes.push(value)
+      if (channel === HOST_IPC && (value as { type: string }).type === 'context')
+        return new Promise((resolve) => {
+          open = resolve
+        })
+
+      return Promise.resolve(channel === SKYBERGA_IPC.getSnapshot ? skybergaFixtures.idle : null)
+    },
+    on: () => undefined,
+    removeListener: () => undefined,
+  }
+
+  Object.assign(dom, { mexericaSkyberga: createSkybergaPreloadApi(ipc, true) })
+  const hud = await mount(DesktopHud)
+
+  assert.ok(hud.querySelector('[data-skyberga-bar="opening"] .skyberga-pill'))
+  assert.match(hud.textContent ?? '', /^Opening$/)
+  assert.equal(hud.querySelector('button, input'), null, 'nothing to press yet')
+  assert.equal(invoked.includes(SKYBERGA_IPC.getSnapshot), false, 'and nothing asked of a session')
+  await act(async () => open('conversation'))
+  assert.equal(hud.querySelector('[data-skyberga-bar="opening"]'), null)
+  assert.match(hud.textContent ?? '', /Ready/)
+})
 test('a pause is not called one until main says that everything stopped', async () => {
   let answer = (_: unknown) => {}
   const bar = new Promise((resolve) => {

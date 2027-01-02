@@ -26,6 +26,7 @@ export const INK_STATE_IPC = 'skyberga:v2:ink-state'
 export const BAR_IPC = 'skyberga:v2:bar'
 export const AVAILABILITY_IPC = 'skyberga:v2:availability'
 export const CHAT_IPC = 'skyberga:v2:chat'
+export const OPENING_IPC = 'skyberga:v2:opening'
 export const REPLY_IPC = 'skyberga:v2:reply'
 
 export const REPLY_MAX = 32_768

@@ -194,6 +194,7 @@ export function registerPanelHost(
   ipcMain.handle(HOST_IPC, async (event, request: unknown, sessionId?: unknown) => {
     const { sender, senderFrame } = event
 
+    if (state.ready?.of(event)) return state.ready.answer(request)
     if (!state.hud || !state.source || !frameOf(sender, senderFrame, trusted(sender))) return null
     const context = active()
     const grant = controller.grant()
@@ -337,18 +338,26 @@ export function registerPanelHost(
     return null
   })
   ipcMain.handle(SETTINGS_IPC.resize, (event, size: unknown) => {
+    const { sender, senderFrame } = event
+    const waits = state.ready?.of(event)
+    const panel =
+      waits ??
+      (state.hud?.win.webContents === sender && frameOf(sender, senderFrame, trusted(sender))
+        ? state.hud
+        : undefined)
+
     if (
-      state.hud?.win.webContents !== event.sender ||
-      !frameOf(event.sender, event.senderFrame, trusted(event.sender)) ||
+      !panel ||
       !fields(size, ['width', 'height']) ||
       typeof size.width !== 'number' ||
       typeof size.height !== 'number'
     )
       return
     if (![size.width, size.height].every((n) => Number.isFinite(n) && n > 0)) return
-    state.hud.resizeContent({ width: size.width, height: size.height })
+    panel.resizeContent({ width: size.width, height: size.height })
+    if (waits) return
     state.measured = true
-    if (state.binding) state.hud.setClickThrough(false)
+    if (state.binding) panel.setClickThrough(false)
   })
 
   return () => {

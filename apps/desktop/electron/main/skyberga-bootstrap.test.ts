@@ -291,6 +291,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
       return {
         win: panel,
         ready: Promise.resolve(),
+        comesUp: () => {},
         show: () => {
           shows++
         },

@@ -1,5 +1,8 @@
 import { useLayoutEffect, useRef } from 'react'
 
+/** Where the pill before this one was, so the next goes on from there. */
+let last = ''
+
 /**
  * The pill goes to the width of what it says in one movement. Its place takes the new width at
  * once, which is what the window hears of, and the pill moves inside it.
@@ -21,9 +24,12 @@ export function usePillWidth() {
       if (place.style.width === width) return
       place.style.width = width
       pill.style.width = width
+      last = width
     }
     const seen = new ResizeObserver(fit)
 
+    pill.style.width = last
+    void pill.offsetWidth
     fit()
     seen.observe(words)
 
