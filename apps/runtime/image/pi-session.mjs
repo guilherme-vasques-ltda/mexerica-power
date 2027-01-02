@@ -121,10 +121,11 @@ export function piAgentDir(runtimeHome, sessionHome, workspace = process.cwd()) 
     // conversation (mexerica/pi-notices.mjs). Before them all, what the session may not use at all
     // (mexerica/pi-turn-profile.mjs).
     // A Desktop also carries the project files of a shared conversation.
-    // First of all, the proof that nothing began (mexerica/pi-unstarted.mjs).
+    // Then, before anything that asks or runs, the proof that no tool began
+    // (mexerica/pi-unstarted.mjs).
     extensions: [
-      PI_UNSTARTED,
       PI_TURN_PROFILE,
+      PI_UNSTARTED,
       PI_APPROVALS,
       PI_KNOWN_MODELS,
       PI_FILES,

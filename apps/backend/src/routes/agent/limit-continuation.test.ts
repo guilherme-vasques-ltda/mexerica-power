@@ -411,10 +411,15 @@ test('without proof, after a tool, after a Stop, with a file or switched off, no
   stopped = true
   expect(await once()).toBe(1)
   stopped = false
-  const withFile = asked('app')
+  for (const file of [
+    { type: 'file', mediaType: 'image/png', url: 'x' },
+    { type: 'transfer-upload', groupId: 'g' },
+  ]) {
+    const withFile = asked('app')
 
-  withFile.chat!.message.parts = [{ type: 'file', mediaType: 'image/png', url: 'x' }]
-  expect(await once(withFile)).toBe(1)
+    withFile.chat!.message.parts = [{ type: 'text', text: REQUEST }, file as never]
+    expect(await once(withFile)).toBe(1)
+  }
   const on = config.mexericaAnswerAgain
 
   Object.assign(config, { mexericaAnswerAgain: false })

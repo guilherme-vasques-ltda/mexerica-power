@@ -1,3 +1,4 @@
+import { PI_UNSTARTED } from '../image/mexerica/pi-unstarted.mjs'
 import { PI_TURN_PROFILE } from '../image/mexerica/pi-turn-profile.mjs'
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -150,6 +151,7 @@ test('every conversation loads the approvals and starts on Mexerica AI unless a 
 
   assert.deepEqual(settings.extensions, [
     PI_TURN_PROFILE,
+    PI_UNSTARTED,
     PI_APPROVALS,
     PI_KNOWN_MODELS,
     PI_FILES,

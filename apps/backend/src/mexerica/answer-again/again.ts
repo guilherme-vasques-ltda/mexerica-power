@@ -37,10 +37,10 @@ export type Cut = {
   tools: number
 }
 
-/** A file the person sent is not in the words that go along, so they are asked instead. */
+/** What the person sent besides words does not go along, so they are asked instead. */
 const hasFiles = (message: PendingUserMessage) =>
   Boolean(message.answerAttachments?.length) ||
-  Boolean(message.chat?.message.parts.some((part) => part.type === 'file'))
+  Boolean(message.chat?.message.parts.some((part) => part.type !== 'text'))
 
 /** The message to answer again, when nothing the server knows speaks against it. */
 function answerable({ message, others, tools }: Cut): PendingUserMessage | undefined {
