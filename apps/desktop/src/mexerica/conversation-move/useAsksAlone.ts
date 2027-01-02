@@ -2,16 +2,12 @@
 // conversation, and a question about it must be asked once.
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react'
 
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
+
 const pickers = new Map<string, object[]>()
 const listeners = new Set<() => void>()
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 function update(id: string, next: object[]) {
   if (next.length) pickers.set(id, next)
