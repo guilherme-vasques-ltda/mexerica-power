@@ -120,8 +120,8 @@ Opening a **New tab** alongside an Agent or Job chat gives access to:
 - **Files** (_Arquivos_): Agent storage browser, trash (files in trash still count toward quota), permanent delete (up to 100 files per request).
 - **Local terminal** (_Terminal local_): interactive shell on your own machine.
 - **AI terminal** (_Terminal da IA_): terminal where the active conversation's AI works (requires an open conversation).
-- **Maps** (_Mapas_ / Architecture): interactive process & architecture flow diagrams (including 3D isometric mode; older servers open read-only).
-- **Screens** (_Telas_ / Designs): clickable UI screen prototypes.
+- **Maps** (_Mapas_ / Architecture): interactive process & architecture flow diagrams (including 3D isometric mode; older servers open read-only). When two people save changes to the same map, both are kept; the undo history starts again when the other person's change arrives.
+- **Screens** (_Telas_ / Designs): clickable UI screen prototypes. People can edit the same page together: changes to different objects, or to different parts of one object, are all kept. Undo takes back only your own changes. Arrow keys move the selection, and a section carries what is inside it. Viewers can look but not change, undo or redo.
 - **Monitoring** (_Monitoramento_): uptime and health checks from connected providers (Better Stack, Grafana, etc.).
 
 **When you switch teams on Desktop**, the browser, files, local terminal and other team page tabs beside the new chat page and the main pages wait for that team, and are back when you return to it. A command in a local terminal and a web page keep running meanwhile, sound included. Cloud account and cluster pages, SSH, pod and node shells, and computer screens close when you switch. Leaving the team or signing out closes the waiting tabs.

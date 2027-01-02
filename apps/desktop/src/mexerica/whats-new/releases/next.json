@@ -1535,6 +1535,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, when **Skyberga** writes a message on a page and sends it later, the question before sending now shows its text.",
+        "pt-BR": "No Mac, quando a **Skyberga** escreve uma mensagem numa página e só envia depois, a pergunta antes de enviar agora mostra o texto.",
+        "pt-PT": "No Mac, quando a **Skyberga** escreve uma mensagem numa página e só a envia depois, a pergunta antes de enviar mostra agora o texto.",
+        "es": "En el Mac, cuando **Skyberga** escribe un mensaje en una página y lo envía más tarde, la pregunta antes de enviar ahora muestra el texto.",
+        "es-AR": "En la Mac, cuando **Skyberga** escribe un mensaje en una página y lo envía más tarde, la pregunta antes de enviar ahora muestra el texto.",
+        "fr": "Sur Mac, quand **Skyberga** écrit un message sur une page et l’envoie plus tard, la question avant l’envoi affiche désormais son texte.",
+        "it": "Sul Mac, quando **Skyberga** scrive un messaggio in una pagina e lo invia più tardi, la domanda prima dell’invio ora ne mostra il testo.",
+        "de": "Wenn **Skyberga** auf dem Mac eine Nachricht auf einer Seite schreibt und später sendet, zeigt die Frage vor dem Senden jetzt den Text.",
+        "pl": "Na Macu, gdy **Skyberga** pisze wiadomość na stronie i wysyła ją później, pytanie przed wysłaniem pokazuje teraz jej treść.",
+        "ru": "На Mac, когда **Skyberga** пишет сообщение на странице и отправляет его позже, вопрос перед отправкой теперь показывает его текст.",
+        "uk": "На Mac, коли **Skyberga** пише повідомлення на сторінці й надсилає його пізніше, запитання перед надсиланням тепер показує його текст.",
+        "id": "Di Mac, saat **Skyberga** menulis pesan di sebuah halaman dan mengirimnya nanti, pertanyaan sebelum mengirim kini menampilkan teksnya.",
+        "ja": "Mac で、**Skyberga** がページに書いたメッセージを後から送信するとき、送信前の確認に本文が表示されるようになりました。",
+        "ko": "Mac에서 **Skyberga**가 페이지에 메시지를 쓰고 나중에 보낼 때, 보내기 전 질문에 이제 메시지 내용이 표시돼요.",
+        "zh-CN": "在 Mac 上，**Skyberga** 在网页中写好消息、稍后再发送时，发送前的询问现在会显示消息内容。",
+        "zh-TW": "在 Mac 上，**Skyberga** 在網頁中寫好訊息、稍後再傳送時，傳送前的詢問現在會顯示訊息內容。",
+        "th": "บน Mac เมื่อ **Skyberga** เขียนข้อความบนหน้าเว็บแล้วส่งภายหลัง คำถามก่อนส่งจะแสดงข้อความนั้นแล้ว",
+        "hi": "Mac पर, जब **Skyberga** किसी पेज पर संदेश लिखकर उसे बाद में भेजती है, तो भेजने से पहले का सवाल अब उसका टेक्स्ट दिखाता है।",
+        "bn": "Mac-এ, **Skyberga** কোনো পাতায় বার্তা লিখে পরে পাঠালে, পাঠানোর আগের প্রশ্নে এখন বার্তার লেখা দেখা যায়।",
+        "ur": "Mac پر، جب **Skyberga** کسی صفحے پر پیغام لکھ کر بعد میں بھیجتی ہے تو بھیجنے سے پہلے کا سوال اب اس کا متن دکھاتا ہے۔",
+        "gn": "Mac-pe, **Skyberga** ohai jave marandu peteĩ kuatiaroguépe ha omondo upe rire, pe porandu omondo mboyve ohechauka ko’ág̃a pe jehaipyre."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "On Mac, **Skyberga** now sends a page form that has a single field when it also chose an option there, such as a day. The question shows the field, its text, the option and the button before anything goes.",
@@ -1870,6 +1896,32 @@
         "th": "เมื่อเปิดแอปอีกครั้ง ตัวเลือก**กลับไปใช้ AI ในตัว**จะแสดงอีกครั้ง",
         "zh-CN": "重新打开应用后，会再次提供**返回内置 AI**。",
         "zh-TW": "重新開啟應用程式後，會再次提供**返回內建 AI**。"
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Desktop, when two people edit the same map or the same **Screens** page, the changes of both are kept. In **Screens**, Undo takes back only what you did, and a move made with the arrow keys is saved.",
+        "pt-BR": "No Desktop, quando duas pessoas editam o mesmo mapa ou a mesma página de **Telas**, as mudanças das duas ficam. Em **Telas**, desfazer volta só o que você fez, e mover com as setas do teclado fica salvo.",
+        "pt-PT": "No Desktop, quando duas pessoas editam o mesmo mapa ou a mesma página de **Ecrãs**, ficam as alterações das duas. Em **Ecrãs**, desfazer anula só o que fez, e mover com as setas do teclado fica guardado.",
+        "es": "En Desktop, cuando dos personas editan el mismo mapa o la misma página de **Pantallas**, se conservan los cambios de ambas. En **Pantallas**, deshacer solo revierte lo que hiciste tú, y mover con las flechas del teclado se guarda.",
+        "es-AR": "En Desktop, cuando dos personas editan el mismo mapa o la misma página de **Pantallas**, se conservan los cambios de las dos. En **Pantallas**, deshacer solo revierte lo que hiciste vos, y mover con las flechas del teclado se guarda.",
+        "fr": "Sur Desktop, quand deux personnes modifient la même carte ou la même page d’**Écrans**, les changements des deux sont conservés. Dans **Écrans**, annuler ne retire que ce que vous avez fait, et un déplacement avec les flèches du clavier est enregistré.",
+        "it": "Su Desktop, quando due persone modificano la stessa mappa o la stessa pagina di **Schermi**, restano le modifiche di entrambe. In **Schermi**, annulla toglie solo ciò che hai fatto tu, e uno spostamento con le frecce della tastiera viene salvato.",
+        "de": "Wenn zwei Personen am Desktop dieselbe Karte oder dieselbe Seite in **Bildschirme** bearbeiten, bleiben die Änderungen von beiden erhalten. In **Bildschirme** nimmt Rückgängig nur zurück, was du getan hast, und Verschieben mit den Pfeiltasten wird gespeichert.",
+        "pl": "W aplikacji na komputer, gdy dwie osoby edytują tę samą mapę lub tę samą stronę w **Ekrany**, zostają zmiany obu. W **Ekrany** cofanie usuwa tylko to, co zrobisz Ty, a przesunięcie strzałkami klawiatury się zapisuje.",
+        "ru": "В приложении для компьютера, когда двое правят одну карту или одну страницу в разделе **Экраны**, сохраняются изменения обоих. В разделе **Экраны** отмена убирает только то, что сделали вы, а сдвиг стрелками клавиатуры сохраняется.",
+        "uk": "У програмі для комп’ютера, коли двоє редагують ту саму мапу або ту саму сторінку в розділі **Екрани**, зберігаються зміни обох. У розділі **Екрани** скасування прибирає лише те, що зробили ви, а зсув стрілками клавіатури зберігається.",
+        "id": "Di Desktop, saat dua orang mengedit peta yang sama atau halaman **Layar** yang sama, perubahan keduanya tetap ada. Di **Layar**, urungkan hanya membatalkan yang Anda lakukan, dan pemindahan dengan tombol panah tersimpan.",
+        "ja": "デスクトップで、2人が同じマップや**画面**の同じページを編集しても、両方の変更が残ります。**画面**では、元に戻す操作は自分の変更だけを取り消し、矢印キーでの移動も保存されます。",
+        "ko": "데스크톱에서 두 사람이 같은 지도나 **화면**의 같은 페이지를 편집해도 두 사람의 변경 내용이 모두 남습니다. **화면**에서 실행 취소는 내가 한 것만 되돌리고, 화살표 키로 옮긴 위치도 저장됩니다.",
+        "zh-CN": "在桌面端，两个人编辑同一张地图或**屏幕**中的同一页时，双方的更改都会保留。在**屏幕**中，撤销只会收回你自己的操作，用方向键移动的位置也会保存。",
+        "zh-TW": "在桌面版，兩個人編輯同一張地圖或**畫面**中的同一頁時，雙方的變更都會保留。在**畫面**中，復原只會收回你自己的操作，用方向鍵移動的位置也會儲存。",
+        "th": "บนเดสก์ท็อป เมื่อสองคนแก้ไขแผนที่เดียวกันหรือหน้าเดียวกันใน**หน้าจอ** การเปลี่ยนแปลงของทั้งสองคนจะยังอยู่ ใน**หน้าจอ** การเลิกทำจะย้อนเฉพาะสิ่งที่คุณทำ และการย้ายด้วยปุ่มลูกศรจะถูกบันทึก",
+        "hi": "Desktop पर जब दो लोग एक ही नक्शा या **स्क्रीन** का एक ही पेज बदलते हैं, तो दोनों के बदलाव बने रहते हैं। **स्क्रीन** में पूर्ववत करने पर सिर्फ़ आपका किया हुआ हटता है, और तीर वाली कुंजियों से खिसकाना सेव होता है।",
+        "bn": "Desktop-এ দুজন একই মানচিত্র বা **পর্দা**-র একই পাতা সম্পাদনা করলে দুজনের পরিবর্তনই থাকে। **পর্দা**-য় পূর্বাবস্থায় ফেরালে শুধু আপনার করা কাজ ফেরে, আর তীর-কী দিয়ে সরানো সংরক্ষিত হয়।",
+        "ur": "ڈیسک ٹاپ پر جب دو لوگ ایک ہی نقشہ یا **سکرینیں** کا ایک ہی صفحہ بدلتے ہیں تو دونوں کی تبدیلیاں باقی رہتی ہیں۔ **سکرینیں** میں کالعدم کرنے سے صرف آپ کا کیا ہوا واپس ہوتا ہے، اور تیر والے بٹنوں سے کی گئی حرکت محفوظ ہوتی ہے۔",
+        "gn": "Desktop-pe, mokõi tapicha ombosako’ívo peteĩchagua yvyra’ãnga térã peteĩchagua kuatiarogue **Pantallakuéra rehegua**-pe, opyta mokõivéva omoambuéva. **Pantallakuéra rehegua**-pe, deshacer ombojevy nde rejapova’ekue añoite, ha remongu’éramo umi flecha teclado-gua rupive oñeñongatu."
       }
     }
   ]
