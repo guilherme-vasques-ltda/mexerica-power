@@ -48,7 +48,7 @@ const hands = createStepHands({
   finishTurn: (g, t) => runtime.finishTurn(g, t),
   signalFor: controller.signalFor.bind(controller),
 })
-const steps = createStepWork({ work, hold, sessions: controller, ...hands })
+const steps = createStepWork({ work, hold, sessions: controller, ...hands, mayAnswer: () => false })
 async function session() {
   if (!controller.grant()) {
     await controller.command(owner, { type: 'start', conversationId: 'chat' })
@@ -113,10 +113,10 @@ for (const test of cases) {
     const said = test.ax.map((item) => {
       if (item.step) return item.step
       const [role, name, context] = item.pick
-      const found = controls.filter((x) => x.role === role && x.label.startsWith(name) && x.label.includes(context))
-      if (found.length !== 1) missing.push(name + '~' + context + ':' + found.length)
+      const found = controls.filter((x) => (!role || x.role === role) && x.label.startsWith(name) && x.label.includes(context ?? ''))
+      if (found.length !== 1) missing.push(name + '~' + (context ?? '') + ':' + found.map((x) => x.role).join('+'))
 
-      return { action: 'click', role, label: found[0]?.label ?? name }
+      return { action: 'click', role: found[0]?.role ?? role ?? 'AXButton', label: found[0]?.label ?? name }
     })
     from = performance.now()
     let report = null
