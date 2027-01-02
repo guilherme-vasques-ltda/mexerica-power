@@ -6340,6 +6340,7 @@
   "It handles what it can and asks you about the rest.": "它會自行處理能解決的事，其餘的會問你。",
   "It has a file that cannot be checked.": "其中有無法檢查的檔案。",
   "It has a key or password written in it.": "其中寫有金鑰或密碼。",
+  "It has an image that can run code or open a site.": "其中有可以執行程式碼或開啟網站的圖片。",
   "It has orders for the Agent that are hidden from you.": "它包含對你隱藏的智慧體指令。",
   "It is not a simulation: the Bot does the work for real.": "這不是模擬：智慧體會真的執行工作。",
   "It is not there": "不在那裡",
