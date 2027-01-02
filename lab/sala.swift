@@ -18,15 +18,16 @@ let size = 1 << 18
 let ring = UnsafeMutablePointer<Float>.allocate(capacity: size); ring.initialize(repeating: 0, count: size)
 var w = 0, r = -1
 var leak: Float = 0.5
-let ear = AVAudioEngine(), mic = AVAudioEngine(), player = AVAudioPlayerNode()
-use(ear.inputNode.audioUnit!, device("BlackHole 16ch"))
-let sink = AVAudioSinkNode { _, n, list in
-    let b = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: list)); guard let p = b[0].mData?.assumingMemoryBound(to: Float.self) else { return 0 }
-    let step = Int(b[0].mNumberChannels)
-    for i in 0..<Int(n) { ring[(w + i) & (size - 1)] = p[i * step] }
-    w += Int(n); return 0
+let mic = AVAudioEngine(), player = AVAudioPlayerNode()
+var proc: AudioDeviceIOProcID?
+let speaker = device("Falante 2ch")
+let made = AudioDeviceCreateIOProcIDWithBlock(&proc, speaker, nil) { _, list, _, _, _ in
+    let b = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: list)); guard b.count > 0, let p = b[0].mData?.assumingMemoryBound(to: Float.self) else { return }
+    let step = Int(b[0].mNumberChannels), n = Int(b[0].mDataByteSize) / 4 / step
+    for i in 0..<n { ring[(w + i) & (size - 1)] = p[i * step] }
+    w += n
 }
-ear.attach(sink); ear.connect(ear.inputNode, to: sink, format: nil)
+print("ouvindo o falante", made, AudioDeviceStart(speaker, proc))
 use(mic.outputNode.audioUnit!, device("BlackHole 2ch"))
 let mono = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1)!
 // Direct sound and four early echoes of a desk and a wall, in samples and gain.
@@ -42,7 +43,7 @@ let source = AVAudioSourceNode(format: mono) { _, _, n, list in
     return 0
 }
 mic.attach(source); mic.attach(player); mic.connect(source, to: mic.mainMixerNode, format: mono); mic.connect(player, to: mic.mainMixerNode, format: mono)
-try! ear.start(); try! mic.start(); player.play(); print("sala"); fflush(stdout)
+try! mic.start(); player.play(); print("sala"); fflush(stdout)
 func load(_ path: String, _ gain: Float) -> AVAudioPCMBuffer {
     let f = try! AVAudioFile(forReading: URL(fileURLWithPath: path)), a = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: AVAudioFrameCount(f.length))!; try! f.read(into: a)
     let c = AVAudioConverter(from: f.processingFormat, to: mono)!, o = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: AVAudioFrameCount(Double(f.length) * 48000 / f.processingFormat.sampleRate) + 4096)!
@@ -50,6 +51,7 @@ func load(_ path: String, _ gain: Float) -> AVAudioPCMBuffer {
     for i in 0..<Int(o.frameLength) { o.floatChannelData![0][i] *= gain }
     return o
 }
+Thread { var last = 0; while true { Thread.sleep(forTimeInterval: 5); print("falante", w - last, "pico", (0..<48000).map { abs(ring[($0 + w - 48000) & (size - 1)]) }.max()!); fflush(stdout); last = w } }.start()
 while let line = readLine() {
     let p = line.split(separator: " ").map(String.init)
     if p[0] == "eco" { leak = Float(p[1])! }

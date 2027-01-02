@@ -13,9 +13,10 @@ if cancels {
 let f = input.outputFormat(forBus: 0)
 say(["formato": "\(f)", "saida": "\(engine.outputNode.inputFormat(forBus: 0))"])
 let mono = AVAudioFormat(standardFormatWithSampleRate: f.sampleRate, channels: 1)!
+let hop = 20.0
 let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "pt-BR"))!
 var request: SFSpeechAudioBufferRecognitionRequest?, task: SFSpeechRecognitionTask?, turn = 0
-var sum = 0.0, count = 0.0
+var sum = 0.0, count = 0.0, levels: [Int] = []
 func open() {
     turn += 1; let mine = turn; task?.cancel()
     let r = SFSpeechAudioBufferRecognitionRequest(); r.requiresOnDeviceRecognition = true; r.shouldReportPartialResults = true; r.contextualStrings = ["pare", "para", "chega", "obrigado"]
@@ -26,15 +27,16 @@ func open() {
         if e != nil || a?.isFinal == true { DispatchQueue.main.async { if mine == turn { open() } } }
     }
 }
-input.installTap(onBus: 0, bufferSize: 1024, format: f) { b, _ in
+let keep = AVAudioSinkNode { _, _, _ in 0 }
+if cancels { engine.attach(keep); engine.connect(input, to: keep, format: mono); engine.connect(engine.mainMixerNode, to: engine.outputNode, format: mono) }
+input.installTap(onBus: 0, bufferSize: 1024, format: cancels ? nil : f) { b, _ in
     let m = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: b.frameLength)!; m.frameLength = b.frameLength
     let p = b.floatChannelData![0], step = b.format.isInterleaved ? Int(b.format.channelCount) : 1
-    for i in 0..<Int(b.frameLength) { let v = p[i * step]; m.floatChannelData![0][i] = v; sum += Double(v * v) }
-    count += Double(b.frameLength)
-    if count > f.sampleRate / 4 { say(["t": now(), "db": Int(10 * log10(sum / count + 1e-12))]); sum = 0; count = 0 }
+    for i in 0..<Int(b.frameLength) { let v = p[i * step]; m.floatChannelData![0][i] = v; sum += Double(v * v); count += 1
+        if count >= f.sampleRate / hop { levels.append(Int(10 * log10(sum / count + 1e-12))); sum = 0; count = 0 } }
+    if !levels.isEmpty { say(["t": now(), "db": levels, "n": Int(b.frameLength)]); levels = [] }
     request?.append(m)
 }
-if cancels { engine.connect(engine.mainMixerNode, to: engine.outputNode, format: nil) }
 open()
 do { try engine.start() } catch { say(["erro": "\(error)"]); exit(1) }
 say(["pronto": now()])

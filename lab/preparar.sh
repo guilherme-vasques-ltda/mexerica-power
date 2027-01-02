@@ -1,7 +1,8 @@
 #!/bin/bash
 set -x; R="$PWD"; export LAB_OUT="$1"; RT=$HOME/rt; mkdir -p $RT $HOME/data "$LAB_OUT"; sw_vers
-HOMEBREW_NO_AUTO_UPDATE=1 brew install --cask blackhole-2ch blackhole-16ch; HOMEBREW_NO_AUTO_UPDATE=1 brew install switchaudio-osx
-sudo killall coreaudiod; sleep 4; SwitchAudioSource -a; SwitchAudioSource -t input -s "BlackHole 2ch"; SwitchAudioSource -t output -s "BlackHole 16ch"; osascript -e 'set volume output volume 90 input volume 90'
+HOMEBREW_NO_AUTO_UPDATE=1 brew install --cask blackhole-2ch; HOMEBREW_NO_AUTO_UPDATE=1 brew install switchaudio-osx
+git clone -q --depth 1 https://github.com/ExistentialAudio/BlackHole.git /tmp/bh && (cd /tmp/bh && xcodebuild -project BlackHole.xcodeproj -configuration Release CONFIGURATION_BUILD_DIR=/tmp/bh/out PRODUCT_BUNDLE_IDENTIFIER=lab.falante CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 'GCC_PREPROCESSOR_DEFINITIONS=$GCC_PREPROCESSOR_DEFINITIONS kNumber_Of_Channels=2 kPlugIn_BundleID=\"lab.falante\" kDriver_Name=\"Falante\"' 2>&1 | tail -5; ls out; sudo cp -R out/BlackHole.driver /Library/Audio/Plug-Ins/HAL/Falante.driver; sudo codesign --force --deep -s - /Library/Audio/Plug-Ins/HAL/Falante.driver; sudo chown -R root:wheel /Library/Audio/Plug-Ins/HAL/Falante.driver)
+sudo killall coreaudiod; sleep 4; SwitchAudioSource -a; SwitchAudioSource -t input -s "BlackHole 2ch"; SwitchAudioSource -t output -s "Falante 2ch"; SwitchAudioSource -a | grep -q Falante || exit 1; osascript -e 'set volume output volume 90 input volume 90'
 cd apps/desktop
 xcrun swiftc -O -target arm64-apple-macosx14.0 local-runtime/skyberga-asr.swift -o $RT/skyberga-asr || exit 1
 xcrun swiftc -O $R/lab/sala.swift -o $RT/sala || exit 1
