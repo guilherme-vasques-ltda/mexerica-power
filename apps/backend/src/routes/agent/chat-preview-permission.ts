@@ -19,12 +19,15 @@ import type {
 
 type Bridge = Parameters<typeof permissionAfterPluginRead>[0]
 
-function permissionProvider({ provider, local, runtimeId }: PreviewChatTurnArgs['endpoint']) {
+function permissionProvider({
+  endpoint: { provider, local, runtimeId },
+  userId,
+}: PreviewChatTurnArgs) {
   if (provider !== undefined || !local || !runtimeId) return provider
-  // The local catalog leaves provider unset for Claude Code. Its runtime ID still identifies it.
+  // The local catalog leaves provider unset for Claude Code, including on shared computers.
   const runtime = parseLocalRuntimeId(runtimeId)
 
-  if (runtime?.provider === 'claude-code') return runtime.provider
+  if (runtime?.provider === 'claude-code' && runtime.userId === userId) return runtime.provider
 }
 
 function directOwnerMessage(args: PreviewChatTurnArgs) {
@@ -65,7 +68,7 @@ export function ownerReadTurn(
 ) {
   const { teamId, sessionId, userId, run } = args
   const last = args.messages.at(-1)
-  const provider = permissionProvider(args.endpoint)
+  const provider = permissionProvider(args)
   const codex = provider === 'codex' && log !== undefined
 
   if (
@@ -159,7 +162,7 @@ export function turnPermissions(
   const turn = ownerReadTurn(args, servers, state, turnKey, toolLog)
   const { teamId, sessionId, userId } = args
   const ownerReads = turn && readPermissions(turn)
-  const provider = permissionProvider(args.endpoint)
+  const provider = permissionProvider(args)
   const planReads =
     teamId && provider === 'claude-code'
       ? planStatusPermissions({ teamId, sessionId, userId })

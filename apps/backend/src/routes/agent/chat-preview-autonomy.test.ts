@@ -72,9 +72,10 @@ const args = {
   endpoint: { provider: 'claude-code' },
 } as unknown as PreviewChatTurnArgs & { signedIn: boolean }
 
-function ownClaudeEndpoint() {
+function localClaudeEndpoint(kind: 'own' | 'computer' | 'Box' = 'own') {
+  const shared = kind !== 'own'
   const device: AgentDevice = {
-    userId: owner.userId,
+    userId: shared ? 'teammate' : owner.userId,
     deviceId: 'computer',
     label: 'My computer',
     platform: 'darwin',
@@ -82,16 +83,26 @@ function ownClaudeEndpoint() {
     listsAgents: true,
     createdAt: new Date(),
     updatedAt: new Date(),
+    ...(shared
+      ? {
+          access: [
+            { teamId: owner.teamId, everyone: false, userIds: [owner.userId], managerIds: [] },
+          ],
+        }
+      : {}),
+    ...(kind === 'Box'
+      ? { box: { provider: 'instabox', teamId: owner.teamId, createdBy: 'teammate' } }
+      : {}),
   }
   const id = localRuntimeId({ ...device, provider: 'claude-code' })
 
   return resolveLocalRuntimeEndpoint(owner.teamId, id, owner.userId, 'transport', {
     access: {
-      getDevice: async () => device,
-      listDevices: async () => [device],
-      listBoxes: async () => [],
+      getDevice: async (userId) => (userId === device.userId ? device : null),
+      listDevices: async () => [],
+      listBoxes: async () => (kind === 'Box' ? [device] : []),
       listGranted: async () => [],
-      findGranted: async () => [],
+      findGranted: async () => (kind === 'computer' ? [device] : []),
       role: async () => 'EDITOR',
     },
     isMember: async () => true,
@@ -130,8 +141,7 @@ function fixture(checks = checked(), endpoint = args.endpoint) {
   const turn = ownerReadTurn({ ...args, endpoint }, [mount], state, 'turn')
   const waits: PreviewWait[] = []
 
-  if (!turn) throw new Error('Missing turn')
-  const reads = readPermissions(turn, checks)
+  const reads = turn && readPermissions(turn, checks)
 
   async function ask(fields: Record<string, unknown> = {}, mode = '', options = [always, once]) {
     const sent: OpenAbPermissionOutcome[] = []
@@ -207,7 +217,7 @@ test('only an app turn with the internal mount can use the native Claude request
 })
 
 test("the owner's Claude Code reads without asking on its computer", async () => {
-  const endpoint = await ownClaudeEndpoint()
+  const endpoint = await localClaudeEndpoint()
 
   expect(endpoint).not.toHaveProperty('provider')
   const { ask, layers, waits } = fixture(checked(), endpoint)
@@ -215,6 +225,70 @@ test("the owner's Claude Code reads without asking on its computer", async () =>
   expect(await ask()).toEqual(selected)
   expect(layers).toEqual(['berga_autonomy'])
   expect(waits).toEqual([])
+})
+
+test.each(['computer', 'Box'] as const)('owner reads still ask on a shared %s', async (kind) => {
+  const endpoint = await localClaudeEndpoint(kind)
+
+  expect(endpoint.local?.userId).toBe('teammate')
+  expect(endpoint).not.toHaveProperty('provider')
+  const { ask, layers, waits } = fixture(checked(), endpoint)
+
+  expect(await ask()).not.toEqual(selected)
+  expect(layers).not.toContain('berga_autonomy')
+  expect(waits).toHaveLength(1)
+})
+
+async function expectPlanRead(endpoint: PreviewChatTurnArgs['endpoint'], reuse: boolean) {
+  const ledger = {
+    offer: spyOn(planStatus, 'offer').mockResolvedValue({ kind: 'reuse', waitId: 'consent' }),
+    reserve: spyOn(planStatus, 'reserve').mockResolvedValue(true),
+  }
+  const lost = new AbortController()
+  const ask = turnPermissions(
+    { ...args, endpoint },
+    {
+      ...state,
+      emit: (frame) => {
+        if (frame.type === 'tool-approval-request') lost.abort()
+      },
+      signal: new AbortController().signal,
+    },
+    [mount],
+    'turn',
+    createPreviewToolLog(),
+    {
+      lost: lost.signal,
+      asked: (call) => call,
+      handleTool: () => null,
+      onDecision: () => {},
+    },
+  )
+
+  try {
+    const outcome = await ask({
+      sessionId: 'runtime',
+      rootTool: true,
+      options: [once],
+      toolCall: tool('plugin_status', { planId: '10000000-0000-4000-8000-000000000001' }),
+    })
+
+    expect(ledger.offer).toHaveBeenCalledTimes(Number(reuse))
+    expect(ledger.reserve).toHaveBeenCalledTimes(Number(reuse))
+    expect(outcome).toEqual(reuse ? selected : { outcome: { outcome: 'cancelled' } })
+    expect(lost.signal.aborted).toBe(!reuse)
+  } finally {
+    ledger.offer.mockRestore()
+    ledger.reserve.mockRestore()
+  }
+}
+
+test.each(['computer', 'Box'] as const)('plan reads still ask on a shared %s', async (kind) => {
+  const endpoint = await localClaudeEndpoint(kind)
+
+  expect(endpoint.local?.userId).toBe('teammate')
+  expect(endpoint).not.toHaveProperty('provider')
+  await expectPlanRead(endpoint, false)
 })
 
 const otherProviders = [
@@ -226,7 +300,7 @@ const otherProviders = [
 test.each([undefined, 'claude-code', ...otherProviders])(
   'plan read consent stays specific to Claude Code (%s)',
   async (provider) => {
-    const local = await ownClaudeEndpoint()
+    const local = await localClaudeEndpoint()
     const endpoint =
       provider === undefined
         ? local
@@ -235,53 +309,14 @@ test.each([undefined, 'claude-code', ...otherProviders])(
             provider: provider as PreviewChatTurnArgs['endpoint']['provider'],
           }
     const reuse = provider === undefined || provider === 'claude-code'
-    const ledger = {
-      offer: spyOn(planStatus, 'offer').mockResolvedValue({ kind: 'reuse', waitId: 'consent' }),
-      reserve: spyOn(planStatus, 'reserve').mockResolvedValue(true),
-    }
-    const lost = new AbortController()
-    const ask = turnPermissions(
-      { ...args, endpoint },
-      {
-        ...state,
-        emit: (frame) => {
-          if (frame.type === 'tool-approval-request') lost.abort()
-        },
-        signal: new AbortController().signal,
-      },
-      [mount],
-      'turn',
-      createPreviewToolLog(),
-      {
-        lost: lost.signal,
-        asked: (call) => call,
-        handleTool: () => null,
-        onDecision: () => {},
-      },
-    )
 
-    try {
-      const outcome = await ask({
-        sessionId: 'runtime',
-        rootTool: true,
-        options: [once],
-        toolCall: tool('plugin_status', { planId: '10000000-0000-4000-8000-000000000001' }),
-      })
-
-      expect(ledger.offer).toHaveBeenCalledTimes(Number(reuse))
-      expect(ledger.reserve).toHaveBeenCalledTimes(Number(reuse))
-      expect(outcome).toEqual(reuse ? selected : { outcome: { outcome: 'cancelled' } })
-      expect(lost.signal.aborted).toBe(!reuse)
-    } finally {
-      ledger.offer.mockRestore()
-      ledger.reserve.mockRestore()
-    }
+    await expectPlanRead(endpoint, reuse)
   },
 )
 
 test.each(otherProviders)('%s cannot use the native Claude read rule', async (provider) => {
   const endpoint = {
-    ...(await ownClaudeEndpoint()),
+    ...(await localClaudeEndpoint()),
     provider: provider as PreviewChatTurnArgs['endpoint']['provider'],
   }
 
@@ -289,7 +324,7 @@ test.each(otherProviders)('%s cannot use the native Claude read rule', async (pr
 })
 
 test('a missing provider needs the resolved local Claude identity', async () => {
-  const endpoint = await ownClaudeEndpoint()
+  const endpoint = await localClaudeEndpoint()
 
   for (const change of [
     { local: undefined },
