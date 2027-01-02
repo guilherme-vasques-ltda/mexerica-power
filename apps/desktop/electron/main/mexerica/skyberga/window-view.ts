@@ -5,13 +5,11 @@ import { createHash } from 'node:crypto'
 import { aimFor, checkoutIn, deletesIn } from './aim.ts'
 import { eventIn } from './calendar-event.ts'
 import { endingOfButton } from './label-ending.ts'
-import { calledIn, redactedBeside, speaksOfBirth, toldApart, withBeside } from './beside.ts'
+import { calledIn, speaksOfBirth, toldApart } from './beside.ts'
 import { redactAxLabel } from './decision-client.ts'
 import { redactKeepingDates } from './readable-dates.ts'
 import { ordinaryOrigin } from './browser-page.ts'
-import { DATES, optionTwins } from './named-alike.ts'
 import { openNames } from './window-names.ts'
-import { provenFieldLabels } from './windows-headings.ts'
 import { asksPassword, withoutBrowserChanges } from './browser-content.ts'
 import { asksCard } from './confirm-policy.ts'
 import { causeIn } from './step-cause.ts'
@@ -21,6 +19,7 @@ import { pageForm } from './page-form.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
 import { expectedDraft, messageItems } from './step-draft.ts'
 import { isTextEditSaveSheet } from './save-desktop.ts'
+import { windowControls } from './window-controls.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
@@ -339,38 +338,8 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
 }
 
 export function windowView(snapshot: AxSnapshot): WindowView {
-  const typed = insideField(snapshot, snapshot.windowsEditing)
-  const captions = provenFieldLabels(snapshot)
-  let above = ''
   const birth = speaksOfBirth(snapshot)
-  const twins = optionTwins(snapshot.nodes)
-  const controls = snapshot.nodes.flatMap((node) => {
-    const { role, label, title, description, enabled, parent_index, index } = node
-
-    if (role === 'AXSecureTextField' || enabled === false || typed(parent_index, index)) return []
-    if (twins.has(index)) return []
-    if (snapshot.windowsEditing?.hideLabel.has(index)) return []
-    const fixedLabel =
-      FIELDS.has(role) && !node.windowsChoiceGroup
-        ? (snapshot.windowsEditing?.fileNames.get(index) ?? captions.get(index))
-        : label
-    const text = fixedLabel || title || description || ''
-    const own = redactKeepingReceipt(text, above, birth)
-    const name = own && withBeside(own, redactedBeside(snapshot.nodes, node, birth))
-
-    above = text
-
-    return name || FIELDS.has(role) || DATES.has(role)
-      ? [
-          {
-            role,
-            label: name,
-            ...(node.on !== undefined && { on: node.on }),
-            ...(node.text && { text: node.text }),
-          },
-        ]
-      : []
-  })
+  const controls = windowControls(snapshot, birth)
   const pageText = snapshot.pageText
     ?.slice(0, MAX_TEXTS)
     .map((text, at, words) => redactKeepingReceipt(text, words[at - 1] ?? '', birth))
