@@ -323,7 +323,6 @@ async function taskCalls(provider: LocalAgentProvider, change: Partial<AgentDevi
               toolCall: {
                 toolCallId: name,
                 kind: 'execute',
-                status: 'pending',
                 title: 'Tool call',
               },
             }
