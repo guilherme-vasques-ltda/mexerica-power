@@ -40,6 +40,14 @@ async function pageIn(cdp, match, prior = new Set()) {
     ws.addEventListener('error', reject, { once: true })
   })
   let sequence = 0
+  const contexts = new Map()
+
+  ws.addEventListener('message', ({ data }) => {
+    const { method, params } = JSON.parse(data)
+    if (method === 'Runtime.executionContextCreated') contexts.set(params.context.id, params.context)
+    if (method === 'Runtime.executionContextDestroyed') contexts.delete(params.executionContextId)
+    if (method === 'Runtime.executionContextsCleared') contexts.clear()
+  })
 
   function call(method, params = {}) {
     const id = ++sequence
@@ -61,8 +69,9 @@ async function pageIn(cdp, match, prior = new Set()) {
       ws.send(JSON.stringify({ id, method, params }))
     })
   }
-  const evaluate = async (expression) => {
-    const reply = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
+  await call('Runtime.enable')
+  const evaluate = async (expression, contextId) => {
+    const reply = await call('Runtime.evaluate', { expression, contextId, returnByValue: true, awaitPromise: true })
     if (reply.exceptionDetails) throw new Error('fixture evaluation failed')
     return reply.result?.value
   }
@@ -95,7 +104,31 @@ async function pageIn(cdp, match, prior = new Set()) {
     }
     return true
   }
-  return { evaluate, pointer, shot, close: () => ws.close() }
+  async function formDiagnostics() {
+    const page = await evaluate(`(async () => {
+      const form = document.forms[0]
+      const fields = [...(form?.elements ?? [])].filter((field) => field.type !== 'hidden')
+      return {
+        secure: isSecureContext,
+        valid: Boolean(form && !form.matches(':invalid')),
+        visible: fields.length > 0 && fields.every((field) =>
+          field.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+          field.getClientRects().length > 0),
+        workerCheck: await navigator.serviceWorker?.getRegistration()
+          .then((registration) => !registration, () => false) ?? false,
+      }
+    })()`)
+    let baseline = false
+
+    for (const context of contexts.values()) {
+      if (context.auxData?.isDefault) continue
+      const observed = await evaluate(`Boolean(globalThis.cornerSendForms?.has(document.forms[0]))`, context.id)
+        .catch(() => false)
+      baseline ||= observed
+    }
+    return { ...page, baseline }
+  }
+  return { evaluate, pointer, shot, formDiagnostics, close: () => ws.close() }
 }
 
 
@@ -217,7 +250,9 @@ async function proof({ app, panel, site }, mode, index) {
 
       const stayedManual = mode === 'not-message' || (mode === 'human' && counts.widgetGets > 0)
 
-      return { mode, asked: false, expected: stayedManual && counts.posts === 0, ...counts }
+      const preflight = stayedManual ? undefined : await guest.formDiagnostics().catch(() => null)
+
+      return { mode, asked: false, expected: stayedManual && counts.posts === 0, preflight, ...counts }
     }
     if (mode === 'not-message' || mode === 'human')
       return { mode, asked: true, expected: false, ...test.counts() }
