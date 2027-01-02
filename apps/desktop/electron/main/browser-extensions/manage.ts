@@ -7,6 +7,7 @@ import { BrowserWindow, session } from 'electron'
 
 import { brandText } from '../../../src/mexerica/brand.ts'
 import { showAppDialog } from '../../app-dialog.ts'
+import { isAuxiliaryWindow } from '../mexerica/auxiliary-windows.ts'
 
 import { logError } from './log.ts'
 import {
@@ -43,8 +44,10 @@ export function confirm(
   confirmLabel: string,
   signal: AbortSignal,
 ) {
+  const open = [BrowserWindow.getFocusedWindow(), ...BrowserWindow.getAllWindows()]
+
   return showAppDialog(
-    BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0] ?? null,
+    open.find((win) => win && !isAuxiliaryWindow(win)) ?? null,
     {
       title,
       message,

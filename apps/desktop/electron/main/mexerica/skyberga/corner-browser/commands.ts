@@ -2,9 +2,10 @@ type Command =
   | { kind: 'open'; url: string }
   | { kind: 'link' | 'check'; label: string; group?: string }
   | { kind: 'fill'; label: string; value: string }
+  | { kind: 'send'; label: string }
   | { kind: 'read' | 'clear' | 'handoff' | 'unsupported' }
 
-export function cornerCommand(text: string): Command | null {
+export function cornerCommand(text: string, confirmSend = false): Command | null {
   const separator = text.indexOf(':')
 
   if (separator < 0) return null
@@ -16,6 +17,9 @@ export function cornerCommand(text: string): Command | null {
   if (rest.length > 800) return { kind: 'unsupported' }
   if (/^(?:ler|read)$/iu.test(rest)) return { kind: 'read' }
   if (/^(?:apagar os dados|clear data)$/iu.test(rest)) return { kind: 'clear' }
+  const send = confirmSend ? /^(?:enviar|send)(?:\s+"([^"]{1,100})")?$/iu.exec(rest) : null
+
+  if (send) return { kind: 'send', label: send[1] ?? '' }
   if (/^(?:enviar|send|apagar|delete|pagar|pay)(?:\s|$)/iu.test(rest)) return { kind: 'handoff' }
   const open = /^(?:abrir|open)\s+(https:\/\/\S+)$/iu.exec(rest)
 

@@ -373,6 +373,7 @@ export function openCodeSessionPolicy(
   servers = [],
   searchAsks = false,
   planFirst = false,
+  otherFolders = undefined,
 ) {
   let source
   try {
@@ -410,5 +411,8 @@ export function openCodeSessionPolicy(
     // A refused call would otherwise end the turn before the plan is written.
     config.experimental = { ...config.experimental, continue_loop_on_deny: true }
   }
+  if (otherFolders && !planFirst)
+    for (const holder of [config, ...Object.values(config.agent)])
+      last(holder.permission, 'external_directory', otherFolders)
   return { ...policy, OPENCODE_CONFIG_CONTENT: JSON.stringify(config) }
 }

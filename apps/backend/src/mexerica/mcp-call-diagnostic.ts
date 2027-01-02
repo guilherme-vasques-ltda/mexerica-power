@@ -1,9 +1,10 @@
 import { AppError } from '@/lib/errors'
 import { ok, toolResult } from '@/lib/mcp/protocol-rpc'
-import { readMcpHttpResponse } from '@/lib/mcp/remote-declaration'
+import { McpListError, readMcpHttpResponse } from '@/lib/mcp/remote-declaration'
 
 import { readUniqueMcpMessages } from './connection-policy-mcp'
 import { connectorDiagnostic } from './connector-diagnostics'
+import { cutCallReply } from './mcp-cut-reply'
 import { outsideOutputBlocks } from './outside-content'
 
 import type { TeamMcpServer } from '@/lib/mcp/team-servers'
@@ -152,6 +153,19 @@ function projectEvents(
     .pipeThrough(new TextEncoderStream())
 }
 
+/** A JSON reply that could not be read whole: cut, unless it was only too large to accept. */
+export function unreadMcpReply(
+  id: string | number,
+  server: Pick<TeamMcpServer, '_id' | 'name'>,
+  locale: string,
+  status: number,
+  error: unknown,
+) {
+  if (error instanceof McpListError) return checkedMcpFailure(id, server, locale, status)
+
+  return cutCallReply(id, { appName: server.name, connectionId: server._id.toHexString() }, locale)
+}
+
 export async function checkedMcpReply(
   response: Response,
   id: string | number,
@@ -173,10 +187,11 @@ export async function checkedMcpReply(
       try {
         const { text } = await readMcpHttpResponse(response, MAX_CALL_REPLY_BYTES)
 
+        JSON.parse(text)
         if (!replacesError(text, id))
           return new Response(markedResult(text, id) ?? text, { status: response.status, headers })
-      } catch {
-        // The provider envelope cannot be interpreted as an acknowledged result.
+      } catch (error) {
+        return Response.json(unreadMcpReply(id, server, locale, response.status, error))
       }
     }
   }

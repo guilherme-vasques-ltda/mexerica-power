@@ -49,6 +49,8 @@ export function createUsageSampler(
     }, USAGE_SAMPLE_MS).unref()
     if (deps.listed?.(provider) === false || !agent.cli?.installed || agent.cli.customProvider)
       return
+    // Mexerica (MEP-2914): a Hermes still preparing would fail the read.
+    if (agent.preparation) return
     if (agent.cli.loggedIn === false) {
       signedOut.add(provider)
 

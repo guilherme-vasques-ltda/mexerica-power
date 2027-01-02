@@ -36,6 +36,7 @@ import { createCoordinationTools } from './tools-coordination'
 import { renameConversationTool } from './tools-rename'
 import { conversationSummary } from './tools-session-summary'
 import { withLabel } from './tools-skilled/labeling'
+import { fenceUntrusted } from './untrusted-content'
 
 import type { ConversationAudience } from '@/mexerica/search/conversation-excerpt-audience'
 import type { ExcerptArguments } from '@/mexerica/search/conversation-excerpt-page'
@@ -69,6 +70,7 @@ const UPDATE_SELF_DESCRIPTION =
 const CREATE_BOT_DESCRIPTION =
   'Create a new Bot: a persistent agent with its own name, face and standing instructions, as "+ New Bot" does. ' +
   'Use it only when the person you work for explicitly asks for a new Bot; to delegate or background work, use create_thread instead. ' +
+  'Only available for conversations owned by the current actor. ' +
   'The Bot belongs to that person and is their 1:1 chat with it; it starts idle on their default agent, in your own permission mode. ' +
   'Pass instructions in the second person, drafted from what they asked for. Returns its session_id.'
 
@@ -267,7 +269,16 @@ export function createSessionTools(
           message_count: page.conversation.messageCount,
           ...(session_id === conversationId ? { is_current_conversation: true } : {}),
           ...(page.conversation.instructions
-            ? { instructions: page.conversation.instructions }
+            ? page.conversation.kind === 'channel'
+              ? // Members' words, fenced as channel_read does.
+                {
+                  sharedInstructions: fenceUntrusted(
+                    'channel-setup',
+                    page.conversation.instructions,
+                    '',
+                  ),
+                }
+              : { instructions: page.conversation.instructions }
             : {}),
           turn_diagnostics: page.turnDiagnostics,
           ...(live
@@ -367,6 +378,10 @@ export function createSessionTools(
       execute: async ({ name, avatar, instructions, public: visible = false }) => {
         if (await isBotTopicSession(conversationId))
           return { error: 'A private topic cannot create a Bot.' }
+        // The same rule as create_thread: only in your own conversation.
+        const { authorizeThreadActor } = await import('./thread-bridge')
+
+        await authorizeThreadActor({ userId, teamId, sessionId: conversationId })
         // Mexerica (MEP-1974): it would be born outside the project, without the project's limits.
         if (await projectBotOfSession(conversationId))
           return {

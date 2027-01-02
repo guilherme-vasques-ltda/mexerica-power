@@ -801,11 +801,13 @@
     background-size: 220% 100%;
     background-clip: text;
     -webkit-background-clip: text;
-    animation: codex-shimmer 1.45s linear infinite;
+    /* 15 steps a second like the spinner (22 in 22/15 s): a smooth timing function repaints on
+       every display refresh for the whole turn. */
+    animation: codex-shimmer calc(22s / 15) steps(22) infinite;
   }
   /* A closed line stays mounted: unseen, its shimmer would redraw the window on every frame. */
   [data-open='false'] > .t-collapse-inner .codex-shimmer-text {
-    animation-play-state: paused;
+    animation: none;
   }
 
   .t-text-swap {

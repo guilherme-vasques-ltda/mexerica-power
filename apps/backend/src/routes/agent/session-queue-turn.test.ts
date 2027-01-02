@@ -66,12 +66,16 @@ useDb({
     }),
   }),
 })
-useIdentity({ authenticateToken: async () => ({ user: { id: caller } }) })
+useIdentity({
+  authenticateToken: async () => ({ user: { id: caller } }),
+  getTeamMembership: async () => ({ role: 'MEMBER' }) as never,
+})
 let boxOffline = true
 const woken: (string | undefined)[] = []
 const stamped: string[] = []
 
 const installAgentDb = useAgentDb({
+  unstoreFailedReply: async () => {},
   getReadableConversation: async () => conversation,
   // The open card a queued reply answers, read back when the queue is listed.
   getConversationBySessionId: async () => asked('open'),

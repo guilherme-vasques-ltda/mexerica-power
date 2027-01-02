@@ -214,6 +214,8 @@ Separate from raw file storage — a structured Markdown library for **personal*
 
 Open an XLSX attachment from its card to select cells in the full preview. Drag over the cells, or use Shift with the arrow keys, then choose **Copy cells** or press Ctrl+C (Cmd+C on a Mac). The selection includes empty cells and rows outside the visible area. Pasting preserves the rectangle, with formula-like text kept inactive. Choose a smaller range if the app asks you to select fewer cells. Changing worksheets clears the selection.
 
+CSV and TSV files open in the same table, from an attachment card or from the Agent's files. Commas, semicolons and tabs, UTF-8, UTF-16 and Windows-1252 are recognised, and every value shows as it is written in the file, which is never changed. In the Agent's files you can switch to the plain text. Attachments over 5 MB, and tables over 100,000 rows or 256 columns, are not shown as a table.
+
 ## Reopen a Markdown document in the conversation panel (Desktop)
 
 Close and reopen a Markdown preview while Mexerica is still running to continue at the same paragraph or heading, even if the panel width has changed. The position belongs to the account, team, conversation and version. A different version or an attachment whose text changed starts at the top. You can still use the section map to go directly to a heading.
