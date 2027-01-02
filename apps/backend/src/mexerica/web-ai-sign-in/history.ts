@@ -34,7 +34,8 @@ export async function hasHadAi(ref: Computer, deps = historyDeps): Promise<boole
   return Object.entries(status.agents).some(
     ([provider, agent]) =>
       // The OpenCode a bought computer comes with is signed in on its free models alone.
-      agent?.cli.loggedIn === true && !(provider === 'opencode' && device.box?.provider === 'stock'),
+      agent?.cli.loggedIn === true &&
+      !(provider === 'opencode' && device.box?.provider === 'stock'),
   )
 }
 

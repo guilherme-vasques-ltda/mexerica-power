@@ -4,7 +4,6 @@ import { commitLocalAgentInstance } from '@/lib/agent/devices/local-runtime/inst
 import { requireAgentSignInAccess } from '@/lib/agent/devices/manage-access'
 import { settleSignInRequests } from '@/lib/agent/sign-in-settle'
 import { AppError } from '@/lib/errors'
-import { logError } from '@/lib/observability'
 
 import { resolveLocalRuntimeEndpoint } from './local-runtime-catalog'
 import { requireRuntimeInstance } from './runtime-catalog'
@@ -40,7 +39,7 @@ export type RuntimeLoginDeps<Target> = SignerDeps & {
   input?: (target: Target, doc: RuntimeLoginDoc, text: string) => Promise<void>
   /** Keeps an added agent once it is signed in; defaults to its computer's host. */
   commit?: (doc: RuntimeLoginDoc) => Promise<void>
-  /** Told once the computer holds the new account. */
+  /** Told once the computer holds the new account; never rejects. */
   signedIn?: (at: Date) => Promise<void>
 }
 
@@ -192,9 +191,7 @@ export async function performRuntimeLogin<Target>(
     // attempt is cancelled or fails to keep the agent below.
     if (!signedOut) {
       await noteSignIn(doc, signedInAt, deps)
-      void deps.signedIn?.(signedInAt).catch((error: unknown) => {
-        logError('backend.runtime_login_notice_failed', error)
-      })
+      void deps.signedIn?.(signedInAt)
     }
     // Connected keeps the agent, listed at once; a removed API key keeps and runs nothing.
     if (!signedOut) await (deps.commit ?? commitSignedInAgent)(doc)

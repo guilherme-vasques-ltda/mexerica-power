@@ -10,7 +10,7 @@ import { hasHadAi } from './history'
 import { buildConnectedEmail } from './notice'
 
 import type { HistoryDeps } from './history'
-import type { TeamAuthVariables } from '@/middleware/auth'
+import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 
 type Agents = Record<string, { cli: { installed: boolean; loggedIn: boolean | null } }>
 

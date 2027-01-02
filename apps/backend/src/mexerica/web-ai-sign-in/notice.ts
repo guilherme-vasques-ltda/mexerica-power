@@ -9,7 +9,7 @@ import { agentDevices } from '@/lib/agent/devices/store'
 import { runtimeLabel } from '@/lib/claude-code-preview/runtime-provider'
 import { escapeHtml, isEmailConfigured, sendEmail } from '@/lib/email'
 import { users } from '@/lib/identity/shared'
-import { logEvent } from '@/lib/observability'
+import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
 import { normalizeLanguage } from '@/mexerica/error-copy'
 import { fillTemplate } from '@/mexerica/push-copy'
@@ -37,10 +37,12 @@ export function buildConnectedEmail({ ai, computer, at }: Connected, saved: stri
   const subject = fillTemplate(copy.subject, vars)
   const lines = [copy.line, copy.undo, copy.notYou].map((line) => fillTemplate(line, vars))
 
+  const paragraphs = lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('')
+
   return {
     subject,
     text: lines.join('\n\n'),
-    html: `<div dir="auto" lang="${language}">${lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('')}</div>`,
+    html: `<div dir="auto" lang="${language}">${paragraphs}</div>`,
   }
 }
 
@@ -67,25 +69,25 @@ export async function connectedNotice(
 
   return async (at) => {
     if (!isEmailConfigured()) return
-    const accounts = await users()
-      .find(
-        {
-          _id: { $in: [...people].filter((id) => ObjectId.isValid(id)).map((id) => new ObjectId(id)) },
-          deletedAt: { $exists: false },
-        },
-        { projection: { email: 1, language: 1 } },
-      )
-      .toArray()
+    const ids = [...people].filter((id) => ObjectId.isValid(id)).map((id) => new ObjectId(id))
 
-    for (const { email, language } of accounts)
-      if (email)
-        await sendEmail({
-          to: email,
-          ...buildConnectedEmail({ ...connected, at }, language ?? null),
-        }).catch((error: unknown) => {
-          logEvent('warn', 'web_ai_sign_in.notice_failed', {
-            error: error instanceof Error ? error.message : String(error),
-          })
-        })
+    try {
+      const accounts = await users()
+        .find(
+          { _id: { $in: ids }, deletedAt: { $exists: false } },
+          { projection: { email: 1, language: 1 } },
+        )
+        .toArray()
+      const sent = await Promise.allSettled(
+        accounts.map(({ email, language }) =>
+          sendEmail({ to: email, ...buildConnectedEmail({ ...connected, at }, language ?? null) }),
+        ),
+      )
+      const failed = sent.find((result) => result.status === 'rejected')
+
+      if (failed) throw failed.reason
+    } catch (error) {
+      logError('backend.web_ai_sign_in.notice_failed', error)
+    }
   }
 }
