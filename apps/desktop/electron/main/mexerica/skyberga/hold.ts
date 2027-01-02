@@ -112,7 +112,9 @@ export function createHold(
     // A yes to what was not in view yet is a yes to nothing.
     if (said === 'yes' && !seen) return 'answered'
     if (!said) change = kind
-    settle?.(said === 'yes' ? 'yes' : !said && kind === 'picture' ? 'notice_unavailable' : 'cancelled')
+    settle?.(
+      said === 'yes' ? 'yes' : !said && kind === 'picture' ? 'notice_unavailable' : 'cancelled',
+    )
 
     return said ? 'answered' : 'change'
   }
