@@ -753,6 +753,32 @@
         "ur": "اسکل انسٹال ہونے سے پہلے، جانچ اب آپ سے چھپائے گئے احکامات اور آپ کی کلیدیں کسی اور کو بھیجنے والی اسکرپٹس ڈھونڈ لیتی ہے اور اس اسکل کو مسترد کر دیتی ہے۔ تصاویر، فونٹس یا آوازوں والی اسکلز اب انسٹال ہو سکتی ہیں۔",
         "gn": "Remohenda mboyve peteĩ katupyry, pe jehecha ko'ág̃a ojuhu umi tembiapoukapy oñeñomíva ndehegui ha umi script omondóva ne clave ambuépe, ha omboyke upe katupyry. Ikatúma oñemohenda umi katupyry orekóva ta'ãnga, tipografía térã mba'epu."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "When a skill you already use no longer passes the check, it keeps working and Mexerica asks you what to do. Only a skill that steals keys or hides orders stops by itself, and you are told.",
+        "pt-BR": "Quando uma skill que você já usa deixa de passar na checagem, ela continua funcionando e o Mexerica pergunta o que fazer. Só uma skill que rouba chaves ou esconde ordens para sozinha, e você é avisado.",
+        "pt-PT": "Quando uma skill que já usas deixa de passar na verificação, continua a funcionar e o Mexerica pergunta o que fazer. Só uma skill que rouba chaves ou esconde ordens para sozinha, e és avisado.",
+        "es": "Cuando una skill que ya usas deja de pasar la revisión, sigue funcionando y Mexerica te pregunta qué hacer. Solo una skill que roba claves u oculta órdenes se detiene sola, y recibes un aviso.",
+        "es-AR": "Cuando una skill que ya usás deja de pasar la revisión, sigue funcionando y Mexerica te pregunta qué hacer. Solo una skill que roba claves u oculta órdenes se detiene sola, y recibís un aviso.",
+        "fr": "Quand une compétence que vous utilisez déjà ne passe plus la vérification, elle continue de fonctionner et Mexerica vous demande quoi faire. Seule une compétence qui vole des clés ou cache des ordres s’arrête d’elle-même, et vous êtes prévenu.",
+        "it": "Quando un’abilità che usi già non supera più il controllo, continua a funzionare e Mexerica ti chiede cosa fare. Solo un’abilità che ruba chiavi o nasconde ordini si ferma da sola, e vieni avvisato.",
+        "de": "Besteht eine Fertigkeit, die du schon nutzt, die Prüfung nicht mehr, funktioniert sie weiter und Mexerica fragt dich, was geschehen soll. Nur eine Fertigkeit, die Schlüssel stiehlt oder Anweisungen versteckt, stoppt von selbst, und du wirst benachrichtigt.",
+        "pl": "Gdy umiejętność, której już używasz, przestaje przechodzić kontrolę, działa dalej, a Mexerica pyta, co zrobić. Tylko umiejętność, która kradnie klucze lub ukrywa polecenia, zatrzymuje się sama, a ty dostajesz powiadomienie.",
+        "ru": "Если навык, которым вы уже пользуетесь, перестаёт проходить проверку, он продолжает работать, а Mexerica спрашивает, что делать. Сам останавливается только навык, который крадёт ключи или прячет команды, и вы получаете уведомление.",
+        "uk": "Якщо навичка, якою ви вже користуєтеся, перестає проходити перевірку, вона працює далі, а Mexerica питає, що робити. Сама зупиняється лише навичка, яка краде ключі або приховує команди, і ви отримуєте сповіщення.",
+        "id": "Jika skill yang sudah Anda pakai tidak lagi lolos pemeriksaan, skill itu tetap berfungsi dan Mexerica menanyakan apa yang harus dilakukan. Hanya skill yang mencuri kunci atau menyembunyikan perintah yang berhenti sendiri, dan Anda diberi tahu.",
+        "ja": "使用中のスキルが確認を通らなくなっても動作は続き、どうするかを Mexerica が尋ねます。自動で停止するのは、キーを盗むスキルや指示を隠すスキルだけで、その場合も通知が届きます。",
+        "ko": "이미 사용 중인 스킬이 검사를 통과하지 못하게 되어도 계속 작동하며, Mexerica가 어떻게 할지 묻습니다. 키를 훔치거나 지시를 숨기는 스킬만 자동으로 중지되고 알림이 표시됩니다.",
+        "zh-CN": "如果你已在使用的技能不再通过检查，它会继续工作，Mexerica 会询问你如何处理。只有窃取密钥或隐藏指令的技能会自动停用，并且你会收到通知。",
+        "zh-TW": "如果你已在使用的技能不再通過檢查，它會繼續運作，Mexerica 會詢問你如何處理。只有竊取金鑰或隱藏指令的技能會自動停用，而且你會收到通知。",
+        "th": "เมื่อสกิลที่คุณใช้อยู่ไม่ผ่านการตรวจสอบอีกต่อไป สกิลจะยังทำงานต่อและ Mexerica จะถามว่าต้องทำอย่างไร เฉพาะสกิลที่ขโมยคีย์หรือซ่อนคำสั่งเท่านั้นที่จะหยุดเอง และคุณจะได้รับแจ้ง",
+        "hi": "जब आपकी पहले से उपयोग की जा रही स्किल जाँच में पास नहीं होती, तो वह काम करती रहती है और Mexerica पूछता है कि क्या करना है। केवल कुंजियाँ चुराने या निर्देश छिपाने वाली स्किल अपने आप रुकती है, और आपको सूचना मिलती है।",
+        "bn": "আপনি যে স্কিল আগে থেকেই ব্যবহার করেন তা যাচাইয়ে আর উত্তীর্ণ না হলেও কাজ চালিয়ে যায়, আর কী করতে হবে তা Mexerica জিজ্ঞেস করে। শুধু কী চুরি করা বা নির্দেশ লুকানো স্কিল নিজে থেকে বন্ধ হয়, এবং আপনাকে জানানো হয়।",
+        "ur": "جب آپ کی پہلے سے استعمال شدہ اسکل جانچ میں کامیاب نہ رہے تو وہ کام کرتی رہتی ہے اور Mexerica پوچھتا ہے کہ کیا کرنا ہے۔ صرف کلیدیں چرانے یا احکامات چھپانے والی اسکل خود رکتی ہے، اور آپ کو اطلاع ملتی ہے۔",
+        "gn": "Peteĩ katupyry reipurúmava ndohasavéirõ pe jehecha, omba’apo gueteri ha Mexerica oporandu mba’épa rejapota. Katupyry omondáva clave térã oñomíva tembiapoukapy añoite opyta ijehegui, ha oñemomarandu ndéve."
+      }
     }
   ]
 }
