@@ -1,11 +1,12 @@
+import { isRecord } from '@/mexerica/is-record'
+
+export { isRecord as isObject }
+
 const MAX_MESSAGES = 8_192
 const MAX_CALLS = 2_048
 const ALLOWED_ROLES = new Set(['system', 'developer', 'user', 'assistant', 'tool'])
 
 export type JsonRecord = Readonly<Record<string, unknown>>
-
-export const isObject = (value: unknown): value is JsonRecord =>
-  value !== null && typeof value === 'object' && !Array.isArray(value)
 
 export const isUnknownArray = (value: unknown): value is readonly unknown[] => Array.isArray(value)
 
@@ -16,7 +17,7 @@ function hasValidTextContent(content: unknown): boolean {
   if (!isUnknownArray(content)) return false
 
   return content.every(
-    (part) => isObject(part) && part.type === 'text' && typeof part.text === 'string',
+    (part) => isRecord(part) && part.type === 'text' && typeof part.text === 'string',
   )
 }
 
@@ -27,10 +28,10 @@ function collectPendingCalls(
   const pending = new Map<string, string>()
 
   for (const call of calls) {
-    if (!isObject(call) || call.type !== 'function' || 'custom' in call) return undefined
+    if (!isRecord(call) || call.type !== 'function' || 'custom' in call) return undefined
     const { id, function: fn } = call
 
-    if (!nonemptyText(id) || seenIds.has(id) || !isObject(fn)) return undefined
+    if (!nonemptyText(id) || seenIds.has(id) || !isRecord(fn)) return undefined
     if (!nonemptyText(fn.name) || typeof fn.arguments !== 'string') return undefined
     seenIds.add(id)
     pending.set(id, fn.name)
@@ -49,7 +50,7 @@ function verifyToolResults(
   for (let offset = 0; offset < count; offset++) {
     const message = messages[start + offset]
 
-    if (!isObject(message) || message.role !== 'tool' || 'audio' in message) return undefined
+    if (!isRecord(message) || message.role !== 'tool' || 'audio' in message) return undefined
     if ('tool_calls' in message || 'function_call' in message) return undefined
     if (!hasValidTextContent(message.content)) return undefined
     const id = message.tool_call_id
@@ -65,7 +66,7 @@ function verifyToolResults(
 }
 
 function isValidMessageHeader(msg: unknown): msg is JsonRecord {
-  if (!isObject(msg) || typeof msg.role !== 'string' || !ALLOWED_ROLES.has(msg.role)) {
+  if (!isRecord(msg) || typeof msg.role !== 'string' || !ALLOWED_ROLES.has(msg.role)) {
     return false
   }
   if ('audio' in msg || 'function_call' in msg || 'tool_call_id' in msg) {
