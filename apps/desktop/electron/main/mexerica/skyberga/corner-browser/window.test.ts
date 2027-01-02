@@ -20,22 +20,19 @@ class Page extends EventEmitter {
     return false
   }
 }
-let win: Win
 class Win extends EventEmitter {
-  static getFocusedWindow = () => null
+  static readonly getFocusedWindow = () => null
   webContents = new Page()
   contentView = { addChildView() {} }
   keyed = false
   shown = false
   focusCalls = 0
-  constructor() {
-    super()
-    win = this
-  }
   isDestroyed = () => false
   isVisible = () => this.shown
   isFocused = () => this.keyed
-  showInactive = () => (this.shown = true)
+  showInactive = () => {
+    this.shown = true
+  }
   focus = () => {
     this.focusCalls++
     this.keyed = true
@@ -48,6 +45,7 @@ class Win extends EventEmitter {
   getNativeWindowHandle = () => Buffer.alloc(8, 1)
 }
 const area = { workArea: { x: 0, y: 0, width: 1400, height: 900 } }
+
 mock.module('electron', {
   namedExports: {
     app,
@@ -85,6 +83,8 @@ function card(t: import('node:test').TestContext) {
     (a) => void acted.push(a),
     'x',
   )
+  const win = corner.win as unknown as Win
+
   t.after(() => win.emit('closed'))
   corner.display({ state: { mode: 'asking', question: { id } } } as never)
   now += 5000
@@ -93,12 +93,13 @@ function card(t: import('node:test').TestContext) {
       { senderFrame: win.webContents.mainFrame },
       { type: 'answer', id, yes: true },
     )
-  return { acted, yes }
+
+  return { acted, yes, win }
 }
 
 test('a focused panel cannot approve behind another app, and returning does not send', async (t) => {
   front = () => false
-  const { acted, yes } = card(t)
+  const { acted, yes, win } = card(t)
 
   win.keyed = true
   assert.equal(await yes(), 'focus-required')
@@ -110,4 +111,15 @@ test('a focused panel cannot approve behind another app, and returning does not 
   assert.deepEqual(acted, [])
   await yes()
   assert.deepEqual(acted, [{ type: 'answer', id, yes: true }])
+})
+
+test('a failed native lookup cannot approve', async (t) => {
+  front = () => {
+    throw new Error('Native lookup unavailable')
+  }
+  const { acted, yes, win } = card(t)
+
+  win.keyed = true
+  assert.equal(await yes(), 'focus-required')
+  assert.deepEqual(acted, [])
 })
