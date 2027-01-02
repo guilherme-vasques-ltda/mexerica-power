@@ -1,12 +1,45 @@
 import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
+import { githubRef } from '../../components/agent/panel/githubRefs'
+import { INLINE_LINK } from '../../components/ui/inline-link'
 import { t } from '../../i18n'
 
 import { MAX_AUTO_FIXES, watchedPull } from './prWatch'
 import { PrWatchSwitch } from './PrWatchSwitch'
 
-import type { SessionResourcesResponse } from '../../api/session-resource-types'
+import type { SessionResource, SessionResourcesResponse } from '../../api/session-resource-types'
+
+function ReviewTitle({ resource }: { resource: SessionResource }) {
+  const ref = githubRef(resource.url)
+  const label = `#${resource.number} ${resource.title}`
+
+  // Only navigate to the exact review already linked to this job.
+  if (
+    ref?.kind !== 'pull' ||
+    ref.number !== resource.number ||
+    ref.url !== resource.url ||
+    (resource.repository !== undefined &&
+      resource.repository.toLowerCase() !== `${ref.owner}/${ref.repo}`.toLowerCase())
+  )
+    return (
+      <span className="projects-watch-title" title={resource.title}>
+        {label}
+      </span>
+    )
+
+  return (
+    <a
+      className={`projects-watch-title ${INLINE_LINK}`}
+      href={ref.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={ref.url}
+    >
+      {label}
+    </a>
+  )
+}
 
 /** A task's linked PRs and their review watch, in the task's window. Nothing shows without one. */
 export function PrWatchPanel({ sessionId, teamId }: { sessionId: string; teamId: string }) {
@@ -50,9 +83,7 @@ export function PrWatchPanel({ sessionId, teamId }: { sessionId: string; teamId:
       <ul>
         {pulls.map(({ resource, watch }) => (
           <li key={resource.id}>
-            <span className="projects-watch-title" title={resource.title}>
-              #{resource.number} {resource.title}
-            </span>
+            <ReviewTitle resource={resource} />
             <PrWatchSwitch
               sessionId={sessionId}
               teamId={teamId}

@@ -12,6 +12,7 @@ import { readWatch } from './follow-up-inspect'
 import { gmailId, isListDelivery, sourcePeer } from './follow-up-policy'
 import { saveStockCondition, stockAction, viewStockCondition } from './follow-up-stock'
 import { headerOf } from './gmail-message'
+import { noticeAction, noticeFor } from './stock-notice'
 import { runMail } from './plugin'
 
 import type { GmailRow } from './accounts'
@@ -133,6 +134,11 @@ async function change(
       ...schedule,
       ...(decisionLink ? { decisionLink } : {}),
       ...(stockCondition ? { stockCondition } : {}),
+      ...(stockCondition &&
+      current?.stockCondition?.sourceId === stockCondition.sourceId &&
+      current.consent === schedule.consent
+        ? { noticeChoice: current.noticeChoice }
+        : {}),
       acceptedDeadlines: [...acceptedDeadlines].slice(-32),
     })
   } else if (action.action === 'snooze') {
@@ -186,7 +192,11 @@ async function list(ctx: WatchContext) {
           !(await currentWatch(ctx, row, item)))
       )
         continue
+      const notice = interrupt ? await noticeFor(ctx, row, item) : undefined
+
+      if (notice && (!(await allowed(ctx, row, item.consent)) || !(await canCheck(ctx)))) continue
       result.push({
+        ...(notice ? { stockNotice: notice } : {}),
         accountId: row._id,
         address: row.address,
         messageId,
@@ -227,6 +237,7 @@ export function followUps(
     const ctx = { scope, run, connection, now }
 
     if (action.action === 'list') return list(ctx)
+    if (action.action === 'stockNotice') return noticeAction(ctx, action)
     if (action.action === 'stockSource' || action.action === 'recordStock')
       return stockAction(ctx, action)
     if (action.action === 'detail' || action.action === 'retry')
