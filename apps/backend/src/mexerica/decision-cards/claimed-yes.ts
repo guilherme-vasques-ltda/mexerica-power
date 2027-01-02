@@ -8,7 +8,7 @@ import type { WaitAddress } from './store'
 import type { PreviewDecision } from '@/lib/claude-code-preview/decision-waiter'
 
 export type YesMarks = {
-  /** When the person said yes, until a turn closes the card: their computer forgets it with its turn. */
+  /** When the person said yes: their computer forgets it with its turn. Without a decision, it was asked again. */
   yesAt?: Date
   /** A yes nobody can say reached its call, or whose payment `left`: the Agent is told to check. */
   unconfirmed?: 'unknown' | 'left'
@@ -71,13 +71,36 @@ export async function noteYes(wait: WaitAddress, resolutionId?: unknown) {
   return matchedCount > 0 || Boolean(await closedByYes(wait, resolutionId))
 }
 
-/** A turn that ends without its answer closes its card. One with a yes stays for the cleanup to tell. */
-export async function closeUnanswered(wait: WaitAddress) {
+/**
+ * A card nobody answered closes with its turn. One with a yes stays for the cleanup to tell. One that
+ * asks again what the person had allowed expires instead, so they still see it and may answer.
+ */
+export async function closeUnanswered(wait: WaitAddress, now = new Date()) {
+  const { sessionId, waitId } = wait
+  const row = await agentConversations().findOne(
+    { sessionId, 'approvalCards.waitId': waitId },
+    { projection: { approvalCards: 1 } },
+  )
+  const cards = row?.approvalCards ?? []
+  const call = cards.find((card) => card.waitId === waitId)?.toolCallId
+  const askedAgain = cards.some(
+    (card) =>
+      card.waitId !== waitId &&
+      card.toolCallId === call &&
+      card.yesAt !== undefined &&
+      !card.decision,
+  )
   const open = { ...waitingCard(wait), yesAt: { $exists: false } }
 
   await agentConversations().updateOne(
-    { sessionId: wait.sessionId, approvalCards: { $elemMatch: open } },
-    { $set: { 'approvalCards.$.status': 'finished', 'approvalCards.$.resolvedAt': new Date() } },
+    { sessionId, approvalCards: { $elemMatch: open } },
+    {
+      $set: {
+        'approvalCards.$.status': askedAgain ? 'timed_out' : 'finished',
+        'approvalCards.$.resolvedAt': now,
+        ...(askedAgain && { 'approvalCards.$.timedOutAt': now }),
+      },
+    },
   )
 }
 
@@ -97,6 +120,6 @@ export async function dropUnheardYes(wait: WaitAddress) {
         },
       },
     },
-    { $unset: { 'approvalCards.$.decision': '' } },
+    { $unset: { 'approvalCards.$.decision': '' }, $min: { 'approvalCards.$.yesAt': new Date() } },
   )
 }

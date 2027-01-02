@@ -7,6 +7,7 @@ import {
 } from '@/lib/claude-code-preview/decision-waiter'
 import { logError } from '@/lib/observability'
 
+import { closeUnanswered } from './claimed-yes'
 import { doubtYes } from './late-answer'
 import {
   chatsWithCard,
@@ -66,7 +67,7 @@ export async function reconcileApprovalWaits(now = new Date()) {
           if (since.getTime() > now.getTime() - YES_GRACE_MS) continue
           await doubtYes(sessionId, card, current?.decision?.payload.resolutionId)
         } else if (!current) {
-          await finishApprovalWait(address, 'finished', now)
+          await closeUnanswered(address, now)
           continue
         } else if (current.decision) {
           if (current.decision.resolvedAt > cutoff.getTime()) continue
@@ -76,7 +77,7 @@ export async function reconcileApprovalWaits(now = new Date()) {
           if (!(await settlePreviewDecision({ ...address, payload: {} }, true))) continue
           await finishApprovalWait(address, 'timed_out', now, current.wait.toolCall)
         } else {
-          await finishApprovalWait(address, 'finished', now)
+          await closeUnanswered(address, now)
         }
         if (current?.wait) await expirePreviewWait(address)
         await markApprovalRuntimeReleased(address)

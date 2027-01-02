@@ -18,7 +18,7 @@ import { markOf } from '../payment-card/mark'
 import { askedAlready } from '../payment-card/repeated'
 
 import { YES_LEASE_MS } from './claimed-yes'
-import { doubtYes, sweepLateAnswers } from './late-answer'
+import { answerLateApproval, doubtYes, sweepLateAnswers } from './late-answer'
 import { reconcileApprovalWaits } from './reconcile'
 import { resumedApprovalWait } from './resumed-wait'
 import { cancelApprovalWaits } from './store'
@@ -451,6 +451,50 @@ mongo('a yes its computer took while the turn ended counts only if the turn took
     }
   }
 })
+
+mongo(
+  'a card that asks again what was allowed expires in sight, and still takes an answer',
+  async () => {
+    for (const end of [
+      'the computer is away',
+      'the computer forgot it',
+      'its turn finds nothing',
+      'its turn lost its line',
+      'the person stopped it',
+    ] as const) {
+      const { asked, wait, sessionId } = await approved()
+
+      await turn(wait)
+      expect(await resumedApprovalWait(asked)).toBeNull()
+      const again = await registerPreviewWait({
+        ...asked,
+        kind: 'agent-permission',
+        timeoutMs: 45_000,
+      })
+
+      if (end === 'the computer is away') rt.disconnect()
+      else if (end !== 'its turn lost its line') rt.records.delete(`${sessionId}:${again.waitId}`)
+      if (end === 'its turn finds nothing')
+        expect(await turn(again)).toEqual({ timedOut: true, reason: 'timeout' })
+      if (end === 'its turn lost its line') await turn({ ...again, signal: AbortSignal.abort() })
+      if (end === 'the person stopped it') await cancelApprovalWaits({ sessionId, userId, teamId })
+      await cleanup()
+      rt.reconnect()
+      const row = (await agentConversations().findOne({ sessionId }))!
+      const answer = await answerLateApproval(row, {
+        actorUserId: userId,
+        toolCallId: again.ref!,
+        waitId: again.waitId,
+        choice: 'allow',
+      })
+
+      expect(row.approvalCards?.[1]?.status).toBe(
+        end === 'the person stopped it' ? 'finished' : 'timed_out',
+      )
+      expect(answer?.status).toBe(end === 'the person stopped it' ? undefined : 'answered')
+    }
+  },
+)
 
 mongo('a yes to a turn the person then stopped is not told', async () => {
   const { wait, sessionId } = await approved()
