@@ -11,6 +11,7 @@ import {
   deviceAccessDeps,
   deviceOwner,
   listAccessibleDevices,
+  ownsAlone,
 } from '@/lib/agent/devices/box-access'
 import {
   localRuntimeId,
@@ -280,7 +281,11 @@ export async function resolveLocalRuntimeEndpoint(
     authKey: purpose === 'transport' ? 'transport' : 'control',
     runtimeId,
     external: true,
-    local: { userId: ref.userId, deviceId: ref.deviceId },
+    local: {
+      userId: ref.userId,
+      deviceId: ref.deviceId,
+      ...(ownsAlone(device, userId) ? { alone: true as const } : {}),
+    },
     ...(ref.provider === 'claude-code' ? {} : { provider: ref.provider }),
     ...(presence.status?.backendUrl ? { backendUrl: presence.status.backendUrl } : {}),
   }
