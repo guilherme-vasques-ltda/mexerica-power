@@ -38,6 +38,8 @@ export type LiveOptions = {
     signal: AbortSignal,
     events: Events,
   ) => Promise<LiveTransport>
+  /** Waits for a new look at the keyboard, before anything is seen or heard. */
+  ready?: () => Promise<boolean>
   openAudio: OpenAudio
   capture: (grant: SkybergaGrant, signal: AbortSignal) => Promise<MaskedFrame | null>
   /** Every line said, whole, before it is cut for the panel. */
