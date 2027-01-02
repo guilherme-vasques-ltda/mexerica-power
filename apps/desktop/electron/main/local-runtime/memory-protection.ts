@@ -1,6 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Host-wide memory protection for local runtimes: >80% suspends idle workers across all providers,
-// >90% stops non-core child processes largest RSS first (plus optional Docker stop), and >95%
-// restarts all openab runtimes so sessions persist and bots recover.
+// >90% suspends every idle worker, then stops non-core child processes largest RSS first (plus
+// optional Docker stop), and >95% restarts all openab runtimes so sessions persist and bots recover.
 
 import { readHostMemoryPercent } from '../device-metrics.ts'
 
@@ -65,20 +66,27 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 const above = (percent: number | null, threshold: number): percent is number =>
   percent !== null && percent > threshold
 
-async function reclaimIdleAcrossRuntimes(deps: MemoryProtectionDeps, initialPercent: number) {
+async function reclaimIdleAcrossRuntimes(
+  deps: MemoryProtectionDeps,
+  initialPercent: number,
+  /** Every conversation at rest, even one that just ended, however little each one frees. */
+  all = false,
+) {
+  const downTo = all ? EMERGENCY_RECLAIM_PERCENT : IDLE_RECLAIM_PERCENT
+  const minIdleSecs = all ? 0 : MIN_IDLE_RECLAIM_SECS
   const reclaimIdle = deps.reclaimIdle ?? reclaimIdleRuntime
   const waitMs = deps.waitMs ?? sleep
   let percent: number | null = initialPercent
   let reclaimed = 0
 
   for (let pass = 0; pass < MAX_IDLE_RECLAIM_PASSES; pass++) {
-    if (!above(percent, IDLE_RECLAIM_PERCENT)) break
+    if (!above(percent, downTo)) break
     const passBefore = percent
     let reclaimedThisPass = false
 
     for (const runtime of deps.runtimes()) {
-      if (!above(percent, IDLE_RECLAIM_PERCENT)) return { percent, reclaimed }
-      if (!(await reclaimIdle(runtime, MIN_IDLE_RECLAIM_SECS).catch(() => false))) continue
+      if (!above(percent, downTo)) return { percent, reclaimed }
+      if (!(await reclaimIdle(runtime, minIdleSecs).catch(() => false))) continue
       reclaimed++
       reclaimedThisPass = true
       await waitMs(RECHECK_WAIT_MS)
@@ -86,7 +94,7 @@ async function reclaimIdleAcrossRuntimes(deps: MemoryProtectionDeps, initialPerc
     }
     const dropped = percent !== null && passBefore - percent >= MIN_MEASURABLE_DROP_PERCENT
 
-    if (!reclaimedThisPass || !dropped) break
+    if (!reclaimedThisPass || !(dropped || all)) break
   }
 
   return { percent, reclaimed }
@@ -97,7 +105,12 @@ async function runEmergencyReclaim(
   initialPercent: number,
   stopDockerEnabled: boolean,
 ) {
-  let percent: number | null = initialPercent
+  // Mexerica (MEP-2978): every conversation at rest goes before a program of one that works.
+  const idle = await reclaimIdleAcrossRuntimes(deps, initialPercent, true)
+  let { percent } = idle
+
+  if (!above(percent, EMERGENCY_RECLAIM_PERCENT))
+    return { percent, reclaimedIdle: idle.reclaimed, killedProcesses: 0, stoppedContainers: 0 }
   const roots = deps.runtimes().map(({ pid, scope, provider }) => ({ pid, scope, provider }))
   const procResult = await terminateRuntimeChildren(roots, {
     selfPid: deps.selfPid,
@@ -118,7 +131,12 @@ async function runEmergencyReclaim(
 
   if (stoppedContainers > 0) percent = await deps.readMemoryPercent()
 
-  return { percent, killedProcesses: procResult.killed, stoppedContainers }
+  return {
+    percent,
+    reclaimedIdle: idle.reclaimed,
+    killedProcesses: procResult.killed,
+    stoppedContainers,
+  }
 }
 
 async function runCriticalReclaim(deps: MemoryProtectionDeps, initialPercent: number) {
@@ -159,6 +177,7 @@ async function runEscalation(
     const tier2 = await runEmergencyReclaim(deps, percent, prefs.stopDocker)
 
     percent = tier2.percent
+    reclaimedIdle += tier2.reclaimedIdle
     killedProcesses = tier2.killedProcesses
     stoppedContainers = tier2.stoppedContainers
     if (killedProcesses + stoppedContainers > 0 || above(percent, EMERGENCY_RECLAIM_PERCENT))
