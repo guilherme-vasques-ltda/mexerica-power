@@ -30,14 +30,14 @@ export function CloudBaseChoice({
             {t('Base computer in Mexerica Cloud')}
           </span>
           <span className="mt-0.5 block text-[12px] text-tertiary">
-            {t('One of your own, which keeps its files from one Task to the next')}
+            {t('One of your own, which keeps its files from one job to the next')}
           </span>
         </span>
       </button>
       {chosen && (
         <div className="space-y-2 px-1 pt-1 text-[12.5px] text-secondary">
           <ul className="list-disc space-y-1 ps-5">
-            <li>{t('Sleeps when the Task stops and wakes for a new message')}</li>
+            <li>{t('Sleeps when the job stops and wakes for a new message')}</li>
             <li>{t('Only you use it. Nobody on the team can enter it')}</li>
             <li>
               {t(

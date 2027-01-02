@@ -63,7 +63,7 @@ export function CloudBaseSection({
       {isError && <CloudStatusRetry onRetry={() => void refetch()} />}
       <p className="text-xs text-tertiary">
         {t(
-          'Other Tasks in the cloud each use a new computer of their own. Those are not listed here.',
+          'Other jobs in the cloud each use a new computer of their own. Those are not listed here.',
         )}
       </p>
     </section>
@@ -142,7 +142,7 @@ function BaseCard({
           </MenuTrigger>
           <MenuContent align="end">
             {task && !base.left && onOpenConversation && (
-              <MenuItem onClick={() => onOpenConversation(task)}>{t('Open last Task')}</MenuItem>
+              <MenuItem onClick={() => onOpenConversation(task)}>{t('Open last job')}</MenuItem>
             )}
             {!base?.left && <MenuItem onClick={() => setRenaming(true)}>{t('Rename')}</MenuItem>}
             <MenuSeparator />
@@ -162,7 +162,7 @@ function BaseCard({
               'Files that exist only on it are deleted and cannot be recovered. Download what you want to keep first.',
             )}
             <span className="mt-2 block">
-              {t('Your next Tasks in the cloud use a new computer.')}
+              {t('Your next jobs in the cloud use a new computer.')}
             </span>
           </>
         }

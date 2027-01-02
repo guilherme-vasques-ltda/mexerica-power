@@ -173,7 +173,7 @@ test('who left its team can only remove it', async () => {
     (view) => {
       assert.match(view.textContent ?? '', /no longer in its team/u)
       assert.equal(button(view, 'Rename'), undefined)
-      assert.equal(button(view, 'Open last Task'), undefined)
+      assert.equal(button(view, 'Open last job'), undefined)
       assert.ok(button(view, 'Remove'))
     },
   )
