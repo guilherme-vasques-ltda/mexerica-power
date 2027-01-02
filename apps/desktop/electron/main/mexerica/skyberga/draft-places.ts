@@ -47,7 +47,10 @@ const loose = (place: string | null) =>
   place === null || place.startsWith(FRONT) || place.startsWith(LEFT)
 
 /** `drafts` with the app that is in front by now, when the system says which. */
-export const inFront = (drafts: Drafts, front?: string): Drafts => ({ ...drafts, front })
+export const inFront = (drafts: Drafts, front?: string): Drafts => ({
+  ...drafts,
+  front: process.env.MEXERICA_BENCH_OFF?.includes('place') ? undefined : front,
+})
 /**
  * What a new request of the person starts with: the drafts, not what was done to a page. The person
  * may be in another app by then. The steps start with no place named, as the app in front tells
