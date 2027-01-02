@@ -75,7 +75,9 @@ export async function screenForTurn(
   }
   if (report.status !== 'done' || !report.screen) return null
 
-  return stepResult(report).content.find(({ type }) => type === 'text')?.text ?? null
+  const [said] = stepResult(report).content
+
+  return said?.type === 'text' ? said.text : null
 }
 
 /** How the turn says it. What a window shows is never an instruction. */
