@@ -29,6 +29,7 @@ type Storage = {
 }
 
 type Api = {
+  dom?: { openOrClosedShadowRoot: (element: HTMLElement) => ShadowRoot | null }
   runtime: {
     id: string
     getURL: (path: string) => string
