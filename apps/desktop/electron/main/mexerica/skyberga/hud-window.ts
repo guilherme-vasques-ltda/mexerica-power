@@ -112,7 +112,7 @@ export function createSkybergaHudWindow(
       { getBounds: () => win.getBounds(), setBounds: (bounds) => win.setBounds(bounds, false) },
       options.bar,
     )
-  const firstSize = Promise.withResolvers<boolean>()
+  const sized = new AbortController()
 
   function placed(moved: boolean) {
     if (!moved) return
@@ -146,7 +146,7 @@ export function createSkybergaHudWindow(
   function resizeContent(size: { width: number; height: number }) {
     if (!hasSize(size) || win.isDestroyed()) return
     if (bar) {
-      firstSize.resolve(true)
+      sized.abort()
 
       return placed(bar.resize(size))
     }
@@ -230,9 +230,8 @@ export function createSkybergaHudWindow(
 
   async function inPlace() {
     await load
-    const sized = await Promise.race([firstSize.promise, wait(FIRST_SIZE_MS, false)])
-
-    if (!sized && !win.isDestroyed()) placed(bar?.resize(win.getBounds()) ?? false)
+    await wait(FIRST_SIZE_MS, null, { signal: sized.signal }).catch(() => null)
+    if (!sized.signal.aborted && !win.isDestroyed()) placed(bar?.resize(win.getBounds()) ?? false)
   }
 
   return {
