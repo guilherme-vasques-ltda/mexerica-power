@@ -61,8 +61,7 @@ function newest(messages: Message[], done: Set<string>) {
   // Like a real Agent, it says in the chat that it got the answer; else the app asks it again.
   if (!block && answered && !done.has(said)) return acknowledge(messages, said, answered[1]!, done)
   if (!block || done.has(block)) return { text: 'ok' }
-  const rest = blocks.slice(0, -1).reduce((text, old) => text.replace(old, ''), said)
-  const step = nextStep(messages.map((m, i) => (i === asked ? { ...m, content: rest } : m)))
+  const step = nextStep(messages.map((m, i) => (i === asked ? { ...m, content: block } : m)))
 
   if (!step.tool) done.add(block)
 
