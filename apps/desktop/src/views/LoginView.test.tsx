@@ -21,6 +21,7 @@ for (const [key, value] of Object.entries(browser))
 const sent: string[] = []
 const verified: string[] = []
 let reply: () => void
+let refuse: () => void
 let mfa = false
 const user = { id: 'user' }
 
@@ -29,8 +30,9 @@ mock.module('../api', () => ({
     authEmailRequestCode: (address: string) => {
       sent.push(address)
 
-      return new Promise<void>((resolve) => {
+      return new Promise<void>((resolve, reject) => {
         reply = resolve
+        refuse = () => reject(new Error('refused'))
       })
     },
     authEmailVerifyCode: async (address: string) => {
@@ -74,7 +76,15 @@ mock.module('./LoginMfaStep', () => ({
   LoginMfaStep: ({ onLogin }: LoginButton) => <button onClick={() => onLogin(user)}>MFA</button>,
 }))
 mock.module('../lib/motion', () => ({ cssDurationMs: () => 0, prefersReducedMotion: () => true }))
-mock.module('../components/ui/toast', () => ({ toast: { error: () => {}, apiError: () => {} } }))
+const closed: string[] = []
+
+mock.module('../components/ui/toast', () => ({
+  toast: {
+    error: () => 'invalid',
+    apiError: () => 'failed',
+    close: (id: string) => closed.push(id),
+  },
+}))
 
 const { LoginView } = await import('./LoginView')
 const { createRoot } = await import('react-dom/client')
@@ -139,6 +149,22 @@ test('an in-flight email is fixed and an abandoned resend cannot replace a new a
     await ui.edit('[data-page-id="2"] input', '123456')
     assert.deepEqual(verified, ['bia@pomar.example'])
     assert.deepEqual(ui.events, [['email', false]])
+  } finally {
+    await ui.unmount()
+  }
+})
+
+test('trying again takes away the notice of the code that was not sent', async () => {
+  const ui = await mount()
+
+  try {
+    await ui.edit('input[type=email]', 'ana@pomar.example')
+    await ui.click('Continue with email')
+    await act(async () => refuse())
+    assert.deepEqual(closed, [])
+    await ui.click('Continue with email')
+    assert.deepEqual(closed, ['failed'])
+    await act(async () => reply())
   } finally {
     await ui.unmount()
   }

@@ -1351,6 +1351,32 @@
         "ur": "Desktop پر **انباکس** سے **پیچھے** اب آپ کو اسی ابتدائی اسکرین پر لے جاتا ہے جہاں آپ تھے، اس کی فہرست ساتھ میں۔",
         "gn": "Desktop-pe, **Ojevy jey** **Bandeja de entrada**-gui ko’ág̃a nderaha jey pe pantalla ñepyrũrã reime haguépe, ilista ijykére."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Desktop, a notice no longer covers **Send**: it now sits above the message box. The one that says signing in failed leaves when you try again.",
+        "pt-BR": "No Desktop, um aviso não cobre mais o **Enviar**: agora ele fica acima da caixa de mensagem. O que diz que não deu para entrar some quando você tenta de novo.",
+        "pt-PT": "No Desktop, um aviso já não tapa o **Enviar**: agora fica acima da caixa de mensagem. O que diz que não foi possível entrar desaparece quando tentas de novo.",
+        "es": "En Desktop, un aviso ya no tapa **Enviar**: ahora queda encima del cuadro de mensaje. El que dice que no se pudo iniciar sesión desaparece cuando lo intentas de nuevo.",
+        "es-AR": "En Desktop, un aviso ya no tapa **Enviar**: ahora queda arriba del cuadro de mensaje. El que dice que no se pudo iniciar sesión desaparece cuando lo intentás de nuevo.",
+        "fr": "Sur Desktop, une notification ne cache plus **Envoyer** : elle se place maintenant au-dessus de la zone de message. Celle qui signale un échec de connexion disparaît quand vous réessayez.",
+        "it": "Su Desktop, un avviso non copre più **Invia**: ora sta sopra la casella del messaggio. Quello che segnala un accesso non riuscito sparisce quando riprovi.",
+        "de": "Auf dem Desktop verdeckt ein Hinweis **Senden** nicht mehr: Er steht jetzt über dem Nachrichtenfeld. Der Hinweis auf eine fehlgeschlagene Anmeldung verschwindet, wenn du es erneut versuchst.",
+        "pl": "W aplikacji Desktop powiadomienie nie zasłania już przycisku **Wyślij**: pojawia się teraz nad polem wiadomości. To o nieudanym logowaniu znika, gdy próbujesz ponownie.",
+        "ru": "В Desktop уведомление больше не закрывает кнопку **Отправить**: теперь оно появляется над полем сообщения. Уведомление о неудачном входе исчезает, когда вы пробуете снова.",
+        "uk": "У Desktop сповіщення більше не закриває кнопку **Надіслати**: тепер воно з’являється над полем повідомлення. Сповіщення про невдалий вхід зникає, коли ви пробуєте знову.",
+        "id": "Di Desktop, pemberitahuan tidak lagi menutupi **Kirim**: kini letaknya di atas kotak pesan. Pemberitahuan gagal masuk hilang saat Anda mencoba lagi.",
+        "ja": "Desktop で、お知らせが**送信**を隠さなくなりました。メッセージ欄の上に表示されます。サインインに失敗したというお知らせは、もう一度試すと消えます。",
+        "ko": "Desktop에서 알림이 더 이상 **보내기**를 가리지 않고 메시지 입력란 위에 표시됩니다. 로그인 실패 알림은 다시 시도하면 사라집니다.",
+        "zh-CN": "在 Desktop 上，通知不再遮住**发送**，而是显示在消息框上方。登录失败的通知会在你重试时消失。",
+        "zh-TW": "在 Desktop 上，通知不再遮住**傳送**，而是顯示在訊息框上方。登入失敗的通知會在你重試時消失。",
+        "th": "บน Desktop การแจ้งเตือนจะไม่บังปุ่ม **ส่ง** อีกต่อไป แต่จะอยู่เหนือช่องข้อความ ส่วนการแจ้งเตือนว่าเข้าสู่ระบบไม่สำเร็จจะหายไปเมื่อคุณลองใหม่",
+        "hi": "Desktop पर सूचना अब **भेजें** को नहीं ढकती: वह संदेश बॉक्स के ऊपर दिखती है। साइन इन न हो पाने की सूचना दोबारा कोशिश करने पर हट जाती है।",
+        "bn": "Desktop-এ কোনো বিজ্ঞপ্তি আর **পাঠান** ঢেকে দেয় না: এখন তা বার্তার বাক্সের উপরে থাকে। সাইন ইন ব্যর্থ হওয়ার বিজ্ঞপ্তি আবার চেষ্টা করলে সরে যায়।",
+        "ur": "Desktop پر اطلاع اب **بھیجیں** کو نہیں ڈھانپتی: یہ پیغام کے خانے کے اوپر دکھائی دیتی ہے۔ سائن اِن ناکام ہونے کی اطلاع دوبارہ کوشش کرنے پر ہٹ جاتی ہے۔",
+        "gn": "Desktop-pe, peteĩ marandu ndojaho’ivéima **Omondo**: ko’ág̃a opyta ñe’ẽmondo ryru ári. Pe he’íva ndaikatúi hague reike oho reñeha’ã jeývo."
+      }
     }
   ]
 }
