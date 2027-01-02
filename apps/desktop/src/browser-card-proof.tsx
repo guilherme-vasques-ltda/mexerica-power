@@ -11,9 +11,11 @@ import type { BrowserLiveRequest, BrowserLiveTab } from '../shared/mexerica/brow
 import type { Message } from './components/agent/panel/model'
 
 const canvas = document.createElement('canvas')
+
 canvas.width = 560
 canvas.height = 350
 const picture = canvas.getContext('2d')!
+
 picture.fillStyle = '#f8f4ee'
 picture.fillRect(0, 0, 560, 350)
 picture.fillStyle = '#b55329'
@@ -73,6 +75,7 @@ Object.assign(window, { proofRequests: requests })
 function exchange(session: 'local' | 'managed'): Message[] {
   const mode = session
   const domain = mode === 'managed' ? 'sample-b.example' : 'sample-a.example'
+
   return [
     { id: 'before', role: 'assistant', parts: [{ type: 'text', text: '…' }] },
     { id: 'question', role: 'user', parts: [{ type: 'text', text: '…' }] },
@@ -91,7 +94,7 @@ function exchange(session: 'local' | 'managed'): Message[] {
   ]
 }
 
-function Conversation({ session }: { session: 'local' | 'managed' }) {
+export function Conversation({ session }: { session: 'local' | 'managed' }) {
   const [active, setActive] = useState(true)
   const messages = exchange(session)
   const { byMessage } = browserReplyActivity(messages, 'current')
