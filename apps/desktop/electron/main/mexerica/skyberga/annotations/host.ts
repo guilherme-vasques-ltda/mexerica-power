@@ -16,11 +16,16 @@ type Core = NonNullable<ReturnType<typeof createDesktopSession>>
 const cause = { handled: true, ok: false, intent: 'point', error: 'quick_unsupported' } as const
 const drawn = { handled: true, ok: true, intent: 'point' } as const
 
-export async function onAnnotation(core: Core, input: string): Promise<QuickRunResult | null> {
+export async function onAnnotation(
+  core: Core,
+  input: string,
+  cancellation?: AbortSignal,
+): Promise<QuickRunResult | null> {
   if (process.platform !== 'darwin') return null
   const intent = annotationIntent(input)
 
   if (!intent) return null
+  if (cancellation?.aborted) return cause
   if (intent.kind === 'clear') {
     await core.ink.clear('user')
 
@@ -36,15 +41,17 @@ export async function onAnnotation(core: Core, input: string): Promise<QuickRunR
       grant.mode !== 'background' &&
       quick.enabled &&
       quick.ink &&
+      !cancellation?.aborted &&
       !core.hold.current() &&
       core.current(grant)
     )
   }
 
   if (!grant || !allowed()) return cause
-  const signal = core.controller.signalFor(grant)
+  const sessionSignal = core.controller.signalFor(grant)
 
-  if (!signal) return cause
+  if (!sessionSignal) return cause
+  const signal = cancellation ? AbortSignal.any([cancellation, sessionSignal]) : sessionSignal
   const seen = await core.lookInFront(signal)
 
   if (!seen || !allowed()) return cause

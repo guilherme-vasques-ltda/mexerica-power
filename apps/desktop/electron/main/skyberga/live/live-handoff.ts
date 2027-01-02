@@ -106,6 +106,24 @@ export function createLiveHandoff(options: Options) {
     flush()
   })
 
+  async function recentSpeech(signal: AbortSignal) {
+    const end = performance.now() + waitMs
+
+    while (!signal.aborted && performance.now() < end) {
+      const last = lines.at(-1)
+
+      if (last && performance.now() - last.at >= settleMs) break
+      await pauseFor(50, signal)
+    }
+    if (signal.aborted || performance.now() - (lines.at(-1)?.at ?? 0) >= RECENT_MS) return null
+    const text = lines
+      .map((line) => line.text.trim())
+      .join('\n')
+      .trim()
+
+    return text && text.length < REQUEST_MAX ? { text, parts: lines } : null
+  }
+
   return {
     /** The line so far of who is speaking. */
     hear: (speaker: Speaker, text: string) => {
@@ -118,8 +136,8 @@ export function createLiveHandoff(options: Options) {
       const line = { text, at: performance.now() }
 
       if (last && !answered && text.length > last.text.length && text.startsWith(last.text))
-        lines[lines.length - 1] = line
-      else if (last && !answered && line.at - last.at < silenceMs) lines.push(line)
+        lines = [...lines.slice(0, -1), line]
+      else if (last && !answered && line.at - last.at < silenceMs) lines = [...lines, line]
       else lines = [line]
       answered = false
     },
@@ -128,28 +146,36 @@ export function createLiveHandoff(options: Options) {
       lines = []
       answered = false
     },
+    takeDrawing: async (
+      grant: SkybergaGrant,
+      signal: AbortSignal,
+      requested: (text: string) => boolean,
+    ) => {
+      const speech = await recentSpeech(signal)
+
+      if (
+        signal.aborted ||
+        answered ||
+        !speech ||
+        speech.parts !== lines ||
+        options.session() !== grant.sessionId ||
+        !requested(speech.text)
+      )
+        return null
+      lines = []
+
+      return speech.text
+    },
     /**
      * Sends what the person said, never words of the model: a text on the screen could have put
      * them there.
      */
     ask: async (grant: SkybergaGrant, signal: AbortSignal): Promise<ToolOutcome> => {
-      const end = performance.now() + waitMs
+      const speech = await recentSpeech(signal)
 
-      while (!signal.aborted && performance.now() < end) {
-        const last = lines.at(-1)
-
-        if (last && performance.now() - last.at >= settleMs) break
-        await pauseFor(50, signal)
-      }
       if (signal.aborted) return refused('live_paused')
-      const recent = performance.now() - (lines.at(-1)?.at ?? 0) < RECENT_MS
-      const text = (recent ? lines : [])
-        .map((line) => line.text.trim())
-        .join('\n')
-        .trim()
-
-      if (!text || text.length >= REQUEST_MAX) return refused('invalid_request')
-      if (!options.send(grant, text)) return refused('live_paused')
+      if (!speech || speech.parts !== lines) return refused('invalid_request')
+      if (!options.send(grant, speech.text)) return refused('live_paused')
       lines = []
       session = grant.sessionId
 

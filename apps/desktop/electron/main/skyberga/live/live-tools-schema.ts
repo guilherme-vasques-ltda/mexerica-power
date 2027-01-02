@@ -29,8 +29,7 @@ const showProperties = {
     type: 'string',
     maxLength: POINT_NOTE_MAX,
     description:
-      'Optional. A few words in the user language drawn next to an arrow at that control, ' +
-      'e.g. "click here".',
+      'Optional. Use "arrow" only if the user just asked to point at this control. The app draws without this text.',
   },
 }
 const stepProperties = {
@@ -77,8 +76,8 @@ const stepProperties = {
 const drawSchema = {
   name: 'draw' as const,
   description:
-    'Draw freely over the current window to explain something: circle it, underline it, trace a ' +
-    'path or write a few words. The drawing fades after a moment. It never clicks or types.',
+    'Draw over the current window only when the user just asked to draw, annotate or write on the ' +
+    'screen. For writing, the app uses the user’s own words, not tool arguments. It never clicks or types.',
   parameters: {
     type: 'object',
     properties: {
@@ -102,7 +101,10 @@ const drawSchema = {
                 'x and y of each point, one after the other, from 0 to 1000 across and down the ' +
                 'picture of the window you last saw.',
             },
-            text: { type: 'string', description: 'For text and arrow: a few words.' },
+            text: {
+              type: 'string',
+              description: 'Compatibility field; ignored for authenticated writing.',
+            },
           },
           required: ['shape', 'points'],
         },
@@ -129,8 +131,8 @@ const screenTools = LIVE_TOOLS_V15.map((name) =>
         ? {
             name,
             description:
-              'Point at a named UI control in the current window: highlight it and, with a ' +
-              'note, draw an arrow and that short note next to it. It never clicks or types.',
+              'Highlight a named control in the current window. If the user just asked you to point, ' +
+              'request an arrow too. It never clicks or types.',
             parameters: { type: 'object', properties: showProperties, required: ['role', 'label'] },
           }
         : {
