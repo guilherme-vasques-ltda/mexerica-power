@@ -3,104 +3,106 @@
 // in every way a shell may read it and from every folder it may run in: a folder nobody
 // confirmed is unknown, and is read as the worst place it could be.
 import { ENDLESS, budgetFor, rereads, spend } from './budget'
+import { movedTo } from './folders'
 import { fed, scriptsOf } from './interpreters'
 import { MAX_STARTS, launchedScripts, programs, promptScripts } from './launchers'
 import { AGENT_DATA, namesCredential, reachesAgentData, runsAsAgents } from './agent-data'
 import { changesInBulk, mutatesCredentials, redirectsToCredentials } from './mutations'
 import { goesOut } from './outward'
-import {
-  CREDENTIAL_TARGET,
-  UNKNOWN_FOLDER,
-  absolutePath,
-  credentialTarget,
-  folderOf,
-} from './paths'
+import { CREDENTIAL_TARGET, UNKNOWN_FOLDER, credentialTarget, folderOf } from './paths'
 import { SHOWN_COMMAND_CHARS, TOO_LONG } from './refusals'
 import { RULES, dropsDatabase, forkBomb, redirectsToDisk } from './rules'
 import { unreadable } from './shell-expansions'
 import { COMMAND_FIELDS, fieldsOf, namesShell } from './native-call'
 import { READINGS, shellWords } from './shell-words'
 import { readWrite } from './terminal-write'
-import { joined, program } from './words'
+import { joined, namedByGlob, program } from './words'
+import { REFLECT, SAFE, both, verdict } from './verdicts'
+import { SHELL_NAMES, wrappedLines, wrappedPlaces } from './wrapped'
 
 import type { Budget } from './budget'
 import type { NativeCall } from './native-call'
 import type { Outward } from './outward'
 import type { RuleContext } from './rules'
 import type { ShellCommand } from './shell-words'
+import type { CommandVerdict } from './verdicts'
 
-/**
- * `refusal`: what the agent is told when the call is refused without a card. `outward`: the
- * call sends work out or opens a secret, which only a delegated Task asks for.
- */
-export type CommandVerdict =
-  | { catastrophic: false; risk?: 'reflect'; outward?: Outward; refusal?: string }
-  | { catastrophic: true; risk?: never; outward?: never; reason: string; refusal?: string }
+export type { CommandVerdict }
 
-const SAFE: CommandVerdict = { catastrophic: false }
-const REFLECT: CommandVerdict = { catastrophic: false, risk: 'reflect' }
 const VAULT_ITEM: Outward = { reason: 'opens a Vault item' }
-const MAX_DEPTH = 4
+const MAX_DEPTH = 8
+const TOO_DEEP = 'nests commands deeper than can be followed'
 /** A line that may leave the shell in more folders than this is not followed. */
 const MAX_FOLDERS = 32
 const UNREADABLE = 'runs a shell command that cannot be read'
-const MOVES = new Set(['cd', 'pushd', 'chdir', 'set-location', 'sl'])
 
 /** How a line is reached: how deep, the input it was handed, and how much is left to read. */
-type Reach = { depth: number; input?: string[]; budget: Budget; asAgents: boolean }
-
-function verdict(reason: string | null): CommandVerdict {
-  return reason ? { catastrophic: true, reason } : SAFE
+type Reach = {
+  depth: number
+  input?: string[]
+  budget: Budget
+  asAgents: boolean
+  /** The nested lines already read, so the ways of reading a line do not multiply them. */
+  read: Set<string>
 }
 
-/** Two harmless-in-one-step verdicts as one: a card outranks advice to say it another way. */
-function both(one: CommandVerdict, other: CommandVerdict): CommandVerdict {
-  const risk = one.risk ?? other.risk
-  const outward = one.outward && !one.outward.advice ? one.outward : (other.outward ?? one.outward)
+/** A nested line, one level down: asks when it is too deep to be read. */
+function innerVerdict(
+  script: string,
+  folders: string[],
+  reach: Reach,
+  input?: string[],
+): CommandVerdict {
+  if (reach.depth >= MAX_DEPTH) return verdict(TOO_DEEP)
+  const key = JSON.stringify([script, folders, input])
 
-  return { catastrophic: false, ...(risk && { risk }), ...(outward && { outward }) }
+  // A line met again is not read again, but still counts as one more to run.
+  if (reach.read.has(key)) return spend(reach.budget, script.length) ? SAFE : verdict(ENDLESS)
+  reach.read.add(key)
+  const { input: _, ...rest } = reach
+
+  return lineVerdict(script, folders, {
+    ...rest,
+    depth: reach.depth + 1,
+    ...(input ? { input } : {}),
+  })
 }
 
-/** The folder a command leaves the shell in, when it ran in `cwd`. */
-function movedTo(words: string[], cwd: string): string {
-  for (const start of programs(words, cwd)) {
-    const name = program(start.words[start.at] ?? '')
-
-    if (name === 'popd') return UNKNOWN_FOLDER
-    if (!MOVES.has(name)) continue
-    const rest = start.words.slice(start.at + 1)
-    const target = rest.find((word) => word === '-' || !word.startsWith('-'))
-
-    if (target === undefined) return absolutePath('~')
-
-    return target === '-' ? UNKNOWN_FOLDER : folderOf(target, start.cwd)
-  }
-
-  return cwd
-}
-
-function commandVerdict(
-  command: ShellCommand,
-  context: RuleContext,
-  { depth, budget, asAgents }: Reach,
-) {
+function commandVerdict(command: ShellCommand, context: RuleContext, reach: Reach) {
+  const { asAgents } = reach
   const disk = redirectsToDisk(command.words)
 
   if (disk) return verdict(disk)
   if (redirectsToCredentials(command.words, context.cwd)) return verdict(CREDENTIAL_TARGET)
   if (reachesAgentData(command.words, context.cwd, asAgents)) return verdict(AGENT_DATA)
   const starts = programs(command.words, context.cwd)
+  const first = starts[0]
+  const wrapped = first ? wrappedPlaces(command.words, first.at) : []
 
-  if (starts.length > MAX_STARTS)
+  if (starts.length > MAX_STARTS || wrapped.length > MAX_STARTS)
     return verdict('starts its program through more launchers than can be followed')
+  if (first && namedByGlob(first.words, first.at))
+    return verdict('runs a program whose name cannot be read before it runs')
   const deferred: { script: string; cwd: string; input?: string[] }[] = promptScripts(
     command.words,
   ).map((script) => ({ script, cwd: context.cwd }))
+
+  if (first)
+    for (const script of wrappedLines(command.words, first.at))
+      deferred.push({ script, cwd: UNKNOWN_FOLDER })
   const input = fed(command) ? [command.stdin ?? '', ...context.feeding] : undefined
   let result = SAFE
 
-  for (const { at, words, cwd } of starts) {
-    if (unreadable(program(words[at] ?? '')))
+  const places = [
+    ...starts,
+    ...wrapped.map((at) => ({ at, words: command.words, cwd: UNKNOWN_FOLDER, handedOn: true })),
+  ]
+
+  for (const place of places) {
+    const { at, words, cwd } = place
+    const handedOn = 'handedOn' in place
+
+    if (!handedOn && unreadable(program(words[at] ?? '')))
       return verdict('runs a program whose name cannot be read before it runs')
     for (const rule of RULES) {
       const reason = rule(words, at, { ...context, cwd })
@@ -108,27 +110,30 @@ function commandVerdict(
       if (reason) return verdict(reason)
     }
     if (mutatesCredentials(words, at, cwd)) return verdict(CREDENTIAL_TARGET)
-    if (changesInBulk(words, at)) result = both(result, REFLECT)
-    const outward = goesOut(words, at)
+    if (!handedOn && changesInBulk(words, at)) result = both(result, REFLECT)
+    const outward = handedOn ? null : goesOut(words, at)
 
     if (outward) result = both(result, { catastrophic: false, outward })
-    const run = scriptsOf({ ...command, words }, at)
+    // Of what a wrapper hands on, only a shell is taken to read the wrapper's input.
+    const own =
+      handedOn && !SHELL_NAMES.test(program(words[at] ?? ''))
+        ? { words, piped: false, narrows: false }
+        : { ...command, words }
+    const run = scriptsOf(own, at)
 
     if ('unreadable' in run) return verdict(run.unreadable)
     // `xargs` keeps the input for itself.
-    const own = words.slice(0, at).some((word) => program(word) === 'xargs')
+    const kept = words.slice(0, at).some((word) => program(word) === 'xargs')
+
+    // What ssh runs starts in a folder on the other computer.
+    const from = program(words[at] ?? '') === 'ssh' ? UNKNOWN_FOLDER : cwd
 
     for (const script of run.scripts)
-      deferred.push({ script, cwd, ...(input && !own ? { input } : {}) })
+      deferred.push({ script, cwd: from, ...(input && !kept ? { input } : {}) })
     for (const script of launchedScripts(words, at)) deferred.push({ script, cwd })
   }
-  for (const { script, cwd, input: handed } of depth < MAX_DEPTH ? deferred : []) {
-    const inner = lineVerdict(script, [cwd], {
-      depth: depth + 1,
-      budget,
-      asAgents,
-      ...(handed ? { input: handed } : {}),
-    })
+  for (const { script, cwd, input: handed } of deferred) {
+    const inner = innerVerdict(script, [cwd], reach, handed)
 
     if (inner.catastrophic) return inner
     result = both(result, inner)
@@ -148,7 +153,7 @@ function readingVerdict(
   escapes: boolean,
   comments: boolean,
 ) {
-  const { depth, input } = reach
+  const { input } = reach
   const { commands, nested } = shellWords(raw, { escapes, comments })
   const seen = new Set(folders)
   let left = folders
@@ -182,8 +187,8 @@ function readingVerdict(
     if (seen.size > MAX_FOLDERS) return verdict('moves through more folders than can be followed')
     feeding = [...feeding, command.words.join(' ')]
   }
-  for (const inner of depth < MAX_DEPTH ? nested : []) {
-    const found = lineVerdict(inner, [...seen], { ...reach, depth: depth + 1 })
+  for (const inner of nested) {
+    const found = innerVerdict(inner, [...seen], reach, reach.input)
 
     if (found.catastrophic) return found
     result = both(result, found)
@@ -214,6 +219,7 @@ export function classifyCommand(raw: string, cwd?: string | null): CommandVerdic
     depth: 0,
     budget: budgetFor(raw),
     asAgents: runsAsAgents(cwd ?? ''),
+    read: new Set(),
   })
 
   if (raw.length <= SHOWN_COMMAND_CHARS) return found

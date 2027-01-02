@@ -4,6 +4,7 @@
 // program the text of a script (`watch`, `sudo -s`, `env -S`, `parallel`, `find -exec`)
 // hands that text over to be read as a command line of its own, and so do an alias, a trap
 // and a prompt, which keep code for the shell to run later.
+import { gitScripts } from './git-scripts'
 import { folderOf } from './paths'
 import { VARIABLE, unreadable } from './shell-expansions'
 import { joined, program, shortOption } from './words'
@@ -156,39 +157,6 @@ function findScripts(rest: string[]): string[] {
   return scripts
 }
 
-const GIT_VALUE = /^(?:-[cC]|--(?:git-dir|work-tree|namespace|exec-path|super-prefix|config-env))$/u
-
-/**
- * What `git -c alias.<name>=<command> <name>` runs: a git command, or a shell one after `!`.
- * `--config-env` takes the command from a variable, which nobody can read here.
- */
-function aliasScripts(rest: string[]): string[] {
-  let at = 0
-  const aliases = new Map<string, string>()
-
-  while (rest[at]?.startsWith('-')) {
-    const option = rest[at] ?? ''
-    const attached = option.startsWith('--config-env=')
-    const pair = attached ? option.slice(option.indexOf('=') + 1) : (rest[at + 1] ?? '')
-    const [, name, value] = /^alias\.([^=]+)=(.*)$/isu.exec(pair) ?? []
-
-    if (name && value !== undefined && /^(?:-c$|--config-env)/u.test(option))
-      aliases.set(name.toLowerCase(), option === '-c' ? value : VARIABLE)
-    at += GIT_VALUE.test(rest[at] ?? '') ? 2 : 1
-  }
-  const alias = aliases.get((rest[at] ?? '').toLowerCase())
-
-  if (alias === undefined) return []
-  if (unreadable(alias)) return [VARIABLE]
-  const given = joined(rest.slice(at + 1))
-
-  return [
-    alias.startsWith('!')
-      ? `${alias.slice(1)} ${given}`
-      : `git ${joined(rest.slice(0, at))} ${alias} ${given}`,
-  ]
-}
-
 /** The text a launcher at `at` hands its program to run as a command line. */
 export function launchedScripts(words: string[], at: number): string[] {
   const name = program(words[at] ?? '')
@@ -224,7 +192,7 @@ export function launchedScripts(words: string[], at: number): string[] {
       ? []
       : [`${value} ${joined(rest.slice(split + (inline ? 1 : 2)))}`]
   }
-  if (name === 'git') return aliasScripts(rest)
+  if (name === 'git') return gitScripts(rest)
   if (name === 'parallel') return parallelScripts(rest)
   if (name === 'find') return findScripts(rest)
   if (name === 'alias')
