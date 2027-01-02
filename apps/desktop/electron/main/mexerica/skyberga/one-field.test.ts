@@ -18,6 +18,10 @@ type Page = {
   boxes?: FakeControl[]
   option?: Partial<FakeControl>
   button?: string
+  /** The option is a tab, as Safari reads one: a radio button that says it is selected. */
+  tab?: true
+  /** The option never says it is chosen, as a tab that tells nothing of its state. */
+  mute?: true
   /** What happens while the question is open. */
   meanwhile?: (mac: FakeMac) => void
   answer?: 'yes' | 'no'
@@ -37,11 +41,13 @@ async function run(calls: object[][], page: Page = {}) {
   const inside = 0
   const pick: FakeControl = { role: 'AXRadioButton', label: 'março', on: false, inside, ...option }
 
+  if (page.tab) pick.selected = !!pick.on
   pick.press = (now) => {
     const all = now.windows.Safari!.controls
     const at = all.find(({ label }) => label === pick.label)!
 
-    at.on = !at.on
+    if (!page.mute) at.on = !at.on
+    if (page.tab) at.selected = at.on
     // Something of the page changes with it, as where a choice shows what it costs.
     all.push({ role: 'AXStaticText', label: String(all.length), inside })
   }
@@ -148,11 +154,33 @@ test('with no option chosen, one field and a button stay a message to nobody', a
 })
 
 test('a tab is no option: pressed after the text, nothing goes', async () => {
-  const tabs = [{ subrole: 'AXTabButton' }, { subrole: 'AXTabButton', on: true }]
+  const group = { role: 'AXTabGroup', label: 'Pessoas' }
+  const pages: Page[] = [
+    // As Safari reads a tab, in a group of tabs or alone: a radio button of no other kind.
+    { tab: true },
+    { tab: true, option: { on: true } },
+    { tab: true, boxes: [group], option: { inside: 2 } },
+    { mute: true },
+    // As another browser may: a kind of its own.
+    { option: { subrole: 'AXTabButton' } },
+    { option: { subrole: 'AXTabButton', on: true } },
+  ]
 
-  for (const option of tabs)
+  for (const page of pages)
     for (const calls of [[[FIELD], [PICK], [SEND]], [[FIELD, PICK, SEND]]])
-      assert.deepEqual(await run(calls, { option }), refused, JSON.stringify([option, calls]))
+      assert.deepEqual(await run(calls, page), refused, JSON.stringify([page, calls]))
+})
+
+test('only a plain radio button or box counts, and only when it says it is not selected', async () => {
+  const box = click('AXCheckBox', 'março')
+
+  for (const option of [
+    { role: 'AXCheckBox', subrole: 'AXSwitch' },
+    { role: 'AXCheckBox', subrole: 'AXToggle' },
+    { role: 'AXCheckBox', selected: undefined },
+  ])
+    assert.deepEqual(await run([[FIELD, box, SEND]], { option }), refused, JSON.stringify(option))
+  assert.deepEqual(await run([[FIELD, PICK, SEND]], { option: { selected: undefined } }), refused)
 })
 
 test('only a field that asks for one thing counts, and a name of a message wins', async () => {
@@ -190,12 +218,23 @@ test('a form of several fields goes as before, but not after a tab or to let som
     sent: ['12345,março'],
     reason: undefined,
   })
-  const tab = { boxes: [name], option: { subrole: 'AXTabButton' } }
+  const tabs: Page[] = [
+    { boxes: [name], tab: true },
+    { boxes: [name], mute: true },
+    { boxes: [name], option: { subrole: 'AXTabButton' } },
+  ]
 
-  for (const calls of [[both, [PICK], [SEND]], [[...both, PICK, SEND]], [both, [PICK, SEND]]])
-    assert.deepEqual(await run(calls, tab), refused, JSON.stringify(calls))
-  // A tab pressed before the text only brought the form up.
-  assert.equal((await run([[PICK, ...both, SEND]], tab)).sent.length, 1)
+  for (const tab of tabs) {
+    for (const calls of [[both, [PICK], [SEND]], [[...both, PICK, SEND]], [both, [PICK, SEND]]])
+      assert.deepEqual(await run(calls, tab), refused, JSON.stringify([tab, calls]))
+    // A tab pressed before the text only brought the form up.
+    assert.equal((await run([[PICK, ...both, SEND]], tab)).sent.length, 1, JSON.stringify(tab))
+  }
+  // A box ticked and unticked after the text is still a box of the form.
+  const box = click('AXCheckBox', 'março')
+  const unticked = { boxes: [name], option: { role: 'AXCheckBox' } }
+
+  assert.equal((await run([[...both, box, box, SEND]], unticked)).sent.length, 1)
   const invite = { boxes: [name], button: 'Convidar' }
 
   assert.deepEqual(await run([[...both, PICK, send('Convidar')]], invite), refused)

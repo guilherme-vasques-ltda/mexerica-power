@@ -109,6 +109,8 @@ export function decodeDriverAx(
             ...entry,
             ...(text && { text }),
             ...(on !== undefined && { on }),
+            ...(on !== undefined &&
+              typeof node.selected === 'boolean' && { selected: node.selected }),
             ...(filled && { filled }),
             subrole: str(node.subrole),
             ...(notice && { notice }),

@@ -28,7 +28,12 @@ async function run(calls: object[][], chosen: (mac: FakeMac) => void = () => {})
     label,
     on: false,
     press: (now: FakeMac) => {
-      now.windows.Safari!.controls.push({ role: 'AXStaticText', label: `${label} ok`, inside: 0 })
+      const all = now.windows.Safari!.controls
+      const at = all.find((one) => one.label === label)!
+
+      // As on a page: a radio button pressed is chosen, and a box changes.
+      at.on = role === 'AXRadioButton' || !at.on
+      all.push({ role: 'AXStaticText', label: `${label} ok`, inside: 0 })
       chosen(now)
     },
   })

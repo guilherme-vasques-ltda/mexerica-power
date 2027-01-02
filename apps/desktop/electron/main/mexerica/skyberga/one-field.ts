@@ -54,7 +54,7 @@ function picksOf(shown: Left, steps: readonly WorkStep[], index: number) {
 /**
  * Whether something pressed after the text is not an option of this page: a tab, or what the page
  * as it was read does not tell from one. What is in front may no longer be what the text was
- * written for, so no form goes, of one field or of many.
+ * written for, so no form goes, of one field or of many. A box that was unticked is still a box.
  */
 export const strayed = (shown: Left, sight: Sight, steps: readonly WorkStep[], index: number) =>
   picksOf(shown, steps, index).late.some((pick) => typeof sight.option?.(pick) !== 'boolean')
@@ -115,7 +115,7 @@ export async function oneField(
   )
     return null
   const { early, late } = picksOf(shown, steps, end)
-  // A tab pressed before the text only brought the form up.
+  // A tab pressed before the text only brought the form up, and so did a choice given up for another.
   const picks = [...early.filter((pick) => sight.option?.(pick) !== 'tab'), ...late].filter(
     (pick, at, all) => all.findIndex((one) => sameControl(one, pick)) === at,
   )

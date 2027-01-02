@@ -1,7 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a reading of a page says of the form in it: which of its controls are options, and whether
 // it is the form of one field. A tab is drawn as an option and only shows something else, so it is
-// never one. Nothing here is sent anywhere: the names are for the question on this computer.
+// never one. Safari reads a tab as a radio button of no other kind, also outside a group of tabs:
+// what tells them apart is that an option is checked and a tab is selected. Nothing here is sent
+// anywhere: the names are for the question on this computer.
 import { writesTo } from './form-names.ts'
 import { FIELDS } from './single-field.ts'
 
@@ -42,13 +44,19 @@ export function pageForm(snapshot: AxSnapshot, area: ReadonlySet<number>, called
     const node = only(step, OPTION)
 
     if (!node) return
-    const tab = !area.has(node.index) || node.subrole === 'AXTabButton' || inTabs(node)
+    // A plain radio button or box of the page, which says it is not selected: unsaid does not count.
+    const plain = area.has(node.index) && !node.subrole && node.selected === false && !inTabs(node)
+    // A radio button stays chosen once pressed: one that is not was never a choice of a form.
+    const fake = node.role === 'AXRadioButton' && node.on === false
 
-    return tab ? ('tab' as const) : node.on
+    return plain && !fake ? node.on : ('tab' as const)
   }
 
   return {
-    /** Whether an option of the page is chosen. `tab`: it is a tab, or belongs to the browser. */
+    /**
+     * Whether an option a step pressed is chosen. `tab`: it is no option of a form, but a tab, a
+     * switch or a button that stays pressed, or it belongs to the browser.
+     */
     option,
     /**
      * The form of one field, when the page read whole proves it: the field and the button are its
