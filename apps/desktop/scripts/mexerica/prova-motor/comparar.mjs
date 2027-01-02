@@ -20,9 +20,9 @@ const candidato = {
   'windows-arm64': '1c60417008e508f8762ed2a6af626b106ee5a0860f8ccbd3828132854a1ee3fa',
 }
 /** What each sample runs, and how long it may take. Changed by commit: the workflow has no input for it. */
-const PARTES = 'casos'
+const PARTES = 'destino,maos,tarefas'
 const GRUPOS = 'menu,janelas,folha,abrir'
-const LIMITE_S = 360
+const LIMITE_S = 420
 /** Skyberga's own helper, which reads with the pinned driver and acts by itself. */
 const NOSSO = 'nosso'
 const permitidas =
