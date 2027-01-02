@@ -40,6 +40,8 @@ export async function openApp(stack: Stack) {
     NUPHOS_CLI_CONFIG: join(root, 'cli.yaml'),
     NODE_EXTRA_CA_CERTS: ca,
     ELECTRON_ENABLE_LOGGING: '1',
+    MEXERICA_SKYBERGA_CHROME_PAGES: '1',
+    MEXERICA_SKYBERGA_CHROME_WRITE: '1',
   }
 
   execFileSync('open', [
