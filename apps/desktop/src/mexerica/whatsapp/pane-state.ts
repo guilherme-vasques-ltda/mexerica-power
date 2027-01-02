@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 /** What the WhatsApp panel beside a Bot's chat shows. */
 export type PaneTab = 'conversations' | 'media' | 'settings'
@@ -15,11 +16,7 @@ function notify() {
   for (const listener of listeners) listener()
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => listeners.delete(listener)
-}
+const subscribe = subscribeTo(listeners)
 
 function readWidth(): number {
   try {

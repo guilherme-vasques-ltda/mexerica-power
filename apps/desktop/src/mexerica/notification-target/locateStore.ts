@@ -1,5 +1,6 @@
 // Original clean-room implementation for Mexerica (MEP-1572).
 import { useSyncExternalStore } from 'react'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type { JournalChatTarget } from '../../components/agent/JournalPanel'
 
@@ -16,13 +17,7 @@ export type NotificationLocate = {
 let current: NotificationLocate | null = null
 const listeners = new Set<() => void>()
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 export function setNotificationLocate(next: NotificationLocate | null) {
   current = next

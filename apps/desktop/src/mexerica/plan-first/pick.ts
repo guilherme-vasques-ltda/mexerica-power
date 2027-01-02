@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 // Chosen for one request: never stored, and off again once that request leaves.
 let picked = false
@@ -12,9 +13,5 @@ export function pickPlanFirst(value: boolean) {
 }
 
 export function usePlanFirstPicked() {
-  return useSyncExternalStore((listener) => {
-    listeners.add(listener)
-
-    return () => listeners.delete(listener)
-  }, planFirstPicked)
+  return useSyncExternalStore(subscribeTo(listeners), planFirstPicked)
 }
