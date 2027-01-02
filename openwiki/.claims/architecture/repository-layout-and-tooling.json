@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:650535bcde9a91f907242375db12896c83e18558ab0a23620dd08a81421796c4",
+  "pageVersion": "sha256:337679753ea26c77c8e9bd6027739f68aca0a850d0a126a161fe0c2695be2818",
   "claims": [
     {
       "id": "claim_953c0587974640a08f45ae4116e1c43f",
       "statement": "Root scripts use Bun for development and Playwright for end-to-end chain tests.",
       "evidence": [
         {
-          "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:72eee7cb59f56ab14a8b0b7c8467606c7011953b219e7db0d3252d8e5441917c"
+          "resource": "repo://package.json#L18-L20",
+          "version": "repo-lines-v1:sha256:de6a42de25b41076452770449b7fdfa4beed982f926dc51fd69cd6363e442cb1:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGYwYmM2MDYyZWZmMTVlMDFlOTUxYmI3OGJiYjBkZGE2M2Q0OTUxMTllNTc2MWMxMGE2ZjA3N2IwNzA0YjJmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI1MDliMTEzZTUyZDdhMzc1YjljMDNhMGE1NWEzMzJlMzljMGMwMmExOGQ3YWNhNjQ3NDBmMTE3ODI1NmRmOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDkxMDcyMWViODk2ZGU4NGUyOWY1YzA2ZTkxMzg1ZTM1OTAzYTcyOTQ2Njc3ZTllZGRlMDRkMGQwOWFlMzk1NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDdhNmNlMTQyNjc5MDlhMTczZjdlMjNkNjM0NWUwNzI1MmVkOTY3MGI3OWM2MWI1NDQ4NGExNjMzYjYxOWU5YiJ9"
         }
       ]
     },
@@ -17,8 +17,12 @@
       "statement": "Prettier is configured once at the repository root with no semicolons, single quotes, print width 100 and embedded-language formatting turned off for Markdown.",
       "evidence": [
         {
-          "resource": "repo://.prettierrc.json#L1-L14",
-          "version": "repo-lines-v1:sha256:e5021313965d6b5ed4e26df37bfbb81c543d81edb6b52ee2c536dc8589fbc702:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2ZmIwOGZkYTFhY2I5NTdiNjExNmJkMzc4MTFhMWZlNDFhMDE2MTFjMDYzMWVkYmY3ODZkNjg4OWEyN2E1NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://.prettierrc.json#L2-L5",
+          "version": "repo-lines-v1:sha256:a16642dac20af338c84f4f7dc4612cf6c62402023f2eca7ff8e09d9dddacfc77:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmRjNzgyNGE5NTc0OTA0N2MzMzExYmMzNzkxZjkyYzZmNzQ2MWUxY2JmMGRlOGViZjU4ZGI1OTIyZGE1M2JmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTQwMjEwODY3Mjc1YWQ4YzkxOTUwOTA2ZGNmOWQ1YzRkNDM5MzI4ODA4YmY4YjBjNmQ3MmM3ODYxODEwZmEzMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTZmYjA4ZmRhMWFjYjk1N2I2MTE2YmQzNzgxMWExZmU0MWEwMTYxMWMwNjMxZWRiZjc4NmQ2ODg5YTI3YTU1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmQ1ZjVjNTYyYzY0ODNiZTVjYTRhN2UyZTM4YjE2ZjZmOTAyMmNmMzIwYjg5ZTI4MjRjY2MyOGRmMjQ4ZjcyOCJ9"
+        },
+        {
+          "resource": "repo://.prettierrc.json#L10-L11",
+          "version": "repo-lines-v1:sha256:7f6393a737646fc682443fcbfb044ff1421888ec4b3635dae5871e3c41fd9a04:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWIwYmM1OWJlMGYxNDY4OWU4ZTY0NjIyNDk1ZWY4NjI3ZGI2NzgyNGU0NjFkYjhkNjA3YzEwYWE3NDBiODkzMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODY5MmI4NGE3NDM1YTZkMDQxM2MxNTcyZmRlYThlYTEwYzFmYjAzNjg4ZmQyYjkxZTY4ZGY2NTQyZDFjMjMyOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGY4Njc2ODM4ZGJhNWQ5ZGM4NThkOGRmMDQ4YzgwODljZWJkOTk2NGM1ZDc2OTczOTY2YTExMTM2NDk4NDk5YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGI0OGIzMTdlMTlkZDc0N2M3OGQ5MjViMzYxN2NmOGUxMmI3MWYxODY3NTJkY2I1ZmNmYTkzN2UzZjM0YWU0ZiJ9"
         }
       ]
     },
@@ -27,22 +31,34 @@
       "statement": "The local `nuphos` ESLint plugin registers five custom rules: no-large-comment-block, no-duplicate-comment, no-history-reference-comment, no-orphaned-doc-comment and no-unawaited-async-assertion.",
       "evidence": [
         {
-          "resource": "repo://eslint-rules/index.js#L1-L16",
-          "version": "repo-lines-v1:sha256:a9dd1548a58abd27be90a1fc499d20ca835e9e3043e5411e56bafed877055ce7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkNjkzN2M3MjdkY2M0YTQ5NTdlMWU0YjZkMmQ5MGE4ODgyMjk3YWExMGY5Zjk0ODFlNWZiN2Y1NGJiZjZmOTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://eslint-rules/index.js#L9-L15",
+          "version": "repo-lines-v1:sha256:30bc0beba3fc6f93b47f23ead8fae6e35b22d33d4cb4675ef3b0359b41a23663:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTYzNzVlYzlmYjAwNzIwOWZjNGFhYzlkOTc1MThkZGI0Zjk1Yzc5YWQ3ODc3Mzc2ZDBhNGJhYjc0NDE0MmYwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQ1Y2QyZmI0ZjNkZjg4NDUxNTI1NWIzOTUyM2YyZjhiNTQ3MmJlZWE5ZjU2NmZmY2EyMDRkYjgwMjU2MTA0MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmI1OWEyYjc4NzFiYmM0MzkxZmM4OWQ5NTFkYWNlNTkyZTE3NmM4ODM4M2Q5OWY2ZTM1NTE4ZGYzYWU1MGQzMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
         }
       ]
     },
     {
       "id": "claim_8cf3fe194d4549bd8ea126b2813110ba",
-      "statement": "The import-cycle check runs madge with skipTypeImports over the backend and Desktop sources and treats a recorded baseline as a ratchet: new cycles fail and vanished cycles require refreshing the baseline with `--update`.",
+      "statement": "The import-cycle check builds a runtime import graph with type-only imports erased over the backend and Desktop sources, runs madge on it, and treats the recorded baseline as a ratchet: new cycles fail, and vanished cycles fail until the baseline is refreshed with `--update`.",
       "evidence": [
         {
-          "resource": "repo://scripts/check-import-cycles.mjs#L155-L205",
-          "version": "repo-lines-v1:sha256:d6051629e18f70a0149fa57195e95b19dcdc35ef5dae11455a0bd6fb7e7b29bc:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyMzZhODFhNDg2NGJjNTM3YjE0MzRlYjMyMzIxYjQ2Yzk1NWI4ZmQwNThiOTcwNDJkYWI1YTc4MTljZTE5ZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllOGE0ZWIwYWQyNTNiOTFhYWJkMWRlY2EwODYwNzkxYjhkOGRkZmFhNWFiMzFkYWYyNjMxMjFiZmZmYzBmYWEifQ"
+          "resource": "repo://scripts/mexerica/import-graph.mjs#L26-L30",
+          "version": "repo-lines-v1:sha256:2956fc0105d3a00855e85224a5c6236adbc6ce47beb3c3efda1f23558bd49a4e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGM2N2I5MGM0ZDhkZDUwNzRjOGM1ODQ2YzA0ZWQzOTRkNWRmYzE5YjI0N2Q3NzZmMzk0ZjZiYjc0OTIwOTQ5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODZhZjdiMTBlOTJjYTgzMjIwYTU0ZWMwZTdjZjkwZDczYzcwNDY3MmQ4N2FiNTY3ZWI4Mjg3MzFhOWFhNzc5NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGRhYjlhYTZkOGZkM2U2ZjRlZjk2YjQwN2IwYWE5NDE2YTU2MWYxNTQwNDYyNTNlN2YxNzNmYWU1ZTdlZDYxNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDdhNDBhYThjZDMzN2U2M2Y2MTA2ZGIzODE1MTU1YjAzYzkyMzRiODRiOWIyMzgxODMzNGUxMDFiM2ZjNzk2ZiJ9"
         },
         {
-          "resource": "repo://scripts/check-import-cycles.mjs#L8-L31",
-          "version": "repo-lines-v1:sha256:386e3e92f540d3036999773ffb98b630a3ddef743b4c381fb08ed3bc9d63f1ef:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyZDlhZDZjNWUyYzlhODRlYjRhNTMxYzIxNDM5MGM4MGQxZjc1MWI1ZWIzMjk5Nzk4YzJjZWNlMzE5Nzc4OWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhOGUyOTgxM2VlYTEwODc5MjYxZjJlNzBhMTRhMWUyNzY2YTgzZGM0Yjk5MmNhOTFlMTBjYmM2ZjE5YjIwMzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkODBmZjBiYWU4ZDBmMGVjZWQ2YmZjMjE2OTFkOGUyZTEyMDU3MGY0MTliMWY4Y2FiOTU3NzY5ZDM5YjU5YjAifQ"
+          "resource": "repo://scripts/check-import-cycles.mjs#L20-L35",
+          "version": "repo-lines-v1:sha256:58cccf81f6c3d8852a9e19e06d6d3c7dadd6810c751ddcdfb273ec5907ba1fcc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3NTg5YmMzNWI5MzUzODU3ZWJlN2IyZDA1Y2U0NzlkNTM2Y2ZkMDQ0YjQ1ODBkZjcxYWQyMzMzN2UwYmVlOGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NDE2ZTA5Zjc4YmEzMTZjMDMyNTY4MjEzYjg1NWVlNzU2ZTQxNTY1ZDkxOGYwOTUxOWM4MWZkNjIwZjQwNjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1ZTQxZTk5NjlhZGZlZDQxY2NjYWExN2QyZTkyYTExNWQyMzRjMWNhOWY4MzJlYzQyZTVhOTY1ZjNiNDU1Y2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1NDIyNTVjZGM5Njk1OGE4NmZmODYxNTkzMmVkNzYzMjk2ZGI0NjgxNDBhNTQ1ZDBkNzBkYzQ2YmY1MDZiOTgifQ"
+        },
+        {
+          "resource": "repo://scripts/check-import-cycles.mjs#L113-L119",
+          "version": "repo-lines-v1:sha256:97ac9a215b63857a568008f3000401b674dfcc00e084434738713a23b5febe97:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTA2ZmEzMDdhYzA0ZWYzYWU4MzQ3ZjQ1OGIyNTY0YmFlNzI0NDQ1YjBmZWJkMGYxOGE1Y2U5ODkxZWRiMmRkMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWMyOGZiNjdiYzM2NGRlYmM0MThlZjk4OWUyYTMyNTVjYzU1YTlmOThlODYyYmVmMmI5ZDM5MTA0OTUwNzdjNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmJhMjUyNDZhZjE4NTUxNTE2OWJiNWU4Njc0ZGE1NWExNWVhOWJlMzRlYWU4ZjYyOTRhMjY2MWQzNjA3ZDY4ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzYyOGEzNjU5NzdiYTRkNzY2NjNmZTFhM2VlZmM4NWM1OGFlYTEzMzc5NmMyNWI0MjRiZDA3NTk4NzdmZjEwZiJ9"
+        },
+        {
+          "resource": "repo://scripts/check-import-cycles.mjs#L155-L170",
+          "version": "repo-lines-v1:sha256:57817acd93b31741c7eca1b716cf4d27628248d09d753cab0a4ad10a36411062:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1MzNhZGJiYTU5ZmE5ZDViODY5NWI2MmU1ODQ3ZTdhNWMyNGZhZWI3ZWJkYmMwNmUyMzYwZTk2YzQ3MzRjMDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkN2YwNmE4YmFmZTkzZWFmYTA4ZjZkZWNhZWUyNmZkY2Y0MTRmZjJhZmZiMjQ5NmRhNmFlZDZkNTUwOTI4ODIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkMTkwZjg1MzBjZjNlNzEwYzA5Y2UyMDg5MDA0NDIwMzQzMjhjMGM4Mzc3ZjE3ZjdhMTYzNzI3ODRmZDgzMzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdiZjAyYmVjYzM4Mzk2ODRjZDk3OTExMmViZWJkNmUxNjEwNjIwZTg4NDMzMTc1MmE5YWEwNjJkZjc5ZDhiMjYifQ"
+        },
+        {
+          "resource": "repo://scripts/check-import-cycles.mjs#L181-L193",
+          "version": "repo-lines-v1:sha256:cd4e096a980aae83fd0c1618a320c0b24d81a3b0705d122d541998c85d6f81e6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3ODU0MTZhMmYyODk3NWQ0NDZlNTYyMWMzMjA4NTc3NGE5YzcxZGYwN2I5YTEzMzM3YWJhMmU2Y2UzZmJlNmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkMTkwZjg1MzBjZjNlNzEwYzA5Y2UyMDg5MDA0NDIwMzQzMjhjMGM4Mzc3ZjE3ZjdhMTYzNzI3ODRmZDgzMzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkN2FmYTQwMDg0NGYxOTRhZWUwMTk4MTZiYjhkYWJmMzQ2MWI3NjFmMDM0ZmUzYzQwMjNhZmJlYjUyZDkxZGQifQ"
         }
       ]
     },
@@ -51,18 +67,42 @@
       "statement": "check-lint-config-integrity fails when a hand-written ESLint config block enables a rule that cannot report, such as one disabled by eslint-config-prettier, deprecated, misspelled or with an empty visitor.",
       "evidence": [
         {
-          "resource": "repo://scripts/check-lint-config-integrity.mjs#L1-L36",
-          "version": "repo-lines-v1:sha256:8da3f6cb7b187d6353f185db859388366139520d11df0e23e34a11e4251530c9:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1OWM0Nzg3MmI3MWYxMjU4OTk0Mjg5MjQ2NGU3NjRjMGRiMzUwYzIwYjcyMjI4NjQ1NjE1Y2MzNmUwYTA3MjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMwNzQ0YjBmOWFiZmJhM2JiZTM1NmYzMzViZjc4NDE1MmQ0YzMxNTVmMjI0YTdmZjQwZjc2Yjk0MmUxYmM3NTgifQ"
+          "resource": "repo://scripts/check-lint-config-integrity.mjs#L7-L9",
+          "version": "repo-lines-v1:sha256:c8f4247d7a9a0f9c87ecd0bd76c1897db3eab98ffe8c6f1da5be305f07cc90f1:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTllYTRjNDAwMTkxOWYyN2Q5NzFiMmQ3ZWFkMmYxN2U0NzFhMWZiNTIxYmI3YTU2N2YwN2RjMzdmMWQ3Nzg4OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGM5YmQ5YmVhOGY0NmZiNTFjMWU1ZmVlYTY2ODk5ZmNmMzFmZDgyZTM3M2M4NGEwZjE2NWFhOTIwMDdmMmE2NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmQ0OTBhODI4ZjM1NGQzZDAxYmQ2NDU1OGU3YTdkYWIzODA5MGViMmI3YjgxZjQ3MmYzOWUxOWY3Njk0ZjVmNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmI2ZmUyOThmYjY4YjQ2NjU5Y2UyMGZkNTE0NDY5YjMyN2RhZmVlZTliNGU2MDc2ZmNkZjc1YmE5NzFmYTY2NyJ9"
+        },
+        {
+          "resource": "repo://scripts/check-lint-config-integrity.mjs#L54-L63",
+          "version": "repo-lines-v1:sha256:818a67a112bcd6e2b8eae3277e74cb5f01c125f31906b1f2ac45203386580a77:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjZDI3YjM4YjBkZTM4Nzg2OTI0ZjE3YWJiN2Y2ZDQxNDBiYzgzZmJkYTU3NWE5Yzg5Y2U0ZDFhYjE0MjRjNTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4NjgzM2I5Mjc3MTUyY2RlMTM2YzVjOTNhM2EzZDA0NjkxYmVjNDkxMmVhOTc3YTU4ZTQ4ZTU5OGJiZWVjZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxZWNkNTY1NjkzYjE2YzVhZGNjNGMwMmJjOTk0NzAzNGFiMzA1MDdmYzQ3YjAwYzgzOGIwYmJkMzEyODkzZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2YzNjNTJkN2JkNzEyNjdkMDJhMzMzZjA2Y2RkODNmNTgxMWFmNjc3ODIwZjRkOWMzOTU5NGJhODcyMWYwNDMifQ"
+        },
+        {
+          "resource": "repo://scripts/check-lint-config-integrity.mjs#L79-L81",
+          "version": "repo-lines-v1:sha256:306f5c707c88644f67afc3144d1e5213bccc11a1c66d27c29bdcfed603ee7bbf:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjVjMmU5NmZlZDg5MzYzODE2YWUzNzQ4NTY4ODI2MzYxOTJlNjMyNzA2MzRhMzdkNmY3YTBmZTUxMTBhOTExOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzFhYzg2MTU0MWQ4MTIzMTRmMGVkNThjNWQ0NzQ2ZWNmM2NmNmNkOTMzODM4MmE3NjBkNzdmZGFmY2RlMTFiYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmY1NjNkODhhYmQ0YWRiMDI1MmVjMWEyYWVjNDhjOTA1ZTk5OWI2ZGM4Mzc1YTlkNjU5YmMwODE2ZTNiYzkzZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzlmZGMzODYyNTBlYzcxOWNmN2QzN2M2ZGIwMmM3MjU3NmNlNDNkZGE0MmVhMmRjNTNlMWRkOWYwNzVjZjMxZiJ9"
+        },
+        {
+          "resource": "repo://scripts/check-lint-config-integrity.mjs#L96-L108",
+          "version": "repo-lines-v1:sha256:40ee006185973926dbd53fe03d6c35601af31a131bfd86e8d1e19601f7b9c711:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3NDZkYjhlMDEwZDM1NTA0MTk1YjEzYmRjOWEzMzU5MGU0YmI2NWUzOWM3NDZkMDljMmQxZjYzNTliODNmMTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3ZDg2MzJlNTRlOTI5OGFiYjk1ODcyN2UyZDUxNDA4YWJhZjEzNjYwMzUzNzkxMDE0MGFiZjY1YjMwYWI2MTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxMzA2N2ZhZjk1ZDBiMWJmZTY2NmJiYjQ4M2RmN2Y0OTQyNWZlNzFkNThiNTM4ZTAzOWMyNGJmMDVmOWZkMDAifQ"
         }
       ]
     },
     {
       "id": "claim_da68378b80f841d88b34a982ae7ea367",
-      "statement": "The fork selects PR checks by changed paths; the heavy suites are separate from the required verdict.",
+      "statement": "PR checks select scripts, backend and desktop jobs by changed paths, and the heavy-tests job stays outside the required `Mexerica PR checks ok` verdict.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:d3f37f14e4d55461cd5c85fbd3e6b9f7b7a7aace0cf5bfde688e551fc4dc9519"
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml#L40-L52",
+          "version": "repo-lines-v1:sha256:7ab362bcb1d452a03ef3c011f669dac2e47282132acfacc1b81a45fac9d1b7b8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4ZjkyMDE5NDAxNmUwNmM2MzhhM2NkMWI4NDFlNjY4ODQ5ZWU2OTg0YjM0YWM2ZjU4NTBkYjczMDRhMzE3N2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4YjMyZTUzYjc4NTUwODM5NjhkNDc4NmU1N2FhYmQyNDM0YmFlNzVmNTg3MzEyY2U0ZDQwMWU4YWE5MDcxZTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhNGViZjk4NjFlNjgzOTk5ZjhiYmJkZjljM2RlZDc2YWFmOGY4NDc2YTc2OTNlMjYzNGQ1ZjU2ZGJhOGQ2MWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1OWFhZWQzNWNmYjllOWJiMTMyYjlkODcwMzM1ZWVjNjYyMzdlMzZkY2M2OTg2OWJhNjRjNDA3MzEyMjBmMmYifQ"
+        },
+        {
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml#L96-L97",
+          "version": "repo-lines-v1:sha256:f8f90dd979927d3eb6ce4bbe1202f98001c28688b16a35876dd590a86cfac036:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDJkNTBlZDMwMzgzNzU2YzhlYjkzNWFmZjM3YjA5NmU4YThkZGMyNzExZjVhZWNlYWVkODE5NmFlNTFjMGM1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWI3OTkyYTI4YzM0ZjdhZTczNDE2NWY5OTZiMTkzZWE3OGEwMmM5OGU0YmQyMmI2Y2U3NmQ1YWRlNzUzZTU1MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGRjZWEwMDI2MWEwODhkYTgwMGZmZmE0ZjRlOTA1MDhmYTM2MDQ4ZDYzODYzOWUzNmJmOTY3ZDFlNThkNGQxMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmFkYjMxYzMzYmMyMzg2NjA0ZGQ0NzJjYzEyYWNkZGY3MGRmNWM4MjZiMDM1OGI3YTkzYzlmYTBkNTQ5YzE2MiJ9"
+        },
+        {
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml#L493-L495",
+          "version": "repo-lines-v1:sha256:e6d25ecd3fb61baef62eb13c4f0619339eb1142afbe1818413b357bb446f7166:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDM0ZTA0MDQ2MzNiNDBlMTVkOTYyM2QyNDQxZTlkNDI5NzczODhhOGY3MTY1YWRlMTRjMGU4ZWM2NDMxMWQxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDBkY2JkYzJjMWRlNGEwMDcxMTYwM2RhYWNkYWI1MGFmNzk1YTU4NzI5YjYxODgwOTIyNmZkNDUzMDRiNThkNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGIzMzQ0MDE1NTVkZDU5YjRjMzgwMDhmZGY2YjRjNjNhMWY2MDM3OTdhMjRhM2M5MmMwN2QyNWQ4ZjViNmZhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmU3MWUzNDNkMjg1NDBjNzI3YTQ1ZjFhNDgzZTBhYjdhMjAwNjcxOTQ0YjJmOTUzNWE3ZDI3NThiMWUxMjg2ZSJ9"
+        },
+        {
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml#L544-L546",
+          "version": "repo-lines-v1:sha256:24a7ede5104a37230ffa48fe9bfc1eb5c83cd0a710eddcf51d3628c07f0d44db:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDE5OTcyOWM5Mzg3Yzg4M2Y1Y2U5ZmUxOWQ5Y2ZmZjE3NTk1NmFkOGVmNmM1ZTUwZDNlNzdlOTgzNzlmYWIxYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWQxZThmMmM2ODU0YzhjNWYwOGJiYWJjZGNhMGJmNWU4MDE4ODhkMTNiYWRmMjM2YmM5NDUwMzY1MWQ3ZTAxZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmZiNWE2MTAyNDlmOGI1NTU5NDUyZTc4Mzc4MTRiZTM4NzQ3N2VmMDg5MzZlZjkzYmJlYzEwYzBkYmI2ZDllOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTI0MmY3NjFjMDUwNTI1Mzc2MjRkZTlmMmMwZDM4ZjQ3NTI4OGYyYzI0MTRmMmE0M2I0ZDlmYjUzMDE2YTIzNyJ9"
         }
       ]
     },
@@ -71,12 +111,20 @@
       "statement": "Every non-merge commit must carry a DCO sign-off matching its author, checked by scripts/check-dco.sh in the `dco` CI job.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:365522ad6a54a802e06b4dd61380a763678c11b73fdba5463ace08c489d0f3f7"
+          "resource": "repo://.github/workflows/ci.yml#L99-L101",
+          "version": "repo-lines-v1:sha256:7601aac4328f48300b9a82a8fc9abaa2af0d25c5867bf8a9bf18b7f7d7302f7e:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzE3NjUxOGVmZDhmZGNiYzE2ZWE0YzUyOTMwNDY3MTc4OTM1ZWYxNmVkNjEzM2NiYWVlMzJhNmNiYjM5Mjc5YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWNhZmY4ODkwYWE3OTIwNjk3ZGRmOTAyYTdiODJiZTQyMDc0ZGJiMjY2OWY2ZTc2YjUyZDEzNzc0ZjFmNzMzNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjM5MThkOTc0NDVmN2I0ODNlMGU4MDE5MWQ0ZDA0ODViY2IyZjhkZGY5M2YyMDM5ZTVjY2M2ZjEyMDRkMWY0YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmE1MDJlYTEzYzZhN2EyYzVhZGQ3NTBiNTQ3Mjc5YjVlMmRmMGEyMTVlZmZjMjczNWI5ZWY2MGEzOTAyYWY4OSJ9"
         },
         {
-          "resource": "repo://scripts/check-dco.sh#L1-L20",
-          "version": "repo-lines-v1:sha256:10bcfdb6eaacdeecc72712e8ce756b28bb3a5f0df573e7496bbf172793b1af4c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1ZTVjZmE0ODc4MDM2YTlhNmE1ZmMwNGVkNjlhMGJjN2I3ODY2MDZkZjdmNThmZWVjMmJkMTcxMzE4NzJjZWIifQ"
+          "resource": "repo://.github/workflows/ci.yml#L121-L123",
+          "version": "repo-lines-v1:sha256:1568511b17fc92a8833e4bd46f8a44363b95fdd89e9236f0852374ffb0e70a0d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzQwZmFkMGUyNTU5NzVkZTNiYjliYTgyMWUyZmE1MDlhM2I0NWYyYTE5NTljNDYxZGE3MjMyMGQ3Yzc1YTdmZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGJlYjQ5YmVmNzcxM2U5YWUwZDM1MzZhNTk3NjhhODU5YWNlZTlmOGNjMzRkNWYyMmYyMWQ0MTkzZTZjNzMwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWQ0ZmJkNmJiOTYxM2EwNTg0ODE4YWFiNTUwNTdjYmNkZmM1ZWMxZmViMTQ4ZTI4NjE0Y2Q2MWIwNjViMjQwNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2ZjMjZmMWU2NWRhNTZhNDliN2UxNmFlMjFkNWYzOTgzMjU1ZjQzNmIxNjcwM2IyMWU3Y2MyYjNhZTE0MThjZSJ9"
+        },
+        {
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml#L106-L108",
+          "version": "repo-lines-v1:sha256:d5225f8ea215e857fb4815c7250147c4a2b92a00f8265828477a035f66141539:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzE3NjUxOGVmZDhmZGNiYzE2ZWE0YzUyOTMwNDY3MTc4OTM1ZWYxNmVkNjEzM2NiYWVlMzJhNmNiYjM5Mjc5YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDY3ZWZmMTQ2MzhmYmE0NmIwNmRmNWE5YWNiYzM2YjMwNDA3ZWRjNjc4Y2U3M2U0YTM3MjNlZDVmOGExZGY0NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjcyNWUyM2NkYzI2ZjQ1YjYyN2VlMDUwZjQ3ZDEzYTUzMmRjMTJjYjM0MDliYjAxNDFmNjY0NWUyOGUwZjExMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDFkYmI1NmMyNmRkMmI3MjhiNDk1NzE1NzJmMmNlNDg1ZWRhN2Q0MWNmMGJhN2U2OWYzOGI3NzdjODY4YTZjZSJ9"
+        },
+        {
+          "resource": "repo://scripts/check-dco.sh#L1-L3",
+          "version": "repo-lines-v1:sha256:6e5fa8fd4c30171516d9e9e1e274ed5daed863bdf0e06b47df33c4c446c795ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWQ5NWZjMDRhODBjOTUyZjQ5Y2U0MTg4NjI3YzUzYjBmYmU4YzQ0MDQxYjk1MmQ1OTJhY2QxZGU5OTg2MTQ2NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWYxMThhOTZjMTVhZTBjMWEzMTE2ZGE3NjJiYjk3YWNlMmJiMzQzOTMxZmQxOGM0ZmY5NzZlMjgxNjEzNGYzOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzU1NjA1M2VkZTcxZmM0YTE4MWMzMGRlZGEzNjg3MjYxYmJhNDgwNmMzZWViZDgzNjhhMDRmMjkxYWM5YmQwZCJ9"
         }
       ]
     },
@@ -85,12 +133,12 @@
       "statement": "packages/design-tokens holds semantic design tokens in src/tokens.mjs, exported with a Tailwind adapter that Desktop uses.",
       "evidence": [
         {
-          "resource": "repo://packages/design-tokens/README.md",
-          "version": "repo-file-v1:sha256:e7a7fd197c3371cc920ada207d96a7edfd2ff54818256faf7949ea19579110fa"
+          "resource": "repo://packages/design-tokens/package.json#L8-L10",
+          "version": "repo-lines-v1:sha256:4bd0368d51ec11fa8be720fc166289ef6eb04cb3c2f909c1ccd2ef0ab1c1d8d3:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2MwNWJiOWY0YThiOTg0NTEwZjgxNWE1ZmM0MDc4ZDc3YzVhMjBlOTNmMzM3M2RjNWRkZTRhMzQxZDFiNDBjOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjY5ODU4YjMyMDEyODc4NjExZGFlYmZhMWE3YzkwNjUyYzk3NTMwNmVmNmRkOGVlOTY2YTE3YWRiOWMwMzYxOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzdlZWMwNGNmZWI0MjVmNjU4ZmU2ZTI3NDc5MzZlYjE0YzJkNzZmOWIxY2ZmMGFiMmVmNjIxODYzMDRiZWFlOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDY4NzA5MzAxOGU2MjMyMTZhOGVhMzA4Mzc3ODYxZjhiNTY3MjIwODM5MzcxOGZmZWZlZjE3ZmRlNDY3MTI5NCJ9"
         },
         {
-          "resource": "repo://packages/design-tokens/package.json",
-          "version": "repo-file-v1:sha256:3bc57d9078331b0fed5e25d9cc7a50201e4612215ce28b97bb2796c2403cf59a"
+          "resource": "repo://packages/design-tokens/README.md#L9-L13",
+          "version": "repo-lines-v1:sha256:499a4fc663e7f2f77a81de9e42ee3c464569e0ec25dab00175ac545b18e40482:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjRhMzkyMWE0YTRlMTFiZmI3NDYwZGRlZTkxODE2ZjU5ZThkMTU1NjBlNzY3ZWQ2NDNhODAzNzhmNzg0NDEwOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjFiZmY0NWI2MDNjOTA1MzgzOWE1OWM3NjE4ZDFlNTRlZjEyZmRiM2I3MjJmMDYxOTcyMDI2OWNmY2I5OTg3NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzkyMTg3M2FkNTBiMGFmN2Y4ZGQ1MDk4YjhlYTRhY2RlMDNhMzU1NGUyZDk4OWY1MTI3MGU1MGNlZGI0ZWY3ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmVlNzVkZmE0N2JkMmQwMTkzNDk5NGRmMmEzMzE1MDdlNzYyYmFiNTIyOWQ2YzA0YzhkOTVhYjM2YzFhZDY5NSJ9"
         }
       ]
     },
@@ -99,8 +147,8 @@
       "statement": "The standalone Chrome client uses TypeScript and Bun.",
       "evidence": [
         {
-          "resource": "repo://apps/extension/package.json",
-          "version": "repo-file-v1:sha256:b75ba0e5cb4ac03e91f6f55f507a61d81f8c02198b02fc15976621606bbe59b2"
+          "resource": "repo://apps/extension/package.json#L9-L11",
+          "version": "repo-lines-v1:sha256:6c601e2282b0d5c97a516944d76756ff9c4e6a27a2868e5d5ba545a9df54f6fc:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjk1NTkyYjcxMTQ3YzhhOTgzOTA2NDkwZmI3ODc5ZmM0NzJhOTgyNTAyZjU0ODkyNGFkYzJjYTBjYWYwYmUwZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTViOWFiMDFhYTNkZmIzYWI1ZTkzYWNlMjNhODQ0NmExMjE2MmVjZDAwOGY1MmEzZWNiOWFhZTNiZDY4NmE3YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGUwMTJkNGRjM2NjOTNiNzYzMTAyZTc3YmM0MjBhM2NiOTNmMjQyZWVlNTU3NjIyMWNkZmJjY2ZmMjA4NjFhZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODA2Mzc3NTE5NTM1ODNiMmJiZTY0NDBhMWI2YWU0YzFjMzBhMzhjMjYyMTc1ODBkMTY4Y2Y3MGE4NzgwMzAwZiJ9"
         }
       ]
     },
@@ -109,20 +157,12 @@
       "statement": "The layer check enforces import count ceilings per boundary, reports possible reductions and runs alongside its unit tests in PR checks.",
       "evidence": [
         {
-          "resource": "repo://scripts/check-layer-imports.mjs",
-          "version": "repo-file-v1:sha256:1a4e9648db1c9c7c8b542ce6825bdcea6a32a17fd3cb825cdc9136f1ba30b639"
+          "resource": "repo://scripts/check-layer-imports.mjs#L206-L222",
+          "version": "repo-lines-v1:sha256:e21574586b2b5b9032ee1034689f99cfba94654cd3240efa3f6b23fe56006130:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkMmIzYTY4MTQ5ODQ3ZDNiNTBkZjJmNWEyYjlkMDU2NjI5YzZmNGI1ODRlZTk3MzkyNTk5OWQyZWRlMGUzYzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3N2YyOGJjNTBhZmFjMGFhY2U4NmJlNjFkMWFlNDlkMzA4OWNiZjZmMmViZWM0ODNmNTdhMjExZDFjZDk1ZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3NjY4MzhkMmRlY2IyY2NmNDViYWFiMGE5YjQzNDg0ZmE1MTA5MmYwZGM4YWEyZDc4Y2JiNDdjNjg5OTFiNTAifQ"
         },
         {
-          "resource": "repo://scripts/check-layer-imports.test.mjs",
-          "version": "repo-file-v1:sha256:c43d5666b558d91c3d19bacb404e201edf3bb563198970d66187205a181b5452"
-        },
-        {
-          "resource": "repo://scripts/layer-imports.baseline.json",
-          "version": "repo-file-v1:sha256:9bc74e416bd219213bde5e51630c3c8a21087cf331ca0a95e71cd95b4f3cf513"
-        },
-        {
-          "resource": "repo://scripts/mexerica/pr-checks.test.sh",
-          "version": "repo-file-v1:sha256:85111d8594181e95b06d8bd49edc6bdb3f5f6fe79515e119b4feb60c031fa642"
+          "resource": "repo://scripts/mexerica/pr-checks.test.sh#L453-L454",
+          "version": "repo-lines-v1:sha256:2714fec239fe2957e2ab5fb3faf48ecd53253b0139d953ed9bd15a41010e2fe6:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTFlZjg2OTRiYTFhYmNkZjhmODA2MGY3ZGFhOWEyNzYyM2FlYjA4Njk1YTk4NGM2MzhiZmQxOTc4M2NjN2ZjMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDM0YmQzZjVhNzYwYzBkMGI2OTRkNDlkNWRjMDFmY2MwZDk3Mjg1NDQ2ZjE1ZWUwMzRiZDczMWZiN2Y4OTljNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTU5MGFhNjc3NjA5MzExYjcyZTIwZDI2MDlmMmFmMTQ2MTVkOTE5ZTI4Y2JjMWMzNDhmYzc0MTkxMWY2OTllMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWE3MzQxNmJhNmJjOWQ5ZDhiMTk2YTcwYjk2MjlkYjQ1NDgzZjI1MzI5MjFjMGI5MWZlN2U3ZWNlMmJiMTAxZiJ9"
         }
       ]
     },
@@ -131,40 +171,46 @@
       "statement": "The path check normalizes tracked names and detects collisions across script extensions and directory index modules.",
       "evidence": [
         {
-          "resource": "repo://scripts/check-path-case.mjs",
-          "version": "repo-file-v1:sha256:911049c97e6078d796a6698398fa4691802b5f19705335abffc6e34be68c69ff"
+          "resource": "repo://scripts/check-path-case.mjs#L13-L16",
+          "version": "repo-lines-v1:sha256:22cc8101f76162608dbede8235df4af5f4a1e824a585202bc8c6b96eaef6905f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2FmMDcxYmZjYjFmMWRjMjA0NDRhNGIxYTY4YmFmZTNmM2U2NGZiN2Q2OGZiMWM1NTk5YmQ1ZDM0NDFkZGFhNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk1NTE3M2JiNDhmZjJhMjYwMjZiNTJhYjUyNzQ3MDkyMzg0MTk4ODlhNGEwOTk4YjAxZjk5MTZjZTQwMGNkZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTZmMDY0N2QyYTRiZWZiM2U1Y2JiMTVjNTZhZDgzODA0M2YzMzBlZDgyOGRkMWJmMjcyMWNmMGQ0YWJjYzY3MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDc3NzdkZTRjYjJjOGNlNDUxYjI5ZWUyMDgyNGY3MjMwNjU3NTFlMWI4YjM0MDQ3MjA2YTVkMjExYjUyNTRjYSJ9"
         },
         {
-          "resource": "repo://scripts/check-path-case.test.mjs",
-          "version": "repo-file-v1:sha256:f29773a3db7fd66044130fcd90d36c705da7ffb68d3fb4a216e307d957648c27"
+          "resource": "repo://scripts/check-path-case.mjs#L30-L40",
+          "version": "repo-lines-v1:sha256:15414d5a2e570b35beeb8a3485523a2653480d45d2983d2e8827597a5a27e0cc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxYTAzNzIwZDU3N2UyNTcyMjYxMzc4MDdkZWZkMmNjNTU3OWY4ZjliMzk3MDE3ZjRjZTNkNDQ5ZWNkMDVjYjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxNTYzYWY4YzYyMmU3MGQxZjJhZDYwMDk4YzFkMTQyNjc1YTRkODhkNGQ2MTE2NjkxNDYyMGE4YjVhZTc5ZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmYTFmYWJjODBiYTBlYmIwMjYzMDE5ZjQ0ODNhODQ3OTNjODljOThhMWI1MGY0MjUzY2Q2MzIwNjdmYmZhNDYifQ"
         },
         {
-          "resource": "repo://scripts/mexerica/pr-checks.test.sh",
-          "version": "repo-file-v1:sha256:85111d8594181e95b06d8bd49edc6bdb3f5f6fe79515e119b4feb60c031fa642"
+          "resource": "repo://scripts/mexerica/pr-checks.test.sh#L457-L458",
+          "version": "repo-lines-v1:sha256:14bb174563931e1723146f0734776560e771195d7480786427923296286bb8c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGQ5ODE4NTVhM2UwNGEzOTM5ZDI4OGI2ZGM5YzM2ZjBiNGI2MzViYjhiNTUzODI3NjA2YjUwMWRmMmNmYzgxOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGUyY2Y0NmRlODA5YTczN2U4NjQ3Nzg4OTZmODJlODFhMTc2NzM2MmE0YzBkN2YyMzkxMDQyNWYyMGFhMjM5YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGJkMWQ1NjcxN2NlNTViZjQ3OTU2NTg5ZjE2MGIxMWI5YTVmNmFkN2RlMzg1YWM2MDA2ZGNlODE0ODMyOTU2NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTc3YzkyMjI3OWRjZGM2MTc1ZmE2ZDM0YmZkOGE1NTRmMDQzMzFlMjZiYTBjZTcwYmY3ZDA0NWZlOWU0Y2M0NyJ9"
         }
       ]
     },
     {
       "id": "claim_9457834ad450df11e2f3f126e9adf7d6",
-      "statement": "The backend runtime image runs on Bun 1.4.5, while the Desktop build keeps Node 24 for Electron.",
+      "statement": "The backend Docker image builds on Bun 1.4.5, the version in .bun-version.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/Dockerfile",
-          "version": "repo-file-v1:sha256:a8b417725526cf9d85f466ac0ee2592d69089251087a66949b743294eb6f30d5"
+          "resource": "repo://apps/backend/Dockerfile#L5-L6",
+          "version": "repo-lines-v1:sha256:28c8bcdfd123c44df0eacbcb79cdb8c867cd2138dc6a3f2506d6b6e4b04a9b36:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzdmNmFiNWI0ZTQ2NzFlM2FjYTk5ZTIxZThjZDMyOTBkNDVlOGIyOWU0ZWFhOGI2OTAyOWRkNDkxN2I0YTcyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGUxMDExZGYzNDc5ZWZmMGRkNjA1ZWRjZmY5ZTQzYmZmNTAwMDAyODI3N2EzNmE1YzM3ODY5N2E2MWI0MWQ2ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWM0M2ExNGY1OWQzZTRiODMyNDRlYjdkZWM1NWEwODUyMDU1ZjA1ZTJiZDlhODNmZjE3MTFmMWRmMWU2NzhhZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDQ4YTNjZGExZWFlNjY4OTY2YjNmNTk0NzJmOTFiMDFjZWQyZWUyMTRlY2EzZmVjODBhOGJjYTlhMzMzYTUyOCJ9"
         },
         {
-          "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:365522ad6a54a802e06b4dd61380a763678c11b73fdba5463ace08c489d0f3f7"
-        },
+          "resource": "repo://.bun-version#L1-L1",
+          "version": "repo-lines-v1:sha256:f43a0292c674542a2d676a0f4f588a7ffbe1cbac25090df344b12ff1279f7820:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQzYTAyOTJjNjc0NTQyYTJkNjc2YTBmNGY1ODhhN2ZmYmUxY2JhYzI1MDkwZGYzNDRiMTJmZjEyNzlmNzgyMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQzYTAyOTJjNjc0NTQyYTJkNjc2YTBmNGY1ODhhN2ZmYmUxY2JhYzI1MDkwZGYzNDRiMTJmZjEyNzlmNzgyMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_fa59c9f8e0a0469eb15fa083a9a72857",
+      "statement": "`bun run check:changed` runs `scripts/check-changed.mjs`.",
+      "evidence": [
         {
-          "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:9a280b174d75a9563e39dcc96abdcebf3e9d63b3c52827fd533ea68abaed0492"
+          "resource": "repo://package.json#L58-L58",
+          "version": "repo-lines-v1:sha256:adf285f3e42c2ff7f51b9d941d869dc6325f275e70fef99f6fddf9da8e5fc992:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWRmMjg1ZjNlNDJjMmZmN2Y1MWI5ZDk0MWQ4NjlkYzYzMjVmMjc1ZTcwZmVmOTlmNmZkZGY5ZGE4ZTVmYzk5MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWRmMjg1ZjNlNDJjMmZmN2Y1MWI5ZDk0MWQ4NjlkYzYzMjVmMjc1ZTcwZmVmOTlmNmZkZGY5ZGE4ZTVmYzk5MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjE0ZGNjZTY4NjY5MDIwZDJhNTQyNTIzNTA4ODlmMzFkNWEyMjljNzg0NGRlZmIzNmJlN2I1OWNkZjY4NjhkYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjY0YjE1NjM4OWI3ZmQ5YTEzZGNhMWYwNTA3MWFiNGUwMjc0YzY3YzVlMmFjMjc2ZTllZDQ0ZjBjM2UzOTBiZiJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2027-01-02T03:54:23.479Z"
   }
 }
