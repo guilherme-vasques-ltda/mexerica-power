@@ -1,8 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Skyberga's spoken reply, with a voice installed on this Mac. Nothing leaves it or is recorded.
 //
-// One line of JSON per message. In: say (`speechId`, `locale` and `parts`, said one after the other)
-// and stop. Out, for each part: start (the voice began it), end, or cancelled (it was stopped, or
+// One line of JSON per message. In: warm (`locale`: get ready, in silence), say (`speechId`, `locale`
+// and `parts`, said one after the other), more (`speechId`, `from` and the `parts` that go on) and stop. Out, for each part: start (the voice began it), end, or cancelled (it was stopped, or
 // never began); and error, when this Mac has no voice for the language.
 import AVFoundation
 import Foundation
@@ -29,6 +29,8 @@ private final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     /// The first sound of a helper takes about a second to come out. A silent word goes before it,
     /// so `start` is told with the voice and not ahead of it.
     private var cold = true
+    private var voice: AVSpeechSynthesisVoice?
+    private var locale = ""
     private var waiting: [(utterance: AVSpeechUtterance, speechId: String, part: Int)] = []
 
     override init() {
@@ -36,26 +38,38 @@ private final class Voice: NSObject, AVSpeechSynthesizerDelegate {
         synthesizer.delegate = self
     }
 
-    func say(_ parts: [String], speechId: String, locale: String) {
-        stop()
+    /// Chooses the voice and opens the sound of the Mac, which takes about a second the first time.
+    func warm(_ next: String) {
+        if voice != nil && next == locale { return }
+        locale = next
         let installed = AVSpeechSynthesisVoice.speechVoices()
             .map { (id: $0.identifier, language: $0.language, quality: $0.quality.rawValue) }
         // The system's own choice for the language, unless a better recorded one was installed.
         let usual = AVSpeechSynthesisVoice(language: locale)
         let best = pick(locale, from: installed).flatMap(AVSpeechSynthesisVoice.init(identifier:))
-        guard let voice = (best?.quality.rawValue ?? 0) > (usual?.quality.rawValue ?? 0) ? best : usual ?? best
-        else { return emit(["type": "error", "speechId": speechId]) }
-        if cold {
+        voice = (best?.quality.rawValue ?? 0) > (usual?.quality.rawValue ?? 0) ? best : usual ?? best
+        if cold, let voice {
             cold = false
             let silent = AVSpeechUtterance(string: "a")
             silent.voice = voice
             silent.volume = 0
             synthesizer.speak(silent)
         }
+    }
+
+    func say(_ parts: [String], speechId: String, locale: String) {
+        stop()
+        warm(locale)
+        guard voice != nil else { return emit(["type": "error", "speechId": speechId]) }
+        more(parts, speechId: speechId, from: 0)
+    }
+
+    /// Goes on with what is being said, with no gap: the next parts are already in line.
+    func more(_ parts: [String], speechId: String, from: Int) {
         for (part, text) in parts.enumerated() {
             let utterance = AVSpeechUtterance(string: text)
             utterance.voice = voice
-            waiting.append((utterance, speechId, part))
+            waiting.append((utterance, speechId, from + part))
             synthesizer.speak(utterance)
         }
     }
@@ -64,6 +78,7 @@ private final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     func stop() {
         let left = waiting
         waiting = []
+        guard !left.isEmpty else { return }
         synthesizer.stopSpeaking(at: .immediate)
         for item in left { tell("cancelled", item.speechId, item.part) }
     }
@@ -115,11 +130,13 @@ case []:
                 let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
             else { continue }
             DispatchQueue.main.async {
-                if json["op"] as? String == "stop" { return voice.stop() }
-                guard json["op"] as? String == "say", let id = json["speechId"] as? String,
-                    let parts = json["parts"] as? [String]
+                let op = json["op"] as? String, locale = json["locale"] as? String ?? "en-US"
+                if op == "stop" { return voice.stop() }
+                if op == "warm" { return voice.warm(locale) }
+                guard let id = json["speechId"] as? String, let parts = json["parts"] as? [String]
                 else { return }
-                voice.say(parts, speechId: id, locale: json["locale"] as? String ?? "en-US")
+                if op == "say" { voice.say(parts, speechId: id, locale: locale) }
+                if op == "more" { voice.more(parts, speechId: id, from: json["from"] as? Int ?? 0) }
             }
         }
         // The app is gone: its voice does not go on without it.
