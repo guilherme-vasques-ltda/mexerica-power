@@ -39,8 +39,10 @@ function localProvider(value: string | undefined): LocalAgentProvider | undefine
   return LOCAL_AGENT_PROVIDERS.find((provider) => provider === value)
 }
 
+export const hasLocalRuntimePrefix = (runtimeId: string) => runtimeId.startsWith(RUNTIME_ID_PREFIX)
+
 export function parseLocalRuntimeId(runtimeId: string): LocalAgentRef | undefined {
-  if (!runtimeId.startsWith(RUNTIME_ID_PREFIX)) return undefined
+  if (!hasLocalRuntimePrefix(runtimeId)) return undefined
   const [userId, deviceId, suffix, instanceId, ...rest] = runtimeId
     .slice(RUNTIME_ID_PREFIX.length)
     .split('_')

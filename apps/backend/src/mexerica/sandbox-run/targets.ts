@@ -1,12 +1,13 @@
 import { config } from '@/config'
 import { listDeviceExecAudit } from '@/lib/agent/devices/audit'
 import { deviceAccessDeps } from '@/lib/agent/devices/box-access'
-import { requireShellAccess } from '@/lib/agent/devices/manage-access'
+import { requireCommandManager } from '@/lib/agent/devices/manage-access'
 import { isActiveTeamMember } from '@/lib/agent/devices/team-membership'
 import { isStaleTurnBoundContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
 import { resolveAvailableLocalExecDevices } from '@/lib/claude-code-preview/preview-tools/local-exec'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
+import { agentOnlyComputer } from '@/mexerica/managed-browser/policy'
 
 import { accountLimit, defaultAccountLimitDeps } from '../box-accounts/limit'
 import { listBoxAccounts } from '../box-accounts/store'
@@ -93,7 +94,7 @@ async function computers(ctx: PreviewToolContext, only?: string) {
           const nestedId = 'nested:' + deviceId
 
           if (wake || (only && only !== deviceId && only !== nestedId)) return []
-          const device = await requireShellAccess(userId, teamId, deviceId, 'exec')
+          const device = await requireCommandManager(userId, teamId, deviceId, 'exec')
           const owner = device.userId
 
           if (!(await legacyAllowed(owner, deviceId, ctx))) return []
@@ -121,7 +122,7 @@ async function computers(ctx: PreviewToolContext, only?: string) {
               latencyMs: await latency(owner, nestedId, teamId),
             })
           }
-          if (device.allowLocalExec && (!only || only === deviceId)) {
+          if (device.allowLocalExec && !agentOnlyComputer(device) && (!only || only === deviceId)) {
             options.push({
               ...base,
               id: deviceId,

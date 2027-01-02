@@ -85,6 +85,20 @@ function deps(overrides: Partial<DeviceToolDeps>): DeviceToolDeps {
 }
 
 describe('local_browser', () => {
+  test('a development runtime keeps its selected personal browser', async () => {
+    for (const runtimeId of ['development-codex', 'development-claude-code']) {
+      const tabs = { content: [{ type: 'text' as const, text: '[{"tab":7}]' }] }
+      const fake = device(tabs)
+      const result = await createLocalBrowserHandler(
+        { ...ctx, runtimeId },
+        deps({ connect: fake.connect }),
+      )({ action: 'tabs' })
+
+      expect(result).toEqual(tabs)
+      expect(fake.opened[0]?.purpose).toBe('browser')
+    }
+  })
+
   test('sends the action to the browser stream with the team, and returns the result', async () => {
     const tabs = { content: [{ type: 'text' as const, text: '[{"tab":7}]' }] }
     const fake = device(tabs)
