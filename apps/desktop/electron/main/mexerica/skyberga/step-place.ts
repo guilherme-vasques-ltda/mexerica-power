@@ -315,8 +315,8 @@ export function createStepPlace({
         !edge(sight.window) &&
         !pays &&
         !recipient?.form &&
-        hasBody(drafts) &&
-        !steps.slice(0, index).some((one) => one.step?.action === 'type_text' && isBody(one))
+        (hasBody(drafts) || earlier?.body !== undefined) &&
+        !(steps[index - 1]?.step?.action === 'type_text' && isBody(steps[index - 1]!))
       ) {
         const same =
           earlier?.body &&
@@ -440,6 +440,12 @@ export function createStepPlace({
       firstForm = null
       unread = null
 
+      if (step.ends === 'send' && confirmed && place) {
+        const gone = pending.get(app(place.window))
+
+        // What is written there from here on is another message.
+        if (gone) pending.set(app(place.window), { ...gone, body: undefined, mark: undefined })
+      }
       unsettled = moves(step) && !editsDraft(step)
       if (opens(step)) place = atWindow(here())
       else if (place) {

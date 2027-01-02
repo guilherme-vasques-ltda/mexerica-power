@@ -21,7 +21,7 @@ const SEND = {
   to: 'Bia',
 }
 
-async function chat(tab: string | undefined = 'helper:1:1') {
+async function chat(tab: string | undefined = 'helper:1:1', oneTurn = true) {
   const mac = fakeMac()
   const window = mac.windows.Safari!
   const asked: Hold[] = []
@@ -66,7 +66,12 @@ async function chat(tab: string | undefined = 'helper:1:1') {
     async run(...steps: object[]) {
       const id = randomUUID()
 
-      session.steps.start(session.controller.grant()!, 'turn', id, readWorkSteps(steps)!)
+      session.steps.start(
+        session.controller.grant()!,
+        oneTurn ? 'turn' : id,
+        id,
+        readWorkSteps(steps)!,
+      )
 
       return session.steps.wait(id, 15_000)
     },
@@ -108,6 +113,49 @@ test('a text changed while it was asked is asked about again', async () => {
   await run(SEND)
   assert.deepEqual(messages(), ['Oi da IA', 'Texto da pessoa'])
   assert.deepEqual(mac.sent, ['message:Texto da pessoa'])
+})
+
+const SAFARI = { action: 'open_app', app: 'Safari' }
+const NOTES = { action: 'open_app', app: 'Notes' }
+const NOTE = { action: 'type', role: 'AXTextArea', label: 'Note', text: 'Lembrete' }
+const SUBJECT = { action: 'type', role: 'AXTextField', label: 'Subject', text: 'Hoje' }
+
+for (const oneTurn of [true, false])
+  for (const [what, calls] of [
+    [
+      'another app in between',
+      [
+        [SAFARI, SAY, NOTES],
+        [SAFARI, SEND],
+      ],
+    ],
+    ['another app in between, one step at a time', [[SAY], [NOTES], [SAFARI], [SEND]]],
+    ['another text before, in the same call', [[SAY], [NOTES, NOTE, SAFARI, SEND]]],
+    ['another field after it, in the same call', [[SAY, SUBJECT, SEND]]],
+  ] as const)
+    test(`the text is shown and asked about again with ${what}, ${oneTurn ? 'one turn' : 'a turn each'}`, async () => {
+      const { mac, window, messages, whileAsked, run } = await chat(undefined, oneTurn)
+
+      mac.windows.Notes!.controls = [{ role: 'AXTextArea', label: 'Note' }]
+      await run()
+      whileAsked(() => {
+        window.controls[0]!.value = 'Texto da pessoa'
+      })
+      for (const steps of calls) await run(...steps)
+      assert.deepEqual(messages(), ['Oi da IA', 'Texto da pessoa'])
+      assert.deepEqual(mac.sent, ['message:Texto da pessoa'])
+    })
+
+test('a message the person writes after one that went is theirs, and can go', async () => {
+  const { mac, window, run } = await chat(undefined, false)
+
+  await run()
+  await run(SAY)
+  await run(SEND)
+  window.controls[0]!.value = 'Outra da pessoa'
+  await run()
+  assert.equal((await run(SEND))?.status, 'done')
+  assert.deepEqual(mac.sent, ['message:Oi da IA', 'message:Outra da pessoa'])
 })
 
 test('a page that changes around the text while it was asked sends nothing', async () => {
