@@ -70,7 +70,7 @@ const CHILD_TOGGLES: readonly {
     key: 'spokenReply',
     label: 'Answer out loud',
     description:
-      'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Say “stop” or press the microphone to cut it short. The answer is always in writing too.',
+      'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.',
   },
   {
     key: 'quietMusic',

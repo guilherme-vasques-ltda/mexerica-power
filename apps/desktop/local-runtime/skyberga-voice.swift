@@ -26,6 +26,9 @@ private func pick(_ locale: String, from voices: [(id: String, language: String,
 /// Everything here runs on the main queue.
 private final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     private let synthesizer = AVSpeechSynthesizer()
+    /// The first sound of a helper takes about a second to come out. A silent word goes before it,
+    /// so `start` is told with the voice and not ahead of it.
+    private var cold = true
     private var waiting: [(utterance: AVSpeechUtterance, speechId: String, part: Int)] = []
 
     override init() {
@@ -42,6 +45,13 @@ private final class Voice: NSObject, AVSpeechSynthesizerDelegate {
         let best = pick(locale, from: installed).flatMap(AVSpeechSynthesisVoice.init(identifier:))
         guard let voice = (best?.quality.rawValue ?? 0) > (usual?.quality.rawValue ?? 0) ? best : usual ?? best
         else { return emit(["type": "error", "speechId": speechId]) }
+        if cold {
+            cold = false
+            let silent = AVSpeechUtterance(string: "a")
+            silent.voice = voice
+            silent.volume = 0
+            synthesizer.speak(silent)
+        }
         for (part, text) in parts.enumerated() {
             let utterance = AVSpeechUtterance(string: text)
             utterance.voice = voice

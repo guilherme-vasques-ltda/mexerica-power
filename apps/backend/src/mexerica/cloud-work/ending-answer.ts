@@ -1,4 +1,5 @@
 // What the person's answer to a cloud computer's card does. The server carries it out; no Agent hears.
+import { setConversationArchived } from '@/lib/agent/db/archive'
 import { resolveInputRequestRecord } from '@/lib/agent/db/pending-decision'
 import { AppError } from '@/lib/errors'
 
@@ -6,7 +7,7 @@ import { cloudReason } from './availability'
 import { startCloudComputer } from './computer'
 import { endAsleep } from './deliver'
 import { cloudWorkDeps } from './deps'
-import { endingCardId, isKeysCard } from './ending-card'
+import { endingCardId, endingKind, isKeysCard } from './ending-card'
 import { goWithoutKeys } from './keys'
 import { lastSpans, openSpanOf } from './spans'
 import { named, toTell, usedSince } from './undelivered'
@@ -30,7 +31,7 @@ async function askedAbout(
   requestId: string,
   deps: CloudWorkDeps,
 ): Promise<CloudMachine> {
-  const id = requestId.slice(endingCardId('').length).slice(0, UUID)
+  const id = requestId.slice(endingCardId(endingKind(requestId), '').length).slice(0, UUID)
   const row = await deps.lifecycle.machines.find(id)
 
   if (
@@ -38,7 +39,7 @@ async function askedAbout(
     row.endingAt ||
     row.userId !== userId ||
     // Its own Task, or the one told of it after its Agent was deleted.
-    ![row.workId, row.unkept?.told?.[0]].includes(sessionId) ||
+    ![row.workId, row.notice?.tasks[0], row.unkept?.told?.[0]].includes(sessionId) ||
     (await openSpanOf(row._id))
   )
     throw noLongerOpen()
@@ -62,7 +63,10 @@ async function turnOn({ teamId, userId, workId }: CloudMachine, deps: CloudWorkD
   })
 }
 
-/** Only the second option, alone, lets the computer go; setting the card aside decides nothing. */
+/**
+ * One that goes in a day is kept by being turned on; any other word leaves it to its day. One whose
+ * files were never kept goes only by the second option, alone, and then at once.
+ */
 export async function answerEnding(
   task: Task,
   request: InputRequest,
@@ -79,18 +83,22 @@ export async function answerEnding(
 
     return
   }
+  const idle = endingKind(request.id) === 'idle'
+  const letGo =
+    answer !== 'dismissed' &&
+    !answer.text?.trim() &&
+    answer.choices?.length === 1 &&
+    answer.choices[0] === request.options?.[1]
   const close = () => resolveInputRequestRecord(sessionId, userId, request.id)
 
   // Carried out before the card closes: cut short in between, it is asked again, never lost.
-  if (answer !== 'dismissed') {
+  if (answer !== 'dismissed' && !(idle && letGo)) {
     const row = await askedAbout(task, request.id, deps)
-    const letGo =
-      !answer.text?.trim() &&
-      answer.choices?.length === 1 &&
-      answer.choices[0] === request.options?.[1]
 
     if (!letGo) {
       await turnOn(row, deps)
+      // Done with no more: or it would be told to go again as soon as it sleeps.
+      if (idle) await setConversationArchived(sessionId, false, { source: 'user', userId: actorId })
       // The sweep may have closed it already, seeing the computer on.
       await close()
 

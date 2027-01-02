@@ -38,6 +38,7 @@ COPY apps/backend/package.json ./package.json
 COPY apps/backend/tsconfig.json ./tsconfig.json
 COPY apps/backend/src ./src
 COPY packages/skyberga/src /packages/skyberga/src
+COPY packages/agent-capabilities/src /packages/agent-capabilities/src
 COPY packages/redaction/src /packages/redaction/src
 COPY packages/comment-anchor/src /packages/comment-anchor/src
 COPY packages/context-budget/src /packages/context-budget/src

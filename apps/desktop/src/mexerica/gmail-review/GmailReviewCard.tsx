@@ -15,7 +15,7 @@ import { PocketError } from '../pocket/PocketFacts'
 
 import { fieldText } from './copy'
 
-import type { PendingReview, Refusal } from './contract'
+import type { PendingReview, RecipientSource, Refusal } from './contract'
 
 export type ReviewChoice = 'allow' | 'reject' | { subject: string; body: string }
 
@@ -33,6 +33,28 @@ function Line({ label, value }: { label: string; value: string }) {
     <div className="flex min-w-0 gap-2">
       <dt className="shrink-0 text-secondary">{label}</dt>
       <dd className="min-w-0 break-all">{value}</dd>
+    </div>
+  )
+}
+
+function AddressSource({ source }: { source: RecipientSource }) {
+  const outside = {
+    mail: t('Email'),
+    page: t('Web page|noun'),
+    file: t('File'),
+    service: t('Connected service'),
+  }
+  const labels = [
+    ...(source.message ? [t('Your request')] : []),
+    ...(source.outside ? [outside[source.outside]] : []),
+  ]
+
+  return (
+    <div className="flex flex-wrap gap-x-2">
+      <dt className="text-secondary">{t('Address seen in')}</dt>
+      <dd className={source.message ? 'text-main' : 'text-warning'}>
+        {labels.length ? labels.join(' · ') : t('Source unknown. Check the address.')}
+      </dd>
     </div>
   )
 }
@@ -109,7 +131,13 @@ export function GmailReviewCard({
       <div className="space-y-2 text-[13px] text-main">
         <dl className="space-y-1">
           <Line label={t('From')} value={review.from} />
-          <Line label={t('To')} value={review.to} />
+          <div className="flex min-w-0 gap-2">
+            <dt className="shrink-0 text-secondary">{t('To')}</dt>
+            <dd className="min-w-0 break-all">
+              <bdi dir="ltr">{review.to}</bdi>
+            </dd>
+          </div>
+          {review.recipientSource && <AddressSource source={review.recipientSource} />}
           {!editing && <Line label={t('Subject')} value={review.subject} />}
         </dl>
         {editing ? (

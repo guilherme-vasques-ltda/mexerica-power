@@ -128,7 +128,7 @@ export function createMailService(
   }
 
   return {
-    ...createDraftService(mailbox, sender),
+    ...createDraftService(mailbox, sender, connection),
     followUps: (scope: MailScope, action: FollowUpAction) =>
       followUps(scope, action, connection, undefined, mailbox.message),
 

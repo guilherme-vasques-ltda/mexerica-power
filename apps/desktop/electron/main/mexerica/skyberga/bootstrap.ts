@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 517] -- Skyberga's features share the panel lifecycle. */
+/* eslint max-lines: ["error", 518] -- Skyberga's features share the panel lifecycle. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -41,6 +41,7 @@ import { startNotes } from './notes/desktop.ts'
 import { startSaved } from './saved/desktop.ts'
 import { matches } from './session-link.ts'
 import { registerSkybergaSettingsIpc, pickMacProtectedApp } from './settings-ipc.ts'
+import { planningSettings } from './session-owner.ts'
 import { desktopEngineStatus } from './engine-status.ts'
 import { toElectron } from './windows-places.ts'
 import { wireWatch } from './watch/wire.ts'
@@ -172,6 +173,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     authSignal: () => authSession.context().signal,
     liveKeys: () => liveKeyStatus(core.account),
     voiceConnection: live.voiceConnection,
+    planningAi: planningSettings(core.active, () => core.prefs.planningPreference(core.account())),
     controller,
     keychain: core.keychain,
     load: async () => {

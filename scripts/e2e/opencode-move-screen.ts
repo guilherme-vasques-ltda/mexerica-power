@@ -19,6 +19,17 @@ export function moveScreen(app: () => Open, title: string, round: string) {
       await page.locator('[data-sidebar-row]').filter({ hasText: title }).first().click()
       await page.getByRole('textbox', { name: 'Message' }).waitFor()
     },
+    /** How long the open chat still says why nothing can be sent, as right after the app opens. */
+    async canSend() {
+      const from = Date.now()
+
+      await app()
+        .page.getByRole('button', { name: /^Send \(/ })
+        .first()
+        .waitFor({ state: 'hidden', timeout: 60_000 })
+
+      return Date.now() - from
+    },
     async settings() {
       const { page, email } = app()
 

@@ -174,6 +174,17 @@ describe('who may read and decide', () => {
 })
 
 describe('reading', () => {
+  test('the owner sees where the address appeared only while the message is pending', async () => {
+    const { id, revision } = await propose()
+    const recipientSource = { message: true, outside: 'page' } as const
+
+    store.rows.get(id)!.recipientSource = recipientSource
+    expect(await (await get()).json()).toMatchObject({ pending: [{ recipientSource }] })
+    expect(await (await get('/' + id)).json()).toMatchObject({ recipientSource })
+    await decide(id, { revision, decision: 'reject' })
+    expect(await (await get('/' + id)).text()).not.toContain('recipientSource')
+  })
+
   test('lists pending proposals with full text and receipts without it, never cached', async () => {
     const first = await propose()
     const second = await propose('Outro assunto', 'r2')

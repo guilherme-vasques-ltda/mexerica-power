@@ -21,6 +21,7 @@ type Actor = {
   source: string
   appSession?: boolean
   conversationId?: string | null
+  restoredFrom?: number
 }
 
 export type SkillApprovalDeps = {
@@ -124,8 +125,10 @@ export async function gateTeamSkillWrite(
   if (isNew || !teamId || !active.enabled()) return null
   const policy = await active.store.policy(teamId)
 
-  if (policy === 'allow' || (await decidesAlone(teamId, actor))) return null
   const waiting = await active.store.waiting(scope, name)
+
+  if (waiting?.edit?.restoredFrom && !actor.restoredFrom) throw skillChangeWaiting()
+  if (policy === 'allow' || (await decidesAlone(teamId, actor))) return null
 
   if (waiting && !waiting.edit) return null
   if (policy === 'block') throw skillEditBlocked()
@@ -194,6 +197,13 @@ async function gateDirectChange(scope: string, name: string, actor: Actor): Prom
   if (!waiting || waiting.edit) throw skillEditBlocked()
 }
 
+export async function previousInstructions(scope: string, name: string, body?: Buffer) {
+  if (!body || !teamOfSkillScope(scope) || !active.enabled()) return undefined
+  const waiting = await active.store.waiting(scope, name)
+
+  return waiting && !waiting.edit ? undefined : body
+}
+
 /** Called by the store before it deletes a skill or one of its files. */
 export const gateSkillDelete = (mutation: { scope: string; skillName: string; actor: Actor }) =>
   gateDirectChange(mutation.scope, mutation.skillName, mutation.actor)
@@ -213,12 +223,16 @@ export async function gateSkillReplay(
   await gateDirectChange(scope, name, actor)
 }
 
-/** Called once a skill is deleted: nothing of it waits any more, kept files included. */
-export async function forgetHeldSkill(scope: string, name: string): Promise<void> {
+/** Discard held changes and their files after deletion, or only a restoration after deleting its entry. */
+export async function forgetHeldSkill(
+  scope: string,
+  name: string,
+  { restorationOnly = false }: { restorationOnly?: boolean } = {},
+): Promise<void> {
   if (!teamOfSkillScope(scope)) return
   const waiting = await active.store.waiting(scope, name)
 
-  if (!waiting) return
+  if (!waiting || (restorationOnly && !waiting.edit?.restoredFrom)) return
   if (waiting.edit)
     await dropKept(
       scope,
