@@ -47,6 +47,8 @@ export type ConversationChatRequest = {
   runtime?: OpenAbProvider
   runtimeId?: string
   purpose?: 'transport' | 'steer' | 'control'
+  /** Check eligibility without pinning the conversation to a runtime. */
+  readOnly?: boolean
   /** The conversation this turn is for, even before it is stored; a shared computer asks about it. */
   sessionId?: string
   /** Where this turn comes from (a channel or trigger), which may differ from where the conversation began. */
@@ -145,7 +147,7 @@ export async function resolveConversationChatRuntime(
 
   if (pick && transport && resolved.runtimeId !== pick.runtimeId) throw topicModelUnavailable()
 
-  if (conversation && !conversation.agentRuntime)
+  if (!request.readOnly && conversation && !conversation.agentRuntime)
     await stampConversationAgentRuntime(conversation.sessionId, resolved.runtime)
 
   return resolved
@@ -190,7 +192,7 @@ async function resolveChatRuntime(
 
     if (runtime === 'mexerica-engine' && instance.local?.engine?.kind)
       endpoint.engineKind = instance.local.engine.kind
-    if (conversation && !conversation.runtimeId)
+    if (!request.readOnly && conversation && !conversation.runtimeId)
       await stampConversationRuntimeInstance(conversation.sessionId, instance.id, instance.label)
 
     return { runtime, endpoint, runtimeId: instance.id, runtimeLabel: instance.label }
@@ -214,7 +216,7 @@ async function resolveChatRuntime(
       runtimeId,
     )
 
-    if (conversation && !conversation.runtimeId) {
+    if (!request.readOnly && conversation && !conversation.runtimeId) {
       await stampConversationRuntimeInstance(conversation.sessionId, runtimeId, runtimeLabel)
     }
 
