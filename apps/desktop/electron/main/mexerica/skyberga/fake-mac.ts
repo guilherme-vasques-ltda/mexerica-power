@@ -472,7 +472,7 @@ export async function fakeSession(
     openExternal: async (url) => {
       await open('com.apple.Safari')
       if (mac.opened) mac.opened()
-      else if (mac.windows.Safari) mac.windows.Safari.address = url
+      else if (mac.windows.Safari) mac.windows.Safari.address = new URL(url).href
     },
   }
   const direct = createLiveDirect(liveDeps)

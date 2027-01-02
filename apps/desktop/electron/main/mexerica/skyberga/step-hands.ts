@@ -243,7 +243,7 @@ export function createStepHands(deps: Deps) {
         planned.url,
         before,
         look,
-        async () => (await deps.showsAddress?.(planned.url, either)) === true,
+        async () => (await deps.showsAddress?.(new URL(planned.url).href, either)) === true,
       )
 
       if (!there.cold) there.came = async () => (arrived = await came())

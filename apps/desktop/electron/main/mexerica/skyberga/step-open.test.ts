@@ -125,11 +125,33 @@ for (const [name, tab, takes] of [
     assert.ok(took >= takes && took < takes + 1500, String(took))
   })
 
-for (const [name, tab, address, status, takes] of [
-  ['stays in front is not told as the one just opened', '1/a:1:1', 'order=1', 'uncertain', 10_000],
-  ['stays in front, with no number, is not told either', undefined, 'order=1', 'uncertain', 10_000],
-  ['was the one asked for is told at once', '1/a:1:1', 'order=2', 'done', 0],
-  ['was the one asked for is told with no number too', undefined, 'order=2', 'done', 0],
+for (const [name, tab, page, asked, status, takes] of [
+  [
+    'stays is not told as the one just opened',
+    '1/a:1:1',
+    '/?order=1',
+    '/?order=2',
+    'uncertain',
+    10_000,
+  ],
+  [
+    'stays, with no number, is not told either',
+    undefined,
+    '/?order=1',
+    '/?order=2',
+    'uncertain',
+    10_000,
+  ],
+  ['was the one asked for is told at once', '1/a:1:1', '/?order=2', '/?order=2', 'done', 0],
+  [
+    'was the one asked for is told with no number too',
+    undefined,
+    '/?order=2',
+    '/?order=2',
+    'done',
+    0,
+  ],
+  ['was asked for without the last slash is told too', undefined, '/', '', 'done', 0],
 ] as const)
   test(`a page of the site that ${name}`, async () => {
     const mac = fakeMac()
@@ -140,7 +162,7 @@ for (const [name, tab, address, status, takes] of [
     Object.assign(safari, {
       site: 'https://lab.test',
       tab,
-      address: `https://lab.test/?${address}`,
+      address: `https://lab.test${page}`,
     })
     safari.controls = [
       { role: 'AXWebArea', label: 'Order' },
@@ -154,7 +176,7 @@ for (const [name, tab, address, status, takes] of [
       'turn',
       'work',
       readWorkSteps([
-        { action: 'open_url', url: 'https://lab.test/?order=2' },
+        { action: 'open_url', url: `https://lab.test${asked}` },
         { action: 'type', role: 'AXTextField', label: 'Note', text: 'paid' },
       ])!,
     )
