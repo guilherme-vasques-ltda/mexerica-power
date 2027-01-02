@@ -264,3 +264,18 @@ test('Pi held to its folder starts with its sessions and what it is given, nothi
   assert.deepEqual(readdirSync(dir).toSorted(), [...given, 'sessions'].toSorted())
   assert.ok(existsSync(join(dir, 'sessions', 's.jsonl')))
 })
+
+test('MiniMax Code held to its folder is not given the computer’s sign-in and sessions, nor started', () => {
+  const shared = join(runtime.HOME, '.minimax')
+  const start = (chat, session) =>
+    agentEnv('minimax', { env: { NUPHOS_SESSION_ID: chat, ...session } }, runtime)
+  const own = start('bia-chat', bia)
+
+  assert.equal(start('free-chat').MINIMAX_DATA_DIR, shared)
+  assert.equal(own.MINIMAX_DATA_DIR, undefined)
+  // Where the program looks by itself: a home of this person's alone, with no link to the shared one.
+  assert.equal(existsSync(join(own.HOME, '.minimax')), false)
+  assert.notEqual(own.HOME, start('caio-chat', { MEXERICA_OWN_FOLDER: 'caio' }).HOME)
+  const { keeps } = PROVIDERS.minimax
+  assert.throws(() => ownFolderLaunch(['mcode', 'acp'], own, runtime, { keeps }), /own folder/)
+})
