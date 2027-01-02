@@ -2855,6 +2855,30 @@
       "th": "AI นี้ทำงานได้เฉพาะบน macOS และ Linux จึงเพิ่มลงในคอมพิวเตอร์ Windows ไม่ได้",
       "zh-Hans": "此 AI 只能在 macOS 和 Linux 上运行，无法添加到 Windows 电脑。",
       "zh-Hant": "此 AI 只能在 macOS 和 Linux 上執行，無法新增到 Windows 電腦。"
+    },
+    "web_ai_confirmation_required": {
+      "match": "any",
+      "en": "This computer has already had an AI connected. To connect or change one in the browser, sign out, sign in again and do it within 10 minutes. You can also use the app.",
+      "pt-BR": "Este computador já teve uma IA ligada. Para ligar ou trocar pelo navegador, saia da conta, entre de novo e faça isso em até 10 minutos. Você também pode usar o aplicativo.",
+      "es": "Esta computadora ya tuvo una IA conectada. Para conectar o cambiar una en el navegador, cierra sesión, vuelve a entrar y hazlo en menos de 10 minutos. También puedes usar la aplicación.",
+      "fr": "Une IA a déjà été connectée sur cet ordinateur. Pour en connecter ou en changer dans le navigateur, déconnectez-vous, reconnectez-vous et faites-le dans les 10 minutes. Vous pouvez aussi utiliser l’application.",
+      "id": "AI sudah pernah dihubungkan di komputer ini. Untuk menghubungkan atau menggantinya di browser, keluar, masuk lagi, dan lakukan dalam 10 menit. Anda juga bisa memakai aplikasi.",
+      "ja": "このコンピュータには、すでに AI が接続されたことがあります。ブラウザで接続または変更するには、サインアウトしてもう一度サインインし、10 分以内に行ってください。アプリも使えます。",
+      "ko": "이 컴퓨터에는 이미 AI가 연결된 적이 있습니다. 브라우저에서 연결하거나 바꾸려면 로그아웃했다가 다시 로그인한 뒤 10분 안에 하세요. 앱을 사용해도 됩니다.",
+      "th": "คอมพิวเตอร์เครื่องนี้เคยเชื่อมต่อ AI แล้ว หากต้องการเชื่อมต่อหรือเปลี่ยนในเบราว์เซอร์ ให้ออกจากระบบ ลงชื่อเข้าใช้อีกครั้ง แล้วทำภายใน 10 นาที หรือใช้แอปก็ได้",
+      "zh-Hans": "这台电脑已经连接过 AI。要在浏览器中连接或更换，请退出登录，重新登录，并在 10 分钟内完成。你也可以使用应用。",
+      "zh-Hant": "這台電腦已經連接過 AI。要在瀏覽器中連接或更換，請登出，重新登入，並在 10 分鐘內完成。你也可以使用應用程式。",
+      "pt-PT": "Este computador já teve uma IA ligada. Para ligar ou trocar no navegador, termine a sessão, entre de novo e faça-o em até 10 minutos. Também pode usar a aplicação.",
+      "es-AR": "Esta computadora ya tuvo una IA conectada. Para conectar o cambiar una en el navegador, cerrá sesión, volvé a entrar y hacelo en menos de 10 minutos. También podés usar la aplicación.",
+      "it": "Su questo computer è già stata collegata un’IA. Per collegarne o cambiarne una nel browser, esci, accedi di nuovo e fallo entro 10 minuti. Puoi anche usare l’app.",
+      "de": "Auf diesem Computer war bereits eine KI verbunden. Um im Browser eine zu verbinden oder zu wechseln, melde dich ab, melde dich wieder an und erledige es innerhalb von 10 Minuten. Du kannst auch die App verwenden.",
+      "pl": "Na tym komputerze połączono już wcześniej AI. Aby połączyć lub zmienić AI w przeglądarce, wyloguj się, zaloguj ponownie i zrób to w ciągu 10 minut. Możesz też użyć aplikacji.",
+      "ru": "На этом компьютере уже подключали ИИ. Чтобы подключить или сменить его в браузере, выйдите, войдите снова и сделайте это в течение 10 минут. Можно также использовать приложение.",
+      "uk": "На цьому комп’ютері вже підключали ШІ. Щоб підключити або змінити його в браузері, вийдіть, увійдіть знову й зробіть це протягом 10 хвилин. Також можна скористатися застосунком.",
+      "hi": "इस कंप्यूटर पर पहले से AI जोड़ा जा चुका है। ब्राउज़र में AI जोड़ने या बदलने के लिए साइन आउट करें, फिर से साइन इन करें और 10 मिनट के भीतर यह करें। आप ऐप का उपयोग भी कर सकते हैं।",
+      "bn": "এই কম্পিউটারে আগে একটি AI সংযুক্ত করা হয়েছে। ব্রাউজারে AI সংযুক্ত করতে বা বদলাতে সাইন আউট করে আবার সাইন ইন করুন এবং ১০ মিনিটের মধ্যে তা করুন। আপনি অ্যাপটিও ব্যবহার করতে পারেন।",
+      "ur": "اس کمپیوٹر پر پہلے ہی ایک AI منسلک ہو چکا ہے۔ براؤزر میں AI منسلک کرنے یا بدلنے کے لیے سائن آؤٹ کریں، دوبارہ سائن ان کریں اور 10 منٹ کے اندر یہ کریں۔ آپ ایپ بھی استعمال کر سکتے ہیں۔",
+      "gn": "Ko computadora oguerekóma kuri peteĩ IA oñembojoajúva. Embojoaju térã emoambue hag̃ua kundahárape, esẽ, eike jey ha ejapo 10 aravo’i mboyve. Ikatu avei eipuru pe aplicación."
     }
   },
   "forbiddenRoles": {

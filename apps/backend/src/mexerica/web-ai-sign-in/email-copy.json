@@ -1,0 +1,128 @@
+{
+  "en": {
+    "subject": "An AI was connected on {computer}",
+    "line": "{ai} was connected on the computer “{computer}” from a browser, on {when}.",
+    "undo": "To undo it, open {brand}, go to Settings → Computers, choose this AI and then “Remove AI”.",
+    "notYou": "Not you? Open {brand}, go to Settings → Account → Signed-in devices and sign out the devices you don't recognise, then reset your password from the sign-in screen."
+  },
+  "pt-BR": {
+    "subject": "Uma IA foi ligada em {computer}",
+    "line": "{ai} foi ligada no computador “{computer}” pelo navegador, em {when}.",
+    "undo": "Para desfazer, abra o {brand}, vá em Configurações → Computadores, escolha essa IA e depois “Remover IA”.",
+    "notYou": "Não foi você? Abra o {brand}, vá em Configurações → Conta → Dispositivos conectados e desconecte os aparelhos que você não reconhece. Depois, troque a sua senha na tela de entrada."
+  },
+  "es": {
+    "subject": "Se conectó una IA en {computer}",
+    "line": "{ai} se conectó en la computadora “{computer}” desde un navegador, el {when}.",
+    "undo": "Para deshacerlo, abre {brand}, ve a Configuración → Computadoras, elige esa IA y luego “Quitar IA”.",
+    "notYou": "¿No fuiste tú? Abre {brand}, ve a Configuración → Cuenta → Dispositivos con sesión iniciada y cierra la sesión en los dispositivos que no reconozcas. Después, restablece tu contraseña desde la pantalla de inicio de sesión."
+  },
+  "fr": {
+    "subject": "Une IA a été connectée sur {computer}",
+    "line": "{ai} a été connecté sur l’ordinateur « {computer} » depuis un navigateur, le {when}.",
+    "undo": "Pour annuler, ouvre {brand}, va dans Paramètres → Ordinateurs, choisis cette IA puis « Retirer le moteur ».",
+    "notYou": "Ce n’est pas toi ? Ouvre {brand}, va dans Paramètres → Compte → Appareils connectés et déconnecte les appareils que tu ne reconnais pas, puis réinitialise ton mot de passe depuis l’écran de connexion."
+  },
+  "id": {
+    "subject": "AI dihubungkan di {computer}",
+    "line": "{ai} dihubungkan di komputer “{computer}” dari browser, pada {when}.",
+    "undo": "Untuk membatalkannya, buka {brand}, masuk ke Pengaturan → Komputer, pilih AI itu, lalu “Hapus mesin”.",
+    "notYou": "Bukan kamu? Buka {brand}, masuk ke Pengaturan → Akun → Perangkat yang masuk dan keluarkan perangkat yang tidak kamu kenal, lalu reset kata sandi dari layar masuk."
+  },
+  "ja": {
+    "subject": "{computer} に AI が接続されました",
+    "line": "{when} に、ブラウザからコンピュータ「{computer}」に {ai} が接続されました。",
+    "undo": "取り消すには、{brand} を開いて 設定 → コンピュータ でこの AI を選び、「エンジンを削除」を選んでください。",
+    "notYou": "心当たりがない場合は、{brand} を開いて 設定 → アカウント → サインイン中のデバイス で見覚えのないデバイスをサインアウトし、サインイン画面からパスワードをリセットしてください。"
+  },
+  "ko": {
+    "subject": "{computer}에 AI가 연결되었습니다",
+    "line": "{when}에 브라우저에서 컴퓨터 “{computer}”에 {ai}가 연결되었습니다.",
+    "undo": "되돌리려면 {brand}를 열고 설정 → 컴퓨터에서 이 AI를 선택한 다음 “엔진 제거”를 선택하세요.",
+    "notYou": "본인이 아닌가요? {brand}를 열고 설정 → 계정 → 로그인된 기기에서 모르는 기기를 로그아웃한 다음, 로그인 화면에서 비밀번호를 재설정하세요."
+  },
+  "th": {
+    "subject": "เชื่อมต่อ AI บน {computer} แล้ว",
+    "line": "เชื่อมต่อ {ai} บนคอมพิวเตอร์ “{computer}” จากเบราว์เซอร์เมื่อ {when}",
+    "undo": "หากต้องการเลิกทำ ให้เปิด {brand} ไปที่ การตั้งค่า → คอมพิวเตอร์ เลือก AI นี้ แล้วเลือก “นำเอนจินออก”",
+    "notYou": "ไม่ใช่คุณใช่ไหม เปิด {brand} ไปที่ การตั้งค่า → บัญชี → อุปกรณ์ที่ลงชื่อเข้าใช้ แล้วออกจากระบบอุปกรณ์ที่คุณไม่รู้จัก จากนั้นรีเซ็ตรหัสผ่านจากหน้าจอเข้าสู่ระบบ"
+  },
+  "zh-Hans": {
+    "subject": "{computer} 上已连接 AI",
+    "line": "{when}，有人通过浏览器在电脑“{computer}”上连接了 {ai}。",
+    "undo": "要撤销，请打开 {brand}，前往 设置 → 电脑，选择此 AI，然后选择“移除引擎”。",
+    "notYou": "不是你本人？打开 {brand}，前往 设置 → 账号 → 已登录设备，退出你不认识的设备，然后在登录页面重置密码。"
+  },
+  "zh-Hant": {
+    "subject": "{computer} 上已連接 AI",
+    "line": "{when}，有人透過瀏覽器在電腦「{computer}」上連接了 {ai}。",
+    "undo": "要復原，請開啟 {brand}，前往 設定 → 電腦，選擇此 AI，然後選擇「移除引擎」。",
+    "notYou": "不是你本人？開啟 {brand}，前往 設定 → 帳號 → 已登入的裝置，登出你不認得的裝置，然後在登入畫面重設密碼。"
+  },
+  "pt-PT": {
+    "subject": "Uma IA foi ligada em {computer}",
+    "line": "{ai} foi ligada no computador “{computer}” pelo navegador, em {when}.",
+    "undo": "Para desfazer, abre o {brand}, vai a Definições → Computadores, escolhe essa IA e depois “Remover IA”.",
+    "notYou": "Não foste tu? Abre o {brand}, vai a Definições → Conta → Dispositivos ligados e termina a sessão nos dispositivos que não reconheces. Depois, repõe a tua palavra-passe no ecrã de entrada."
+  },
+  "es-AR": {
+    "subject": "Se conectó una IA en {computer}",
+    "line": "{ai} se conectó en la computadora “{computer}” desde un navegador, el {when}.",
+    "undo": "Para deshacerlo, abrí {brand}, andá a Configuración → Computadoras, elegí esa IA y después “Quitar IA”.",
+    "notYou": "¿No fuiste vos? Abrí {brand}, andá a Configuración → Cuenta → Dispositivos con sesión iniciada y cerrá la sesión en los que no reconozcas. Después, cambiá tu contraseña desde la pantalla de inicio de sesión."
+  },
+  "it": {
+    "subject": "Un’IA è stata collegata su {computer}",
+    "line": "{ai} è stato collegato sul computer “{computer}” da un browser, il {when}.",
+    "undo": "Per annullare, apri {brand}, vai in Impostazioni → Computer, scegli questa IA e poi “Rimuovi il motore”.",
+    "notYou": "Non sei stato tu? Apri {brand}, vai in Impostazioni → Account → Dispositivi collegati ed esci dai dispositivi che non riconosci. Poi reimposta la password dalla schermata di accesso."
+  },
+  "de": {
+    "subject": "Auf {computer} wurde eine KI verbunden",
+    "line": "{ai} wurde am {when} über einen Browser auf dem Computer „{computer}“ verbunden.",
+    "undo": "Um das rückgängig zu machen, öffne {brand}, geh zu Einstellungen → Computer, wähle diese KI und dann „KI entfernen“.",
+    "notYou": "Warst du das nicht? Öffne {brand}, geh zu Einstellungen → Konto → Angemeldete Geräte und melde die Geräte ab, die du nicht kennst. Setz danach dein Passwort auf dem Anmeldebildschirm zurück."
+  },
+  "pl": {
+    "subject": "Połączono AI na komputerze {computer}",
+    "line": "{ai} połączono na komputerze „{computer}” z przeglądarki, {when}.",
+    "undo": "Aby to cofnąć, otwórz {brand}, przejdź do Ustawienia → Komputery, wybierz to AI, a potem „Usuń narzędzie AI”.",
+    "notYou": "To nie Ty? Otwórz {brand}, przejdź do Ustawienia → Konto → Zalogowane urządzenia i wyloguj urządzenia, których nie rozpoznajesz. Potem zmień hasło na ekranie logowania."
+  },
+  "ru": {
+    "subject": "На {computer} подключён ИИ",
+    "line": "{ai} подключён на компьютере «{computer}» через браузер, {when}.",
+    "undo": "Чтобы отменить, открой {brand}, перейди в Настройки → Компьютеры, выбери этот ИИ, затем «Удалить инструмент ИИ».",
+    "notYou": "Это был не ты? Открой {brand}, перейди в Настройки → Аккаунт → Устройства, на которых выполнен вход, и выйди с незнакомых устройств. Затем смени пароль на экране входа."
+  },
+  "uk": {
+    "subject": "На {computer} підключено ШІ",
+    "line": "{ai} підключено на комп’ютері «{computer}» через браузер, {when}.",
+    "undo": "Щоб скасувати, відкрий {brand}, перейди в Налаштування → Комп'ютери, вибери цей ШІ, а потім «Видаліть інструмент AI».",
+    "notYou": "Це був не ти? Відкрий {brand}, перейди в Налаштування → Обліковий запис → Пристрої, на яких виконано вхід, і вийди з незнайомих пристроїв. Потім зміни пароль на екрані входу."
+  },
+  "hi": {
+    "subject": "{computer} पर एक AI जोड़ा गया",
+    "line": "{when} को ब्राउज़र से कंप्यूटर “{computer}” पर {ai} जोड़ा गया।",
+    "undo": "इसे वापस लेने के लिए {brand} खोलें, सेटिंग्स → कंप्यूटर पर जाएँ, यह AI चुनें और फिर “एआई हटाएं” चुनें।",
+    "notYou": "यह आप नहीं थे? {brand} खोलें, सेटिंग्स → खाता → साइन-इन डिवाइस पर जाएँ और जिन डिवाइस को आप नहीं पहचानते उनसे साइन आउट करें। फिर साइन-इन स्क्रीन से अपना पासवर्ड बदलें।"
+  },
+  "bn": {
+    "subject": "{computer}-এ একটি AI সংযুক্ত হয়েছে",
+    "line": "{when}-এ ব্রাউজার থেকে “{computer}” কম্পিউটারে {ai} সংযুক্ত করা হয়েছে।",
+    "undo": "এটি বাতিল করতে {brand} খুলুন, সেটিংস → কম্পিউটার-এ যান, এই AI বেছে নিন, তারপর “AI সরান” বেছে নিন।",
+    "notYou": "এটা আপনি নন? {brand} খুলুন, সেটিংস → হিসাব → সাইন-ইন করা ডিভাইস-এ যান এবং যেসব ডিভাইস চেনেন না সেগুলো থেকে সাইন আউট করুন। তারপর সাইন-ইন স্ক্রিন থেকে পাসওয়ার্ড বদলান।"
+  },
+  "ur": {
+    "subject": "{computer} پر ایک AI منسلک ہوا",
+    "line": "{when} کو براؤزر سے کمپیوٹر “{computer}” پر {ai} منسلک کیا گیا۔",
+    "undo": "اسے واپس لینے کے لیے {brand} کھولیں، ترتیبات → کمپیوٹرز پر جائیں، یہ AI منتخب کریں اور پھر “AI کو ہٹا دیں” منتخب کریں۔",
+    "notYou": "یہ آپ نہیں تھے؟ {brand} کھولیں، ترتیبات → اکاؤنٹ → سائن ان کردہ آلات پر جائیں اور جن آلات کو آپ نہیں پہچانتے ان سے سائن آؤٹ کریں۔ پھر سائن اِن اسکرین سے اپنا پاس ورڈ بدلیں۔"
+  },
+  "gn": {
+    "subject": "Oñembojoaju peteĩ IA {computer}-pe",
+    "line": "{ai} oñembojoaju computadora “{computer}”-pe kundahára guive, {when}.",
+    "undo": "Embojevy hag̃ua, eipe’a {brand}, eho Ñemboheko → Computadora-kuéra rehegua, eiporavo ko IA ha upéi “Ojepe’a tembipuru AI rehegua”.",
+    "notYou": "Nde’ỹpa? Eipe’a {brand}, eho Ñemboheko → Cuenta rehegua → Umi tembipuru ojeikeva’ekue ha esẽ umi tembipuru nderehechakuaáivagui. Upéi emoambue ne contraseña pantalla jeike-pe."
+  }
+}

@@ -283,6 +283,10 @@ export function desktopDriver(
     )
   }
 
+  /** Whether the page in front is at this address. Only the helper of the Mac can tell. */
+  const showsAddress = async (url: string, signal: AbortSignal) =>
+    process.platform === 'darwin' && (await probe.read(signal, undefined, url))?.atAddress === true
+
   return {
     surface,
     /** The window of an open app, also when another app is in front. */
@@ -295,7 +299,7 @@ export function desktopDriver(
     copied,
     written: fileMark(executorPath),
     downloadAsk: downloadAsk(executorPath),
-    reading: { checkDraft, readMessage, readsBack: readsFields(executorPath) },
+    reading: { checkDraft, readMessage, readsBack: readsFields(executorPath), showsAddress },
     snapshot,
     locate,
     metadata,

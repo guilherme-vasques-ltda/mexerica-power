@@ -5,13 +5,14 @@ import { findEmbeddedSecret } from '@/lib/secrets/scan'
 
 import { inspectCode } from './code'
 import { inspectInstructions } from './instructions'
+import { isMedia, isVectorImage, readableText } from './media'
 import { inspectCharacters, inspectLicence } from './package-text'
 import { checkSkillReadiness } from './readiness'
 
 import type { Finding } from './finding'
 import type { SkillReadinessWarning } from './readiness'
 
-export const SKILL_SCAN_POLICY = 3
+export const SKILL_SCAN_POLICY = 4
 export const SKILL_SCAN_LIMITS = { files: 1_000, bytes: 25_000_000 }
 const SCAN_MS = 2_000
 
@@ -21,7 +22,7 @@ export type ScanFailure =
       reason: 'secret' | 'unsafe_path' | 'credential_transfer' | 'hidden_instruction'
     }
   | { outcome: 'review'; reason: 'permission_override' | 'remote_execution' }
-  | { outcome: 'incomplete'; reason: 'unreadable' | 'limit' }
+  | { outcome: 'incomplete'; reason: 'unreadable' | 'limit' | 'vector_image' }
 
 type ScanDecision = { outcome: 'pass' } | ScanFailure
 export type SkillScan = ScanDecision & {
@@ -155,6 +156,7 @@ async function inspectSkill(
   let review: ScanFailure | undefined
   const warnings = new Map<string, SkillReadinessWarning>()
   let incomplete = !files.has('SKILL.md') && !allowMissingEntry
+  let vector = false
 
   try {
     const labels = [...files.keys(), sourcePath ?? ''].join('\n')
@@ -168,14 +170,24 @@ async function inspectSkill(
     if (now() > deadline) return result({ outcome: 'incomplete', reason: 'limit' }, digest)
     let text: string
 
-    try {
-      text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
-    } catch {
-      incomplete = true
-      continue
+    if (isMedia(path, bytes)) {
+      text = readableText(bytes)
+      warnings.set('unchecked_media', {
+        code: 'unchecked_media',
+        path,
+        message: 'Has images, fonts or sounds, which this check does not look at.',
+      })
+    } else {
+      try {
+        text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+      } catch {
+        incomplete = true
+        continue
+      }
+      if (/[^\P{Cc}\t\r\n]/u.test(text) || /^(?:%PDF-\d|GIF8[79]a)/u.test(text)) incomplete = true
     }
-    if (/[^\P{Cc}\t\r\n]/u.test(text) || /^(?:%PDF-\d|GIF8[79]a)/u.test(text)) incomplete = true
     if (path === 'SKILL.md' && !text.trim()) incomplete = true
+    if (isVectorImage(path, text)) vector = true
     try {
       if (await detectSecret(secret, text, signal))
         return result({ outcome: 'block', reason: 'secret' }, digest)
@@ -203,6 +215,7 @@ async function inspectSkill(
   if (incomplete) return unreadable()
 
   if (review) return result(review, digest)
+  if (vector) return result({ outcome: 'incomplete', reason: 'vector_image' }, digest)
 
   return result({ outcome: 'pass' }, digest, [
     ...checkSkillReadiness(files, { sourcePath: readinessName ?? sourcePath }),

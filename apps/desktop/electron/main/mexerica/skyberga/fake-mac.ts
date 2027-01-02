@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 617] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 627] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -52,6 +52,8 @@ export type FakeWindow = {
   site?: string
   /** The number the Mac helper gives the tab in front. */
   tab?: string
+  /** The address of its page, known once it was opened here. */
+  address?: string
   controls: FakeControl[]
   /** How many times the file open here was written, when there is one. */
   file?: number
@@ -483,9 +485,16 @@ export async function fakeSession(
       return 'done'
     },
     copied: mac.copied,
-    openExternal: async () => {
+    openExternal: async (url) => {
       await open('com.apple.Safari')
-      mac.opened?.()
+      const { Safari } = mac.windows
+      const { href } = new URL(url)
+
+      if (mac.opened) return mac.opened()
+      if (!Safari) return
+      // The address in front loads again, and the page that comes has another number.
+      if (Safari.address === href) Safari.tab = Safari.tab?.replace(/:(?=\d+$)/u, '0:')
+      Safari.address = href
     },
   }
   const direct = createLiveDirect(liveDeps)
@@ -556,6 +565,7 @@ export async function fakeSession(
     copied: mac.copied,
     focus,
     browserClosed: async () => mac.browserClosed === true,
+    showsAddress: async (url) => mac.front !== null && mac.windows[mac.front]?.address === url,
     readsBack: !mac.readsNoFields,
     readMessage: async () => mac.message?.() ?? null,
     checkDraft: async (_, draft) => !mac.readsNoFields && mac.checkDraft?.(draft) !== false,

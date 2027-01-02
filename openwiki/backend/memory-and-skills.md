@@ -5,7 +5,7 @@ description: How Mexerica gives every agent shared context without extra install
 tags: [backend, memory, skills, instructions, prompt]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-02T04:24:38.914Z
+    at: 2027-01-02T05:33:47.062Z
 sources:
   - id: openwiki-source-3689385dcd5d5b5076d3a06d
     resource: repo://apps/backend/src/lib/agent/memory-native/error-sig.mongo.test.ts
@@ -241,8 +241,15 @@ GitHub installs, curated packs, updates, uploads and promotions check the
 complete resulting package before accepting a write. A partial edit checks
 the untouched files too, and a refused update leaves the installed version
 unchanged. Removing a refused file is allowed even if other files still
-prevent delivery. Only a pass allows runtime delivery; a legacy package
-without a recorded pass must pass a current check to be delivered. Built-in
+prevent delivery. A new package
+needs a pass to be delivered. A skill already installed with a recorded pass
+keeps reaching Agents when a newer rule refuses it, and the person is asked to
+keep or stop it (`installedOutcome` in `skill-validation/delivery.ts`). A skill
+found to send credentials away or hide instructions stops by itself. A legacy
+package without a recorded pass must pass a current check, except when only the
+newer rule on SVG images refuses it; then the person is asked too. An
+administrator decides for a team skill, and each person for their own
+(`mexerica/skill-alerts/`). Built-in
 skills are not subject to this external-content check.
 
 A refused GitHub preview row shows the skill's name only if it passes a

@@ -39,6 +39,8 @@ export type RuntimeLoginDeps<Target> = SignerDeps & {
   input?: (target: Target, doc: RuntimeLoginDoc, text: string) => Promise<void>
   /** Keeps an added agent once it is signed in; defaults to its computer's host. */
   commit?: (doc: RuntimeLoginDoc) => Promise<void>
+  /** Told once the computer holds the new account; never rejects. */
+  signedIn?: (at: Date) => Promise<void>
 }
 
 /** Only those who manage a computer sign its agents in or out. */
@@ -187,7 +189,10 @@ export async function performRuntimeLogin<Target>(
 
     // The runtime has installed the account by now, so who signed it in is kept even if this
     // attempt is cancelled or fails to keep the agent below.
-    if (!signedOut) await noteSignIn(doc, signedInAt, deps)
+    if (!signedOut) {
+      await noteSignIn(doc, signedInAt, deps)
+      void deps.signedIn?.(signedInAt)
+    }
     // Connected keeps the agent, listed at once; a removed API key keeps and runs nothing.
     if (!signedOut) await (deps.commit ?? commitSignedInAgent)(doc)
     // The runtime installed the credential itself, so it is already in use.
@@ -234,12 +239,13 @@ export async function startRuntimeLogin(
   teamId: string,
   runtimeId: string,
   userId: string,
+  signedIn?: RuntimeLoginDeps<unknown>['signedIn'],
 ): Promise<RuntimeLoginStatus> {
   await requireLoginInstance(teamId, runtimeId, userId)
   await resetBeforeSignIn(teamId, runtimeId, userId)
   const doc = await claimRuntimeLogin(teamId, runtimeId, userId)
 
-  void performRuntimeLogin(doc, controlLoginTransport).catch(() => {
+  void performRuntimeLogin(doc, { ...controlLoginTransport, signedIn }).catch(() => {
     /* Expiry bounds recovery after a database outage. */
   })
 

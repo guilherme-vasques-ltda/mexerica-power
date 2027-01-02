@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:71fe0ba869e858f57c58ea8d9cbe61217c627024275435fff83a083a928d69c8",
+  "pageVersion": "sha256:bca2a0daf511e6ebc27c6dc4aac7e708cb25b15d606f92e8717eebbc229ab282",
   "claims": [
     {
       "id": "claim_a921c688a730475ba1dcc26a8127348f",
@@ -111,7 +111,7 @@
           "version": "repo-lines-v1:sha256:3188e8111997f876cbb42de3f3ccf8db01819f792d5517fa57755991aa96c5f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODZlOTkxMTk3ODMzMTFiMDRlMzk4YTVmZjAxMGRmNmQ1MmE1MGI5NTAxY2IwNzg3YjA4ZmQzYTRiNDE1YWFmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTlkMzY2ZDc3NTk0NmRmNzVhMmYxNjMzNTUzMTE0ZTg3MDdkOGQ1ZWI3MzNmYmM0NGJmMWU2ZWFhZmZhN2Q3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGI4ZjNjNTg2YjAxNTYwZjVhNDU1NjZiMWM4ZjM1OGJkMzBiYWY3Yzg0YTU1YzliMTc3ODU2MWFkZGM2MmUwNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjg3NjJjNzAwZDQ0OWQyZmYzZjhkMDNhM2YzNTllZDhhMWY1ZGYzZmYyMmQzNGExZTcxOWM3OWE1MGQwNGNlOCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/skill-validation/scan.ts#L11-L11",
+          "resource": "repo://apps/backend/src/mexerica/skill-validation/scan.ts#L16-L16",
           "version": "repo-lines-v1:sha256:2255aa8eab86321fe3747d55e0bdbcd620a3d3d7b5f3a0d4706632ede6263708:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI1NWFhOGVhYjg2MzIxZmUzNzQ3ZDU1ZTBiZGJjZDYyMGEzZDNkN2I1ZjNhMGQ0NzA2NjMyZWRlNjI2MzcwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI1NWFhOGVhYjg2MzIxZmUzNzQ3ZDU1ZTBiZGJjZDYyMGEzZDNkN2I1ZjNhMGQ0NzA2NjMyZWRlNjI2MzcwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzA3ZWI2ZTVkOTllZDM5M2U2ZTVjMGI4YTUzYjBlMzY1YzZiOTAyMmY2OTAzYmVkNTBmNWQ3YzYzNDhhYWJhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjVlOWJhYzYxNTI3ZWMwMDNhMDE4YTFjYTNkMDU5NmRhN2Q3MzBhZGY4YWNkMWM4ZDlkNDI4NGQ3ZTJmMGZiOCJ9"
         }
       ]
@@ -439,7 +439,7 @@
           "version": "repo-lines-v1:sha256:de3c5c26fb1ee4e5af4d62c1affae7188cec55b78061c2cd9abbbec28ed38b63:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5ZWRmOGY0ZDNhZmE2NzUzNGQ3YjYxMzc0MzAzNTE1YmVlYzdmOGQyZTgzZGZkMmQwM2QwYWMwNDVmZTQ0NjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5NDFhY2RmOWMyODIyMzQ0YzViMzM3M2VkNDU2MWY5MzUzMjhjYzY4Yzg4N2ZlMTQ1ZWFhNTdhOGEzMjg3NTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA2NmJmMmNjM2JjNjhkNGFhNWNhYzA5MDRkZGY2Y2VjOTVlNGIxMzM5MjA1ZDUzMzIxZjkyZDY3ZmZiYWI1ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0N2RiYTkzMDZkZTdhMDc2ZTQ3ZmRhNGE1NmQxNmNmY2E2MDk0N2YwYWExNmNiYmY4NTM2M2E2OWJiOTQ0MzcifQ"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/notebooks/store.ts#L29-L33",
+          "resource": "repo://apps/backend/src/mexerica/notebooks/store.ts#L28-L32",
           "version": "repo-lines-v1:sha256:64e60c726b41c9a297c17a501f61baad425ed888eaa4d1683831cb271f10e867:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjk3YWZlMDdlNzBlZTFmY2QzZDEwOWM5M2Q5NDExMjFkNDhhZjJjYTRjOTkzNjM2MjY3NzkyZWRlYmNlNGFlOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDVkNTgyYTEzYjk4ZDdjMjNlOWUzNzQ5MjcyMDI4ZDYzNzVjYzYzNzk3M2UxYWJmYzNmMGQyZjBkNjYxZWJiMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWY4MGUwNWMxZGYxNjNlNGM5MDMwYjA3Y2ViODAwNzRkMDhkOGM5YzM1NzBmOGRjNjhjODcxYTNlMTJmMWNhYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDI3OWI2MmQ0YzVlMjg2NDg4MWUwNjUzOTVhYWNkYzg1YjE1YTM0ZGI3YmQwMjM5YjAzMjU4ZmEyOWMxY2U3MCJ9"
         }
       ]
@@ -500,15 +500,15 @@
     },
     {
       "id": "claim_c4f5f11efabc561e4b5c0ad1d14ba5ba",
-      "statement": "Only verified external skill packages are delivered, including older packages that must first pass a check. The shared runtime tree combines built-in, global and team skills; the member’s personal bundle is delivered separately.",
+      "statement": "Skill packages are checked before delivery, including older packages without a recorded pass. The shared runtime tree combines built-in, global and team skills; the member’s personal bundle is delivered separately.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/skill-validation/delivery.ts#L52-L60",
-          "version": "repo-lines-v1:sha256:f16ceb8e9d7f0576a8c68ae8e7e2d028483fe764225d51231ec37ea5ff22a594:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjI2Y2I0MTRmNWYwNTNiYWEyY2NmZDZjN2FlNjZjMmVhMmNmNDdlZmRhZDkwNTgxZGY3OTYxNjdiZTQzNzRmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2JkNGMwOTE1MzVlZjcyZDk5MzIxMTg0ZTMwZmEyZjI3NmE5ZWM5Zjc5YmJmNmY3M2RhMjY2YWZkY2Y3ZWQzMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTEyYzg2NzJmOTU2NTFiM2JmMDgyNmY4ZDc1NTMxYTkzZDkxMGQzMzkxOTJhMjcyZDUxODQzNzlhZjIxODM3MCJ9"
+          "resource": "repo://apps/backend/src/mexerica/skill-validation/delivery.ts#L58-L72",
+          "version": "repo-lines-v1:sha256:349160a62f9ac5dfd651dd9ec8aac23967e236bbe671b813bda583f6cb7168e3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwOGFiOTQwZTk4MDBkODM2ZWJiMzI1ZTEyNWYyYWJjYmEzMTkzMGE5MGI5NWE2MmEwMTZkZDI1OGVhOWZkYWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRiM2Y2NDU1YzkzYjIwNTkwNmFkNzJmMjQwMGNhMjA1ODI4OTk4MDA3MjVlY2IwNTNmMjk1MjkxYjZmNTQwYjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzNTFkZWZiNTAyNjkzNTkyNDIxMGIyNjcwYTFmOWQxM2VlM2EzNmQwMzUxMGU1ZGUxODg3ZmUyNDgwY2NlY2UifQ"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/skill-validation/delivery.ts#L92-L96",
-          "version": "repo-lines-v1:sha256:47d6f1a1964d38bfc1a4df3012101f81339f3d76dcc09ebdfa01b2609346f126:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTYyMTBlYzUyZGU1ZjdkNzRkYTdhYzNlMGFjMWY1NmI4MmE4MjAxNWJlODViYzllMmRmZTU4MTkyMzIyMTAzNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTY5YmE3NmZmYzU2MzRlMTI3OWVkYTQ1ZTA2N2I5NzA0YzFhNzgzOWJkZjlhZTQ0MjM1YTU0YjRjZmJmMjNhOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmI1ODBlOTY0ZjgzYTQ3M2Y0M2Q0NDM4NDYyOTQ5ZDY4YjU2MDBmZGE3ODdmMTYzNzQ1ZDAwZGU4OWNiZjM2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2UwZmY0ZWQzNGFhZjU4YTBhNWMyZDJlYzQ1MjhjMDA1Y2RiMGQzMmEyYjY2YmE2ZGE3OWM5MmIwYmFmNDkwOSJ9"
+          "resource": "repo://apps/backend/src/mexerica/skill-validation/delivery.ts#L181-L196",
+          "version": "repo-lines-v1:sha256:e5f320103260d546af92ffe9d9e573cae020f991e3bba4b841956396bd839e46:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjMTMyZThjODhlYjAxYzUyMDM4NTcwMjU1Nzk3ZjM4NzEwMDY5MWExYzlmMmNjNDY3MTFkMGY4NzQ4MDcwM2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM3YTg0MjAzNWZjNTNkYjA4YWMyNTE1MWY4NWFlODQ2YmZjOGQ3NDkwZTNhZmZhMmRkNTRlOTMzOTUxNGRmN2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRlNjVhYTA4MGZhY2U1Yzc5MDM5YzJhYmQ3ZTgxYWVmZmQzNWM1NzQ0MDQwZjY0NGIxYmNkNzBkMmIzYjcwOGIifQ"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/native-skills.ts#L110-L113",
@@ -607,7 +607,7 @@
           "version": "repo-lines-v1:sha256:3188e8111997f876cbb42de3f3ccf8db01819f792d5517fa57755991aa96c5f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODZlOTkxMTk3ODMzMTFiMDRlMzk4YTVmZjAxMGRmNmQ1MmE1MGI5NTAxY2IwNzg3YjA4ZmQzYTRiNDE1YWFmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTlkMzY2ZDc3NTk0NmRmNzVhMmYxNjMzNTUzMTE0ZTg3MDdkOGQ1ZWI3MzNmYmM0NGJmMWU2ZWFhZmZhN2Q3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGI4ZjNjNTg2YjAxNTYwZjVhNDU1NjZiMWM4ZjM1OGJkMzBiYWY3Yzg0YTU1YzliMTc3ODU2MWFkZGM2MmUwNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjg3NjJjNzAwZDQ0OWQyZmYzZjhkMDNhM2YzNTllZDhhMWY1ZGYzZmYyMmQzNGExZTcxOWM3OWE1MGQwNGNlOCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/skill-validation/scan.ts#L11-L11",
+          "resource": "repo://apps/backend/src/mexerica/skill-validation/scan.ts#L16-L16",
           "version": "repo-lines-v1:sha256:2255aa8eab86321fe3747d55e0bdbcd620a3d3d7b5f3a0d4706632ede6263708:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI1NWFhOGVhYjg2MzIxZmUzNzQ3ZDU1ZTBiZGJjZDYyMGEzZDNkN2I1ZjNhMGQ0NzA2NjMyZWRlNjI2MzcwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI1NWFhOGVhYjg2MzIxZmUzNzQ3ZDU1ZTBiZGJjZDYyMGEzZDNkN2I1ZjNhMGQ0NzA2NjMyZWRlNjI2MzcwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzA3ZWI2ZTVkOTllZDM5M2U2ZTVjMGI4YTUzYjBlMzY1YzZiOTAyMmY2OTAzYmVkNTBmNWQ3YzYzNDhhYWJhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjVlOWJhYzYxNTI3ZWMwMDNhMDE4YTFjYTNkMDU5NmRhN2Q3MzBhZGY4YWNkMWM4ZDlkNDI4NGQ3ZTJmMGZiOCJ9"
         }
       ]
@@ -635,10 +635,24 @@
           "version": "repo-lines-v1:sha256:d5b64820265068d938d0a6a63cfb93136406478306a134adfc59a4face5360c3:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDViNjQ4MjAyNjUwNjhkOTM4ZDBhNmE2M2NmYjkzMTM2NDA2NDc4MzA2YTEzNGFkZmM1OWE0ZmFjZTUzNjBjMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDViNjQ4MjAyNjUwNjhkOTM4ZDBhNmE2M2NmYjkzMTM2NDA2NDc4MzA2YTEzNGFkZmM1OWE0ZmFjZTUzNjBjMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTU1NDZmY2EzYzMyMTViNjE2OWMzODNlYzNkNmU0NWFjNjg2ZDI5NzI5ZTZkZDA1YTNiZjBmYzk2NGU1MTYxMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGExNWE4YWY0OTE3ZGQyNTEwM2RlMzdlNDA1ZDRiOTUzNGI5ODhkMzE1ZDQxNTE1ZDc2NmY1YzFjYjQzZTVkMiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_3ba5d542784842e7b2d718dc1a1a1ef7",
+      "statement": "An installed skill with a recorded pass keeps being delivered when a newer rule refuses it and the person is asked, while one that transfers credentials or hides instructions stops.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/skill-validation/delivery.ts#L74-L94",
+          "version": "repo-lines-v1:sha256:1f7ed51da8f6013e978f2b46367c20b0b560190f84eca44b8a19060738848ad5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3MzE2ZGU1ZTY0Nzc5ZmY3MDA4NWYzZTE2YzIyM2UyZTc2NTQwYTY5YTI5MzE4MTNlMTE5MTdkNTUwZDVlZjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhNTBlNmRiZmZiNzk3NTBmZDljMTkxOTg5MDVkM2E1ZTVjZjMzYWNmZDQ4ODEyMzYyMTU3M2IzZDBkNWFkNzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExMmM4NjcyZjk1NjUxYjNiZjA4MjZmOGQ3NTUzMWE5M2Q5MTBkMzM5MTkyYTI3MmQ1MTg0Mzc5YWYyMTgzNzAifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/skill-validation/delivery.ts#L184-L196",
+          "version": "repo-lines-v1:sha256:642af2e11061b71b4629e232de1f2dcf3ec0c88aa4c73ebb7e806e866db96358:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3MjAzZjUxZTU4M2QzYjhkNzEyZThjNzA2N2VkNjE1ZjliOTNmY2M3YzA3Y2VkODkwMDIyZGM5NWRjZGQ2MDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgwNWUyNGNmNGI2YzVhMDlhODIxNmRmZWU0MmJhN2VjYWNjOGE1YzI4ZWNiYzNkN2QxYWRkYjNmMzk3YTlmNDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRlNjVhYTA4MGZhY2U1Yzc5MDM5YzJhYmQ3ZTgxYWVmZmQzNWM1NzQ0MDQwZjY0NGIxYmNkNzBkMmIzYjcwOGIifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2027-01-02T04:24:38.914Z"
+    "at": "2027-01-02T05:33:47.062Z"
   }
 }

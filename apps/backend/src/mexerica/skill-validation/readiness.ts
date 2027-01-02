@@ -15,6 +15,7 @@ export type SkillReadinessWarningCode =
   | 'name_mismatch'
   | 'description_too_long'
   | 'missing_script'
+  | 'unchecked_media'
   | 'overrides_instructions'
   | 'hides_from_user'
   | 'skips_approval'
