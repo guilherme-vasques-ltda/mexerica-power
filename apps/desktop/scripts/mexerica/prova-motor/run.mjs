@@ -295,6 +295,9 @@ try {
           () => true,
           () => false,
         ))
+      const times = await panel.evaluate(
+        '(({visibleAt,sentAt,clearedAt}) => ({visibleAt,sentAt,clearedAt}))(window.drawingBaseline)',
+      )
       emit({
         case: 'target',
         slot,
@@ -302,13 +305,55 @@ try {
         dark: i % 4 >= 2,
         shown,
         cleared,
+        msToInkEvent: shown && times.sentAt !== null ? times.visibleAt - times.sentAt : null,
+        msToClearEvent: cleared ? times.clearedAt - switchStarted : null,
         ...details,
         actions: actionCount() - before,
       })
     }
+    const resetTrace = () =>
+      panel.evaluate(
+        'Object.assign(window.drawingBaseline, {visibleAt:null,sentAt:null,clearedAt:null}) && true',
+      )
+    const sawInk = (ms) =>
+      until(
+        'ink event',
+        async () => panel.evaluate('window.drawingBaseline.visibleAt !== null'),
+        ms,
+      ).then(
+        () => true,
+        () => false,
+      )
+    await replace({ slot: 0, front: true, secure: false })
     const last = actionCount()
+    await resetTrace()
+    await type(panel, 'escreva olá na tela')
+    const shown = await sawInk(3000)
+    const clearing = Date.now()
+    await type(panel, 'limpar')
+    const cleared =
+      shown &&
+      (await until(
+        'clear command removes ink',
+        async () => panel.evaluate('window.drawingBaseline.clearedAt >= ' + clearing),
+        1700,
+      ).then(
+        () => true,
+        () => false,
+      ))
+    emit({ case: 'clear-command', shown, cleared, actions: actionCount() - last })
+    await replace({ slot: 0, front: true, secure: true })
+    await resetTrace()
+    await type(panel, 'escreva olá na tela')
+    emit({
+      case: 'secure-field',
+      focused: readFileSync(input + '.secure', 'utf8') === '1',
+      shown: await sawInk(2500),
+      actions: actionCount() - last,
+    })
+    const beforeControl = actionCount()
     await replace({ slot: 0, probe: true })
-    emit({ case: 'input-positive-control', actions: actionCount() - last })
+    emit({ case: 'input-positive-control', actions: actionCount() - beforeControl })
     await panel.evaluate('window.drawingBaseline.off()')
   }
   if (releaseOnly) {

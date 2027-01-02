@@ -76,6 +76,11 @@ Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
         windows[slot].makeKeyAndOrderFront(nil)
         app.activate(ignoringOtherApps: true)
     }
+    if obj["secure"] as? Bool == true {
+        let focused = windows[slot].makeFirstResponder(passwords[slot]) &&
+            windows[slot].firstResponder === passwords[slot].currentEditor()
+        try? (focused ? "1" : "0").write(toFile: input + ".secure", atomically: true, encoding: .utf8)
+    }
     if let view = buttons[slot].superview, let screen = NSScreen.screens.first {
         let button = buttons[slot]
         let rect = windows[slot].convertToScreen(view.convert(button.frame, to: nil))
