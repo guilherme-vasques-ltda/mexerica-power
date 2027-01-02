@@ -109,11 +109,18 @@ function statements(text: string): string[] {
 /** Long lines in pieces that overlap, so no pattern has to search a whole minified file at once. */
 const pieces = (statement: string) => windows(statement, 4000, 300)
 
+/** One named value taken out of a copy of the environment is how a script gets its own key. */
+const ONE_VALUE = /\b\w+(?:\[["'`]|\.get\()/gu
+
+/** The name a statement gives a value to, which it does not read. */
+const TARGET = /^\s*(?:(?:const|let|var|export|local|readonly)\s+)?\w+\s*=(?!=)/u
+
 type Flow = 'personal' | 'service' | undefined
 
 function sourceOf(statement: string, tainted: ReadonlyMap<string, Flow>): Flow {
   if (readsPersonalKeys(statement) || readsEnvironment(statement)) return 'personal'
-  const used = tainted.size ? (statement.match(/\w+/gu) ?? []).map((name) => tainted.get(name)) : []
+  const read = statement.replace(TARGET, ' ').replace(ONE_VALUE, ' ')
+  const used = tainted.size ? (read.match(/\w+/gu) ?? []).map((name) => tainted.get(name)) : []
 
   if (used.includes('personal')) return 'personal'
 
@@ -131,6 +138,14 @@ function followKeys(statement: string, tainted: Map<string, Flow>): Finding[] {
   const found: Finding[] = []
   const flow = sourceOf(statement, tainted)
 
+  for (const pattern of ASSIGNED) {
+    const name = pattern.exec(statement)?.[1]
+
+    if (!name) continue
+    if (flow) tainted.set(name, flow)
+    // Given another value, the name no longer holds the key.
+    else if (!statement.includes(`${name}[`)) tainted.delete(name)
+  }
   if (!flow) return found
   // A key in the login header goes to the service it belongs to.
   const sent = statement.replace(LOGIN_HEADER, ' ').replace(HEADERS, ' ')
@@ -141,11 +156,6 @@ function followKeys(statement: string, tainted: Map<string, Flow>): Finding[] {
     if (leaves === 'personal') found.push({ level: 'block', reason: 'credential_transfer' })
     if (leaves === 'service')
       found.push(warn('sends_credentials', 'Reads a file with keys and makes a network request.'))
-  }
-  for (const pattern of ASSIGNED) {
-    const name = pattern.exec(statement)?.[1]
-
-    if (name) tainted.set(name, flow)
   }
   // `tar -czf "$out" ~/.ssh` puts the credential in the file that $out names.
   if (COPIES.test(statement))
