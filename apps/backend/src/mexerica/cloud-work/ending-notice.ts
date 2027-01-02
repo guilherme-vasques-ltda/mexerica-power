@@ -40,21 +40,26 @@ export type EndingTask = {
   userId: string
   teamId: string
   sessionId: string
-  name: string
+  /** Every Task whose files are there, so nobody lets go of one they were not told of. */
+  names: string[]
   /** The same for every try of one notice, so a try cut short is not said twice. */
   key: string
   /** When the computer goes. */
   until: Date
+  /** The provider may already have taken the disk: no time is promised. */
+  late?: boolean
 }
 
 /** Throws unless the message and the card are kept; the push is only on top of them. */
 export async function tellEnding(task: EndingTask): Promise<void> {
-  const { kind, userId, teamId, sessionId, name, until } = task
+  const { kind, userId, teamId, sessionId, names, until, late } = task
   const id = endingCardId(kind, task.key)
   const [titled, said, keep, letGo] = COPY[kind]
   const language = await accountLanguage(userId)
   const title = pushTemplate(language, titled)
-  const body = fillTemplate(pushTemplate(language, said), { name })
+  const body = fillTemplate(pushTemplate(language, late ? 'cloudComputerLateBody' : said), {
+    name: new Intl.ListFormat(language).format(names),
+  })
   const conversation = await agentConversations().findOne({ sessionId, teamId })
   const owner = conversation?.userId
   const message = {

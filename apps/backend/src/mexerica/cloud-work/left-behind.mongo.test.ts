@@ -182,7 +182,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
     const told = { key: 'k', until: new Date(Date.now() + 60_000) }
 
     await archive(task)
-    await tellEnding({ kind: 'left', userId, teamId, sessionId: task, name: 'Planilha', ...told })
+    await tellEnding({
+      kind: 'left',
+      userId,
+      teamId,
+      sessionId: task,
+      names: ['Planilha'],
+      ...told,
+    })
     const kept = await agentMessages().find({ sessionId: task }).toArray()
 
     expect(JSON.stringify(kept)).toContain('Planilha')
@@ -193,7 +200,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
         userId,
         teamId,
         sessionId: randomUUID(),
-        name: 'x',
+        names: ['x'],
         ...told,
       }).then(
         () => 'told',
@@ -269,7 +276,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
         userId,
         teamId,
         sessionId: task,
-        name: 'x',
+        names: ['x'],
         key: 'k',
         until: new Date(Date.now() + 60_000),
       }
@@ -467,7 +474,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
     // Its first use is counted as over, so the next start is a new one.
     await sweep()
     bench.pass(2 * HOUR)
-    await startCloudComputer({ workId: bot, teamId, userId }, bench.deps)
+    const start = await startCloudComputer({ workId: bot, teamId, userId }, bench.deps)
+
+    expect('done' in start && (await start.done)).toBe(true)
     await sweep()
     expect(bench.api.sandboxes.size).toBe(1)
     bench.pass(11)
