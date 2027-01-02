@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 371] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 373] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
 import { aimFor, checkoutIn } from './aim.ts'
@@ -129,12 +129,14 @@ function insideField({ nodes }: AxSnapshot, editing?: AxSnapshot['windowsEditing
   }
 }
 
-/** A page that grows past its window gets a scroll bar, which says nothing of what is open. */
+/** A page that grows past its window gets a scroll bar, which says nothing when it has no text. */
 function withoutScrollBars(nodes: AxSnapshot['nodes']) {
   const bars = new Set<number>()
 
-  return nodes.filter(({ index, role, parent_index }) => {
-    if (role !== 'AXScrollBar' && !bars.has(parent_index ?? -1)) return true
+  return nodes.filter(({ index, role, parent_index, label, title, description }) => {
+    const bare = !label && !title && !description
+
+    if (!bare || (role !== 'AXScrollBar' && !bars.has(parent_index ?? -1))) return true
     bars.add(index)
 
     return false

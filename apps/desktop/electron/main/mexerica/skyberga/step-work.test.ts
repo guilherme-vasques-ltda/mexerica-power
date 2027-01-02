@@ -3284,6 +3284,24 @@ test('a message that makes the page taller than its window is still sent', async
   assert.deepEqual([report?.status, mac.sent.length], ['done', 1])
 })
 
+test('a scroll bar with a text, or with one in it, is another page', async () => {
+  for (const [label, inside] of [
+    ['Order 77', ''],
+    ['', 'Order 77'],
+  ] as const) {
+    const { all, window, cancelled } = await longOrders()
+
+    window.controls.length = 11
+    delete window.short
+    await all([])
+    window.controls.push({ role: 'AXScrollBar', label, inside: 1 })
+    window.controls.push({ role: 'AXStaticText', label: inside, inside: 11 })
+    await all([cancelLast])
+
+    assert.deepEqual(cancelled, [], label || inside)
+  }
+})
+
 test('a button just below the fold of a long page is not passed by', async () => {
   const { all, window, cancelled } = await longOrders({ apart: 400 })
 
