@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 452] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 453] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -445,6 +445,7 @@ export function registerDesktopLive(
       handoff.dispose()
       question.dispose()
       pointer.dispose()
+      seen.dispose()
       offIpc()
       voice.dispose()
     },

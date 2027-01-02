@@ -53,7 +53,9 @@ const seen: Sample = {
   windowFrame,
 }
 
-function rig(changes: { reads?: AxSnapshot[]; moved?: boolean; fits?: boolean } = {}) {
+function rig(
+  changes: { reads?: AxSnapshot[]; moved?: boolean; fits?: boolean; away?: () => boolean } = {},
+) {
   const reads = changes.reads ?? [snapshot(), snapshot()]
   const bytes = new Uint8Array([1, 2, 3])
   const pictures = createSeenPictures()
@@ -61,6 +63,7 @@ function rig(changes: { reads?: AxSnapshot[]; moved?: boolean; fits?: boolean } 
   const take = createTakePicture({
     pictures,
     checkCapture: () => ({ kind: 'allowed', surface }),
+    away: changes.away ?? (() => false),
     snapshot: async () => reads.shift() ?? null,
     look: async () => seen,
     capture: async (at, _signal, authorize) => {
@@ -106,4 +109,16 @@ test('outside Act, or where a secret may show, nothing is captured', async () =>
 
   assert.equal(await cut.take(grant, 'turn', signal()), null)
   assert.equal(cut.captures(), 0)
+})
+
+test('a screen locked before or while the picture is taken leaves none', async () => {
+  const before = rig({ away: () => true })
+
+  assert.equal(await before.take(grant, 'turn', signal()), null)
+  assert.equal(before.captures(), 0)
+  let reads = 0
+  const during = rig({ away: () => reads++ > 0 })
+
+  assert.equal(await during.take(grant, 'turn', signal()), null)
+  assert.deepEqual([...during.bytes], [0, 0, 0])
 })

@@ -18,6 +18,8 @@ export type WindowRead = { snapshot: AxSnapshot; area: Bounds; content: string }
 type Deps = {
   pictures: ReturnType<typeof createSeenPictures>
   checkCapture: (grant: SkybergaGrant, seen?: Sample) => CaptureAdmission
+  /** The screen is locked, asleep or with another user of the computer. */
+  away: () => boolean
   snapshot: (
     read: { grant: SkybergaGrant; target: WindowAddress },
     signal: AbortSignal,
@@ -34,14 +36,14 @@ type Deps = {
 }
 
 /** The window in front with the part of it that may be in a picture. Null when none may. */
-export function readForPicture(deps: Pick<Deps, 'checkCapture' | 'snapshot'>) {
+export function readForPicture(deps: Pick<Deps, 'checkCapture' | 'snapshot' | 'away'>) {
   return async (grant: SkybergaGrant, signal: AbortSignal): Promise<WindowRead | null> => {
     const admitted = deps.checkCapture(grant)
     const snapshot =
       admitted.kind === 'allowed'
         ? await deps.snapshot({ grant, target: admitted.surface }, signal)
         : null
-    const area = snapshot && !signal.aborted ? pictureArea(snapshot) : null
+    const area = snapshot && !signal.aborted && !deps.away() ? pictureArea(snapshot) : null
 
     return snapshot && area ? { snapshot, area, content: placeOf(snapshot) } : null
   }

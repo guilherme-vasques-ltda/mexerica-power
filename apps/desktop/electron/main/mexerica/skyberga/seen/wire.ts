@@ -1,10 +1,13 @@
 // Ties the two steps about what has no name to this desktop's gate, executor, bar and helpers.
 import { randomUUID } from 'node:crypto'
 
+import { powerMonitor } from 'electron'
+
 import { isActionIntent } from '../../../../../../../packages/skyberga/src/v1.3.ts'
 import { actionOutcome } from '../../../skyberga/live/live-tool-bridge.ts'
 import { refused, toolDone } from '../../../skyberga/live/live-transport.ts'
 import { windowSelector } from '../driver-window.ts'
+import { watchScreenAway } from '../screen-away.ts'
 import { placeOf } from '../window-view.ts'
 
 import { createSeenFlow } from './flow.ts'
@@ -23,8 +26,10 @@ type Core = NonNullable<ReturnType<typeof createDesktopSession>>
 export function wireSeen(core: Core) {
   const { driver, runtime } = core
   const pictures = createSeenPictures()
+  const screen = watchScreenAway(powerMonitor, pictures.drop)
   const reading = {
     checkCapture: runtime.checkCapture,
+    away: screen.away,
     snapshot: (...[read, signal]: Parameters<Parameters<typeof readForPicture>[0]['snapshot']>) =>
       driver.snapshot(read, signal),
   }
@@ -95,6 +100,10 @@ export function wireSeen(core: Core) {
 
   return {
     ...flow,
+    dispose() {
+      screen.dispose()
+      flow.drop()
+    },
     offered: () => process.platform === 'darwin' && core.seenConsent.on() && core.screenAllowed(),
     /** Any other step leaves the picture behind. */
     guard:
