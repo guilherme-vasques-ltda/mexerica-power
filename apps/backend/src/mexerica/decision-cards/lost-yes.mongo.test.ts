@@ -255,9 +255,10 @@ mongo('a card no one answered closes, whatever another call was allowed', async 
   await turn(wait)
   await resumedApprovalWait(asked)
   const other = { ...asked, ref: randomUUID(), kind: 'agent-permission' as const }
-  const { waitId } = await registerPreviewWait({ ...other, timeoutMs: 45_000 })
+  const unanswered = await registerPreviewWait({ ...other, timeoutMs: 45_000 })
 
-  rt.records.delete(`${sessionId}:${waitId}`)
+  rt.records.delete(`${sessionId}:${unanswered.waitId}`)
+  expect(await turn(unanswered)).toEqual({ timedOut: true, reason: 'vanished' })
   await cleanup()
   expect((await agentConversations().findOne({ sessionId }))?.approvalCards?.[1]?.status).toBe(
     'finished',

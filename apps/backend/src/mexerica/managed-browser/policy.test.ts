@@ -9,10 +9,19 @@ import type { AgentDevice } from '@/lib/agent/devices/store'
 
 const ref = { userId: 'owner', deviceId: 'computer', provider: 'codex' as const }
 const runtime = localRuntimeId(ref)
-const pod = { box: { provider: 'k8s', teamId: 'team' } } as const
-const stock = { box: { provider: 'stock', teamId: 'team' } } as const
-const instabox = { box: { provider: 'instabox', teamId: 'team' } } as const
-const ownInstabox = { box: { ...instabox.box, accountId: 'own-account' } }
+const pod = { box: { provider: 'k8s', agentOnly: true, teamId: 'team' } } as const
+const stock = { box: { provider: 'stock', agentOnly: true, teamId: 'team' } } as const
+const instabox = { box: { provider: 'instabox', agentOnly: true, teamId: 'team' } } as const
+const ownInstabox = {
+  box: { provider: 'instabox', teamId: 'team', accountId: 'own-account' },
+} as const
+/** Made before the mark existed. */
+const earlier = [
+  { box: { provider: 'k8s', teamId: 'team' } },
+  { box: { provider: 'stock', teamId: 'team' } },
+  { box: { provider: 'instabox', teamId: 'team' } },
+  { cloudWork: { teamId: 'team', workId: 'job' } },
+] as const
 const personalVps = {}
 
 test('uses the server-owned device type, device route and exact team', async () => {
@@ -28,6 +37,7 @@ test('uses the server-owned device type, device route and exact team', async () 
   expect(agentOnlyComputer(personalVps)).toBe(false)
   expect(agentOnlyComputer(instabox)).toBe(true)
   expect(agentOnlyComputer(ownInstabox)).toBe(false)
+  for (const device of earlier) expect(agentOnlyComputer(device)).toBe(false)
 })
 
 test('only a non-device runtime can delegate without a stored computer', async () => {
@@ -38,7 +48,7 @@ test('only a non-device runtime can delegate without a stored computer', async (
   expect(await managedBrowserBinding(runtime, 'team', load)).toEqual({ mode: 'unknown' })
 })
 
-test('denies interactive streams even on older cloud devices while preserving personal controls', () => {
+test('denies interactive streams on reserved cloud devices while preserving personal and earlier ones', () => {
   const denied = [
     'browser',
     'browserView',
@@ -59,6 +69,8 @@ test('denies interactive streams even on older cloud devices while preserving pe
     expect(permitsManagedBrowserStream(pod, 'team', purpose)).toBe(false)
     expect(permitsManagedBrowserStream(ownInstabox, 'team', purpose)).toBe(true)
     expect(permitsManagedBrowserStream(personalVps, 'team', purpose)).toBe(true)
+    for (const device of earlier)
+      expect(permitsManagedBrowserStream(device, 'team', purpose)).toBe(true)
   }
   expect(permitsManagedBrowserStream(stock, 'team', 'transport')).toBe(true)
   expect(permitsManagedBrowserStream(stock, 'team', 'exec', true)).toBe(true)
@@ -70,7 +82,7 @@ test('denies interactive streams even on older cloud devices while preserving pe
 })
 
 test('cloud work belongs to its original team without giving a person control', async () => {
-  const device = { cloudWork: { teamId: 'team', workId: 'job' } }
+  const device = { cloudWork: { teamId: 'team', workId: 'job', agentOnly: true } } as const
   const load = async () => device as AgentDevice
 
   expect(await managedBrowserBinding(runtime, 'team', load)).toEqual({ mode: 'managed', ref })

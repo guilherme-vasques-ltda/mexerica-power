@@ -22,6 +22,9 @@ async function rig() {
   /** What the recognizer wrote since it was last told to forget. */
   let words = ''
   let speechId = ''
+  const state = { name: true, live: false }
+  /** What the voice program was asked to do. */
+  const asked: { op: string; listen?: boolean }[] = []
   const emit = (event: AsrEvent) => {
     for (const listener of listeners) listener(event)
   }
@@ -53,6 +56,7 @@ async function rig() {
     for (const line of String(data).split('\n').filter(Boolean)) {
       const message = JSON.parse(line) as { op: string; speechId: string }
 
+      asked.push(message)
       if (message.op === 'say') speechId = message.speechId
     }
   })
@@ -61,6 +65,7 @@ async function rig() {
     executable: '/opt/skyberga-voice',
     launch: (() => child) as never,
     theirs: () => aloud.theirs(),
+    hears: () => voice.turn().mic,
   })
   const aloud = createAnswerAloud({
     speech,
@@ -75,14 +80,14 @@ async function rig() {
       quick: {
         enabled: true,
         voiceLocal: true,
-        voiceContinuous: true,
+        voiceContinuous: state.name,
         wakeWord: 'skyberga',
         words: [],
       },
       listenWhilePointing: false,
     }),
     session: () => ({ id: 's', pointing: false }),
-    liveOn: () => false,
+    liveOn: () => state.live,
     microphone: { granted: () => true, ask: async () => true },
     control: () => true,
     instant: async () => ({ handled: false }),
@@ -94,7 +99,10 @@ async function rig() {
       paused: () => false,
       onActivity: () => () => {},
     },
-    onTurn: () => aloud.turn('talking', voice.theirs()),
+    onTurn: () => {
+      aloud.turn('talking', voice.theirs())
+      speech.turned()
+    },
     locale: () => 'pt-BR',
   } as unknown as PanelVoiceOptions)
 
@@ -103,6 +111,8 @@ async function rig() {
 
   return {
     aloud,
+    asked,
+    state,
     sent,
     speech,
     voice,
@@ -120,7 +130,7 @@ async function rig() {
       await wait()
     },
     /** The voice program begins or ends its part, when it was asked for one. */
-    async sound(type: 'start' | 'end') {
+    async sound(type: 'start' | 'end' | 'over') {
       if (speechId) child.stdout.write(JSON.stringify({ type, speechId, part: 0 }) + '\n')
       await wait()
     },
@@ -181,5 +191,48 @@ test('after an answer, waiting for one more request is nobody’s turn', async (
   assert.equal(r.voice.theirs(), false)
   r.aloud.hear('a', 'Aviso. ', false)
   assert.equal(r.speech.saying(), 'Aviso.')
+  r.voice.dispose()
+})
+
+for (const [what, now] of [
+  ['the person turns the name off', { name: false }],
+  ['Live starts', { live: true }],
+] as const)
+  test(`when ${what}, the voice stops listening too, and goes on talking`, async () => {
+    const r = await rig()
+
+    r.aloud.hear('a', 'Um. ', false)
+    await r.sound('start')
+    assert.equal(r.asked.at(-1)?.listen, true)
+    Object.assign(r.state, now)
+    r.voice.refresh()
+    await wait()
+    assert.equal(r.voice.turn().mic, false)
+    assert.equal(r.asked.at(-1)?.op, 'deaf')
+    r.aloud.hear('a', 'Um. Dois. ', false)
+    await wait()
+    assert.deepEqual(
+      r.asked.map(({ op }) => op),
+      ['say', 'deaf', 'more'],
+    )
+    assert.equal(r.speech.saying(), 'Um. Dois.')
+    r.voice.dispose()
+  })
+
+test('whoever talked over the answer does not go on without the name', async () => {
+  const r = await rig()
+
+  r.aloud.hear('a', 'Um. ', false)
+  await r.sound('start')
+  await r.sound('over')
+  assert.equal(r.speech.saying(), null)
+  r.aloud.hear('a', 'Um. Dois.', true)
+  await wait(430)
+  assert.equal(r.voice.turn().until, null)
+  r.aloud.hear('b', 'Outra.', true)
+  await r.sound('start')
+  await r.sound('end')
+  await wait(430)
+  assert.notEqual(r.voice.turn().until, null)
   r.voice.dispose()
 })

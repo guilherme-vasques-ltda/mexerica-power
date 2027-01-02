@@ -8,6 +8,7 @@ import { liveAttachment } from '@/lib/agent/db/shared'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { logError, logEvent } from '@/lib/observability'
 import { withRedis } from '@/lib/redis'
+import { endLostTurn } from '@/mexerica/calm-shutdown/turn-lost'
 
 import { RUNTIME_HANDOFFS_KEY as HANDOFFS_KEY } from './runtime-handoff-store'
 import { isOnline } from './session-reattach'
@@ -191,4 +192,5 @@ async function refuseStaleRuntimeHandoff(handoff: RuntimeHandoff, now: number): 
       })
     },
   )
+  await endLostTurn(handoff)
 }

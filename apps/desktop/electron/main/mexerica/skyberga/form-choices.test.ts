@@ -26,14 +26,22 @@ async function run(calls: object[][], chosen: (mac: FakeMac) => void = () => {})
   const option = (role: string, label: string) => ({
     role,
     label,
+    on: false,
     press: (now: FakeMac) => {
-      now.windows.Safari!.controls.push({ role: 'AXStaticText', label: `${label} ok` })
+      const all = now.windows.Safari!.controls
+      const at = all.find((one) => one.label === label)!
+
+      // As on a page: a radio button pressed is chosen, and a box changes.
+      at.on = role === 'AXRadioButton' || !at.on
+      all.push({ role: 'AXStaticText', label: `${label} ok`, inside: 0 })
       chosen(now)
     },
   })
 
   mac.front = 'Safari'
   safari.tab = '100:0/helper:1:1'
+  // As Safari reads a page: all of it is inside its web area, which tells an option from a tab.
+  safari.controls.unshift({ role: 'AXWebArea', label: 'Reserva' })
   safari.controls.push(
     option('AXRadioButton', 'sábado'),
     option('AXCheckBox', 'perto da janela'),
@@ -44,10 +52,11 @@ async function run(calls: object[][], chosen: (mac: FakeMac) => void = () => {})
       label: 'Reservar',
       press: (now) => {
         now.sent.push('Reservar')
-        now.windows.Safari!.controls.push({ role: 'AXStaticText', label: 'Received' })
+        now.windows.Safari!.controls.push({ role: 'AXStaticText', label: 'Received', inside: 0 })
       },
     },
   )
+  for (const control of safari.controls.slice(1)) control.inside = 0
   // As the helper does: each field still has to show what was typed in it.
   mac.checkDraft = ({ text }) =>
     FIELDS.every(({ label }) => {
