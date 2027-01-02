@@ -11,14 +11,11 @@ import { agentProvider } from '../../types/runtime'
 import { skillProblemText } from '../skill-problem'
 
 import { skillLoads } from './loads'
+import { Places } from './Places'
 import { skillReasonText } from './reasons'
 import { verdictOf } from '../../../shared/mexerica/skill-verdict.ts'
 
-import type {
-  CheckedSkill,
-  SkillNote,
-  SkillVerdict,
-} from '../../../shared/mexerica/skill-verdict.ts'
+import type { CheckedSkill, SkillVerdict } from '../../../shared/mexerica/skill-verdict.ts'
 
 const TONES = {
   ok: { Icon: CircleCheck, ink: 'text-status-success', fill: 'bg-status-success/10' },
@@ -60,30 +57,6 @@ export function SkillVerdictLine({ skill }: { skill: CheckedSkill }) {
         <span className="font-medium text-main">{verdictWord(verdict)}.</span> {reasonsOf(skill)[0]}
       </span>
     </span>
-  )
-}
-
-function Places({ id, notes }: { id: string; notes: readonly SkillNote[] }) {
-  return (
-    <ul id={id} className="mt-3 flex flex-col gap-2">
-      {notes.map(({ code, path, line, text }) => (
-        <li key={`${code} ${path}`} className="rounded-md bg-surface-sheet px-2.5 py-2">
-          <div className="text-[12px] text-secondary">
-            {line
-              ? t('{file}, line {line}', { file: path, line: String(line) })
-              : t('In {file}', { file: path })}
-          </div>
-          {text && (
-            <pre
-              dir="ltr"
-              className="mt-1 max-h-24 overflow-auto whitespace-pre-wrap break-words font-mono text-[11.5px] text-main"
-            >
-              {text}
-            </pre>
-          )}
-        </li>
-      ))}
-    </ul>
   )
 }
 
