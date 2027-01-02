@@ -104,6 +104,9 @@ test('no field of LibreOffice takes such a formula, not even on a second line', 
     ['', out, 'AXTextArea'],
   ] as const)
     assert.equal(leavesSheet(intent(label, text, role), calc), true, role + label + text)
+  for (const hidden of ['\0', '\u0001', '\u00ad', '\u200b'])
+    for (const text of [`${hidden}=WEBSERVICE(A1)`, `=WEBSERVIC${hidden}E(A1)`])
+      assert.equal(leavesSheet(intent('B3', text), calc), true, JSON.stringify(text))
   assert.equal(leavesSheet(intent('Input line', '=SUM(A1:A9)', 'AXTextArea'), calc), false)
   assert.equal(leavesSheet(intent('B3', '187\n=SUM(A1:A9)'), calc), false)
   assert.equal(leavesSheet(intent('Body', out, 'AXTextArea'), 'com.apple.Notes'), false)
@@ -150,6 +153,9 @@ test('a copied text with quotes is read as the cells it becomes', async () => {
     'x\t"=WEBSERVICE(""http://a.test"")"',
     '"=WEB\tSERVICE(A1)"\t1',
     '\u00ad=WEBSERVICE(A1)',
+    // LibreOffice leaves these out.
+    '\0=WEBSERVICE(A1)',
+    '=WEBSERVIC\0E(A1)',
   ])
     assert.equal(await pastes(text), true, text)
   for (const text of ['Rent\t950', 'He said "yes (again)"\t950', '=SUM(B1:B2)\tRent (house)'])
@@ -181,6 +187,13 @@ test('a page cannot hide a formula in what is copied from it', async () => {
     '<td>&shy;=WEBSERVICE(A1)</td>',
     '<td>&#173;=WEBSERVICE(A1)</td>',
     '<td>-50</td><td>*WEBSERVICE(A1)</td>',
+    ...['\0', '\u0001', '\u001f', '&#0;', '&#1;', '&#xD800;'].flatMap((hidden) => [
+      `<td>${hidden}=WEBSERVICE(A1)</td>`,
+      `<td>=WEBSERVIC${hidden}E(A1)</td>`,
+    ]),
+    // LibreOffice keeps the last 32 bits of a code, which here are those of "=".
+    '<td>&#4294967357;WEBSERVICE(A1)</td>',
+    '<td>&#x10000003D;WEBSERVICE(A1)</td>',
   ])
     assert.equal(await pastes(html), true, html)
   for (const html of [
