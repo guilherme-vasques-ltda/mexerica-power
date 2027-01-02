@@ -1,11 +1,39 @@
 import assert from 'node:assert/strict'
+import { X509Certificate } from 'node:crypto'
 import { EventEmitter } from 'node:events'
 import test from 'node:test'
+import { rootCertificates } from 'node:tls'
 import { createSendNetwork } from './network.ts'
 
 const start = new URL('https://example.org/contact')
 
 type BeforeHeaders = Parameters<Electron.WebRequest['onBeforeSendHeaders']>[0]
+
+test('the certificate pin accepts Chromium’s actual trusted result, never a verification error', () => {
+  const session = { webRequest: { onBeforeSendHeaders() {} } } as unknown as Electron.Session
+  const network = createSendNetwork(session, () => undefined)
+  const [data, other] = rootCertificates
+  const observed = {
+    hostname: start.hostname,
+    validatedCertificate: { data },
+    verificationResult: 'net::OK',
+    errorCode: 0,
+  } as Electron.Request
+
+  network.rememberCertificate({
+    ...observed,
+    errorCode: -202,
+    verificationResult: 'net::ERR_CERT_AUTHORITY_INVALID',
+  })
+  assert.equal(network.pin(start), null)
+  network.rememberCertificate(observed)
+  assert.equal(network.pin(start)?.fingerprint, new X509Certificate(data!).fingerprint256)
+  network.rememberCertificate({
+    ...observed,
+    validatedCertificate: { ...observed.validatedCertificate, data: other! },
+  })
+  assert.equal(network.pin(start), null)
+})
 
 test('opening a fresh page permits its GET and redirects, then restores its resources without replaying a POST', async () => {
   let headers: BeforeHeaders

@@ -31,7 +31,7 @@ export function createSendNetwork(own: Session, page: () => WebContents | undefi
   let reopening: Reopening | undefined
 
   function rememberCertificate(result: Request) {
-    if (result.errorCode !== 0 || result.verificationResult !== 'OK') return
+    if (result.errorCode !== 0 || result.verificationResult !== 'net::OK') return
     try {
       const fingerprint = new X509Certificate(result.validatedCertificate.data).fingerprint256
       const known = pins.get(result.hostname)
