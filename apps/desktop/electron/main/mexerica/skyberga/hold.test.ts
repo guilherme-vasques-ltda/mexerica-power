@@ -231,3 +231,21 @@ test('undo said while a send is asked ends the question as a no, and the next se
   r.hold.cancel(again.now.id)
   assert.equal(await again.answer, 'cancelled')
 })
+
+test('only a plain no to the picture is a no that is kept', async (context) => {
+  const picture: HoldFor = { kind: 'picture', what: 'other', to: 'Maps', service: 'Claude' }
+  const { hold, ask } = rig()
+  const other = await ask(picture)
+
+  hold.answer('open the settings')
+  assert.equal(await other.answer, 'notice_unavailable')
+  const no = await ask(picture)
+
+  hold.answer('no')
+  assert.equal(await no.answer, 'cancelled')
+  context.mock.timers.enable({ apis: ['setTimeout'] })
+  const silent = await ask(picture)
+
+  context.mock.timers.tick(ANSWER_MS)
+  assert.equal(await silent.answer, 'notice_unavailable')
+})

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 365] -- What was written and the way back to it are kept in one place. */
+/* eslint max-lines: ["error", 366] -- What was written and the way back to it are kept in one place. */
 // What a field said before Skyberga wrote in it, so that "undo" can put it back with no model. The
 // texts stay in this process, for ten minutes at most, and never reach a log, the server or the AI.
 import { ordinaryOrigin } from './browser-page.ts'
@@ -277,6 +277,7 @@ export function createUndoText(
       ])
       const presses =
         input.action === 'menu' ||
+        input.action === 'click_seen' ||
         input.action === 'name_text' ||
         (keys !== null && !movesCursor(keys) && !STAYS.test(keys))
 

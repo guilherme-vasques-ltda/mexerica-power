@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 379] -- One driver, with every way it reads and acts. */
+/* eslint max-lines: ["error", 381] -- One driver, with every way it reads and acts. */
 import { appHasKeyboard } from './app-keyboard.ts'
 import { downloadAsk } from './download-ask.ts'
 import { fileMark } from './save-sheet.ts'
@@ -218,7 +218,8 @@ export function desktopDriver(
       signal.aborted ||
       !active ||
       active.mode === 'show' ||
-      ((input.action === 'paste' || input.chosen) && active.mode !== 'act') ||
+      ((input.action === 'paste' || input.action === 'click_seen' || input.chosen) &&
+        active.mode !== 'act') ||
       !current(active) ||
       !sample ||
       sample.appPid !== target.appPid ||
@@ -239,7 +240,8 @@ export function desktopDriver(
         appHasKeyboard,
         ...input,
       },
-      performance.now() + 450,
+      // It looks at the window twice before it presses.
+      performance.now() + (input.action === 'click_seen' ? 990 : 450),
       signal,
     )
   }

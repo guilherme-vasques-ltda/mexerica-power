@@ -42,6 +42,7 @@ export async function status(link: Device, expected?: SkybergaGrant, closed?: Cl
         windows: reply?.windows === true,
         replaceText: reply?.replaceText === true,
         replaceField: reply?.replaceField === true,
+        seesWindow: reply?.seesWindow === true,
       }
     : null
 }
