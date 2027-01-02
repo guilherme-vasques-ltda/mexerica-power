@@ -104,3 +104,31 @@ test('each line of a document is told apart, and covering what is private comes 
   assert.ok(long.startsWith('line 0\nline 1\n'))
   assert.ok(long.length <= 160)
 })
+
+test('the date of a document is read', async () => {
+  const value = 'Entrega: 2027-01-02\nVisita: 02/01/2027 às 14:30\nLigar 1112223333'
+
+  assert.equal(
+    (await read([{ role: 'AXTextArea', value }]))[0]?.text,
+    'Entrega: 2027-01-02\nVisita: 02/01/2027 às 14:30\nLigar [redacted]',
+  )
+})
+
+test('the day of birth in a field stays covered by the name of the field', async () => {
+  const value = '02/01/1990'
+
+  for (const named of [{ title: 'Nascimento' }, { placeholder: 'Date of birth' }])
+    assert.equal((await read([{ role: 'AXTextField', value, ...named }]))[0]?.text, '[redacted]')
+  const people = 'Ana: 02/01/1990\nBia: 03/01/1991\n\nRui: 04/01/1992'
+  const [list] = await read([{ role: 'AXTextArea', title: 'Datas de nascimento', value: people }])
+
+  assert.equal(list?.text, 'Ana: [redacted]\nBia: [redacted]\n\nRui: [redacted]')
+  const [secret] = await read([
+    { role: 'AXTextArea', title: 'Anotação', value: 'Loja\nSenha do Wi-Fi: 02/01/1990' },
+  ])
+
+  assert.doesNotMatch(secret?.text ?? '', /1990/u)
+  const [field] = await read([{ role: 'AXTextField', title: 'Entrega', value: '02/01/2027' }])
+
+  assert.equal(field?.text, '02/01/2027')
+})

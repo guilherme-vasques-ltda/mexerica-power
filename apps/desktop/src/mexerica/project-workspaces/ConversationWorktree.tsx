@@ -18,6 +18,7 @@ export function ConversationWorktree({
   onNew,
   onTerminal,
   onChanges,
+  onGuests,
   suggestedMessage,
   onAskBot,
 }: {
@@ -29,6 +30,7 @@ export function ConversationWorktree({
   onNew: () => void
   onTerminal: () => Promise<unknown>
   onChanges: () => Promise<unknown>
+  onGuests?: () => void
   suggestedMessage?: string
   onAskBot?: (prompt: string) => void
 }) {
@@ -78,6 +80,7 @@ export function ConversationWorktree({
           onTerminal={onTerminal}
           onAskBot={onAskBot}
           onChanges={onChanges}
+          onGuests={onGuests}
         />
       )}
     </>

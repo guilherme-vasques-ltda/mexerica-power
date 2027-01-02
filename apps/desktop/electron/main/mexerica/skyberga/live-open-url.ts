@@ -89,11 +89,11 @@ export const comes =
     there: () => Promise<boolean>,
   ) =>
   async () => {
+    // The address alone is read much faster than the page.
+    if (await there()) return true
     const now = await look()
 
-    if (!showsSite(now, url)) return false
-
-    return !showsSite(before, url) || otherTab(before?.tab, now?.tab, true) || (await there())
+    return showsSite(now, url) && (!showsSite(before, url) || otherTab(before?.tab, now?.tab, true))
   }
 
 export async function waitForOpenedOrigin(

@@ -42,9 +42,19 @@ Dentro de uma conversa, cada linha de adição, remoção ou contexto vira alvo 
 
 Ao atualizar o painel, o campo conserva o rascunho quando o arquivo e a comparação continuam iguais. Se a comparação mudar ou falhar, **Rascunhos** oferece o texto para copiar ou descartar. A pessoa pode escolher um novo trecho e colar o texto. O painel guarda o rascunho em memória até fechar ou trocar de conversa, pasta, equipe ou conta.
 
-### Convidados externos
+## Convidados externos
 
-A página de convidados reutiliza a moldura da Mexerica no servidor, com claro, escuro e urdu da direita para a esquerda. **Entrar** é a ação da primeira tela e só o clique usa o convite. A lista mostra a hora da publicação em UTC. A página de arquivo exibe as mudanças como texto e o conteúdo indisponível tem aviso próprio. Se houver nova publicação, o endereço do arquivo volta à lista atual com um aviso. Em **Mensagens**, mostre o saldo e as mensagens da pessoa. O limite diário diz quando voltar, e o total diz com quem falar. Lista e arquivo reconferem acesso a cada 30 segundos. O formulário preserva o que a pessoa está escrevendo ao ficar aberto.
+Janela (`mexerica/guest-folders/GuestFolderDialog.tsx`, `Modal` de 560 px) aberta por "Convidados externos" (botão secundário sm com o ícone `Users`) em "Gerenciar cópia isolada" e pelo mesmo nome no menu da conversa, que continua lá depois que a cópia some, para sempre dar para encerrar um acesso. Só aparece quando o servidor anuncia o recurso. A descrição diz o que o convidado nunca alcança: terminal, comandos e Cofre. Seções separadas por linha fina, nesta ordem:
+
+- **O que os convidados veem:** a data e a contagem da versão publicada, ou "Nada publicado ainda". "Ver prévia das mudanças" lê no computador e lista os arquivos (caminho da esquerda para a direita, `+n −n`), cada um abrindo o trecho mudado; abaixo, quantos arquivos foram ocultos por segurança e o pedido para conferir antes. Arquivo apagado aparece só com o nome. "Publicar esta versão" (primário sm) só existe depois da prévia, ao lado de "Nada sai deste computador até você publicar.".
+- **Convidar uma pessoa:** nome (com a frase de que ele não comprova quem abre o link), nível (`AppSelect` Ver, Opinar, Colaborar; "Personalizado" quando os interruptores não batem com um nível), três `Switch`, mensagens por dia e no total lado a lado, validade e "Convidar".
+- **Link novo:** bloco em `surface.sunken` com o nome, "Copie o link agora. Ele funciona uma vez.", o link e "Copiar link". Não volta depois de fechar.
+- **Convidados:** um cartão por pessoa com o nome, quando entrou, a validade e o uso de mensagens; "Mudar acesso" abre os mesmos controles no cartão; "Novo link" e, no canto oposto, "Encerrar acesso", que vale no mesmo clique. Num convite vencido só fica "Encerrar acesso": para voltar, convide de novo.
+- **Mensagens dos convidados** e **Atividade dos convidados:** só o pedido tem "Preparar mensagem", que fecha a janela e deixa o texto no campo da conversa, sem enviar.
+
+Carregando, erro (com "Tentar de novo") e vazio são estados diferentes; falha de ação vira toast.
+
+**Página do convidado (no servidor):** A página de convidados reutiliza a moldura da Mexerica no servidor, com claro, escuro e urdu da direita para a esquerda. **Entrar** é a ação da primeira tela e só o clique usa o convite. A lista mostra a hora da publicação em UTC. A página de arquivo exibe as mudanças como texto e o conteúdo indisponível tem aviso próprio. Se houver nova publicação, o endereço do arquivo volta à lista atual com um aviso. Em **Mensagens**, mostre o saldo e as mensagens da pessoa. O limite diário diz quando voltar, e o total diz com quem falar. Lista e arquivo reconferem acesso a cada 30 segundos. O formulário preserva o que a pessoa está escrevendo ao ficar aberto.
 
 ## Árvore de trabalhos auxiliares
 
