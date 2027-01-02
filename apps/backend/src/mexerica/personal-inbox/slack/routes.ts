@@ -7,7 +7,7 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { verifySlackSignature } from '@/lib/slack/api/client'
 
-import { availableProvider } from '../availability'
+import { configuredProvider } from '../availability'
 
 import { handleSlackDelivery } from './events'
 
@@ -29,7 +29,7 @@ export function createSlackInboxEvents(
         c.json({ error: { code: 'payload_too_large', message: 'Request body is too large' } }, 413),
     }),
     async (c) => {
-      if (!availableProvider('slack')) {
+      if (!configuredProvider('slack')) {
         throw new AppError(404, 'personal_inbox_unavailable', 'Not available on this server')
       }
       const rawBody = await c.req.text()

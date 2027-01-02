@@ -38,7 +38,7 @@ const clean = (text: string) => text.replaceAll('\r\n', '\n').trim()
 const hashOf = (operationId: string, text: string) => sha256Hex(`${operationId}\n${clean(text)}`)
 
 function repliesOf(row: InboxAccountRow): InboxReplies {
-  const provider = requireProvider(row.source)
+  const provider = requireProvider(row.source, row.teamId)
 
   if (!provider.replies) throw inboxUnavailable()
 

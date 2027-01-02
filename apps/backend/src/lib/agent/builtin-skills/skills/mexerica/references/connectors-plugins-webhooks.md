@@ -169,7 +169,7 @@ What is kept (the retention period is a server setting, 1 to 90 days, 7 by defau
 
 ## Personal Inbox: your own Asana (Desktop)
 
-**It depends on the server having Asana configured.** Without that, the Asana row does not appear.
+**It depends on the server having Asana configured and on the team being one that has the personal Inbox.** Whoever runs the server chooses the teams (`MEXERICA_PERSONAL_INBOX_TEAMS`). Without either, the Asana row does not appear.
 
 - **Connect:** **Plugins → Connectors → Personal Inbox** (*Caixa pessoal*), then **Connect** next to Asana. The browser opens Asana; approve and return to the app. This is your own account, apart from the Asana connector your Agents use: no Agent can read it or act with it.
 - **What shows:** in **Inbox** (*Caixa de entrada*), your open tasks assigned to you in every workspace of the account, with project, due date and whether someone else commented. A task counts as new again when it is assigned to you or someone else comments; your own comments and other edits do not.
@@ -243,7 +243,7 @@ On Desktop, an official connector account that offers access review lets you cha
 
 ## Personal Inbox: Slack
 
-Each person can connect their own Slack and see in the **Inbox** what waits on them. It depends on the server having its Slack app configured: without it, Slack does not show. It is separate from the Slack of the Agents: it installs no bot, no Agent has access to it, and connecting one does nothing to the other.
+Each person can connect their own Slack and see in the **Inbox** what waits on them. It depends on the server having its Slack app configured and on the team being one that has the personal Inbox, chosen by whoever runs the server (`MEXERICA_PERSONAL_INBOX_TEAMS`): without either, Slack does not show. A team taken off that list stops being read; its accounts stay and work again if it returns. It is separate from the Slack of the Agents: it installs no bot, no Agent has access to it, and connecting one does nothing to the other.
 
 - **Connect:** **Connectors → Personal Inbox**, then add a Slack account. More than one workspace can be connected. Slack asks to read public channels and the list of people. Connecting does not let the Inbox post.
 - **What shows:** messages in public channels that mention you directly, and new messages in threads you chose to follow. `@channel`, `@here`, direct messages, group messages, private channels, edits and reactions do not show. Your own messages do not create an item.

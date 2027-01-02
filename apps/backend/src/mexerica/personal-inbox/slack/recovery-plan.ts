@@ -2,6 +2,7 @@
 // channels it already has and the threads it follows.
 import { ObjectId } from 'mongodb'
 
+import { inUse } from '../pilot'
 import { inboxAccounts } from '../store'
 
 import { MARGIN_MS, slackRecovery } from './recovery-store'
@@ -78,7 +79,7 @@ export async function planAll(now: number) {
     if (!account) {
       await slackRecovery().deleteOne({ accountId: row.accountId })
       await unwant([row.accountId])
-    } else if (account.status === 'active') {
+    } else if (inUse(account)) {
       await planAccount(row, account, now)
     }
   }

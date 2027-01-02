@@ -15,6 +15,8 @@ const saved = config.mexericaPersonalInbox
 export const configure = (asana: { clientId?: string; clientSecret?: string }) => {
   config.mexericaPersonalInbox = {
     enabled: true,
+    everyone: true,
+    teams: [],
     slack: saved.slack,
     asana: { clientId: asana.clientId, clientSecret: asana.clientSecret },
   }

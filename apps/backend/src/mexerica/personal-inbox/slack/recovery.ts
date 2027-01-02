@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb'
 
 import { logError } from '@/lib/observability'
 
+import { inUse } from '../pilot'
 import { inboxAccounts } from '../store'
 import { withAccess } from '../tokens'
 
@@ -33,7 +34,7 @@ async function checkToken(accountId: string, deps: InboxDeps) {
   await slackRecovery().updateOne({ accountId }, { $set: { checkedAt: now } })
   const account = await inboxAccounts().findOne({ _id: new ObjectId(accountId) })
 
-  if (account?.status !== 'active') return
+  if (!account || !inUse(account)) return
   await withAccess(account._id, deps, (access) => asAccount(access, 'auth.test', {}, deps))
 }
 

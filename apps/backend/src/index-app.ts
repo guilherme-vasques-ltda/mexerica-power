@@ -101,7 +101,7 @@ import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillAlertNoticeRoutes } from '@/mexerica/skill-alerts/routes'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
-import { availableProvider } from '@/mexerica/personal-inbox/availability'
+import { configuredProvider } from '@/mexerica/personal-inbox/availability'
 import { startSlackRecovery } from '@/mexerica/personal-inbox/slack/recovery'
 import { startSlackDecisionReconcileSweep } from '@/mexerica/slack-decision-retry'
 import { registerSlackDecisionCardHooks } from '@/mexerica/slack-decision-wiring'
@@ -418,7 +418,7 @@ export async function startMexericaJobs(): Promise<void> {
   await startOwedWakesSweep()
   await startKeptDeliveriesSweep()
   stopSlackDecisionReconcileSweep = startSlackDecisionReconcileSweep()
-  if (availableProvider('slack')) startSlackRecovery()
+  if (configuredProvider('slack')) startSlackRecovery()
   startMexericaDataErasure()
   startPluginWorker()
   startPublicBotsSweep()

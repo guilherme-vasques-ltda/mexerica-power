@@ -17,7 +17,7 @@ export async function setFollow(
 ): Promise<void> {
   const { accountId, key, following } = input
   const row = await ownedAccount(owner, accountId)
-  const provider = requireProvider(row.source)
+  const provider = requireProvider(row.source, row.teamId)
 
   if (!provider.follow) throw inboxUnavailable()
   await provider
@@ -45,7 +45,7 @@ export async function followLink(
 ): Promise<void> {
   const { accountId, link } = input
   const row = await ownedAccount(owner, accountId)
-  const provider = requireProvider(row.source)
+  const provider = requireProvider(row.source, row.teamId)
 
   if (!provider.followLink) throw inboxUnavailable()
   const { value } = await withAccess(row._id, deps, (access) =>
@@ -68,7 +68,7 @@ export async function followLink(
 
 export async function acknowledgeGap(owner: Owner, accountId: string, until: string) {
   const row = await ownedAccount(owner, accountId)
-  const provider = requireProvider(row.source)
+  const provider = requireProvider(row.source, row.teamId)
 
   if (!provider.acknowledgeGap) throw inboxUnavailable()
   await provider.acknowledgeGap(accountId, new Date(until))

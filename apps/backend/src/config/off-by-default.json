@@ -80,6 +80,10 @@
       "reason": "Needs someone chosen to read the reports people send.",
       "decideBy": "2027-01-20"
     },
+    "MEXERICA_PERSONAL_INBOX_TEAMS": {
+      "reason": "The teams that have their own Slack and Asana in the Inbox. Waits for a first team to try it with real accounts.",
+      "decideBy": "2027-02-05"
+    },
     "MEXERICA_PROJECT_TALK": {
       "reason": "The conversation of a shared project has its Desktop screen; turning it on waits for a decision.",
       "decideBy": "2027-02-08"

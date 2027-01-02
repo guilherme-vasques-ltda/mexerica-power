@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { openCalendar, sealCalendar } from '../google-calendar/seal'
 
+import { teamHasInbox } from './pilot'
 import { providerOf } from './providers'
 import { markBroken } from './slack/recovery-store'
 import { accountContext, inboxAccounts } from './store'
@@ -47,7 +48,7 @@ async function authorized(id: InboxAccountRow['_id'], deps: InboxDeps, refused?:
   for (;;) {
     const row = await inboxAccounts().findOne({ _id: id })
 
-    if (row?.status !== 'active') throw new InboxError('auth')
+    if (row?.status !== 'active' || !teamHasInbox(row.teamId)) throw new InboxError('auth')
     const grant = grantOf(row)
     const fresh = grant.expiresAt === null || grant.expiresAt - SKEW_MS > now()
 

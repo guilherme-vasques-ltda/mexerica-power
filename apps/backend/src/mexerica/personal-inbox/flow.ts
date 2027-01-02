@@ -11,7 +11,12 @@ import { randomToken, sha256 } from '../google-calendar/store'
 import { currentEntry, notMember, stillMember } from '../official-mcp/membership'
 
 import { erasePending, eraseWhere, revokeUnlessHeld } from './accounts'
-import { availableProvider, inboxCallbackUri, requireProvider } from './availability'
+import {
+  availableProvider,
+  inboxCallbackUri,
+  inboxUnavailable,
+  requireProvider,
+} from './availability'
 import {
   accountContext,
   inboxAccounts,
@@ -41,7 +46,7 @@ export async function startSignIn(
   },
   deps: InboxDeps = {},
 ): Promise<{ authorizeUrl: string; expiresAt: string }> {
-  const provider = requireProvider(input.source)
+  const provider = requireProvider(input.source, input.teamId)
 
   if (!INITIATOR.test(input.initiator)) {
     throw new AppError(400, 'invalid_request', 'A sign-in needs the app instance proof')
@@ -118,7 +123,7 @@ export async function finishCallback(
 
     return { error }
   }
-  const provider = availableProvider(pending.source)
+  const provider = availableProvider(pending.source, pending.teamId)
 
   if (!provider) return fail('personal_inbox_unavailable')
   if (query.error !== undefined) return fail('access_denied')
@@ -199,7 +204,8 @@ async function keep(
   if (previous.membership !== membership) {
     await inboxMarks().deleteMany({ accountId: _id.toHexString() })
   }
-  const writes = (scopes: string[]) => availableProvider(source)?.replies?.allowed(scopes) === true
+  const writes = (scopes: string[]) =>
+    availableProvider(source, teamId)?.replies?.allowed(scopes) === true
   // The same account connected again, without writing, keeps the authorization that still writes.
   const keepsHeld =
     previous.status === 'active' &&
@@ -241,7 +247,6 @@ export async function completeSignIn(
   if (!pending?.approved) {
     throw new AppError(404, 'personal_inbox_not_ready', 'No approved sign-in is waiting')
   }
-  requireProvider(pending.source)
   const approved = JSON.parse(
     openCalendar(pending.approved, pendingContext(_id, 'approved')),
   ) as Approved
@@ -250,6 +255,7 @@ export async function completeSignIn(
     throw error
   }
 
+  if (!availableProvider(pending.source, pending.teamId)) return refuse(inboxUnavailable())
   if (!(await stillMember(pending))) return refuse(notMember())
   const row = await keep(pending, approved, deps).catch(() =>
     refuse(new AppError(409, 'personal_inbox_busy', 'Another change finished first; try again')),

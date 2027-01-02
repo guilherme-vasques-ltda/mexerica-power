@@ -1,5 +1,6 @@
 // A page read for a whole workspace, given to one account at a time: only what a live delivery
 // would have left it, and nothing shown before its own token confirms the channel.
+import { inUse } from '../pilot'
 import { inboxAccounts } from '../store'
 import { withAccess } from '../tokens'
 import { InboxError } from '../types'
@@ -51,7 +52,7 @@ async function give(
 
   if (!current) return
   // Signed out or signed in again meanwhile: the interval is its own to read again.
-  if (current.status !== 'active' || (!heldFrom && current.generation !== generation)) {
+  if (!inUse(current) || (!heldFrom && current.generation !== generation)) {
     const at = theirs.map((each) => each.version / 1000)
 
     await giveBack([id], Math.min(...at), Math.max(...at))

@@ -9,7 +9,7 @@ import { startDepartureSweep } from '../official-mcp/departure-sweep'
 import { currentOwner, personSession } from '../official-mcp/person'
 
 import { disconnect } from './accounts'
-import { inboxAvailable, inboxUnavailable } from './availability'
+import { inboxAvailable, inboxConfigured, inboxUnavailable } from './availability'
 import { reconcileInboxDepartures } from './departures'
 import { checkReply, sendReply } from './replies'
 import { resolveReply } from './reply-resolve'
@@ -75,15 +75,15 @@ export function createPersonalInboxRoutes(deps: Parameters<typeof createSlackInb
   })
   team.use('*', personSession('personal_inbox_person_only'))
   team.use('/*', async (c, next) => {
-    // The list answers even when off, so the app can say so; everything else needs it on.
+    // The list answers even when off, so the app hides it; everything else needs the team to have it.
     const list = c.req.method === 'GET' && c.req.path.endsWith('/personal-inbox')
 
-    if (!list && !inboxAvailable()) throw inboxUnavailable()
+    if (!list && !inboxAvailable(c.get('teamId'))) throw inboxUnavailable()
     await next()
   })
 
   team.get('/', async (c) =>
-    c.json(await inboxOf(inboxAvailable() ? await currentOwner(c) : null, deps)),
+    c.json(await inboxOf(inboxAvailable(c.get('teamId')) ? await currentOwner(c) : null, deps)),
   )
 
   team.post('/start', zv('json', startBody), async (c) =>
@@ -186,4 +186,4 @@ export function createPersonalInboxRoutes(deps: Parameters<typeof createSlackInb
 
 export const personalInboxRoutes = createPersonalInboxRoutes()
 
-if (inboxAvailable()) startDepartureSweep(reconcileInboxDepartures)
+if (inboxConfigured()) startDepartureSweep(reconcileInboxDepartures)

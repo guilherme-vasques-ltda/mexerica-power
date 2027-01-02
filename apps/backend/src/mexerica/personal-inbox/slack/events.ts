@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 
 import { logError } from '@/lib/observability'
 
+import { inUse } from '../pilot'
 import { inboxAccounts } from '../store'
 import { markReconnect, withAccess } from '../tokens'
 
@@ -138,7 +139,7 @@ async function handleMessage(message: Delivery, deps: InboxDeps): Promise<void> 
     .toArray()
   const now = deps.now?.() ?? Date.now()
 
-  for (const account of accounts) {
+  for (const account of accounts.filter(inUse)) {
     // What the person wrote is nothing waiting on them.
     if (account.externalUserId === message.authorId) continue
     const reached = await reaches(account, message, deps)

@@ -29,7 +29,11 @@ const ana = new ObjectId().toHexString()
 const bia = new ObjectId().toHexString()
 const initiator = 'i'.repeat(43)
 const who = (userId: string, teamId = teamA): Owner => ({ teamId, userId, membership: 0 })
-const saved = { calendar: config.mexericaGoogleCalendar, url: config.agent.publicBackendUrl }
+const saved = {
+  calendar: config.mexericaGoogleCalendar,
+  url: config.agent.publicBackendUrl,
+  inbox: process.env.MEXERICA_PERSONAL_INBOX,
+}
 
 let asana: ReturnType<typeof fakeProvider>
 let slack: ReturnType<typeof fakeProvider>
@@ -82,12 +86,15 @@ describe.skipIf(!testUri)('personal Inbox on MongoDB', () => {
       encryptionKeyId: 'k1',
     }
     config.agent.publicBackendUrl = 'https://api.example.test'
+    process.env.MEXERICA_PERSONAL_INBOX = 'everyone'
     await ready()
   })
   afterAll(async () => {
     for (const off of unregister) off()
     config.mexericaGoogleCalendar = saved.calendar
     config.agent.publicBackendUrl = saved.url
+    if (saved.inbox === undefined) delete process.env.MEXERICA_PERSONAL_INBOX
+    else process.env.MEXERICA_PERSONAL_INBOX = saved.inbox
     await closeDb()
   })
   beforeEach(async () => {

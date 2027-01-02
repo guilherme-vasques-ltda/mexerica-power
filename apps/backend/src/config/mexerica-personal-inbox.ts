@@ -1,13 +1,20 @@
-import { optional } from './env'
+import { optional, optionalList } from './env'
 
 /**
- * The person's own Slack and Asana in the Inbox: on unless `MEXERICA_PERSONAL_INBOX` is 0, false,
- * no or off. Its apps are separate from the ones the Agents use. Read each time.
+ * The person's own Slack and Asana in the Inbox. `MEXERICA_PERSONAL_INBOX` is `everyone`, off (also
+ * 0, false or no), or, for anything else, only the teams listed. Its apps are separate from the ones
+ * the Agents use. Read each time.
  */
 export function mexericaPersonalInboxConfig() {
   return {
     get enabled() {
       return !/^(?:0|false|no|off)$/iu.test(optional('MEXERICA_PERSONAL_INBOX') ?? '')
+    },
+    get everyone() {
+      return /^everyone$/iu.test(optional('MEXERICA_PERSONAL_INBOX') ?? '')
+    },
+    get teams() {
+      return optionalList('MEXERICA_PERSONAL_INBOX_TEAMS')
     },
     get slack() {
       return {

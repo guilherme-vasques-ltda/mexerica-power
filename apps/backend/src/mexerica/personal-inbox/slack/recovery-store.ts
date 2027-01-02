@@ -6,12 +6,13 @@ import { ObjectId } from 'mongodb'
 import { db } from '@/lib/db'
 import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
+import { inUse } from '../pilot'
 import { inboxAccounts } from '../store'
 
 import { memory } from './memory'
 import { slackSweeps } from './sweep-store'
 
-import type { Owner } from '../store'
+import type { InboxAccountRow, Owner } from '../store'
 import type { Collection } from 'mongodb'
 
 export const BEAT_MS = 15_000
@@ -71,7 +72,7 @@ export function recoveryReady(): Promise<unknown> {
   return index
 }
 
-type Watched = Owner & { _id: ObjectId; status: string; createdAt: Date }
+type Watched = Pick<InboxAccountRow, keyof Owner | '_id' | 'status' | 'createdAt'>
 
 /** A row for each account that has none yet. */
 async function watch(accounts: Watched[]) {
@@ -107,9 +108,7 @@ export async function beat(now: number, accountId?: string): Promise<void> {
     .project<Watched>({ teamId: 1, userId: 1, membership: 1, status: 1, createdAt: 1 })
     .toArray()
   const idsOf = (active: boolean) =>
-    accounts
-      .filter(({ status }) => (status === 'active') === active)
-      .map(({ _id }) => _id.toHexString())
+    accounts.filter((account) => inUse(account) === active).map(({ _id }) => _id.toHexString())
   const at = new Date(now)
   const silent = { $gt: [{ $subtract: [at, '$aliveAt'] }, SILENCE_MS] }
 

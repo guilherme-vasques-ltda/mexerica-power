@@ -101,6 +101,7 @@ Object.assign(dom, {
 
 const { PersonalInbox } = await import('./PersonalInbox')
 const { FollowLink } = await import('./FollowLink')
+const { useInboxCard } = await import('./use-inbox-card')
 const { queryClient } = await import('../../lib/query/client')
 const { createRoot } = await import('react-dom/client')
 
@@ -779,4 +780,31 @@ test('"Press Send again to send it" sends, even if the conversation could not be
 
   await view.close()
   assert.deepEqual(flags, [false, true])
+})
+
+test('a team that is not offered the Inbox has no card in Connectors and no section', async () => {
+  const shown: number[] = []
+  const Probe = () => {
+    shown.push(useInboxCard('team', () => true).inCategory('messaging').length)
+
+    return createElement(PersonalInbox, { teamId: 'team' })
+  }
+  const cards = async (inbox: Inbox) => {
+    answer = inbox
+    queryClient.clear()
+    const container = dom.document.createElement('div')
+    const root = createRoot(container as unknown as HTMLElement)
+
+    await act(() => root.render(createElement(Probe)))
+    await settle()
+    const text = container.textContent
+
+    await act(() => root.unmount())
+
+    return [shown.at(-1), text]
+  }
+  const none = sources.map((source) => ({ ...source, available: false }))
+
+  assert.deepEqual(await cards({ sources: none, accounts: [], items: [] }), [0, ''])
+  assert.equal((await cards({ sources, accounts: [], items: [] }))[0], 1)
 })

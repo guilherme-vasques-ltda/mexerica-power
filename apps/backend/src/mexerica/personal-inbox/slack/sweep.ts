@@ -2,6 +2,7 @@
 // given to each account waiting for it, after that account's own token confirms the channel.
 import { ObjectId } from 'mongodb'
 
+import { inUse } from '../pilot'
 import { inboxAccounts } from '../store'
 import { withAccess } from '../tokens'
 import { InboxError } from '../types'
@@ -89,13 +90,13 @@ async function giveUp(target: SweepRow) {
   await slackSweeps().deleteOne({ _id: target._id })
 }
 
-/** An account signed out meanwhile gets the interval back, for when it is signed in again. */
+/** An account signed out meanwhile, or whose team no longer has the Inbox, gets the interval back, for when it is signed in again. */
 async function waiting(target: SweepRow): Promise<InboxAccountRow[]> {
   const accounts = await inboxAccounts()
     .find({ _id: { $in: target.need.map((id) => new ObjectId(id)) } })
     .toArray()
-  const active = accounts.filter((account) => account.status === 'active')
-  const out = accounts.filter((account) => account.status !== 'active')
+  const active = accounts.filter(inUse)
+  const out = accounts.filter((account) => !inUse(account))
 
   if (out.length > 0) {
     const ids = out.map((account) => account._id.toHexString())
@@ -214,7 +215,7 @@ export async function sweepQueue(queue: Queue, deps: InboxDeps): Promise<void> {
   // Signed in again, or reinstalled, while the page was read: it is not kept.
   const current = await inboxAccounts().findOne({ _id: reader._id })
 
-  if (current?.status !== 'active' || current.generation !== generation) return
+  if (!current || !inUse(current) || current.generation !== generation) return
   const followed = await slackThreads()
     .find({ accountId: { $in: target.need }, channelId: target.channelId, following: true })
     .toArray()

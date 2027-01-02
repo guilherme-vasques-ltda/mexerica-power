@@ -58,7 +58,7 @@ export function slackSuite(environment: Record<string, string | undefined>) {
       if (config.mongoUri !== testUri || !/^nuphos_test(?:_|$)/u.test(config.mongoDb))
         throw new Error('Use an isolated nuphos_test database')
       await connectDb()
-      Object.assign(environment, ENV)
+      Object.assign(environment, ENV, { MEXERICA_PERSONAL_INBOX: 'everyone' })
       config.mexericaGoogleCalendar = {
         ...saved.calendar,
         encryptionKey: 'b'.repeat(64),
@@ -78,7 +78,7 @@ export function slackSuite(environment: Record<string, string | undefined>) {
 
     async close() {
       unregister()
-      for (const name of Object.keys(ENV)) {
+      for (const name of [...Object.keys(ENV), 'MEXERICA_PERSONAL_INBOX']) {
         if (env[name] === undefined) delete environment[name]
         else environment[name] = env[name]
       }

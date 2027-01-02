@@ -33,9 +33,9 @@ type Read = {
   items: InboxSourceItem[]
 }
 
-const sources = () =>
+const sources = (teamId?: string) =>
   INBOX_SOURCES.map((source) => {
-    const provider = availableProvider(source)
+    const provider = teamId === undefined ? null : availableProvider(source, teamId)
 
     return {
       source,
@@ -104,9 +104,9 @@ async function read(
 }
 
 export async function inboxOf(owner: Owner | null, deps: InboxDeps = {}) {
-  const response = { version: 1 as const, sources: sources() }
+  const response = { version: 1 as const, sources: sources(owner?.teamId) }
 
-  if (!owner || !inboxAvailable()) return { ...response, accounts: [], items: [] }
+  if (!owner || !inboxAvailable(owner.teamId)) return { ...response, accounts: [], items: [] }
   await ready()
   const rows = await inboxAccounts().find(owner).sort({ createdAt: 1, _id: 1 }).toArray()
   const marks = await marksOf(
@@ -115,7 +115,7 @@ export async function inboxOf(owner: Owner | null, deps: InboxDeps = {}) {
   )
   const reads = await Promise.all(
     rows.map(async (row) => {
-      const provider = availableProvider(row.source)
+      const provider = availableProvider(row.source, row.teamId)
       const dismissed: InboxDismissed = (ref, version) => {
         const mark = marks.get(keyOf(row._id.toHexString(), ref))
 
@@ -152,7 +152,7 @@ export async function inboxOf(owner: Owner | null, deps: InboxDeps = {}) {
       ...result,
       canReply:
         result.status === 'active' &&
-        availableProvider(row.source)?.replies?.allowed(row.scopes) === true,
+        availableProvider(row.source, row.teamId)?.replies?.allowed(row.scopes) === true,
     })),
     items: [...items.values()]
       .flatMap((item) => markedItem(item, marks.get(item.key)) ?? [])
@@ -193,7 +193,7 @@ export async function contextOf(
   deps: InboxDeps = {},
 ): Promise<Omit<InboxContext, 'target'> & { reply?: InboxReply }> {
   const row = await ownedAccount(owner, accountId)
-  const provider = requireProvider(row.source)
+  const provider = requireProvider(row.source, row.teamId)
   const ref = refOf(accountId, key)
   const { value: read, generation } = await within(
     withAccess(row._id, deps, (access) => provider.context(access, ref, deps)),
