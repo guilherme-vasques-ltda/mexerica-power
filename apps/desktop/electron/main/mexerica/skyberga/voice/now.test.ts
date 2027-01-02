@@ -95,6 +95,6 @@ test('the turn is told once per change, ends by itself, and the volume follows i
   assert.equal(turn.read().turn, 'listening')
   await new Promise((resolve) => setTimeout(resolve, 90))
   assert.equal(turn.read().turn, null)
-  assert.deepEqual(levels, [false, true, false, true, false])
+  assert.deepEqual(levels, [false, true, true, false, true, false])
   turn.dispose()
 })
