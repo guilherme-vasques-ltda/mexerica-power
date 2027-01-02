@@ -333,7 +333,7 @@ export async function startThreadTurn(data: ThreadTurn) {
     ...(data.askedByOthers ? { askedByOthers: true } : await askMark(data)),
     ...(data.agentWritten ? { agentWritten: true } : {}),
     ...(data.askedFrom ? { askedFrom: data.askedFrom } : {}),
-    ...keptBotPass({ source: 'agent.thread', botPass }),
+    ...keptBotPass({ source: 'agent.thread', botPass }, !data.botPass),
   })
 
   run.catch((error: unknown) => {

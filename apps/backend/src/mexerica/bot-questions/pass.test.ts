@@ -13,13 +13,13 @@ test('passes travel with a question and only the direct asker can receive a free
   const b = nextPass(a.pass, 'B', 'C')!
   const c = nextPass(b.pass, 'C', 'D')!
 
-  expect(c).toEqual({ pass: { passes: 3, waiting: [['A', 'B', 'C']] }, question: true })
+  expect(c).toEqual({ pass: { passes: 3, waiting: [{ asker: 'C', passes: 3 }] }, question: true })
   expect(nextPass(c.pass, 'D', 'A')).toBeUndefined()
   expect(nextPass(c.pass, 'D', 'B')).toBeUndefined()
   expect(nextPass(c.pass, 'D', 'E')).toBeUndefined()
-  expect(nextPass(c.pass, 'D', 'D')).toEqual({ pass: c.pass, question: false })
+  expect(nextPass(c.pass, 'D', 'D')).toEqual({ pass: { passes: 3, waiting: [] }, question: false })
   expect(nextPass(c.pass, 'D', 'C')).toEqual({
-    pass: { passes: 3, waiting: [['A', 'B']] },
+    pass: { passes: 3, waiting: [] },
     question: false,
   })
 })
@@ -35,7 +35,7 @@ test('merged inputs keep the highest count and only unique waiting stacks, cappe
   })
   expect(nextPass(mergePasses([left, right]), 'F', 'D')?.pass).toEqual({
     passes: 3,
-    waiting: [['C']],
+    waiting: [],
   })
   expect(
     mergePasses([

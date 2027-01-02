@@ -1,35 +1,42 @@
 export const MAX_PASSES = 3
 export const MAX_WAITING = 20
 
-export type BotPass = { passes: number; waiting: string[][] }
+type WaitingReply = { asker: string; passes: number } | string[]
+export type BotPass = { passes: number; waiting: WaitingReply[] }
 export type StoredBotPass = BotPass & { turnKey?: string }
 
-export function nextPass(current: BotPass | undefined, sender: string, target: string) {
-  const pass = current ?? { passes: 0, waiting: [] }
-  const waiting = pass.waiting ?? []
+export const replyAsker = (reply: WaitingReply) =>
+  Array.isArray(reply) ? reply.at(-1) : reply.asker
 
-  if (sender === target) return { pass: { passes: pass.passes, waiting }, question: false }
-  const replies = waiting.filter((stack) => stack.at(-1) === target)
+export function nextPass(current: BotPass | undefined, sender: string, target: string) {
+  const passes = current?.passes ?? 0
+
+  if (sender === target) return { pass: { passes, waiting: [] }, question: false }
+  const replies = current?.waiting?.filter((reply) => replyAsker(reply) === target) ?? []
 
   if (replies.length)
     return {
-      pass: { passes: pass.passes, waiting: replies.map((stack) => stack.slice(0, -1)) },
+      pass: {
+        // A late answer keeps the depth of the question, even on a shallower turn.
+        passes: Math.max(
+          passes,
+          ...replies.map((reply) => (Array.isArray(reply) ? MAX_PASSES : reply.passes)),
+        ),
+        waiting: [],
+      },
       question: false,
     }
-  if (pass.passes >= MAX_PASSES) return undefined
+  if (passes >= MAX_PASSES) return undefined
 
   return {
-    pass: {
-      passes: pass.passes + 1,
-      waiting: (waiting.length ? waiting : [[]]).map((stack) => [...stack, sender]),
-    },
+    pass: { passes: passes + 1, waiting: [{ asker: sender, passes: passes + 1 }] },
     question: true,
   }
 }
 
 export function mergePasses(passes: BotPass[]): BotPass | undefined {
   if (!passes.length) return undefined
-  const waiting = new Map<string, string[]>()
+  const waiting = new Map<string, WaitingReply>()
 
   for (const pass of passes) {
     for (const stack of pass.waiting ?? []) {
@@ -45,7 +52,23 @@ export function mergePasses(passes: BotPass[]): BotPass | undefined {
   }
 }
 
-export function keptBotPass(metadata: { source?: string; botPass?: unknown }) {
+const validCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= MAX_PASSES
+
+function validReply(reply: unknown): reply is WaitingReply {
+  if (Array.isArray(reply)) return reply.every((id) => typeof id === 'string')
+
+  return (
+    !!reply &&
+    typeof reply === 'object' &&
+    'asker' in reply &&
+    typeof reply.asker === 'string' &&
+    'passes' in reply &&
+    validCount(reply.passes)
+  )
+}
+
+export function keptBotPass(metadata: { source?: string; botPass?: unknown }, countOnly = false) {
   if (
     metadata.source !== 'agent.thread' ||
     !metadata.botPass ||
@@ -54,16 +77,18 @@ export function keptBotPass(metadata: { source?: string; botPass?: unknown }) {
     return {}
   const { passes, waiting } = metadata.botPass as Partial<BotPass>
 
-  if (typeof passes !== 'number' || !Number.isInteger(passes) || passes < 0 || passes > MAX_PASSES)
-    return {}
-  if (
-    waiting !== undefined &&
-    (!Array.isArray(waiting) ||
-      !waiting.every(
-        (stack) => Array.isArray(stack) && stack.every((id) => typeof id === 'string'),
-      ))
-  )
-    return {}
+  if (!validCount(passes)) return {}
+  if (countOnly) return { botPass: { passes, waiting: [] } }
+  if (waiting !== undefined && (!Array.isArray(waiting) || !waiting.every(validReply))) return {}
 
-  return { botPass: { passes, waiting: (waiting ?? []).slice(0, MAX_WAITING) } }
+  return {
+    botPass: {
+      passes,
+      waiting: (waiting ?? [])
+        .slice(0, MAX_WAITING)
+        .map((reply) =>
+          Array.isArray(reply) ? reply : { asker: reply.asker, passes: reply.passes },
+        ),
+    },
+  }
 }

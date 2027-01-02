@@ -162,7 +162,7 @@ export async function reportTask(
     ...report,
     ...(await askMark({ userId, sessionId })),
     ...(config.mexericaBotQuestions.enabled
-      ? keptBotPass({ source: 'agent.thread', botPass: child.mexericaBotPass })
+      ? keptBotPass({ source: 'agent.thread', botPass: child.mexericaBotPass }, true)
       : {}),
     createdAt: new Date(),
   }

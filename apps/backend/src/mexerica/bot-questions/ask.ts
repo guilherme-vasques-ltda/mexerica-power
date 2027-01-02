@@ -14,7 +14,7 @@ import { isBerga } from '@/mexerica/berga/marker'
 import { botDeletions } from '@/mexerica/bot-deletion/store'
 import { resolveBotAncestor } from '@/mexerica/bot-dispatch/resource-guard'
 
-import { MAX_PASSES, MAX_WAITING, nextPass } from './pass'
+import { MAX_PASSES, MAX_WAITING, nextPass, replyAsker } from './pass'
 import { refuse } from './refusal'
 import { atQuestionLimit, questionDay, returnQuestion, takeQuestion } from './usage'
 
@@ -109,7 +109,7 @@ async function reserveReply({ source, targetBotId }: Plan) {
 
   if (!pass) return undefined
   const waiting = pass.waiting ?? []
-  const replies = waiting.filter((stack) => stack.at(-1) === targetBotId)
+  const replies = waiting.filter((reply) => replyAsker(reply) === targetBotId)
   const scope = { sessionId: source.sessionId, teamId: source.teamId }
   const { matchedCount } = await agentConversations().updateOne(
     {
