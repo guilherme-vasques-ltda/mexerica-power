@@ -159,6 +159,10 @@ export function FollowUpCardRow({
       await queryClient.invalidateQueries({ queryKey: mailKeys.reminders(scope) })
     } catch (error) {
       mailError(t('Could not verify this conversation.'), error)
+      if (action === 'open' && item.stockNotice?.proof) {
+        setDetail(undefined)
+        await queryClient.invalidateQueries({ queryKey: mailKeys.reminders(scope) })
+      }
     } finally {
       inFlight.current = false
       setPending(undefined)
