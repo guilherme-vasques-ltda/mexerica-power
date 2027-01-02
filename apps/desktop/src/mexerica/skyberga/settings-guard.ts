@@ -94,6 +94,7 @@ export function guardSettings(settings: SkybergaSettingsBridge): SkybergaSetting
 
   return {
     ...(settings.onLiveChange ? { onLiveChange: settings.onLiveChange } : {}),
+    ...(settings.chromePages ? { chromePages: settings.chromePages } : {}),
     load: () => ask(() => settings.load(), readSettings, whole),
     update: (patch) => {
       // Taking consent back counts from the click: no answer to an older request restores it.
