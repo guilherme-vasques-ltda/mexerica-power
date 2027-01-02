@@ -34,6 +34,38 @@ describe('the addresses in a text', () => {
     }
     expect(performance.now() - started).toBeLessThan(4000)
   })
+
+  test.each(['jo!ana@example.test', 'jo/ana@example.test', 'jo=ana@example.test'])(
+    'reads the complete mailbox %s in prose and fields',
+    (address) => {
+      expect(addressesRead(`Write to **${address}**.`, true)).toEqual([
+        { address, names: [], field: false },
+      ])
+      expect(addressesRead({ from: `Joana <${address}>` })).toEqual([
+        { address, names: ['Joana'], field: true },
+      ])
+      expect(destinationsOf({ to: address })).toEqual([address])
+      expect(addressesInText(`[contact](mailto:${address})`)).toEqual([address])
+    },
+  )
+
+  test('a web link does not make its path or query part of a mailbox', () => {
+    expect(addressesInText('https://example.test/ana@example.test')).toEqual(['ana@example.test'])
+    expect(addressesInText('https://example.test/?to=ana%40example.test')).toEqual([
+      'ana@example.test',
+    ])
+  })
+
+  test('mailto parameters keep the mailbox instead of including the parameter name', () => {
+    expect(addressesInText('mailto:ana@example.test?cc=bia@example.test')).toEqual([
+      'ana@example.test',
+      'bia@example.test',
+    ])
+    expect(addressesInText('mailto:?to=ana%40example.test&amp;bcc=jo=ana@example.test')).toEqual([
+      'ana@example.test',
+      'jo=ana@example.test',
+    ])
+  })
 })
 
 test('where a call sends: whole values only, never what its text mentions', () => {

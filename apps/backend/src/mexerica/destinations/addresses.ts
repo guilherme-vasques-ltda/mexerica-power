@@ -16,7 +16,7 @@ const WRITTEN = /body|text|snippet|subject|description|comment|note|summary|cont
 const SAID =
   /^(?:message|msg|title|name|caption|markdown|prompt|instructions?|reason|location|agenda)$/iu
 
-const MAILBOX = /[\p{L}\p{N}._%+'-]/u
+const MAILBOX = /[\p{L}\p{N}._%+'!/=-]/u
 const DOMAIN = /[\p{L}\p{N}.-]/u
 const EDGE = /['.-]/u
 const MAX_MAILBOX = 64
@@ -91,11 +91,24 @@ function plain(text: string): string {
 }
 
 const TAG = /<!--[^>]{0,500}>|<\/?[a-z][a-z\d]{0,15}(?:\s[^<>@]{0,500})?>/giu
+const ADDRESS_URL = /\b(?:https?:\/\/|mailto:)[^\s<>"']+/giu
+const MAILTO_HEADER = /[?&](?:amp;)?[a-z][a-z\d_-]*=/giu
+
+function splitAddressUrl(url: string): string {
+  if (!/^mailto:/iu.test(url)) return url.replace(/[!/=]/gu, ' ')
+  const query = url.indexOf('?')
+
+  return query < 0 ? url : url.slice(0, query) + url.slice(query).replace(MAILTO_HEADER, ' ')
+}
 
 /** Every address written anywhere in a text. */
 export function addressesInText(text: string): string[] {
   const seen = plain(text)
-  const read = `${seen}\n${seen.includes('<') ? seen.replace(TAG, '') : ''}`
+  // Separate web paths and mailto header names without splitting the mailbox of a mailto link.
+  const read = `${seen}\n${seen.includes('<') ? seen.replace(TAG, '') : ''}`.replace(
+    ADDRESS_URL,
+    splitAddressUrl,
+  )
 
   return [
     ...new Set([...mailsIn(read), ...(read.match(IBAN) ?? []).filter(validIban).map(compact)]),

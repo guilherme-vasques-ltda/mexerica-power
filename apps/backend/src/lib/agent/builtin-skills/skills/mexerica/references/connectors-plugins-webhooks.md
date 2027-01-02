@@ -183,6 +183,8 @@ What is kept (the retention period is a server setting, 1 to 90 days, 7 by defau
 
 ## Answering e-mail from an automation
 
+**Checking a Gmail recipient before sending (Desktop).** When the server offers Gmail review and checks addresses, look below **To**. **Your request** means the address appeared in the message you sent to start that turn. A file, web page, email or connected service means your account has seen that address there, possibly in an earlier conversation. Both can appear together. This does not tell you which one the Agent used or whether the address is safe. If the source is unknown, check the address before approving. Reject the send and ask for a new message if the address is wrong. The source stays out of the email.
+
 When an Agent answers a Gmail thread on its own (an automation, a webhook, a teammate or another channel, not your own direct message), Mexerica first checks who the answer would go to. If the message's reply address differs from its sender, names more than one address, or cannot be checked, the Agent does not answer: it tells you, so you can reply from your mail app or choose the address in a direct chat with the Agent. Replies to a mailing list go through. This covers Gmail replies and thread drafts, not Outlook or new messages.
 
 ## Sidebar Plugins Page
