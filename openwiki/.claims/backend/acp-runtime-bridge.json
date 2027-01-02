@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9f84db7dca7cbb1d9df69a15917df9c29b35bed1abc18c580e060590a4c1c711",
+  "pageVersion": "sha256:677a9fdb750f32aae1723d37a1839c606be155cd47cd3df8283c305cc0528322",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
-      "statement": "OPENAB_PROVIDERS lists the agent kinds a runtime can host: claude-code, codex, grok, antigravity, opencode, hermes, dsh, pi, cursor and codebuddy.",
+      "statement": "OPENAB_PROVIDERS lists the agent kinds a runtime can host: claude-code, codex, grok, antigravity, opencode, hermes, dsh, pi, cursor, codebuddy, minimax and custom.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts",
-          "version": "repo-file-v1:sha256:a97af988088eb175a3e533ee75bd666232fa20a5d8bdb7b349b12cafe72c6ca5"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts#L3-L16",
+          "version": "repo-lines-v1:sha256:94c655ceeb656f5c50aa749586d28bd43ca15e25e30182ba770aad5254a1e3b9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxNDQ0MzVkNjNlOTk3NTVjYjAxNzJlYTg4ZTE1ZjZhZjdmNzM1ZDMwZWExZjJiMWRkMTEyMTEwZjczYWJjZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1MWU5MTk1MzAyMmZiMjBlNTA0ZTg1MjFmOWJiZmJhNTE4Y2VmZTNmNTYwODA0NzU5ZWY1MjczYTY1NTk4ZWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg5N2ZhYzM0Y2ZiMzhhYjgxNzk2MTE4ODRlZmIxY2M3MTdlYjk5OGVhNzNlOWIzYzM1MWI5MmZlZTNkOTczYTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc2Zjc0ODFmZTY3NjIxMzJlNWViNjZkNDRiMDgxYjVmZjQ5ODg2NDY0MzQ0MDdkN2EyNzgyYzRhNGU4MmQzZTEifQ"
         }
       ]
     },
@@ -17,7 +17,7 @@
       "statement": "OpenAbAcpClient creates agent sessions with session/new, reattaches with session/resume, sends prompts with session/prompt routing text deltas, agent updates and permission requests to callbacks, and cancels sessions on request.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L68-L84",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L71-L87",
           "version": "repo-lines-v1:sha256:cccc4268fa6b98f1b34f1b62eab835ca605aff75452e19d268e2935145739f8c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlYTY2NWY1NTllMzEyMWY1MDhkMmQzMTQyYTc3MGY4ZTIwOGM2NGQxZGNmNzhhMzIwMzk3NGFmZWQ0YjcxOWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmMWUyMmQwZWYwMTQzNTIzM2E0NmYxNGFkMzIxYzcyMmQ3MzBlMDA1YzNlMWViY2JkZDY0MGU4Njg5NGQ2ZjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5ZWVmYjQzY2YxODNlMzA3OWJjOWY0MGFlODg4MjA3ZGYxNjRkNGQ3NDU5MTYwZjc1MzlmMGZlNjc0MGE2MDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2NmQ5NjczYWI4NjFlOWM1NDgzNDg4MTVkZmI2NDYzNGU3NDMzOWU2ZDliZGFhMTRjZTdmZTQwZWM3ZmJiOGIifQ"
         }
       ]
@@ -27,8 +27,12 @@
       "statement": "Incoming runtime frames are parsed after redacting signed tokens, and are dispatched as prompt-accepted notices, session updates that re-arm timers, permission requests answered through the permission bridge, or JSON-RPC replies settling pending calls.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L360-L383",
-          "version": "repo-lines-v1:sha256:513fc4a1d3d927b4c762ba8172c7cbddcee3642be9f9be699c4836785a5d5bcb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5MjBjYzE0ZDA0NTUyMWExZjAxMDI2ODg3MzI0NzA1ZmY0MTY5ODNkZWNhOWNkNTdmOTY2N2I1MTM0NTE1MWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY5ZmQzMWYyOWZjODIxNGQwM2M2ZjZjYmM0N2UwODM5ZDZhOWEyMWVlNTM0ZjAyMDM5Y2IwMWNhYTM5MjQyNGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5Y2IxMzU1ZWIzZTk1ZGMxZmY5YzViOTY5M2MxOTdiZjliMGYzMzE3N2IzOWYzMzFmNWYzNmM4ZWU2OGY1N2MifQ"
+          "resource": "repo://apps/backend/src/mexerica/secrets/runtime-frame.ts#L23-L33",
+          "version": "repo-lines-v1:sha256:e5147eff8ed936b1d799453cc8bdd0630c158959c0663c84f8816893f49b77b6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlOTM2ZTQ4MzcyY2JlODJhYzkzNjVkMTc1NDlkYzBhZjJiZTE3Y2Q4OWQ3NjgxMjcyNDMwZWNiZDgzMTQyMzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiYzI1MDVlZmY0M2YyZGYzNTJlNDk3MTg0ODczM2QzNWE4NDBjNWRjODQwM2EzMDA2MzY1ZmI1NmJmYWM3NTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjOTIyYWE5YTc0MzQ5OTIzMjRkZjYwOTlmY2ZlYmFiOTU0MGMwZWQ3ODA5YzM1YzNiNDRhMWZjZTRjZTY5MTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L376-L400",
+          "version": "repo-lines-v1:sha256:aebbfc4efcce51ef3191dacf46e7fcea65293310d4e10713a2b13351e4c3fb03:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5MjBjYzE0ZDA0NTUyMWExZjAxMDI2ODg3MzI0NzA1ZmY0MTY5ODNkZWNhOWNkNTdmOTY2N2I1MTM0NTE1MWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY5ZmQzMWYyOWZjODIxNGQwM2M2ZjZjYmM0N2UwODM5ZDZhOWEyMWVlNTM0ZjAyMDM5Y2IwMWNhYTM5MjQyNGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5Y2IxMzU1ZWIzZTk1ZGMxZmY5YzViOTY5M2MxOTdiZjliMGYzMzE3N2IzOWYzMzFmNWYzNmM4ZWU2OGY1N2MifQ"
         }
       ]
     },
@@ -37,12 +41,8 @@
       "statement": "On a call timeout the client cancels the session and, when the socket was silent rather than merely stalled, retires the shared transport and closes it after a grace period.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L306-L331",
-          "version": "repo-lines-v1:sha256:b10a23d7b94ae133f0ff775088fa8ed7c3380c28bddb7a3f11b5c460f69929b4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjZGNlY2ZjNzBmMzZlNjVlZTBiYWJkYWI5MWQ3NTU2MjA1YzhkZWY2NzNkZTliODdiZWJkZTU2ZGYxY2E2YjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5MjJkNzhjNmIyYzcwYWRiOGNmODhlMTU1NDQwYmU3ZGJhOTZmYmI3ZWEyYTMwOTA5Yjc0NmZlZTVmNTUxMDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYxZTcxNGY5MDFkZjllOTM2NTJhOWIxZDU2MWM0NGU4ODRlMjc5MmM3NTRhZGUwNGNkMmJiYTgzYmYyZGMzNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMyZDdiNjNhNDNhMWYzMTViOWE5MDFjZTM0NzZiYmM2MmIzMDMxNDBlYTE5MTFmMTNkOGNkMTRmMjMxMTBkMDAifQ"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L415-L423",
-          "version": "repo-lines-v1:sha256:4f627793e82a0a360029f1be275354f6c1602ed7f98065106ff71b11c703a49a:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWRjMDRmNTk2OTkzYmZkMTRhZGVjZjZjZDUzNjMzYzNjOGMyZjNiYmEwMzMzMTcxYTlmYjNmY2EwYzc5ZDRjYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzYyYjYzYjY3OThkNWZiNzZkNGFlODQ3ODU3NmNlYjhkOWI3YmRmMTVmNjBjNzFhMTJmMGUzNjAwMDdlMjgwOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmIwZDM0ZDJmNzU1NjVhNTk2OGM5MWJmNjg1YjQ2NzBjNTUxMDhmYjVjMmFlNDBhNzYzNDU4ZTk1MzMwMDljNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2NiZWE0MDdhYzQ5Y2E5YTM2ZGMwYzQ1MzQ5MGFiYWZmN2IzMGJmNzZmYWMxMGNlNzc4MjlhOTM0NTQ1NzE4OSJ9"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L322-L347",
+          "version": "repo-lines-v1:sha256:f528646f26c238960f2b904d12886a9cfbf1a06b459b807aa484d5710ad16172:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjZGNlY2ZjNzBmMzZlNjVlZTBiYWJkYWI5MWQ3NTU2MjA1YzhkZWY2NzNkZTliODdiZWJkZTU2ZGYxY2E2YjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5MjJkNzhjNmIyYzcwYWRiOGNmODhlMTU1NDQwYmU3ZGJhOTZmYmI3ZWEyYTMwOTA5Yjc0NmZlZTVmNTUxMDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYxZTcxNGY5MDFkZjllOTM2NTJhOWIxZDU2MWM0NGU4ODRlMjc5MmM3NTRhZGUwNGNkMmJiYTgzYmYyZGMzNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMyZDdiNjNhNDNhMWYzMTViOWE5MDFjZTM0NzZiYmM2MmIzMDMxNDBlYTE5MTFmMTNkOGNkMTRmMjMxMTBkMDAifQ"
         }
       ]
     },
@@ -51,12 +51,12 @@
       "statement": "Outside guarded turns, permission requests can be allowed under Full Access or for safe unattended operations. The live wait is bounded; an admitted message supersedes only eligible approvals for its sender.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts",
-          "version": "repo-file-v1:sha256:42dc1f6a0acc87920309967c74a7e0cdd2318f424aae561a5da6358b175f151c"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L81-L81",
+          "version": "repo-lines-v1:sha256:021b90ab712f296e01c74683c3e46cca789a9ac4dc7dac892688e7eb067e53f6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDIxYjkwYWI3MTJmMjk2ZTAxYzc0NjgzYzNlNDZjY2E3ODlhOWFjNGRjN2RhYzg5MjY4OGU3ZWIwNjdlNTNmNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDIxYjkwYWI3MTJmMjk2ZTAxYzc0NjgzYzNlNDZjY2E3ODlhOWFjNGRjN2RhYzg5MjY4OGU3ZWIwNjdlNTNmNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGFjY2QzOTQ2NzlhN2NkMDZhNDRhMGMxMzY0NzkzNjc3Yjc5OGFlZjgzM2E1NzgxMjUxODkyMDBiZWFjMjdkZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmVmMzVkNjM3MzNiNDdmNTUzODg4NjA4YTg3ZmMyMGVmNGExOGI1ODYyNjlhY2I0MGJjNTJjOTE2ZTZjZDA4YiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L183-L252",
-          "version": "repo-lines-v1:sha256:e7ed4d31ee88e7ff7ee96f55fafc002025c6ed8bd26a42f05eb8ee4e790ee239:eyJzZWxlY3RlZExpbmVDb3VudCI6NzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4MjFiMGEwZjQyODBjNjIzOGEwMmQ1MmU2MDg4MjA5NWMyODY5YTE5OWIzMmNkZTQxYzM5Y2JkYWZiNWZmODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxNjYwN2NjNTg4NzIwYjJhMTc4ZWNhNzBhYjUxYjU1MzU2NDdhYjdlNzM2ZTY2MzRkNzA5ZTllNThhNmRkZDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlMWZiMGNlYTNlN2FjM2VkMDlhMGQxMDAwMjljMzc0MzAzZDA0YzBjMmIwOTQ5YmQ4ODZlOWRmZTY3YjkyYjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUyNTI5NzgwMjk4YmM3M2UyZTY2NGVlYjFjYmUxMTc1OThkODZlZmZjNTYyODU1YWMwNzZhOWI0YWQ1YWFhMDAifQ"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L394-L430",
+          "version": "repo-lines-v1:sha256:58f8018567aa169e027b0cfb702e73ac311fee5f479dda020468b03716c94981:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3MzJlMDJmYjEwYWUxMTg3YjJhYjg4YWFhYTE2NzQzY2RkMGQ2NzM1Mjk3NmFkNGZiN2RhMTY0NzEwYWFlY2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwYWZkNGJkNDJhODJlOGUzZTQwMzQ1MGY0ZjUzMTBlYjQ1YjhjODllZjM3NzhhYjRjMTFmZGViNmE0OGViYjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhmZGIyNWM5ZDRlZTYxMDA0YmQxNTYzYjU3MTM0NjkwMzZkMTc2NzQ1OWFiNzhkMWE4NmQyMTg1Nzg2OTU4MzkifQ"
         }
       ]
     },
@@ -65,18 +65,22 @@
       "statement": "Every session receives a `nuphos-tools` MCP surface of host-control tools (memory, decisions, artifacts, threads, channels, Boxes, connectors, local Desktop actions, meetings); Antigravity sees a dispatcher instead.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/nuphos-tools-mcp.ts",
-          "version": "repo-file-v1:sha256:97237fb480ade6aa7d45746b05f7bb9584423c8493bac4c6ac99430bd9d75b7a"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/nuphos-tools-mcp.ts#L20-L41",
+          "version": "repo-lines-v1:sha256:5a34dd77c85b98b563f121c0e13e5b52497032f6b9359fff2cce848be1de65ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlMmZiYjc5NzMzMDNmNDBiNDA0YTA1ODU5NTJmNzM5MzQ5MTE5N2EzOWY4NTdiZmMyNmRmN2FlNTcyYWEwMzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5Nzk5ODYxNzI3ZDgxN2UxODA5ZjVlMGEwYWJjZjFhZjQ5ZGZkYzIxYzI5MmU5NjJjOTYzYmM5YzIxOTVkZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhiMTBkYzA1NmM4ODYxNzNiNGE1ZDUwNTFmMmY0YTZkN2FmNzQxOTQzZDVmZTY0MTI1NzU4ZTdmYmUwOWY1NGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE0YWE2YjYzOWI2OGYzNjQ1NWUwZDY0ZTZhMGIwYzk3Y2ZiZDhhZTA0Yjg5ZGIzZWYyM2ZkZjQ2ZDExYjU4MTIifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts#L118-L118",
+          "version": "repo-lines-v1:sha256:0436e28db1100e109c31d0f302fefdad5c633b58e1898ed8e40023e57d13d52c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQzNmUyOGRiMTEwMGUxMDljMzFkMGYzMDJmZWZkYWQ1YzYzM2I1OGUxODk4ZWQ4ZTQwMDIzZTU3ZDEzZDUyYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQzNmUyOGRiMTEwMGUxMDljMzFkMGYzMDJmZWZkYWQ1YzYzM2I1OGUxODk4ZWQ4ZTQwMDIzZTU3ZDEzZDUyYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODVjZjcxM2QwZTU1ZGQ2OWIxMGUzYjg5NGVkOWRiYzQ2OGNiOGU2MGY2ZTU0Mjc4YjRhNGI2MmU3MzkwYWViZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzk4MWNlZjVkMDVlZWIyNTRkZDk2OWEwZmY3NDcwOTIxNmE5ZjI0ODNlYzczNGViYzQyOTAyZTc4M2YwMGNjYiJ9"
         }
       ]
     },
     {
       "id": "claim_d884cb364c55409f80a2fba6cc7beb57",
-      "statement": "Servers join as computers through the CLI rather than a registry of endpoint credentials.",
+      "statement": "Servers join as computers through the CLI: `mexerica agent --join` adds a self-hosted runtime as a computer.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:d383aa5b048bfb5f3f4718b5534d91a07be01d94d54c3b4121495b95f9ee250f"
+          "resource": "repo://apps/cli/src/shared.rs#L13-L13",
+          "version": "repo-lines-v1:sha256:690784623f8cfe19193b32b942e92a6d800836c99e61f9f6d9da3068340b75d6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjkwNzg0NjIzZjhjZmUxOTE5M2IzMmI5NDJlOTJhNmQ4MDA4MzZjOTllNjFmOWY2ZDlkYTMwNjgzNDBiNzVkNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjkwNzg0NjIzZjhjZmUxOTE5M2IzMmI5NDJlOTJhNmQ4MDA4MzZjOTllNjFmOWY2ZDlkYTMwNjgzNDBiNzVkNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmQ3ZDRmMTdmZDk3OTM2MTI4NTRjYzBlODc2ZWRkZGU2ZGEyYTY1YzM3NTRkODAxYjA5NWRhMGI4Y2Q2M2E4ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmFmYTZmMGUzMmQ3ZmRjY2FiY2VkZTY0NGFiN2M4MTU4MjVlMGJkMmEwZjk1ZDJhZDQ5YzFkYjk2OTdjN2Q1MiJ9"
         }
       ]
     },
@@ -85,12 +89,12 @@
       "statement": "The catalog combines development endpoints and accessible computers.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-catalog.ts",
-          "version": "repo-file-v1:sha256:8c0b3215516e9e1dd1d2125531e1548bda7988802ae4502c0986452203aa1249"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-catalog.ts#L16-L37",
+          "version": "repo-lines-v1:sha256:02d2c218b8a3b0e317149bde24511667fcadafaa5ae3bf4d382db98aa50c8028:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwMDg1ZGZlZjc3MTg4ZDc2MDg0ZWUxZWMyZjE0ZDUzNTAwYjIxZDQxMGE2ZTE0ZmFhY2E0ZDU5M2JlYTQ0ZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5ODA2NjlkYzdjNDYxMzE4ZmViNzY3MTZiMmM3ZTZiZGE3N2E1N2M3NjUwNjg2MzY2ZWY0ODkwNzA2ZTViNDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5YjgyNTNiZWI2N2E2NDZkZmVmMzMyYWFkZDc1Yzk4Mjc1ODk2NGI3MDhjMjA1NDFiM2M1MGEzNDIwODQ5MWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQwZmFhNjFlN2E3ZTFjYmQ1NDk5OTk4MTAyMmM0OGY4MDdiYjczODQ3NjEyZTY2ODhiOTQ1NDk4MjQ5NzhiZDIifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/local-runtime-catalog.ts",
-          "version": "repo-file-v1:sha256:4e8d70497b9fa462c3160fe86162551eef8d633418e6519635fcaa6a8ae8ba3d"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/local-runtime-catalog.ts#L110-L122",
+          "version": "repo-lines-v1:sha256:07824d88b6554a00eb5830325ee61db7bf3a1b610b27cac4ffa2a44e702a4997:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3NzNmNmMwZGUwYTIzYjQ5NzhmMzc5OWJhZTgwMTcwZWM2MzkxZWIyMjQzNzE5ZTI1MmFhNjg2NWY2NGIyNWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxODMzYzM0NWM3NGNiYWI2NzgzMWZhZTIxNGIzOWNhYTg0OGI2ZWY4MWZhYjQ1NDM5Y2YzMGM1YTMzMjAwMzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlZGQzMmY1NzQxM2I4MDNlYTJmMzQ3YzIyMjgxMjRiYWIzNTYyMjg0NWU5ODg2NGQzNzkyNzViZmQ4MjIxMjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUwZDI0YjIxZDM5NTRhYWYyM2UwMTA2MGI2ZWJjOGU4NjhhODMzMzEzMTRkZGVlZWM5MDJiOWM1ZDA1ODgzYmUifQ"
         }
       ]
     },
@@ -99,8 +103,8 @@
       "statement": "Only the conversation owner can move a conversation to another active runtime; only the history moves, replayed as a plain-text preamble into a fresh session, while files stay on the source runtime's shared workspace.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts",
-          "version": "repo-file-v1:sha256:1213105e0866b81633f83d4d786f7b707f45d2c56666bc0fd559f56990d7db91"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts#L53-L67",
+          "version": "repo-lines-v1:sha256:3bb41c6f40baca33a92beaec6b13af61b439a3821cc30c1dde008924399b13e2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzZmVkZjc5NTI3OThiMzgzZWJjMzM0OGRjOTVkZGIxNzk0MzYxN2RjMjg4OGQ3NDEwMmVmYTUzZDE2M2I1ZmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MzA2OTQ1ZTM2OGZiMTkxNDQxZWI3OWY3NjMxNjNkNzNkYmRlYjM4NzBjNzkzNTM3Nzk5NTFhNjg5M2U2NjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhN2ExNDY2Y2UwNjkzZGU3Mjk1NTBiOWVmZjQ0YjM2NjIxOTdiYTc1ZTE2NDc3NzlhOGY0NzE1MzYxZjE3YTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4ZjM2MWM1ZjEwMTE4MDY4ODU1MzdhYmE4ZGZiYTIyN2EwMGMxMTVmNzU2Zjk4NDM0MTM4N2E2OTdmMTk0OGQifQ"
         }
       ]
     },
@@ -109,16 +113,8 @@
       "statement": "After a plugin read, runtime-initiated turns require confirmation for native and MCP calls while the marker is active and the owner has not sent a standalone typed request from a signed-in app.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/plugins/turn-guard.ts",
-          "version": "repo-file-v1:sha256:21c5014042f694655e865b50f25eeccdef71fc5e7d5efd85ab450613a614b254"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/plugins/turn-session.mongo.test.ts",
-          "version": "repo-file-v1:sha256:a9c1f9130a5fc19024c6f66aea6c8acb969671ff6c30653f703737f93555dc3e"
-        },
-        {
-          "resource": "repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts",
-          "version": "repo-file-v1:sha256:5fd55e76849cdeb4fce6aa6faab0202816d480c2cb2166b75f88cb5d0831cfc8"
+          "resource": "repo://apps/backend/src/mexerica/plugins/turn-guard.ts#L246-L246",
+          "version": "repo-lines-v1:sha256:489b5e32b5547569a4a72bf179705f353136d30ccc42a11f8e1f88f6803f1321:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5YjVlMzJiNTU0NzU2OWE0YTcyYmYxNzk3MDVmMzUzMTM2ZDMwY2NjNDJhMTFmOGUxZjg4ZjY4MDNmMTMyMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5YjVlMzJiNTU0NzU2OWE0YTcyYmYxNzk3MDVmMzUzMTM2ZDMwY2NjNDJhMTFmOGUxZjg4ZjY4MDNmMTMyMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDk5YTFhNDVmOGVhMzg3ZWMzZDA3OTQwNDVjYTUyOWQ4NDMxNWM0MjNlYTA4MmE5M2UxMDExY2M2ZWNlYWNjYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmE0NTE1YWFkM2QzMjA3ZTQzNWU4YzliYzk0NTM3MzEzOTg5YjJhYTllMjdkMTYzMWZlMTIxMDAyZGQzZGIyYSJ9"
         }
       ]
     },
@@ -127,12 +123,12 @@
       "statement": "The engine is a local-only provider bound by the Bot editor, not a team default or image.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
-          "version": "repo-file-v1:sha256:fadabba4d19174c4e794e460a2e2e78d28a662724b07a9a055e4c5d7c0e0e031"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts#L19-L19",
+          "version": "repo-lines-v1:sha256:92cba3b0087d3f176c0b6c735a5350d4ad52eb451e9bec7bf99603daa845a80c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTJjYmEzYjAwODdkM2YxNzZjMGI2YzczNWE1MzUwZDRhZDUyZWI0NTFlOWJlYzdiZjk5NjAzZGFhODQ1YTgwYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTJjYmEzYjAwODdkM2YxNzZjMGI2YzczNWE1MzUwZDRhZDUyZWI0NTFlOWJlYzdiZjk5NjAzZGFhODQ1YTgwYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmU4OGNkNGEyMTA4OTdkOTEyY2ExNWQwMTE0ZjcxMzFlNzhiNDdkOTYxZThlZWY5OWU3NjMwYWIwNmE0MTI5YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGIxZjUzNTlkYTMyZWQ0YTNiODBlNmMzMWJlMzljODNhZmZiNTc1YTFjYzM4MjY4MTg3MGRhZTMwNGM4NmQ5YiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts",
-          "version": "repo-file-v1:sha256:a97af988088eb175a3e533ee75bd666232fa20a5d8bdb7b349b12cafe72c6ca5"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts#L37-L41",
+          "version": "repo-lines-v1:sha256:4d349d597b557ac5074853e8817468588abd863709ab4421ab92b8960983fb8a:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWIwYjAzYTYzY2Y4YmE5MTU1NjNjOGQyNjZlZGU0NWU5OWU5ZjBkNDIyZmFmYjhmYzFiZDg2N2NmY2ExMGRkMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQ1Y2QyZmI0ZjNkZjg4NDUxNTI1NWIzOTUyM2YyZjhiNTQ3MmJlZWE5ZjU2NmZmY2EyMDRkYjgwMjU2MTA0MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGVkYzg2NmQzZDVkZTVhN2I2NWFjNjI0N2IwYjRhOTY2MmNjMzNlNjZlNzNkYTcyZGM2NDhiYWIxM2M0MGFlYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGMxOTFlZmI4YjMzY2EwOTE4MzAwZTkxZjM5MDgzMWRhYjUxMTAzMzA1NzA2ZGVkOTVkNmFhZjk1NTEzZjgwYSJ9"
         }
       ]
     },
@@ -141,16 +137,12 @@
       "statement": "Browser and screen control are gated by the conversation’s approval settings for runtimes that do not prompt for permission themselves.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-browser.ts",
-          "version": "repo-file-v1:sha256:bf7ebb43e9a9100dfe507a10de4f8259b3d6ca09cfac9362c04366334bd28e99"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts#L249-L249",
+          "version": "repo-lines-v1:sha256:0bc95741b2adcbb4083b1ffaee0754c1108addb028700da030eab52d20f1c0fe:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGJjOTU3NDFiMmFkY2JiNDA4M2IxZmZhZWUwNzU0YzExMDhhZGRiMDI4NzAwZGEwMzBlYWI1MmQyMGYxYzBmZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGJjOTU3NDFiMmFkY2JiNDA4M2IxZmZhZWUwNzU0YzExMDhhZGRiMDI4NzAwZGEwMzBlYWI1MmQyMGYxYzBmZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjhkNTM1YjYwODdmYmY1NjIxNDdmOGY3ZDFiNDEyNTIxZDQ5NTE3MTY2NzZhMjBmODUwOGJhYzc3OWVmMjIxYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTIxZTYzNDlmMmM4ODhmZjExYzBmMTQxOTk2M2E4YmNjN2YwNjY1YWNlNGYwYjljNWYzMGY2YTA3YjIyYzAyNSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts",
-          "version": "repo-file-v1:sha256:20f1453ed396e6b7dbce7f0edd77a9d40742971d1fc86b45eb0f855b5dca4355"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts",
-          "version": "repo-file-v1:sha256:79594ad1b11f5b60180b47dbcffccbe7d05870025508035a06a601c0ee9997ad"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-browser.ts#L21-L21",
+          "version": "repo-lines-v1:sha256:29fb449f5f695d2c892f8e51897c3528576d9b10b673ba86b95fee5e29338889:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjlmYjQ0OWY1ZjY5NWQyYzg5MmY4ZTUxODk3YzM1Mjg1NzZkOWIxMGI2NzNiYTg2Yjk1ZmVlNWUyOTMzODg4OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjlmYjQ0OWY1ZjY5NWQyYzg5MmY4ZTUxODk3YzM1Mjg1NzZkOWIxMGI2NzNiYTg2Yjk1ZmVlNWUyOTMzODg4OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODJjYjkzMDMyZDg1YTJkMGJiNDNjNjFjNDg3NDZhZDAxNzQ0YWY5NGE2MGU0YjI2YTMwZWJhYjZjN2VjM2E2MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODBmYzAwZjMzNWQ1NGE1Yzg4N2IyMDA1NmUxOGRlOTZlNzZjNjdhYjU4ZWI1Nzk2NDdiNmRjMDYyMTk5MzBlNSJ9"
         }
       ]
     },
@@ -159,16 +151,12 @@
       "statement": "A pending human decision or running tool prevents silence alone from ending a turn; a genuine disconnect, Stop or agent failure still terminates it.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/turn-guards/turn-watchdog.ts",
-          "version": "repo-file-v1:sha256:7a63dfbce611e40554614821cf9a2559f8652ccd73709ec9a14251216ccbacff"
+          "resource": "repo://apps/backend/src/mexerica/turn-guards/turn-watchdog.ts#L18-L24",
+          "version": "repo-lines-v1:sha256:4a289283968c417b0e1544fbc310ab4b724bc2ff339ad48b9c1a3dc004eba78e:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDFlNWQ3OGNhMTQyMjdlYmQ3NTQzNGI0MmM5NWZmYWRhMDQ2ODUwZmFiOWZkMTdlNzlkNGNiOGFlMzdkOGI4NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmU5ZTg3Y2ExNjRlYTQwMGIyMjEwNjVlYTI4N2M3M2YwMTY1NWE1ZjVkYzYwZDM4ZjllMzM1YmRlZTRiZWQ1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTIyOWE2ZjUxYmM1N2E4MGU2MWI5OWJhYzFmZjhkNjQ4OGY3NWM5NTdmMDRkNTBkMTZjZTY3N2UwMWI4MDMyMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzVkOGMyMWUzNTdlN2JjMGI2MDAzMzk5MzQzMjRjMDdlMThmNTg3YjQ2NTFmNWE0YWJlYzBjZWE1ZDgzNGVkZCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/turn-guards/acp-watchdog.clock.test.ts",
-          "version": "repo-file-v1:sha256:23157299fedf21023af213297edde268ef04354dd9ec5f40ed731a78f7590ae8"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-timers.ts",
-          "version": "repo-file-v1:sha256:2a77d4a1f7950c103d4efc374aea6ab1262cdf1b1bf13af93becbdce59648268"
+          "resource": "repo://apps/backend/src/mexerica/turn-guards/turn-watchdog.ts#L85-L89",
+          "version": "repo-lines-v1:sha256:e229077b4cd5e5f723324ffdf6c9223a32464a862034384aabf5a56111b01167:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjgyMTI2MjM2NTgxMmEyNWYzNmE0YzdiNjk3YWI1MTU2ZTY5YmZhMzg4MmU1MDkxMTJmNGNlOGFmMTgzYjUxNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2NjYjg0NTA4N2YxMjcyM2NhZTZiMmUzNTVkYjBiN2QyYzIyNjQwYjk2ODc1YzhmMzgwNGYxNTA4NDkxZmRmNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjlhNzgyMzU3MmY0ZDZhM2E2OTliMjc2MzBhZDk2NDc1MDExMDU3NDgzMTNlYWM2MTg5NzE2OWQ0ZjM1Mjk5ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTFlMjA1M2FiY2U1ZTRiMjBjNTQwMjNjMzM4ZjRjODEzOGVmM2EzMWNlNDViNjQ1MWE1NmMxMzk5NWE0OWU0OSJ9"
         }
       ]
     },
@@ -177,12 +165,12 @@
       "statement": "The watchdog stops counting a tool on cancellation, stop or terminal exit and restores normal stall handling when no tool or decision remains.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/turn-guards/turn-watchdog.ts",
-          "version": "repo-file-v1:sha256:7a63dfbce611e40554614821cf9a2559f8652ccd73709ec9a14251216ccbacff"
+          "resource": "repo://apps/backend/src/mexerica/turn-guards/turn-watchdog.ts#L31-L31",
+          "version": "repo-lines-v1:sha256:45258c5bc50e52a2f53d73e46367a5216e16378dcbf424be7be86dd638492bfa:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDUyNThjNWJjNTBlNTJhMmY1M2Q3M2U0NjM2N2E1MjE2ZTE2Mzc4ZGNiZjQyNGJlN2JlODZkZDYzODQ5MmJmYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDUyNThjNWJjNTBlNTJhMmY1M2Q3M2U0NjM2N2E1MjE2ZTE2Mzc4ZGNiZjQyNGJlN2JlODZkZDYzODQ5MmJmYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWFjMjM4Y2Y5OGVkY2ZlOGNmY2ExMDkyZmVjNWIwMTI2YzBlYTU4NDE2YjdiNjhiMTIwZTBlZjY1MGYyYTA2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjkzNDZiNWNjNzIyNmY1ODVkYmIxYjBjZGE5OWVmZWFkYTQ0YzRkN2MyMzJhMDBhYmRhYTM2MjYzMDJlNDkyNiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/turn-guards/turn-watchdog.test.ts",
-          "version": "repo-file-v1:sha256:88227b897fb1694323143f23a6ae6cf7078247097b2b6bf090afddfb5ee8fdf2"
+          "resource": "repo://apps/backend/src/mexerica/turn-guards/turn-watchdog.ts#L40-L52",
+          "version": "repo-lines-v1:sha256:7743776690499de919edde0134151cdeae7c06b07db02ef30ee175fcbeafa295:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1MTZjYmU5N2I0YzJlYjgzZGE2MDQ4MDViMjg4MDgzYjExNmZlY2I2ZTc4YTgwNTJjZWU5Y2Y3ZWFkYWQ3OWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjY2ZlZjk1YWQ0Mjg1Njk0MmEzODA2ODFkODljYWE1MWFiODlkNTA5ZmJjZDYzYmE0MTBlYzQzNTFjNGY3MjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE0ZjAxMzhlMzI4NmZjNWFjMzVkYTQxMDIzZjQ5ZDdkYjU2YzIwNDc2ZTA2MDI5NGE4ZWEyYjk2MjEzYTdlMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjNDUyZWI4NTE5ZWI0ZTVlMzNjZjY1ZWFkOWM3ODY3NzRmOWE3YzIyMzgxNjM0Yzc4ZjhiNTczZjdhYTgzMzMifQ"
         }
       ]
     },
@@ -191,34 +179,18 @@
       "statement": "Human approval in held turns is one-use only. A permanent-only option cannot stand in for a single decision.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/turn-guards/once-only.ts",
-          "version": "repo-file-v1:sha256:36af8d8ef50cd829cb067aeca63ffd1616b83c985ae24a05163d4e42cf7491c8"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/plugins/turn-permission.test.ts",
-          "version": "repo-file-v1:sha256:65dcf75c2164674e840e71161a5d2b6e7b0d80eb8a6e341413baef7ff49ac3c8"
+          "resource": "repo://apps/backend/src/mexerica/turn-guards/once-only.ts#L4-L10",
+          "version": "repo-lines-v1:sha256:1bfea088f6c3050d65097e273916036a93575cb16b2cf03c528777c064257476:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI2NWNhNGY0MDFlMmE5YmIyYWQ5YjE1MmJlZmNiNDYwMTQ3MjUxYWJjMzQ1YWYzMjY1NDc5ZmMzNjYwYmFjZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjg5YTYwYzk1ZWI5ODQzY2IzZjlmNmJiODk3NDM5ODJmMTg4ZGJhODNjZTUwNDk1ZTY1MWVjOTE0YWFkNzQ1MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWRjYjFmZWY4MTdmYzA0MzhhMDY1NDRiYTY1MjNlMGUwNDg5ZWQyNzkxZWFhZGY3MWUzNDYwNGVkYjZlMzQwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     },
     {
       "id": "claim_d49c29043b03e7e3bc4afe13530d347c",
-      "statement": "Runtime refusals still have one not-found response; the new diagnostic identifies only the reason, runtime kind and, for local resolution, purpose.",
+      "statement": "Runtime refusals still have one not-found response; the diagnostic records only the reason, the runtime kind and, for local resolution, the purpose.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/local-runtime-catalog.ts",
-          "version": "repo-file-v1:sha256:4e8d70497b9fa462c3160fe86162551eef8d633418e6519635fcaa6a8ae8ba3d"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/local-runtime-catalog.test.ts",
-          "version": "repo-file-v1:sha256:eaa48a66ed03a08fb0fcf25bf663ee32ad423e61dbac1317a2bc29754403f9ff"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-catalog.ts",
-          "version": "repo-file-v1:sha256:8c0b3215516e9e1dd1d2125531e1548bda7988802ae4502c0986452203aa1249"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-refusal.ts",
-          "version": "repo-file-v1:sha256:53e60a2d225ad9fd16725cfa7173e0306d08f98dbd498e3aa0e1072c751fe2ad"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-refusal.ts#L232-L243",
+          "version": "repo-lines-v1:sha256:b9f4f59d941b04eb777d5a49cd1a855a3fa8377cbb7be56fdde9f4151cbb3c41:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5NDZjMzk2ODhjMTVkNzM3YWU4NjcwZTk5MDQyYWNlNTU5ZDE5YzM5YTFhMTM3YjZiM2U3OGE3MzdhM2Y3Y2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxMmFlZmUwM2U5YTRjN2RkZjg0MjYzZjUyZDMwM2M4Yjk0NTJjOThlM2ZlNTFjOTA3ZTcwYWQ0YzIxMjFlMDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkMGU5MTA2Mzk5YTVlMjQ4NTlhZjNlYmNhZjVjYjJhYzJkMjk1YjRmZDdlMTU4YjZhY2Q0M2FiZjRmNmEwNWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRkYWE4OTQ1YzFlN2NlZDRiODY3MjdhMTU4NmJkZTY5NzVmZGUxNzk5OTgwMmJkYzY1YjA2YmJmODBjY2JhNTUifQ"
         }
       ]
     },
@@ -227,12 +199,12 @@
       "statement": "Native computer-use approval keeps a safe summary in the pending decision and publishes redacted input.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.test.ts",
-          "version": "repo-file-v1:sha256:d626cf25323a0379b5370797eb65540435f79968a4511a854502e4115d861b33"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts#L87-L104",
+          "version": "repo-lines-v1:sha256:061053a52f4347eb95218bf2bf92863775406f7ec06a4083f7f0af697d19e95a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhZjMwNWUxMGQwM2ZmNDVkN2E0ZWUzZGIzMTgyOTEwNGRkNGQ3NzBlNzAwNDk0ZTA1NjQ4MTU4ZjNjMTgzNzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjOWM3NDQ4YTdiZTczNGRiODE0MjI5Mzc1MWMyNmRjN2RkNzQ1NjRiYjlmMmJiMzlkZmVjOTBjMDFmYTUyMjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0MmE2MDA2NWZmNjNkOWIzYzNiNmY2OGVkNzg5NDQyZjNhOTllNzcwNmRiM2NmYWVjMmM2NzZiY2I1YWI3ZGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIxNGU2ZGZlNmYzZmZkZDgzOGY4ZGRmMjFmNDNhNzlhM2MzMDVkMGFlMGQ5ZTIyYzZkNWM5M2MyOWE3Y2E1NDUifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.test.ts",
-          "version": "repo-file-v1:sha256:c4e563f656a83150520716eee042c97213289fb3c027338151d9d469cb0332fd"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L349-L349",
+          "version": "repo-lines-v1:sha256:cdacfbe5741ece1aa0fd6e87a4a6c40b67113366083cb886df63b40c1b81fe7f:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2RhY2ZiZTU3NDFlY2UxYWEwZmQ2ZTg3YTRhNmM0MGI2NzExMzM2NjA4M2NiODg2ZGY2M2I0MGMxYjgxZmU3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2RhY2ZiZTU3NDFlY2UxYWEwZmQ2ZTg3YTRhNmM0MGI2NzExMzM2NjA4M2NiODg2ZGY2M2I0MGMxYjgxZmU3ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTBiNjJiNjVlYjY4ZDMzOGI5ZDRjNGVhM2E2NzkzY2RiMWE4Y2I5YmI0YTFlM2I1MWNlY2JkNmIxNjRmYWE0MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGFlY2JjZTg3NjFjZGYxNTk5MTNjZTk0Zjk4ZmRhZDk4NmMwMDZmMGRlNmI2YTg3NjRkYjMwNDMwZDBhOGZjYyJ9"
         }
       ]
     },
@@ -241,16 +213,12 @@
       "statement": "Joining a meeting requires individual approval even with Full Access. The Bot posts a localized pinned notice identifying itself and the transcript destination.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.test.ts",
-          "version": "repo-file-v1:sha256:d626cf25323a0379b5370797eb65540435f79968a4511a854502e4115d861b33"
+          "resource": "repo://apps/backend/src/lib/meetings/notice.ts#L97-L97",
+          "version": "repo-lines-v1:sha256:58f2764ecb3ebf3312b1dce9852e2a13d8966f4626aff23b8c04c80eccf85b9f:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNThmMjc2NGVjYjNlYmYzMzEyYjFkY2U5ODUyZTJhMTNkODk2NmY0NjI2YWZmMjNiOGMwNGM4MGVjY2Y4NWI5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNThmMjc2NGVjYjNlYmYzMzEyYjFkY2U5ODUyZTJhMTNkODk2NmY0NjI2YWZmMjNiOGMwNGM4MGVjY2Y4NWI5ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2JiNTgyZGI3ZTdlNGVlNWFjYzdlOTI0ZjlmOTlmOWY4ZmQyMTM0YzA0NjU0ZWEzMDhjZjU2OTU5YTUwZTY4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODExMDliNWEyYzZhZjhlNDVmMTdlZjc2YTU4MGU3YjM0MGNiMzc1ZjU1ZWJhMTgyZTU0Y2NiMmUxYzJjMjlmNyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.test.ts",
-          "version": "repo-file-v1:sha256:d2ff9c8d3c83735392a538c048be207a56178df29b7b69870741c4d87eba3e1b"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/meetings/recall.test.ts",
-          "version": "repo-file-v1:sha256:3266f6f4854062bd0b6f59383c71c0a7e5f396b7d94bb8b74eb6a9b9221dc9e6"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts#L118-L118",
+          "version": "repo-lines-v1:sha256:0436e28db1100e109c31d0f302fefdad5c633b58e1898ed8e40023e57d13d52c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQzNmUyOGRiMTEwMGUxMDljMzFkMGYzMDJmZWZkYWQ1YzYzM2I1OGUxODk4ZWQ4ZTQwMDIzZTU3ZDEzZDUyYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQzNmUyOGRiMTEwMGUxMDljMzFkMGYzMDJmZWZkYWQ1YzYzM2I1OGUxODk4ZWQ4ZTQwMDIzZTU3ZDEzZDUyYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODVjZjcxM2QwZTU1ZGQ2OWIxMGUzYjg5NGVkOWRiYzQ2OGNiOGU2MGY2ZTU0Mjc4YjRhNGI2MmU3MzkwYWViZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzk4MWNlZjVkMDVlZWIyNTRkZDk2OWEwZmY3NDcwOTIxNmE5ZjI0ODNlYzczNGViYzQyOTAyZTc4M2YwMGNjYiJ9"
         }
       ]
     },
@@ -259,16 +227,12 @@
       "statement": "The backend records a meeting before the provider join, reconciles missing end events and records duration including waiting time without duplicate settlement.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:d04de2bb861cb9dbebfdcd247cd45ad3bcd610efb8f75d44c9b04ff17eac8b25"
+          "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts#L102-L103",
+          "version": "repo-lines-v1:sha256:d1e32832c901cc091c48c1d5c4cc4d7a3e1ef8e3e984294d4cdae7946949058f:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOThiN2IyNmIxNGRjMjI5NTE5MWQ4NWUwOTU3ZmY3ZDY4YTk3Zjk3YjBkNTVjMjE0ODFiODUxYmZlMzE4ODdiMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjJmYTQ3NTk0NDA1NmE1MGJjYjU1NDI0NzY1ZDI2Y2ZmODA0MTk3YjFhZmJjZDY4NDE5OGJjMTFkYjFkYzkzMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGRlN2MyYjUyMjUyZDJkMDQ1YTkwNGQ4ZTU0MzNmNjRmYTA0YWM4MWM2YTIzMTRkZDgyZTM2MjlmZDcwY2M4YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTAwYmRkMDAzYmIwMmFlY2M3OTBjZDQ0YTFlNTAyYTJjYWViZDBlY2Y5MGNjMzI5NzQxNTAzMWVlYzQ0MGE0MiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts",
-          "version": "repo-file-v1:sha256:ee0a51c01e916f4876ff425fd4e9c350590f37d98627d3d1485bfc23e767c7d5"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/meetings/reconciler.test.ts",
-          "version": "repo-file-v1:sha256:b1555aba8d303a6ab37881344c40cfb68df704a83343d729b9595811081e19df"
+          "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts#L121-L121",
+          "version": "repo-lines-v1:sha256:5c2a3efb26437da8cb5a0214b84b2d999866b760bbdd95b58cb392621618f971:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWMyYTNlZmIyNjQzN2RhOGNiNWEwMjE0Yjg0YjJkOTk5ODY2Yjc2MGJiZGQ5NWI1OGNiMzkyNjIxNjE4Zjk3MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWMyYTNlZmIyNjQzN2RhOGNiNWEwMjE0Yjg0YjJkOTk5ODY2Yjc2MGJiZGQ5NWI1OGNiMzkyNjIxNjE4Zjk3MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDUyYmZkMjVkZmVhY2NiMjJiMWZhOWQyMzE3OTYyMzkxZmViMGJiOTI4NjM2Zjk1YjE1NjFmZWMxOGRmZmJjNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2I2MGFjODgzYzhjN2RmYzVhMTM2ZjRhMmIzZmRhODNlMWM4OTZhNWM1OGUyNDI3Mjk3YzA5ZTg4YjJlNDMxMCJ9"
         }
       ]
     },
@@ -277,34 +241,30 @@
       "statement": "Ordinary meeting speech and chat are buffered. Explicit spoken or chat mentions wake the Task, and the end-of-call event wakes it once with a notice that the call has ended. Private operations require owner approval even with Full Access.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts",
-          "version": "repo-file-v1:sha256:0c6611bca49c0cb7efd7eeafe99486d14da1276bb809b48e3c3577fb70194095"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts#L112-L112",
+          "version": "repo-lines-v1:sha256:78cef53401bf26d3c1d371b54be5a537233cd35b5493286fc4b82ebf36acebcc:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzhjZWY1MzQwMWJmMjZkM2MxZDM3MWI1NGJlNWE1MzcyMzNjZDM1YjU0OTMyODZmYzRiODJlYmYzNmFjZWJjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzhjZWY1MzQwMWJmMjZkM2MxZDM3MWI1NGJlNWE1MzcyMzNjZDM1YjU0OTMyODZmYzRiODJlYmYzNmFjZWJjYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGE5MzMzNzM2ODkzNWM4ZjcyZmJlODE1OWExZmNjZWZmYzM2ZmJhZDJmNjJkYmU4MmUzYTJkMWEwOTlhMzYwNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzg5NmFkN2RmOWJmMDdjYzFiMjk5MWY0NDQ5ZDNkY2ZjN2E0ZDViZmU5OGU4MDUzN2Y2NWIwODVlYWMwYTdlMCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/meetings/restricted-profile.ts",
-          "version": "repo-file-v1:sha256:6ac46e2e761444a2d8519ffd42d8e332478bfed134086eed5fac5714871eadf1"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:d04de2bb861cb9dbebfdcd247cd45ad3bcd610efb8f75d44c9b04ff17eac8b25"
+          "resource": "repo://apps/backend/src/lib/meetings/restricted-profile.ts#L5-L12",
+          "version": "repo-lines-v1:sha256:253496c80115b0cd29d434d4a0165654e16ab2423d624a903988648c2929aa53:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzU4MTAxOTNjZTM2NDI2MWE1ZTk3ZWVmZTZmNDcxOTRiMjA4ZDVlNTc4MDdkZWUyMDcwZThhMDlkOTcyMmIxNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmZlMDViZGFkMjlhNDM2YjM1N2NiZjhhYTNhNWY3NzkzYzU3Y2JjZTllNWZmM2ZjNzRmZmY3NmEyNjNjYTNhZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTk1MzNiYTIzMGNiNmJlZmM2NDY2NWNlODFkZjBjYjk1NDU0OTM4MGQyNWRlMTY5YzUyNTc5M2U0ZjUzOGFhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDc5ZDMzZmYxMDRlODY3ODY4YjIyZThjMzM5MjM0ZmZiZDBiNDY5Y2U4MmQ4NjY2ZGQwYzFiODVhMzY2ZmEwYiJ9"
         }
       ]
     },
     {
       "id": "claim_63c57bebf232eee4eb151037d093d5cc",
-      "statement": "Spoken Bot mentions support all ten app languages, with one active wake, a default fifteen-second cooldown and echo suppression.",
+      "statement": "Spoken Bot mentions are recognized in every Mexerica product locale, with one active wake, a default fifteen-second cooldown and echo suppression.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/meetings/wake-detector.ts",
-          "version": "repo-file-v1:sha256:61211ba640ca577c663db953bb122bf5bb58c25e42400f774a8dc6b49449f180"
+          "resource": "repo://apps/backend/src/lib/meetings/wake-phrases.ts#L1-L2",
+          "version": "repo-lines-v1:sha256:dd296ac822c8fb041a7461718058ac2da683c0f6a2cc16c99e4e607082713ed3:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjM4ZDljNWQ5MzQ5ZGViNmNiMTk2ZGYwZWNkMDc1NzViMzllYWFhMzdmZjYxOTVmZTBhZDAwOGM5MTU1MmRmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmY3ZjI2NjMxY2E1ZmQ4Yzg2NGNiMDdiOTQwMjI3N2Q4YTgyZmRiOGEyZjllNjVlNGFhMWMyNWFhMzc2MGViYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWU0OTRlZDY0MTAyNzBlZGI5ZTM4NDQ1MDZmMzMxZDY3NTZhOWYxMWY4Y2YzZjNkNzFhYmUwYzUxOWIyOTU3ZCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/meetings/wake-detector.test.ts",
-          "version": "repo-file-v1:sha256:143e1b9e0495f5bb5b81fafb00042ebf720e7442d599563966e084efb0e88207"
+          "resource": "repo://apps/backend/src/lib/meetings/wake-detector.ts#L16-L16",
+          "version": "repo-lines-v1:sha256:a49d6ab7887d361280037ba4ef1c3419923af9e2feb59c6793f15304c24d0df6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTQ5ZDZhYjc4ODdkMzYxMjgwMDM3YmE0ZWYxYzM0MTk5MjNhZjllMmZlYjU5YzY3OTNmMTUzMDRjMjRkMGRmNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTQ5ZDZhYjc4ODdkMzYxMjgwMDM3YmE0ZWYxYzM0MTk5MjNhZjllMmZlYjU5YzY3OTNmMTUzMDRjMjRkMGRmNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWVkODdhNzUyZWJlZGFkMWNkZDVmZmY5MzEyNzliNWE3OWJkZDBkZTljMzJhOTAyODhjMDExYTI2ZDAwNDI5YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzliZjhiNTM5ZWMxMmZlOThjOWEwNjUwNjg1NjVlMDYzMDFjOWVjZmE1OTRhNTYxMDFhNWFkYjUxYzQ0OTNiMiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/meetings/wake-phrases.ts",
-          "version": "repo-file-v1:sha256:79756a347515fa06e312215e21429c6ebf1ddba7e4f2210649163928ce847b18"
+          "resource": "repo://apps/backend/src/lib/meetings/wake-detector.ts#L208-L213",
+          "version": "repo-lines-v1:sha256:dab6f4637158547963dfb2f54451cf39d0e08f0342fd3d996d7217f5309a5465:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjZmNjZhY2JjZTViMzljMzZjNGIyYjlmMWNmZmYyNjE3M2IzMmRiODIwZGE5ZTQ3ZGFkNjI2NGMyZGYyNzU1NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTRkM2Q3YjBiNDdlZThmZmYwZjgwNmFlNDI3ZGIyMTU1ZDQ0YWI0OWZmMDZkYzE4NTI3ZjM1ZDc5NzJiYzI3ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDliMzVhNzY4ZTdkMDE1ZmQ3YzA0YWU2NDQwYTM5NzVmZmQxNTk2MGIxNDk1OTAyMDVhYWM5NDgzYTAyMGYxNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzEzNzFkYmM3NzE1M2Q4YjI0NmIxNDk0ZjcxNWJmYjFlMTA1NTMyZDExMDAwMWNlY2JmNDQyOTBiMDA2NmI4MSJ9"
         }
       ]
     },
@@ -313,12 +273,12 @@
       "statement": "Team-owned meeting connections can enable tools independently of the shared account and callbacks are scoped to the Bot's originating account.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/meetings/byok-recall.test.ts",
-          "version": "repo-file-v1:sha256:a7d130cc10a0defd9dff7b7c5516724a2e7cf3e70cc1642cd451abe242b7b573"
+          "resource": "repo://apps/backend/src/lib/meetings/webhook-auth.ts#L62-L62",
+          "version": "repo-lines-v1:sha256:68be4cd308f98abd6da4c7993afd65da4c8db4f3c58b508987a3125620158a86:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjhiZTRjZDMwOGY5OGFiZDZkYTRjNzk5M2FmZDY1ZGE0YzhkYjRmM2M1OGI1MDg5ODdhMzEyNTYyMDE1OGE4NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjhiZTRjZDMwOGY5OGFiZDZkYTRjNzk5M2FmZDY1ZGE0YzhkYjRmM2M1OGI1MDg5ODdhMzEyNTYyMDE1OGE4NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmFkZGM0YTUwM2I3ODJjY2E0Y2FhYmY0ZTVjMmM3NGEyYWEyYmUzYzkyN2Y4ZjlkYmRlYjg5OWFkZDMzMjMxOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjg2MzM0NzA4YTc3NDk3MjBkNmViMmVhMTQxYjE0MmNlYjQ5NTQ3NWUzY2UzNzNiNzQ4NzcyY2YyMjVjMmY0YiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/meetings/webhook-auth.ts",
-          "version": "repo-file-v1:sha256:93d35a26870fee3f4bd18f19889086e0e59ffe13c5c349631fb6212f7dc37d50"
+          "resource": "repo://apps/backend/src/lib/meetings/byok-store.ts#L46-L47",
+          "version": "repo-lines-v1:sha256:6569647187169ee37ea15b21515cfc5ce855d72012ce29be7af240bf5ce14135:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzdkZmVmNTBjZTYxN2VkNjkyOGM3MmQ5ZjkzZTBiODZjNDkxOTQ0Njc1ZmE4ODUwZmIwYzNmZGJlYzJkMzY4NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTQ4ZDAxZTg3OTc0NzY2MTA4NzUxMTc1ZWZjY2E2YmQ2ZTA5MTAwY2ZmZGM0ZTA4ZWI1ZGFkMTJiYzNiZGExYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmRkYjg3NWViODk3ZGJlN2U0NDI1Y2RhN2Y1OWNiMzg5MWY5ZGJiYTZiNzc0YTBjNGEzMDVlM2E4OTZkMThlMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTU0M2NiNzk5MDQ2ZmVjNzU1OWEwZGZkNmE3M2M2ZjcyOWNiODEwYjc0MjQwNjVhZmQzYmQzODFjMzZjOWJhOCJ9"
         }
       ]
     },
@@ -327,16 +287,12 @@
       "statement": "Meeting voice mode provides short replies on demand and falls back to meeting chat if synthesis or playback fails. Private tool permissions remain unchanged.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/meetings/voice-output.ts",
-          "version": "repo-file-v1:sha256:438b4117f2316c9b42ed9f3cfdb3d541fc42ae6a3cd9f7b05fd899c3dce6ba45"
+          "resource": "repo://apps/backend/src/lib/meetings/voice-output.ts#L17-L17",
+          "version": "repo-lines-v1:sha256:dc2bf378c4521699cc126abc25a7b73a292638ab302f7a23d5b7f912aefc3213:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGMyYmYzNzhjNDUyMTY5OWNjMTI2YWJjMjVhN2I3M2EyOTI2MzhhYjMwMmY3YTIzZDViN2Y5MTJhZWZjMzIxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGMyYmYzNzhjNDUyMTY5OWNjMTI2YWJjMjVhN2I3M2EyOTI2MzhhYjMwMmY3YTIzZDViN2Y5MTJhZWZjMzIxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDRkZDhmZGRlODI1OTllY2ZmNTEyMzhmN2YyNWQ0NDdmMGE0OWIzYzY2ZWRmZGM3N2QxOGExZDFiYjU0NjRiOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2JhNTJkNDA1MmJjMzAyYmRmMGY5NjE4ZWJmMWFkZWVkODZiZjM3YmQ3ZTNjNTk5ZWM5NTYzMzQ4ZTkzOTUxMiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/meetings/voice-output.test.ts",
-          "version": "repo-file-v1:sha256:fedb0ed554f97e0ad89133cb45606499343abd7667f5f89624aead9b73ba5f22"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts",
-          "version": "repo-file-v1:sha256:945f8b2a45aafc6b11a5d122b70b3e4f61919e0e021588dbe27cdd440b34405c"
+          "resource": "repo://apps/backend/src/lib/meetings/voice-output.ts#L162-L162",
+          "version": "repo-lines-v1:sha256:9197d404e929a59ff7bcafed41004f24bb29fe38833ee609eb4661e502fc9d32:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTE5N2Q0MDRlOTI5YTU5ZmY3YmNhZmVkNDEwMDRmMjRiYjI5ZmUzODgzM2VlNjA5ZWI0NjYxZTUwMmZjOWQzMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTE5N2Q0MDRlOTI5YTU5ZmY3YmNhZmVkNDEwMDRmMjRiYjI5ZmUzODgzM2VlNjA5ZWI0NjYxZTUwMmZjOWQzMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGMxNzY5NGM5ZmM1MTc3OWE0YTAyMGU3YmJjMDY5YTBmNjI4Zjg5NDFiYmQxOTI4YmE2ODUwZDA3ZTBmNTQwMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjY1NGZhY2Y4OThmNzEyZGUxZDMzYzVhNDJkMjVkOTgxOWUzMzVkMGNkNzNmOGUwMGUwZmMwMzdiN2IzZmJmMSJ9"
         }
       ]
     },
@@ -345,16 +301,16 @@
       "statement": "Managed meeting Bots check workspace credits before joining, account for waiting time and leave on exhaustion. Pending settlements retry without duplicate usage.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/meetings/credits.test.ts",
-          "version": "repo-file-v1:sha256:41a6973865498ccb070d832f7de69c9aa40755097a87bcf151ce5853de79586d"
+          "resource": "repo://apps/backend/src/lib/meetings/credits.ts#L20-L20",
+          "version": "repo-lines-v1:sha256:65aa6cda1e5562c18f758e60bcd4072f4e012f34771f903421b740765f6265dc:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVhYTZjZGExZTU1NjJjMThmNzU4ZTYwYmNkNDA3MmY0ZTAxMmYzNDc3MWY5MDM0MjFiNzQwNzY1ZjYyNjVkYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVhYTZjZGExZTU1NjJjMThmNzU4ZTYwYmNkNDA3MmY0ZTAxMmYzNDc3MWY5MDM0MjFiNzQwNzY1ZjYyNjVkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDQxMjg2Mzg4YTliZGI0NGE5YWQwMDViODE1ODFmMWQ3ODNmMTRlMTcxZjg4ODAyNmJjNDc1N2U3YzUxYjdiMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjI2NThlMmI0NWM4MjAzODUyZTcwZTlmNzRlZWRkOWQ2ZjIzMjA3MmMxMDFiZmMxYmVkMGU0ZDc0ZDI2ZmY4MiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/meetings/credits.ts",
-          "version": "repo-file-v1:sha256:db1fc60844858ef6085475be2917ee71c50c224cea1c76c55c128c45622e8c53"
+          "resource": "repo://apps/backend/src/lib/meetings/credits.ts#L45-L46",
+          "version": "repo-lines-v1:sha256:c4ccffb57fb24a487b146465f145ad85d255e54b2cd3c104c55bac157201ea61:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGViMWNkNWJlYmZjYjAwNjJkMTEyYWM1NjBlNWUzMTk2MDdjMjM4YTM3ZTkyNzljMTZiNTRiMTE5OGVhODhlNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjFiMDdlNGNmMTZjODdkYTg1M2YwMjExYzk1ZDUyZDk5NmM2OThiYjdjYTJiMTUyNTAyMWI4MGU0MGYwMzFiOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzc5MjllOTFlMGY5OWMzZTgyNWRlNjliNDM1ZmI2NDg0ZDFiMGExZGYyZjQ2NTYxYWJmMWEyOWYwNDE4OGI4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTRkNTY5M2Q3ZDY2N2FlMmVkNTVkMTE1NGIzYzk4ODg4NTlkZWJmNWUzOTVkYzJiMjViYzI4Mzc1ODcxNWI1MiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts",
-          "version": "repo-file-v1:sha256:ee0a51c01e916f4876ff425fd4e9c350590f37d98627d3d1485bfc23e767c7d5"
+          "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts#L102-L103",
+          "version": "repo-lines-v1:sha256:d1e32832c901cc091c48c1d5c4cc4d7a3e1ef8e3e984294d4cdae7946949058f:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOThiN2IyNmIxNGRjMjI5NTE5MWQ4NWUwOTU3ZmY3ZDY4YTk3Zjk3YjBkNTVjMjE0ODFiODUxYmZlMzE4ODdiMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjJmYTQ3NTk0NDA1NmE1MGJjYjU1NDI0NzY1ZDI2Y2ZmODA0MTk3YjFhZmJjZDY4NDE5OGJjMTFkYjFkYzkzMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGRlN2MyYjUyMjUyZDJkMDQ1YTkwNGQ4ZTU0MzNmNjRmYTA0YWM4MWM2YTIzMTRkZDgyZTM2MjlmZDcwY2M4YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTAwYmRkMDAzYmIwMmFlY2M3OTBjZDQ0YTFlNTAyYTJjYWViZDBlY2Y5MGNjMzI5NzQxNTAzMWVlYzQ0MGE0MiJ9"
         }
       ]
     },
@@ -363,16 +319,16 @@
       "statement": "Maintenance hides the join tool and rejects new joins for both account types while preserving leave and reconciliation.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/meetings/byok-recall.test.ts",
-          "version": "repo-file-v1:sha256:a7d130cc10a0defd9dff7b7c5516724a2e7cf3e70cc1642cd451abe242b7b573"
+          "resource": "repo://apps/backend/src/mexerica/meeting-maintenance.ts#L30-L31",
+          "version": "repo-lines-v1:sha256:03bfc6397b0b488329808cb589cb460de9f8fd6f7225a7a06037499f37faa760:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWZiYzkxNTA2ZTFhMGFmMmJmNTYxYTYxN2MzMmIxMmM1MjA3ZWQwYjRhZDYyYmE2MzljNjNmYjhmNmNjMWU3NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDhhMmU3ZWJlODI0M2EzOTVkMDdhZGQ2Y2EwZDE2YWQ4NGM3MDc0MTg5NTdkMTAzZGE1MjUzNTkwNGU0MGJkMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjllNTY3NTkxNjE0ODFhZTI3YzBiMWU4ZGNmYTI4YjA1NjY2Y2EzMzQ1YjIyOGVlZjZjZGRhYzczNTYzZWE1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/meetings/reconciler.test.ts",
-          "version": "repo-file-v1:sha256:b1555aba8d303a6ab37881344c40cfb68df704a83343d729b9595811081e19df"
+          "resource": "repo://apps/backend/src/lib/meetings/meetings.ts#L246-L246",
+          "version": "repo-lines-v1:sha256:acf39342333f1ef7b3f84b2bf920fb7b0c7123ac1c318f82532726665dae3e86:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWNmMzkzNDIzMzNmMWVmN2IzZjg0YjJiZjkyMGZiN2IwYzcxMjNhYzFjMzE4ZjgyNTMyNzI2NjY1ZGFlM2U4NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWNmMzkzNDIzMzNmMWVmN2IzZjg0YjJiZjkyMGZiN2IwYzcxMjNhYzFjMzE4ZjgyNTMyNzI2NjY1ZGFlM2U4NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWFmOWJlMjMxYjgwMzlhNGNiZjM5ZWUxYmZiZDgzYTViMjJmYWYxMjczNjM2MjNlMzllNmI2M2Q3ZDU4ZTM2MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWY1YWNiMDY0ZjZhYjI0N2VmYWU4ODg5N2NiYTRlMDExOGJhMmIwNWUyMmU0MmIyNjU3NTQwYmY3MzNjY2Q0OCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/meeting-maintenance.ts",
-          "version": "repo-file-v1:sha256:6b7fdf76b3a3ebd81925f5034ce55290038af977daf7a203bbe1bc642404f6a6"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts#L157-L157",
+          "version": "repo-lines-v1:sha256:11da200fc6ecf92799a650dea5307aeeb6a0d519275f0f494bf3aad9fd167199:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTFkYTIwMGZjNmVjZjkyNzk5YTY1MGRlYTUzMDdhZWViNmEwZDUxOTI3NWYwZjQ5NGJmM2FhZDlmZDE2NzE5OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTFkYTIwMGZjNmVjZjkyNzk5YTY1MGRlYTUzMDdhZWViNmEwZDUxOTI3NWYwZjQ5NGJmM2FhZDlmZDE2NzE5OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDVjOWIwMDg1ZjE0NmE0YTNkMjU4NDA1YzBmODI0NTJiZDczODdhMTY0NzMwYWUzNDc0OGNlMzRlNjBjMTRiYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjdmMThmM2ZkNjU4Nzg4MTdkZDE0NmI5MGE5ZGJmZTgzYzdhYmY2OGJjYTI1ODRiOTY1MzUyNDNmZDk1OTI2OCJ9"
         }
       ]
     },
@@ -391,12 +347,12 @@
       "statement": "A provider balance refusal needs a top-up, not a wait. The normalized notice omits the request ID.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-errors.test.ts",
-          "version": "repo-file-v1:sha256:4ef11e74761d5e7f962208e8b76d1eda4cd4b30ecc3b46c8551d6d4793c9a362"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/acp-refusal-notice.ts#L88-L88",
+          "version": "repo-lines-v1:sha256:8037f84dab088864192e82308be56e650a83c59933cfcd75288d07b07ad22438:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODAzN2Y4NGRhYjA4ODg2NDE5MmU4MjMwOGJlNTZlNjUwYTgzYzU5OTMzY2ZjZDc1Mjg4ZDA3YjA3YWQyMjQzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODAzN2Y4NGRhYjA4ODg2NDE5MmU4MjMwOGJlNTZlNjUwYTgzYzU5OTMzY2ZjZDc1Mjg4ZDA3YjA3YWQyMjQzOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmFiMDcyMzMzZDI1Yzk0MjY0ZTEzYmY4NzFlODVhZTg4ZDEwMTkwNmUwYTdhZDZjNzQxZWJmODJmZDhmNGI2MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTQxMWYxMmE5ZmFjMmRiMzYzNmE1N2YyOTk1MGRlZDFkNzlmZDYwOWNmYTViM2QzMjg3NmNiYmU1ZDEyOTQ5ZiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/acp-refusal-notice.ts",
-          "version": "repo-file-v1:sha256:143c292667c532329a336091df60956a1a068848d7eb631d9b53ebb7fbef1a04"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/acp-refusal-notice.ts#L243-L244",
+          "version": "repo-lines-v1:sha256:aeb58b1de98bffde587c29f567f7e2e09001dedc2db8d4383dd52f091017b7b2:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjc2NWI3NjNjODlhMjlmMzhmZTVmOTY0YTZlYjcwMTRlMGZiN2MzZTU3ZGJjNDc5MDVhZDg4NGU4MDQxNDFlOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTRiYTk0M2JlM2UyZDNjODBhNDM1ZWJiY2UzMjRlZjBlNDIzYWZkMGNlMWViOTI1MWQ4ZDc4YjA3ODg0NDFjOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTUxM2UyYzUzYWQ2MTcwMzg2MzQ5MGNiNTJkYTRmODc1YWU4YzFhMjEwYjA4ZWNjYzY5Yzc0Mjk4NmY4ZjFlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmFiN2Y4N2RlZDZkYmQxMjk1ZjZhZDJkODUxZjZkYWQzYjc3MmY3MjhkZGM5OTJjYjZmYTkyOWU5NGMxNWJlMCJ9"
         }
       ]
     },
@@ -416,33 +372,15 @@
     },
     {
       "id": "claim_dc0b476db4535b41f974de8c50b558cf",
-      "statement": "For Codex, the server checks the approval itself before the runtime runs the action.",
+      "statement": "For Codex, an MCP approval arrives as a question that names only the call's id. The bridge matches that question to the call it concerns before it answers.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.ts",
-          "version": "repo-file-v1:sha256:190ccfc4a214ad9f3c0fb42d4f5de2c6de79849030a3b27483f795a1b59c0f7f"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L170-L176",
+          "version": "repo-lines-v1:sha256:e672d3c5310de90bded852e3f81793d5a0f9e656411281d482df1c0abbb750f2:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTQwMTUwZWI3YjAxYmI2YzA0ZjMzYjU1NWM1MTZiYzUwYzI4ZjVmM2FkN2Y1MTQ0NDdlNjFmOGFiZWM0YzMzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmExYmIwYzFmYTQ1MDM0OWU2MTYxODY5MGJmZmUxNTAyOTBlYmE1YWM3ZjFjOGQ4M2Y3ZmIyMjU0OWQyMjQ1NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzAyNzE1MjQxNGVhNzhhZTI1MTgyMTViM2VmZDJkYjU1NjBhMDEyNWYyNDYwZDdkYmUwNTRlMzQzNTQwOWUxYiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts",
-          "version": "repo-file-v1:sha256:a82d76e337be8b014d35d4e31ab68e450385bd21007411827eec8f8a9bb52edc"
-        }
-      ]
-    },
-    {
-      "id": "claim_af9d8508264926c72b082e49f2ee57e9",
-      "statement": "Ordinary meeting speech and chat are buffered. Explicit spoken or chat mentions can wake the Task and the end event requests one review. Private operations require owner approval even with Full Access.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts",
-          "version": "repo-file-v1:sha256:0c6611bca49c0cb7efd7eeafe99486d14da1276bb809b48e3c3577fb70194095"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/meetings/restricted-profile.ts",
-          "version": "repo-file-v1:sha256:6ac46e2e761444a2d8519ffd42d8e332478bfed134086eed5fac5714871eadf1"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:d04de2bb861cb9dbebfdcd247cd45ad3bcd610efb8f75d44c9b04ff17eac8b25"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L185-L189",
+          "version": "repo-lines-v1:sha256:0dff02b293c241e898c1eb78f29ef03c6f954de0a96b60b89573a71aae46a336:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmViYzJiY2RlZjE5YzdjYzIwMGE3Zjc3MGQ5MzRkOTE0YTk2YjhkYjFiYTE3ZTVlZjYwNTk2YWE2YjIzYWY5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTQyZjg1ODYwMzkwMzczNGYxMzVmNjNkZjVkNGQwMDU4ZTFhNWEzY2E5NjRhNmEzYjBkMmYwZmM3YjY2NjczNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjA1Nzc5NzEzNDUxY2UxYzExOThhM2VmYWI5ZTM5ZjQxMDA3MjgzYzQxMzU3NzZjODJhNjcyMGE5OTY2ZTkxMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjFjODEzMmYxM2Y3NzM3ODQyZGM0ZjcwMDM4ODY1MWRlZjU1ZGFhN2UzZWFiZjYyYjlhNjIzM2NiOTIxMTE4OCJ9"
         }
       ]
     },
@@ -451,18 +389,14 @@
       "statement": "A conversation move checks the target computer's memory limit before it starts, and a target above its limit refuses the move.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts",
-          "version": "repo-file-v1:sha256:1213105e0866b81633f83d4d786f7b707f45d2c56666bc0fd559f56990d7db91"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/machine-memory/admission.ts",
-          "version": "repo-file-v1:sha256:e2245f9ec2152273ba98868db98294ae9f944f030650c5cf566741b78bcb1db0"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts#L71-L71",
+          "version": "repo-lines-v1:sha256:48623358971d9d6ca23fb0c89b03510a02c8ae70779c5c99d152f77902aab1d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg2MjMzNTg5NzFkOWQ2Y2EyM2ZiMGM4OWIwMzUxMGEwMmM4YWU3MDc3OWM1Yzk5ZDE1MmY3NzkwMmFhYjFkNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg2MjMzNTg5NzFkOWQ2Y2EyM2ZiMGM4OWIwMzUxMGEwMmM4YWU3MDc3OWM1Yzk5ZDE1MmY3NzkwMmFhYjFkNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOThmMzYxYzVmMTAxMTgwNjg4NTUzN2FiYThkZmJhMjI3YTAwYzExNWY3NTZmOTg0MzQxMzg3YTY5N2YxOTQ4ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjYwYTRlYTAwMzVlZGI0OWEzZGY0ZGU3MDdmZGU0NGI0MWMyZjg4ODA4Y2EzODQ2MTdhYzQ0MTJhZjI3NWRkZCJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-17T19:13:07.210Z"
+    "at": "2027-01-02T04:30:05.214Z"
   }
 }

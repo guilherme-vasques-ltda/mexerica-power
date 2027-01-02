@@ -5,40 +5,26 @@ description: How the Mexerica backend connects to OpenAB runtimes over the Agent
 tags: [backend, acp, openab, runtime, permissions]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-17T19:13:07.210Z
+    at: 2027-01-02T04:30:05.214Z
 sources:
   - id: openwiki-source-ab1dc665c2f20402528853b8
     resource: repo://apps/backend/src/lib/claude-code-preview/acp-refusal-notice.ts
   - id: openwiki-source-b834431503595edd8e94dcba
     resource: repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts
-  - id: openwiki-source-f7feb925d0b1730ce7f4520f
-    resource: repo://apps/backend/src/lib/claude-code-preview/local-runtime-catalog.test.ts
   - id: openwiki-source-2e44992d495c2fdcd10c4ab0
     resource: repo://apps/backend/src/lib/claude-code-preview/local-runtime-catalog.ts
   - id: openwiki-source-330621ff5e16cf0a1f076297
     resource: repo://apps/backend/src/lib/claude-code-preview/nuphos-tools-mcp.ts
   - id: openwiki-source-df72dd2fbb6a043bc64bd1ff
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts
-  - id: openwiki-source-3f6f465028a62e71ad6ac61b
-    resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-errors.test.ts
-  - id: openwiki-source-e30d1356c65fd22bd34092ab
-    resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-timers.ts
-  - id: openwiki-source-6bb1d0392fb1208e27db26a2
-    resource: repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.test.ts
   - id: openwiki-source-3162dbde573470f88ac4b489
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts
   - id: openwiki-source-a42479162e4d737adea1dbcc
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-browser.ts
-  - id: openwiki-source-38fc81c83546f1bb9879183e
-    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.test.ts
   - id: openwiki-source-e5369ad460c69ff24412dd72
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts
-  - id: openwiki-source-e824a34d7041338b89c22485
-    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
   - id: openwiki-source-a007dfdd80a244e074ca8af6
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/meeting-transcript-read.test.ts
-  - id: openwiki-source-fd1d93a0ca90140f1b91efd1
-    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.test.ts
   - id: openwiki-source-c5b8396f84cef8ff839d2ad0
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts
   - id: openwiki-source-d377c76cdf0361df7b6e3dcf
@@ -47,10 +33,8 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts
   - id: openwiki-source-3a3b0691cab6d4c386dbfc63
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-refusal.ts
-  - id: openwiki-source-ddcc452f58ca32e914c00ec0
-    resource: repo://apps/backend/src/lib/meetings/byok-recall.test.ts
-  - id: openwiki-source-c3df7a11f4c330313568b718
-    resource: repo://apps/backend/src/lib/meetings/credits.test.ts
+  - id: openwiki-source-8e3d5a2974d0399dd828f233
+    resource: repo://apps/backend/src/lib/meetings/byok-store.ts
   - id: openwiki-source-d2bd21ff519acfbee0c5ecfb
     resource: repo://apps/backend/src/lib/meetings/credits.ts
   - id: openwiki-source-baeb360b05a209a658cab18a
@@ -59,56 +43,32 @@ sources:
     resource: repo://apps/backend/src/lib/meetings/join-availability.ts
   - id: openwiki-source-7911ebeef16e0bddc6aced60
     resource: repo://apps/backend/src/lib/meetings/meetings.ts
-  - id: openwiki-source-fe3d32dc3ad178dd4f1989bd
-    resource: repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts
-  - id: openwiki-source-5cc06334eb06d1f46550a80b
-    resource: repo://apps/backend/src/lib/meetings/recall.test.ts
-  - id: openwiki-source-4d18de164fdff57d04a20b60
-    resource: repo://apps/backend/src/lib/meetings/reconciler.test.ts
+  - id: openwiki-source-a26fb62fef0fc53274e5e8be
+    resource: repo://apps/backend/src/lib/meetings/notice.ts
   - id: openwiki-source-67b245f69d148d7d8fffa498
     resource: repo://apps/backend/src/lib/meetings/reconciler.ts
   - id: openwiki-source-fce5bf5280784d289b68a3b3
     resource: repo://apps/backend/src/lib/meetings/restricted-profile.ts
-  - id: openwiki-source-ba75cd839b15343ba78b2266
-    resource: repo://apps/backend/src/lib/meetings/voice-output.test.ts
   - id: openwiki-source-79ee89c23abda7fffbbdd004
     resource: repo://apps/backend/src/lib/meetings/voice-output.ts
-  - id: openwiki-source-9a190b37a59f32e6f0e656f3
-    resource: repo://apps/backend/src/lib/meetings/wake-detector.test.ts
   - id: openwiki-source-1096f50f6334c3a3d0eef2be
     resource: repo://apps/backend/src/lib/meetings/wake-detector.ts
   - id: openwiki-source-9ba002f63b2d9b9fedc07cd1
     resource: repo://apps/backend/src/lib/meetings/wake-phrases.ts
   - id: openwiki-source-ccd06a76d2e8e1d482f4cd45
     resource: repo://apps/backend/src/lib/meetings/webhook-auth.ts
-  - id: openwiki-source-d2860384f9680e062464ae47
-    resource: repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts
-  - id: openwiki-source-2eb74e91e36b4702dffa48d5
-    resource: repo://apps/backend/src/mexerica/computer-access/command-approval.ts
-  - id: openwiki-source-6741a7ecee321c57d5da471f
-    resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
-  - id: openwiki-source-9560934e49799fecf12f7f1a
-    resource: repo://apps/backend/src/mexerica/machine-memory/admission.ts
   - id: openwiki-source-37e997c61eef7379dc910960
     resource: repo://apps/backend/src/mexerica/meeting-maintenance.ts
   - id: openwiki-source-1aad64df82dcf973f5497529
     resource: repo://apps/backend/src/mexerica/plugins/turn-guard.ts
-  - id: openwiki-source-0d4bd593ed2d862eb4b5e686
-    resource: repo://apps/backend/src/mexerica/plugins/turn-permission.test.ts
-  - id: openwiki-source-fcdd29398e3379c7207ad23c
-    resource: repo://apps/backend/src/mexerica/plugins/turn-session.mongo.test.ts
-  - id: openwiki-source-5185149be998070a26545712
-    resource: repo://apps/backend/src/mexerica/turn-guards/acp-watchdog.clock.test.ts
+  - id: openwiki-source-3081bf5e8fe4232c8b229315
+    resource: repo://apps/backend/src/mexerica/secrets/runtime-frame.ts
   - id: openwiki-source-b610e04bd84a24b32d08d0bf
     resource: repo://apps/backend/src/mexerica/turn-guards/once-only.ts
-  - id: openwiki-source-03a50c21d94f339ace4b31ed
-    resource: repo://apps/backend/src/mexerica/turn-guards/turn-watchdog.test.ts
   - id: openwiki-source-41f4ffbaf2619c87ef238125
     resource: repo://apps/backend/src/mexerica/turn-guards/turn-watchdog.ts
-  - id: openwiki-source-30565ae0a2a5b08c8f9ed890
-    resource: repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts
-  - id: openwiki-source-84516e859349142c7f3a6bad
-    resource: repo://apps/runtime/README.md
+  - id: openwiki-source-8398e28ef118886d868a36aa
+    resource: repo://apps/cli/src/shared.rs
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -133,7 +93,7 @@ offer it. The generic runtime move is not a substitute for the
 
 `runtime-provider.ts` lists the agent kinds a runtime can host
 (`OPENAB_PROVIDERS`): `claude-code`, `codex`, `grok`, `antigravity`, `opencode`,
-`hermes`, `dsh`, `pi`, `cursor` and `codebuddy`. The image side of each is
+`hermes`, `dsh`, `pi`, `cursor`, `codebuddy`, `minimax` and `custom`. The image side of each is
 described in [Runtime image](../runtime/runtime-image.md).
 
 ## Connecting
@@ -195,8 +155,9 @@ rather than killing other conversations sharing it. `runClaudeCodePreviewPrompt`
 
 ## Permission requests
 
-For Codex, the server checks the approval itself before the runtime runs the
-action.
+For Codex, an MCP approval arrives as a question that names only the call's
+id. The bridge matches that question to the call it concerns before it
+answers.
 
 Native computer-control requests keep the action summary with the pending
 decision rather than publishing raw input in the transcript. The approval
@@ -264,8 +225,8 @@ change does not transfer existing Bots to another account.
 
 Ordinary speech and chat are buffered in order without starting an agent
 turn. A direct chat mention or explicitly calling the Bot by name can wake
-the Task with recent context. Spoken calls are recognized across all ten
-app languages. Only one spoken request runs at a time, with a default
+the Task with recent context. Spoken calls are recognized in every Mexerica
+product locale. Only one spoken request runs at a time, with a default
 15-second cooldown. Playback echoes do not trigger another response.
 
 With `voiceMode` enabled, the Bot stays silent until addressed. The
@@ -277,8 +238,10 @@ access to private tools.
 The end-of-call event wakes the Task once with a notice that the call has
 ended. The [transcript](data-model-and-persistence.md#meeting-bot-records)
 stays readable after the call.
-The restricted meeting profile requires owner approval for private email,
-Drive and CRM operations even when Full Access is selected.
+Apart from meeting controls, transcript reading, decision requests and public
+web search, the restricted meeting profile requires an owner approval card for
+email, private files, CRM, memory, shell, browser and plugin tools, even when
+Full Access is selected.
 
 The server records a pending meeting Bot before requesting a join. A
 rejection marks it failed. If chat creation and departure both fail,
@@ -311,13 +274,13 @@ control use the conversation’s approval settings before running.
 ## Runtime catalog
 
 `runtime-catalog.ts` combines development endpoints with the computers available
-to the caller through `local-runtime-catalog.ts`. A server joins as a computer;
-there is no separate team registry of remote URLs and keys. See
+to the caller through `local-runtime-catalog.ts`. A server joins as a computer
+with `mexerica agent --join`. See
 [Devices and Boxes](devices-and-runtimes.md).
 
 A missing or no-longer-authorized runtime still returns the same not-found
-response. The backend records the refusal category and runtime kind without
-including the team or runtime ID in that diagnostic.
+response. The diagnostic records only the reason, the runtime kind and, for local
+resolution, the purpose. It never includes the team or runtime ID.
 
 An explicit insufficient-balance refusal calls for replenishing the
 provider account rather than waiting for a temporary limit to reset.
