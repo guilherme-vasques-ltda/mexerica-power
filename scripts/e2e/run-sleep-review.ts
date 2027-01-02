@@ -37,9 +37,14 @@ const github = Bun.serve({
       return Response.json({ token: 'e2e-token', expires_at: '2099-01-01T00:00:00Z' })
     if (pathname.endsWith('/collaborators/reviewer/permission'))
       return Response.json({ permission: 'write' })
-    if (pathname.endsWith('/pulls/7')) return Response.json({ ...pull, changed_files: 1 })
+    if (pathname.endsWith('/pulls/7'))
+      return Response.json({ ...pull, changed_files: 1, mergeable_state: 'clean' })
     if (pathname.endsWith('/pulls/7/files'))
       return Response.json([{ filename: 'src/invoice.ts', patch: '@@ -1 +1,2 @@\n+ return 0;' }])
+    if (pathname.endsWith('/check-runs')) return Response.json({ check_runs: [] })
+    if (pathname.endsWith('/status'))
+      return Response.json({ state: 'pending', total_count: 0, statuses: [] })
+    if (pathname.endsWith('/reviews')) return Response.json([])
     if (pathname.endsWith('/issues/7/comments')) {
       if (request.method === 'GET') return Response.json(comments)
       const { body } = (await request.json()) as { body: string }
@@ -59,7 +64,10 @@ const github = Bun.serve({
 })
 
 async function captureReview(stack: Stack, link: string, file: string) {
-  const desktop = await startDesktop(stack.apiUrl)
+  const override = process.env.ELECTRON_OVERRIDE_DIST_PATH
+  const desktop = await startDesktop(stack.apiUrl, {
+    env: override ? { ELECTRON_OVERRIDE_DIST_PATH: override } : {},
+  })
 
   try {
     await desktop.page.evaluate(() => localStorage.setItem('nuphos.locale', 'en'))
