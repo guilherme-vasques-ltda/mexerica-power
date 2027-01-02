@@ -68,10 +68,20 @@ if [ ! -x "$ROOT/node/bin/node" ]; then
   tar -xzf "$work/node.tar.gz" -C "$ROOT/node" --strip-components=1 --no-same-owner
   rm -rf "$work"
 fi
-TOOLS=$AGENT_HOME/.local/bin:$ROOT/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# The Agents run what is here and never change it: root keeps OpenCode and the runtime.
+TOOLS=$ROOT/opencode/bin:$ROOT/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 (cd "$AGENT_HOME" && runuser -u "$AGENT" -- env -i HOME="$AGENT_HOME" PATH="$TOOLS" \
-  npm install --global --silent --prefix "$AGENT_HOME/.local" "@opencode/cli@$OPENCODE_VERSION" </dev/null) ||
+  npm install --global --silent --prefix "$AGENT_HOME/opencode" "@opencode/cli@$OPENCODE_VERSION" </dev/null) ||
   fail "could not install OpenCode"
+rm -rf "$ROOT/opencode"
+mv "$AGENT_HOME/opencode" "$ROOT/opencode"
+chown -hR root:root "$ROOT/opencode"
+chmod -R u=rwX,go=rX "$ROOT/opencode"
+rm -rf "$ROOT/runtime"
+RUNTIME=$(env -i HOME=/root PATH=/usr/bin:/bin "$ROOT/bin/mexerica" machine runtime "$ROOT/runtime") ||
+  fail "could not install the runtime"
+chown -hR root:root "$ROOT/runtime"
+chmod -R u=rwX,go=rX "$ROOT/runtime"
 systemctl stop "$NAME.service" >/dev/null 2>&1 || true
 
 code=
@@ -131,6 +141,7 @@ Group=$AGENT
 WorkingDirectory=$AGENT_HOME
 Environment=HOME=$AGENT_HOME PATH=$TOOLS
 Environment=MEXERICA_AGENT_HOME=$AGENT_HOME/agent MEXERICA_API_URL=${server%/}
+Environment=NUPHOS_LOCAL_RUNTIME_DIR=$RUNTIME
 # OpenCode asks the conversation before each command, and its approval mode answers.
 Environment=MEXERICA_OPENCODE_SHELL=ask
 # Root leaves the credential in a folder made for this start, and the Agents' own user takes it from

@@ -23,7 +23,8 @@ export const closedTerminal = (
 ): boolean =>
   device?.box?.provider === 'stock' && !allows(deviceAccess(device, userId, teamId), 'manage')
 
-async function terminalIsClosed(sessionId: string): Promise<boolean> {
+/** The person this conversation's Agent belongs to, when they do not manage the bought computer. */
+export async function closedFor(sessionId: string): Promise<string | undefined> {
   const conversation = await agentConversations().findOne(
     { sessionId },
     { projection: { userId: 1, teamId: 1, runtimeId: 1 } },
@@ -31,14 +32,19 @@ async function terminalIsClosed(sessionId: string): Promise<boolean> {
 
   const ref = conversation?.runtimeId ? parseLocalRuntimeId(conversation.runtimeId) : undefined
 
-  if (!conversation || !ref) return false
+  if (!conversation || !ref) return undefined
 
   return closedTerminal(
     await getAgentDevice(ref.userId, ref.deviceId),
     conversation.userId,
     conversation.teamId,
   )
+    ? conversation.userId
+    : undefined
 }
+
+export const terminalIsClosed = async (sessionId: string): Promise<boolean> =>
+  (await closedFor(sessionId)) !== undefined
 
 /** Read at every command, so who joins, leaves or stops managing counts in a turn under way. */
 export async function refuseSharedTerminal(
