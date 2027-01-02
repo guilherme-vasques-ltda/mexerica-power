@@ -66,7 +66,13 @@ export function createSpeech(options: {
   }
 
   function hear(line: string) {
-    let message: { type?: unknown; speechId?: unknown; part?: unknown; since?: unknown; sound?: unknown }
+    let message: {
+      type?: unknown
+      speechId?: unknown
+      part?: unknown
+      since?: unknown
+      sound?: unknown
+    }
 
     try {
       message = JSON.parse(line) as typeof message
