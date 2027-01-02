@@ -1455,6 +1455,32 @@
         "ur": "Mac پر، جب **Skyberga** کھلے مینو کا کوئی آئٹم کی بورڈ سے چنتا ہے تو اب حذف کرنے یا بھیجنے والے آئٹم سے پہلے پوچھتا ہے، جیسے کلک پر پوچھتا ہے۔",
         "gn": "Mac-pe, **Skyberga** oiporavóramo teclado rupive peteĩ mba’e menú ojepe’áva pegua, ko’ág̃a oporandu ombogue térã omondóva mboyve, clic-pe ojapoháicha."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, **Skyberga** can now fill in a date or a time, as in an event of Calendar or a form in Safari or Chrome. It reads the field back before saying it is done.",
+        "pt-BR": "No Mac, a **Skyberga** agora preenche data e hora, como em um evento do Calendário ou em um formulário do Safari ou do Chrome. Ela relê o campo antes de dizer que terminou.",
+        "pt-PT": "No Mac, a **Skyberga** já preenche datas e horas, como num evento do Calendário ou num formulário do Safari ou do Chrome. Relê o campo antes de dizer que terminou.",
+        "es": "En el Mac, **Skyberga** ya puede rellenar una fecha o una hora, como en un evento de Calendario o en un formulario de Safari o Chrome. Vuelve a leer el campo antes de decir que ha terminado.",
+        "es-AR": "En la Mac, **Skyberga** ya puede completar una fecha o una hora, como en un evento de Calendario o en un formulario de Safari o Chrome. Vuelve a leer el campo antes de decir que terminó.",
+        "fr": "Sur Mac, **Skyberga** peut maintenant remplir une date ou une heure, comme dans un événement de Calendrier ou un formulaire de Safari ou Chrome. Elle relit le champ avant de dire que c’est fait.",
+        "it": "Sul Mac, **Skyberga** ora può compilare una data o un’ora, come in un evento di Calendario o in un modulo di Safari o Chrome. Rilegge il campo prima di dire che ha finito.",
+        "de": "Auf dem Mac kann **Skyberga** jetzt ein Datum oder eine Uhrzeit eintragen, etwa in einem Ereignis im Kalender oder in einem Formular in Safari oder Chrome. Sie liest das Feld noch einmal, bevor sie sagt, dass es erledigt ist.",
+        "pl": "Na Macu **Skyberga** potrafi teraz wpisać datę lub godzinę, na przykład w wydarzeniu w Kalendarzu albo w formularzu w Safari lub Chrome. Zanim powie, że gotowe, ponownie odczytuje pole.",
+        "ru": "На Mac **Skyberga** теперь может заполнить дату или время, например в событии Календаря или в форме в Safari или Chrome. Прежде чем сказать, что всё готово, она перечитывает поле.",
+        "uk": "На Mac **Skyberga** тепер може заповнити дату або час, наприклад у події Календаря чи у формі в Safari або Chrome. Перш ніж сказати, що все готово, вона перечитує поле.",
+        "id": "Di Mac, **Skyberga** kini bisa mengisi tanggal atau jam, seperti di acara Kalender atau formulir di Safari atau Chrome. Isinya dibaca ulang sebelum dinyatakan selesai.",
+        "ja": "Mac で、**Skyberga** がカレンダーの予定や Safari、Chrome のフォームなどの日付と時刻を入力できるようになりました。完了と伝える前に、欄を読み直します。",
+        "ko": "Mac에서 **Skyberga**가 이제 캘린더 일정이나 Safari, Chrome 양식의 날짜와 시간을 입력할 수 있습니다. 완료했다고 말하기 전에 입력란을 다시 읽습니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在可以填写日期或时间，例如日历中的日程，或 Safari、Chrome 中的表单。它会先重新读取该栏，再告诉你已完成。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在可以填寫日期或時間，例如行事曆中的行程，或 Safari、Chrome 中的表單。它會先重新讀取該欄位，再告訴你已完成。",
+        "th": "บน Mac **Skyberga** กรอกวันที่หรือเวลาได้แล้ว เช่น ในกิจกรรมของปฏิทิน หรือในแบบฟอร์มของ Safari หรือ Chrome โดยจะอ่านช่องนั้นอีกครั้งก่อนบอกว่าเสร็จแล้ว",
+        "hi": "Mac पर **Skyberga** अब तारीख़ या समय भर सकती है, जैसे कैलेंडर के इवेंट में या Safari या Chrome के फ़ॉर्म में। काम पूरा हुआ कहने से पहले वह फ़ील्ड को दोबारा पढ़ती है।",
+        "bn": "Mac-এ **Skyberga** এখন তারিখ বা সময় পূরণ করতে পারে, যেমন ক্যালেন্ডারের ইভেন্টে বা Safari কিংবা Chrome-এর ফর্মে। কাজ শেষ বলার আগে এটি ঘরটি আবার পড়ে।",
+        "ur": "Mac پر **Skyberga** اب تاریخ یا وقت بھر سکتا ہے، جیسے کیلنڈر کے ایونٹ میں یا Safari یا Chrome کے فارم میں۔ کام مکمل ہونے کا کہنے سے پہلے وہ خانہ دوبارہ پڑھتا ہے۔",
+        "gn": "Mac-pe, **Skyberga** ikatúma omyenyhẽ peteĩ arange térã aravo, Calendario-pe térã peteĩ formulario Safari térã Chrome-pegua-pe. Omoñeꞌẽ jey pe campo heꞌi mboyve oĩmaha."
+      }
     }
   ]
 }
