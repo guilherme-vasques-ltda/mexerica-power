@@ -211,6 +211,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "A message you send just before your server loses power is no longer lost: the Agent gets it when the server comes back.",
+        "pt-BR": "Uma mensagem enviada logo antes de o seu servidor ficar sem energia não se perde mais: o Agente a recebe quando o servidor volta.",
+        "pt-PT": "Uma mensagem enviada mesmo antes de o seu servidor ficar sem energia já não se perde: o Agente recebe-a quando o servidor regressa.",
+        "es": "Un mensaje enviado justo antes de que tu servidor se quede sin energía ya no se pierde: el Agente lo recibe cuando el servidor vuelve.",
+        "es-AR": "Un mensaje enviado justo antes de que tu servidor se quede sin energía ya no se pierde: el Agente lo recibe cuando el servidor vuelve.",
+        "fr": "Un message envoyé juste avant une coupure de courant de votre serveur n’est plus perdu : l’Agent le reçoit au retour du serveur.",
+        "it": "Un messaggio inviato poco prima che il tuo server resti senza corrente non va più perso: l’Agente lo riceve quando il server torna.",
+        "de": "Eine Nachricht, die du kurz vor einem Stromausfall deines Servers sendest, geht nicht mehr verloren: Der Agent erhält sie, sobald der Server zurück ist.",
+        "pl": "Wiadomość wysłana tuż przed utratą zasilania przez serwer już nie ginie: Agent otrzyma ją, gdy serwer wróci.",
+        "ru": "Сообщение, отправленное прямо перед отключением питания сервера, больше не теряется: Агент получит его, когда сервер вернётся.",
+        "uk": "Повідомлення, надіслане безпосередньо перед вимкненням живлення сервера, більше не губиться: Агент отримає його, коли сервер повернеться.",
+        "id": "Pesan yang dikirim tepat sebelum server Anda kehilangan daya tidak lagi hilang: Agen menerimanya saat server kembali.",
+        "ja": "サーバーの電源が落ちる直前に送ったメッセージが失われなくなりました。サーバーが復帰するとエージェントに届きます。",
+        "ko": "서버 전원이 끊기기 직전에 보낸 메시지가 더 이상 사라지지 않습니다. 서버가 돌아오면 에이전트가 메시지를 받습니다.",
+        "zh-CN": "在服务器断电前一刻发送的消息不会再丢失：服务器恢复后，智能体会收到它。",
+        "zh-TW": "在伺服器斷電前一刻傳送的訊息不會再遺失：伺服器恢復後，智慧體會收到它。",
+        "th": "ข้อความที่ส่งก่อนเซิร์ฟเวอร์ไฟดับเพียงครู่เดียวจะไม่หายอีกต่อไป เอเจนต์จะได้รับเมื่อเซิร์ฟเวอร์กลับมา",
+        "hi": "सर्वर की बिजली जाने से ठीक पहले भेजा गया संदेश अब नहीं खोता: सर्वर के लौटने पर वह एजेंट को मिल जाता है।",
+        "bn": "সার্ভারের বিদ্যুৎ চলে যাওয়ার ঠিক আগে পাঠানো বার্তা আর হারায় না: সার্ভার ফিরলে এজেন্ট সেটি পায়।",
+        "ur": "سرور کی بجلی جانے سے ذرا پہلے بھیجا گیا پیغام اب ضائع نہیں ہوتا: سرور واپس آنے پر ایجنٹ کو مل جاتا ہے۔",
+        "gn": "Pe ñe’ẽmondo remondóva servidor opyta mboyve energía’ỹre noñehundivéima: Agente ohupyty servidor ojevy vove."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "If the connection to the server drops right after you approve something, the Agent is told that it is not confirmed and checks what happened before repeating it.",
         "pt-BR": "Se a conexão com o servidor cair logo depois de você aprovar algo, o Agente fica sabendo que aquilo não foi confirmado e confere o que aconteceu antes de repetir.",
         "pt-PT": "Se a ligação ao servidor cair logo depois de aprovar algo, o Agente fica a saber que isso não foi confirmado e verifica o que aconteceu antes de repetir.",
