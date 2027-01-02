@@ -372,6 +372,56 @@ test('above 90% every conversation at rest goes before a program of one that wor
   )
 })
 
+test('above 95% the largest conversation ends, one at a time, and the rest go on', async () => {
+  let percent = 98
+  const ended: string[] = []
+  const signals: number[] = []
+  const conversations: HostProcess[] = [
+    { pid: 101, ppid: 100, args: 'node pi-acp', rssBytes: 50 },
+    { pid: 102, ppid: 100, args: 'node pi-acp', rssBytes: 20 },
+    { pid: 103, ppid: 102, args: 'pi', rssBytes: 90 },
+    { pid: 201, ppid: 200, args: 'claude-agent-acp', rssBytes: 200 },
+    { pid: 202, ppid: 200, args: 'claude-agent-acp', rssBytes: 10 },
+  ]
+  const run = (ends: (pid: number) => boolean) =>
+    enforceMemoryProtection({
+      preferences: () => ({ enabled: true, stopDocker: false }),
+      readMemoryPercent: async () => percent,
+      runtimes: () => [
+        { port: 1, authKey: 'a', controlKey: 'a', pid: 100, provider: 'pi' },
+        { port: 2, authKey: 'b', controlKey: 'b', pid: 200, provider: 'claude-code' },
+      ],
+      selfPid: 50,
+      reclaimIdle: async () => false,
+      listProcesses: async () => conversations,
+      endConversation: async (runtime, pid) => {
+        ended.push(`${String(runtime.provider)} ${String(pid)}`)
+        if (ends(pid)) percent -= 2
+
+        return ends(pid)
+      },
+      readProcess: async (pid) =>
+        pid === 100 || pid === 200 ? { pid, ppid: 50, args: '/b/openab run' } : null,
+      signal: (pid) => {
+        signals.push(pid)
+
+        return true
+      },
+      waitMs: async () => {},
+    })
+  const first = await run(() => true)
+
+  assert.deepEqual(ended, ['claude-code 201', 'pi 102'], 'by all the memory under each one')
+  assert.equal(first.endedConversations, 2)
+  assert.equal(first.restartedRuntimes, 0)
+  assert.deepEqual(signals, [])
+  percent = 98
+  const second = await run(() => false)
+
+  assert.equal(second.endedConversations, 0)
+  assert.equal(second.restartedRuntimes, 2, 'the last resort, as with an older runtime')
+})
+
 test('above 95% restarts all openab runtimes after tier 1 and tier 2, and respects backoff cooldown', async () => {
   const openabProc: HostProcess = { pid: 100, ppid: 50, args: 'openab', startTime: '2' }
   const signals: [number, 'SIGTERM' | 'SIGKILL'][] = []
