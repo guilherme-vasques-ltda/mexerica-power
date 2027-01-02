@@ -53,7 +53,16 @@ sudo ditto "$app" "$installed"
 test -s "$installed/Contents/Resources/chrome-extension/page-document.js"
 step=smoke
 log=
-node scripts/mexerica/smoke-cdp.mjs "$installed" --timeout-ms=90000 | tee "$out/installed-smoke.log"
 printf 'version=' >"$out/installed-version.txt"
 plutil -extract CFBundleShortVersionString raw "$installed/Contents/Info.plist" >>"$out/installed-version.txt"
-step=passed
+if MEXERICA_SMOKE_IMAGE="$out/installed.png" node scripts/mexerica/smoke-cdp.mjs "$installed" --timeout-ms=90000 | tee "$out/installed-smoke.log"; then
+  step=passed
+  exit 0
+fi
+step=control-smoke
+mkdir -p "$tool/control"
+ditto -x -k "$tool/runtime.zip" "$tool/control"
+MEXERICA_SMOKE_IMAGE="$out/control.png" node scripts/mexerica/smoke-cdp.mjs "$tool/control/Mexerica.app" --timeout-ms=90000 |
+  tee "$out/control-smoke.log" || true
+step=installed-smoke
+exit 1

@@ -521,6 +521,7 @@ async function exerciseRenderer(client, { platform, deadline, signal, observatio
     for (const domain of ['Runtime', 'Log', 'Page', 'Inspector']) await send(`${domain}.enable`)
     // A listed target can still be navigating. Reloading it then cancels its initial load.
     await waitFor(() => evaluate(loginState), scenario)
+    log('first login surface mounted')
     stage('renderer-reload')
     contextReset = false
     reloaded = false
@@ -585,6 +586,10 @@ async function runAttempt(prepared, options) {
   } catch (error) {
     throw process.signal.reason ?? error
   } finally {
+    const file = globalThis.process.env.MEXERICA_SMOKE_IMAGE
+
+    if (options.platform === 'darwin' && globalThis.process.env.GITHUB_ACTIONS === 'true' && file)
+      await exec('/usr/sbin/screencapture', ['-x', file], { timeout: 3000 }).catch(() => {})
     client?.close()
     try {
       await process.stop()
