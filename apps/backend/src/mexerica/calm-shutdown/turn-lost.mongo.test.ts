@@ -111,6 +111,8 @@ mongo('only the last attempt gives a turn up', async () => {
 
 mongo.each([
   ['its Agent is gone', { state: 'dormant' }, 1],
+  ['its Agent opened the chat again without the turn', { state: 'idle' }, 1],
+  ['the computer cannot tell', { state: 'unknown', providerState: 'rate_limited' }, 0],
   ['its Agent still runs it', { state: 'active' }, 0],
   ['it had ended', { state: 'idle', lastOutcome: { ok: true } }, 0],
   ['the computer does not say', undefined, 0],

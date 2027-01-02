@@ -107,6 +107,7 @@ export async function adoptRuntimeHandoff(
   if (!initialCheck.ok) return skipStaleHandoff(handoff)
   const activeTurnMatches = initialCheck.mode === 'active'
   const activeTurnOrigin = initialCheck.activeTurnOrigin
+  const serverDied = Boolean(handoff.abandonedStreamId ?? handoff.carrierDied)
 
   if (handoff.abandonedStreamId) {
     // A new turn or a runtime move supersedes this stale lease. Never create a
@@ -204,7 +205,7 @@ export async function adoptRuntimeHandoff(
             turnKey: handoff.turnKey,
             turnOrigin: handoff.turnOrigin,
             handoffAdoptionId: adoptionId,
-            serverDied: Boolean(handoff.abandonedStreamId ?? handoff.carrierDied),
+            serverDied,
             confirmBeforeLoad: () =>
               admission.confirmHandoffBeforeLoad({
                 handoff,
@@ -221,7 +222,8 @@ export async function adoptRuntimeHandoff(
       agentDb.confirmConversationHandoffAdoption,
     )
 
-    if (fresh) await tellIfAgentGone(session, handoff)
+    // An Agent that opens its chat again after a restart does not take the turn up with it.
+    if (fresh || serverDied) await tellIfAgentGone(session, handoff)
   } catch (error) {
     await agentDb
       .releaseConversationHandoffAdoption(handoff.conversationId, handoff.teamId, adoptionId)

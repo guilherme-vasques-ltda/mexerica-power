@@ -9,6 +9,8 @@ import { tellTurnLost } from '@/mexerica/local-turn-disconnect'
 import type { RuntimeHandoff } from '@/lib/claude-code-preview/runtime-handoff-store'
 import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
 
+const NOT_RUNNING = new Set(['idle', 'dormant', 'interrupted'])
+
 /** Nothing to say of a turn that ended, or that another one followed. */
 export async function endLostTurn(handoff: RuntimeHandoff): Promise<void> {
   const { teamId, conversationId, ownerUserId, turnKey } = handoff
@@ -49,7 +51,8 @@ export async function tellIfAgentGone(session: TeamSession, handoff: RuntimeHand
     .getSessionExecutionState(session.openabSessionId)
     .catch(() => {})
 
-  if (!found || found.lastOutcome || found.state === 'active') return
+  // Anything else may still be running it.
+  if (!found || found.lastOutcome || !NOT_RUNNING.has(String(found.state))) return
   if (!isCompactionTurnKey(turnKey))
     await tellTurnLost({ userId: ownerUserId, teamId, targetSessionId: conversationId }, turnKey)
   releaseIdleHandedOffSession(session, { kind: 'complete' }, agentDb)
