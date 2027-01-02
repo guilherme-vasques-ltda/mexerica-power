@@ -1173,6 +1173,76 @@ test('20 labeled privacy, cancellation and concurrency cases keep the stock resu
   expect(await proof(4)).toBeDefined()
 })
 
+test('private restock notice needs opt-in, matches once, snoozes across clients and drops stale evidence', async () => {
+  const name = 'MEXERICA_MAIL_FOLLOW_UP_STOCK'
+  const old = process.env[name]
+
+  process.env[name] = 'true'
+  try {
+    await run({
+      action: 'save',
+      accountId,
+      messageId: 'a',
+      sentConsent: true,
+      dueAt: at(20),
+      timeZone: 'UTC',
+      mode: 'mine',
+      peer,
+      stockCondition: { item: 'Maré', variant: 'Blue 38', minimum: 2, expiresAt: at(21) },
+    })
+    const current = async () => (await list())[0]!
+    const first = await current()
+    const key = { ...target(first.version), sourceId: first.stockCondition!.sourceId }
+    const stock = async (revision: number, available: number) => {
+      await run(
+        { action: 'recordStock', ...key, revision, available },
+        scope,
+        () => new Date(Date.parse(at(now)) + revision + 1),
+      )
+    }
+
+    await stock(0, 0)
+    await stock(1, 2)
+    now = 17
+    expect((await current()).stockNotice).toEqual({ enabled: false })
+    await run({ action: 'stockNotice', ...key, choice: 'on' })
+    const notice = (await current()).stockNotice
+
+    if (!notice?.proof) throw new Error('Missing notice')
+    expect(notice.proof).toMatchObject({ peer, revision: 2, available: 2 })
+    const choice = {
+      action: 'stockNotice' as const,
+      ...key,
+      token: notice.token,
+      episode: notice.proof.episode,
+      revision: 2,
+    }
+
+    await run({ ...choice, choice: 'later' })
+    expect((await current()).stockNotice).not.toHaveProperty('proof')
+    await expect(run({ ...choice, choice: 'dismiss' })).rejects.toThrow()
+    now = 18
+    const next = (await current()).stockNotice
+
+    expect(next).toHaveProperty('proof.episode', choice.episode)
+    await run({ ...choice, token: next?.token, choice: 'dismiss' })
+    await stock(2, 3)
+    now = 19
+    expect((await current()).stockNotice).not.toHaveProperty('proof')
+    await stock(3, 0)
+    await stock(4, 2)
+    now = 20
+    expect((await current()).stockNotice).toHaveProperty('proof')
+    thread.push(letter(true, true, 'Sent the requested item.'))
+    expect((await current()).stockNotice).not.toHaveProperty('proof')
+    revoked = true
+    expect(await list()).toEqual([])
+  } finally {
+    if (old === undefined) delete process.env[name]
+    else process.env[name] = old
+  }
+})
+
 test('changing stock terms or reconnecting Gmail does not reuse the previous balance', async () => {
   const record = await createStockWatch()
 
