@@ -4,7 +4,8 @@ import { useState } from 'react'
 
 import { splitProvider } from '../../components/agent/panel/modelSelectorParts'
 import { modelChoiceLabel } from '../../lib/configLabels'
-import { openAgentSetup } from '../../views/onboarding/setup/agentSetupStore'
+import { openAddRuntime, openAgentSetup } from '../../views/onboarding/setup/agentSetupStore'
+import { hasComputer } from '../computer/here'
 import { useCardNames } from '../connect-ai/useCardNames'
 import { modelOff } from '../engine/modelOff'
 
@@ -57,7 +58,9 @@ export function ChatPickerColumns({
     view === current.key || view === FAVORITES_VIEW
       ? undefined
       : engines.find((choice) => choice.key === view)
-  const onConnect = control.onAddAgent ?? (() => openAgentSetup(control.teamId ?? teamId))
+  const team = control.teamId ?? teamId
+  // A browser has no computer to sign an AI in on: it adds a computer instead.
+  const onConnect = () => (hasComputer() || !team ? openAgentSetup(team) : openAddRuntime(team))
   const [draft, setDraft] = useState<{ model?: string; effort?: string }>({})
   const currentModel = model.options.find(
     (choice) => choice.value === (draft.model ?? model.currentValue),
