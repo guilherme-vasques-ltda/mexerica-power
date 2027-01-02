@@ -8,12 +8,14 @@ import { setSessionBypass } from '@/lib/agent/auto-mode/store'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 
+import { addressesRead } from './addresses'
 import { approvalKey, assertDestinations } from './guard'
 import {
   allowDestinations,
   destinations,
   eraseAccountDestinations,
   readOutside,
+  readOutsideEvidence,
   refuseDestinations,
   rememberRead,
 } from './store'
@@ -52,6 +54,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('addresses read outside, with Mon
     await rememberRead(user, [inText], 'mail', false)
     expect((await readOutside(user, [EVE]))[0]?.allowedFor).toEqual([AGENT])
     expect((await destinations().findOne({ userId: user }))?.expiresAt).toBeUndefined()
+  })
+
+  test('an ambiguous address can require review but cannot establish its origin', async () => {
+    const address = 'person@example.test'
+    const full = `record=${address}`
+    const first = new Date('2099-01-01T12:00:00Z')
+    const next = new Date('2099-01-02T12:00:00Z')
+
+    await rememberRead(user, addressesRead(`Address ${full}`, true), 'page', false, first)
+    expect(await readOutside(user, [address])).toMatchObject([{ address }])
+    expect(await readOutsideEvidence(user, [address])).toEqual([])
+    expect(await readOutsideEvidence(user, [full])).toMatchObject([{ from: 'page' }])
+    await rememberRead(user, addressesRead(`Address ${address}`, true), 'mail', false, first)
+    const evidence = await readOutsideEvidence(user, [address])
+
+    expect(evidence).toMatchObject([{ from: 'mail' }])
+    await rememberRead(user, addressesRead(`Address ${full}`, true), 'page', false, next)
+    expect(await readOutsideEvidence(user, [address])).toEqual(evidence)
+    expect(await readOutsideEvidence(other, [address, full])).toEqual([])
   })
 
   test('the server refuses the call until the person writes the address or approves it', async () => {
