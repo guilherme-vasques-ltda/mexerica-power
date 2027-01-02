@@ -25,6 +25,7 @@ let grey = 0
 mock.module('electron', {
   namedExports: {
     systemPreferences: {},
+    powerMonitor: new EventEmitter(),
     nativeImage: {
       createFromBuffer: (bytes: Buffer) => {
         grey = 255 - grey

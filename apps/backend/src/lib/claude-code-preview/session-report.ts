@@ -1,6 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { setConversationPromptSuggestion } from '@/lib/agent/db'
 
-import { storeSessionConfig } from './session-config-record'
+import { reportedBy, storeSessionConfig } from './session-config-record'
 
 import type { SessionConfigOption } from './session-config-options'
 import type { TeamSession } from './team-openab-runtime'
@@ -10,11 +11,11 @@ export type SessionReport =
   | { kind: 'session-config'; options: SessionConfigOption[] }
 
 /** Keeps what a session reports about itself: the next prompt's suggestion, and the
- *  settings it runs, which are the agent's own doing (#3789). */
+ *  settings it runs (#3789). */
 export async function storeSessionReport(
   session: Pick<
     TeamSession,
-    'conversationId' | 'teamId' | 'openabSessionId' | 'nextPromptExecutionId'
+    'conversationId' | 'teamId' | 'openabSessionId' | 'nextPromptExecutionId' | 'activeTurn'
   >,
   report: SessionReport,
 ) {
@@ -33,6 +34,6 @@ export async function storeSessionReport(
       session.teamId,
       session.openabSessionId,
       report.options,
-      { actorId: 'system', via: 'runtime_reported' },
+      reportedBy(session.activeTurn),
     )
 }

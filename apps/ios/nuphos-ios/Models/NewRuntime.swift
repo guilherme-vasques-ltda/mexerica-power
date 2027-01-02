@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// The runtimes a computer can run itself, in the order its New runtime menu offers
@@ -7,6 +8,13 @@ enum NewRuntime {
     static let providers: [RuntimeInstance.Provider] = [
         .claudeCode, .codex, .grok, .antigravity, .opencode, .dsh, .hermes, .pi, .cursor, .codebuddy, .minimax,
     ]
+
+    /// The providers a computer on `platform` can run: a Windows one leaves out those that
+    /// run on macOS and Linux only, as Desktop's `WINDOWS_UNSUPPORTED_LOCAL_AGENT_PROVIDERS` does.
+    static func providers(on platform: String?) -> [RuntimeInstance.Provider] {
+        guard platform == "win32" else { return providers }
+        return providers.filter { ![.cursor, .codebuddy, .minimax].contains($0) }
+    }
 
     /// The runtimes a new Box lists, in this same order, so one that joins later
     /// never moves the rows already shown. Ties keep a fixed order by id.
