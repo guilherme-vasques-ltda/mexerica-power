@@ -1,9 +1,12 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
-const [part, of] = readFileSync('lab/parte', 'utf8').trim().split('/').map(Number), H = 'https://huggingface.co/datasets/'
-execFileSync('/bin/bash', ['-c', `set -e; mkdir -p /tmp/neg; cd /tmp/neg; curl -fsSL ${H}fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/pt/test/pt_test_0.tar | tar x; curl -fsSL ${H}google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/pt_br/audio/test.tar.gz | tar xz`], { stdio: 'inherit' })
-const all = ['pt_test_0', 'test'].flatMap((d) => readdirSync('/tmp/neg/' + d).sort().map((f) => `/tmp/neg/${d}/${f}`))
-const pick = all.filter((_, i) => i % of === part)
-console.log('ARQUIVOS', all.length, 'PARTE', pick.length)
-writeFileSync('/tmp/casos.json', JSON.stringify(pick.map((file) => ({ id: file.split('/').pop(), file, locale: 'pt-BR', speed: 10, hints: ['Berga', 'Ei Berga', 'Hey Berga', 'Skyberga'], model: 'novo' }))))
-spawnSync(process.env.LAB_ROOT + '/sonda', ['/tmp/casos.json'], { stdio: 'inherit', timeout: 1740000 })
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+const part = Number(readFileSync('lab/parte', 'utf8')), todos = []
+mkdirSync('/tmp/c', { recursive: true })
+for (const [k, x] of JSON.parse(readFileSync('lab/partes.json', 'utf8'))[part].entries()) try {
+  const f = '/tmp/c/o' + k + '.' + x.url.split('.').at(-1)
+  execFileSync('/usr/bin/curl', ['-fsSL', '--retry', '4', '--retry-all-errors', x.url, '-o', f]); execFileSync('/usr/bin/afconvert', ['-f', 'WAVE', '-d', 'LEI16@16000', '-c', '1', f, f + '.wav'])
+  const r = JSON.parse(execFileSync('/usr/bin/python3', ['lab/corta.py', f + '.wav', '/tmp/c', x.tipo + k, '120', String(x.ate)], { maxBuffer: 1e8 }).toString())
+  console.log('FONTE', JSON.stringify({ k: x.tipo + k, id: x.id, s: r.s, pedidos: r.casos.length })); todos.push(r.casos)
+} catch (e) { console.log('FALHOU', x.id, String(e).slice(0, 200)) }
+const casos = []; for (let i = 0; todos.some((t) => t[i]); i++) for (const t of todos) if (t[i]) casos.push(t[i])
+writeFileSync('/tmp/casos.json', JSON.stringify(casos)); spawnSync(process.env.LAB_ROOT + '/sonda', ['/tmp/casos.json'], { stdio: 'inherit', timeout: 1700000 })
