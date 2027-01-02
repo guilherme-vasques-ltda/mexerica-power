@@ -558,16 +558,19 @@ test('preview says the move can wait and, for another computer, what was not sen
   expect(body).not.toHaveProperty('unsent')
 })
 
-test('the services of the destination are read only for a pilot team and for its owner alone', async () => {
-  const pilot = config.mexericaMoveServices.teams
+test('the services of the destination are read unless switched off, and for the owner alone', async () => {
+  const before = { ...config.mexericaMoveServices }
   const target = `local_${OWNER}_destino`
   const path = `/conversations/s1/runtime-move?runtimeId=${target}`
 
   seedConversation({ participantIds: [PARTICIPANT] })
   try {
-    config.mexericaMoveServices.teams = []
+    config.mexericaMoveServices.enabled = false
     expect(((await (await request(path)).json()) as JsonBody).services).toBeUndefined()
-    config.mexericaMoveServices.teams = [TEAM]
+    config.mexericaMoveServices.enabled = true
+    config.mexericaMoveServices.teams = ['another-team']
+    expect(((await (await request(path)).json()) as JsonBody).services).toBeUndefined()
+    config.mexericaMoveServices.teams = []
     localPresence.delete('destino')
     const { services } = (await (await request(path)).json()) as {
       services: { items: { kind: string; state: string; reason?: string }[] }
@@ -589,7 +592,7 @@ test('the services of the destination are read only for a pilot team and for its
     viewer = OUTSIDER
     expect((await request(path)).status).toBe(404)
   } finally {
-    config.mexericaMoveServices.teams = pilot
+    Object.assign(config.mexericaMoveServices, before)
   }
 })
 
