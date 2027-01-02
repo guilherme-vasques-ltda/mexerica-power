@@ -501,7 +501,7 @@ async function tarefas(rodada) {
         ...frente,
       })
     await espera(200)
-    const copiado = await maos.chamar('clipboard_read', { include_text: true })
+    const copiado = await mesa.chamar('clipboard_read', { include_text: true })
     const texto = (copiado.dados.text ?? copiado.texto).replaceAll('\r\n', '\n').trim()
 
     await ir('/chat')
