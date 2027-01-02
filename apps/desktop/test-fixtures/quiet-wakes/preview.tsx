@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Preview of Berga's background wakes on made-up messages, drawn by the real chat list:
-// ?theme=light|dark, ?locale=ur, ?screen=new, ?off=1 and ?view=appearance.
+// ?theme=light|dark, ?locale=ur, ?screen=new, ?level=zen, ?off=1 and ?view=appearance.
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -49,7 +49,30 @@ const silent = (id: string): Message =>
       output: 'ok',
       state: 'output-available',
     },
+    { type: 'reasoning', text: 'Nada mudou.' },
+    {
+      type: 'memory-provenance',
+      id: `memory-${id}`,
+      sessionId: 's1',
+      personalIds: ['one'],
+      teamIds: [],
+      fetchedIds: [],
+      fetchedCount: 0,
+      createdAt: new Date(at).toISOString(),
+    },
     { type: 'text', text: '(no response)' },
+    {
+      type: 'data-mexerica-proof',
+      data: {
+        read: { files: 1, pages: 0, searches: 0 },
+        done: { files: 0, messages: 0, commands: 0, other: 0 },
+        asked: 0,
+        failed: 0,
+        unconfirmed: 0,
+        refused: 0,
+        items: [{ state: 'read', kind: 'file', name: 'notes.md' }],
+      },
+    },
   )
 
 const messages: Message[] = [

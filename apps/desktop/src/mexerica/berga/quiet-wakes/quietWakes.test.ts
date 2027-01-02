@@ -197,19 +197,6 @@ test('an unknown part or tool stays visible', () => {
 })
 
 test('only finished reads, thinking, the round mark and silence fold', () => {
-  const read = { files: 1, pages: 0, searches: 0 }
-  const proof = (failed: number): Part => ({
-    type: 'data-mexerica-proof',
-    data: {
-      read,
-      done: { files: 0, messages: 0, commands: 0, other: 0 },
-      asked: 0,
-      failed,
-      unconfirmed: 0,
-      refused: 0,
-      items: [],
-    },
-  })
   const calm: Part[] = [
     { type: 'step-start' },
     { type: 'reasoning', text: 'Nothing new.' },
@@ -221,7 +208,6 @@ test('only finished reads, thinking, the round mark and silence fold', () => {
   ]
 
   assert.deepEqual(fold([wake('w', 'quiet'), reply('a', ...calm)]).hidden, ['w', 'a'])
-  assert.deepEqual(quietTurn(proof(0)), nothing)
   assert.deepEqual(
     quietTurn(tool('Read', { state: 'input-available', output: undefined })),
     nothing,
@@ -261,4 +247,33 @@ test('a memory being proposed, saved or changed stays visible', () => {
     quietTurn(tool('mcp__nuphos__memory_save', { state: 'approval-requested' })),
     nothing,
   )
+})
+
+const receipt = (done = 0, failed = 0): Part => ({
+  type: 'data-mexerica-proof',
+  data: {
+    read: { files: 1, pages: 0, searches: 0 },
+    done: { files: done, messages: 0, commands: 0, other: 0 },
+    asked: 0,
+    failed,
+    unconfirmed: 0,
+    refused: 0,
+    items: [],
+  },
+})
+
+test('a receipt folds when what it shows is only reading', () => {
+  const folds = (part: Part, zen: boolean) =>
+    quietWakes([wake('w', 'quiet'), reply('a', tool('Read'), part)], {
+      running: false,
+      protectedIds: new Set(),
+      boundaryIds: new Set(),
+      zen,
+    }).hidden.size > 0
+
+  assert.ok(folds(receipt(), false) && folds(receipt(), true))
+  assert.ok(!folds(receipt(1), false))
+  assert.ok(!folds(receipt(0, 1), false) && !folds(receipt(0, 1), true))
+  // Zen mode does not draw what was saved, so there it does not count.
+  assert.ok(folds(receipt(1), true))
 })

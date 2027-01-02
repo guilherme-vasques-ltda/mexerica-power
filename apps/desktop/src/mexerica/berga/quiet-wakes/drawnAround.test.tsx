@@ -48,6 +48,7 @@ const { createRoot } = await import('react-dom/client')
 const { ConversationMessageList } =
   await import('../../../components/agent/panel/conversationMessageList')
 const { startVisit, endVisit } = await import('../../mark-unread/visits')
+const { setActivityDetailLevel } = await import('../../activity-detail/preference')
 const { CurrentUserContext } = await import('../../../hooks/useCurrentUser')
 const user = { id: 'u', name: 'Ana', username: 'ana', email: 'ana@example.invalid' }
 
@@ -110,7 +111,7 @@ async function draw({
   const list = createElement(ConversationMessageList, {
     tab,
     teamId: 'team-1',
-    lastMsg: messages.at(-1),
+    lastMsg: tab.messages.at(-1),
     now: 0,
     statusLabel: null,
     hasEarlier: false,
@@ -150,6 +151,7 @@ afterEach(() => {
   unmount()
   document.body.innerHTML = ''
   stepResult = null
+  setActivityDetailLevel('everything')
   for (const name of Object.keys(answers)) delete answers[name]
 })
 
@@ -177,22 +179,53 @@ test('the Changes card and its Undo', async () => {
   assert.ok([...container.querySelectorAll('button')].some((b) => b.textContent === 'Undo'))
 })
 
-test('the receipt of the reply', async () => {
-  const proof: Part = {
-    type: 'data-mexerica-proof',
-    data: {
-      read: { files: 1, pages: 0, searches: 0 },
-      done: { files: 0, messages: 0, commands: 0, other: 0 },
-      asked: 0,
-      failed: 0,
-      unconfirmed: 0,
-      refused: 0,
-      items: [],
-    },
-  }
-
-  shows((await draw({ reply: { parts: [...silent, proof] } })).container, 'Files read')
+const receipt = (saved = 0): Part => ({
+  type: 'data-mexerica-proof',
+  data: {
+    read: { files: 1, pages: 0, searches: 0 },
+    done: { files: saved, messages: 0, commands: 0, other: 0 },
+    asked: 0,
+    failed: 0,
+    unconfirmed: 0,
+    refused: 0,
+    items: [],
+  },
 })
+
+test('a receipt that tells of a write', async () => {
+  shows((await draw({ reply: { parts: [...silent, receipt(1)] } })).container, 'Files saved')
+})
+
+for (const level of ['everything', 'zen'] as const)
+  test(`three wakes that only read fold into one line: ${level}`, async () => {
+    setActivityDetailLevel(level)
+    const memory: Part = {
+      type: 'memory-provenance',
+      id: 'm',
+      sessionId: 's',
+      personalIds: ['one'],
+      teamIds: [],
+      fetchedIds: [],
+      fetchedCount: 0,
+      createdAt: '2027-01-02T12:00:00.000Z',
+    }
+    const parts: Part[] = [{ type: 'reasoning', text: 'Nothing new.' }, memory, ...silent]
+    const messages = [1, 2, 3].flatMap((n): Message[] => [
+      { ...wake, id: `w${n}` },
+      { id: `a${n}`, role: 'assistant', createdAt: 2, parts: [...parts, receipt()] },
+    ])
+    const { container } = await draw({ tab: { messages } })
+    const toggle = container.querySelector<HTMLButtonElement>('[data-chat-fold-toggle]')!
+
+    assert.equal(toggle.textContent, 'Berga in the background · 3')
+    assert.ok(!container.textContent!.includes('Files read'))
+    await act(async () => toggle.click())
+    // Zen mode never draws a receipt of reads, folded or not.
+    assert.equal(
+      container.querySelectorAll('[data-chat-fold] [data-proof-line]').length,
+      level === 'zen' ? 0 : 3,
+    )
+  })
 
 test('the checklist the turn ended with', async () => {
   const todos = tool('TodoWrite', { todos: [{ content: 'Call Ana', status: 'pending' }] })

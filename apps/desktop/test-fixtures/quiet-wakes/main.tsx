@@ -9,6 +9,7 @@ const locale = params.get('locale') === 'ur' ? 'ur' : 'pt-BR'
 localStorage.setItem('nuphos.locale', locale)
 localStorage.setItem('atlas.theme', theme)
 localStorage.setItem('mexerica.berga.quietWakes', params.get('off') ? 'off' : 'on')
+localStorage.setItem('mexerica.activityDetail', params.get('level') ?? 'everything')
 document.documentElement.classList.toggle('light', theme === 'light')
 document.documentElement.dir = locale === 'ur' ? 'rtl' : 'ltr'
 

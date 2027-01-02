@@ -7,6 +7,7 @@ import { Fragment, useContext, useMemo } from 'react'
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
 import { useActivityFindActive } from '../../../mexerica/activity-detail/find'
+import { useActivityDetailLevel } from '../../../mexerica/activity-detail/preference'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
 import { useDrawnAround } from '../../../mexerica/berga/quiet-wakes/drawnAround'
 import { useQuietWakes } from '../../../mexerica/berga/quiet-wakes/preference'
@@ -25,6 +26,7 @@ import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/cha
 import { useRevealRequestedArtifact } from '../../../mexerica/favorite-panel/useRevealRequestedArtifact'
 import { UnreadFromHere } from '../../../mexerica/mark-unread/UnreadFromHere'
 import { PersonalMemoryScope } from '../../../mexerica/memory-center/PersonalMessageMemory'
+import { ProofLine } from '../../../mexerica/run-proof/ProofLine'
 import { StepResultNotice } from '../../../mexerica/skyberga/StepResultNotice'
 import { useStepResult } from '../../../mexerica/skyberga/useStepResult'
 import { LocalVideo } from '../../../mexerica/video-attachments/history'
@@ -142,6 +144,7 @@ function MessageList({
   // Off, or while searching, every background wake shows where it happened.
   const wakesOn = useQuietWakes()
   const finding = useActivityFindActive()
+  const zen = useActivityDetailLevel() === 'zen'
   const timeline = placeTimelineEvents(messages, tab.timelineEvents, hasEarlier)
   // Events newer than the moment this session was opened animate in; the ones
   // it opened with do not.
@@ -161,6 +164,7 @@ function MessageList({
     running: tab.streaming || runtimeIsExecuting(tab.runtimeState),
     protectedIds: drawnAround,
     boundaryIds,
+    zen,
   })
   const activity = conversationActivity(
     messages,
@@ -218,6 +222,8 @@ function MessageList({
         reactTo={isStreamingMessage ? undefined : reactTo}
       />
       {!history && <ReplyFooter tab={tab} message={m} all={messages} live={isStreamingMessage} />}
+      {/* A quiet wake folds only with a receipt of reads, which its opened line still shows. */}
+      {history && quiet.hidden.has(m.id) && <ProofLine tab={tab} message={m} />}
       <RewindNotice messageId={m.id} />
     </div>
   )

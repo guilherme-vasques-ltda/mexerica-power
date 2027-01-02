@@ -1,9 +1,11 @@
 import { failedOutput } from '../../../components/agent/panel/activity.ts'
 import { withoutNoResponsePlaceholder } from '../../../components/agent/panel/stoppedTurn.ts'
 import { TURN_PART } from '../../chat/checkpoints/turnPart.ts'
+import { PROBLEMS, PROOF_PART, proofRows, readProofPart } from '../../run-proof/proof.ts'
 
 import type { Message } from '../../../components/agent/panel/model'
 import type { Part, ToolPart } from '../../../components/agent/panel/parts'
+import type { ProofPart } from '../../run-proof/proof'
 
 export type QuietGroup = { messages: Message[]; count: number }
 export type QuietWakes = { hidden: Set<string>; groups: Map<string, QuietGroup> }
@@ -40,19 +42,31 @@ const isQuietRead = (part: ToolPart) =>
   !part.approval &&
   part.authorization?.decision !== 'require_auth'
 
+const READ_ROWS = new Set(['files', 'pages', 'searches'])
+
+/** A receipt that shows nothing but what was read. Zen mode draws only its problems. */
+function isReadReceipt(part: ProofPart, zen: boolean): boolean {
+  const proof = readProofPart(part)?.data
+
+  return (proof ? proofRows(proof) : [])
+    .filter(({ key }) => !zen || PROBLEMS.has(key))
+    .every(({ key }) => READ_ROWS.has(key))
+}
+
 /**
  * The only parts a silent turn may fold. Everything else is for the person: any text, any card or
  * control, and any part this app does not know.
  */
-function isCalm(part: Part): boolean {
+function isCalm(part: Part, zen: boolean): boolean {
   if (part.type === 'reasoning' || part.type === 'step-start' || part.type === TURN_PART)
     return true
   // Only tells which memories were recalled. Saving or proposing one is another part.
   if (part.type === 'memory-provenance') return true
   if (part.type === 'text') return !part.text.trim() || isSilence(part)
+  if (part.type === 'tool') return isQuietRead(part)
 
-  // Anything else stays, the reply's receipt included: it is drawn only outside a folded line.
-  return part.type === 'tool' && isQuietRead(part)
+  // The opened line draws this receipt. Anything else stays in sight.
+  return part.type === PROOF_PART && isReadReceipt(part, zen)
 }
 
 const FILE_OR_FAILURE = new Set(['local-file', 'image', 'transfer-upload', 'turn-interrupted'])
@@ -89,7 +103,13 @@ export function quietWakes(
     running,
     protectedIds,
     boundaryIds,
-  }: { running: boolean; protectedIds: ReadonlySet<string>; boundaryIds: ReadonlySet<string> },
+    zen = false,
+  }: {
+    running: boolean
+    protectedIds: ReadonlySet<string>
+    boundaryIds: ReadonlySet<string>
+    zen?: boolean
+  },
 ): QuietWakes {
   const hidden = new Set<string>()
   const groups = new Map<string, QuietGroup>()
@@ -108,7 +128,7 @@ export function quietWakes(
     const silent =
       candidate &&
       opens.every((message) => message.metadata?.bergaWake === 'quiet') &&
-      replies.every((reply) => reply.parts.every(isCalm))
+      replies.every((reply) => reply.parts.every((part) => isCalm(part, zen)))
     const answered = candidate && !silent && replies.some((reply) => reply.parts.some(isAnswer))
 
     if (!silent && !answered) {
