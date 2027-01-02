@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { describeSensitiveAction } from './action-description.ts'
+import { fitsDate } from './named-alike.ts'
 import { expectedDraft, textFingerprint } from './step-draft.ts'
 import { windowView } from './window-view.ts'
 import { readWorkSteps } from './work-step.ts'
@@ -65,4 +66,15 @@ test('a stepper on its own still takes no text', () => {
   const effect = { role: 'AXIncrementor', characters: 2, multiline: false }
 
   assert.equal(describeSensitiveAction(effect), undefined)
+})
+
+test('a date is typed in one form only, which no country reads another way', () => {
+  const fits = (text: string, role = 'AXDateField') =>
+    fitsDate(role, { action: 'type_text', args: { text } })
+
+  for (const text of ['2027-02-18', '15:45', '2027-02-18 15:45']) assert.ok(fits(text), text)
+  for (const text of ['18/02/2027', '02/03/27', '2027-2-18', '3 pm', '2027-02-18T15:45', ''])
+    assert.ok(!fits(text), text)
+  assert.ok(fits('18/02/2027', 'AXTextField'))
+  assert.ok(fitsDate('AXDateField', { action: 'click', args: { button: 'left' } }))
 })

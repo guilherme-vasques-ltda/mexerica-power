@@ -20,7 +20,7 @@ export const STEPS_DESCRIPTION =
   'Any other setting of the computer, such as brightness, automatic appearance, Do Not Disturb, network, passwords, privacy, security, accounts or permissions, is not one Skyberga changes: say so at once in one sentence, run no step for it and do not open System Settings. ' +
   'In screen, each line of controls is one control, in the order of the window: its role, its label, on or off for an option, and = with the text it holds. ' +
   'more: true means the window has more than that list: call with steps: [] to read a long page to its end before you scroll. ' +
-  'A date or a time is one control, AXDateTimeArea, AXDateField or AXTimeField: type it whole in one step, as 2027-02-18, 15:45 or 2027-02-18 15:45, and never with keys. Give only what that control shows, a date or a time. done means it was read back. ' +
+  'A date or a time is one control, AXDateTimeArea, AXDateField or AXTimeField: type it whole in one step, as 2027-02-18, 15:45 or 2027-02-18 15:45, and never with keys. Give only what that control shows, a date or a time. done means it was read back. invalid_request there means the text is not in that form. ' +
   'To choose an option that says off, click it, and go on only when it says on. ' +
   'Use the returned screen (app, title, roles, labels and optional text excerpts) for the next call. ' +
   'When controls share a name, screen adds after › what is beside each one, or its place in a list that says nothing: give that whole name as label. ' +

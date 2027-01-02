@@ -851,9 +851,20 @@ private struct DateField {
     }
 
     private func number(_ stepper: AXUIElement) -> Int? { (attr(stepper, kAXValueAttribute) as? NSNumber)?.intValue }
-    /// An empty part says 0 as its value too, and only its words tell it from midnight.
-    private func empty(_ stepper: AXUIElement) -> Bool {
+    /// An empty part says 0 as its value too. Chrome tells it from midnight by its words, and Safari does not.
+    private func maybeEmpty(_ stepper: AXUIElement) -> Bool {
         number(stepper) == 0 && (attr(stepper, kAXValueDescriptionAttribute) as? String)?.count != 2
+    }
+    /// While a part is empty Safari gives the time it is now, so only a whole value agrees with its parts.
+    private func whole(_ found: [Character: Int]) -> Bool {
+        guard let date = attr(item, kAXValueAttribute) as? Date else { return false }
+        var utc = DateField.gregorian
+        utc.timeZone = TimeZone(identifier: "UTC") ?? utc.timeZone
+        return [utc, DateField.gregorian].contains { calendar in
+            DateField.fields.allSatisfy { field in
+                found[field.letter].map { $0 == calendar.component(field.part, from: date) } ?? true
+            }
+        }
     }
 
     /// Each part it holds now. One that is empty is left out.
@@ -865,13 +876,15 @@ private struct DateField {
             }
         }
         var found = parts.reduce(into: [Character: Int]()) { found, part in
-            if part.letter != "a", !empty(part.item) { found[part.letter] = number(part.item) }
+            if part.letter != "a" { found[part.letter] = number(part.item) }
         }
         if let hour = found.removeValue(forKey: "h") {
             let half = parts.first { $0.letter == "a" }.flatMap { attr($0.item, kAXValueDescriptionAttribute) as? String }
             let after = [DateField.half(false), DateField.half(true)].firstIndex { $0.caseInsensitiveCompare(half ?? "") == .orderedSame }
-            if let after { found["H"] = hour % 12 + after * 12 }
+            if let after, hour > 0 { found["H"] = hour % 12 + after * 12 }
         }
+        let doubtful = parts.filter { found[$0.letter] == 0 && maybeEmpty($0.item) }
+        if !doubtful.isEmpty, !whole(found) { for part in doubtful { found[part.letter] = nil } }
         return found
     }
 
@@ -928,7 +941,7 @@ private struct DateField {
                 keys = (letter == "a" ? DateField.half(hour >= 12) : String((hour + 11) % 12 + 1)).map(String.init)
             } else if let number = wanted[letter] { keys = String(number).map(String.init) } else { continue }
             let aim = Int(keys.joined())
-            func shown() -> Bool { letter == "a" ? now()["H"] == wanted["H"] : !empty(stepper) && number(stepper) == aim }
+            func shown() -> Bool { letter == "a" ? now()["H"] == wanted["H"] : !maybeEmpty(stepper) && number(stepper) == aim }
             if shown() { continue }
             func focused() -> Bool {
                 element(attr(app, kAXFocusedUIElementAttribute)).map { CFEqual($0, stepper) } == true
@@ -941,6 +954,21 @@ private struct DateField {
                 sent = true
                 post(press.down, request: request)
                 post(press.up, request: request)
+            }
+            // Safari shows no change from empty to 0, and it does from 1 to 0.
+            if aim == 0, attr(item, kAXValueAttribute) is Date {
+                guard let one = prepareKeys("1"), let down = Shortcut.allowed["down"],
+                      let presses = [true, false].map({ CGEvent(keyboardEventSource: nil, virtualKey: down.code, keyDown: $0) }) as? [CGEvent]
+                else { return unsure }
+                post(one.down, request: request)
+                post(one.up, request: request)
+                guard comes({ number(stepper) == 1 }), focused(), still() else { return unsure }
+                for press in presses {
+                    press.flags = down.flags
+                    post(press, request: request)
+                }
+                guard comes({ number(stepper) == 0 }) else { return unsure }
+                continue
             }
             // The next part takes the cursor, and what was not read yet would go to it.
             guard comes(shown) else { return unsure }

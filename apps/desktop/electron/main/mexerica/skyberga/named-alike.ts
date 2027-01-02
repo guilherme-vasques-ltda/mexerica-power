@@ -5,6 +5,14 @@ type Named = { role: string; label?: string; title?: string; description?: strin
 
 /** A date, a time or both. Its parts are inside it, and a text is never one of them. */
 export const DATES = new Set(['AXDateTimeArea', 'AXDateField', 'AXTimeField'])
+const MOMENT = /^(?:\d{4}-\d\d-\d\d(?: \d\d:\d\d)?|\d\d:\d\d)$/u
+
+/** A date is typed in one form only: in any other, its day may be taken for its month. */
+export const fitsDate = (role: string, step: { action: string; args: object }) =>
+  !DATES.has(role) ||
+  step.action !== 'type_text' ||
+  ('text' in step.args && MOMENT.test(String(step.args.text)))
+
 const FIELDS = new Set(['AXTextField', 'AXTextArea', 'AXComboBox', 'AXSearchField', ...DATES])
 
 export const norm = (value: string) =>
