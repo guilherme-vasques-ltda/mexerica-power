@@ -58,7 +58,7 @@ export async function pairChromePage(
 
         if (!paired || !checked || checked.expires <= now) return undefined
         for (const [id, expires] of seen) if (expires <= now) seen.delete(id)
-        if (seen.has(checked.commandId) || seen.size >= 64) return undefined
+        if (seen.has(checked.commandId)) return undefined
         seen.set(checked.commandId, checked.expires)
         accepted.add(Object.freeze(checked))
 
