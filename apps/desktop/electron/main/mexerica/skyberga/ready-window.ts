@@ -57,6 +57,12 @@ export function createReadyWindow(make: () => Panel, wanted: () => boolean) {
     }, REST_MS)
   }
 
+  function giveUp() {
+    if (!shown) return
+    drop()
+    rest()
+  }
+
   rest()
 
   return {
@@ -68,7 +74,7 @@ export function createReadyWindow(make: () => Panel, wanted: () => boolean) {
 
       shown = true
       clearTimeout(timer)
-      timer = setTimeout(drop, ALONE_MS)
+      timer = setTimeout(giveUp, ALONE_MS)
       void panel.ready.then(
         () => {
           if (!shown || next?.panel !== panel) return
@@ -94,11 +100,7 @@ export function createReadyWindow(make: () => Panel, wanted: () => boolean) {
       return panel
     },
     /** No session opened after all. */
-    giveUp() {
-      if (!shown) return
-      drop()
-      rest()
-    },
+    giveUp,
     drop,
     /** The pill that waits, when it is its page that calls. */
     of: ({ sender, senderFrame }: Pick<IpcMainInvokeEvent, 'sender' | 'senderFrame'>) =>
