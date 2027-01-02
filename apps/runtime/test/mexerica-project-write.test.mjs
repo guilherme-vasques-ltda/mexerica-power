@@ -158,3 +158,27 @@ test('a yes saves only what was shown, and a file changed meanwhile stays out', 
   assert.equal(read(folders.base, 'shop/app.js'), 'const rate = 10\n')
   assert.equal(existsSync(folders.staging), false)
 })
+
+test('neither a stale file nor another original passes a yes', () => {
+  const { folders, files, put } = project()
+
+  files.write_file(at('shop', 'app.js', 'one\n'))
+  files.write_file(at('shop', 'b.js', 'two\n'))
+  put('saved/shop/app.js', 'changed before the summary\n')
+  const [app, b] = stagedChanges(folders)
+  const result = saveStaged(folders, [
+    { key: app.key, shown: app.shown, original: app.original },
+    { key: b.key, shown: b.shown, original: app.original },
+  ])
+
+  assert.equal(app.stale, true)
+  assert.deepEqual(result, { saved: [], dropped: ['shop/app.js', 'shop/b.js'] })
+})
+
+test('one request holds a limited number and size of files', () => {
+  const { files } = project()
+
+  assert.throws(() => files.write_file(at('shop', 'big', 'x'.repeat(2_000_001))), /too large/)
+  for (let i = 0; i < 50; i++) files.write_file(at('shop', `f${i}`))
+  assert.throws(() => files.write_file(at('shop', 'one-more')), /Too many files/)
+})
