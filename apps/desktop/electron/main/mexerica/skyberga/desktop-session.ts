@@ -197,7 +197,7 @@ export function createDesktopSession(state: PanelState) {
       if (now !== replied) state.barMoved?.()
       replied = now
     },
-    aloud: answerAloud.hear,
+    aloud: (answer, done) => answerAloud.hear(answer, done),
     giveBack: (text) => toPanel(HOST_IPC, { type: 'transcript', text }),
   })
   const pictures: ReturnType<typeof sessionPictures> = sessionPictures({
