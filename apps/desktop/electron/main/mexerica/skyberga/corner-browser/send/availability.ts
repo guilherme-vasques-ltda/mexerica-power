@@ -1,1 +1,1 @@
-export const SKYBERGA_CORNER_SEND_ENABLED = false
+export const SKYBERGA_CORNER_SEND_ENABLED = true
