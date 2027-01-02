@@ -2802,16 +2802,17 @@ rl.on('line', line => {
   )
 })
 
-test('minimax runs `mcode acp` on the runtime home’s data directory, not a link to it', async () => {
+test('minimax runs `mcode acp` with its .minimax directory shared from the runtime home', async () => {
   await withShim('minimax', async ({ call, children, home }) => {
     await call('initialize', { protocolVersion: 1 })
     const { seen } = (await call('session/new', session('Be Nuphos.'))).result
 
     assert.deepEqual(children[1].command, ['mcode', 'acp'])
     assert.match(seen.env.HOME, /\.mexerica\/session-homes\/[0-9a-f]{64}$/)
-    // mcode files its login under this path, so it must be the one the sign-in used.
-    assert.equal(children[1].env.MINIMAX_DATA_DIR, join(home, '.minimax'))
-    assert.equal(fs.existsSync(join(seen.env.HOME, '.minimax')), false)
+    assert.equal(
+      await realpath(join(seen.env.HOME, '.minimax')),
+      await realpath(join(home, '.minimax')),
+    )
     // No system prompt over ACP: the instructions lead the first prompt.
     assert.equal(seen.params._meta?.rules, undefined)
     const prompt = (
