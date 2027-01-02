@@ -47,6 +47,12 @@ const ELSEWHERE = new Set(
 export const ofPage = (label: string) =>
   books(label) || careOf(label.normalize('NFKC').toLowerCase()).signs
 
+const TIME = String.raw`\p{Nd}{1,2}(?:(?::|\s?h\s?)\p{Nd}{2}(?:\s?h)?(?:\s?[ap]\.?\s?m\.?)?|\s?h|\s?[ap]\.?\s?m\.?)`
+const HOUR = new RegExp(`^(?:(?:às|as|at|a las|à)\\s)?${TIME}(?:\\s?[-–—]\\s?${TIME})?$`, 'iu')
+
+/** A button that only says an hour, as on a page where one is booked. Nobody is written to there. */
+export const isHour = (label: string) => HOUR.test(label.normalize('NFKC').trim())
+
 /** What only shows, sorts or copies something, by how its name begins. */
 const SHOW_WORDS = list(`
     see | show | view | more | less | details | expand | collapse | menu | help | filter | sort | copy | print | preview
