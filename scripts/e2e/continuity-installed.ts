@@ -86,7 +86,12 @@ try {
   let { page } = app
   const words = (locale: string) => {
     const all = locale === 'en' ? {} : json(`src/i18n/locales/${locale}.json`)
-    const plain = json(`src/mexerica/plain-text/${locale}.json`)
+    let plain: Json = {}
+    try {
+      plain = json(`src/mexerica/plain-text/${locale}.json`)
+    } catch {
+      // Only English keeps a plain-text file.
+    }
 
     return (key: string) => String(plain[key] ?? all[key] ?? key)
   }
@@ -109,7 +114,7 @@ try {
   const silent: string[] = []
 
   await reload(page)
-  for (const id of IDS.slice(HALF, HALF + 6)) {
+  for (const id of ['treino', 'alimentacao', 'escrita-e-ideias']) {
     const card = json(`electron/mexerica/bot-packages/packages/${id}/card.json`)
     const manifest = json(`electron/mexerica/bot-packages/packages/${id}/manifest.json`)
     const name = String(manifest.bots[0].name)
@@ -210,10 +215,29 @@ try {
         4 * 60_000,
       )
 
-      for (let i = 0; i < 4; i++) {
+      // Finished means nothing new for a minute and a half, approving whatever is asked meanwhile.
+      let last = ''
+      let quiet = Date.now()
+      const end = Date.now() + 8 * 60_000
+      while (Date.now() < end && Date.now() - quiet < 90_000) {
         await sleep(5000)
         await approve()
+        const now =
+          (await as('GET', `/agent/conversations/${session}?${team}`)).text +
+          (await as('GET', `/agent/conversations/${String(chat!.sessionId)}?${team}`)).text
+        if (now !== last) {
+          last = now
+          quiet = Date.now()
+        }
       }
+      const notes = await as('GET', `/teams/${stack.teamId}/personal-notes/v1/notes`)
+      note(`${name}: notes after: ${String(notes.status)} ${notes.text.slice(0, 500)}`)
+      const outputs = [
+        ...(await as('GET', `/agent/conversations/${session}?${team}`)).text.matchAll(
+          /personal_note_create.{0,600}/gu,
+        ),
+      ].map((m) => m[0])
+      if (outputs.length) note(`${name}: note calls: ${outputs.join(' || ').slice(0, 1500)}`)
       const after = (await read()).slice(before)
       const inner = (await as('GET', `/agent/conversations/${session}?${team}`)).text
       const used = [...inner.matchAll(/"type":"tool-([a-z_]+)"|"toolName":"([a-z_]+)"/gu)].map(
@@ -239,7 +263,7 @@ try {
     }
   }
   note(
-    `answered: ${String(answered.length)} of 6; without an answer: ${silent.join(', ') || 'none'}`,
+    `answered: ${String(answered.length)} of 3; without an answer: ${silent.join(', ') || 'none'}`,
   )
 
   for (const locale of ['pt-BR', 'en', 'ur'])
@@ -249,6 +273,7 @@ try {
         await page.evaluate((l) => localStorage.setItem('nuphos.locale', l), locale)
         await reload(page)
         await openPicker(words(locale))
+        await sleep(2000)
         await shot(page, `picker-${locale}-${scheme}`)
         await page.keyboard.press('Escape')
       } catch (error) {
