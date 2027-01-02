@@ -25,6 +25,8 @@ export const LIMITS: SpanLimits = {
   dailyMicros: 1_000_000,
 }
 
+export const PUBLIC_KEY = Buffer.alloc(32, 7).toString('base64')
+
 export function cloudBench(
   start = new Date('2026-12-10T08:00:00Z'),
   step?: Parameters<typeof fakeBoatApi>[2],
@@ -41,6 +43,8 @@ export function cloudBench(
   const told: string[] = []
   const kinds: EndingKind[] = []
   const outside = new Set<string>()
+  const others = new Set<string>()
+  const keyless = new Set<string>()
   let now = start
   let joins = true
   const key = (userId: string, deviceId: string) => `${userId}/${deviceId}`
@@ -125,6 +129,12 @@ export function cloudBench(
     delivered: async (_userId, deviceId) => delivered.has(deviceId),
     endSessions: async () => undefined,
     openStage: () => Promise.reject(new Error('No store in this test')),
+    askedByItsPerson: async ({ workId }) => !others.has(workId),
+    makeKey: async () => {
+      if (keyless.has('all')) throw new Error('no key')
+
+      return PUBLIC_KEY
+    },
     arrived: ({ workId }) => {
       arrived.push(workId)
     },
@@ -153,6 +163,10 @@ export function cloudBench(
     told,
     /** What each of them was told about. */
     kinds,
+    /** Works whose waiting message is not their person's own. */
+    others,
+    /** With `all`, computers make no Vault key. */
+    keyless,
     /** People who are not, or no longer, in any team. */
     outside,
     tokens,

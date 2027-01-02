@@ -429,6 +429,7 @@
   "GET /teams/:teamId/mexerica-cloud": "member",
   "GET /teams/:teamId/mexerica-cloud-work": "member",
   "POST /teams/:teamId/mexerica-cloud-work/:projectId/:sessionId/:action": "member",
+  "POST /teams/:teamId/mexerica-cloud-work/keys": "member",
   "POST /teams/:teamId/mexerica-cloud/reserve": "admin",
   "POST /teams/:teamId/mexerica-cloud/resume": "admin",
   "GET /teams/:teamId/mexerica-cloud-simulator": "admin",
