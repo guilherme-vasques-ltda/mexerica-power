@@ -8,6 +8,7 @@ import { withoutOptionImages } from '@/mexerica/option-images/shown'
 import { publicExplanation } from '@/mexerica/question-explain/record'
 import { serializeSessionCheckpoint } from '@/mexerica/session-checkpoint'
 import { workExecutionOf } from '@/mexerica/work-executor/view'
+import { shownStatus } from '@/mexerica/decision-cards/shown-cut'
 
 import type { ClosedInputRequest } from '@/lib/agent/db/closed-input-requests'
 import type { ConversationInputRequests } from '@/lib/agent/db/pending-decision'
@@ -90,7 +91,9 @@ export function serializeConversationDoc(
   if (workExecution) rest.workExecution = workExecution
 
   // A turn that ends after nobody approved its step did not do it: the lists must not say Done.
-  if ((approvalCards as ApprovalCard[] | undefined)?.some(({ status }) => status === 'timed_out'))
+  if (
+    (approvalCards as ApprovalCard[] | undefined)?.some((card) => shownStatus(card) === 'timed_out')
+  )
     rest.expiredApproval = true
 
   // Mexerica (MEP-1782): the points a running turn is under are the owner's automation text.

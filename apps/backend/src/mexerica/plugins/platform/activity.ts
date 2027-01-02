@@ -1,6 +1,7 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 export const ACTIVITY_COLLECTION = 'mexerica_plugin_activity'
 export const ACTIVITY_RETENTION_DAYS = 180
@@ -91,7 +92,7 @@ function indexes() {
 
 /** The same person always maps to the same digest, so their rows can be found and erased. */
 export const opaqueActor = (userId: string) =>
-  createHash('sha256').update(`mexerica-plugin-actor:${userId}`).digest('hex').slice(0, 32)
+  sha256Hex(`mexerica-plugin-actor:${userId}`).slice(0, 32)
 
 const oneOf = <T extends string>(list: readonly T[], value: unknown): value is T =>
   typeof value === 'string' && (list as readonly string[]).includes(value)

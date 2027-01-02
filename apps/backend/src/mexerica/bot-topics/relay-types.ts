@@ -1,6 +1,5 @@
-import { createHash } from 'node:crypto'
-
 import { fenceUntrusted } from '@/lib/agent/untrusted-content'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 export type BotTopicRelay = { kind: 'result' } | { kind: 'question' | 'answer'; questionId: string }
 
@@ -8,7 +7,7 @@ export const RELAY_ID = /^topic-note-[a-f0-9]{64}$/u
 export const ANSWER_TOPIC_QUESTION_TOOL = 'answer_bot_topic_question'
 
 export function topicRelayId(...key: string[]) {
-  return `topic-note-${createHash('sha256').update(JSON.stringify(key)).digest('hex')}`
+  return `topic-note-${sha256Hex(JSON.stringify(key))}`
 }
 
 export const topicAnswerId = (questionId: string) => topicRelayId('answer', questionId)

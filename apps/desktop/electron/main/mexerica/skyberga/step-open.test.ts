@@ -201,3 +201,76 @@ for (const [name, tab, page, asked, next] of [
       assert.ok(took >= after && took < after + 1500, String(took))
     }
   })
+
+for (const [name, title] of [
+  ['with another title', 'Order 2'],
+  ['with the same title', undefined],
+] as const)
+  test(`the page of a tab that had the address is left alone until it loads again: ${name}`, async () => {
+    for (const reloads of [100, 700, 3000]) {
+      const mac = fakeMac()
+      const safari = mac.windows.Safari!
+      const page = (value?: string) => [
+        { role: 'AXWebArea', label: 'Order' },
+        { role: 'AXTextField', label: 'Note', value },
+      ]
+      const [asked, old] = ['https://lab.test/?order=2', page('a draft')]
+
+      mac.front = 'Safari'
+      Object.assign(safari, {
+        site: 'https://lab.test',
+        address: 'https://lab.test/?order=1',
+        tab: '1/a:1:1',
+        controls: page(),
+      })
+      mac.opened = () => {
+        setTimeout(() => {
+          Object.assign(safari, { address: asked, tab: '1/a:2:2', controls: old, stale: true })
+          if (title) safari.title = title
+        }, 100)
+        setTimeout(
+          () => Object.assign(safari, { tab: '1/a:3:2', controls: page(), stale: false }),
+          100 + reloads,
+        )
+      }
+      const { controller, steps } = await fakeSession(mac)
+      const began = performance.now()
+
+      steps.start(
+        controller.grant()!,
+        'turn',
+        'work',
+        readWorkSteps([
+          { action: 'open_url', url: asked },
+          { action: 'type', role: 'AXTextField', label: 'Note', text: 'paid' },
+        ])!,
+      )
+      const report = await steps.wait('work', 30_000)
+      const took = performance.now() - began
+
+      assert.equal(report?.status, 'done')
+      assert.deepEqual([old[1]!.value, safari.controls[1]!.value], ['a draft', 'paid'])
+      assert.ok(took >= reloads && took < reloads + 1500, String(took))
+    }
+  })
+
+test('a page of the site that only changes its title is not the one just opened', async () => {
+  const mac = fakeMac()
+  const safari = mac.windows.Safari!
+
+  mac.front = 'Safari'
+  Object.assign(safari, { site: 'https://lab.test', address: 'https://lab.test/' })
+  mac.opened = () => {
+    safari.title = '(1) Lab'
+  }
+  const { controller, steps } = await fakeSession(mac)
+
+  steps.start(
+    controller.grant()!,
+    'turn',
+    'work',
+    readWorkSteps([{ action: 'open_url', url: 'https://lab.test/?order=2' }])!,
+  )
+
+  assert.equal((await steps.wait('work', 30_000))?.status, 'uncertain')
+})

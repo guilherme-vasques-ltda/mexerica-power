@@ -4,7 +4,7 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## Datas em tarefas privadas
 
-O piloto depende de `MEXERICA_SCHEDULED_PEOPLE_DATES`, desligado por padrão. Quando as checagens e Pessoas estiverem disponíveis, o editor da rotina com horário oferece uma data pelo nome exato. Escolha todos ou uma pessoa. Mostrar os campos conferidos antes de pedir autorização. Se mudar a seleção, exigir novo aceite. A tarefa recebe apenas o sinal de coincidência, sem dados do contato. Editar as instruções ou o horário suspende a permissão anterior. A leitura geral de Pessoas segue indisponível.
+Depende de `MEXERICA_SCHEDULED_PEOPLE_DATES`, ligado por padrão; `false` desliga. Quando as checagens e Pessoas estiverem disponíveis, o editor da rotina com horário oferece uma data pelo nome exato. Escolha todos ou uma pessoa. Mostrar os campos conferidos antes de pedir autorização. Se mudar a seleção, exigir novo aceite. A tarefa recebe apenas o sinal de coincidência, sem dados do contato. Editar as instruções ou o horário suspende a permissão anterior. A leitura geral de Pessoas segue indisponível.
 
 ## Desktop v5
 

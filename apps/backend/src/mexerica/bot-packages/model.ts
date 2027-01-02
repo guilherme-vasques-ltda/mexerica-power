@@ -1,9 +1,9 @@
 // Complete Bot packages (MEP-1935). Pure rules: what a package leaves in a Bot, what an update may
 // change, and what the Bot is told about it. A package lists the connections it needs and never
 // carries one, so nothing here connects an account or gives access.
-import { createHash } from 'node:crypto'
 
 import { parseSkillDescription } from '@/lib/agent/skill-store/service/shared'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import type { BotBundle } from '@/lib/agent/bot-import/manifest'
 
@@ -46,7 +46,7 @@ export const PACKAGE_LIMITS = {
   memoryChars: 500,
 } as const
 
-export const textHash = (text: string) => createHash('sha256').update(text.trim()).digest('hex')
+export const textHash = (text: string) => sha256Hex(text.trim())
 
 const memoryOf = (text: string): PackageMemory => {
   const shipped = textHash(text)

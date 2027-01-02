@@ -24,6 +24,7 @@ import { draftIncomplete, draftValue, providerDraft } from './customProviderDraf
 import { CustomProviderFields } from './CustomProviderFields'
 import { BoxAgentResult, RuntimeLoginBody } from './RuntimeLoginBody'
 import { RuntimeLoginActions } from './RuntimeLoginDialog'
+import { signInAccount } from './runtimeLogin'
 import { Field } from './shared'
 import { inputClasses } from './styles'
 import { useRuntimeLogin } from './useRuntimeLogin'
@@ -59,7 +60,8 @@ export function BoxAgentSetup({
   /** Shows it in place of the dialog, as on a page of its own. */
   frame?: ComponentType<ComponentProps<typeof Modal>>
 }) {
-  const { label, account } = agentProvider(provider)
+  const { label } = agentProvider(provider)
+  const account = signInAccount(provider)
   const [name, setName] = useState(() => defaultAgentName(agents, provider))
   const [creating, setCreating] = useState(false)
   const [created, setCreated] = useState<DeviceAgentInstance | null>(null)

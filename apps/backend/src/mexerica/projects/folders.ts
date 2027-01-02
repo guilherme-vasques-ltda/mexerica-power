@@ -1,12 +1,12 @@
 // Where each person's computers keep a project (MEP-1314, Pastas): the state only. The path itself
 // stays on the computer; the server keeps, per person, project and computer, an opaque reference,
 // the computer's name and whether each repository's folder is ready.
-import { createHash } from 'node:crypto'
 
 import { z } from 'zod'
 
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { db } from '@/lib/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import type { ProjectDoc } from './schema'
 
@@ -58,9 +58,7 @@ export const folderReportSchema = z
 export type FolderReport = z.infer<typeof folderReportSchema>
 
 const idOf = (owner: FolderOwner, device: string) =>
-  createHash('sha256')
-    .update([owner.teamId, owner.projectId, owner.userId, device].join('\0'))
-    .digest('hex')
+  sha256Hex([owner.teamId, owner.projectId, owner.userId, device].join('\0'))
 
 const inProject = (project: ProjectDoc) => {
   const names = new Set(project.repos.map((repo) => repo.fullName.toLowerCase()))
@@ -124,10 +122,7 @@ export async function repoNamesOn(
   const local = runtimeId ? parseLocalRuntimeId(runtimeId) : undefined
 
   if (!local) return new Map()
-  const device = createHash('sha256')
-    .update(`mexerica-project-folders\0${local.deviceId}`)
-    .digest('hex')
-    .slice(0, 32)
+  const device = sha256Hex(`mexerica-project-folders\0${local.deviceId}`).slice(0, 32)
   const owner = { teamId: project.teamId, projectId: project._id, userId: local.userId }
   const doc = await projectFolders().findOne({ _id: idOf(owner, device) })
 

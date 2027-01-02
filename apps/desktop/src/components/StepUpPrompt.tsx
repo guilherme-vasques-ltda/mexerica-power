@@ -6,12 +6,20 @@ import { t } from '../i18n'
 import { onStepUp } from '../lib/stepUp'
 import { PanelErrorBoundary } from '../mexerica/error-recovery/PanelErrorBoundary'
 
+import type { StepUpKind } from '../lib/stepUp'
+
 const LazyMfaCodeDialog = lazy(() =>
   import('./MfaCodeDialog').then((m) => ({ default: m.MfaCodeDialog })),
+)
+const LazySignInAgainDialog = lazy(() =>
+  import('../mexerica/web-sign-in-again/SignInAgainDialog').then((m) => ({
+    default: m.SignInAgainDialog,
+  })),
 )
 
 type PendingStepUp = {
   id: number
+  kind: StepUpKind
   resolve: (ok: boolean) => void
 }
 
@@ -27,11 +35,11 @@ export function StepUpPrompt() {
 
   useEffect(() => {
     onStepUp(
-      () =>
+      (kind) =>
         new Promise<boolean>((done) => {
           nextIdRef.current += 1
           resolveRef.current = done
-          setPending({ id: nextIdRef.current, resolve: done })
+          setPending({ id: nextIdRef.current, kind, resolve: done })
         }),
     )
 
@@ -66,7 +74,7 @@ export function StepUpPrompt() {
     >
       <Suspense fallback={null}>
         <LazyMfaCodeDialog
-          open={pending !== null}
+          open={pending?.kind === 'mfa'}
           // Any action can ask for a code, including one confirmed in a dialog that
           // stays open until the action settles (#5817): this goes above them all.
           layer="stepUp"
@@ -83,6 +91,13 @@ export function StepUpPrompt() {
           }}
           onClose={() => finish(false)}
         />
+        {pending?.kind === 'sign_in' && (
+          <LazySignInAgainDialog
+            key={pending.id}
+            onDone={() => finish(true)}
+            onClose={() => finish(false)}
+          />
+        )}
       </Suspense>
     </PanelErrorBoundary>
   )

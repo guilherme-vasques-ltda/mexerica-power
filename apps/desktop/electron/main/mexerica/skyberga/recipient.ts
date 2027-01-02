@@ -111,7 +111,7 @@ export const newRequest = (drafts: Drafts): Drafts => ({
 const PAGE = 'url:'
 
 const opensPlace = ({ direct }: WorkStep) =>
-  direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
+  /^(?:open_app|switch_app|switch_window|open_url)$/u.test(direct?.action ?? '')
 
 export const addresses = (label: string) => ADDRESS.test(plain(label))
 

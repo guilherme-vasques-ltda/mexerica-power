@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { createHash } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
@@ -15,6 +14,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { isHiddenSession } from '@/lib/identity/token-team-scope'
 import { isDuplicateKey } from '@/mexerica/duplicate-key'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { groupBotPause, groupBotPauseField } from '../group-bot-pause/state'
 
@@ -86,7 +86,7 @@ function audienceOf(chat: AgentConversation) {
     [...(chat.guestAgentIds ?? [])].sort(byCodeUnit),
   ]
 
-  return createHash('sha256').update(JSON.stringify(audience)).digest('hex')
+  return sha256Hex(JSON.stringify(audience))
 }
 
 export async function groupTarget(

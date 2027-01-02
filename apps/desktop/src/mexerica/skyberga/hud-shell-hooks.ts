@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+import { flushSync } from 'react-dom'
 
 import type { SkybergaSettingsState, SkybergaShortcuts } from './bridge.ts'
 import type { LiveConfig } from './live-bridge.ts'
 import type { SkybergaPreloadApi } from './preload-adapter.ts'
+import type { SkybergaHudHandle } from './SkybergaHud'
+import type { RefObject } from 'react'
 
 /** What Settings says of Live: the config the person chose, whole, and whether they allowed it. */
 export type HudLiveSettings = {
@@ -95,4 +99,43 @@ export function useContentSize(
   }, [onContentSize])
 
   return ref
+}
+
+type Places = {
+  /** Drawn as the bar, where the place to write is only on the page while it is open. */
+  bar: boolean
+  setOpen: (open: boolean) => void
+  cropRef: RefObject<HTMLElement | null>
+  writeRef: RefObject<HTMLInputElement | null>
+  handle: RefObject<SkybergaHudHandle | null>
+  onAsked: (next: (count: number) => number) => void
+}
+
+/**
+ * Main asks for the keyboard and names the place. `approval` lands on the approval card and starts
+ * its 250 ms again, or does nothing when there is no card. `composer` lands on the place to write:
+ * the question of the crop being checked, or else the composer. Neither ever lands on the other's.
+ * Gives back what opens the bar with the place to write ready, for a click on its words.
+ */
+export function useFocusRequests(api: SkybergaPreloadApi, places: Places) {
+  const { bar, setOpen, cropRef, writeRef, handle, onAsked } = places
+  const toWrite = useCallback(() => {
+    flushSync(() => setOpen(true))
+    writeRef.current?.focus()
+  }, [setOpen, writeRef])
+
+  useEffect(
+    () =>
+      api.onFocusRequest((target) => {
+        const question = target === 'composer' ? cropRef.current?.querySelector('input') : null
+
+        if (question) question.focus()
+        else if (bar && target === 'composer') toWrite()
+        else handle.current?.focus(target)
+        onAsked((count) => count + 1)
+      }),
+    [api, bar, toWrite, cropRef, handle, onAsked],
+  )
+
+  return toWrite
 }

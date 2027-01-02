@@ -21,8 +21,6 @@ const frame = {
   needs: null,
   hold: false,
   missed: false,
-  notch: null,
-  home: true,
   ending: null,
   halt: 'running',
   live: null,

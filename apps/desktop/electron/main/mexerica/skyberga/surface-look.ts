@@ -19,6 +19,8 @@ export type Sample = Surface & {
   stepTab?: string
   /** Whether the page in front is at the address the question named. */
   atAddress?: boolean
+  /** Whether that page loaded after the address was opened. */
+  newPage?: boolean
 }
 /** Asks for the pages of a browser window too. */
 const PAGES = ['--pages', BROWSER_APPS.map(({ source }) => source).join('|')]
@@ -36,13 +38,14 @@ function sampleOf(value: Sample): Sample | null {
   )
     return null
 
-  const { tab, stepTab, atAddress, pageTakesExecution, noteApp, ...sample } = value
+  const { tab, stepTab, atAddress, newPage, pageTakesExecution, noteApp, ...sample } = value
 
   return {
     ...sample,
     ...(typeof tab === 'string' && { tab }),
     ...(typeof stepTab === 'string' && { stepTab }),
     ...(typeof atAddress === 'boolean' && { atAddress }),
+    ...(typeof newPage === 'boolean' && { newPage }),
     ...(typeof pageTakesExecution === 'boolean' && { pageTakesExecution }),
     ...(noteApp === true && { noteApp }),
     category: 'ordinary',

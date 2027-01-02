@@ -1,11 +1,10 @@
-import { createHash } from 'node:crypto'
-
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb } from '@/lib/db'
 import { claimPersonalCredential } from '@/lib/personal-credentials'
 import { UNVERIFIED_COMPOSIO_LOGIN } from '@/lib/personal-credentials/composio'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 import { personalCredentialPendingOAuth, personalCredentials } from '@/models'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
@@ -17,7 +16,7 @@ async function stage(state: string, accountId: string) {
     _id: state,
     userId,
     provider: 'google-drive',
-    codeHash: createHash('sha256').update(`code-${state}`).digest('hex'),
+    codeHash: sha256Hex(`code-${state}`),
     staged: {
       providerUserId: accountId,
       login: UNVERIFIED_COMPOSIO_LOGIN,

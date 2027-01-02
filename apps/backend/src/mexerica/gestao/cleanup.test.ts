@@ -1,6 +1,8 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 
 import { describe, expect, test } from 'bun:test'
+
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { KEY, NOW, OWNER_TOKEN, setup, signedRequest } from './app-test-support'
 import { CHANNEL_HEADERS, channelText, signChannel } from './channel'
@@ -96,7 +98,7 @@ describe('the body', () => {
       target: '/v1/accounts/find',
       timestamp: String(NOW.getTime()),
       nonce: randomBytes(16).toString('base64url'),
-      bodyHash: createHash('sha256').update(big).digest('hex'),
+      bodyHash: sha256Hex(big),
       session: OWNER_TOKEN,
       clientIp: '203.0.113.7',
     }

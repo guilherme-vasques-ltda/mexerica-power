@@ -1,5 +1,4 @@
 import { spawn, spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import {
   existsSync,
   mkdirSync,
@@ -17,6 +16,7 @@ import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 
 import { discoverSkills } from '@/lib/agent/skill-store/github/discover'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 import { scanSkill } from '@/mexerica/skill-validation/scan'
 
 import { packArchive } from '../archive'
@@ -239,10 +239,10 @@ describe('run.mjs', () => {
 
   linux('a folder that stopped work left behind does not hold the same command', () => {
     editor('exit 0')
-    const id = createHash('sha256')
-      .update(JSON.stringify(['edit', realpathSync(videos), ...call.slice(2)]))
-      .digest('hex')
-      .slice(0, 16)
+    const id = sha256Hex(JSON.stringify(['edit', realpathSync(videos), ...call.slice(2)])).slice(
+      0,
+      16,
+    )
     const left = join(programs, 'video', 'jobs', id)
 
     mkdirSync(left, { recursive: true })

@@ -1,6 +1,7 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 
 import { db } from '@/lib/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import type { ConfirmedBots } from '../connection-bot-access'
 import type { OfficialMcpProviderId } from './providers'
@@ -142,7 +143,7 @@ export function ready(): Promise<unknown> {
   return indexes
 }
 
-export const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
+export const sha256 = (value: string) => sha256Hex(value)
 
 export const randomToken = () => randomBytes(32).toString('base64url')
 

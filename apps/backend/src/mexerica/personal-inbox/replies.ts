@@ -1,11 +1,11 @@
 // A reply sent in the person's name, once. The app names the operation; the server records it
 // before anything leaves, never the text, and when the answer does not come back it only looks for
 // the message at the source. It never sends again by itself. No source is named here.
-import { createHash } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { isDuplicateKey } from '@/mexerica/duplicate-key'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { ownedAccount } from './accounts'
 import { inboxUnavailable, requireProvider } from './availability'
@@ -35,10 +35,7 @@ export type { ReplyResult } from './reply-state'
 
 const clean = (text: string) => text.replaceAll('\r\n', '\n').trim()
 
-const hashOf = (operationId: string, text: string) =>
-  createHash('sha256')
-    .update(`${operationId}\n${clean(text)}`)
-    .digest('hex')
+const hashOf = (operationId: string, text: string) => sha256Hex(`${operationId}\n${clean(text)}`)
 
 function repliesOf(row: InboxAccountRow): InboxReplies {
   const provider = requireProvider(row.source)

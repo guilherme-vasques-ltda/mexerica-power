@@ -4,10 +4,11 @@ import { agentConversations } from '@/lib/agent/db/shared'
 
 import { closeCard, waitingCard } from './store'
 
+import type { KeptMarks } from './kept-yes'
 import type { ApprovalCard, WaitAddress } from './store'
 import type { PreviewDecision } from '@/lib/claude-code-preview/decision-waiter'
 
-export type YesMarks = {
+export type YesMarks = KeptMarks & {
   /** When the person said yes, until a turn closes the card: their computer forgets it with its turn. */
   yesAt?: Date
   /** Its yes never reached the computer, which asked the person again. */
@@ -86,9 +87,8 @@ export async function closeUnanswered(wait: WaitAddress, now = new Date()) {
   )
   const cards = row?.approvalCards ?? []
   const { toolCallId: call, deadlineAt } = cards.find((card) => card.waitId === waitId) ?? {}
-  const expires =
-    (deadlineAt !== undefined && deadlineAt <= now) ||
-    cards.some((card) => card.toolCallId === call && card.askedAgain)
+  const askedAgain = cards.some((card) => ranAs(card) === call && card.askedAgain)
+  const expires = askedAgain || (deadlineAt !== undefined && deadlineAt <= now)
   const open = { ...waitingCard(wait), yesAt: { $exists: false } }
 
   await agentConversations().updateOne(
@@ -99,6 +99,7 @@ export async function closeUnanswered(wait: WaitAddress, now = new Date()) {
         'approvalCards.$.resolvedAt': now,
         ...(expires && { 'approvalCards.$.timedOutAt': now }),
       },
+      ...(!expires && { $unset: { 'approvalCards.$.action': '' } }),
     },
   )
 }
@@ -131,13 +132,16 @@ export async function dropUnheardYes(wait: WaitAddress) {
         'approvalCards.$.resolvedAt': new Date(),
         'approvalCards.$.askedAgain': true,
       },
-      $unset: { 'approvalCards.$.decision': '' },
+      $unset: { 'approvalCards.$.decision': '', 'approvalCards.$.action': '' },
     },
   )
 
   return matchedCount > 0
 }
 
+/** The call its yes lets run: the one that asked, or the same one made again after a crash. */
+export const ranAs = ({ spentBy, toolCallId }: ApprovalCard) => spentBy ?? toolCallId
+
 /** Whether the card that took its place is on record. */
 export const hasNewCard = (card: ApprovalCard, cards: ApprovalCard[]) =>
-  cards.some((other) => other.toolCallId === card.toolCallId && other.askedAt > card.askedAt)
+  cards.some((other) => other.toolCallId === ranAs(card) && other.askedAt > card.askedAt)

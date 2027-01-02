@@ -1,15 +1,14 @@
-import { createHash } from 'node:crypto'
-
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { chatRoutes } from '@/config/mexerica-ai-gateway'
 import { getConversationBySessionId } from '@/lib/agent/db'
-import { agentTriggers } from '@/lib/agent/trigger-db'
 import { liveAttachment } from '@/lib/agent/db/shared'
+import { agentTriggers } from '@/lib/agent/trigger-db'
 import { displayedPick } from '@/lib/claude-code-preview/session-config-options'
 import { getTeamMembership } from '@/lib/identity'
 import { users } from '@/lib/identity/shared'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { mexericaAiAllowed } from '../ai-gateway-account'
 import { hiddenAreasOf } from '../area-preferences/store'
@@ -28,8 +27,7 @@ import type { ReadGrant } from './personal-store'
 import type { PermissionScope } from './store'
 import type { AgentConversation } from '@/lib/agent/db'
 
-export const digest = (...values: unknown[]) =>
-  createHash('sha256').update(JSON.stringify(values)).digest('hex')
+export const digest = (...values: unknown[]) => sha256Hex(JSON.stringify(values))
 
 export const activePersonalOwner = ({ userId, teamId }: Omit<PermissionScope, 'triggerId'>) =>
   Promise.all([
