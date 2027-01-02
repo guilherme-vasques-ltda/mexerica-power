@@ -74,3 +74,20 @@ test('an icon read as a sign is no word, and letters not really read are asked a
   assert.equal(read(['Playing now', 1], ['Pag', 0.3]), 'press')
   for (const sign of ['$', '€', '✓', '×', '🗑']) assert.equal(read([sign, 0.3]), 'press', sign)
 })
+
+test('a sign read as one or two letters is asked about', () => {
+  for (const word of ['S', 'x', 'V', 'RS', 'R 5'])
+    assert.equal(risk(word, 'an icon; likes the song'), 'press', word)
+  for (const word of ['7', '地図']) assert.equal(risk(word, 'an icon; picks it'), 'clear', word)
+})
+
+test('with no word on it, a place whose use the AI does not tell is asked about', () => {
+  const away = { x: 450, y: 340, width: 100, height: 20 }
+  const told = (sees: string) =>
+    riskAt(drawing, page, at, sees, [{ text: 'Map', rect: away, confidence: 1 } as never]).kind
+
+  for (const sees of ['um ícone', 'an icon with a dollar sign', 'アイコン', 'an icon; ?', ''])
+    assert.equal(told(sees), 'press', sees)
+  for (const sees of ['red pin; picks the place', '赤いピン；場所を選ぶ'])
+    assert.equal(told(sees), 'clear', sees)
+})

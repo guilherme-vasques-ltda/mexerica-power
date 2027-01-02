@@ -28,7 +28,8 @@ export const SEEN_FIELDS = {
   sees: {
     type: 'string',
     maxLength: 200,
-    description: 'For click_seen: in a few words, what is at that place and what it does.',
+    description:
+      'For click_seen: in a few words, what is at that place, then ";" and what it does, as in: red pin; picks the place.',
   },
 } as const
 

@@ -26,6 +26,13 @@ const FEW = 3
 /** Money, a check, a cross or a bin: what an icon that pays, approves, refuses or deletes is read as. */
 const SIGN = /[\p{Sc}✓✔✅×✕✖🗑]/u
 
+/** One or two letters. A "$" may be read as an "S", and a cross as an "x". */
+const SHORT = /^\P{L}*(?:\p{L}\P{L}*){1,2}$/u
+/** Scripts in which one or two characters are a whole word. */
+const WHOLE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
+/** The AI says what is there and, after a ";", what it does. */
+const tellsUse = (sees: string) => /;.*\p{L}/su.test(sees.normalize('NFKC'))
+
 const contains = (frame: Bounds, { x, y }: SeenAt) =>
   x >= frame.x && y >= frame.y && x < frame.x + frame.width && y < frame.y + frame.height
 const meets = (a: Bounds, b: Bounds) =>
@@ -108,8 +115,16 @@ export function riskAt(
     ({ text, rect, confidence = 1 }) =>
       confidence < SURE && /[\p{L}\p{N}]/u.test(text) && meets(rect, near),
   )
+  const there = (read ?? []).flatMap(({ text, rect }) =>
+    contains(rect, at) && /[\p{L}\p{N}]/u.test(text) ? text : [],
+  )
+  // A drawn sign is often not read at all: with no word on it, somebody has to tell what it does.
+  const unknown = there.length
+    ? there.some((text) => SHORT.test(text) && !WHOLE.test(text))
+    : !tellsUse(sees)
 
-  if (!read?.length || unsure || words.some(careful)) return { kind: 'press', role: top.role }
+  if (!read?.length || unsure || unknown || words.some(careful))
+    return { kind: 'press', role: top.role }
   const named = nodes.filter(
     (node) =>
       PRESSED.test(node.role) && node.frame && meets(node.frame, area) && textsOf(node).length,
