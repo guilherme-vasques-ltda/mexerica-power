@@ -3,12 +3,17 @@ import type { CornerBrowserAction } from '../../../../../shared/mexerica/skyberg
 
 const PASSIVE = new Set(['pause', 'stop', 'close', 'expand', 'shrink'])
 
-export function cornerActionGate(action: CornerBrowserAction, focused: boolean, shownFor: number) {
+export function cornerActionGate(
+  action: CornerBrowserAction,
+  focused: boolean,
+  shownFor: number,
+  appActive: boolean,
+) {
   if (action.type === 'answer') {
     if (!action.yes) return 'allow'
     if (shownFor < CORNER_SEND_SETTLE_MS) return 'ignore'
 
-    return focused ? 'allow' : 'focus-required'
+    return focused && appActive ? 'allow' : 'focus-required'
   }
 
   return focused || PASSIVE.has(action.type) ? 'allow' : 'ignore'
