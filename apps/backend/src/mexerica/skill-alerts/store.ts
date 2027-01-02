@@ -73,8 +73,13 @@ export async function recordFindings(
   const same = (a: SkillFinding, b: SkillFinding) =>
     a.name === b.name && a.digest === b.digest && a.reason === b.reason
 
+  // "Stop using" is about these files, whatever else is found in them later.
+  const settled = (alert: SkillAlert, { name, digest, stopped }: SkillFinding) =>
+    alert.name === name && alert.digest === digest && alert.decision === 'stop' && !stopped
+
   for (const finding of found)
-    if (!known.some((alert) => same(alert, finding))) await raise(scope, finding)
+    if (!known.some((alert) => same(alert, finding) || settled(alert, finding)))
+      await raise(scope, finding)
   for (const { _id, name, digest } of known)
     if (cleared(name)) await alerts().deleteOne({ _id, digest })
 }
