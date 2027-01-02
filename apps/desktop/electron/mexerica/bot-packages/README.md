@@ -81,7 +81,7 @@ As cinco rotinas usam o agendador do Power e as habilidades adaptadas do [Spark 
 
 ### Leitura de Notas
 
-As outras dez rotinas usam a leitura privada de Notas, quando o servidor a oferece. Em **Editar automação**, selecione uma categoria restrita, confira o que será enviado à IA e autorize a leitura para aquela rotina. O relatório fica no histórico privado. Esse modo recebe o recorte e o texto da rotina, sem ferramentas, memória ou histórico de conversa. Por isso cada instrução agendada descreve a análise inteira. Sem a função, use os comandos com os dados escolhidos no chat.
+A rotina de Recursos Humanos lê só **Minhas tarefas**. As outras nove usam a leitura privada de Notas, quando o servidor a oferece. Em **Editar automação**, selecione uma categoria restrita, confira o que será enviado à IA e autorize a leitura para aquela rotina. O relatório fica no histórico privado. Esse modo recebe o recorte e o texto da rotina, sem ferramentas, memória ou histórico de conversa. Por isso cada instrução agendada descreve a análise inteira. Sem a função, use os comandos com os dados escolhidos no chat.
 
 ## Contabilidade Brasil
 
