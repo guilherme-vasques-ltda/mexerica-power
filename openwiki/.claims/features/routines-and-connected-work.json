@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:172186c5fba3096857b7e6e09ae41b2236b38e4e568000e55835ad10e281b1d9",
+  "claims": [
+    {
+      "id": "claim_9497dd07711e4c5d832bb4ee49f10403",
+      "statement": "The Todoist switch is on unless MEXERICA_TODOIST is 0, false, no or off.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-todoist.ts#L3-L11",
+          "version": "repo-lines-v1:sha256:e88943fbaa5509b0392f7f924951d5413bc7f62e14a6a95a0e3fb71847c2e6d0:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjFkMjZmY2NlYzYzZWFmMTc5NjQyNWQ4MWM4NzgzNTQzZDYzZTA4ZGY2MDgyM2M1MTMwZjM0MmZlYjkwNDU5OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGMzMjc5YmUzMTNiODk5NmFjYmFkMGUxZDVmOWFjZGFmZDNkNThhNmJjNWVjOTI1NTMzYWUxZmFjYzBlMzJiYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY3MzlhMDZjMWNiYjEyNDRlMzM2M2QzOGJjZjlmYTUwY2U4NGZlZDM5OWMyMTkzYTNjN2YwOGQ1OTkxOGIyYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_164c4fe39eb54322b23053ddc82d9d2a",
+      "statement": "A Todoist account is stored with the purpose bots or sync.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/todoist/store.ts#L11-L11",
+          "version": "repo-lines-v1:sha256:6286d62989b2902d62d1e560e8139b3bcecaeae11015997abe1ccd672b4e2102:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjI4NmQ2Mjk4OWIyOTAyZDYyZDFlNTYwZTgxMzliM2JjZWNhZWFlMTEwMTU5OTdhYmUxY2NkNjcyYjRlMjEwMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjI4NmQ2Mjk4OWIyOTAyZDYyZDFlNTYwZTgxMzliM2JjZWNhZWFlMTEwMTU5OTdhYmUxY2NkNjcyYjRlMjEwMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGFkNzI3YTZmY2Y1ZDIyMzY3ZjVlMTNmNWQzM2M3M2ZlZTcwZGM5NDYxODBhZTgyMjM3MWY3ZGMyYmNhM2VjNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTJhOTc0MmVkMDNjMTU2NTA4MjY0ZTRmZjIxODQ4YWVhNWVjMTdlMGRkMDY5MTUzYjY1MTg5MjQzYmJhZjMxMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_98fdd1463f394258982ef7c932701723",
+      "statement": "deletionOf reads the task, its project and every open task under it before the person is asked.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/todoist/deletion.ts#L13-L18",
+          "version": "repo-lines-v1:sha256:1433d0b7633a2d2ad91d6b13a14209dc9b62ee677a75cbe3018ead7d92603d1f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTJkMDJiNzA4MWNhNzZlOGY2ZGVmZTI3ODI4YTEyMTU0NDYzZGYzMjk5YzFkNGM0YThlZTM3NDZkOTQ1ZjNmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY3NzNlYTY2YWQ1OGY5NzZiNDNlMDZhMTQ4MjIxOWVmZjQzODFmZDIwNTM1YWUwY2IyNWUyZDdkZGFkOTA5ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmU4ZjdhZTNmNWY2NTI3Y2ZhZmJiYmMyNzg5YzA1MjdmZGE0NDYyMWFhOTk1YjJmOTMzMDljYmRlYTJmN2FmMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzNkNWU0OGI2Mjk4MDA5NzdjMTAyMjE5ZTgxNmIwZGY4MjgyZGExOWMxZDY3YjI1ZmFhNTM0NjA2MzcxMmM4YSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8b5b77e8080d494ba8f3cd539f1960f3",
+      "statement": "turnPlace says where a Bot's turn is answered: chat, schedule or null.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/todoist/place.ts#L16-L16",
+          "version": "repo-lines-v1:sha256:01cef65e9def28d7684d48416042f0c3b150bb46d6c53b22e0ac7d080eb9f223:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFjZWY2NWU5ZGVmMjhkNzY4NGQ0ODQxNjA0MmYwYzNiMTUwYmI0NmQ2YzUzYjIyZTBhYzdkMDgwZWI5ZjIyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFjZWY2NWU5ZGVmMjhkNzY4NGQ0ODQxNjA0MmYwYzNiMTUwYmI0NmQ2YzUzYjIyZTBhYzdkMDgwZWI5ZjIyMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2VhMzNkNTdlYzc0NzU1YmNlZGFhYWFlOTQ4YzU1NjAwOTc2NDg3NzRmYzhjY2FlMTU4YTRjNGViZjE0NDEwYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjU2ZDE4OGEzNWI5NDE4ZTBhMTRmNzliODFkZDk2NzUxNDNlNDhjNTk3ZDlmNjAyY2VlZTFlODY2ZjdlNDg1MSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/todoist/place.ts#L31-L31",
+          "version": "repo-lines-v1:sha256:d36295b5021f838a350bd9621899f64b4004940faaaa66f1c240606ca876a2e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDM2Mjk1YjUwMjFmODM4YTM1MGJkOTYyMTg5OWY2NGI0MDA0OTQwZmFhYWE2NmYxYzI0MDYwNmNhODc2YTJlNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDM2Mjk1YjUwMjFmODM4YTM1MGJkOTYyMTg5OWY2NGI0MDA0OTQwZmFhYWE2NmYxYzI0MDYwNmNhODc2YTJlNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzQwYzVkM2RjM2E3NzMwNzkzYzg5Mjc5NDhiNTU5NjY0MjA3Zjc5YmE4Nzc3M2MyMTUwMDQ0MzE5NjJmZDQ4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmFkZjIzMzM0ZGJlNmNiOWYwMGM0YjQ3Nzg2ZTdkYmM2NTdlMTJiZDdiN2I1OGJjZmUwZTEyMTZmNzI2YTI3MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_4f00e873f7914a13b15cf541de63cd36",
+      "statement": "projectAgenda builds the agenda from the rows it is given, for the time it is given.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/routine-agenda/tools.ts#L30-L33",
+          "version": "repo-lines-v1:sha256:0c804cd578a297b30914e204a2d8f868cddd30df576b2b1a4c7cef3a9e8285df:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDkyYzgzMjBjNDFhMWZiNmQ3MDFlNWYzNGM2ZjJiNzI0YzgwMjU2ZTg1NDc3ZTZmNmNiMWQ1MjAyMTQ2YmE1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTlkOWM4YzY2M2ZiM2E1M2I4YTA0MWJlNzk4NDIzYTEyMTY1OWEyZjc5YzRhYTI4ZDUxZmJkNjk5ODRkMGVjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTZiYjJiZTYyMmQ1OWE5MjNlNDExZmQ1MjNlYTBjMmJiNWVlMmZjYmZkM2Q3OTZhMzAzMmI5ODZiYjdmY2I5ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2MwMTk1ZTQ3ZGEwYjA2N2IxNTgwY2IwMjEwNzFiNmZiNDkxMmVhNDQxMjdhYzIyNzI3YzQ0NTQ3YTcyN2VjMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2915f5e4b3a140b2b1dda00160d6a724",
+      "statement": "enqueueCompletedSlots does nothing when routine email is not available.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/routine-notices/completed.ts#L17-L20",
+          "version": "repo-lines-v1:sha256:482b562ed865e34d703bb4e3c666457debd93f499753196cc1ce166a43016a49:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGRjZWU3ZGMzMGVhYjkwOTk0NzlmOTZiY2ZkMGNkNjNmOTBmNjU3NzM0MDk0MWMzMTIwZWJhODI0NjExOWIwNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGRlMTRiMjkzM2E2MzE0Y2FjNTYwZGVkZDE1MmIzMWUxMDgwNzQzYmVjNDMxMmJmZTRlZjJlYzZkODEzYmY3MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGNmOTVmMmEyZmY0NTQ0MmUxMzVkMDRmNjZmYjI1NGJhNzAxMGVlMzJiZThiM2FjYTAwMjczZTE3N2QwOWYyMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_7e1cf8d6343b4888894f9f87883cae4d",
+      "statement": "Routine email needs the MEXERICA_ROUTINE_EMAILS switch, a configured email sender, and a sender that is not in development log mode.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/routine-notices/availability.ts#L4-L5",
+          "version": "repo-lines-v1:sha256:d2af0c1f90c809a99b0dc96e4fcc3409e3abee97c52c1c1ad3ea38784e9df514:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTkxMDQyOGEyMDVlNDcyYmFjMDE3ZTQ3YmFiMjViZTJjNzUxMTI0MmQzYjVjMTEwOTk5ZTdjYWQxMmFiNThhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjFiNjFjZWQzNjEyYWU2MmMyOTViN2JkMjliOWZhNTY3YTdlZTFkOGZlN2E5NWU1MDE4MjQ4OWEyNDZmODU0YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWRkZDQxMjQ2NTFkMGI2YzI0YjFmNzE2OWI0YWU3ZmE3N2M1ODY2MmNkYTJjOTlhODM5YWQwOWI1YjRlNzdiYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_cb849a922fc6464ebf1d1afb21fdc5f9",
+      "statement": "A person may receive at most 20 routine notices a day.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/routine-notices/delivery.ts#L23-L23",
+          "version": "repo-lines-v1:sha256:78588153dc33a6c59b292449a344a865a869758b2c2c109eddf64779d39073c3:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg1ODgxNTNkYzMzYTZjNTliMjkyNDQ5YTM0NGE4NjVhODY5NzU4YjJjMmMxMDllZGRmNjQ3NzlkMzkwNzNjMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg1ODgxNTNkYzMzYTZjNTliMjkyNDQ5YTM0NGE4NjVhODY5NzU4YjJjMmMxMDllZGRmNjQ3NzlkMzkwNzNjMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWE5YjczNzNkOGU1M2E3NDk1NzI1NTZhYjYyOTgwNjI1YTYyZDM4MTBhMjgyZWY5ODMyMjdhYmY1NzhjZWRiNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTFlMTc3ZDZlZDRmNDhhNDM3MzVmZTJjNmE5YzdhYzYxZmU2NDk3ZGU5NjQzNDA0MmY3OTZmNGU5NzY3MDE0YyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/routine-notices/delivery.ts#L66-L66",
+          "version": "repo-lines-v1:sha256:ddb085c15ffeeace4102383a9d4d0903c53aa2735d4e7505d2ef8409ad398c38:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGRiMDg1YzE1ZmZlZWFjZTQxMDIzODNhOWQ0ZDA5MDNjNTNhYTI3MzVkNGU3NTA1ZDJlZjg0MDlhZDM5OGMzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGRiMDg1YzE1ZmZlZWFjZTQxMDIzODNhOWQ0ZDA5MDNjNTNhYTI3MzVkNGU3NTA1ZDJlZjg0MDlhZDM5OGMzOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjgyMDA3MzI5Zjg4ZDE5ZTllYmViY2ZmN2JmNDc0OWYzNzBjY2RiNTJhYWMwNTJjMWM4ODQwMTE4N2M5NDVmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjIyNmVjZDU0NWM5OGVlMzMyM2EwZTg0YTdkYWM2NWUwYjJmYjJlODNkMzE1YzdkMDhlZmY5MGZkYjM5M2VlYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_46be3c73d55c415f9d12cf726745f84b",
+      "statement": "Routine reconnect is on by default through MEXERICA_ROUTINE_RECONNECT.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-gate-reads.ts#L11-L11",
+          "version": "repo-lines-v1:sha256:b6529abed3a4b3f09502024d6a3b0119fc2ff21383f1f611ba7e651bc6488ea0:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjY1MjlhYmVkM2E0YjNmMDk1MDIwMjRkNmEzYjAxMTlmYzJmZjIxMzgzZjFmNjExYmE3ZTY1MWJjNjQ4OGVhMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjY1MjlhYmVkM2E0YjNmMDk1MDIwMjRkNmEzYjAxMTlmYzJmZjIxMzgzZjFmNjExYmE3ZTY1MWJjNjQ4OGVhMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjIwMzA5ZGM3Y2FmY2FlYWJkNzhjOGIzMzQ4MzEzMDRiOTIzZDU3MmEyNzcxYzY4M2UzNjBmNDdmMGI0MWQ4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDA4NmMyZThkMTAxMjgzMzdlYmE4ZTIyZmZiOGRmNjdmYjhiYWQ0MjVhY2U5MzI5YzIyNjRiYjlhODIyZTY2MiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2b7470ac41aa47818230a3183316ca7b",
+      "statement": "sweepRoutineReconnects dispatches up to 25 routines whose recovery time has come.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/routine-reconnect/decide.ts#L213-L221",
+          "version": "repo-lines-v1:sha256:86287147a1e6103826f897207386ffee6dd64702923f3f6ef77c642b26b841c9:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWViZTYxMDJhZTdmOGE1ZDJkOTA0NmEyYThkZTc0NDE4MmVkNWM3YmQ1MTg1ZjI2ZjFlNDU3NTYwMGRlNGQyNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzllZTNlYmQ5ZmE4NDZmMzE4MTVmMWI3ZTA2ZDZiYjFmYzMwMGJhOTNmY2MwNzFhY2U3OTY0OWRjNWY0MTY0MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDQ3ZGM3NWE2ODY5MTc2NjhiYzVjMmU3YzQxOGI5OWMzZjZhYTY2ZmEyMjNkZjAxNWJlNjI5NDJhMWE0MmNlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTdlMjMwNDA2YWI2NDkwZjNjNzNlMWNmODZkYTUyYWJhZjc1NDM3NTQ5ODVmNTBiNTlmZjU3Yjg3OWJmZTNlOSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6f47369605264b4bb9e4fa065d121fc4",
+      "statement": "parsePlaceStart accepts exactly one field, event, and refuses any other field.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/place-automations/place.ts#L12-L19",
+          "version": "repo-lines-v1:sha256:0ab5042de26688563240b9d0e2d1e26fdab5db486c2cf11a3f3c1c3b3843d6a5:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTIyNTk1OTUwZTNlMDM5YTdkZmQ1ODExZTk0YjY0Yzk0MTIzZDllMzhhYzJlMmMwNjg4NjE4YzRjNmIxNDZjZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmYyZTZkNzg2NmUxZjJhMDgxMDZjZTEzYzcyMDY0YmU2ODUwMWJiMzU1YTY4ZDQ4NGE1NDg5MTYxOGE5NDVhNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODRmYjFiMTkxMjk3YjEzODZmNGQyY2NkZWMyYzRhNjE4MzlmN2JhMjdmNjkyN2UzZWM5MThjNzg4YTQ5YzUyNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjEwNzE0YTRhZjFlZDMwZDMzYmIyYjAyOGM3Y2Y3NmEzNzY1ZGJmMmE1YjU2NDgwMzczMjc0ZDY1ZGYyMDg5ZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_7433df236945481d8716ea4d3a3a41c2",
+      "statement": "sleepingBox finds the Box only when it has a sandbox, is not running cloud work, and is not present on the person's devices.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/sleep-review/asleep.ts#L19-L30",
+          "version": "repo-lines-v1:sha256:9f0f1a4ad6af9d49dee2d17e328acd911353078b3ece5fbc26fda22f3102a273:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwM2IyNTU0ZDYwOTcyMDEzYmYwNjJhNzI0MWY0Y2JkZmJiMDZlZGNiZjIyNjRlNDM1NjgxNjYxYjBiMWI3MzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViMjY1ZTJkMTI1ODhhMGY5ZTNkOGQwYjBiY2JlNTY0Njk2NTg3NTJmYjIzMTQ4YWUzOTBjYmM3OTk3NmQ4ZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2NDQ5MDZiZTc0ZDFlNmUyMzgwZDdkMzJmNWQ3MTk0MTM5NGVlMmEwYTRhYjk4OTNjYmFmZTIyZWMwNjdkZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5MWFmYTZkNWEyZTk5NDU5ZDA5OTVkNDczNDEyZTE5NjBjZGVhMGI0YjFhYzRkYmZkNjBmZTliZDdiMTgxOTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_12b464394f864472ac6b586df8e1b7f9",
+      "statement": "A sleep review waits up to 15 minutes for the Box to wake and may take 90 seconds.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/sleep-review/review.ts#L28-L29",
+          "version": "repo-lines-v1:sha256:a8b9b3cea56c4065175010f6a45b5033eba0bee70939e508726e8cf9af6d8b4a:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODRhNDk2ZTA2NjY2NTdhM2JkMzgwOTljNGY1ZGE1NmFjYWE0MmM4NGMwZWMyODJlY2U4YmMzMmFiZDE1NGQ1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWFkZWY2ODczYjgyZjhkODZjN2FiYjkyM2NlZTFhNDE1OWMxNzZhY2FmZjg0MzQxZjkwMWVhMTY1Y2Q0ZmZkNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2FkZGYwMTI2NDEyNWMzOTY3YmUwNmFjNGE3N2Q4ZGQ5MTkwODE2ZmY3MDIwMGQzNDA0ZGM3MTk5Mzk5ODQ5YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjYxZDZkNzc2MjkzMmVlYTY1NzE5Y2U1ODE5ZjZlMDIwZTUyZGU3MTAxYzI2ZmY3M2Y4YTc4NWZlMGIzZGFlYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6d3fb79d8e864e569078c54579f33957",
+      "statement": "The review prompt tells the model that it has no tools and reads only the quoted request and the diff.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/sleep-review/prompt.ts#L10-L11",
+          "version": "repo-lines-v1:sha256:cf2c0aa718b749049cf5fc001badadba7370ee193414a57941b896cc5ca02ec2:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjU1OTY3NTBiOWY4ZTI2YmZkNGM0OWRjYzljNTFjYThjZGYyMTVhODNlNGM2NjA2NDc3MzNjNmM1ZTg3N2ZkMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzk0ODJkNzQ2YjI4NTYwNTRkOWUwYzkwMmY0M2I1YTcyYjczMWMyOTNjYzdiMjYyMTg5Yjc3ZWFmODE1ZDIxYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTgwMzEyMDVkMTQ5ZDdkOGRiOTM0NjUxZWQwN2RlMTFlNDhmNGE5MDg4NGFlMWZjZTE5YjVmNmI1ZTJmODcyYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWI1Yzg4MzE4OTEwODFjZmM4ODRjNTE4NWExZWM0NWM3OWRhYjZlOWE5NjlhZjQ1MWYyYTEzNTNiYTg4N2QyMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_17c1d95c025e4e298a52b30fb8373aa1",
+      "statement": "canSend lets a guest comment only when the folder gives the comment right, and a request needs the request right as well.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/guest-folders/quota.ts#L11-L12",
+          "version": "repo-lines-v1:sha256:db72928194bf68f0fa3eec8fab6a4ae6af53a3f391bdd4cb6caeb92344f7cb39:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWFjMmVkNWEwYWU5NGYwYmFhMjZmYmRmYWMxYjI2OTJiMmMxZjllM2FkYmQ2YTBhNzA2NGI0ZDY1NGVmYTYwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDQxODdmNTQ0N2U5NWM3YTA4NDk1MWM2NTU5MGVjNjgxYjA4NDE0MzVlMmYzYThkNTM4ZDk0NTM0MjEwYTAzZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGZhZTJmZTA5MmRhNmYzMTg2NzgwYjc5NThmMWJmZGQyYmUwYTFmMzQyY2Q4ZDJkMTJlNWUyNDRjNDAxMjkzMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDZmOWNkMWZmNjFjNDE1MmU0YTA4YTNhYzAxN2ZkNmQxMzlhYWY1ODA1MzdhMjhjOGQzN2NmM2IxZTFjYjFhMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8020587d922046dc8ce1c9ba36ea042e",
+      "statement": "Guest sessions and invitations are kept as hashes.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/guest-folders/access.ts#L79-L80",
+          "version": "repo-lines-v1:sha256:26e512287a466c5a74de4a431b0b39359e4f0fae59977ea3e1b4935085b73dd2:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzE1Nzk4NGZiZjQ0ZWY0N2NiYzk1NzMzNjE0ZGNkZjNhNjNjNTk5YjFhMWUzZmQ5NDFhMmViNWRlYmJjNTE3OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDM5ZjAyZDY0OWNjZjBjOTcxNTU3YmRkNzFhNGMxNzZiMThjNzRhYTFlYzA0YzNhOGI2N2FiMTU4NjNlZmNhMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmNkOGI1ZDlhNTk3YTE3OTBhYmI5ZTNmZTg5MGFhZDk0NmI5NjM5N2RkN2NkNGU2NGFiZDA1MzQyNjEyOGQyNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWY5MzUzYzE5MmRmNTgxYmVjYzhlZDA2NGRhZjgxNGI4NjNkOWY3Yjk2ZGUzMjkzOWI2YjRjOWIzMzMzYmVkMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_4b1b84e393744cd7ae03738bef5ff14b",
+      "statement": "The support chat is available only when its switches and the operator link are on, and the chat switch is off by default.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-support-tickets.ts#L28-L37",
+          "version": "repo-lines-v1:sha256:2d1e8917e390a27f78c7c6a0994cac3a720915b11d9bcf482a862caaf6fdac0a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZjUyODBlZDE5YTRhMjJlZGQ2ZTUzMWQyODVlMmJiMjE5Y2VhYjRkZGJiMGJlMWQ1OWY4MTFlNmM3MjdlOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViNDhjNDcxMzk5ZjM4NDMwM2VhYTMzYzkxZjUyMWRjZTkwODU3NGI1M2FiNTY5YWYxNmMyZDg2NjIwMTY3MjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwYWJlMjE1ZGQwOTI5ZTRkMzU3MjZjZWNmZmIwYjlkOTc4YmE2NjAxOTdmZjBhMDhhNzdiM2UxZGJhNDY2NDYifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-support-tickets.ts#L13-L13",
+          "version": "repo-lines-v1:sha256:315d4f77ec94c6ced067587ac55db18725021b9cff96bd9eb7e97976f67e5444:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzE1ZDRmNzdlYzk0YzZjZWQwNjc1ODdhYzU1ZGIxODcyNTAyMWI5Y2ZmOTZiZDllYjdlOTc5NzZmNjdlNTQ0NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzE1ZDRmNzdlYzk0YzZjZWQwNjc1ODdhYzU1ZGIxODcyNTAyMWI5Y2ZmOTZiZDllYjdlOTc5NzZmNjdlNTQ0NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTE4YTg0NTM3ZGMzODYzM2FkYWU2OGRkYjE1YTI1OTY1MmZlYmZhNjRkZmRhMDY0YTNhZmY4ODUzNTRlNzgxOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2EyODY0MDE4MzI5YzQ5ZjA4N2U4MDA2NTBmMWQyNTkxOWM4NGFhMGJiNDgxOWY2OTU1YWJkZmEyOGEyNDM4YiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_60917d5b6ea9485ba47f020eda7af652",
+      "statement": "The support chat allows 10 tickets a day and 20 messages every 10 minutes.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/support-chat/allowance.ts#L4-L5",
+          "version": "repo-lines-v1:sha256:86312b40bf44115a33f321238a9cb142d7b69f79622f1adacfcaa91459b938e8:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTUwYjM1YjJmYzljYTE3OTE0MzBkZTgzM2Q4MjRiMTA0YTY2YzFmY2RmMGFhODM4YzJjZDAwNTkzNzZhYWZjYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2RlYjhiY2Y2NjlmMDJmOThmM2E5OTMyMDliZWNkM2M3ZTI4NjA3ZTFhMzZkMDg0YWFjYTdjMzVlYWJkZTIwZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjRlODc1ZmEyZmRkMGE2NmFjMzE0YmIwZWZjMjkwZWFjZThiZmIzNTg2MWEwNzI5MGJiNjNjMWEwZTA5YmMwZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDcxOThjYzRlNzc1YTVhMTYyYmYzMTY0ZjA1NmMyOTY1YTY4YzQ2NzdjMDdlMGVkM2M4NGRmOWExNTlhNWJiNyJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2027-01-02T05:30:49.056Z"
+  }
+}

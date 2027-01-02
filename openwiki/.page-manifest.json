@@ -110,12 +110,16 @@
       "pageVersion": "sha256:92d50e805982ae095889cab3cece4df76b713e7ef80f17ae663b67c51f0b02a9"
     },
     "/openwiki/features/project-issues.md": {
-      "gitHead": "9d56e96bdf1d1d671d9ff0d29fad03f5d8c0e86c",
-      "pageVersion": "sha256:777958ff60d90a64f91067e6879f9899e87d2176a33116dcf71bc3c7fc78111e"
+      "pageVersion": "sha256:82a2a62cdeb44454cc9eec05e3414f9edf73a0c3254ef5c2aed9c051074ee51b",
+      "gitHead": "9d56e96bdf1d1d671d9ff0d29fad03f5d8c0e86c"
     },
     "/openwiki/features/projects.md": {
       "gitHead": "95cbd9cb9c1a305410d7954e7cd997aab81e4c02",
       "pageVersion": "sha256:97e707a6973c04faefb89d6630db8494ef065d16d0d702c2c33da6cef5cdbad8"
+    },
+    "/openwiki/features/routines-and-connected-work.md": {
+      "gitHead": "9d56e96bdf1d1d671d9ff0d29fad03f5d8c0e86c",
+      "pageVersion": "sha256:172186c5fba3096857b7e6e09ae41b2236b38e4e568000e55835ad10e281b1d9"
     },
     "/openwiki/features/skyberga.md": {
       "gitHead": "95cbd9cb9c1a305410d7954e7cd997aab81e4c02",
@@ -126,8 +130,8 @@
       "pageVersion": "sha256:b31f693a871b22c6dcd7f5949d9841fb031b7e1857003aedadeba9faf45e6ac3"
     },
     "/openwiki/features/work-and-delegation.md": {
-      "pageVersion": "sha256:ff07fc1c0d9117854968c8c236cd3861ae38322edb7fc946f55839bce8fda2c0",
-      "gitHead": "9d56e96bdf1d1d671d9ff0d29fad03f5d8c0e86c"
+      "gitHead": "9d56e96bdf1d1d671d9ff0d29fad03f5d8c0e86c",
+      "pageVersion": "sha256:ff07fc1c0d9117854968c8c236cd3861ae38322edb7fc946f55839bce8fda2c0"
     },
     "/openwiki/operations/local-development.md": {
       "gitHead": "f31d9d6d7caa8a6e9ca07669e450ada81f336eee",
@@ -143,7 +147,7 @@
     },
     "/openwiki/quickstart.md": {
       "gitHead": "9d56e96bdf1d1d671d9ff0d29fad03f5d8c0e86c",
-      "pageVersion": "sha256:4015d776e1265a7b1ae7a3447f3e3b854a789c8231f09efc252ae1b7ff3b3716"
+      "pageVersion": "sha256:3303f97c29e28a38ec785c34f084ffd45f31b3209b1038eb2974f085ffdc6c05"
     },
     "/openwiki/runtime/openab-gateway.md": {
       "gitHead": "95cbd9cb9c1a305410d7954e7cd997aab81e4c02",
