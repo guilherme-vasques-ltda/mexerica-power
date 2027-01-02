@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 413] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 419] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -360,6 +360,7 @@ export function createDesktopSession(state: PanelState) {
   work.onHalt(chrome)
   const ink = createSessionInk({
     ...{ overlay, runtime, driver, current, values },
+    blocked: () => Boolean(hold.current()),
     look: surfaces.lookInFront,
   })
 
@@ -409,5 +410,10 @@ export function createDesktopSession(state: PanelState) {
     active,
     decision,
     available,
+    annotationHudBounds: () => {
+      const win = state.hud?.win
+
+      return win && !win.isDestroyed() && win.isVisible() ? win.getBounds() : null
+    },
   }
 }

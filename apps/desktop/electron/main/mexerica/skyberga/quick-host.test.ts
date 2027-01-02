@@ -401,6 +401,24 @@ test('navigation commands send closed shortcuts and window scrolls to the admitt
   }
 })
 
+test('a local annotation makes the previous tab command unsafe to repeat', async () => {
+  const { hooks, sent } = inputHost()
+
+  assert.deepEqual(await hooks.onQuickText('próxima aba'), {
+    handled: true,
+    ok: true,
+    intent: 'tab',
+  })
+  hooks.forget({ blockRepeat: true })
+  assert.deepEqual(await hooks.onQuickText('de novo'), {
+    handled: true,
+    ok: false,
+    intent: 'control',
+    error: 'quick_not_repeated',
+  })
+  assert.equal(sent.length, 1)
+})
+
 test('navigation input refuses a protected app, secure input, the person typing and an uncertain send', async () => {
   for (const [fixture, error] of [
     [{ gate: 'policy_denied' }, 'quick_protected_app'],

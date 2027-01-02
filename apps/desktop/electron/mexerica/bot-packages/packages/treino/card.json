@@ -1,0 +1,16 @@
+{
+  "author": "Mexerica",
+  "category": "Vida pessoal",
+  "role": "bananafit",
+  "summary": "Planeje sessões que cabem no seu dia e ajuste a semana quando o tempo, o sono ou a disposição mudarem.",
+  "highlights": [
+    "Calcula o tempo da sessão com pausas, alternativas simples e dias de descanso",
+    "Reorganiza a semana quando você perde uma sessão ou tem menos tempo",
+    "Prepara uma revisão privada da semana se você escolher ativá-la"
+  ],
+  "examples": [
+    "/meu-treino Estou começando. Tenho 20 minutos em casa nas segundas, quartas e sextas, sem equipamento e sem pular.",
+    "/ajustar-semana Faltei ontem e hoje só tenho metade dos 20 minutos que havia separado.",
+    "/treino-leve Dormi pouco. Tenho 15 minutos e posso descansar se for melhor."
+  ]
+}

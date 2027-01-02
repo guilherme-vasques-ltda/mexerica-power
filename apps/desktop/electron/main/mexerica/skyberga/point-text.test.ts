@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { validateInkRequest } from '../../../../../../packages/skyberga/src/v1.5.ts'
+
 import { POINT_MS, pointAtText } from './point-text.ts'
 import { createQuickHostHooks } from './quick-host.ts'
 
@@ -59,7 +60,7 @@ function rig(width = 800, height = 600) {
       ) => {
         drawn.push({ request, holdMs })
 
-        return { ok: true }
+        return { ok: true, drawnIds: (request.ops as unknown[]).map((_, index) => String(index)) }
       },
     },
   } as unknown as Core
@@ -84,6 +85,102 @@ test('points at the words inside the window, in Show me too, long enough to read
 function words(text: string, x: number, y: number, width: number, height = 20): OcrLabel {
   return { text, windowId: 3, rect: { x: x + 100, y: y + 50, width, height } }
 }
+
+test('a read-only arrow prefers the named control and never falls back to a sentence', async () => {
+  const { core, drawn, state } = rig()
+  const prompt = 'mostre onde clico para salvar'
+  const annotation = {
+    allowed: () => true,
+    expected: { identity: 'w', appPid: 7, windowId: 3 },
+    frame: { x: 100, y: 50, width: 800, height: 600 },
+    labels: [words('Salvar', 300, 200, 60)],
+  }
+
+  state.labels = [words('Relatório pronto para salvar', 20, 40, 180)]
+  assert.equal(await pointAtText(core, prompt, annotation), true)
+  assert.equal(state.reads, 0)
+  const [outline, arrow] = drawn[0]!.request.ops as [Outline, Arrow & { straight: boolean }]
+
+  assert.deepEqual(outline, { op: 'box', x: 294, y: 194, w: 72, h: 32 })
+  assert.equal(arrow.straight, false)
+  assert.equal(arrow.label, undefined)
+  assert.equal(await pointAtText(core, prompt, { ...annotation, labels: [] }), false)
+  assert.equal(drawn.length, 1)
+})
+
+test('moving the window after reading the named control invalidates its geometry', async () => {
+  const { core, drawn } = rig()
+
+  assert.equal(
+    await pointAtText(core, 'mostre onde clico para salvar', {
+      allowed: () => true,
+      expected: { identity: 'w', appPid: 7, windowId: 3 },
+      frame: { x: 120, y: 50, width: 800, height: 600 },
+      labels: [words('Salvar', 300, 200, 60)],
+    }),
+    false,
+  )
+  assert.equal(drawn.length, 0)
+})
+
+test('routes a curved arrow above the target when another button is alongside it', async () => {
+  const { core, drawn } = rig(390, 205)
+  const labels = [words('Revisar', 151, 157, 78, 28), words('Salvar', 265, 157, 95, 28)]
+
+  assert.equal(
+    await pointAtText(core, 'mostre onde clico para salvar', {
+      allowed: () => true,
+      expected: { identity: 'w', appPid: 7, windowId: 3 },
+      frame: { x: 100, y: 50, width: 390, height: 205 },
+      labels,
+    }),
+    true,
+  )
+  const [, arrow] = drawn[0]!.request.ops as [Outline, Arrow]
+
+  assert.equal(arrow.op, 'arrow')
+  assert.ok(arrow.y1 < arrow.y2)
+  assert.ok(arrow.y2 < 157)
+})
+
+test('never outlines a control covered by the floating bar', async () => {
+  const { core, drawn } = rig()
+
+  assert.equal(
+    await pointAtText(core, 'mostre onde clico para salvar', {
+      allowed: () => true,
+      expected: { identity: 'w', appPid: 7, windowId: 3 },
+      frame: { x: 100, y: 50, width: 800, height: 600 },
+      labels: [words('Salvar', 300, 200, 60)],
+      hud: () => ({ x: 380, y: 242, width: 120, height: 48 }),
+    }),
+    false,
+  )
+  assert.equal(drawn.length, 0)
+})
+
+test('a note and its curved arrow are submitted together near the requested control', async () => {
+  const { core, drawn } = rig(390, 205)
+  const labels = [words('Revisar', 151, 157, 78, 28), words('Salvar', 265, 157, 95, 28)]
+
+  assert.equal(
+    await pointAtText(core, 'mostre onde clico para salvar', {
+      allowed: () => true,
+      expected: { identity: 'w', appPid: 7, windowId: 3 },
+      frame: { x: 100, y: 50, width: 390, height: 205 },
+      labels,
+      note: 'Clique aqui para salvar',
+    }),
+    true,
+  )
+  const ops = drawn[0]?.request.ops as { op: string; text?: string }[]
+
+  assert.deepEqual(
+    ops.map(({ op }) => op),
+    ['box', 'arrow', 'text'],
+  )
+  assert.equal(ops[2]?.text, 'Clique aqui para salvar')
+})
 
 function arrowPillOverlap(arrow: Arrow, target: Rect, width: number, height: number) {
   if (!arrow.label) return 0

@@ -50,6 +50,21 @@ function setup() {
   return { chat, turns, replies, back, aborted, aloud, parts }
 }
 
+test('a local screen explanation never reaches the Agent and clears when its frame ends', async () => {
+  const { chat, turns, replies } = setup()
+  const frame = new AbortController()
+  const text = '1. Botão. Na tela, o botão diz “Salvar”.'
+
+  assert.equal(chat.localAnswer(text, frame.signal), true)
+  await settle()
+  assert.equal(turns.length, 0)
+  assert.equal(replies.at(-1)?.text, text)
+  frame.abort()
+  assert.equal(replies.at(-1), null)
+  chat.ask(place, 'outra conversa')
+  assert.equal(chat.localAnswer(text, new AbortController().signal), false)
+})
+
 test('a request goes to the own conversation and its latest words come back', async () => {
   const { chat, turns, replies, parts } = setup()
 
