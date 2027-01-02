@@ -14,6 +14,10 @@ export function cloudWorkRequest(
         method: 'GET',
         path: op.projectId === undefined ? base : `${base}?projectId=${uuid(op.projectId)}`,
       }
+    case 'cloudWorkCreateBase':
+      if (typeof op.name !== 'string' || !op.name.trim()) throw new Error('Invalid name')
+
+      return { method: 'POST', path: `${base}/base`, body: { name: op.name.trim() } }
     case 'cloudWorkControl':
       if (op.action !== 'sleep' && op.action !== 'resume') throw new Error('Invalid action')
       if (typeof op.sessionId !== 'string' || !/^[\w-]{1,128}$/u.test(op.sessionId))
