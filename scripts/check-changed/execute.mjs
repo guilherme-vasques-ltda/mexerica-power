@@ -26,8 +26,9 @@ export function execute({ name, cwd = '.', command, hint, needs, tells }, option
   })
 }
 
-export function report({ name, hint, tells, code, output, skipped, again }) {
+export function report({ name, hint, tells, code, output, skipped, missing, again }) {
   if (skipped) return console.log(`SKIP  ${name}: ${skipped} is not installed, so this did not run`)
+  if (missing) return console.log(`WAIT  ${name}: ${missing}, so this did not run`)
   const told = tells ? `: ${output.trim().split('\n').at(-1)}` : ''
 
   const note = again ? ' (passed before, nothing it reads changed)' : ''
