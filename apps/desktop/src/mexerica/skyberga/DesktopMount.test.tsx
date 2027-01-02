@@ -130,6 +130,14 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
   })
   assert.match(bar()?.textContent ?? '', /Ready/)
   assert.equal(hud.querySelector('input'), null, 'the box is there only while the bar is open')
+  await act(() => hud.querySelector<HTMLElement>('[data-bar-say]')?.click())
+  assert.deepEqual(invoked.pop(), [HOST_IPC, { type: 'takeFocus' }])
+  assert.ok(hud.querySelector('input'))
+  assert.equal(
+    dom.document.activeElement,
+    hud.querySelector('input'),
+    'a click on the words is to write',
+  )
   assert.equal(Reflect.get(dom, 'api'), undefined)
   await act(() => {
     listeners.get(HOST_IPC)?.({}, { type: 'transcript', text: 'Question' })

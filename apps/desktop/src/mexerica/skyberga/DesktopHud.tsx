@@ -188,7 +188,8 @@ export function DesktopHud() {
   // A click leaves the keyboard with the app under the bar.
   useEffect(() => {
     const ask = ({ target }: Event) => {
-      if (target instanceof HTMLInputElement) bridge?.host.request({ type: 'takeFocus' })
+      if (target instanceof Element && target.closest('input, [data-bar-say]'))
+        bridge?.host.request({ type: 'takeFocus' })
     }
 
     document.addEventListener('click', ask)

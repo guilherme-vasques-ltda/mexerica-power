@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { flushSync } from 'react-dom'
 
@@ -115,21 +115,27 @@ type Places = {
  * Main asks for the keyboard and names the place. `approval` lands on the approval card and starts
  * its 250 ms again, or does nothing when there is no card. `composer` lands on the place to write:
  * the question of the crop being checked, or else the composer. Neither ever lands on the other's.
+ * Gives back what opens the bar with the place to write ready, for a click on its words.
  */
 export function useFocusRequests(api: SkybergaPreloadApi, places: Places) {
   const { bar, setOpen, cropRef, writeRef, handle, onAsked } = places
+  const toWrite = useCallback(() => {
+    flushSync(() => setOpen(true))
+    writeRef.current?.focus()
+  }, [setOpen, writeRef])
 
   useEffect(
     () =>
       api.onFocusRequest((target) => {
         const question = target === 'composer' ? cropRef.current?.querySelector('input') : null
 
-        if (bar && target === 'composer' && !question) flushSync(() => setOpen(true))
         if (question) question.focus()
-        else if (bar && target === 'composer') writeRef.current?.focus()
+        else if (bar && target === 'composer') toWrite()
         else handle.current?.focus(target)
         onAsked((count) => count + 1)
       }),
-    [api, bar, setOpen, cropRef, writeRef, handle, onAsked],
+    [api, bar, toWrite, cropRef, handle, onAsked],
   )
+
+  return toWrite
 }

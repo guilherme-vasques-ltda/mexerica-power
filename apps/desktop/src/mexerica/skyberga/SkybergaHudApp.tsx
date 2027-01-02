@@ -149,7 +149,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...prop
     barState.phase === 'ready',
   )
 
-  useFocusRequests(api, {
+  const toWrite = useFocusRequests(api, {
     bar: bar !== undefined,
     setOpen,
     cropRef,
@@ -241,7 +241,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...prop
           onPause={hud.pause}
           onResume={(bar.update.saved?.yours && bar.onCarryOn) || hud.resume}
           onEnd={barState.end === 'stop' ? stop : props.onClose}
-          onOpen={setOpen}
+          onOpen={toWrite}
           input={{
             draft,
             onDraftChange: setDraft,
