@@ -266,13 +266,29 @@ export async function appearedInSentItems(
   return false
 }
 
+/** A field of a window, as the helper finds it again, and the text it is to hold. */
+export function fieldIn(
+  { windowTitle }: Pick<AxSnapshot, 'windowTitle'>,
+  field: Item,
+  text = '',
+): DraftCheck | null {
+  if (!field.frame || !windowTitle.trim()) return null
+
+  return {
+    title: textFingerprint(windowTitle),
+    text: textFingerprint(text),
+    role: field.role,
+    bounds: field.frame,
+    identity: controlIdentityOf(field),
+  }
+}
+
 export function expectedDraft(
   snapshot: AxSnapshot,
   action: WorkStep,
   privateMessage = false,
 ): DraftCheck | null {
-  if (!action.selector || action.step?.action !== 'type_text' || !snapshot.windowTitle.trim())
-    return null
+  if (!action.selector || action.step?.action !== 'type_text') return null
   const { role, redactedLabel } = action.selector
 
   if (!['AXTextField', 'AXTextArea', 'AXComboBox'].includes(role)) return null
@@ -286,18 +302,11 @@ export function expectedDraft(
       ? fields.filter(nameless)
       : fields
   const field = matches[0]
+  const draft = field && matches.length === 1 && fieldIn(snapshot, field, action.step.args.text)
 
-  if (matches.length !== 1 || !field?.frame) return null
-  const identity = controlIdentityOf(field)
+  if (!draft) return null
+  if (privateMessage && (!wanted || !wholeMessageField(snapshot, field, draft.identity)))
+    return null
 
-  if (privateMessage && (!wanted || !wholeMessageField(snapshot, field, identity))) return null
-
-  return {
-    title: textFingerprint(snapshot.windowTitle),
-    text: textFingerprint(action.step.args.text),
-    role,
-    bounds: field.frame,
-    identity,
-    ...(privateMessage && { plainMessage: true }),
-  }
+  return { ...draft, ...(privateMessage && { plainMessage: true }) }
 }

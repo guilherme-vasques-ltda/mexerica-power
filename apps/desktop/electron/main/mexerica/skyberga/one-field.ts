@@ -1,13 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// The form of a page with a single field. A text and a button may be a conversation, so it only
-// counts with an option chosen beside it, a field that asks for one thing and a button that hands
-// nothing to anyone. Its question shows all of it, as the page has it at that moment.
+// A form in which a single field was written. A text and a button may be a conversation, so it only
+// counts with an option chosen beside it, or with another field that asks for one thing and already
+// has it, as in a record being corrected. The field written asks for one thing too, and the button
+// hands nothing to anyone. Its question shows all of it, as the page has it at that moment.
 import { isShownMessage } from '../../../../../../packages/skyberga/src/bar.ts'
-import { asksDatum, handsOver } from './form-names.ts'
+import { asksDatum, handsOver, writesTo } from './form-names.ts'
 import { addresses, hasBody, afterStep, isBody, isField } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { textFingerprint } from './step-draft.ts'
-import { isPick, sameTab, staysInForm } from './step-tab.ts'
+import { isPick, pressesOnly, sameTab, staysInForm } from './step-tab.ts'
 import { opens } from './work-step.ts'
 
 import type { MessageShown } from './message-text.ts'
@@ -29,6 +30,11 @@ export type OneField = { draft: DraftCheck; shown: FormShown }
 
 const sameControl = (a: WorkStep, b: WorkStep) =>
   a.selector?.role === b.selector?.role && a.selector?.redactedLabel === b.selector?.redactedLabel
+
+/** It puts the cursor in the field, or marks what is there for the text that takes its place. */
+const readies = (step: WorkStep, field: WorkStep) =>
+  (pressesOnly(step) && sameControl(step, field)) ||
+  (step.direct?.action === 'keys' && /^(?:cmd|ctrl)\+a$/u.test(step.direct.keys))
 
 /** The steps of this call since it last sent something or opened another place. */
 function since(steps: readonly WorkStep[], index: number) {
@@ -76,9 +82,21 @@ function kept(shown: Left, sight: Sight) {
 }
 
 /**
- * Whether the button at `index`, or the one right after the typing that starts there, sends the
- * form of one field: one text typed on this page, by this call or the ones before it, and nothing
- * done since but choosing options, scrolling or sending a notice away. Null when anything is
+ * Whether the page shows that it is a form, and not a box for a message: an option was chosen in it,
+ * or another of its fields asks for one thing and has it. None of them may hold a message, or say who
+ * one is for. On Windows nothing reads the other fields for the question, so they prove nothing.
+ */
+function provesForm({ others }: FormShown, picks: readonly WorkStep[]) {
+  if (others.some(({ name }) => writesTo(name) || addresses(name))) return false
+  if (others.length && process.platform === 'win32') return false
+
+  return picks.length > 0 || others.some(({ name }) => asksDatum(name))
+}
+
+/**
+ * Whether the button at `index`, or the one right after the typing that starts there, sends a form
+ * with one text typed on this page, by this call or the ones before it, and nothing else done but
+ * going to its field, choosing options, scrolling or sending a notice away. Null when anything is
  * missing or in doubt, and the send is refused as before. Before its text is typed, the field is
  * not read: it is when the button comes.
  */
@@ -110,7 +128,9 @@ export async function oneField(
     !sight.window.site ||
     !field ||
     !fields.every((one) => sameControl(one, field)) ||
-    !now.steps.every((step) => step.step?.action === 'type_text' || staysInForm(step)) ||
+    !now.steps.every(
+      (step) => step.step?.action === 'type_text' || staysInForm(step) || readies(step, field),
+    ) ||
     (shown?.wrote && now.whole && !wrote) ||
     !isField(field, sight.own) ||
     isBody(field) ||
@@ -126,7 +146,7 @@ export async function oneField(
   const draft = sight.draft?.(field)
 
   if (!form || !draft || !asksDatum(form.field) || addresses(form.field)) return null
-  if (handsOver(form.button)) return null
+  if (handsOver(form.button) || !provesForm(form, picks)) return null
   // Under the grant that wrote it: a pause since leaves what the person may have changed.
   if (end === index && !(await sight.holds?.([field], wrote?.generation))) return null
 
@@ -134,25 +154,32 @@ export async function oneField(
 }
 
 /**
- * What the question of such a form shows: the field with the text read from it, the options
- * chosen, the boxes ticked and the button. Always these four lines, one of them empty when the page
- * has none of it, so that the bar can say what each one is. `mark` is for all of it, and null when
- * it cannot be shown whole, as when the field also holds something that is not text, or when the
- * text or a name breaks the line, which would leave no telling what each line is.
+ * What the question of such a form shows: each field with the text `read` from it, the one written
+ * first, the options chosen, the boxes ticked and the button. The last three always have their line,
+ * empty when the page has none of it, so that the bar can say what each one is. `mark` is for all of
+ * it, and null when it cannot be shown whole, as when a field also holds something that is not text,
+ * or when a text or a name breaks the line, which would leave no telling what each line is.
  */
 export function formMessage(
-  { field, options, ticked, button }: FormShown,
-  read: MessageShown,
+  { field, others, options, ticked, button }: FormShown,
+  read: readonly MessageShown[],
 ): MessageShown {
-  const text = read.message
+  const fields = [field, ...others.map(({ name }) => name)]
 
-  if (typeof text !== 'string' || read.mark === null || read.partial) return { mark: null }
-  const lines = [`${field}: ${text}`, options.join(' · '), ticked.join(' · '), button]
+  if (read.length !== fields.length) return { mark: null }
+  if (read.some(({ message, mark, partial }) => typeof message !== 'string' || !mark || partial))
+    return { mark: null }
+  const lines = [
+    ...fields.map((name, at) => `${name}: ${read[at]!.message!}`),
+    options.join(' · '),
+    ticked.join(' · '),
+    button,
+  ]
   const message = lines.join('\n')
 
   if (lines.some((line) => BREAK.test(line))) return { mark: null }
   if (Array.from(message).length > FORM_MAX || !isShownMessage(message)) return { mark: null }
-  const all = [field, read.mark, options, ticked, button]
+  const all = [fields, read.map(({ mark }) => mark), options, ticked, button]
 
   return { message, mark: textFingerprint(JSON.stringify(all)) }
 }
