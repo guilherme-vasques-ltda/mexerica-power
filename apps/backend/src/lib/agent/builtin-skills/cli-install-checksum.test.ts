@@ -44,6 +44,9 @@ async function install(name: string, sum: string) {
   await mkdir(join(home, '.local/bin'), { recursive: true })
   await writeFile(join(bin, 'mv'), '#!/bin/bash\ncp "$1" "$HOME/.local/bin/$(basename "$2")"\n')
   await chmod(join(bin, 'mv'), 0o755)
+  // One that is already on the machine does not run until the script installs its own.
+  await writeFile(join(bin, name), `#!/bin/bash\nexec "$HOME/.local/bin/${name}" "$@"\n`)
+  await chmod(join(bin, name), 0o755)
   for (const file of [join(folder, 'helm'), join(home, 'src', 'eksctl')]) {
     await writeFile(file, program)
     await chmod(file, 0o755)
