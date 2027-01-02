@@ -16,7 +16,7 @@ import type { InTab } from './step-tab.ts'
 import { placeOf, sightOf } from './window-view.ts'
 import { finishSave, nameAsked } from './save-sheet.ts'
 import type { fileMark } from './save-sheet.ts'
-import { showsPage } from './recipient.ts'
+import { waitForOpenedOrigin } from './live-open-url.ts'
 import { directOf, nameFieldOf } from './step-name.ts'
 import { createReadBack } from './step-read-back.ts'
 import { aimKey } from './aim.ts'
@@ -107,19 +107,13 @@ export function createStepHands(deps: Deps) {
     const live = deps.signalFor(grant)
 
     if (!live) return false
-    const either = AbortSignal.any([signal, live])
-    const wanted = new URL(url).origin
-    const seen = await watchFor(
-      async () => {
-        const state = await read(grant, either).catch(() => null)
 
-        return state && showsPage(state) && state.site === wanted ? true : null
-      },
-      either,
+    return waitForOpenedOrigin(
+      url,
+      AbortSignal.any([signal, live]),
+      (active) => read(grant, active),
       starting ? BROWSER_STARTS : APPEAR,
     )
-
-    return seen === true
   }
 
   async function read(grant: SkybergaGrant, signal: AbortSignal): Promise<AxSnapshot | null> {
