@@ -221,7 +221,7 @@ private final class SkybergaGuard {
     var tapHealthy = false
     var secure = IsSecureEventInputEnabled()
     var humanUntil: UInt64 = 0
-    /// When the person last pressed a button of the mouse or left the app with Command-Tab.
+    /// When the person last pressed a button of the mouse or a shortcut, which may open another app.
     var personLeft: UInt64 = 0
     /// When a step last let go of the app it worked in, which may take the keyboard a little later.
     var stepEnded: UInt64 = 0
@@ -547,11 +547,9 @@ private final class SkybergaGuard {
         let physical = pid == 0 && input.getIntegerValueField(.eventSourceStateID) ==
             Int64(CGEventSourceStateID.hidSystemState.rawValue)
         let time = monotonicNow()
-        // Command-Tab leaves the window, it does not type in it.
-        let leaving = keyboard && input.flags.contains(.maskCommand) &&
-            input.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_Tab)
+        let shortcut = type == .keyDown && !input.flags.isDisjoint(with: [.maskCommand, .maskControl])
 
-        if physical && (leaving || [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(type)) { personLeft = time }
+        if physical && (shortcut || [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(type)) { personLeft = time }
         if let cut = shared {
             if time >= cut.until {
                 shared = nil
@@ -589,6 +587,9 @@ private final class SkybergaGuard {
         // Input another process synthesises still is a takeover.
         if physical && personStarted {
             let presses = [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown].contains(type)
+            // Command-Tab leaves the window, it does not type in it.
+            let leaving = keyboard && input.flags.contains(.maskCommand) &&
+                input.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_Tab)
             if presses, !leaving, let target = armed?.target ?? shared?.target,
                target.receives(input, keyboard: keyboard) {
                 if let driver = armed { retired.insert(Int64(driver.process.pid)) }

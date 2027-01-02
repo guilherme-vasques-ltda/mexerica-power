@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 310] -- One window, with every way it is shown and placed. */
+/* eslint max-lines: ["error", 314] -- One window, with every way it is shown and placed. */
 import { createRequire } from 'node:module'
 import { isAbsolute } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -31,8 +31,8 @@ type HudOptions = {
   partition?: string
   onInputScope: (scope: HudInputScope) => void
   onUnavailable?: (win: BrowserWindow) => void
-  /** Whether the keyboard went to another app by a step of Skyberga, and not by the person. */
-  tookKeyboard?: () => Promise<boolean>
+  /** Whether a step of Skyberga took the keyboard just now, and not the person. Null with no work in course. */
+  tookKeyboard?: () => Promise<boolean> | null
   /** Main obtains cursor positions in Electron screen coordinates (DIP). */
   cursor?: () => Point
   workArea?: (bounds: Rectangle) => Rectangle | undefined
@@ -209,17 +209,21 @@ export function createSkybergaHudWindow(
   win.on('resize', updateInputScope)
   win.on('focus', updateInputScope)
   win.on('blur', () => {
-    const writing = focus === 'composer'
+    const took = focus === 'composer' ? options.tookKeyboard?.() : null
 
+    // The keyboard comes back first: a letter typed while asking would go to the other app.
+    if (took) {
+      win.focus()
+      void took.then((hers) => {
+        if (!hers && focus === 'composer') setFocus('passive')
+      })
+
+      return
+    }
     focus = 'passive'
     focusedTicket = null
     if (!x11 && !win.isDestroyed()) letKeyboardGo(win, options.bar?.giveKeyboardBack)
     updateInputScope()
-    // The person goes on writing where they were.
-    if (writing && process.platform === 'darwin')
-      void options.tookKeyboard?.().then((hers) => {
-        if (hers && focus === 'passive') setFocus('composer')
-      })
   })
   win.on('closed', () => {
     pointer?.stop()
