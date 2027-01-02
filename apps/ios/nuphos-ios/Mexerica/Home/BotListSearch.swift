@@ -73,6 +73,7 @@ struct BotListSearch: View {
         switch scope {
         case .projects: "Search projects"
         case .tasks: "Search tasks"
+        case .areas, .inbox: "Search"
         default: "Search conversations"
         }
     }
@@ -87,6 +88,7 @@ struct BotListSearch: View {
                 .textInputAutocapitalization(.never)
                 .submitLabel(.search)
                 .focused($focused)
+                .onSubmit { focused = false }
                 .onChange(of: focused) { _, now in onFocus?(now) }
                 .accessibilityIdentifier(id)
             if !query.isEmpty {

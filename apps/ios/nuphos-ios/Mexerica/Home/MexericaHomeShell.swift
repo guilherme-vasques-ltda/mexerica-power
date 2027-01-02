@@ -24,9 +24,9 @@ struct MexericaHomeShell: ViewModifier {
     func body(content: Content) -> some View {
         @Bindable var home = home
         content
-            // Leading-edge swipe toward content opens the Atalhos drawer on Meus Agentes (LTR & RTL).
+            // Leading-edge swipe toward content opens the Atalhos drawer on any primary tab (LTR & RTL).
             .overlay(alignment: .leading) {
-                if page == .chats, !home.searchOpen, !home.railOpen {
+                if enabled, showBar, !home.searchOpen, !home.railOpen {
                     Color.clear
                         .frame(width: 24)
                         .frame(maxHeight: .infinity)
@@ -134,6 +134,7 @@ extension View {
     func mexericaTab(_ enabled: Bool) -> some View {
         if enabled {
             toolbar(.hidden, for: .tabBar)
+                .safeAreaInset(edge: .top, spacing: 0) { HomeOrchard() }
                 .safeAreaPadding(.bottom, MexericaHomeBar.room)
         } else {
             self

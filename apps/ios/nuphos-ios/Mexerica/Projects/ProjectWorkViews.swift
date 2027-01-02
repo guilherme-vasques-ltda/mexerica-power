@@ -39,22 +39,35 @@ struct ProjectWorkCounts: View {
 /// Only a real job opens a job conversation. A Bot in this project opens its chat.
 struct ProjectWorkSection: View {
     let project: String
+    var section = ProjectSection.overview
+    var query = ""
     let openBot: (String) -> Void
     let openJob: (AgentConversation) -> Void
     @Environment(AgentStore.self) private var store
 
     var body: some View {
         let work = ProjectWork(store.conversations, state: store.jobState)
-        let jobs = work.rows(in: project)
+        let allJobs = work.rows(in: project)
         // A Bot can send work here even when it has no default project of its own.
-        let owners = Set(jobs.compactMap { store.botOwners[$0.id] })
-        let bots = MexericaProjectRows.rows(
+        let owners = Set(allJobs.compactMap { store.botOwners[$0.id] })
+        let allBots = MexericaProjectRows.rows(
             in: project, from: [store.conversations, store.bots], id: \.sessionId,
             project: { bot in
                 guard bot.isBot else { return nil }
                 return owners.contains(bot.sessionId) ? project : bot.mexericaProjectId
             }, date: \.lastActiveAt)
-        Section("Tasks and Bots") {
+        let activeQuery = HomeSearch.normalized(query)
+        let jobs = allJobs.filter { item in
+            activeQuery.isEmpty || HomeSearch.matches(activeQuery, [item.conversation.displayTitle,
+                item.conversation.previewLine, store.workOwner(of: item.conversation).map { store.title(of: $0) }])
+        }
+        let bots = allBots.filter { row in
+            activeQuery.isEmpty || HomeSearch.matches(activeQuery, [store.title(of: row), row.writtenRole])
+        }
+        let channels = store.channels.filter { row in
+            row.mexericaProjectId == project && (activeQuery.isEmpty || HomeSearch.matches(activeQuery, [row.displayTitle, row.previewLine]))
+        }
+        Section(section == .overview ? "Tasks and Bots" : section.title) {
             switch store.phase {
             case .idle, .loading:
                 ProgressView("Loading tasks…").tint(Theme.muted)
@@ -65,34 +78,76 @@ struct ProjectWorkSection: View {
                 if store.jobStatusUnavailable {
                     Text("Couldn't load tasks").foregroundStyle(Theme.muted)
                     Button("Try again") { Task { await store.reload() } }
-                } else if jobs.isEmpty, bots.isEmpty {
-                    Text("Nothing in this project yet.").foregroundStyle(Theme.muted)
+                } else if (section == .agents ? bots.isEmpty :
+                           section == .conversations ? jobs.isEmpty && channels.isEmpty :
+                           section == .overview ? jobs.isEmpty && bots.isEmpty && channels.isEmpty : jobs.isEmpty) {
+                    if !activeQuery.isEmpty { Text("No matches").foregroundStyle(Theme.muted) }
+                    else { Text("Nothing in this project yet.").foregroundStyle(Theme.muted) }
                 }
-                if let counts = work.counts[project] {
+                if section == .files, let team = store.selectedTeam?.id {
+                    ForEach(jobs) { job in
+                        ProjectDeliveries(row: job.conversation, team: team)
+                            .id([team, job.id])
+                    }
+                }
+                if section == .overview || section == .conversations {
+                    ForEach(channels) { channel in
+                        Button { openBot(channel.sessionId) } label: {
+                            Label { Text(channel.displayTitle) } icon: { Image(systemName: "bubble.left") }
+                                .frame(minHeight: 44)
+                        }
+                        .accessibilityIdentifier("projects.channel.\(channel.sessionId)")
+                    }
+                }
+                if section == .overview || section == .tasks, let counts = work.counts[project] {
                     ProjectWorkCounts(counts: counts)
                         .accessibilityIdentifier("projects.counts.\(project)")
                 }
-                ForEach(bots) { bot in
-                    Button { openBot(bot.sessionId) } label: {
-                        HStack(spacing: 12) {
-                            AgentAvatar(agentId: bot.sessionId, runtime: bot.agentRuntime, size: 32, showBadge: false,
-                                        avatarBackground: bot.avatarBackground)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(store.title(of: bot)).font(.body.weight(.medium)).foregroundStyle(Theme.heading)
-                                let status = store.jobState(bot)
-                                if status == .running || status == .waiting || status == .paused {
-                                    Text(status.title).font(.footnote).foregroundStyle(status.color)
+                if section == .overview || section == .agents {
+                    ForEach(bots) { bot in
+                        Button { openBot(bot.sessionId) } label: {
+                            HStack(spacing: 12) {
+                                AgentAvatar(agentId: bot.sessionId, runtime: bot.agentRuntime, size: 32, showBadge: false,
+                                            avatarBackground: bot.avatarBackground)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(store.title(of: bot)).font(.body.weight(.medium)).foregroundStyle(Theme.heading)
+                                    let status = store.jobState(bot)
+                                    if status == .running || status == .waiting || status == .paused {
+                                        Text(status.title).font(.footnote).foregroundStyle(status.color)
+                                    }
+                                }
+                                Spacer(minLength: 4)
+                                Text("Bot").font(.footnote).foregroundStyle(Theme.muted)
+                            }
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("projects.bot.\(bot.sessionId)")
+                    }
+                }
+                if section == .conversations {
+                    ForEach(jobs) { job in
+                        Button { openJob(job.conversation) } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: job.depth == 0 ? "bubble.left" : "arrow.turn.down.right")
+                                    .foregroundStyle(Theme.brandAccent)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(job.conversation.displayTitle).foregroundStyle(Theme.heading)
+                                    if let line = job.conversation.previewLine {
+                                        Text(line).font(.footnote).foregroundStyle(Theme.muted).lineLimit(2)
+                                    }
                                 }
                             }
-                            Spacer(minLength: 4)
-                            Text("Bot").font(.footnote).foregroundStyle(Theme.muted)
+                            .padding(.leading, CGFloat(min(job.depth, 2)) * 12)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                         }
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("projects.chat.\(job.id)")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("projects.bot.\(bot.sessionId)")
                 }
+                if section == .overview || section == .tasks {
                 ForEach(jobs) { job in
                     if let state = work.states[job.id] {
                         Button { openJob(job.conversation) } label: {
@@ -101,6 +156,7 @@ struct ProjectWorkSection: View {
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("projects.job.\(job.id)")
                     }
+                }
                 }
             }
         }

@@ -12,6 +12,8 @@ struct BergaHomePage: View {
     var openQuestion: ((BotQuestion) -> Void)? = nil
     var compose: (() -> Void)? = nil
     var inboxLoaded = true
+    var tower: (() -> Void)?
+    @State private var arrived = false
 
     @Environment(AgentStore.self) private var store
     @Environment(MexericaHome.self) private var home
@@ -52,13 +54,27 @@ struct BergaHomePage: View {
                 }
                 .layoutPriority(-1)
                 activityPanel(jobs, detailLimit: space.size.height * 0.45)
-                write.padding(.bottom, 16)
+                HStack(spacing: 10) {
+                    if let tower {
+                        Button(action: tower) {
+                            AreaIllustration(id: "tower", size: 26)
+                                .frame(width: 46, height: 46)
+                                .background(Theme.raised, in: Circle())
+                                .overlay(Circle().strokeBorder(Theme.outline))
+                                .contentShape(Circle())
+                        }
+                        .accessibilityLabel("Control Tower")
+                        .accessibilityIdentifier("berga.home.tower")
+                    }
+                    write
+                }.padding(.bottom, 16)
             }
             .frame(maxWidth: 560)
             .padding(.horizontal, 18)
             .frame(maxWidth: .infinity)
         }
         .background(Theme.surface)
+        .onAppear { arrived = true }
         .buttonStyle(.plain)
     }
 
@@ -174,7 +190,10 @@ struct BergaHomePage: View {
         Button { open("") } label: {
             HStack(spacing: 6) {
                 Image("mexeriquinha-berga")
-                    .resizable().scaledToFit().frame(width: 32, height: 32)
+                    .resizable().scaledToFit().frame(width: 42, height: 42)
+                    .scaleEffect(reduceMotion || arrived ? 1 : 0.82)
+                    .offset(y: reduceMotion || arrived ? 0 : 6)
+                    .animation(reduceMotion ? nil : .spring(duration: 0.38, bounce: 0.19), value: arrived)
                     .overlay {
                         if berga.opening { ProgressView().background(.regularMaterial, in: Circle()) }
                     }

@@ -19,6 +19,18 @@ struct InboxPage: View {
     @State private var confirming: BergaProposal?
     /// Just after an answer in the list, whose place the next question or proposal takes: a second tap answers nothing.
     @State private var settling = false
+    @State private var query = ""
+
+    private var search: String { HomeSearch.normalized(query) }
+    private func matches(_ question: BotQuestion) -> Bool {
+        search.isEmpty || HomeSearch.matches(search, [question.title, question.bot?.displayTitle, question.request.question])
+    }
+    private var proposalsShown: [BergaProposal] {
+        home.berga.waiting.proposals.filter { search.isEmpty || HomeSearch.matches(search, [$0.name]) }
+    }
+    private var devicesShown: [VaultAPI.Device] {
+        home.vaultPending.filter { search.isEmpty || HomeSearch.matches(search, [$0.name]) }
+    }
 
     /// Between a group and the screen's edge.
     fileprivate static let margin: CGFloat = 16
@@ -28,6 +40,14 @@ struct InboxPage: View {
             .padding(.top, 16)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Theme.canvas)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if !wide, let inbox, inbox.loaded, !inbox.list.isEmpty || home.inboxExtras > 0 {
+                    BotListSearch(query: $query, scope: .inbox, id: "inbox.search")
+                        .padding(.horizontal, 16).padding(.vertical, 6)
+                        .background(Theme.canvas)
+                }
+            }
+            .onChange(of: store.selectedTeam?.id) { query = "" }
             .sheet(isPresented: $showWorkspaceSetup) { WorkspaceSetupSheet() }
             .task(id: store.selectedTeam?.id) {
                 await home.refreshVault(token: store.token, userId: userId)
@@ -61,8 +81,13 @@ struct InboxPage: View {
                 // On iPhone the list's selection pushes the question. Wide, a tap opens it beside the
                 // list, and its fill marks it: the system's selection would ring it on iPad.
                 List(selection: wide ? nil : Bindable(inbox).selected) {
-                    Section {} header: { summary(inbox.waiting.count + home.inboxExtras) }
-                    ForEach(inbox.groups, id: \.[0].sourceId) { group in
+                    let groups = inbox.groups.map { $0.filter(matches) }.filter { !$0.isEmpty }
+                    if search.isEmpty {
+                        Section {} header: { summary(inbox.waiting.count + home.inboxExtras) }
+                    } else if groups.isEmpty, proposalsShown.isEmpty, devicesShown.isEmpty, !inbox.snoozed.contains(where: matches) {
+                        Text("No matches").foregroundStyle(Theme.muted)
+                    }
+                    ForEach(groups, id: \.[0].sourceId) { group in
                         Section {
                             ForEach(group) { question in
                                 let quick = quickOptions(question)
@@ -94,9 +119,9 @@ struct InboxPage: View {
                                 .listRowInsets(EdgeInsets(top: 0, leading: Self.margin + 4, bottom: 6, trailing: Self.margin))
                         }
                     }
-                    if !home.berga.waiting.proposals.isEmpty { proposals }
-                    if !home.vaultPending.isEmpty { security }
-                    if !inbox.snoozed.isEmpty { snoozed(inbox) }
+                    if !proposalsShown.isEmpty { proposals }
+                    if !devicesShown.isEmpty { security }
+                    if inbox.snoozed.contains(where: matches) { snoozed(inbox) }
                 }
                 // Grouped, not inset: the groups' corners and margins are drawn by InboxRowBackground.
                 .listStyle(.grouped)
@@ -194,7 +219,7 @@ extension InboxPage {
 
     /// What Berga proposes: a handoff or a new Bot, answered here.
     fileprivate var proposals: some View {
-        let list = home.berga.waiting.proposals
+        let list = proposalsShown
         return Section {
             ForEach(list) { proposal in
                 VStack(alignment: .leading, spacing: 4) {
@@ -241,7 +266,7 @@ extension InboxPage {
     /// A device asking into the Vault is compared and approved in the Vault itself.
     fileprivate var security: some View {
         Section {
-            ForEach(home.vaultPending) { device in
+            ForEach(devicesShown) { device in
                 Button(action: openVault) {
                     HStack(spacing: 12) {
                         MexericaIcon("vault", size: 20).foregroundStyle(Theme.heading)
@@ -257,7 +282,7 @@ extension InboxPage {
                 }
                 .buttonStyle(.plain)
                 .listRowInsets(EdgeInsets(top: 0, leading: Self.margin + 14, bottom: 0, trailing: Self.margin + 14))
-                .listRowBackground(InboxRowBackground(first: device.id == home.vaultPending.first?.id, last: device.id == home.vaultPending.last?.id, selected: false))
+                .listRowBackground(InboxRowBackground(first: device.id == devicesShown.first?.id, last: device.id == devicesShown.last?.id, selected: false))
                 .listRowSeparator(.hidden)
                 .selectionDisabled()
                 .accessibilityIdentifier("inbox.vault")
@@ -271,7 +296,7 @@ extension InboxPage {
     /// They open nothing: a snoozed question is answered from its chat, or once it is back.
     fileprivate func snoozed(_ inbox: OpenQuestions) -> some View {
         Section {
-            ForEach(inbox.snoozed) { question in
+            ForEach(inbox.snoozed.filter(matches)) { question in
                 HStack(spacing: 8) {
                     Text(question.request.question)
                         .font(.system(size: 15))
@@ -289,7 +314,7 @@ extension InboxPage {
                 }
                 .listRowInsets(EdgeInsets(top: 0, leading: Self.margin + 14, bottom: 0, trailing: Self.margin + 14))
                 .listRowBackground(InboxRowBackground(
-                    first: question.id == inbox.snoozed.first?.id, last: question.id == inbox.snoozed.last?.id, selected: false))
+                    first: question.id == inbox.snoozed.filter(matches).first?.id, last: question.id == inbox.snoozed.filter(matches).last?.id, selected: false))
                 .listRowSeparator(.hidden)
                 .selectionDisabled()
                 .accessibilityElement(children: .contain)
