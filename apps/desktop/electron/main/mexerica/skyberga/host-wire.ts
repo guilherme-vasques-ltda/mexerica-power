@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 336] -- One place checks what crosses from the panel. */
+/* eslint max-lines: ["error", 338] -- One place checks what crosses from the panel. */
 import { isVoiceState } from '../../../../../../packages/skyberga/src/voice-state.ts'
 import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { fields } from './settings-wire.ts'
@@ -205,11 +205,13 @@ type RequestNotice =
   | 'request_unsure'
   /** A yes said out loud that does not count: the question is still open. */
   | 'yes_unconfirmed'
+  | 'page_cross_origin'
 const isRequestNotice = (v: unknown): v is RequestNotice =>
   v === 'request_missed' ||
   v === 'request_too_long' ||
   v === 'request_unsure' ||
-  v === 'yes_unconfirmed'
+  v === 'yes_unconfirmed' ||
+  v === 'page_cross_origin'
 
 /** What main says of the voice on this Mac. Only main sends these, and only to the panel. */
 export type PanelVoiceUpdate =
