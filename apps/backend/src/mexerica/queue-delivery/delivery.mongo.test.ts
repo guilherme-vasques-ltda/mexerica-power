@@ -4,6 +4,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { removeTestTeam, seedActiveTeam } from '@/lib/test/team-membership-fixture'
 import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import {
@@ -124,6 +125,7 @@ describe.skipIf(!redis)('a queued message and its agent', () => {
       throw new Error('Use an isolated Mongo test database')
     config.redis.enabled = true
     await connectDb()
+    await seedActiveTeam(TEAM, OWNER)
   })
   beforeEach(async () => {
     restart()
@@ -167,6 +169,7 @@ describe.skipIf(!redis)('a queued message and its agent', () => {
     config.redis.enabled = enabled
     await agentConversations().deleteMany({ sessionId: SESSION })
     await agentMessages().deleteMany({ sessionId: SESSION })
+    await removeTestTeam(TEAM)
     await closeDb()
     redis!.close()
   })

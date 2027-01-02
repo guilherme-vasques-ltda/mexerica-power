@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { config } from '@/config'
@@ -70,7 +70,11 @@ afterEach(() => {
 
 function transcribe(
   fields: Record<string, string | Blob> = {},
-  { team = teamId, authenticated = true } = {},
+  {
+    team = teamId,
+    authenticated = true,
+    signal,
+  }: { team?: string; authenticated?: boolean; signal?: AbortSignal } = {},
 ) {
   const form = new FormData()
 
@@ -80,6 +84,7 @@ function transcribe(
     method: 'POST',
     headers: authenticated ? { Authorization: 'Bearer fixture-session' } : {},
     body: form,
+    signal,
   })
 }
 
@@ -239,5 +244,67 @@ describe('POST /teams/:teamId/voice-transcriptions', () => {
     expect(body.error.code).toBe('transcription_failed')
     expect(JSON.stringify(body)).not.toContain('private provider detail')
     expect(calls).toBe(1)
+  })
+
+  const failureLines = async (reply: typeof answer, signal?: AbortSignal) => {
+    answer = reply
+    const logged = spyOn(console, 'error').mockImplementation(() => {})
+
+    try {
+      const res = await transcribe({ file: audio, prompt: 'private prompt' }, { signal })
+
+      expect(res.status).toBe(503)
+
+      return logged.mock.calls
+        .map(([line]) => String(line))
+        .filter((line) => line.includes('voice.transcription.upstream_failed'))
+    } finally {
+      logged.mockRestore()
+    }
+  }
+
+  test('logs the status, type and code of a refusal, never the message', async () => {
+    const error = { message: 'bad key sk-abc', type: 'requests', code: 'insufficient_quota' }
+    const lines = await failureLines(() => Response.json({ error }, { status: 429 }))
+
+    expect(lines).toHaveLength(1)
+    const { ts: _ts, ...logged } = JSON.parse(lines[0] ?? '{}') as Record<string, unknown>
+
+    expect(logged).toEqual({
+      level: 'error',
+      event: 'voice.transcription.upstream_failed',
+      upstreamStatus: 429,
+      upstreamErrorType: 'requests',
+      upstreamErrorCode: 'insufficient_quota',
+    })
+  })
+
+  test('text a provider puts in the type or code is not logged', async () => {
+    const error = { type: 'words the person said', code: serverKey }
+    const [line] = await failureLines(() => Response.json({ error }, { status: 400 }))
+
+    expect(JSON.parse(line ?? '{}')).toMatchObject({
+      upstreamStatus: 400,
+      upstreamErrorType: 'other',
+      upstreamErrorCode: 'other',
+    })
+    expect(line).not.toContain('words the person said')
+    expect(line).not.toContain(serverKey)
+    expect(line).not.toContain('private prompt')
+  })
+
+  test('a failure with no answer is logged, a dictation the person cancelled is not', async () => {
+    const offline = () => Promise.reject(new Error('offline'))
+
+    expect(await failureLines(offline)).toHaveLength(1)
+    const cancelled = new AbortController()
+
+    expect(
+      await failureLines(() => {
+        cancelled.abort()
+
+        return offline()
+      }, cancelled.signal),
+    ).toHaveLength(0)
   })
 })

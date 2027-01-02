@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { removeTestTeam, seedActiveTeam } from '@/lib/test/team-membership-fixture'
 import { agentConversations } from '@/lib/agent/db'
 import { closeDb, connectDb } from '@/lib/db'
 import { fileTransferGroups, fileTransferItems } from '@/models'
@@ -11,11 +12,11 @@ import type { FileTransferGroup, FileTransferItem } from '@/models'
 
 const team = new ObjectId()
 const otherTeam = new ObjectId()
-const owner = 'owner-' + crypto.randomUUID()
+const owner = new ObjectId().toHexString()
 const work = 'work-' + crypto.randomUUID()
 const child = 'child-' + crypto.randomUUID()
 const grandchild = 'grandchild-' + crypto.randomUUID()
-const otherOwner = 'another-owner-' + crypto.randomUUID()
+const otherOwner = new ObjectId().toHexString()
 const anotherTeamsChild = 'foreign-team-' + crypto.randomUUID()
 const privateChild = 'private-' + crypto.randomUUID()
 const now = new Date()
@@ -60,6 +61,7 @@ async function deliver(
 describe.skipIf(!process.env.TEST_MONGODB_URI)('Work image album', () => {
   beforeAll(async () => {
     await connectDb()
+    await seedActiveTeam(team.toHexString(), owner, otherOwner)
     const row = {
       userId: owner,
       teamId: team.toHexString(),
@@ -111,6 +113,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Work image album', () => {
       fileTransferGroups().deleteMany({ teamId: { $in: teams } }),
       fileTransferItems().deleteMany({ teamId: { $in: teams } }),
     ])
+    await removeTestTeam(team.toHexString())
     await closeDb()
   })
 

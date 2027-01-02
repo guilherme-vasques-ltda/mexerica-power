@@ -1,6 +1,7 @@
 import { AppError } from '@/lib/errors'
 
 import { GOOGLE_TRANSCRIPTION_MODEL, googleTranscriptionRequest } from './google-transcription'
+import { logUpstreamFailure } from './transcription-failure-log'
 
 import type { SttProvider, VoiceProvider } from './capabilities'
 import type { DictationHints } from './dictation-hints'
@@ -202,12 +203,12 @@ export async function transcribeTeamRecording(
     signal: AbortSignal.any([signal, AbortSignal.timeout(60_000)]),
   }).catch(() => null)
 
-  if (response && !response.ok) await response.body?.cancel().catch(() => null)
-  const transcript = response?.ok
-    ? openAITranscriptOf(await readAnswer(response).catch(() => null))
-    : null
+  const answer = response && (await readAnswer(response).catch(() => null))
+  const transcript = response?.ok ? openAITranscriptOf(answer) : null
 
   if (!transcript) {
+    // Someone who cancelled their own dictation is not a failure.
+    if (!signal.aborted) logUpstreamFailure(response?.status, answer)
     throw new AppError(503, 'transcription_failed', "The recording couldn't be transcribed.")
   }
   const { text, language } = transcript

@@ -11,6 +11,7 @@ import {
   initializeSessionBypass,
   setSessionBypass,
 } from '@/lib/agent/auto-mode/store'
+import { removeTestTeam, seedActiveTeam } from '@/lib/test/team-membership-fixture'
 import { noConversationCredentials } from '@/lib/agent/db/credential-access'
 import { idleConversationFilter } from '@/lib/agent/conversation-auto-archive'
 import { setConversationArchived } from '@/lib/agent/db/archive'
@@ -44,7 +45,7 @@ const runtime: OpenBergaDeps = {
   resolveRuntime: () =>
     Promise.resolve({ agentRuntime: 'claude-code', runtimeId: 'rt-1', runtimeLabel: 'Team agent' }),
 }
-const scope = () => ({ teamId: new ObjectId().toHexString(), userId: randomUUID() })
+const scope = () => ({ teamId: new ObjectId().toHexString(), userId: new ObjectId().toHexString() })
 const expectProtected = async (work: Promise<unknown>, action: string) => {
   const error = await work.then(
     () => null,
@@ -57,11 +58,22 @@ const expectProtected = async (work: Promise<unknown>, action: string) => {
 }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA identity on a real database', () => {
+  const seededTeams: string[] = []
+
+  async function seedMembership(
+    { teamId, userId }: ReturnType<typeof scope>,
+    ...members: string[]
+  ) {
+    await seedActiveTeam(teamId, userId, ...members)
+    seededTeams.push(teamId)
+  }
+
   beforeAll(async () => {
     await connectDb()
     await setupBergaIdentity()
   })
   afterAll(async () => {
+    await Promise.all(seededTeams.map(removeTestTeam))
     await closeDb()
   })
 
@@ -102,8 +114,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA identity on a real databas
 
   test('each member and team has its own BERGA, and nobody else can read it', async () => {
     const owner = scope()
-    const teammate = { teamId: owner.teamId, userId: randomUUID() }
+    const teammate = { teamId: owner.teamId, userId: new ObjectId().toHexString() }
     const elsewhere = { teamId: new ObjectId().toHexString(), userId: owner.userId }
+
+    await seedMembership(owner, teammate.userId)
+    await seedMembership(elsewhere)
     const [mine, theirs, otherTeam] = await Promise.all([
       openBerga(owner, 'en-US', runtime),
       openBerga(teammate, 'en-US', runtime),
@@ -315,6 +330,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA identity on a real databas
 
   test('another agent cannot read it with read_conversation; BERGA reads itself', async () => {
     const member = scope()
+
+    await seedMembership(member)
     const { sessionId } = await openBerga(member, 'en-US', runtime)
     const read = (from: string) =>
       createSessionTools(member.userId, from, member.teamId).read_conversation?.execute?.(

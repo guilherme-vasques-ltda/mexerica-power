@@ -5,6 +5,7 @@ import '@/routes/agent'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { removeTestTeam, seedActiveTeam } from '@/lib/test/team-membership-fixture'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { systemSender } from '@/lib/agent/message-metadata'
 import {
@@ -176,6 +177,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Task that ends without an answ
 
   beforeAll(async () => {
     await connectDb()
+    await seedActiveTeam(teamId, owner)
   })
 
   beforeEach(() => {
@@ -195,6 +197,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Task that ends without an answ
   })
 
   afterAll(async () => {
+    await removeTestTeam(teamId)
     await closeDb()
   })
 
