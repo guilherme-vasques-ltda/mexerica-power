@@ -78,8 +78,8 @@
       "pageVersion": "sha256:9666e4e0512fa664fcfd8028c40b1b7dc14d27809676d04a6a0cab1eee1394de"
     },
     "/openwiki/desktop/electron-architecture.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:7aee1d81071ed6599339e78474a7d4a97a86e906e93dff033dabf21b1aa228f5"
+      "pageVersion": "sha256:4ec093c1594e1aa89b95da9205367eeb2c9c277aaf863f95a9d0d942d3799155",
+      "gitHead": "95ec253b9e44e9ee27acf544a944ba628a2f4189"
     },
     "/openwiki/desktop/infrastructure-panes.md": {
       "gitHead": "ffe402985848a6bb010f8da9f7f2b577fe65a228",
@@ -122,8 +122,8 @@
       "pageVersion": "sha256:bfc749a531d9a2bf0ae822c307535ba7a9fdc9c3756bcd888cf80a3a7e863e8a"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
-      "pageVersion": "sha256:af0c9c6cf26c5dfef0470b176b9c4643c1eaa84221d56e91cbdf96d04c334ea4",
-      "gitHead": "95ec253b9e44e9ee27acf544a944ba628a2f4189"
+      "gitHead": "95ec253b9e44e9ee27acf544a944ba628a2f4189",
+      "pageVersion": "sha256:af0c9c6cf26c5dfef0470b176b9c4643c1eaa84221d56e91cbdf96d04c334ea4"
     },
     "/openwiki/quickstart.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",

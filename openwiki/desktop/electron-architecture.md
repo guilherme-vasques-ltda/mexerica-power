@@ -5,130 +5,100 @@ description: How Mexerica Desktop is built — Vite builds the React renderer an
 tags: [desktop, electron, ipc, preload, architecture]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-15T00:20:20.354Z
+    at: 2027-01-02T04:48:15.525Z
 sources:
   - id: openwiki-source-499968bb06e5d805c3c2a089
     resource: repo://apps/backend/src/mexerica/skyberga/tools.test.ts
   - id: openwiki-source-fd6c3250f9cfa989e9a41618
     resource: repo://apps/backend/src/routes/desktop-crash-reports.ts
-  - id: openwiki-source-d9b2b46a62e94fe33010575c
-    resource: repo://apps/desktop/electron/crash-reporter.test.ts
   - id: openwiki-source-05ac5031e5ccadb8bfe1541c
     resource: repo://apps/desktop/electron/crash-reporter.ts
   - id: openwiki-source-d2a9867ccc1417fd80a2b113
     resource: repo://apps/desktop/electron/local-diagnostics/port-inspector.ts
-  - id: openwiki-source-94a4cbad9670972e25c54e98
-    resource: repo://apps/desktop/electron/local-diagnostics/pressure.test.ts
-  - id: openwiki-source-2486473471e11193dd656d8b
-    resource: repo://apps/desktop/electron/local-diagnostics/process-actions.test.ts
   - id: openwiki-source-eafeed1669df7adc42f8b0ae
     resource: repo://apps/desktop/electron/local-diagnostics/process-actions.ts
-  - id: openwiki-source-f507b8f94c2eb7fb0b4b19aa
-    resource: repo://apps/desktop/electron/local-diagnostics/service.test.ts
   - id: openwiki-source-234b0115ee4a03e0d6dce57b
     resource: repo://apps/desktop/electron/main.ts
   - id: openwiki-source-4b70f331f2e90d5ca23cc156
     resource: repo://apps/desktop/electron/main/app-paths.ts
   - id: openwiki-source-e02271d06aac3393d411adf4
     resource: repo://apps/desktop/electron/main/auto-update.ts
-  - id: openwiki-source-5489c5dd5582aaa9fda83c3b
-    resource: repo://apps/desktop/electron/main/mexerica/engine/image-cards.test.ts
-  - id: openwiki-source-8a5dfc06a14bbd0d90a78922
-    resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
+  - id: openwiki-source-b3c2f7dbc95981f356116725
+    resource: repo://apps/desktop/electron/main/env.ts
+  - id: openwiki-source-b7d2ab453d7a6b7a4a189aaf
+    resource: repo://apps/desktop/electron/main/instance-lock.ts
+  - id: openwiki-source-611a49db8e65b1b836d2bf03
+    resource: repo://apps/desktop/electron/main/mexerica/chat-images/image-dispatch.ts
   - id: openwiki-source-87a84b418bf0af98a0ebf99b
     resource: repo://apps/desktop/electron/main/mexerica/skyberga/decision-credentials.test.ts
+  - id: openwiki-source-8a5dfc06a14bbd0d90a78922
+    resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
   - id: openwiki-source-5c2f5e7a6aacdbdfadfa5b08
     resource: repo://apps/desktop/electron/main/mexerica/skyberga/session-controller.test.ts
-  - id: openwiki-source-8ac59ced2fc93e1661bde732
-    resource: repo://apps/desktop/electron/main/mexerica/vision/service.test.ts
-  - id: openwiki-source-f9ad4c44326314597b837ecb
-    resource: repo://apps/desktop/electron/main/project-workspace-ipc.test.ts
-  - id: openwiki-source-f064cc99c66ff705d2a3d9d2
-    resource: repo://apps/desktop/electron/main/updater.test.ts
+  - id: openwiki-source-ac0ee003af4e1b60ad7d23d6
+    resource: repo://apps/desktop/electron/main/mexerica/vision/service.ts
   - id: openwiki-source-4dc1f0e04b7ba7c1b387551b
     resource: repo://apps/desktop/electron/main/updater.ts
-  - id: openwiki-source-d00558f9f0104ba9899d773c
-    resource: repo://apps/desktop/electron/main/visualize-frame-guard.test.ts
-  - id: openwiki-source-1dc5fc91890e9d9172245dec
-    resource: repo://apps/desktop/electron/mexerica/bot-data/disposal.test.ts
-  - id: openwiki-source-583bdcf3ae488f3c9b6ff0d9
-    resource: repo://apps/desktop/electron/mexerica/bot-data/local.test.ts
   - id: openwiki-source-c89e71cd66e171bb8fece57d
     resource: repo://apps/desktop/electron/mexerica/bot-data/local.ts
-  - id: openwiki-source-4c075fd245188de1aeedc883
-    resource: repo://apps/desktop/electron/mexerica/draft-preload.ts
   - id: openwiki-source-83f837cd4d5c72d87bca21e9
     resource: repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts
+  - id: openwiki-source-b5a32d1a151ff7c8d55b1808
+    resource: repo://apps/desktop/electron/mexerica/offline-outbox-store.ts
   - id: openwiki-source-8e6c9cd73d23d17143533c2c
     resource: repo://apps/desktop/electron/mexerica/vault-approval.ts
-  - id: openwiki-source-d85c7f6978120f6b703ac193
-    resource: repo://apps/desktop/electron/mexerica/vault-entries/channels.test.ts
-  - id: openwiki-source-3b23e0eaaa571234b8e712cb
-    resource: repo://apps/desktop/electron/mexerica/vault-entries/file-channels.test.ts
+  - id: openwiki-source-c270b98e4653ad3966013d4e
+    resource: repo://apps/desktop/electron/mexerica/vault-entries/channels.ts
   - id: openwiki-source-361f58b35335dd828898ade4
     resource: repo://apps/desktop/electron/mexerica/vault-entries/file.ts
   - id: openwiki-source-2276cdea9e348baf2000f3e5
     resource: repo://apps/desktop/electron/mexerica/vault-entries/files.ts
-  - id: openwiki-source-8c8862a71b62475a4b268c60
-    resource: repo://apps/desktop/electron/mexerica/vault-restart.test.ts
-  - id: openwiki-source-7f3cd95bdf93fa1a691f2e63
-    resource: repo://apps/desktop/electron/mexerica/vault-totp/capture-guard.test.ts
-  - id: openwiki-source-b8bcf91121f7df343cc24fdf
-    resource: repo://apps/desktop/electron/mexerica/vault-totp/channels.test.ts
-  - id: openwiki-source-369da6320455f184d81c23d8
-    resource: repo://apps/desktop/electron/mexerica/vault-totp/platform.test.ts
-  - id: openwiki-source-ca876e8aee593d57a19d8f17
-    resource: repo://apps/desktop/electron/mexerica/vault-totp/store.test.ts
-  - id: openwiki-source-f3af4922fd2e21c5554d49d8
-    resource: repo://apps/desktop/electron/mexerica/voice-relay.test.ts
-  - id: openwiki-source-4463255604fe8f01a082bdf9
-    resource: repo://apps/desktop/electron/preload-parts/subframe-lock.test.ts
+  - id: openwiki-source-044a8278d8697bb523f65329
+    resource: repo://apps/desktop/electron/mexerica/vault-entries/preload.ts
+  - id: openwiki-source-1e082ea96149b1a715b3d1b1
+    resource: repo://apps/desktop/electron/mexerica/vault-restart-pending.ts
+  - id: openwiki-source-8094e026dc012fc4a01c5fd8
+    resource: repo://apps/desktop/electron/mexerica/vault-restart.ts
+  - id: openwiki-source-ec6457d5650809bd611a93a5
+    resource: repo://apps/desktop/electron/mexerica/vault-totp/capture-guard.ts
+  - id: openwiki-source-e42f14754551796d11e71114
+    resource: repo://apps/desktop/electron/mexerica/vault-totp/platform.ts
+  - id: openwiki-source-3409bf2b8396ced7b7120057
+    resource: repo://apps/desktop/electron/mexerica/voice-relay.ts
+  - id: openwiki-source-50d31494bb281455818c92a1
+    resource: repo://apps/desktop/electron/preload-parts/subframe-lock.ts
   - id: openwiki-source-ecfa3ecbcd2377c4bfab181b
     resource: repo://apps/desktop/electron/preload.ts
-  - id: openwiki-source-1412fd6416e5d0fcbaddb243
-    resource: repo://apps/desktop/electron/project-workspaces/process-manager.test.ts
-  - id: openwiki-source-b9e2f874377cb9c9dc57bf3a
-    resource: repo://apps/desktop/electron/project-workspaces/restart-policy.test.ts
+  - id: openwiki-source-796ab7285515eff54ddaef56
+    resource: repo://apps/desktop/electron/project-workspaces/process-manager.ts
+  - id: openwiki-source-03ada66e505a00a113966c6c
+    resource: repo://apps/desktop/electron/project-workspaces/restart-policy.ts
   - id: openwiki-source-bd419873501c28f93dc23d21
     resource: repo://apps/desktop/package.json
   - id: openwiki-source-e2c679277ca2dfd665874b17
     resource: repo://apps/desktop/src/App.tsx
-  - id: openwiki-source-7a3f92f5c32d058e04b54d5d
-    resource: repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx
-  - id: openwiki-source-bc58d051d1d0e4c07d4ad7a5
-    resource: repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts
+  - id: openwiki-source-5eb6df79c853b451080a5577
+    resource: repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.ts
   - id: openwiki-source-042be3214e1be12495cbc1e3
     resource: repo://apps/desktop/src/mexerica/bot-data/StorageActions.tsx
-  - id: openwiki-source-14e539067206a09ca35045b2
-    resource: repo://apps/desktop/src/mexerica/bot-data/records.test.ts
-  - id: openwiki-source-e86445afa7333f1ff556d440
-    resource: repo://apps/desktop/src/mexerica/computers/LocalPressureNotice.test.tsx
-  - id: openwiki-source-dadb387e6623cd7f1ae760c2
-    resource: repo://apps/desktop/src/mexerica/project-workspaces/CommandOutput.test.tsx
+  - id: openwiki-source-a6e2f83a1f7437f3bb6ae0f3
+    resource: repo://apps/desktop/src/mexerica/computers/LocalPressureNotice.tsx
   - id: openwiki-source-d7e6bc58ebd82a421c10709b
     resource: repo://apps/desktop/src/mexerica/skyberga/SkybergaSettings.test.tsx
   - id: openwiki-source-094f70ff99e0b4a088579376
     resource: repo://apps/desktop/src/mexerica/skyberga/SkybergaSettings.v13.test.tsx
   - id: openwiki-source-9357cb173aab298bc6da6c64
     resource: repo://apps/desktop/src/mexerica/startup-chunk.test.ts
-  - id: openwiki-source-1be69a3e0436f2e6efcdd7dc
-    resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.test.tsx
+  - id: openwiki-source-ab02efb78539ee5e39d57a44
+    resource: repo://apps/desktop/src/mexerica/vault-entries/EntryDetail.tsx
   - id: openwiki-source-60009d5ae27ad444cdb3baa7
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
-  - id: openwiki-source-501a361273f5f6675a581534
-    resource: repo://apps/desktop/src/mexerica/vault-restart/VaultRestart.test.tsx
-  - id: openwiki-source-3350d0470a129247b686a2a8
-    resource: repo://apps/desktop/src/mexerica/vaultRemoval.test.ts
-  - id: openwiki-source-b8e95c100d4d13ef58f16370
-    resource: repo://apps/desktop/src/mexerica/voice/live-call/GeminiBot.test.tsx
-  - id: openwiki-source-6b9c49130acd8879080804e1
-    resource: repo://apps/desktop/src/mexerica/voice/live-call/audio.test.ts
-  - id: openwiki-source-db7e277ba9d2d01491d94af8
-    resource: repo://apps/desktop/src/mexerica/voice/relay-contract.test.ts
-  - id: openwiki-source-29c277c1da7df7c17292d2f6
-    resource: repo://apps/desktop/test-fixtures/projects/dados.tsx
-  - id: openwiki-source-5c804e0ca3cf43b5d41211a2
-    resource: repo://apps/desktop/test-fixtures/projects/storage-snapshot.ts
+  - id: openwiki-source-d8116ea778261e1b88ca22c7
+    resource: repo://apps/desktop/src/mexerica/vault-restart/VaultRestart.tsx
+  - id: openwiki-source-f68f373e4dc3ac706efd7bce
+    resource: repo://apps/desktop/src/mexerica/voice/live-call/audio.ts
+  - id: openwiki-source-20bc77af7c7149a9dc3c2ab5
+    resource: repo://apps/desktop/src/mexerica/voice/live-call/GeminiBot.tsx
   - id: openwiki-source-540f89b2e13706ed5c4d9ed4
     resource: repo://apps/desktop/vite.config.ts
   - id: openwiki-source-01c938e4055ddc2579bbd73c
@@ -232,8 +202,7 @@ the entry point pulls the workspace back into the initial bundle.
 1. **`main/app-paths.ts` is imported first.** It sets the app name and the
    `userData` directory before any other module reads it; reading it creates the
    directory, so a reordered import would silently use Electron's default name.
-   A build packaged with a different `productName` keeps its own profile beside
-   the installed app. `app-paths.test.ts` fails if the import moves.
+   The profile name comes from the build identity. `app-paths.test.ts` fails if the import moves.
 2. Command-line switches that must precede readiness (macOS scroll bounce; a
    DevTools/CDP port only when `ATLAS_DEV_CDP_PORT` is set by the dev launcher).
 3. Registers the `mexerica://` protocol client in packaged builds (dev builds do
@@ -319,7 +288,7 @@ Settings → Vault shows typed entries when the server advertises
 filter entries, open details, and reveal a masked field individually. Leaving
 a masked field blank on edit preserves its value. The main process handles
 copying and later clears the clipboard only if its contents are unchanged.
-Opening the Vault or removing a device triggers pending key rotation.
+Opening the Vault, or a device leaving, triggers pending key rotation.
 
 When [document files](../backend/data-model-and-persistence.md#vault-document-files)
 are supported, Desktop accepts PDF, JPEG or PNG files up to 10 MiB. The main
@@ -333,11 +302,7 @@ The deployment passes the voice settings version (`MEXERICA_VOICE_SETTINGS_V2`)
 through the recipe.
 
 Desktop treats the provider's terms separately from allowing a Gemini call
-to reach the Bot. It waits for a choice only when the server advertises a
-supported version and the person has not yet answered. Either answer allows
-the call to start; only an explicit yes authorizes Bot participation. A
-missing or unrecognized choice does not block the call or grant permission.
-Change the choice under **Settings → Voice**. The microphone uses echo
+to reach the Bot. Only an explicit yes authorizes Bot participation. Change the choice under **Settings → Voice**. The microphone uses echo
 cancellation, but can still pick up other people nearby. See also
 [Android](../clients/android.md#gemini-calls-and-the-bot) and
 [iOS](../clients/ios.md#live-calls).
@@ -379,11 +344,10 @@ from uploading diagnostic reports.
 
 ## Diagnostics and usage
 
-Crash reporting and usage analytics are off by default. A missing or unreadable
+Crash reporting is off by default. A missing or unreadable
 preference does not opt the person in. The Privacy setting is local to this
-computer. Turning it off stops usage analytics and disables further crash
-uploads immediately. Restart Desktop to begin sending crash reports after
-opting in again. An older client may mark an upload for discard. See
+computer. Turning it off disables further crash uploads immediately. Restart Desktop to begin sending crash reports after
+opting in again. An upload the client marks as off is discarded. See
 [desktop crash metadata](../backend/data-model-and-persistence.md#desktop-crash-metadata).
 
 ## Updates and quitting
