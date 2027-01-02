@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { spawn } from 'node:child_process'
+import { openSync } from 'node:fs'
 
 import type { CuaElicitation, CuaToolResult, ServerConfig } from './cua-host.ts'
 import type { CuaInputCleanup } from './cua-input-cleanup.ts'
@@ -39,7 +40,7 @@ export class CuaTransport {
     this.releaseInput = config.releaseInputOnInterrupt
     this.process = spawn(config.command, config.args, {
       env: { ...env, ...config.env },
-      stdio: ['pipe', 'pipe', 'ignore'],
+      stdio: ['pipe', 'pipe', process.env.MOTOR_ERROS ? openSync(process.env.MOTOR_ERROS, 'a') : 'ignore'],
     })
     this.process.stdout
       ?.setEncoding('utf8')

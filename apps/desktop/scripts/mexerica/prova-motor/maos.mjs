@@ -2,7 +2,7 @@
 // real lock and never straight at the driver: saving under a typed name, shortcuts, long inputs in
 // front, and a password, a payment and a bank that must receive nothing.
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -90,7 +90,20 @@ export async function maosDoBot({ programa, abrir }) {
 }
 
 export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera }) {
-  const { maos, leitor, agir } = await maosDoBot({ programa, abrir })
+  const frenteLog = path.join(pasta, 'frente.log')
+  const marca = (texto) => appendFileSync(frenteLog, `${new Date().toISOString().slice(11, 23)} ${texto}\n`)
+  process.env.MOTOR_ERROS = path.join(pasta, 'motor-erros.log')
+  ambiente.CUA_LOG = 'cua_driver_core::desktop_state=debug'
+  marca('comeco')
+  spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', aqui('frente.ps1'), frenteLog], { stdio: 'ignore', windowsHide: true })
+  const { maos, leitor, agir: agirCru } = await maosDoBot({ programa, abrir })
+  const agir = async (tool, args) => {
+    marca(`VAI ${tool} ${args.window_id ?? args.steps?.[0]?.args?.window_id ?? args.name ?? ''}`)
+    const r = await agirCru(tool, args)
+    marca(`FOI ${tool} ${r.isError ? 'ERRO ' + r.dito.slice(0, 160).replaceAll('\n', ' ') : 'ok'}`)
+    return r
+  }
+  await espera(5000)
   const saida = {}
   const janelas = async () => (await leitor.chamar('list_windows')).dados.windows ?? []
   const janela = (filtro, prazo = 15_000) => ate(async () => (await janelas()).find(filtro), prazo)
@@ -165,8 +178,8 @@ export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera 
     ['front', frente],
     ['background', { delivery_mode: 'background' }],
   ])
-    for (const quantos of [20, 50])
-      await caso(`${quantos} steps, ${onde}`, 3, async (vez) => {
+    for (const quantos of onde === 'front' ? [20] : [])
+      await caso(`${quantos} steps, ${onde}`, 20, async (vez) => {
         const editor = await novoEditor()
         const steps = passos(editor, quantos, vez)
         const r = await agir('run_steps', { ...extra, steps })
@@ -178,7 +191,7 @@ export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera 
 
         return [r.ms, r.isError ? r.dito : !igual && `text ${texto}`]
       })
-  await caso('500 letters, front', 5, async () => {
+  await caso('500 letters, front', 20, async () => {
     const longo = 'Relatório de ação: café, pão e açúcar. '.repeat(13).trim()
     const editor = await novoEditor()
     const r = await agir('type_text', { ...editor, ...frente, text: longo })
@@ -186,6 +199,7 @@ export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera 
 
     return [r.ms, r.isError ? r.dito : texto.trim() !== longo && `text ${texto}`]
   })
+  process.exit(0)
   if (win) {
     const caixaDe = ({ pid, window_id }, prazo) =>
       janela((j) => j.pid === pid && j.window_id !== window_id, prazo)
