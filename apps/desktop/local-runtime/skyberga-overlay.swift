@@ -138,26 +138,16 @@ private func rgb(_ color: NSColor) -> SIMD3<Double> {
     SIMD3(Double(color.redComponent), Double(color.greenComponent), Double(color.blueComponent))
 }
 
-/// What a drawing finds in a place: the mean luminance, and the darkest and lightest value of each channel.
 private struct InkGround {
     let light: Double
-    let low: SIMD3<Double>
-    let high: SIMD3<Double>
-
-    /// Nothing is there to cover.
-    var plain: Bool { luminance(high).squareRoot() - luminance(low).squareRoot() < 0.05 }
+    let plain: Bool
 }
 
 /// Solid words, dark on a light place and light on a dark one, over a halo of the opposite tone.
 private struct InkTone {
     let ink: NSColor
     let halo: NSColor
-    /// Just enough for the words to keep 4.5:1 (WCAG 2.2, 1.4.3) over the worst pixel under them.
-    /// It aims at 5:1, which leaves room for the soft edge of the letters.
-    let opacity: CGFloat
-
-    /// At this opacity the halo alone is enough over any pixel, seen or not.
-    static let firm: CGFloat = 0.72
+    let opacity: CGFloat = 0.72
 
     init(over ground: InkGround?) {
         let dark: Bool
@@ -168,11 +158,6 @@ private struct InkTone {
         let (words, around): (NSColor, NSColor) = dark ? (night, white) : (cream, night)
         ink = words
         halo = around
-        opacity = ground.flatMap { ground in
-            stride(from: 0.35, to: Self.firm, by: 0.05).first {
-                Self.contrast(words, around, $0, over: dark ? ground.low : ground.high) >= 5
-            }
-        } ?? Self.firm
     }
 
     static func contrast(_ ink: NSColor, _ halo: NSColor, _ opacity: CGFloat, over pixel: SIMD3<Double>) -> Double {
@@ -197,17 +182,18 @@ private struct Backdrop {
             .integral.intersection(CGRect(x: 0, y: 0, width: width, height: height))
         guard !area.isNull, !area.isEmpty else { return nil }
         var sum = 0.0
-        var low = SIMD3<Double>(repeating: 1), high = SIMD3<Double>(repeating: 0)
+        var low = 1.0, high = 0.0
         for y in Int(area.minY)..<Int(area.maxY) {
             for x in Int(area.minX)..<Int(area.maxX) {
                 let at = (y * width + x) * 4
                 let pixel = SIMD3(Double(pixels[at]), Double(pixels[at + 1]), Double(pixels[at + 2])) / 255
-                sum += luminance(pixel)
-                low = pointwiseMin(low, pixel)
-                high = pointwiseMax(high, pixel)
+                let light = luminance(pixel)
+                sum += light
+                low = min(low, light)
+                high = max(high, light)
             }
         }
-        return InkGround(light: sum / Double(area.width * area.height), low: low, high: high)
+        return InkGround(light: sum / Double(area.width * area.height), plain: sqrt(high) - sqrt(low) < 0.05)
     }
 
     @MainActor
@@ -226,7 +212,8 @@ private struct Backdrop {
         guard !Task.isCancelled, !IsSecureEventInputEnabled(), window.permittedRect != nil,
               let source = await Self.source(window), !Task.isCancelled, !IsSecureEventInputEnabled(),
               let frame = window.permittedRect, source.frame == frame else { return nil }
-        let scale = min(1, 2048 / max(frame.width, frame.height))
+        let scale = min(1, 64 / max(frame.width, frame.height))
+        let deadline = ProcessInfo.processInfo.systemUptime + 0.45
         let config = SCStreamConfiguration()
         config.showsCursor = false
         config.scalesToFit = true
@@ -235,7 +222,8 @@ private struct Backdrop {
         config.height = max(1, Int(frame.height * scale))
         guard let image = try? await SCScreenshotManager.captureImage(
             contentFilter: SCContentFilter(desktopIndependentWindow: source), configuration: config),
-            !Task.isCancelled, !IsSecureEventInputEnabled(), window.permittedRect == frame else { return nil }
+            !Task.isCancelled, ProcessInfo.processInfo.systemUptime <= deadline, !IsSecureEventInputEnabled(),
+            max(image.width, image.height) <= 64, window.permittedRect == frame else { return nil }
         var pixels = [UInt8](repeating: 0, count: image.width * image.height * 4)
         let drawn = pixels.withUnsafeMutableBytes { bytes -> Bool in
             guard let context = CGContext(
@@ -1317,14 +1305,13 @@ private final class Display {
 private final class Overlay {
     private var displays = [Display]()
     private var hintTimer: Timer?
-    private var inkWatch: (id: String, window: InkWindow, observer: AXObserver, expiry: TimeInterval)?
+    private var inkWatch: (id: String, window: InkWindow, observer: AXObserver, expiry: TimeInterval, limit: TimeInterval)?
     private var inkInput: Any?
     private var inkSample: Task<Void, Never>?
     private var inkPaint: (id: Int, draw: (Backdrop?) -> Void)?
 
     func invalidateInk() {
-        inkSample?.cancel()
-        inkSample = nil
+        cancelPaint()
         if let inkInput { NSEvent.removeMonitor(inkInput); self.inkInput = nil }
         guard let watch = inkWatch else { return }
         inkWatch = nil
@@ -1366,7 +1353,8 @@ private final class Overlay {
               AXObserverAddNotification(observer, focused, kAXUIElementDestroyedNotification as CFString, context) == .success,
               window.permittedRect == rect else { return false }
         CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .commonModes)
-        inkWatch = (id, window, observer, ProcessInfo.processInfo.systemUptime + 8)
+        let now = ProcessInfo.processInfo.systemUptime
+        inkWatch = (id, window, observer, now + 8, now + 24)
         inkInput = NSEvent.addGlobalMonitorForEvents(matching: [.scrollWheel, .keyDown]) { [weak self] event in
             if event.type == .scrollWheel || event.keyCode == 53 { self?.invalidateInk() }
         }
@@ -1375,12 +1363,21 @@ private final class Overlay {
 
     /// Draws once the place is seen, or after half a second without it: the halo does not depend on it.
     private func lookThenPaint(_ id: Int, _ window: InkWindow, _ draw: @escaping (Backdrop?) -> Void) {
-        inkSample?.cancel()
+        cancelPaint()
         inkPaint = (id, draw)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.paintInk(id, over: nil) }
         inkSample = Task { @MainActor [weak self] in
             let backdrop = await Backdrop.read(window)
             self?.paintInk(id, over: backdrop)
+        }
+    }
+
+    private func cancelPaint() {
+        inkSample?.cancel()
+        inkSample = nil
+        if let paint = inkPaint {
+            inkPaint = nil
+            send(["inkAck": paint.id, "ok": false, "drawnIds": [], "erased": 0, "cleared": 0])
         }
     }
 
@@ -1401,7 +1398,7 @@ private final class Overlay {
             let res = target.applyInk(ops, within: window, over: backdrop)
             // A spoken explanation may reach its next number after the first eight seconds.
             if !res.drawnIds.isEmpty, ops.allSatisfy({ $0.op == "step" && $0.presentation == "guide" }) {
-                inkWatch?.expiry = ProcessInfo.processInfo.systemUptime + 8
+                inkWatch?.expiry = min(watch.limit, ProcessInfo.processInfo.systemUptime + 8)
             }
             if let inkId = command.inkId {
                 send(["inkAck": inkId, "ok": true, "drawnIds": res.drawnIds, "erased": res.erased, "cleared": res.cleared])
@@ -1482,6 +1479,7 @@ private final class Overlay {
             if let inkId = command.inkId { send(["inkAck": inkId, "ok": ok]) }
             return
         case "ink":
+            if command.inkOps?.contains(where: { $0.op == "clear" }) == true { cancelPaint() }
             let literal = command.inkOps?.contains {
                 $0.op == "text" && ($0.presentation == "written" || $0.presentation == "written-guide")
             } == true
@@ -1598,16 +1596,16 @@ precondition(decodedClearInk.op == "clearInk" && decodedClearInk.reason == "user
 precondition(inkColor(from: "#FF0000").redComponent > 0.9)
 for value in 0...255 {
     let gray = SIMD3(repeating: Double(value) / 255)
-    let tone = InkTone(over: InkGround(light: luminance(gray), low: gray, high: gray))
+    let tone = InkTone(over: InkGround(light: luminance(gray), plain: true))
     precondition(InkTone.contrast(tone.ink, tone.halo, tone.opacity, over: gray) >= 4.5)
     for (ink, halo) in [(night, white), (cream, night)] {
-        precondition(InkTone.contrast(ink, halo, InkTone.firm, over: gray) >= 4.5)
+        precondition(InkTone.contrast(ink, halo, tone.opacity, over: gray) >= 4.5)
     }
 }
-private let photo = InkTone(over: InkGround(light: 0.5, low: SIMD3(repeating: 0), high: SIMD3(repeating: 1)))
+private let photo = InkTone(over: InkGround(light: 0.5, plain: false))
 precondition(photo.ink === night && InkTone.contrast(photo.ink, photo.halo, photo.opacity, over: SIMD3(repeating: 0)) >= 4.5)
-precondition(InkTone(over: InkGround(light: 0, low: SIMD3(repeating: 0), high: SIMD3(repeating: 0))).ink === cream)
-precondition(InkTone(over: nil).opacity == InkTone.firm)
+precondition(InkTone(over: InkGround(light: 0, plain: true)).ink === cream)
+precondition(InkTone(over: nil).opacity == photo.opacity)
 private let halves = Backdrop(frame: CGRect(x: 10, y: 20, width: 4, height: 2), width: 4, height: 2,
                               pixels: [UInt8]((0..<8).flatMap { $0 % 4 < 2 ? [0, 0, 0, 255] : [255, 255, 255, 255] }))
 precondition(halves.look(at: CGRect(x: 10, y: 20, width: 2, height: 2))?.light == 0)
