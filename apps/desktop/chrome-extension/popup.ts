@@ -3,6 +3,7 @@ import { isRecord } from '../src/mexerica/chrome-agent/arguments.ts'
 import { MAX_ORIGINS } from '../src/mexerica/chrome-agent/contract.ts'
 
 import { chrome } from './chrome-api.ts'
+import { mountChromePagePopup } from './mexerica/page-popup.ts'
 import { permissionPattern } from './navigation.ts'
 
 function node<T extends HTMLElement>(id: string): T {
@@ -20,6 +21,12 @@ const list = node('sites')
 const pair = node<HTMLButtonElement>('pair')
 const handBack = node<HTMLButtonElement>('return')
 const stop = node<HTMLButtonElement>('stop')
+const pageSettings = node('skyberga-page-permission')
+
+declare const __SKYBERGA_CHROME_PAGES__: boolean
+
+if (typeof __SKYBERGA_CHROME_PAGES__ !== 'undefined' && __SKYBERGA_CHROME_PAGES__)
+  void mountChromePagePopup(pageSettings, navigator.language)
 let origins: string[] = []
 let connected = false
 
