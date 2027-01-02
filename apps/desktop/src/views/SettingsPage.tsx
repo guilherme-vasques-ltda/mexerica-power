@@ -138,7 +138,7 @@ export function SettingsPage({
     : undefined
   const pageProps = { teamId: team?.id, currentUserId: user.id, onOpenAgentChat }
   const fullHeightSections: Partial<Record<string, ReactNode>> = {
-    'workspace.computers': <ComputersSection team={team} openDeviceId={openDeviceId} />,
+    'workspace.computers': <ComputersSection {...{ team, openDeviceId, onOpenConversation }} />,
     'workspace.members': <MembersSection teamId={team?.id} currentUserId={user.id} />,
     'workspace.billing': team ? (
       <BillingSection

@@ -12,9 +12,11 @@ import type { AtlasTeam } from '../../types'
 export function ComputersSection({
   team,
   openDeviceId,
+  onOpenConversation,
 }: {
   team: AtlasTeam | undefined
   openDeviceId?: string | null
+  onOpenConversation?: (sessionId: string) => void
 }) {
   const [filter, setFilter] = useState('')
   const [aside, setAside] = useState<HTMLDivElement | null>(null)
@@ -39,6 +41,7 @@ export function ComputersSection({
             isAdmin={team.role === 'ADMINISTRATOR'}
             filter={filter}
             openDeviceId={openDeviceId}
+            onOpenConversation={onOpenConversation}
           />
           <div ref={setAside} className="flex min-h-0 shrink-0" />
         </div>
