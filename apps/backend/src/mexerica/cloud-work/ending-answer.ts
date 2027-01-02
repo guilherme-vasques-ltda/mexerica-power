@@ -9,7 +9,7 @@ import { endUnkept } from './deliver'
 import { cloudWorkDeps } from './deps'
 import { endingCardId, endingKind } from './ending-card'
 import { lastSpans, openSpanOf } from './spans'
-import { usedSince } from './undelivered'
+import { named, toTell, usedSince } from './undelivered'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { InputRequest } from '@/lib/agent/db/pending-decision'
@@ -17,6 +17,8 @@ import type { DecisionAnswer } from '@/lib/agent/decision-answer'
 import type { CloudMachine } from '../box-drivers/machines'
 import type { CloudWorkDeps } from './deps'
 import type { EndingKind } from './ending-card'
+
+const UUID = 36
 
 type Task = Pick<AgentConversation, 'sessionId' | 'userId'>
 
@@ -30,13 +32,15 @@ async function askedAbout(
   kind: EndingKind,
   deps: CloudWorkDeps,
 ): Promise<CloudMachine> {
-  const row = await deps.lifecycle.machines.findByWork(sessionId)
+  const id = requestId.slice(endingCardId(kind, '').length).slice(0, UUID)
+  const row = await deps.lifecycle.machines.find(id)
 
   if (
     !row ||
     row.endingAt ||
     row.userId !== userId ||
-    !requestId.startsWith(endingCardId(kind, row._id)) ||
+    // Its own Task, or the one told of it after its Agent was deleted.
+    ![row.workId, row.notice?.tasks[0], row.unkept?.told?.[0]].includes(sessionId) ||
     (await openSpanOf(row._id))
   )
     throw noLongerOpen()
@@ -45,7 +49,8 @@ async function askedAbout(
 }
 
 /** On again, its files are kept as soon as the work is done, and its days count anew. */
-async function turnOn({ teamId, userId }: CloudMachine, workId: string, deps: CloudWorkDeps) {
+async function turnOn({ teamId, userId, workId }: CloudMachine, deps: CloudWorkDeps) {
+  if (!workId) throw noLongerOpen()
   const started = await startCloudComputer({ workId, teamId, userId }, deps)
 
   if (!('refused' in started)) {
@@ -85,7 +90,7 @@ export async function answerEnding(
 
   // Carried out before the card closes: cut short in between, it is asked again, never lost.
   if (kind !== 'left' && !letGo) {
-    await turnOn(await askedAbout(task, request.id, kind, deps), sessionId, deps)
+    await turnOn(await askedAbout(task, request.id, kind, deps), deps)
     // The sweep may have closed it already, seeing the computer on.
     await close()
 
@@ -97,7 +102,13 @@ export async function answerEnding(
     const { on } = await lastSpans(row._id)
 
     // Used since, it holds more than what the card spoke of.
-    if (!row.unkept || usedSince(row.unkept.at, on) || !(await endUnkept(row, deps)))
+    // Nor a Task there that it did not name.
+    if (
+      !row.unkept ||
+      usedSince(row.unkept.at, on) ||
+      !named(row.unkept.told, await toTell(row)) ||
+      !(await endUnkept(row, deps))
+    )
       throw noLongerOpen()
   }
   if (!(await close())) throw noLongerOpen()
