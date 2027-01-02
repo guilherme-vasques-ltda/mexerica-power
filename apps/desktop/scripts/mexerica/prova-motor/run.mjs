@@ -479,7 +479,10 @@ try {
         screen('finder')
         const proof = anchored ? await composition('finder', time, []) : {}
         const point = proof.shapes?.find(({ op }) => op === 'text')?.point
-        const nearFolder = Boolean(point && Math.abs(point[0] - 331) <= 16 && point[1] >= 156 && point[1] <= 218)
+        const closestClearPosition = [331, 332]
+        const nearFolder = Boolean(
+          point && point.every((value, index) => Math.abs(value - closestClearPosition[index]) <= 8),
+        )
 
         emit({
           case: 'finder',
