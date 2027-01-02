@@ -10,8 +10,8 @@
       "pageVersion": "sha256:c723c13cadc6b77567604eaa6b05411dd2af5f975d07b484df231a5fa7c908f1"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
-      "pageVersion": "sha256:677a9fdb750f32aae1723d37a1839c606be155cd47cd3df8283c305cc0528322",
-      "gitHead": "f31d9d6d7caa8a6e9ca07669e450ada81f336eee"
+      "gitHead": "f31d9d6d7caa8a6e9ca07669e450ada81f336eee",
+      "pageVersion": "sha256:677a9fdb750f32aae1723d37a1839c606be155cd47cd3df8283c305cc0528322"
     },
     "/openwiki/backend/auth-and-identity.md": {
       "gitHead": "f2ceb9d9bdc010281e750351e68ff391d701e033",
@@ -42,8 +42,8 @@
       "pageVersion": "sha256:3ad246c400cf0933718323fc31d9e6c2e27caca784cf085029619f65f6d5d83b"
     },
     "/openwiki/backend/mcp-server.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:937374bbc5692e03940a7fb06fb7f0771e285ae5a22438ae098e78417d04b66b"
+      "pageVersion": "sha256:4ac9e864ab66f7576218250bac3e9d1d6e9231de74382ec8bf6bbbc3827ca3b3",
+      "gitHead": "f31d9d6d7caa8a6e9ca07669e450ada81f336eee"
     },
     "/openwiki/backend/memory-and-skills.md": {
       "gitHead": "f31d9d6d7caa8a6e9ca07669e450ada81f336eee",
