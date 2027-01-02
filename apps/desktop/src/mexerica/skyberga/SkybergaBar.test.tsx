@@ -90,7 +90,7 @@ async function mount(
           api,
           conversationId: 'c',
           onSend: () => {},
-          onClose: () => {},
+          onClose: () => void commands.push('close'),
           onOpenSettings: () => {},
           bar: {
             update: { ...NO_ACTIVITY, ...next },
@@ -304,6 +304,39 @@ test('a new question waits for its buttons to stay visible through a frame after
     globalThis.cancelAnimationFrame = original.cancel
     dom.document.elementFromPoint = original.hit
     dom.innerHeight = original.height
+  }
+})
+
+test('a question counts as seen also while the person writes in the pill', async () => {
+  const { checkVisibility, getBoundingClientRect } = dom.Element.prototype
+  const hit = dom.document.elementFromPoint
+  const parts: unknown[] = []
+
+  dom.Element.prototype.checkVisibility = () => true
+  dom.Element.prototype.getBoundingClientRect = function () {
+    if (!parts.includes(this)) parts.push(this)
+
+    return new dom.DOMRect(parts.indexOf(this) * 32, 8, 24, 24)
+  }
+  dom.document.elementFromPoint = (x) => parts[Math.floor(x / 32)] as never
+  try {
+    for (const writing of [false, true]) {
+      const r = await mount(fixtures.idle!)
+      const id = crypto.randomUUID()
+      const check = crypto.randomUUID()
+
+      if (writing) await r.open()
+      assert.equal(r.container.querySelector('input') !== null, writing)
+      await r.render({ ending: { kind: 'delete', what: 'file', to: 'report.txt', id, check } })
+      await act(() => new Promise((resolve) => setTimeout(resolve, 80)))
+      assert.deepEqual(
+        r.proofs.map(({ type }) => type),
+        ['holdShown'],
+      )
+    }
+  } finally {
+    Object.assign(dom.Element.prototype, { checkVisibility, getBoundingClientRect })
+    dom.document.elementFromPoint = hit
   }
 })
 

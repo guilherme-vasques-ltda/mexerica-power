@@ -87,7 +87,8 @@ function answerAt(button: HTMLButtonElement | null) {
 
   if (!bar || bar.getAttribute('data-skyberga-bar') === 'small') return null
   for (const selector of [
-    '[data-bar-title]',
+    // While the person writes, the box is where the title was.
+    '[data-bar-title], .skyberga-pill input',
     '[data-bar-end]',
     '[data-bar-question]',
     '[data-bar-cancel]',

@@ -55,6 +55,7 @@ function OnAir({ icon: Icon, label }: { icon: typeof Mic; label: string }) {
 function EndButton({ view, onEnd }: Pick<SkybergaBarProps, 'view' | 'onEnd'>) {
   const stop = view.end === 'stop'
   const label = sky(stop ? 'Stop' : 'Close')
+  const stoppedRef = useRef(false)
 
   return (
     <button
@@ -64,10 +65,13 @@ function EndButton({ view, onEnd }: Pick<SkybergaBarProps, 'view' | 'onEnd'>) {
       title={label}
       // Pressing is enough: the pill may change under the pointer before the button comes up.
       onPointerDown={({ button }) => {
-        if (stop && button === 0) onEnd()
+        stoppedRef.current = stop && button === 0
+        if (stoppedRef.current) onEnd()
       }}
+      // The click of that press is no second one, also when the button says Close by then.
       onClick={({ detail }) => {
-        if (!stop || detail === 0) onEnd()
+        if (detail === 0 || !stoppedRef.current) onEnd()
+        stoppedRef.current = false
       }}
       className={clsx(
         ROUND,
