@@ -58,16 +58,16 @@
       "pageVersion": "sha256:31e77ab3925e35820658b6d06a0b004549eef4a5ed90233bb0b1b5885aef05c0"
     },
     "/openwiki/clients/android.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:7a24f063192db24685097a17a65d316b7c071994d15aa61c5626bf4a17945528"
+      "gitHead": "ea85ea190a9133d4fca5c6292b66261d162fc46a",
+      "pageVersion": "sha256:507854a60cd9bfca16c6e6f81280c2fb788d6dc963d54b2251f6cb2ac559f12a"
     },
     "/openwiki/clients/cli.md": {
       "gitHead": "8ec286facc3f35d553bb616a17dca23210fb667f",
       "pageVersion": "sha256:212cd942723a04ae4a0a37bbfbb51af11a52b61669b81538dfa84e499eff1fdb"
     },
     "/openwiki/clients/ios.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:eb9aa3ddc3f2a564ebca1f2ca8d9a1fbf46488704e9f84964706af4f8b20495d"
+      "gitHead": "ea85ea190a9133d4fca5c6292b66261d162fc46a",
+      "pageVersion": "sha256:60fab7e720a81d43d9cccd874bc08cb56ee2efb10267f363c31c9453db76ffff"
     },
     "/openwiki/desktop/agent-chat-ui.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
@@ -114,12 +114,12 @@
       "pageVersion": "sha256:b31f693a871b22c6dcd7f5949d9841fb031b7e1857003aedadeba9faf45e6ac3"
     },
     "/openwiki/operations/local-development.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:8ac4c2468be897fe386864d56d12801e1ca5f16b09fcbb399825c54329fdbca4"
+      "gitHead": "f31d9d6d7caa8a6e9ca07669e450ada81f336eee",
+      "pageVersion": "sha256:48c6ca3e8280739c77ef890a19bcc68276f706d1f3a45f61b705084b044cfbfe"
     },
     "/openwiki/operations/releases.md": {
-      "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
-      "pageVersion": "sha256:d3569299eb887853111e465afbafcb0da7c46f82130fb457559579c36ea034a6"
+      "pageVersion": "sha256:bfc749a531d9a2bf0ae822c307535ba7a9fdc9c3756bcd888cf80a3a7e863e8a",
+      "gitHead": "f31d9d6d7caa8a6e9ca07669e450ada81f336eee"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
       "gitHead": "82f6b1d99d6895c93996cf73e9ef3e42b0b50f42",
