@@ -60,6 +60,7 @@ async function run(
       return refusals.shift()
     },
     still: async () => still,
+    answers: async () => still,
     field: async () => {
       const field = fields.shift()
 
@@ -340,6 +341,40 @@ test('on Windows a step refused because the front was being given back goes on i
   const again = await run(actions, { replies: [held, failsAt(1, 2, HELD)] })
 
   assert.deepEqual([again.result.isError, again.steps.length], [true, 2])
+})
+
+test('on Windows what follows a key waits for a busy app, and that key is never sent again', async () => {
+  const STALLED =
+    'input_delivery_stalled: Windows did not confirm that the target read the key delivery input within 2000 ms. It was inserted and may still appear in the target.'
+  const actions = [type('cafe'), key('tab'), type('12'), key('enter')]
+  const stalled = failsAt(2, 4, STALLED)
+  const { steps, result } = await run(actions, { replies: [stalled], took: 2100 })
+
+  assert.equal(result.isError, undefined)
+  assert.deepEqual(
+    steps.map((part) => part.map(({ tool }) => tool)),
+    [
+      ['type_text', 'press_key', 'type_text', 'press_key'],
+      ['type_text', 'press_key'],
+    ],
+  )
+  const pointed = { ...key('tab'), args: { ...key('tab').args, x: 20, y: 70 } }
+  const cases: [Action[], Parameters<typeof run>[1]][] = [
+    [actions, { replies: [stalled], still: false }],
+    [actions, { replies: [stalled], refusals: ['no'] }],
+    [actions, { replies: [{ ...stalled, uncertainExecution: true }] }],
+    [actions, { replies: [stalled], platform: 'darwin' }],
+    [actions, { replies: [failsAt(3, 4, STALLED)] }],
+    [actions, { replies: [failsAt(4, 4, STALLED)] }],
+    [[type('cafe'), pointed, type('12')], { replies: [failsAt(2, 3, STALLED)] }],
+  ]
+
+  for (const [list, options] of cases) {
+    const done = await run(list, options)
+
+    assert.equal(done.result.isError, true, JSON.stringify(options))
+    assert.equal(done.steps.length, 1, JSON.stringify(options))
+  }
 })
 
 test('on Windows a key or a text with a point is not sent again, as its click may have gone', async () => {

@@ -19,6 +19,8 @@ export type Hands<T extends Result> = {
   refusal: (actions: readonly Action[]) => Promise<string | undefined>
   /** Whether the app has the same windows as before the input. */
   still: (action: Action) => Promise<boolean>
+  /** Waits until the app answers again, and tells whether it has the same windows. */
+  answers: (action: Action) => Promise<boolean>
   /** The field as the conversation read it, and as it is now. */
   field: (action: Action) => Promise<{ before: Field; now: Field } | undefined>
   /** Makes the window of an input that goes to the front the active one. */
@@ -39,6 +41,7 @@ const CUT = 'input interrupted: desktop changed after target validation'
 const MOVED = 'input interrupted: focus moved away from the guarded window'
 const EXPIRED = 'input interrupted: borrowed focus expired'
 const HELD = 'prior desktop action has not released focus'
+const STALLED = 'input_delivery_stalled'
 const UNFOCUSED = 'the addressed element did not acquire keyboard focus; no key was dispatched'
 const TYPING_NEXT =
   'Something opened while the text went in, such as a list of suggestions, so part of it may be there. Read the window again and put the whole text in that field with set_value, which replaces what it has.'
@@ -212,6 +215,22 @@ export async function deliver<T extends Result>(
       retried = action.step
       parts.unshift(part.slice(at))
       content.push(note('The app took long between two steps, so the rest went in another part.'))
+      continue
+    }
+    // The key went in whole and the app was too busy to take it, as one that has just opened. It stays
+    // in front until it does, so what comes next waits for it, and the key is never sent again.
+    const more = at !== null && (at + 1 < part.length || parts.length > 0)
+
+    if (
+      windows &&
+      action?.tool === 'press_key' &&
+      more &&
+      !pointed &&
+      said.includes(STALLED) &&
+      (await hands.answers(action))
+    ) {
+      content.push(note('The app took long to take a key, so the rest waited for it.'))
+      if (at + 1 < part.length) parts.unshift(part.slice(at + 1))
       continue
     }
     // An app that a program opened may be in front with a window that is not the active one. The driver

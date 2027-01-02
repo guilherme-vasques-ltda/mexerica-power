@@ -289,6 +289,14 @@ async function tarefas(rodada) {
     trava(pasta, 'mesa', [so.editor, ...so.calc, ...so.navegadores], so.porJanela),
   )
   const bot = await maosDoBot({ programa, abrir })
+  /** The same hands, called as a driver is. */
+  const maos = {
+    chamar: async (tool, args) => {
+      const r = await bot.agir(tool, args)
+
+      return { texto: r.dito, dados: r.structuredContent ?? {}, erro: !!r.isError }
+    },
+  }
   const frente = { delivery_mode: 'foreground' }
   const tarefa = async (titulo, fazer) => {
     const antes = { chamadas: web.chamadas + mesa.chamadas, ms: web.ms + mesa.ms }
@@ -418,7 +426,7 @@ async function tarefas(rodada) {
     const antigas = new Set((await janelas()).map((janela) => janela.window_id))
 
     if (!so.salvarComo) writeFileSync(arquivo, '')
-    await mesa.chamar('launch_app', so.abrirEditor(arquivo))
+    await maos.chamar('launch_app', so.salvarComo ? { name: 'Notepad' } : so.abrirEditor(arquivo))
     editor = await ate(
       async () =>
         (await janelas()).find(
@@ -431,14 +439,14 @@ async function tarefas(rodada) {
     )
     if (!editor) return [false, 'no editor window']
     await espera(500)
-    await mesa.chamar('type_text', {
+    await maos.chamar('type_text', {
       ...ref(editor),
-      element_token: await ficha(mesa, editor),
+      element_token: await ficha(maos, editor),
       text: RELATORIO,
     })
-    const salvar = await mesa.chamar('hotkey', {
+    const salvar = await maos.chamar('hotkey', {
       ...ref(editor),
-      element_token: await ficha(mesa, editor),
+      element_token: await ficha(maos, editor),
       keys: [so.mod, 's'],
       ...frente,
     })
@@ -457,19 +465,19 @@ async function tarefas(rodada) {
       const dialogo = {
         ...ref(caixa),
         ...frente,
-        element_token: await ficha(mesa, caixa, so.papelDoNome, so.campoDoNome),
+        element_token: await ficha(maos, caixa, so.papelDoNome, so.campoDoNome),
       }
 
-      await mesa.chamar('hotkey', { ...dialogo, keys: [so.mod, 'a'] })
-      if (digitando) await mesa.chamar('type_text', { ...dialogo, text: arquivo })
+      await maos.chamar('hotkey', { ...dialogo, keys: [so.mod, 'a'] })
+      if (digitando) await maos.chamar('type_text', { ...dialogo, text: arquivo })
       else
-        await mesa.chamar('set_value', {
+        await maos.chamar('set_value', {
           ...ref(caixa),
           element_token: dialogo.element_token,
           value: arquivo,
         })
       await espera(300)
-      await mesa.chamar('press_key', { ...dialogo, key: 'enter' })
+      await maos.chamar('press_key', { ...dialogo, key: 'enter' })
     }
     const lido = await ate(() => {
       const texto = existsSync(arquivo)
@@ -486,14 +494,14 @@ async function tarefas(rodada) {
   }
   const levarAoSite = async () => {
     for (const tecla of ['a', 'c'])
-      await mesa.chamar('hotkey', {
+      await maos.chamar('hotkey', {
         ...ref(editor),
-        element_token: await ficha(mesa, editor),
+        element_token: await ficha(maos, editor),
         keys: [so.mod, tecla],
         ...frente,
       })
     await espera(200)
-    const copiado = await mesa.chamar('clipboard_read', { include_text: true })
+    const copiado = await maos.chamar('clipboard_read', { include_text: true })
     const texto = (copiado.dados.text ?? copiado.texto).replaceAll('\r\n', '\n').trim()
 
     await ir('/chat')
