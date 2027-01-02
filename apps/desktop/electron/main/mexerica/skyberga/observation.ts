@@ -10,6 +10,7 @@ import type { TabWatch } from './step-tab.ts'
 
 /** The control a step found on the screen. */
 export type Observation = {
+  pageStill?: () => boolean
   intent: ActionIntent
   draft?: DraftCheck
   /** The tab is looked at once more with the control in hand, right before it is pressed. */

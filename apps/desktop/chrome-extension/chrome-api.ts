@@ -2,6 +2,7 @@ type ChromeEvent<A extends unknown[]> = { addListener: (handler: (...args: A) =>
 
 export type Tab = {
   id?: number
+  active?: boolean
   windowId: number
   groupId: number
   incognito: boolean
@@ -29,6 +30,7 @@ type Storage = {
 }
 
 type Api = {
+  dom?: { openOrClosedShadowRoot: (element: HTMLElement) => ShadowRoot | null }
   runtime: {
     id: string
     getURL: (path: string) => string
@@ -52,12 +54,14 @@ type Api = {
   windows: {
     getLastFocused: (options: {
       windowTypes: ['normal']
-    }) => Promise<{ id?: number; incognito: boolean }>
+    }) => Promise<{ id?: number; incognito: boolean; focused?: boolean }>
     update: (windowId: number, update: { focused: boolean }) => Promise<unknown>
+    onFocusChanged: ChromeEvent<[number]>
   }
   tabs: {
     create: (options: { windowId: number; active: false; url: string }) => Promise<Tab>
     get: (tabId: number) => Promise<Tab>
+    query: (options: { windowId: number; active: true }) => Promise<Tab[]>
     group: (options: { tabIds: number[]; groupId?: number }) => Promise<number>
     update: (tabId: number, update: { active?: boolean; url?: string }) => Promise<Tab>
     remove: (tabId: number) => Promise<void>
@@ -67,6 +71,7 @@ type Api = {
       options: { documentId: string },
     ) => Promise<unknown>
     onUpdated: ChromeEvent<[number, { groupId?: number; status?: string }, Tab]>
+    onActivated: ChromeEvent<[{ tabId: number; windowId: number }]>
     onDetached: ChromeEvent<[number]>
     onRemoved: ChromeEvent<[number]>
     onReplaced: ChromeEvent<[number, number]>

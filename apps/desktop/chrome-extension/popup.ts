@@ -3,6 +3,7 @@ import { isRecord } from '../src/mexerica/chrome-agent/arguments.ts'
 import { MAX_ORIGINS } from '../src/mexerica/chrome-agent/contract.ts'
 
 import { chrome } from './chrome-api.ts'
+import { mountChromePagePopup } from './mexerica/page-popup.ts'
 import { permissionPattern } from './navigation.ts'
 
 function node<T extends HTMLElement>(id: string): T {
@@ -20,6 +21,13 @@ const list = node('sites')
 const pair = node<HTMLButtonElement>('pair')
 const handBack = node<HTMLButtonElement>('return')
 const stop = node<HTMLButtonElement>('stop')
+const pageSettings = node('skyberga-page-permission')
+
+declare const __SKYBERGA_CHROME_PAGES__: boolean
+
+const chromePages = typeof __SKYBERGA_CHROME_PAGES__ !== 'undefined' && __SKYBERGA_CHROME_PAGES__
+
+if (chromePages) void mountChromePagePopup(pageSettings, navigator.language)
 let origins: string[] = []
 let connected = false
 
@@ -85,9 +93,22 @@ pair.addEventListener('click', () => {
   status.textContent = 'Press Ctrl+V or Command+V here to paste the invitation.'
 })
 document.addEventListener('paste', (event) => {
+  const invite = event.clipboardData?.getData('text/plain')
+
+  if (chromePages && event.isTrusted && invite?.startsWith('skyberga.')) {
+    event.preventDefault()
+    void chrome.runtime
+      .sendMessage({ type: 'page-pair', invite: invite.slice('skyberga.'.length) })
+      .then(async (result) => {
+        if (isRecord(result) && result.ok === true)
+          await mountChromePagePopup(pageSettings, navigator.language)
+      })
+      .catch(failed)
+
+    return
+  }
   if (document.activeElement !== pair) return
   event.preventDefault()
-  const invite = event.clipboardData?.getData('text/plain')
 
   if (!invite || connected) return
   status.textContent = 'Confirm the connection in Mexerica Desktop.'
