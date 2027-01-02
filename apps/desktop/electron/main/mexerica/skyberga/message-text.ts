@@ -33,18 +33,21 @@ const OBJECT = '\ufffc'
  */
 export type MessageShown = { message?: string | null; mark: string | null; partial?: true }
 
-export function messageShown(raw: string | null): MessageShown {
+export function messageShown(raw: string | null, exact = false): MessageShown {
   if (raw === null) return { mark: null }
   const mark = textFingerprint(raw)
-  const text = raw
-    .replace(/\r\n?|[\u2028\u2029]/gu, '\n')
-    .replace(/\t/gu, ' ')
-    .replace(UNSEEN, '')
-    .trim()
+  const lines = raw.replace(/\r\n?/gu, '\n')
+  const text = exact
+    ? lines
+    : lines
+        .replace(/[\u2028\u2029]/gu, '\n')
+        .replace(/\t/gu, ' ')
+        .replace(UNSEEN, '')
+        .trim()
 
   const whole = { mark, ...(raw.includes(OBJECT) && { partial: true as const }) }
 
-  if (!isShownMessage(text)) return whole
+  if (!isShownMessage(text) || (exact && whole.partial)) return whole
 
   return { message: hasSecret(text) ? null : text, ...whole }
 }
@@ -79,7 +82,7 @@ export async function readShown(
   const read = () => readMessage(window, from, signal).catch(() => null)
   const raw = (await read()) ?? (await read())
 
-  return here() ? messageShown(raw) : NOT_READ
+  return here() ? messageShown(raw, process.platform === 'win32') : NOT_READ
 }
 
 /** Only a question about sending has a message. */
