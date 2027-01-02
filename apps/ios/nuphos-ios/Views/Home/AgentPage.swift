@@ -620,7 +620,11 @@ struct AgentPage: View {
                         HomeSearch.matches(taskQuery, [row.displayTitle, row.previewLine, store.workOwner(of: row)?.displayTitle])
                     }
                     Section {
-                        if filtered.isEmpty { Text("No matches").foregroundStyle(Theme.muted) }
+                        if filtered.isEmpty {
+                            Text("No matches").foregroundStyle(Theme.muted)
+                                .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 16))
+                                .listRowSeparator(.hidden)
+                        }
                         ForEach(ConversationNesting.nest(filtered)) { item in taskRow(item) }
                     }
                 } else if unreadOnly || !store.search.isEmpty {
@@ -664,7 +668,7 @@ struct AgentPage: View {
                 nothingUnread
             }
         }
-        .background(empty ? Theme.canvas : Theme.surface)
+        .background(empty && !searchingBots ? Theme.canvas : Theme.surface)
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .top, spacing: 0) {
             if page == .chats, let home {

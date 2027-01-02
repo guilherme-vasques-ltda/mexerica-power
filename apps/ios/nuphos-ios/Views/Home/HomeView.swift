@@ -96,7 +96,7 @@ struct HomeView: View {
     }
     /// Collapsed, an open chat or question is on top even before a list is on screen to select it.
     private var compactColumn: Binding<NavigationSplitViewColumn> {
-        Binding(get: { openChat != nil || inbox?.selected != nil ? .detail : .sidebar }) { column in
+        Binding(get: { openChat != nil || (page == .inbox && inbox?.selected != nil) ? .detail : .sidebar }) { column in
             // Back from a Bot's Task also reports the sidebar; it returns to the Bot chat.
             guard column == .sidebar, !showBotTask else { return }
             openChat = nil
@@ -553,7 +553,11 @@ struct HomeView: View {
         // Off the lists, a notification or link opens over the list it is on: Tasks lists no Bot,
         // chat or Bot's Task (#2708), so anything but a listed Task returns to Bots.
         .onChange(of: PushNotifications.shared.pendingTarget, initial: true) { _, target in
-            guard let target, !page.isHomeList else { return }
+            guard let target else { return }
+            // What covers the whole screen would hide the chat it opens; a form being filled stays.
+            reviewingQuestion = nil
+            if !home.writingInProjects { home.projectsRoute = nil }
+            guard !page.isHomeList else { return }
             page = store?.listedConversations.contains { $0.sessionId == target.sessionId } == true ? .agent : .chats
         }
         .onChange(of: PushNotifications.shared.pendingConversations, initial: true) { _, show in
@@ -746,7 +750,8 @@ struct HomeView: View {
                           guard inbox?.waiting.contains(where: { $0.id == question.id }) == true else { return }
                           reviewingQuestion = question
                       }, compose: { openBergaChat("", writing: true) }, inboxLoaded: inbox?.loaded == true, tower: { showPanel(.tower) })
-            .sheet(item: $reviewingQuestion) { pending in
+            // A refused answer selects its question, which would open when the Inbox does.
+            .sheet(item: $reviewingQuestion, onDismiss: { if page != .inbox { inbox?.selected = nil } }) { pending in
                 if let inbox {
                     let current = inbox.waiting.first { $0.id == pending.id }
                     let sending = inbox.submitting.contains(pending.id)

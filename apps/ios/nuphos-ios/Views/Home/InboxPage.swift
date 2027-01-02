@@ -21,7 +21,8 @@ struct InboxPage: View {
     @State private var settling = false
     @State private var query = ""
 
-    private var search: String { HomeSearch.normalized(query) }
+    /// Wide, the field is not shown, so nothing typed before may keep filtering.
+    private var search: String { wide ? "" : HomeSearch.normalized(query) }
     private func matches(_ question: BotQuestion) -> Bool {
         search.isEmpty || HomeSearch.matches(search, [question.title, question.bot?.displayTitle, question.request.question])
     }
@@ -86,6 +87,9 @@ struct InboxPage: View {
                         Section {} header: { summary(inbox.waiting.count + home.inboxExtras) }
                     } else if groups.isEmpty, proposalsShown.isEmpty, devicesShown.isEmpty, !inbox.snoozed.contains(where: matches) {
                         Text("No matches").foregroundStyle(Theme.muted)
+                            .listRowInsets(EdgeInsets(top: 8, leading: Self.margin + 4, bottom: 8, trailing: Self.margin))
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
                     }
                     ForEach(groups, id: \.[0].sourceId) { group in
                         Section {

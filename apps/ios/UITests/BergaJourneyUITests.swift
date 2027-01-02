@@ -7,13 +7,14 @@ final class BergaJourneyUITests: XCTestCase {
     private let sent = URL.temporaryDirectory.appending(path: "answers-\(UUID()).jsonl")
     private let team = "64b5f1c2e4b0a1d2c3e4f5a6"
     private typealias Object = [String: Any]
+    private var all: Object = [:]
 
     override func setUpWithError() throws {
         continueAfterFailure = false
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "Compact bar")
         let file = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "tests/fixtures/mexerica-home-responses.json")
-        var all = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? Object)
+        all = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? Object)
         let listing = "GET /agent/conversations"
         let teams = "GET /teams/\(team)"
         let projects = "\(teams)/mexerica-projects"
@@ -83,13 +84,16 @@ final class BergaJourneyUITests: XCTestCase {
         }
         respond("POST /agent/conversations/t1/decisions/q1/answer", ["ok": true])
         respond("POST /agent/conversations/financeiro/decisions/q2/answer", ["ok": true])
+    }
+
+    private func start(_ extra: [String] = []) throws {
         let live = URL.temporaryDirectory.appending(path: "journey-\(UUID()).json")
         try JSONSerialization.data(withJSONObject: all).write(to: live, options: .atomic)
         addTeardownBlock { [sent] in
             for file in [live, sent] { try? FileManager.default.removeItem(at: file) }
         }
         app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-preview-home",
-            "-preview-no-push", "-page", "berga", "-mexerica.home.bar.order", "berga,bots,inbox,projects,areas,you"]
+            "-preview-no-push", "-page", "berga", "-mexerica.home.bar.order", "berga,bots,inbox,projects,areas,you"] + extra
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path, "NUPHOS_PREVIEW_REQUESTS": sent.path]
         app.launch()
     }
@@ -100,7 +104,8 @@ final class BergaJourneyUITests: XCTestCase {
         item.tap()
     }
 
-    func testBusyTeam() {
+    func testBusyTeam() throws {
+        try start()
         tap("home.dock.berga")
         XCTAssertTrue(app.buttons["berga.home.tower"].waitForExistence(timeout: 15))
         tap("home.dock.bots")
@@ -136,6 +141,7 @@ final class BergaJourneyUITests: XCTestCase {
     }
 
     func testReviewStaysOnBerga() throws {
+        try start()
         tap("home.dock.berga")
         tap("berga.home.review")
         XCTAssertTrue(app.staticTexts["inbox.title"].waitForExistence(timeout: 8))
@@ -150,5 +156,52 @@ final class BergaJourneyUITests: XCTestCase {
         let replies = try String(contentsOf: sent, encoding: .utf8).split(separator: "\n").filter { $0.contains("answeredIn") }
         XCTAssertEqual(replies.count, 1)
         XCTAssertTrue(replies.first?.contains(order ? "q1" : "q2") == true)
+    }
+
+    func testARefusedAnswerSaysWhyAndStaysOnBerga() throws {
+        for question in ["t1/decisions/q1", "financeiro/decisions/q2"] {
+            all["POST /agent/conversations/\(question)/answer"] = ["status": 500, "body": ["error": ["message": "Fora do ar"]]] as Object
+        }
+        try start()
+        tap("home.dock.berga")
+        tap("berga.home.review")
+        XCTAssertTrue(app.staticTexts["inbox.title"].waitForExistence(timeout: 8))
+        let order = app.staticTexts["inbox.title"].label.contains("4821")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", order ? "Manter os dois" : "Agendar para sexta")).firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["inbox.failure"].firstMatch.waitForExistence(timeout: 10))
+        app.navigationBars.buttons["Fechar"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["berga.home.chat"].wait(for: \.isHittable, toEqual: true, timeout: 10), "The refused answer left Berga")
+    }
+
+    func testOpeningTheConversationClosesTheReview() throws {
+        try start()
+        tap("home.dock.berga")
+        tap("berga.home.review")
+        tap("inbox.source")
+        XCTAssertTrue(app.staticTexts["inbox.title"].waitForNonExistence(timeout: 10), "The review still covers the conversation")
+        XCTAssertTrue(app.collectionViews["chat.transcript"].waitForExistence(timeout: 15))
+    }
+
+    func testALinkOpensOverAProjectButNotOverItsForm() throws {
+        // Each address the app has no screen for only waits two seconds.
+        func link(after pauses: Int) -> [String] {
+            ["-open-links"] + Array(repeating: "https://example.com/wait", count: pauses) + ["https://web.mexerica.app/teams/\(team)/agent/t3"]
+        }
+        func openProject() {
+            tap("home.dock.projects")
+            let project = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Loja virtual")).firstMatch
+            XCTAssertTrue(project.waitForExistence(timeout: 10))
+            project.tap()
+            XCTAssertTrue(app.buttons["projects.edit"].waitForExistence(timeout: 10))
+        }
+        try start(link(after: 15))
+        openProject()
+        XCTAssertTrue(app.collectionViews["chat.transcript"].waitForExistence(timeout: 50), "The project still covers the conversation")
+        try start(link(after: 15))
+        openProject()
+        tap("projects.edit")
+        let name = app.textFields["projects.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        XCTAssertFalse(name.waitForNonExistence(timeout: 40), "The link closed a form being edited")
     }
 }

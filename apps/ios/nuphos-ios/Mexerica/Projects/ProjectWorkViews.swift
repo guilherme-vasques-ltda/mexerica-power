@@ -90,18 +90,23 @@ struct ProjectWorkSection: View {
                             .id([team, job.id])
                     }
                 }
-                if section == .overview || section == .conversations {
-                    ForEach(channels) { channel in
-                        Button { openBot(channel.sessionId) } label: {
-                            Label { Text(channel.displayTitle) } icon: { Image(systemName: "bubble.left") }
-                                .frame(minHeight: 44)
-                        }
-                        .accessibilityIdentifier("projects.channel.\(channel.sessionId)")
-                    }
-                }
                 if section == .overview || section == .tasks, let counts = work.counts[project] {
                     ProjectWorkCounts(counts: counts)
                         .accessibilityIdentifier("projects.counts.\(project)")
+                }
+                if section == .overview || section == .conversations {
+                    ForEach(channels) { channel in
+                        Button { openBot(channel.sessionId) } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "bubble.left").foregroundStyle(Theme.brandAccent)
+                                Text(channel.displayTitle).foregroundStyle(Theme.heading)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("projects.channel.\(channel.sessionId)")
+                    }
                 }
                 if section == .overview || section == .agents {
                     ForEach(bots) { bot in

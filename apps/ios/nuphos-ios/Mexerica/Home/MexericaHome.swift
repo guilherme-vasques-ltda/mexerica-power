@@ -67,6 +67,8 @@ final class MexericaHome {
 
     /// What the projects sheet opens on; nil while it is closed.
     var projectsRoute: MexericaProjectsRoute?
+    /// A project's form or a new task is open over Projects: a link must not close what is being written.
+    var writingInProjects = false
     /// Local to the Bots list. Changing it must not reload or filter the team's tasks.
     var botFilter = BotListFilter.all
     var botQuery = ""

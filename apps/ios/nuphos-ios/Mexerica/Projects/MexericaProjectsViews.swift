@@ -378,6 +378,7 @@ struct MexericaRepoLine: View {
 struct MexericaProjectNewTask: View {
     let project: MexericaProject
     let exit: (MexericaProjectsExit) -> Void
+    @Environment(MexericaHome.self) private var home
 
     var body: some View {
         VStack(spacing: 0) {
@@ -405,6 +406,8 @@ struct MexericaProjectNewTask: View {
         .background(Theme.chatCanvas)
         .navigationTitle("New Task")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { home.writingInProjects = true }
+        .onDisappear { home.writingInProjects = false }
     }
 }
 

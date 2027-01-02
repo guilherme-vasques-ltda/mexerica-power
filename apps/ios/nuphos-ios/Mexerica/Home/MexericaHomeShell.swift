@@ -138,12 +138,20 @@ extension View {
     /// A tab under the bottom bar: no system tab bar, and room at the bottom for ours.
     @ViewBuilder
     func mexericaTab(_ enabled: Bool) -> some View {
-        if enabled {
-            toolbar(.hidden, for: .tabBar)
-                .safeAreaInset(edge: .top, spacing: 0) { HomeOrchard() }
-                .safeAreaPadding(.bottom, MexericaHomeBar.room)
-        } else {
-            self
-        }
+        if enabled { modifier(MexericaTabRoom()) } else { self }
+    }
+}
+
+private struct MexericaTabRoom: ViewModifier {
+    /// The bar is gone while the keyboard is up, and its room with it: a search sits right above the keys.
+    @State private var typing = false
+
+    func body(content: Content) -> some View {
+        content
+            .toolbar(.hidden, for: .tabBar)
+            .safeAreaInset(edge: .top, spacing: 0) { HomeOrchard() }
+            .safeAreaPadding(.bottom, typing ? 0 : MexericaHomeBar.room)
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
     }
 }

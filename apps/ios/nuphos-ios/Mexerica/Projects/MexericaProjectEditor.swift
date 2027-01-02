@@ -150,7 +150,9 @@ struct MexericaProjectEditor: View {
         .asksBeforeDiscarding(changed, busy: saving, leaving: $leaving) { dismiss() }
         .onAppear {
             if let project { fill(from: project) }
+            home.writingInProjects = true
         }
+        .onDisappear { home.writingInProjects = false }
         .task {
             members = (try? await NuphosAPI.teamMembers(token: store.token, teamId: home.projects.teamId, includeRemoved: false)) ?? []
         }
