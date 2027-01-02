@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { asksDatum, handsOver, writesTo } from './form-names.ts'
+import { asksDatum, concernsSomeone, handsOver, writesTo } from './form-names.ts'
 
 test('a field counts when its name asks for one thing, in the languages of the app', () => {
   for (const name of [
@@ -65,7 +65,51 @@ test('a field counts when its name asks for one thing, in the languages of the a
     '電子郵件',
     'ชื่อ',
   ])
-    assert.equal(asksDatum(name), true, name)
+    // Nor does any of them say that something is for someone.
+    assert.deepEqual([asksDatum(name), concernsSomeone(name)], [true, false], name)
+})
+
+test('a field that says who something is for, or who gets in, is told in the languages of the app', () => {
+  for (const name of [
+    'Send to',
+    'Cc',
+    'Bcc:',
+    'Attendees',
+    'Share with',
+    'Para quem',
+    'Cco',
+    'Enviar para',
+    'Convidado',
+    'Permissão',
+    'Para quién',
+    'Enviar a',
+    'Envoyer à',
+    'Pour qui',
+    'Invia a',
+    'Per chi',
+    'Senden an',
+    'Gäste',
+    'Wyślij do',
+    'Goście',
+    'Для кого',
+    'Гости',
+    'Кому надіслати',
+    'Гості',
+    'Kirim ke',
+    'Tamu',
+    '送信先',
+    '참석자',
+    '抄送',
+    '與會者',
+    'ส่งถึง',
+    'अतिथि',
+    'অতিথি',
+    'مہمان',
+    'Mávape',
+  ])
+    assert.equal(concernsSomeone(name), true, name)
+  for (const name of ['Empresa', 'Gastos', 'Post code', 'Context', 'Andar', 'Company', 'Price'])
+    assert.equal(concernsSomeone(name), false, name)
 })
 
 test('a name that is not listed, has none, or speaks of a message does not count', () => {

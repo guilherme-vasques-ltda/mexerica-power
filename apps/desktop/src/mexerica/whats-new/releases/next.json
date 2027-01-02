@@ -651,6 +651,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "On Mac, **Skyberga** now corrects one field of a form that is already filled in, such as the phone in a record, and saves it. The question shows every filled field before anything goes.",
+        "pt-BR": "No Mac, a **Skyberga** agora corrige um campo de um formulário que já está preenchido, como o telefone de um cadastro, e salva. A pergunta mostra todos os campos preenchidos antes de enviar.",
+        "pt-PT": "No Mac, a **Skyberga** corrige agora um campo de um formulário que já está preenchido, como o telefone de um registo, e guarda. A pergunta mostra todos os campos preenchidos antes de enviar.",
+        "es": "En Mac, **Skyberga** ahora corrige un campo de un formulario que ya está rellenado, como el teléfono de una ficha, y lo guarda. La pregunta muestra todos los campos rellenados antes de enviar.",
+        "es-AR": "En Mac, **Skyberga** ahora corrige un campo de un formulario que ya está completo, como el teléfono de una ficha, y lo guarda. La pregunta muestra todos los campos completados antes de enviar.",
+        "fr": "Sur Mac, **Skyberga** corrige désormais un seul champ d’un formulaire déjà rempli, comme le téléphone d’une fiche, et l’enregistre. La question montre tous les champs remplis avant tout envoi.",
+        "it": "Su Mac, **Skyberga** ora corregge un campo di un modulo già compilato, come il telefono di una scheda, e lo salva. La domanda mostra tutti i campi compilati prima di inviare.",
+        "de": "Auf dem Mac korrigiert **Skyberga** jetzt ein einzelnes Feld in einem bereits ausgefüllten Formular, etwa die Telefonnummer in einem Datensatz, und speichert es. Die Frage zeigt alle ausgefüllten Felder, bevor etwas gesendet wird.",
+        "pl": "Na Macu **Skyberga** poprawia teraz jedno pole w wypełnionym już formularzu, na przykład telefon w kartotece, i zapisuje je. Pytanie pokazuje wszystkie wypełnione pola, zanim cokolwiek zostanie wysłane.",
+        "ru": "На Mac **Skyberga** теперь исправляет одно поле в уже заполненной форме, например телефон в карточке, и сохраняет её. Вопрос показывает все заполненные поля до отправки.",
+        "uk": "На Mac **Skyberga** тепер виправляє одне поле у вже заповненій формі, наприклад телефон у картці, і зберігає її. Запитання показує всі заповнені поля перед надсиланням.",
+        "id": "Di Mac, **Skyberga** kini memperbaiki satu kolom pada formulir yang sudah terisi, misalnya telepon di sebuah data, lalu menyimpannya. Pertanyaannya menampilkan semua kolom yang terisi sebelum ada yang dikirim.",
+        "ja": "Macで、**Skyberga**は入力済みのフォームの1項目だけを直して保存できるようになりました。たとえば登録情報の電話番号です。送信前の確認には、入力済みの項目がすべて表示されます。",
+        "ko": "Mac에서 **Skyberga**가 이미 채워진 양식에서 한 칸만 고쳐 저장할 수 있습니다. 예를 들어 등록 정보의 전화번호입니다. 보내기 전 질문에 채워진 칸이 모두 표시됩니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在可以只改已填好表单中的一个字段并保存，例如资料里的电话。发送前的提问会显示所有已填写的字段。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在可以只修改已填好表單中的一個欄位並儲存，例如資料裡的電話。送出前的詢問會顯示所有已填寫的欄位。",
+        "th": "บน Mac ตอนนี้ **Skyberga** แก้เพียงช่องเดียวในแบบฟอร์มที่กรอกไว้แล้วได้ เช่น เบอร์โทรในข้อมูลลูกค้า แล้วบันทึก คำถามจะแสดงทุกช่องที่กรอกไว้ก่อนส่ง",
+        "hi": "Mac पर **Skyberga** अब पहले से भरे फ़ॉर्म का एक ही फ़ील्ड ठीक करके सेव करता है, जैसे किसी रिकॉर्ड का फ़ोन नंबर। भेजने से पहले सवाल में सभी भरे हुए फ़ील्ड दिखते हैं।",
+        "bn": "Mac-এ **Skyberga** এখন আগে থেকে পূরণ করা ফর্মের একটি ঘর ঠিক করে সেভ করে, যেমন কোনো রেকর্ডের ফোন নম্বর। পাঠানোর আগে প্রশ্নে পূরণ করা সব ঘর দেখা যায়।",
+        "ur": "Mac پر **Skyberga** اب پہلے سے بھرے ہوئے فارم کا ایک خانہ درست کر کے محفوظ کرتا ہے، جیسے کسی ریکارڈ کا فون نمبر۔ بھیجنے سے پہلے سوال میں بھرے ہوئے تمام خانے دکھائی دیتے ہیں۔",
+        "gn": "Mac-pe, **Skyberga** omyatyrõ peteĩ campo formulario henyhẽmavape, teléfono peteĩ ficha-pe ramo, ha oñongatu. Porandu ohechauka opa campo henyhẽva omondo mboyve."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On Desktop, a private automation that runs on Mexerica AI can now read your notes, tasks or People with your permission, and keeps the report just for you.",
@@ -1792,6 +1818,58 @@
         "bn": "Hermes-এর Agent-কে পাঠানো প্রথম বার্তা এখন কম্পিউটার প্রয়োজনীয় জিনিস ডাউনলোড করা পর্যন্ত অপেক্ষা করে, তারপর উত্তর পায়। ইনস্টল ব্যর্থ হলে কী করতে হবে তা দেখানো হয়।",
         "ur": "Hermes والے Agent کو بھیجا گیا پہلا پیغام اب اس وقت تک انتظار کرتا ہے جب تک کمپیوٹر Hermes کی ضرورت کی چیزیں ڈاؤن لوڈ کرتا ہے، پھر اس کا جواب ملتا ہے۔ انسٹال ناکام ہو تو بتایا جاتا ہے کہ کیا کریں۔",
         "gn": "Peteĩha ñe'ẽmondo Agente Hermes-pegua ko'ág̃a oha'ãrõ mba'epuru'i omboguejy aja Hermes oikotevẽva, ha upe rire oñembohovái. Ndaikatúiramo oñemohenda, ehecha mba'épa ejapova'erã."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "After reopening the app, **Go back to the built-in AI** is offered again.",
+        "pt-BR": "Depois de reabrir o app, **Voltar para a IA do Mexerica** volta a aparecer.",
+        "pt-PT": "Depois de reabrir a aplicação, **Voltar à IA do Mexerica** volta a aparecer.",
+        "es": "Al volver a abrir la app, se ofrece de nuevo **Volver a la IA integrada**.",
+        "es-AR": "Al volver a abrir la app, se ofrece de nuevo **Volver a la IA integrada**.",
+        "fr": "Après la réouverture de l’application, **Revenir à l’IA intégrée** est de nouveau proposé.",
+        "it": "Dopo aver riaperto l’app, viene di nuovo proposto **Torna all’IA integrata**.",
+        "de": "Nach dem erneuten Öffnen der App wird **Zur integrierten KI zurückkehren** wieder angeboten.",
+        "pl": "Po ponownym otwarciu aplikacji znów pojawia się opcja **powrotu do wbudowanej AI**.",
+        "ru": "После повторного открытия приложения снова предлагается **вернуться к встроенному ИИ**.",
+        "uk": "Після повторного відкриття застосунку знову пропонується **повернутися до вбудованого ШІ**.",
+        "hi": "ऐप दोबारा खोलने पर **बिल्ट-इन AI पर वापस जाने** का विकल्प फिर दिखता है।",
+        "bn": "অ্যাপ আবার খোলার পর **বিল্ট-ইন AI-তে ফিরে যাওয়ার** বিকল্পটি আবার দেখা যায়।",
+        "ur": "ایپ دوبارہ کھولنے پر **بلٹ اِن AI پر واپس جانے** کا اختیار پھر نظر آتا ہے۔",
+        "gn": "App ojepe’a jey rire, ojekuaa jey **ejevy hag̃ua IA oĩmava’ekue ryepýpe**.",
+        "id": "Setelah aplikasi dibuka lagi, opsi **Kembali ke AI bawaan** muncul lagi.",
+        "ja": "アプリを開き直すと、**内蔵 AI に戻す**選択肢が再び表示されます。",
+        "ko": "앱을 다시 열면 **내장 AI로 돌아가기**가 다시 표시됩니다.",
+        "th": "เมื่อเปิดแอปอีกครั้ง ตัวเลือก**กลับไปใช้ AI ในตัว**จะแสดงอีกครั้ง",
+        "zh-CN": "重新打开应用后，会再次提供**返回内置 AI**。",
+        "zh-TW": "重新開啟應用程式後，會再次提供**返回內建 AI**。"
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Desktop, when two people edit the same map or the same **Screens** page, the changes of both are kept. In **Screens**, Undo takes back only what you did, and a move made with the arrow keys is saved.",
+        "pt-BR": "No Desktop, quando duas pessoas editam o mesmo mapa ou a mesma página de **Telas**, as mudanças das duas ficam. Em **Telas**, desfazer volta só o que você fez, e mover com as setas do teclado fica salvo.",
+        "pt-PT": "No Desktop, quando duas pessoas editam o mesmo mapa ou a mesma página de **Ecrãs**, ficam as alterações das duas. Em **Ecrãs**, desfazer anula só o que fez, e mover com as setas do teclado fica guardado.",
+        "es": "En Desktop, cuando dos personas editan el mismo mapa o la misma página de **Pantallas**, se conservan los cambios de ambas. En **Pantallas**, deshacer solo revierte lo que hiciste tú, y mover con las flechas del teclado se guarda.",
+        "es-AR": "En Desktop, cuando dos personas editan el mismo mapa o la misma página de **Pantallas**, se conservan los cambios de las dos. En **Pantallas**, deshacer solo revierte lo que hiciste vos, y mover con las flechas del teclado se guarda.",
+        "fr": "Sur Desktop, quand deux personnes modifient la même carte ou la même page d’**Écrans**, les changements des deux sont conservés. Dans **Écrans**, annuler ne retire que ce que vous avez fait, et un déplacement avec les flèches du clavier est enregistré.",
+        "it": "Su Desktop, quando due persone modificano la stessa mappa o la stessa pagina di **Schermi**, restano le modifiche di entrambe. In **Schermi**, annulla toglie solo ciò che hai fatto tu, e uno spostamento con le frecce della tastiera viene salvato.",
+        "de": "Wenn zwei Personen am Desktop dieselbe Karte oder dieselbe Seite in **Bildschirme** bearbeiten, bleiben die Änderungen von beiden erhalten. In **Bildschirme** nimmt Rückgängig nur zurück, was du getan hast, und Verschieben mit den Pfeiltasten wird gespeichert.",
+        "pl": "W aplikacji na komputer, gdy dwie osoby edytują tę samą mapę lub tę samą stronę w **Ekrany**, zostają zmiany obu. W **Ekrany** cofanie usuwa tylko to, co zrobisz Ty, a przesunięcie strzałkami klawiatury się zapisuje.",
+        "ru": "В приложении для компьютера, когда двое правят одну карту или одну страницу в разделе **Экраны**, сохраняются изменения обоих. В разделе **Экраны** отмена убирает только то, что сделали вы, а сдвиг стрелками клавиатуры сохраняется.",
+        "uk": "У програмі для комп’ютера, коли двоє редагують ту саму мапу або ту саму сторінку в розділі **Екрани**, зберігаються зміни обох. У розділі **Екрани** скасування прибирає лише те, що зробили ви, а зсув стрілками клавіатури зберігається.",
+        "id": "Di Desktop, saat dua orang mengedit peta yang sama atau halaman **Layar** yang sama, perubahan keduanya tetap ada. Di **Layar**, urungkan hanya membatalkan yang Anda lakukan, dan pemindahan dengan tombol panah tersimpan.",
+        "ja": "デスクトップで、2人が同じマップや**画面**の同じページを編集しても、両方の変更が残ります。**画面**では、元に戻す操作は自分の変更だけを取り消し、矢印キーでの移動も保存されます。",
+        "ko": "데스크톱에서 두 사람이 같은 지도나 **화면**의 같은 페이지를 편집해도 두 사람의 변경 내용이 모두 남습니다. **화면**에서 실행 취소는 내가 한 것만 되돌리고, 화살표 키로 옮긴 위치도 저장됩니다.",
+        "zh-CN": "在桌面端，两个人编辑同一张地图或**屏幕**中的同一页时，双方的更改都会保留。在**屏幕**中，撤销只会收回你自己的操作，用方向键移动的位置也会保存。",
+        "zh-TW": "在桌面版，兩個人編輯同一張地圖或**畫面**中的同一頁時，雙方的變更都會保留。在**畫面**中，復原只會收回你自己的操作，用方向鍵移動的位置也會儲存。",
+        "th": "บนเดสก์ท็อป เมื่อสองคนแก้ไขแผนที่เดียวกันหรือหน้าเดียวกันใน**หน้าจอ** การเปลี่ยนแปลงของทั้งสองคนจะยังอยู่ ใน**หน้าจอ** การเลิกทำจะย้อนเฉพาะสิ่งที่คุณทำ และการย้ายด้วยปุ่มลูกศรจะถูกบันทึก",
+        "hi": "Desktop पर जब दो लोग एक ही नक्शा या **स्क्रीन** का एक ही पेज बदलते हैं, तो दोनों के बदलाव बने रहते हैं। **स्क्रीन** में पूर्ववत करने पर सिर्फ़ आपका किया हुआ हटता है, और तीर वाली कुंजियों से खिसकाना सेव होता है।",
+        "bn": "Desktop-এ দুজন একই মানচিত্র বা **পর্দা**-র একই পাতা সম্পাদনা করলে দুজনের পরিবর্তনই থাকে। **পর্দা**-য় পূর্বাবস্থায় ফেরালে শুধু আপনার করা কাজ ফেরে, আর তীর-কী দিয়ে সরানো সংরক্ষিত হয়।",
+        "ur": "ڈیسک ٹاپ پر جب دو لوگ ایک ہی نقشہ یا **سکرینیں** کا ایک ہی صفحہ بدلتے ہیں تو دونوں کی تبدیلیاں باقی رہتی ہیں۔ **سکرینیں** میں کالعدم کرنے سے صرف آپ کا کیا ہوا واپس ہوتا ہے، اور تیر والے بٹنوں سے کی گئی حرکت محفوظ ہوتی ہے۔",
+        "gn": "Desktop-pe, mokõi tapicha ombosako’ívo peteĩchagua yvyra’ãnga térã peteĩchagua kuatiarogue **Pantallakuéra rehegua**-pe, opyta mokõivéva omoambuéva. **Pantallakuéra rehegua**-pe, deshacer ombojevy nde rejapova’ekue añoite, ha remongu’éramo umi flecha teclado-gua rupive oñeñongatu."
       }
     }
   ]
