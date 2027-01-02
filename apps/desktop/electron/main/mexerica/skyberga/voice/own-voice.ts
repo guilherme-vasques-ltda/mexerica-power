@@ -19,8 +19,11 @@ export function withoutOwnVoice(
   tailMs = TAIL_MS,
 ): AsrEngine & { dispose: () => void } {
   let deaf = false
+  /** Words were heard, and not yet the end of them. */
+  let begun = false
   let saying = new Set<string>()
   let tail: ReturnType<typeof setTimeout> | undefined
+  const listeners = new Set<Parameters<AsrEngine['onEvent']>[0]>()
 
   const follow = ({ event }: SpeechEvent) => {
     const text = speech.saying()
@@ -33,6 +36,9 @@ export function withoutOwnVoice(
       tail = setTimeout(() => {
         // What it wrote of its own voice never becomes the start of what the person says next.
         asr.forget?.()
+        // What the person had begun to say was forgotten with it, so that turn is over.
+        if (begun) for (const listener of listeners) listener({ type: 'final', text: '' })
+        begun = false
         tail = setTimeout(() => {
           deaf = false
           if (event === 'end') answered()
@@ -43,13 +49,25 @@ export function withoutOwnVoice(
 
   return {
     ...asr,
-    onEvent: (listener) =>
-      asr.onEvent((event) => {
-        if (!deaf || (event.type !== 'partial' && event.type !== 'final')) return listener(event)
+    onEvent(listener) {
+      listeners.add(listener)
+      const off = asr.onEvent((event) => {
+        if (event.type !== 'partial' && event.type !== 'final') return listener(event)
+        if (!deaf) {
+          begun = event.type === 'partial'
+
+          return listener(event)
+        }
         const last = voiceWords(event.text).at(-1)
 
         if (last && hushes(last) && !saying.has(last)) speech.stop()
-      }),
+      })
+
+      return () => {
+        listeners.delete(listener)
+        off()
+      }
+    },
     dispose() {
       clearTimeout(tail)
       off()
