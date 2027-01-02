@@ -5,6 +5,8 @@ import { afterEach, jest, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import type { BarEnding } from '../../../../../packages/skyberga/src/bar.ts'
+
 const dom = new Window()
 const browser: Record<string, unknown> = {
   window: dom,
@@ -1137,4 +1139,26 @@ test('a field cut while being typed never ends as ready, also after the next lis
   })
   assert.match(container.textContent ?? '', /Typing · Not confirmed|Digitação · Sem confirmação/)
   assert.doesNotMatch(container.textContent ?? '', /\bReady\b|Pront[oa]/)
+})
+
+test('access to an app is asked by its name, with Allow and Not now', async () => {
+  const asks = async (ending: Pick<BarEnding, 'kind' | 'to'>) => {
+    const { container } = await mount(fixtures.idle!, {
+      ending: { what: 'other', id: crypto.randomUUID(), check: crypto.randomUUID(), ...ending },
+    })
+    const said = (selector: string) => container.querySelector(selector)?.textContent
+
+    return [said('[data-bar-question]'), said('[data-bar-cancel]'), said('[data-bar-yes]')]
+  }
+
+  assert.deepEqual(await asks({ kind: 'app_access', to: 'reminders' }), [
+    'May I read your Reminders and create new ones on this Mac?',
+    'Not now',
+    'Allow',
+  ])
+  assert.deepEqual(await asks({ kind: 'change', to: 'Pay the light' }), [
+    'Change “Pay the light”?',
+    "Don't change",
+    'Change',
+  ])
 })

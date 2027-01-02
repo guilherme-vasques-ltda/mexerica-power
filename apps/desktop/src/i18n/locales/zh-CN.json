@@ -8719,6 +8719,7 @@
   "Only for you. When it exists, it applies instead of the team guide.": "仅限你自己。存在时，代替团队指南生效。",
   "Only from {senders}": "只限发件人 {senders}",
   "Only import a ZIP you trust. Conversation text, instructions and scripts may contain secrets or unsafe content.": "只导入可信任的 ZIP。对话文字、指令与脚本可能包含机密或不安全的内容。",
+  "Only in its own chat, on this Mac": "仅限它自己的对话，在这台 Mac 上",
   "Only in messages you send to the Bot yourself.": "仅限您本人发给智能体的消息。",
   "Only in “{title}”. ": "仅在“{title}”。 ",
   "Only its owner can change who may use it.": "只有所有者可以更改谁能使用。",

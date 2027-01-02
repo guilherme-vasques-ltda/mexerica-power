@@ -35,7 +35,7 @@ function ChangeSummary({ change }: { change: AccessChange }) {
 }
 
 function BotFace({ bot }: { bot: PickerBot }) {
-  if (!bot.avatar && bot.title === BERGA_NAME) return <BergaFace />
+  if (bot.skyberga || (!bot.avatar && bot.title === BERGA_NAME)) return <BergaFace />
   const title = botTitle(bot)
 
   return (
@@ -180,7 +180,14 @@ export function AccessDialog({
                   <span aria-hidden="true" className="shrink-0">
                     <BotFace bot={bot} />
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-main">{botTitle(bot)}</span>
+                  <span className="min-w-0 flex-1 text-main">
+                    <span className="block truncate">{botTitle(bot)}</span>
+                    {bot.skyberga && (
+                      <span className="block text-[12px] leading-snug text-tertiary">
+                        {t('Only in its own chat, on this Mac')}
+                      </span>
+                    )}
+                  </span>
                   <span className="shrink-0 text-[12px] text-tertiary">
                     {accessLabel(current(bot.sessionId))}
                   </span>

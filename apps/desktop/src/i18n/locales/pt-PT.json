@@ -8719,6 +8719,7 @@
   "Only for you. When it exists, it applies instead of the team guide.": "Só para si. Quando existe, aplica-se em vez do guia da equipa.",
   "Only from {senders}": "Só de {senders}",
   "Only import a ZIP you trust. Conversation text, instructions and scripts may contain secrets or unsafe content.": "Importe apenas um ZIP em que confia. O texto das conversas, as instruções e os scripts podem conter segredos ou conteúdo inseguro.",
+  "Only in its own chat, on this Mac": "Só na conversa dela, neste Mac",
   "Only in messages you send to the Bot yourself.": "Só nas mensagens que envia pessoalmente ao Agente.",
   "Only in “{title}”. ": "Apenas em “{title}”. ",
   "Only its owner can change who may use it.": "Só o proprietário pode mudar quem pode usar.",

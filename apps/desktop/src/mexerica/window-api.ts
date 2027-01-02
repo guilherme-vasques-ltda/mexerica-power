@@ -509,6 +509,11 @@ type MexericaBridge = AiBridge & {
   mexericaDeviceAppsPersonalComputers(teamId: string, userId: string): Promise<PersonalComputer[]>
   mexericaDeviceAppsAccountDevices(teamId: string, userId: string): Promise<AccountDevice[]>
   mexericaDeviceAppsStatus(teamId: string, userId: string, deviceId: string): Promise<DeviceStatus>
+  mexericaDeviceAppsSkyberga(
+    teamId: string,
+    userId: string,
+    deviceId: string,
+  ): Promise<string | null>
   mexericaDeviceAppsGrants(botId?: string): Promise<DeviceAppGrant[]>
   mexericaDeviceAppsSetGrant(input: {
     botId: string

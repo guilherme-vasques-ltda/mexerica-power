@@ -11,6 +11,7 @@ import { UNSUPPORTED_CLOSE_CODE } from '@/lib/agent/devices/local-runtime/socket
 import { macTransport } from './mac-transport'
 import { READY_DEVICE_APPS } from './policy'
 import { searchBudget } from './search-budget'
+import { skybergaBar } from './skyberga-bar'
 import { memoryGrantStore } from './test-doubles'
 import { deviceAppsToolModule, runDeviceApp } from './tools'
 import { writeKey } from './writes'
@@ -164,6 +165,7 @@ async function setup(answer: Reply = ok({})) {
     },
     transport: device.transport,
     searches: searchBudget(),
+    bar: skybergaBar(),
   }
 
   for (const app of ['calendar', 'reminders'] as const)

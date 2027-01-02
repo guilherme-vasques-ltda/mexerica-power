@@ -17,6 +17,7 @@ import type { SessionOwner } from './session-controller.ts'
 import type { createBotInk } from './bot-ink.ts'
 import type { SkybergaStepWork } from './step-work.ts'
 import type { ShowResult } from './result-delivery.ts'
+import { appQuestion } from './app-question.ts'
 import { chromeStep } from './chrome-step.ts'
 import { deviceStatus } from './device-status.ts'
 import type { OpenDownload } from './open-download.ts'
@@ -116,7 +117,11 @@ export function desktopRequest(options: Options) {
         ))
     )
       return null
-    if (['run', 'prepareBrowser', 'countdown', 'open-download'].includes(String(body.op)))
+    if (
+      ['run', 'prepareBrowser', 'countdown', 'open-download', 'app-question'].includes(
+        String(body.op),
+      )
+    )
       options.outside?.()
     switch (body.op) {
       case 'live-voice-vault-claim':
@@ -203,6 +208,10 @@ export function desktopRequest(options: Options) {
       case 'open-download':
         return isSkybergaGrant(body.grant) && sameGrant(grant, body.grant)
           ? chromeStep(options, grant, body)
+          : null
+      case 'app-question':
+        return isSkybergaGrant(body.grant) && sameGrant(grant, body.grant)
+          ? appQuestion(options, grant, body)
           : null
       case 'ink-frame':
       case 'ink':

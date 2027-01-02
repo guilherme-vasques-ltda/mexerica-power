@@ -8,6 +8,7 @@ import { launchText } from '../../../../../packages/skyberga/src/launch-copy.ts'
 import { englishText, fillText } from '../../i18n/languages.ts'
 import { pcPanel } from './pc.ts'
 
+import { ACCESS_LOCALES, ACCESS_PT_BR } from './copy.access.ts'
 import { BAR_LOCALES, BAR_PT_BR } from './copy.bar.ts'
 import { CARD_LOCALES } from './copy.card.ts'
 import { CONTROL_LOCALES, CONTROL_PT_BR } from './copy.control.ts'
@@ -82,6 +83,7 @@ export const SKY_PT_BR = {
   ...ENGINE_PT_BR,
   ...DECISION_PROVIDERS_PT_BR,
   ...BAR_PT_BR,
+  ...ACCESS_PT_BR,
   ...NUMBERS_PT_BR,
   ...CONTROL_PT_BR,
   ...RESULT_ACTION_PT_BR,
@@ -148,6 +150,7 @@ function translation(key: SkyKey, language: SkyLanguage): string {
     DECISION_PROVIDERS_LOCALES[language],
     language === 'pt-BR' ? {} : SETTINGS_LOCALES[language],
     BAR_LOCALES[language],
+    ACCESS_LOCALES[language],
     NUMBERS_LOCALES[language],
     POINT_HELP_LOCALES[language],
     CONTROL_LOCALES[language],

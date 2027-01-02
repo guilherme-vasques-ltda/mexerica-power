@@ -8719,6 +8719,7 @@
   "Only for you. When it exists, it applies instead of the team guide.": "Лише для вас. Якщо він є, діє замість посібника команди.",
   "Only from {senders}": "Тільки з {senders}",
   "Only import a ZIP you trust. Conversation text, instructions and scripts may contain secrets or unsafe content.": "Імпортуйте лише ZIP, якому довіряєте. Текст розмови, інструкції та сценарії можуть містити секрети або небезпечний вміст.",
+  "Only in its own chat, on this Mac": "Лише у власному чаті, на цьому Mac",
   "Only in messages you send to the Bot yourself.": "Лише в повідомленнях, які ви самі надсилаєте Агент.",
   "Only in “{title}”. ": "Лише в «{title}». ",
   "Only its owner can change who may use it.": "Тільки його власник може змінити, хто може ним користуватися.",

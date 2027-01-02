@@ -7,6 +7,7 @@ import { errorHandler } from '@/lib/errors'
 
 import { createDeviceAppsRoutes } from './routes'
 import { searchBudget } from './search-budget'
+import { skybergaBar } from './skyberga-bar'
 import { memoryCardStore, memoryGrantStore } from './test-doubles'
 import { runDeviceApp } from './tools'
 
@@ -90,6 +91,7 @@ function world() {
         },
       },
       searches: searchBudget(),
+      bar: skybergaBar(),
     }
     const before = reached.length
 

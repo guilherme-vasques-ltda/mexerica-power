@@ -3,6 +3,7 @@
 import { t } from '../../i18n/index.ts'
 
 import { accessLabel, appLabel, nameList } from './model.ts'
+import { offeredFor } from './picker.ts'
 
 import type {
   DeviceAppAccess,
@@ -52,6 +53,7 @@ export function appRows(
   return offers.flatMap(({ app, write }): AppRow[] => {
     const levels: DeviceAppAccess[] = write ? ['none', 'read', 'readWrite'] : ['none', 'read']
     const holders = bots
+      .filter(offeredFor(app))
       .map((bot) => {
         const saved = access(bot.sessionId, app)
 

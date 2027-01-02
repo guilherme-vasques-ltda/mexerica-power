@@ -25,7 +25,7 @@ export function createHold(
   showMs = 5000,
 ) {
   const listeners = new Set<(hold: Hold | null) => void>()
-  const unconfirmed = new Set<() => void>()
+  const unconfirmed = new Set<(kind: Hold['kind']) => void>()
   let shown: Hold | null = null
   let seen = false
   let settle: ((how: Outcome) => void) | null = null
@@ -107,6 +107,12 @@ export function createHold(
 
     // A yes to what was not in view yet is a yes to nothing.
     if (said === 'yes' && !seen) return 'answered'
+    // Words may come from anywhere: access to an app takes the person's own click.
+    if (said === 'yes' && kind === 'app_access') {
+      for (const listener of unconfirmed) listener(kind)
+
+      return 'answered'
+    }
     if (!said) change = kind
     settle?.(said === 'yes' ? 'yes' : 'cancelled')
 
@@ -157,14 +163,14 @@ export function createHold(
      */
     hear(text: string, pressed: string | null): 'answered' | 'change' | null {
       if (shown && answerOf(text, shown.kind) === 'yes' && (!seen || shown.id !== pressed)) {
-        for (const listener of unconfirmed) listener()
+        for (const listener of unconfirmed) listener(shown.kind)
 
         return 'answered'
       }
 
       return answer(text)
     },
-    onUnconfirmed(listener: () => void) {
+    onUnconfirmed(listener: (kind: Hold['kind']) => void) {
       unconfirmed.add(listener)
 
       return () => {

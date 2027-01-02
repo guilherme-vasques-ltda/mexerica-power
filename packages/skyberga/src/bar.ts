@@ -53,11 +53,18 @@ export const isBarDestination = (value: unknown): value is string =>
   value.trim().length > 0 &&
   Array.from(value).length <= 60 &&
   !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value)
+/** The apps whose access is asked on the bar. */
+export const BAR_APPS = ['reminders', 'calendar', 'notes'] as const
+export type BarApp = (typeof BAR_APPS)[number]
+export const isBarApp = (value: unknown): value is BarApp => BAR_APPS.some((app) => app === value)
 export type BarEnding = {
   id: string
   check: string
-  /** `approve`: a control that answers for the person. `to` is its name on the screen. */
-  kind: 'send' | 'delete' | 'pay' | 'approve'
+  /**
+   * `approve`: a control that answers for the person. `to` is its name on the screen. `app_access`:
+   * to read an app and create there, where `to` is a `BarApp` and only a click is a yes.
+   */
+  kind: 'send' | 'delete' | 'pay' | 'approve' | 'change' | 'app_access'
   what: (typeof WORK_KINDS)[number]
   to: string | null
   /**

@@ -33,6 +33,7 @@ export function deviceStatus(grant: SkybergaGrant, computer: Computer) {
     ...(steps && grant.mode === 'act' && process.platform === 'win32' && { replaceText: true }),
     ...(steps && process.platform === 'darwin' && { windows: true }),
     ...(hold && { countdown: true }),
+    ...(hold && grant.mode !== 'show' && process.platform === 'darwin' && { appQuestion: true }),
     ...(openDownload && { openDownload: true }),
     ...(steps && showResult && { stepResult: 1 }),
     ...(ink && { contractVersion: '1.5', inkEnabled: ink.supported(grant) }),

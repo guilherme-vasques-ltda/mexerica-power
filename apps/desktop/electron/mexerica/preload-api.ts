@@ -493,6 +493,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('agent:mexericaDeviceAppsPersonalComputers', teamId, userId),
     mexericaDeviceAppsAccountDevices: (teamId: string, userId: string) =>
       ipcRenderer.invoke('agent:mexericaDeviceAppsAccountDevices', teamId, userId),
+    mexericaDeviceAppsSkyberga: (teamId: string, userId: string, deviceId: string) =>
+      ipcRenderer.invoke('agent:mexericaDeviceAppsSkyberga', teamId, userId, deviceId),
     mexericaDeviceAppsGrants: (botId?: string) =>
       ipcRenderer.invoke('agent:mexericaDeviceAppsGrants', botId),
     mexericaDeviceAppsSetGrant: (input: unknown) =>
