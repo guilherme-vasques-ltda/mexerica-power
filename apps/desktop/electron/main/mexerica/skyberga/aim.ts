@@ -35,6 +35,8 @@ export type Aim = {
   unsaid?: true
   /** What its notice says, when that speaks of deleting and the button goes on with it. */
   deletes?: string
+  /** What its notice says, when that speaks of deleting and so does the button. */
+  notice?: string
 }
 /** What the person said yes to. */
 export type Agreed = { kind: HoldFor['kind']; aim: string | null }
@@ -110,6 +112,8 @@ export function aimAt(window: Window, node: Node | undefined): Aim | null {
   const unread = !card && !!window.cut && finishesAs(at.role, name) && showsTotal(textsOf(nodes))
   const unsaid = ((card && mayPay(at.role, name)) || unread) && !charges && !ending
   const deletes = !ending && !charges && !unsaid ? deletedBy(window, at) : null
+  const notice =
+    ending?.ends === 'delete' && noticeIn(window)?.includes(at) ? deletingNotice(window) : null
 
   return {
     role: at.role,
@@ -126,6 +130,7 @@ export function aimAt(window: Window, node: Node | undefined): Aim | null {
     ...(charges && { charges }),
     ...(unsaid && { unsaid }),
     ...(deletes && { deletes }),
+    ...(notice && { notice }),
   }
 }
 
@@ -187,4 +192,4 @@ export const aimedAt = (aim: Aim | null | undefined) =>
   aim ? (targetIn(aim.name) ?? aim.beside) : null
 
 export const aimKey = (aim: Aim | null | undefined) =>
-  aim ? JSON.stringify([aim.name, aim.beside, aim.row, aim.cut]) : null
+  aim ? JSON.stringify([aim.name, aim.beside, aim.row, aim.cut, aim.notice]) : null
