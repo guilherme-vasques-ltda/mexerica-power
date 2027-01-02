@@ -112,8 +112,8 @@ function SavedSettings({ control, storageKey, blocked }: Props) {
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-3 pb-3 text-[13px] text-main">
       {editing === undefined && (
         <>
-          <div className="text-xs text-secondary">
-            {t('Current')} · {current && state ? summary(state, current) : t('Unavailable')}
+          <div role="status" aria-busy={working} className="text-xs text-secondary">
+            {t('Current')} · {(state && summary(state, current)) || t('Unavailable')}
           </div>
           <Button
             size="sm"

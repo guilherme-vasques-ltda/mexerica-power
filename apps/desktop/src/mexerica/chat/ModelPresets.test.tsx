@@ -65,6 +65,7 @@ Object.assign(dom, {
 })
 const { createRoot } = await import('react-dom/client')
 const { ModelPresets } = await import('./ModelPresets')
+const { presetKey } = await import('./presetChoices')
 const { presetPreference } = await import('./presetPreference')
 
 test('save, rename, reopen in another chat, preview, apply, reject unsupported speed, delete and switch off', async () => {
@@ -155,4 +156,83 @@ test('save, rename, reopen in another chat, preview, apply, reject unsupported s
   await act(() => presetPreference.set(false))
   assert.equal(el.textContent, 'ordinary picker')
   await act(() => root.unmount())
+})
+
+test('a refused preset keeps the confirmed current settings visible even if one choice is unknown', async () => {
+  const el = document.createElement('div')
+  const root = createRoot(el)
+  const key = presetKey('partial', 'team', 'computer')
+  const setOpen = mock()
+  const before = {
+    ...original,
+    options: [
+      { ...original.options[0], currentValue: 'luna' },
+      original.options[1],
+      { ...original.options[2], currentValue: 'off' },
+    ],
+  }
+  const partial = {
+    ...before,
+    options: [
+      original.options[0],
+      { ...original.options[1], currentValue: 'default' },
+      before.options[2],
+    ],
+  }
+  const control: ModelControl = {
+    data: before,
+    teamId: 'team',
+    runtimeId: 'computer',
+    loading: false,
+    slow: false,
+    saving: false,
+    open: true,
+    setOpen,
+    select: mock(),
+    refresh: mock(),
+    selectPreset: async () => {
+      render(partial)
+
+      return false
+    },
+  }
+  const render = (data: SessionConfigState) =>
+    root.render(
+      <ModelPresets control={{ ...control, data }} blocked={false}>
+        ordinary picker
+      </ModelPresets>,
+    )
+  const click = (label: string) =>
+    act(async () => {
+      const button = [...el.querySelectorAll('button')].find((b) => b.textContent === label)
+
+      assert.ok(button && !button.disabled, label)
+      button.click()
+    })
+
+  user = 'partial'
+  unavailable = false
+  presetPreference.set(true)
+  localStorage.setItem(
+    key,
+    JSON.stringify([{ name: 'Review', pick: { model: 'sol', effort: 'high', fast: 'on' } }]),
+  )
+  document.body.append(el)
+
+  try {
+    await act(() => render(before))
+    await click('Saved model settings')
+    await click('Review')
+    await click('Apply')
+
+    assert.equal(setOpen.mock.calls.length, 0)
+    const statuses = [...el.querySelectorAll('[role="status"]')].map((row) => row.textContent)
+
+    assert.ok(statuses.includes('Current · Sol · Normal'), el.textContent!)
+  } finally {
+    await act(() => root.unmount())
+    presetPreference.set(false)
+    localStorage.removeItem(key)
+    el.remove()
+  }
 })

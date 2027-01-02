@@ -89,7 +89,7 @@ When direct Google Gemini or Grok requests are available, usage is recorded sepa
 
 Open the model picker in a conversation and apply the model, effort and speed you want. Open **Saved model settings**, check **Current**, choose **Save current settings**, enter a name and save. The list belongs to your account and team on this device, separately for each AI connection. It stays separate from the stars on individual models. Hide it in **Settings → Appearance** without deleting your choices.
 
-In another conversation using the same connection, choose the saved name, check the choices and press **Apply**. Wait for the current reply to end first. If any choice is unavailable, choose another combination. A connection can stop responding between changes. If that happens, check the settings that took effect before trying again. Rename or delete a saved combination from this same list.
+In another conversation using the same connection, choose the saved name, check the choices and press **Apply**. Wait for the current reply to end first. If any choice is unavailable, choose another combination. If a change is refused after another took effect, the list stays open. Check **Current** for the confirmed choices before trying again. Rename or delete a saved combination from this same list.
 
 ### When a model changes or is retired
 
