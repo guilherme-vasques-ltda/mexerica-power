@@ -150,6 +150,13 @@ export function usageHeld(head: PendingUserMessage | undefined) {
   return { reason: 'usage_limit' as const, ...(until ? { until } : {}) }
 }
 
+/** What holds the queue, for the apps. One without `memoryHeld` reads any `held` as a usage limit. */
+export function queueHolds(head: PendingUserMessage | undefined) {
+  const held = usageHeld(head)
+
+  return { ...(held ? { held } : {}), ...(head?.memoryHold ? { memoryHeld: true } : {}) }
+}
+
 // With no reset to wait for, about 25 hours of tries: longer than a rolling daily allowance.
 const UNKNOWN_RESET_TRIES = 30
 
