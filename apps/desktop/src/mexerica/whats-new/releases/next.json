@@ -1975,6 +1975,32 @@
         "ur": "Windows پر ڈیسک ٹاپ ایپ اب آپ کے یوزر فولڈر میں fnm، mise، nvm-windows یا Scoop سے انسٹال کیے گئے AI پروگرام ڈھونڈ لیتی ہے، اور یہ نہیں کہتی کہ انہیں انسٹال کرنا باقی ہے۔",
         "gn": "Windows-pe, Desktop ko’ág̃a ojuhu umi programa IA oñemohendáva fnm, mise, nvm-windows térã Scoop rupive nde carpeta de usuario-pe, ha nde’ivéima oñemohenda va’erãha."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On Desktop, when you start a workflow run you can reuse the instructions from its last run and edit them before sending.",
+        "pt-BR": "No Desktop, ao iniciar a execução de um fluxo, você pode reusar as instruções da última execução e editar antes de enviar.",
+        "pt-PT": "No Desktop, ao iniciar a execução de um fluxo, pode reutilizar as instruções da última execução e editá-las antes de enviar.",
+        "es": "En Desktop, al iniciar la ejecución de un flujo puedes reutilizar las instrucciones de la última y editarlas antes de enviar.",
+        "es-AR": "En Desktop, al iniciar la ejecución de un flujo podés reutilizar las instrucciones de la última y editarlas antes de enviar.",
+        "fr": "Sur Desktop, en lançant un flux, vous pouvez reprendre les consignes de la dernière exécution et les modifier avant l’envoi.",
+        "it": "Su Desktop, quando avvii un flusso puoi riusare le istruzioni dell’ultima esecuzione e modificarle prima di inviarle.",
+        "de": "Wenn du am Desktop einen Ablauf startest, kannst du die Anweisungen des letzten Durchlaufs übernehmen und vor dem Senden bearbeiten.",
+        "pl": "W aplikacji na komputer przy uruchamianiu przepływu możesz użyć instrukcji z ostatniego uruchomienia i zmienić je przed wysłaniem.",
+        "ru": "В приложении для компьютера при запуске процесса можно взять инструкции из последнего запуска и изменить их перед отправкой.",
+        "uk": "У програмі для комп’ютера під час запуску процесу можна взяти інструкції з останнього запуску й змінити їх перед надсиланням.",
+        "id": "Di Desktop, saat memulai alur kerja Anda bisa memakai lagi instruksi dari jalankan terakhir dan mengeditnya sebelum dikirim.",
+        "ja": "デスクトップでは、ワークフローの実行を開始するときに前回の指示を再利用し、送信前に編集できます。",
+        "ko": "데스크톱에서 워크플로를 실행할 때 지난 실행의 지침을 다시 가져와 보내기 전에 고칠 수 있습니다.",
+        "zh-CN": "在桌面端启动工作流时，可以沿用上次运行的说明，并在发送前修改。",
+        "zh-TW": "在桌面版啟動工作流程時，可以沿用上次執行的指示，並在傳送前修改。",
+        "th": "ในแอปเดสก์ท็อป เมื่อเริ่มเวิร์กโฟลว์ คุณใช้คำสั่งจากการทำงานครั้งล่าสุดซ้ำได้ และแก้ไขก่อนส่ง",
+        "hi": "डेस्कटॉप पर वर्कफ़्लो चलाते समय आप पिछली बार के निर्देश दोबारा ले सकते हैं और भेजने से पहले बदल सकते हैं।",
+        "bn": "ডেস্কটপে ওয়ার্কফ্লো চালু করার সময় শেষবারের নির্দেশনা আবার ব্যবহার করে পাঠানোর আগে বদলাতে পারবেন।",
+        "ur": "ڈیسک ٹاپ پر ورک فلو چلاتے وقت آپ پچھلی بار کی ہدایات دوبارہ لے کر بھیجنے سے پہلے بدل سکتے ہیں۔",
+        "gn": "Desktop-pe, emoñepyrũvo peteĩ flujo, ikatu eiporujey umi ñe’ẽmondo ipahague ha emoambue emondo mboyve."
+      }
     }
   ]
 }

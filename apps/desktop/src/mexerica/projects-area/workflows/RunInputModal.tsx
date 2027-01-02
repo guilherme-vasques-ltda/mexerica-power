@@ -8,24 +8,37 @@ import { ModalBody, ModalFooter } from '../../dialog/ModalLayout'
 
 import { WORKFLOW_LIMITS } from './model'
 
+import type { Workflow, WorkflowRun } from './model'
+
 export function RunInputModal({
-  name,
+  workflow,
+  history,
   starting,
   onStart,
   onClose,
 }: {
-  name: string
+  workflow: Pick<Workflow, 'id' | 'name' | 'projectId'>
+  history: readonly WorkflowRun[]
   starting: boolean
   onStart: (input: string) => void
   onClose: () => void
 }) {
   const [input, setInput] = useState('')
+  // The project list already projects each run for this viewer, newest first.
+  const previousInput = history.find(
+    (run) =>
+      run.workflowId === workflow.id &&
+      run.projectId === workflow.projectId &&
+      run.input &&
+      run.input.length <= WORKFLOW_LIMITS.input &&
+      run.input.trim() !== '',
+  )?.input
 
   return (
     <Modal
       open
       title={t('Start run')}
-      description={name}
+      description={workflow.name}
       width={480}
       onClose={starting ? undefined : onClose}
       footer={
@@ -50,6 +63,16 @@ export function RunInputModal({
             onChange={(event) => setInput(event.target.value)}
           />
         </label>
+        {previousInput && input === '' && (
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={starting}
+            onClick={() => setInput(previousInput)}
+          >
+            {t('Reuse instructions')}
+          </Button>
+        )}
       </ModalBody>
     </Modal>
   )
