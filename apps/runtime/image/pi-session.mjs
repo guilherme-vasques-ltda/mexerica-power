@@ -18,7 +18,6 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
 import { PI_APPROVALS } from './mexerica/pi-approvals.mjs'
 import { PI_NOTICES } from './mexerica/pi-notices.mjs'
@@ -26,10 +25,10 @@ import { PI_TURN_PROFILE, piToolless } from './mexerica/pi-turn-profile.mjs'
 import { PI_KNOWN_MODELS } from './mexerica/pi-known-models.mjs'
 import { withoutSavedKeys } from './mexerica/pi-key-redaction.mjs'
 
-const PI_PROJECT_FILES = fileURLToPath(new URL('./mexerica/project-files/pi.mjs', import.meta.url))
-
 // By its path: Desktop builds this module into the app, without the packages that one reads with.
 const PI_FILES = join(dirname(PI_APPROVALS), 'pi-files.mjs')
+// The same way: a `new URL` of it would put the whole file, as data, into the app.
+const PI_PROJECT_FILES = join(dirname(PI_APPROVALS), 'project-files/pi.mjs')
 
 /** The settings a sign-in writes: the model every conversation starts on. */
 export const MODEL_SETTINGS = ['defaultProvider', 'defaultModel']
