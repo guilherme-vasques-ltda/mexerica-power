@@ -83,6 +83,8 @@ export type PanelState = {
   answered?: () => void
   /** The screen is locked, asleep or with another user. */
   away?: () => boolean
+  /** The microphone is open for the person, without the button. */
+  hears?: () => boolean
   measured: boolean
 }
 export const appUrl = () =>
@@ -179,6 +181,7 @@ export function createDesktopSession(state: PanelState) {
   const speech = createSpeech({
     executable: join(root, 'skyberga-voice'),
     theirs: () => answerAloud.theirs(),
+    hears: () => state.hears?.() ?? false,
     allowed: () => {
       const { enabled, quick } = values()
 

@@ -75,8 +75,9 @@ export async function noteYes(wait: WaitAddress, resolutionId?: unknown) {
 }
 
 /**
- * A card nobody answered closes with its turn. One with a yes stays for the cleanup to tell. One that
- * asks again what the person had allowed expires instead, so they still see it and may answer.
+ * A card nobody answered closes with its turn. One with a yes stays for the cleanup to tell. One past
+ * its time, as when every server was away, or that asks again what the person had allowed expires
+ * instead, so they still see it and may answer.
  */
 export async function closeUnanswered(wait: WaitAddress, now = new Date()) {
   const { sessionId, waitId } = wait
@@ -85,19 +86,20 @@ export async function closeUnanswered(wait: WaitAddress, now = new Date()) {
     { projection: { approvalCards: 1 } },
   )
   const cards = row?.approvalCards ?? []
-  const call = cards.find((card) => card.waitId === waitId)?.toolCallId
+  const { toolCallId: call, deadlineAt } = cards.find((card) => card.waitId === waitId) ?? {}
   const askedAgain = cards.some((card) => ranAs(card) === call && card.askedAgain)
+  const expires = askedAgain || (deadlineAt !== undefined && deadlineAt <= now)
   const open = { ...waitingCard(wait), yesAt: { $exists: false } }
 
   await agentConversations().updateOne(
     { sessionId, approvalCards: { $elemMatch: open } },
     {
       $set: {
-        'approvalCards.$.status': askedAgain ? 'timed_out' : 'finished',
+        'approvalCards.$.status': expires ? 'timed_out' : 'finished',
         'approvalCards.$.resolvedAt': now,
-        ...(askedAgain && { 'approvalCards.$.timedOutAt': now }),
+        ...(expires && { 'approvalCards.$.timedOutAt': now }),
       },
-      ...(!askedAgain && { $unset: { 'approvalCards.$.action': '' } }),
+      ...(!expires && { $unset: { 'approvalCards.$.action': '' } }),
     },
   )
 }

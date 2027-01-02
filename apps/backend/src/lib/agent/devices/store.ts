@@ -24,6 +24,8 @@ export { isActiveTeamMember } from './team-membership'
  */
 export type AgentDeviceBox = {
   provider: 'instabox' | 'k8s' | 'stock'
+  /** Made for the Agent alone: nobody opens its screen, terminal, files or commands. Never added later. */
+  agentOnly?: true
   /** Set once the machine is ordered; a row without one is still being created. */
   sandboxId?: string
   /** The vCPUs it was ordered with; they count against the team's limit until the machine is listed. */
@@ -75,7 +77,7 @@ export type AgentDevice = DeviceAgentRecords & {
   box?: AgentDeviceBox
   driverMachine?: { teamId: string; provider: string; accountId: string; cloudMachineId: string }
   /** The work whose cloud computer this is, started when something is sent to it (cloud-work). */
-  cloudWork?: { workId: string; teamId: string; failedAt?: Date }
+  cloudWork?: { workId: string; teamId: string; agentOnly?: true; failedAt?: Date }
   /** Who besides its owner may use or manage it, one grant per team; see box-access. */
   access?: DeviceGrant[]
   /** Who lost use through sharing and is not yet confirmed cut off; see mexerica/computer-access. */
@@ -229,7 +231,7 @@ export async function insertManagedRuntimeDevice(
     platform: 'linux',
     allowLocalExec: false,
     userId,
-    box: { provider: 'k8s', teamId: device.teamId, createdBy: userId },
+    box: { provider: 'k8s', agentOnly: true, teamId: device.teamId, createdBy: userId },
     access: [{ teamId: device.teamId, everyone: true, userIds: [], managerIds: [] }],
     createdAt: now,
     updatedAt: now,

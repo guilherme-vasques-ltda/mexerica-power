@@ -192,6 +192,7 @@ export function createLiveQuestion(
         )
 
         if (held === 'changed') return refused('target_changed')
+        if (held === 'partial') return refused('locked')
         if (held === null || typeof held === 'string')
           return refused(held === 'interrupted' || held === null ? 'live_paused' : 'cancelled')
 

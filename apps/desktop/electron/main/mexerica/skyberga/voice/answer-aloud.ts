@@ -19,7 +19,7 @@ function wholeUntil(text: string) {
 }
 
 export function createAnswerAloud(options: {
-  speech: Pick<Speech, 'say' | 'more' | 'saying' | 'stop' | 'onEvent'>
+  speech: Pick<Speech, 'say' | 'more' | 'saying' | 'talkedOver' | 'stop' | 'onEvent'>
   locale: () => string
   /** The answer is over, and nothing more will be said. */
   answered: () => void
@@ -93,7 +93,7 @@ export function createAnswerAloud(options: {
       const until = done ? text.length : told + wholeUntil(text.slice(told))
 
       if (until > told) tell(until)
-      if (done && speech.saying() === null) options.answered()
+      if (done && speech.saying() === null && !speech.talkedOver()) options.answered()
     },
   }
 }

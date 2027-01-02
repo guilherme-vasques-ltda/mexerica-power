@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import { insertBoxAgentDevice } from '@/lib/agent/devices/store'
+import { agentDevices, insertBoxAgentDevice } from '@/lib/agent/devices/store'
 import { closeDb, connectDb, db, withTransaction } from '@/lib/db'
 
 import { agentMachines } from '../cloud-agent/store'
@@ -982,6 +982,11 @@ describe.skipIf(!enabled)('purchase-wide renewals and legacy orders', () => {
 
     expect(moved).toMatchObject({ machineId: targetMachineId, generation: targetGeneration })
     expect(moved?.deviceId).not.toBe(oldDeviceId)
+    // Made before computers were marked for the Agent alone: the move does not reserve it.
+    const movedBox = (await agentDevices().findOne({ deviceId: moved?.deviceId }))?.box
+
+    expect(movedBox?.provider).toBe('stock')
+    expect(movedBox?.agentOnly).toBeUndefined()
     agentDeviceIds.push(moved!.deviceId!)
     let delivered: { orderId: string; machineId: string; generation: number } | undefined
 
