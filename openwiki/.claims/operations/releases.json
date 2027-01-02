@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d3569299eb887853111e465afbafcb0da7c46f82130fb457559579c36ea034a6",
+  "pageVersion": "sha256:bfc749a531d9a2bf0ae822c307535ba7a9fdc9c3756bcd888cf80a3a7e863e8a",
   "claims": [
     {
       "id": "claim_8767832068f045fca42c5ce5ab19c884",
@@ -44,11 +44,15 @@
     },
     {
       "id": "claim_9e6e3f39201f4e25a4f82b3b70ff5c56",
-      "statement": "The backend image can be built from its own Dockerfile.",
+      "statement": "The backend image is built from apps/backend/Dockerfile, whose runtime stage takes its base from the MEMORY_RUNTIME build argument, standard by default.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/Dockerfile",
-          "version": "repo-file-v1:sha256:a8b417725526cf9d85f466ac0ee2592d69089251087a66949b743294eb6f30d5"
+          "resource": "repo://apps/backend/Dockerfile#L5-L5",
+          "version": "repo-lines-v1:sha256:77f6ab5b4e4671e3aca99e21e8cd3290d45e8b29e4eaa8b69029dd4917b4a726:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzdmNmFiNWI0ZTQ2NzFlM2FjYTk5ZTIxZThjZDMyOTBkNDVlOGIyOWU0ZWFhOGI2OTAyOWRkNDkxN2I0YTcyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzdmNmFiNWI0ZTQ2NzFlM2FjYTk5ZTIxZThjZDMyOTBkNDVlOGIyOWU0ZWFhOGI2OTAyOWRkNDkxN2I0YTcyNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWM0M2ExNGY1OWQzZTRiODMyNDRlYjdkZWM1NWEwODUyMDU1ZjA1ZTJiZDlhODNmZjE3MTFmMWRmMWU2NzhhZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDFhZDk5MDczZDcxZDZkNGNjMmZiNGU1MWM5MGVjNmFhNzkxMjQ2Mzg1NDk3YWQzNDNkOGIwOTNiNDM4ZjlmNyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/Dockerfile#L31-L31",
+          "version": "repo-lines-v1:sha256:672e2c798f3131c51d6d9f370083cab963e896bb3c736ea6df8d7811cd088389:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjcyZTJjNzk4ZjMxMzFjNTFkNmQ5ZjM3MDA4M2NhYjk2M2U4OTZiYjNjNzM2ZWE2ZGY4ZDc4MTFjZDA4ODM4OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjcyZTJjNzk4ZjMxMzFjNTFkNmQ5ZjM3MDA4M2NhYjk2M2U4OTZiYjNjNzM2ZWE2ZGY4ZDc4MTFjZDA4ODM4OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmU3YTczMTA4ZTcyODRhOGQzNjkxNDMzNDg5ZDIxYTA0ZDkxNTJkY2M4ZGRmMjcwNThlMDJmYjU0NzIxZTM1MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjUyZmE4NWFkMWVkMjAxYjhjNzRiOGVmYjg4YjlkODBiMjJiZTUwYmQ0OTgxNWIwZmFhNTk2MTI5MDVlMGY3MyJ9"
         }
       ]
     },
@@ -63,98 +67,36 @@
       ]
     },
     {
-      "id": "claim_81a1fd2fd4dc44d38ddd604e656c74f2",
-      "statement": "Runtime versions are independent from Desktop.",
-      "evidence": [
-        {
-          "resource": "repo://apps/runtime/package.json",
-          "version": "repo-file-v1:sha256:d6dbac1bf56fdfee99b3b213f1eed4d4d6f81266929302c8954e0ab061880c1f"
-        }
-      ]
-    },
-    {
-      "id": "claim_9428c0a4529c2118a1249103c935877b",
-      "statement": "A source import is not a release. For example, the Desktop 0.167 import was followed by 0.168.0 in the source tree. Read each component's own version file, including the CLI's `Cargo.toml`, rather than applying the Desktop version to the server or runtime. Check contract changes against older clients and self-hosted servers before publishing.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:9a280b174d75a9563e39dcc96abdcebf3e9d63b3c52827fd533ea68abaed0492"
-        },
-        {
-          "resource": "repo://apps/backend/package.json",
-          "version": "repo-file-v1:sha256:0a78550d273f71e9e32ae02af6ba1d92ff36d4a70ec712e7f21c99a136e96b33"
-        },
-        {
-          "resource": "repo://apps/runtime/package.json",
-          "version": "repo-file-v1:sha256:d6dbac1bf56fdfee99b3b213f1eed4d4d6f81266929302c8954e0ab061880c1f"
-        },
-        {
-          "resource": "repo://apps/cli/Cargo.toml",
-          "version": "repo-file-v1:sha256:71214ca76dc6a19211ad5793cd1eea241ce32a22ded9537b1335d3d0ed1ee503"
-        }
-      ]
-    },
-    {
       "id": "claim_912bbdcde8ee5d4cbe437b5db68ff2b7",
-      "statement": "The embedded engine ships with the app and requires a separate upgrade comparison and package verification.",
+      "statement": "The embedded engine ships inside the desktop app, and checkDesktopEngine verifies its module and notices against pinned hashes when the app is packaged.",
       "evidence": [
         {
-          "resource": "repo://docs/mexerica/engine-upgrades.md",
-          "version": "repo-file-v1:sha256:bcb37f8b7e357df35087471363fe0e573a6810b60daf7b336094dd89b5c3d66e"
+          "resource": "repo://brand/desktop-builder.mjs#L75-L77",
+          "version": "repo-lines-v1:sha256:44723faad41ce308374d301ec0966b9d30d887f05dfae299d4c52b819de4afd0:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGRkNjhhZDhlNGQ0MzIyY2E4ZTMwODUzYzYwNWQzYjFkMzhmYmFlY2ExYzgxZWRhMzY5YzYxOTIzOTU5NjBkZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDNmZjk1MTJlZWVkYWVjNTQ0Y2VjOTgyYmQ4YWM1YTBlYzBlNThiYjNhNzRjMjlhZDcxMmEyMGQxMGY4NzFjZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmZjZWE1MDkxNzgyYWE5NDc3OWI1NDBiNjE2NzgyZGUxY2I2NGZmMzMxZWM2MTZjODBlMWFjMjRmYWQ0NTliZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTFiNGFjYjU3ZmYwMzkzNWZmODFkNDg3MTdkZGJmZGRmNTZiYjJkZmY3ZTI2MGYzMzIxYjQ5MDVkOGM3YWZiNyJ9"
         },
         {
-          "resource": "repo://apps/desktop/local-runtime/engine-package.test.mjs",
-          "version": "repo-file-v1:sha256:e6dc95bb1ced8488d82ec288ba7ad94a34085642c06fce8492d962e56021994c"
+          "resource": "repo://apps/desktop/local-runtime/mexerica/engine/mac.mjs#L45-L57",
+          "version": "repo-lines-v1:sha256:8785b466700de0941e8b9221ee1fcf251e95d6f16e1cb8b7cac8a37f50e7af51:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1OTNkZjMxOWJkMzgyYmVmNTQyMzRmYzNmODBjYzlmM2MyNmE0MTQwNzg3MjUyODE4Y2IyZjNhN2IwZjBmODkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyYWJiZWFjZmVhMzRkZjM0NzczMjI0MTc5MmNjMzhlMDVmZTBjMmQ4YjdiYjA2ODg3MmY5NzZiYmVkZjZlNDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIzNDk5YjViY2RhNjA1MTQxNjBjYzM2ZmEwZjNhYzUyYWVmNmZhNjFiMDE5MGUyZTI5YTFhYjU5ZTcxNTcxMWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhOWQ2NDNjMjdkYjAzODY4NTcyOTdiZWFlNTk4MWRhY2YzNmQ0MzQzYWUzMDU1YTdjODZiNTU3MDNkZjlkNTcifQ"
         }
       ]
     },
     {
       "id": "claim_7e25ab56b9f30ea53204e6bc1a6a4c12",
-      "statement": "On macOS only, the builder sets the two verified packaged engine resources to 0644 for updates without modifying the cache.",
+      "statement": "On macOS only, the builder sets the two verified packaged engine resources, core.mjs and THIRD-PARTY-NOTICES.txt, to 0644 so ShipIt can update them, leaving the cache unchanged.",
       "evidence": [
         {
-          "resource": "repo://brand/desktop-builder.mjs",
-          "version": "repo-file-v1:sha256:a99fc0e0b439a9044003c6449c1e7b3a047b23791f14c255ad3117bfdd72a951"
+          "resource": "repo://brand/desktop-builder.mjs#L58-L62",
+          "version": "repo-lines-v1:sha256:95654a74ff0a27ff6002ac382a2b810db0aebe6ce9bc3b7e96bf67137c5a9234:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWE4MjI4NWQ0YmQ1NzljN2U0MzQ4N2RmZGNlZTkxY2ZiZjkwZmI3OTA4YTIwNjNlMjdiZDVkMTJiYzgzZTNmOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTA1MThjMDc4YWQwMDcwMTRhNDMxYTE1ZWUxNTc3Nzg5NDkyNmQxMjAzNjBhZDgwNjg0NDdiYTZlMDM4YmM5NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTA3N2VmYWMyY2RiZTY3YzFjNjU0YjY0MGQzNjA3ZGNjMWE0YTQ5MTE5YzkzNzZiMjU0MTk0MGQ3ZTdhMDRmOCJ9"
         },
         {
-          "resource": "repo://apps/desktop/local-runtime/mexerica/engine/mac.mjs",
-          "version": "repo-file-v1:sha256:41c9b681aada0039c797b3ff842472468f66a325d925ecec6b124a6139a1ab83"
-        },
-        {
-          "resource": "repo://apps/desktop/local-runtime/engine-package.test.mjs",
-          "version": "repo-file-v1:sha256:e6dc95bb1ced8488d82ec288ba7ad94a34085642c06fce8492d962e56021994c"
-        }
-      ]
-    },
-    {
-      "id": "claim_92c533a1b2be1414b7f9f2f159c658e0",
-      "statement": "The source versions are recorded in component manifests independently of deployment or publication.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:9a280b174d75a9563e39dcc96abdcebf3e9d63b3c52827fd533ea68abaed0492"
-        },
-        {
-          "resource": "repo://apps/backend/package.json",
-          "version": "repo-file-v1:sha256:0a78550d273f71e9e32ae02af6ba1d92ff36d4a70ec712e7f21c99a136e96b33"
-        },
-        {
-          "resource": "repo://apps/android/package.json",
-          "version": "repo-file-v1:sha256:2fbff09adb80efbf92b7ecd45bbd33047aff3cdda1967e87eb535a417279f00f"
-        },
-        {
-          "resource": "repo://apps/cli/Cargo.toml",
-          "version": "repo-file-v1:sha256:71214ca76dc6a19211ad5793cd1eea241ce32a22ded9537b1335d3d0ed1ee503"
-        },
-        {
-          "resource": "repo://apps/runtime/package.json",
-          "version": "repo-file-v1:sha256:d6dbac1bf56fdfee99b3b213f1eed4d4d6f81266929302c8954e0ab061880c1f"
+          "resource": "repo://brand/desktop-builder.mjs#L84-L86",
+          "version": "repo-lines-v1:sha256:67609f74b4cd864ec493f620ac45104ce2926d94b65b3526d8ec634b25731981:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2E3Njk3N2VlYWFiYzA2ZmNiYzA2MmI0Zjg3ZTY5YmVmMGRhY2M5YWFjZTY2NTQ4MDU1Nzg4NzFhNDRmNjI1MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2JkM2ZhMDg2N2UyYzA3MzRiZGI4Njg4ZjBkZjI1ZDI3MzJiMmZiNTM0ZDE1YTFhNWE1NDg3ZjUxMjBjMDk3MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmI0ZTNjOTZiMmE3ZmI4NzRmNGYwZGY0M2FlNzY2MDJhMTcyZGE4YmRhMzY4NTcwNzVjMjcxNDM4ZWIyZmFiZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2E1ZTMwMjQ1ODAwZjc0Y2NiMTViY2EwNWRmY2M5NjBhMGY4NTc0ODkzNzY0ZjY5YmE2NzIwYzg0ZDVkZGIyOSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2027-01-02T04:14:25.942Z"
   }
 }

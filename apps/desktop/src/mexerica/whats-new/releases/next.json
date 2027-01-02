@@ -575,6 +575,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "In the model picker, each AI connected with a key now shows its own name and icon, even when you connect the same one twice or rename it.",
+        "pt-BR": "Na escolha do modelo, cada IA conectada com chave agora aparece com o próprio nome e ícone, mesmo que você conecte a mesma duas vezes ou mude o nome dela.",
+        "pt-PT": "Na escolha do modelo, cada IA ligada com chave aparece agora com o próprio nome e ícone, mesmo que ligues a mesma duas vezes ou lhe mudes o nome.",
+        "es": "Al elegir el modelo, cada IA conectada con una clave muestra ahora su propio nombre e icono, aunque conectes la misma dos veces o le cambies el nombre.",
+        "es-AR": "Al elegir el modelo, cada IA conectada con una clave ahora muestra su propio nombre e ícono, aunque conectes la misma dos veces o le cambies el nombre.",
+        "fr": "Dans le choix du modèle, chaque IA connectée avec une clé affiche désormais son nom et son icône, même si vous connectez la même deux fois ou la renommez.",
+        "it": "Nella scelta del modello, ogni IA collegata con una chiave ora mostra il proprio nome e la propria icona, anche se colleghi la stessa due volte o la rinomini.",
+        "de": "In der Modellauswahl zeigt jede mit einem Schlüssel verbundene KI jetzt ihren eigenen Namen und ihr eigenes Symbol, auch wenn du dieselbe zweimal verbindest oder umbenennst.",
+        "pl": "Na liście modeli każda AI połączona kluczem ma teraz własną nazwę i ikonę, nawet jeśli połączysz tę samą dwa razy lub zmienisz jej nazwę.",
+        "ru": "При выборе модели у каждой ИИ, подключённой по ключу, теперь видны своё название и значок, даже если подключить её дважды или переименовать.",
+        "uk": "Під час вибору моделі кожен ШІ, підключений за ключем, тепер має власну назву та значок, навіть якщо підключити його двічі або перейменувати.",
+        "id": "Di pemilih model, setiap AI yang terhubung dengan kunci kini menampilkan nama dan ikonnya sendiri, meski Anda menghubungkan AI yang sama dua kali atau mengganti namanya.",
+        "ja": "モデルの選択画面で、キーで接続した AI がそれぞれの名前とアイコンで表示されるようになりました。同じ AI を 2 回接続した場合や名前を変えた場合も同じです。",
+        "ko": "모델 선택 화면에서 키로 연결한 AI마다 고유한 이름과 아이콘이 표시됩니다. 같은 AI를 두 번 연결하거나 이름을 바꿔도 마찬가지입니다.",
+        "zh-CN": "选择模型时，每个用密钥连接的 AI 现在都会显示自己的名称和图标，即使你把同一个 AI 连接两次或改了名称。",
+        "zh-TW": "選擇模型時，每個用金鑰連接的 AI 現在都會顯示自己的名稱和圖示，即使你把同一個 AI 連接兩次或改了名稱。",
+        "th": "ในหน้าเลือกโมเดล AI แต่ละตัวที่เชื่อมต่อด้วยคีย์จะแสดงชื่อและไอคอนของตัวเองแล้ว แม้คุณจะเชื่อมต่อตัวเดิมสองครั้งหรือเปลี่ยนชื่อ",
+        "hi": "मॉडल चुनते समय, कुंजी से जुड़ी हर AI अब अपने नाम और आइकन के साथ दिखती है, चाहे आप उसे दो बार जोड़ें या उसका नाम बदलें।",
+        "bn": "মডেল বাছাইয়ের সময় কী দিয়ে যুক্ত প্রতিটি AI এখন নিজের নাম ও আইকনসহ দেখায়, একই AI দুবার যুক্ত করলে বা নাম বদলালেও।",
+        "ur": "ماڈل چنتے وقت، کلید سے منسلک ہر AI اب اپنے نام اور آئیکن کے ساتھ نظر آتی ہے، چاہے آپ ایک ہی AI کو دو بار منسلک کریں یا اس کا نام بدلیں۔",
+        "gn": "Reiporavo jave modelo, peteĩteĩ IA oñembojoajúva clave rupive ohechauka ko’ág̃a héra ha ta’anga’i tee, rembojoaju ramo jepe mokõi jey térã remoambue ramo héra."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "On Mac, clicking a button on the **Skyberga** bar no longer takes you out of the app it is working in. What you confirm there, such as deleting a file, now gets done.",
         "pt-BR": "No Mac, clicar em um botão na barra da **Skyberga** não tira mais você do app em que ela está trabalhando. O que você confirma ali, como apagar um arquivo, agora é feito.",
         "pt-PT": "No Mac, clicar num botão na barra da **Skyberga** já não o tira da app em que ela está a trabalhar. O que confirma ali, como apagar um ficheiro, agora é feito.",
@@ -595,7 +621,7 @@
         "hi": "Mac पर **Skyberga** की पट्टी का कोई बटन क्लिक करने पर अब आप उस ऐप से बाहर नहीं जाते जिसमें वह काम कर रही है। आप वहाँ जिसकी पुष्टि करते हैं, जैसे फ़ाइल हटाना, वह अब पूरा होता है।",
         "bn": "Mac-এ **Skyberga** বারের কোনো বোতামে ক্লিক করলে এখন আর সেটি যে অ্যাপে কাজ করছে সেখান থেকে আপনি বেরিয়ে যান না। সেখানে আপনি যা নিশ্চিত করেন, যেমন ফাইল মুছে ফেলা, তা এখন করা হয়।",
         "ur": "Mac پر **Skyberga** کی بار کا کوئی بٹن کلک کرنے سے اب آپ اس ایپ سے باہر نہیں جاتے جس میں وہ کام کر رہا ہے۔ آپ وہاں جس چیز کی تصدیق کرتے ہیں، جیسے فائل حذف کرنا، وہ اب ہو جاتی ہے۔",
-        "gn": "Mac-pe, rejopývo peteĩ votõ **Skyberga** barra-pe nanenohẽvéima pe app omba’apohágui. Umi mba’e remoneĩva upépe, peteĩ archivo ñembogue, ko’ág̃a ojejapo."
+        "gn": "Mac-pe, rejopývo peteĩ votõ **Skyberga** barra-pe nanenohẽvéima pe app omba’apohágui. Umi mba’e remoneĩva upépe, peteĩ marandurenda rembogue haĝuáicha, ko’ág̃a ojejapo."
       }
     }
   ]
