@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 873] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 876] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -344,7 +344,7 @@ export function createStepWork(deps: Deps) {
           continue
         }
         const message = () =>
-          deps.message(step, current.grant, signal, target, current.steps[index - 1])
+          deps.message(step, current.grant, signal, target, current.steps[index - 1], place.form())
         const run = (action: WorkStep) =>
           runThroughPause(deps, action, current.grant, current.turnId, signal, target)
 
@@ -490,6 +490,9 @@ export function createStepWork(deps: Deps) {
 
           if (question.kind === 'pay' && deps.mayPay?.() === false) return fail('locked')
           const shown = await message()
+
+          // The form of one field goes only with all of it in the question.
+          if (place.form() && shown.mark === null) return fail(refusedSend(current, index))
           const held = await deps.hold.wait(current.grant, withMessage(question, shown), signal)
 
           if (!held) return 'stopped'

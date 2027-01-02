@@ -18,6 +18,10 @@ export type Node = {
   automation_id?: string
   /** Whether an option is chosen, when it says so. */
   on?: boolean
+  /** What kind of its role it is, when it has one: a tab is a radio button of kind `AXTabButton`. */
+  subrole?: string
+  /** A field that holds some text. What it holds is not kept here. */
+  filled?: true
   enabled?: boolean
   frame?: Bounds
   element_token?: string

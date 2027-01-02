@@ -226,6 +226,13 @@ test('each button says what it does, and the message shows as it will go', async
   assert.equal(shown(), '“Good\nmorning!”')
   await r.render({ ending: { ...ending, message: null } })
   assert.equal(shown(), 'It has a password or a code. Check it in the window.')
+  // What the form of one field takes is not a message: all of it shows, as the page has it.
+  const form = 'Matrícula: 12345\nmarço\nEmitir'
+
+  await r.render({ ending: { ...base, kind: 'send', what: 'form', to: 'lab.test', message: form } })
+  assert.equal(r.container.querySelector('[data-bar-form]')?.textContent, form)
+  assert.equal(r.container.querySelector('[data-bar-yes]')?.textContent, 'Send')
+  assert.equal(r.container.querySelector('[data-bar-all]'), null)
 })
 
 test('a new question waits for its buttons to stay visible through a frame after a resize', async () => {
