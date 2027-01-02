@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 393] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 397] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
@@ -60,8 +60,10 @@ type Deps = ReadBackDeps & {
   knownWindow?: (target: WindowAddress) => StepWindow | null
   /** The control that takes the next key, as the fixed lock reads it. */
   focus: (target: WindowAddress) => AxFacts | null
-  /** Whether the last replacement was refused for a text longer than the Agent gets to see. */
-  tooLong?: () => boolean
+  /** Why the last replacement was refused, when the Agent does not know all that would go. */
+  refusal?: () => 'invalid_request' | 'target_changed' | null
+  /** The Agent gets this screen of a window. */
+  told?: (target: WindowAddress, controls: readonly { text?: string }[]) => void
   /** The same, also of a window that is behind. */
   cursor?: (target: WindowAddress) => AxFacts | null
   /** Makes the window ready for this control: one that is behind may have to come to the front. */
@@ -196,9 +198,10 @@ export function createStepHands(deps: Deps) {
       if (locked) return nothing('locked')
       const replaces = step.action === 'type_text' && step.args.replace
 
+      const why = replaces && result.verification === 'not_dispatched' && deps.refusal?.()
+
       // Trying again would find the same text.
-      if (replaces && result.verification === 'not_dispatched' && deps.tooLong?.())
-        return nothing('invalid_request')
+      if (why) return { ...nothing(why), ...(why === 'target_changed' && { another: true }) }
 
       return { outcome: actionOutcome(result), sent: result.verification !== 'not_dispatched' }
     } finally {
@@ -283,6 +286,7 @@ export function createStepHands(deps: Deps) {
 
   return {
     readsBack: deps.readsBack,
+    told: deps.told,
     cursor: deps.cursor ?? deps.focus,
     turn: deps.turn,
     matchesDraft: readBack.matchesDraft,

@@ -179,8 +179,10 @@ function desk(boxes: Record<string, Box>, first = Object.keys(boxes)[0]!) {
       return ready!.write(() => true)
     },
     /** Skyberga makes `text` the whole of a field. */
-    async replace(name: string, text: string) {
+    /** `seen`: what the last screen told the Agent of this field. Null for no screen at all. */
+    async replace(name: string, text: string, seen: string | null = boxes[name]!.text) {
       state.focus = name
+      if (seen !== null) undo.told(state.front, [{ text: seen }])
       const target = {
         ...state.front,
         bounds: frame(name),
@@ -359,15 +361,66 @@ test('a text that undo could not bring back whole is never replaced', async () =
   const mac = desk({ nota: { text: long, role: 'AXTextArea' }, nome: { text: 'Ana', y: 40 } })
 
   assert.equal(await mac.replace('nota', 'curto'), null)
-  assert.equal(mac.undo.tooLong(), true)
+  assert.equal(mac.undo.refusal(), 'invalid_request')
   assert.equal(mac.boxes.nota!.text, long)
   mac.state.readable = false
   assert.equal(await mac.replace('nome', 'Bia'), null)
-  assert.equal(mac.undo.tooLong(), false)
+  assert.equal(mac.undo.refusal(), null)
   mac.state.readable = true
   mac.state.mode = 'background'
   assert.equal(await mac.replace('nome', 'Bia'), null)
   assert.equal(mac.boxes.nome!.text, 'Ana')
+})
+
+test('a replacement takes out only what the Agent saw, as it was when it saw it', async () => {
+  const mac = desk({ nota: { text: 'Oi, Ana.', role: 'AXTextArea' }, nome: { text: '', y: 40 } })
+  const refused = async (...args: Parameters<typeof mac.replace>) => {
+    const was = mac.boxes.nota!.text
+
+    assert.equal(await mac.replace(...args), null)
+    assert.equal(mac.undo.refusal(), 'target_changed')
+    assert.equal(mac.boxes.nota!.text, was)
+  }
+
+  await refused('nota', 'Oi, Bia.', null)
+  mac.boxes.nota!.text = 'Oi, Ana. Levo o bolo e o suco.'
+  await refused('nota', 'Oi, Bia.', 'Oi, Ana.')
+  // What was typed after a text nobody saw does not make that text known.
+  await mac.type('nota', ' Abraço')
+  await refused('nota', 'Oi, Bia.', null)
+  await mac.replace('nota', 'Oi, Bia.')
+  assert.equal(mac.boxes.nota!.text, 'Oi, Bia.')
+  // An empty field and a text of its own need no new screen.
+  await mac.replace('nota', 'Oi, Caio.', null)
+  assert.equal(mac.boxes.nota!.text, 'Oi, Caio.')
+  await mac.replace('nome', 'Ana', null)
+  assert.equal(mac.boxes.nome!.text, 'Ana')
+  mac.undo.clear()
+  await refused('nota', 'Oi, Bia.', null)
+})
+
+test('a replacement never takes out what was covered on the screen', async () => {
+  const cases = [
+    ['CPF 111.444.777-35, Ana', 'CPF [redacted], Ana', 'CPF [oculto], Bia'],
+    ['Veja https://lab.test/a', 'Veja [redacted]', 'Veja o link'],
+    ['um\tdois', 'um dois', 'um três'],
+  ] as const
+
+  for (const [text, seen, wanted] of cases) {
+    const mac = desk({ nota: { text, role: 'AXTextArea' } })
+
+    assert.equal(await mac.replace('nota', wanted, seen), null, text)
+    assert.equal(mac.undo.refusal(), 'invalid_request')
+    await mac.type('nota', ' ok')
+    assert.equal(await mac.replace('nota', wanted, null), null, text)
+    assert.equal(mac.boxes.nota!.text, `${text} ok`)
+  }
+  const mac = desk({ contato: { text: 'ana@lab.test' }, dia: { text: 'Visita 12/03/2027', y: 40 } })
+
+  await mac.replace('contato', 'bia@lab.test', '[redacted]')
+  assert.equal(mac.boxes.contato!.text, 'bia@lab.test')
+  await mac.replace('dia', 'Visita na terça')
+  assert.equal(mac.boxes.dia!.text, 'Visita na terça')
 })
 
 test('a replacement cut in the middle still has its way back', async () => {

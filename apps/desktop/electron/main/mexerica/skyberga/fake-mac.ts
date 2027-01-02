@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 646] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 651] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -74,7 +74,10 @@ export type FakeWindow = {
   /** What a key, or `scroll`, does here. */
   key?: (mac: FakeMac, key: string, amount?: number) => void
 }
-export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow' | 'copied'> & {
+export type FakeMac = Pick<
+  Parameters<typeof createStepHands>[0],
+  'knownWindow' | 'copied' | 'refusal' | 'told'
+> & {
   displayed?: () => object[]
   checkDraft?: (draft: DraftCheck) => boolean
   /** What the field about to be sent holds, when it can be read. */
@@ -574,6 +577,8 @@ export async function fakeSession(
   const hands = createStepHands({
     knownWindow: mac.knownWindow,
     copied: mac.copied,
+    refusal: () => mac.refusal?.() ?? null,
+    told: (...args) => mac.told?.(...args),
     focus,
     browserClosed: async () => mac.browserClosed === true,
     pageOpened: async ({ url, opened }) => {

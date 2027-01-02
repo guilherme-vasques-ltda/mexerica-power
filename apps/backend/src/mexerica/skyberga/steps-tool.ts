@@ -78,8 +78,9 @@ export const stepsToolDefinition = {
               description:
                 'For type in a field that already has text: true makes text the whole of it, in one step, with no selecting or ' +
                 'deleting first. Give all the field should say, with what stays kept exactly as screen shows it. ' +
-                'invalid_request there means the field holds more text than screen can show: nothing was written, so change only the ' +
-                'part that was asked another way. ' +
+                'Look at the field first: target_changed there means it does not say what the last screen showed, and nothing was ' +
+                'written, so read the new screen and try once more. invalid_request means it holds more text than screen can show, or ' +
+                '[redacted] text that would go: nothing was written, so change only the part that was asked another way. ' +
                 'Leave it out to add to the text, and for a name in the window that saves a file on Mac.',
             },
             keys: { type: 'string', description: 'For keys: one press: return, cmd+n, opt+right.' },

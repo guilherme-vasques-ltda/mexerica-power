@@ -53,10 +53,29 @@ export function documentText(raw: Record<string, unknown>, { role, frame }: Fiel
   return inLines(excerpt, coversDates(names.join(' ')) ? redactAxLabel : cover)
 }
 
+const COVERS = [(text: string) => redactKeepingDates(text, '', born(text)), redactAxLabel]
+
 /** Whether the AI gets this text to its end, with what is covered in it marked. */
 export const shownWhole = (text: string) =>
-  text.length <= READ &&
-  [redactAxLabel, redactKeepingDates].every((cover) => cover(text).length < SHOWN)
+  text.length <= READ && COVERS.every((cover) => cover(text).length < SHOWN)
+
+const flat = (text: string) => text.replace(/\s+/gu, ' ').trim()
+/** What the AI cannot give back as it was: what is covered, and a tab, which it gets as a space. */
+const hidden = (text: string, cover: (text: string) => string) =>
+  cover(text).split('[redacted]').length + text.split('\t').length
+
+/**
+ * Why `text` is not to be replaced by `wanted`, when the AI got `shown` of the fields of that window.
+ * Null when it saw this very text, and takes out nothing that it could not see.
+ */
+export function unseenIn(text: string, wanted: string, shown: readonly string[]) {
+  if (!shownWhole(text)) return 'invalid_request'
+  const cover = COVERS.find((one) => shown.some((given) => flat(given) === flat(inLines(text, one))))
+
+  if (!cover) return 'target_changed'
+
+  return hidden(wanted, cover) < hidden(text, cover) ? 'invalid_request' : null
+}
 
 /**
  * The covered text with the line breaks the field has. What is covered is decided on the whole text,
