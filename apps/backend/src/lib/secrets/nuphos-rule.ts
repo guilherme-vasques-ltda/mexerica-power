@@ -40,6 +40,15 @@ const messages = {
   },
 }
 
+// Mexerica: a token may follow a name and an underscore (`KEY_ghp_...`), where `\b` sees no start.
+const afterName = (shape: Shape): Shape => ({
+  ...shape,
+  pattern: new RegExp(
+    shape.pattern.source.replace(/^\\b/, '(?<![A-Za-z0-9])'),
+    shape.pattern.flags,
+  ),
+})
+
 // Unambiguous token shapes: safe to apply to any text without hiding prose,
 // ids or commit hashes the way the contextual rules and entropy sweep can.
 const TOKEN_SHAPES: Shape[] = [
@@ -63,7 +72,7 @@ const TOKEN_SHAPES: Shape[] = [
   { kind: 'posthog-key', pattern: /\bph[sx]_[A-Za-z0-9]{30,}\b/dg },
   // An unbounded header starts only at the head of a token run: from every
   // `eyJ` inside one (as in `eyJ-eyJ-...`) the scan would re-read the run,
-  // which is quadratic. After a hyphen (`session-<jwt>`) the header is capped
+  // which is quadratic. After a hyphen or underscore (`session-<jwt>`) the header is capped
   // instead, well above a real one, so each restart reads a bounded span.
   {
     kind: 'jwt',
@@ -71,7 +80,7 @@ const TOKEN_SHAPES: Shape[] = [
   },
   {
     kind: 'jwt',
-    pattern: /(?<=-)eyJ[A-Za-z0-9_-]{8,512}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}\b/dg,
+    pattern: /(?<=[-_])eyJ[A-Za-z0-9_-]{8,512}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}\b/dg,
   },
   // Nuphos sign-in sessions (nus_) and CLI tokens (nup_).
   { kind: 'nuphos-token', pattern: /\bnu[ps]_[A-Za-z0-9_-]{20,}/dg },
@@ -110,7 +119,7 @@ const TOKEN_SHAPES: Shape[] = [
     pattern: /\bBearer\s+(?=[A-Za-z._~+/=-]{0,200}\d)([A-Za-z0-9._~+/=-]{24,})/dg,
     group: 1,
   },
-]
+].map(afterName)
 
 const PEM_HEADER: Shape = {
   kind: 'pem-private-key',

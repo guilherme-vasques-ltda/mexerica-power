@@ -188,7 +188,14 @@ const CARD_TITLES: Partial<Record<string, CardTitle>> = {
   meeting_join: 'meeting',
 }
 // Mexerica: the person approves a post only seeing all of it, where it goes and when (MEP-1289).
-const SHOWN_IN_FULL = new Set(['otto_publish_now', 'otto_schedule'])
+const SHOWN_IN_FULL = new Set([
+  'otto_publish_now',
+  'otto_schedule',
+  // My tasks on a computer other people can use: what is created or changed.
+  'personal_tasks_list',
+  'personal_task_create',
+  'personal_task_update',
+])
 
 /** Why this call may not run, or undefined once it may: the bridge's rules, decided here. */
 async function refusal(

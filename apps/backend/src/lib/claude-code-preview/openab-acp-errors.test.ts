@@ -92,6 +92,14 @@ describe('outOfUsageUntilReset', () => {
     expect(shown).not.toContain('reset')
   })
 
+  test('an Anthropic API account out of credit is out of usage with no reset', () => {
+    const error = wrapped('Credit balance is too low')
+
+    expect(turnFailureCause(error)).toBe('usage_limit')
+    expect(runtimeUsageExhaustedMessage(error)).toBe('Credit balance is too low')
+    expect(outOfUsageUntilReset(error)).toBe(false)
+  })
+
   test('a provider key past its total limit has no reset to wait for; a periodic one does', () => {
     for (const lead of ['', 'The model provider refused the request: '])
       for (const spent of [

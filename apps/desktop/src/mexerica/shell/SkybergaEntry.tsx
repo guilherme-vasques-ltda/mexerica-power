@@ -25,7 +25,7 @@ import type { ReactNode } from 'react'
 export type EntryBridge = {
   settings: Pick<SkybergaSettingsBridge, 'load' | 'update'>
   session: Pick<SkybergaBridge, 'getSnapshot' | 'onSnapshot'>
-  host?: Pick<DesktopBridge['host'], 'bar' | 'onBar' | 'request'>
+  host?: Pick<DesktopBridge['host'], 'bar' | 'onBar' | 'request' | 'opening'>
 }
 type Status = 'off' | 'ready' | 'working' | 'needed'
 /** Skyberga said as a menu row: its state in words and what a click does. */
@@ -153,6 +153,7 @@ export function SkybergaEntry({
     if (!bridge || busy) return
     setBusy(true)
     setFailed(false)
+    if (enabled && !session && openHere()) bridge.host?.opening()
     try {
       // Settings can have turned it off since this icon last looked.
       const now = await bridge.settings.load()

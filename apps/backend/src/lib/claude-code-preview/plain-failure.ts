@@ -141,7 +141,7 @@ export function plainTurnFailure(error: unknown): string | undefined {
 
   // These messages already say what to change.
   return error instanceof AppError &&
-    (error.code === 'attachment_failed' || error.code === 'plan_first_unavailable')
+    ['attachment_failed', 'plan_first_unavailable', 'own_folder_unavailable'].includes(error.code)
     ? error.message
     : runtimeProductStateMessage(error)
 }

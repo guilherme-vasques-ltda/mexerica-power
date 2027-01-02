@@ -9,8 +9,10 @@ import { toolModuleFromAiSdkTools } from '@/lib/claude-code-preview/preview-tool
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { useDb } from '@/lib/test/doubles/db'
+import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { createSessionTools } from './tools-sessions'
+import { fenceUntrusted } from './untrusted-content'
 
 import type * as dbActual from './db'
 import type { AgentRun } from '@/routes/agent/types'
@@ -196,6 +198,8 @@ let currentTitle = 'fix the deploy'
 let userRenamed = false
 const named: string[] = []
 
+useIdentity({ getTeamMembership: async () => ({ role: 'EDITOR' }) as never })
+
 useAgentDb({
   credentialSourceOf: async (sessionId) =>
     sessionId === 'c' ? { sessionId, userId: 'u', credentialAccess: callerAccess } : null,
@@ -242,6 +246,8 @@ useAgentDb({
     sessionId === 'c'
       ? ({
           sessionId,
+          userId: 'u',
+          teamId: 'team',
           title: currentTitle,
           firstMessage: 'fix the deploy',
           titleManuallySet: false,
@@ -269,7 +275,8 @@ useAgentDb({
         lastAssistantAt: runningLastAssistantAt,
       }
     }
-    expect(options).toMatchObject({ teamId: 'team', sessionId: 'other', fromIndex: 7, limit: 1 })
+    expect(options).toMatchObject({ teamId: 'team', fromIndex: 7, limit: 1 })
+    expect(['other', 'group']).toContain(options.sessionId)
 
     return {
       conversation: {
@@ -279,6 +286,7 @@ useAgentDb({
         createdAt: new Date(0),
         messageCount: 9,
         instructions: botInstructions,
+        ...(options.sessionId === 'group' ? { kind: 'channel' } : {}),
       },
       lines: ['#7 assistant: … [truncated]'],
       turnDiagnostics: diagnostics,
@@ -328,6 +336,18 @@ test("read_conversation returns a Bot's full instructions, not the clipped updat
   )
 
   expect(result).toMatchObject({ instructions: botInstructions })
+})
+
+test("read_conversation returns a group's shared instructions the way channel_read does", async () => {
+  const result = await createSessionTools('u', 'c', 'team').read_conversation!.execute!(
+    { label: 'Read group', session_id: 'group', from_index: 7, limit: 1 },
+    { toolCallId: 'read', messages: [] },
+  )
+
+  expect(result).toMatchObject({
+    sharedInstructions: fenceUntrusted('channel-setup', botInstructions, ''),
+  })
+  expect(result).not.toHaveProperty('instructions')
 })
 
 function frame(event: Record<string, unknown>) {
@@ -536,6 +556,18 @@ test('create_bot gives a caller that needs approvals a Bot that needs them too',
   } finally {
     callerBypass = true
   }
+})
+
+test("create_bot makes nothing for a teammate in someone else's conversation", async () => {
+  const made = shells.length
+
+  await expect(
+    createSessionTools('teammate', 'c', 'team').create_bot!.execute!(
+      { label: 'New Bot', name: 'Helper' },
+      { toolCallId: 'bot', messages: [] },
+    ),
+  ).rejects.toThrow('your own conversation')
+  expect(shells).toHaveLength(made)
 })
 
 test('create_bot says so when the instructions were not saved', async () => {

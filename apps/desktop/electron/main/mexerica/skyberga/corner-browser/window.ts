@@ -1,6 +1,9 @@
-import { BrowserWindow, screen } from 'electron'
-import { CORNER_PAGE_IPC } from '../../../../../shared/mexerica/skyberga-corner.ts'
+import { app, BrowserWindow, screen } from 'electron'
+import { CORNER_PAGE_IPC, isCornerResult } from '../../../../../shared/mexerica/skyberga-corner.ts'
+import { loadNativeGestures } from '../../../sidebar-gestures.ts'
+import { staysBehind } from '../stays-behind.ts'
 import { appearanceArgs } from '../window-appearance.ts'
+import { cornerActionGate } from './action-gate.ts'
 import type { WebContentsView } from 'electron'
 import type {
   CornerBrowserAction,
@@ -22,7 +25,6 @@ const BUTTONS = new Set([
   'open-page',
   'copy',
 ])
-const PASSIVE = new Set(['pause', 'stop', 'close', 'expand', 'shrink'])
 
 function actionOf(value: unknown): CornerBrowserAction | null {
   if (!value || typeof value !== 'object' || !('type' in value) || typeof value.type !== 'string')
@@ -72,7 +74,40 @@ export function createCornerWindow(
   const page = guest.webContents
   let state: CornerBrowserView | undefined
   let header = 48
+  let askedAt = 0
+  let focusRequestedFor: string | undefined
+  const appActive = () => {
+    if (process.platform !== 'darwin' || !app.isActive()) return false
+    try {
+      return loadNativeGestures().isFrontmostApp()
+    } catch {
+      return false
+    }
+  }
 
+  const focusQuestion = () => {
+    if (
+      !focusRequestedFor ||
+      state?.state.mode !== 'asking' ||
+      state.state.question.id !== focusRequestedFor ||
+      !appActive() ||
+      win.isDestroyed() ||
+      !win.isVisible()
+    )
+      return
+    focusRequestedFor = undefined
+    win.focus()
+    win.webContents.focus()
+  }
+
+  app.on('browser-window-focus', focusQuestion)
+  app.on('did-become-active', focusQuestion)
+  win.once('closed', () => {
+    app.off('browser-window-focus', focusQuestion)
+    app.off('did-become-active', focusQuestion)
+  })
+
+  staysBehind(win)
   win.setAlwaysOnTop(true, 'floating')
   win.setContentProtection(true)
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -103,7 +138,7 @@ export function createCornerWindow(
     const old = win.getBounds()
     const area = screen.getDisplayMatching(old).workArea
     const size = state.expanded ? LARGE : SMALL
-    const final = state.state.mode === 'done' || state.state.mode === 'stopped'
+    const final = isCornerResult(state.state)
     const body = final ? 0 : Math.min(size.body, area.height - header - MARGIN)
     const width = Math.min(size.width, area.width)
     const height = Math.min(header + Math.max(0, body), area.height)
@@ -133,7 +168,26 @@ export function createCornerWindow(
     if (!accepts(event.senderFrame) || !win.isVisible()) return
     const action = actionOf(value)
 
-    if (action && (PASSIVE.has(action.type) || win.isFocused())) await act(action)
+    if (!action) return
+    if (
+      action.type === 'answer' &&
+      (state?.state.mode !== 'asking' || action.id !== state.state.question.id)
+    )
+      return
+    const permission = cornerActionGate(
+      action,
+      win.isFocused(),
+      performance.now() - askedAt,
+      appActive(),
+    )
+
+    if (permission === 'focus-required' && action.type === 'answer') {
+      focusRequestedFor = action.id
+      focusQuestion()
+
+      return permission
+    }
+    if (permission === 'allow') await act(action)
   })
 
   return {
@@ -153,11 +207,21 @@ export function createCornerWindow(
       if (win.isDestroyed()) return
       const enteringManual = state?.state.mode !== 'manual' && next.state.mode === 'manual'
       const leavingManual = state?.state.mode === 'manual' && next.state.mode !== 'manual'
+      const asking =
+        next.state.mode === 'asking' &&
+        (state?.state.mode !== 'asking' || state.state.question.id !== next.state.question.id)
+      const askingInActiveApp = asking && appActive() && Boolean(BrowserWindow.getFocusedWindow())
 
+      if (asking || next.state.mode !== 'asking') focusRequestedFor = undefined
+      if (asking) askedAt = performance.now()
       state = next
       layout()
       win.webContents.send(`${CORNER_PAGE_IPC}:view`, next)
       if (!win.isVisible()) win.showInactive()
+      if (askingInActiveApp) {
+        win.focus()
+        win.webContents.focus()
+      }
       if (enteringManual && !page.isDestroyed()) {
         win.focus()
         page.focus()

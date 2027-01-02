@@ -32,7 +32,7 @@ const killed: string[] = []
 // What instabox answers a kill with, when it refuses.
 let killFailure: Error | undefined
 // Called for each error logged.
-let onError = (_event: string) => {}
+let onError = (_event: string, _level?: string) => {}
 // The time each instabox connection was given.
 const budgets: number[] = []
 // Spies are restored one by one: mock.restore() would also clear other files' doubles.
@@ -62,8 +62,8 @@ useInstaboxMachines({
   },
 })
 useObservability({
-  logError: (event) => {
-    onError(event)
+  logError: (event, _error, _props, level) => {
+    onError(event, level)
   },
 })
 const installStore = useAgentDeviceStore({
@@ -219,8 +219,16 @@ test('an accepted order answers at once and leaves the idle setting out, so a pl
   expect(deleted).toEqual([])
 })
 
-test('a plan that refuses turning the idle pause off still gets its Box, set up to the end', async () => {
+test.each([
+  ['a plan that refuses turning the idle pause off', idleRefusal(), 'warn'],
+  ['any other failure to turn the idle pause off', new InstaboxError('socket closed'), 'error'],
+])('%s still gets its Box, and logs it', async (_case, failure, expected) => {
   const idle: number[] = []
+  const levels: (string | undefined)[] = []
+
+  onError = (event, level) => {
+    if (event === 'agent.box.idle_pause_kept') levels.push(level)
+  }
   let joined = () => {}
   const waited = new Promise<void>((resolve) => {
     joined = resolve
@@ -230,7 +238,7 @@ test('a plan that refuses turning the idle pause off still gets its Box, set up 
     setAutoSuspend: (ms: number) => {
       idle.push(ms)
 
-      return Promise.reject(idleRefusal())
+      return Promise.reject(failure)
     },
     commands: { run: () => Promise.resolve({}) },
   } as unknown as Sandbox
@@ -251,6 +259,7 @@ test('a plan that refuses turning the idle pause off still gets its Box, set up 
   await waited
 
   expect(idle).toEqual([0])
+  expect(levels).toEqual([expected])
   expect(deleted).toEqual([])
 })
 
@@ -690,4 +699,65 @@ test('the OpenRouter config is written though instabox answers its exec after th
     provider: { openrouter: { options: { apiKey: 'sk-or-v1-gift' } } },
   })
   expect(deleted).toEqual([])
+})
+
+test('a Box is not provisioned without its OpenCode config when only the install’s exec is answered', async () => {
+  const savedFetch = globalThis.fetch
+  const written: string[] = []
+  let execs = 0
+  let settled = () => {}
+  const done = new Promise<void>((resolve) => {
+    settled = resolve
+  })
+  // As production saw it: the install is answered, and no exec waited for after it is.
+  const machine = {
+    sandboxId: 'm_1',
+    setAutoSuspend: () => Promise.resolve(),
+    commands: {
+      run: (
+        _command: string,
+        options?: { background?: boolean; envs?: Record<string, string> },
+      ) => {
+        if (options?.background) return Promise.resolve({})
+        execs += 1
+        if (execs > 1)
+          return Promise.reject(
+            new InstaboxTimeoutError('exec timed out after 60000 ms', { code: 'request_timeout' }),
+          )
+        if (options?.envs?.OPENCODE_CONFIG) written.push(options.envs.OPENCODE_CONFIG)
+
+        return Promise.resolve({})
+      },
+    },
+  } as unknown as Sandbox
+
+  config.box.openRouterManagementKey = 'mgmt'
+  globalThis.fetch = Object.assign(
+    () => Promise.resolve(Response.json({ data: { hash: 'h1' }, key: 'sk-or-v1-gift' })),
+    { preconnect: savedFetch.preconnect },
+  )
+  installStore({
+    setAgentDeviceBoxSandbox: () => Promise.resolve(true),
+    agentDevices: () => ({ updateOne: () => Promise.resolve({ matchedCount: 1 }) }) as never,
+  })
+  installTokens({ issueDeviceJoinToken: () => Promise.resolve({ token: 't' } as never) })
+  installPresence({
+    waitForPresence: () => {
+      settled()
+
+      return Promise.resolve(true)
+    },
+  })
+  spies.push(spyOn(Sandbox, 'create').mockResolvedValue(machine))
+  spies.push(spyOn(Sandbox, 'connect').mockResolvedValue(machine))
+
+  try {
+    await createBox('u1', teamId, 'Box', { accountId, openRouterGift: true })
+    await done
+  } finally {
+    globalThis.fetch = savedFetch
+    delete config.box.openRouterManagementKey
+  }
+
+  expect(written).toHaveLength(1)
 })

@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useMemo, useRef, useState } from 'react'
 
+import { rebaser } from '../designOps'
+
 import type { Design, DesignPage } from '../schema'
 import type { Dispatch, RefObject, SetStateAction } from 'react'
 
@@ -17,8 +19,6 @@ export function useDesignHistory(
   const pastRef = useRef<DesignPage[][]>([])
   const futureRef = useRef<DesignPage[][]>([])
   const [depth, setDepth] = useState({ canUndo: false, canRedo: false })
-  // A drag or draw records once at its start, not on every move.
-  const pendingRef = useRef<DesignPage[] | null>(null)
 
   const sync = useCallback(() => {
     setDepth({ canUndo: pastRef.current.length > 0, canRedo: futureRef.current.length > 0 })
@@ -37,39 +37,38 @@ export function useDesignHistory(
 
   const record = useCallback(() => push(designRef.current.pages), [designRef, push])
 
-  const begin = useCallback(() => {
-    pendingRef.current = designRef.current.pages
-  }, [designRef])
+  // Someone else's change reached the canvas. Every step gets it too, so undo
+  // and redo take back only what was done here.
+  const rebase = useCallback((from: Design, to: Design) => {
+    const onto = rebaser(from, to)
 
-  const commit = useCallback(() => {
-    const snapshot = pendingRef.current
+    pastRef.current = pastRef.current.map(onto)
+    futureRef.current = futureRef.current.map(onto)
+  }, [])
 
-    pendingRef.current = null
-    if (snapshot && snapshot !== designRef.current.pages) push(snapshot)
-  }, [designRef, push])
-
+  // The history outlives a downgrade to Viewer, and ⌘Z still reaches these two.
   const undo = useCallback(() => {
     const prev = pastRef.current.at(-1)
 
-    if (!prev) return
+    if (!canEdit || !prev) return
     pastRef.current = pastRef.current.slice(0, -1)
     futureRef.current = [designRef.current.pages, ...futureRef.current]
     setDesign((d) => ({ ...d, pages: prev }))
     sync()
-  }, [designRef, setDesign, sync])
+  }, [canEdit, designRef, setDesign, sync])
 
   const redo = useCallback(() => {
     const next = futureRef.current[0]
 
-    if (!next) return
+    if (!canEdit || !next) return
     futureRef.current = futureRef.current.slice(1)
     pastRef.current = [...pastRef.current, designRef.current.pages]
     setDesign((d) => ({ ...d, pages: next }))
     sync()
-  }, [designRef, setDesign, sync])
+  }, [canEdit, designRef, setDesign, sync])
 
   return useMemo(
-    () => ({ ...depth, record, begin, commit, undo, redo }),
-    [depth, record, begin, commit, undo, redo],
+    () => ({ ...depth, record, rebase, undo, redo }),
+    [depth, record, rebase, undo, redo],
   )
 }
