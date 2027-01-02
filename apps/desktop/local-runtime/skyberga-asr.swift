@@ -3,8 +3,7 @@
 // Audio stays strictly in memory (`requiresOnDeviceRecognition = true`); never writes to disk.
 //
 // One line of JSON per message. In: start, hurry (`text` is already a whole command),
-// forget (throw away what was heard, with the microphone left open; with `since`, a time of the clock of
-// this Mac, hear again from there), level (`on`: tell the volume), stop
+// forget (throw away what was heard, with the microphone left open), level (`on`: tell the volume), stop
 // (keep what was said) and cancel. Out: ready (the
 // microphone is open), partial, final (`cut` when it went past the longest request or its last words
 // may be missing; `alone` has how many words came before each short voice followed by a pause, whether
@@ -63,10 +62,6 @@ private let requestAtMost: TimeInterval = 15
 private let finishWait: TimeInterval = 2
 /// The most audio that waits in memory for the next request.
 private let heldAtMost: TimeInterval = 4
-/// The sound that stays in memory to be heard again from the moment somebody talked over Skyberga.
-private let recentAtMost: TimeInterval = 2
-/// The start of a word is soft, and was told a little late.
-private let beforeVoice: TimeInterval = 0.25
 /// Without the taught name by then, the microphone opens with the name only as a hint.
 private let nameWait: TimeInterval = 5
 
@@ -74,6 +69,9 @@ private let nameWait: TimeInterval = 5
 private let shortVoice: TimeInterval = 0.9
 /// A silence this long between two sounds is a pause, and not the inside of a word.
 private let pauseAtLeast: TimeInterval = 0.2
+/// The first word may be told to start a little after its sound. Later than this, something was said
+/// before it that nobody wrote.
+private let unwrittenAtLeast: TimeInterval = 0.25
 /// From this on, the classifier of macOS makes a short sound a voice. Of 702 short words people said, 698
 /// were above it; of 150 coughs, knocks and other noises, 11 were.
 private let voiceAtLeast = 0.4
@@ -99,36 +97,6 @@ private final class Intake: @unchecked Sendable {
     private var heldFor: TimeInterval = 0
     private var keep = heldAtMost
     private var pieces = Pieces()
-    /// The last sounds, each with the time it ended.
-    private var recent: [(buffer: AVAudioPCMBuffer, end: TimeInterval)] = []
-
-    /// What the microphone hears now.
-    func hear(_ buffer: AVAudioPCMBuffer, at time: AVAudioTime) {
-        lock.lock()
-        let end = (time.isHostTimeValid ? AVAudioTime.seconds(forHostTime: time.hostTime) : 0) + Self.length(buffer)
-        recent.append((buffer, end))
-        recent.removeAll { $0.end < end - recentAtMost }
-        lock.unlock()
-        append(buffer)
-    }
-
-    /// Throws away what was heard, except from `since` on, which waits for the next request.
-    func holdAgain(since: TimeInterval) {
-        lock.lock()
-        defer { lock.unlock() }
-        (request, holding, keep) = (nil, true, heldAtMost)
-        held = recent.filter { $0.end > since }.map(\.buffer)
-        heldFor = held.reduce(0) { $0 + Self.length($1) }
-    }
-
-    /// The microphone closed: no sound of it stays.
-    func clear() {
-        set(nil)
-        lock.lock()
-        recent = []
-        pieces.begin()
-        lock.unlock()
-    }
 
     func set(_ next: SFSpeechAudioBufferRecognitionRequest?) {
         lock.lock()
@@ -168,7 +136,7 @@ private final class Intake: @unchecked Sendable {
         lock.unlock()
     }
 
-    private func append(_ buffer: AVAudioPCMBuffer) {
+    func append(_ buffer: AVAudioPCMBuffer) {
         lock.lock()
         defer { lock.unlock() }
         if request != nil { return give(buffer) }
@@ -248,9 +216,9 @@ private struct Quiet {
 private struct Pieces {
     struct Piece {
         var start: TimeInterval, end: TimeInterval
-        /// Empty once it is too long to be a word alone.
+        /// Only as much of its start as a word alone may last.
         var audio: [Float]
-        var short: Bool { !audio.isEmpty }
+        var short: Bool { end - start <= shortVoice }
     }
     private(set) var all: [Piece] = []
     private(set) var rate = 48000.0
@@ -281,24 +249,31 @@ private struct Pieces {
         }
         if let last = all.last, at - last.end < pauseAtLeast {
             all[all.count - 1].end = at + long
-            if last.short { all[all.count - 1].audio += after + part }
-            if all[all.count - 1].end - last.start > shortVoice { all[all.count - 1].audio = [] }
+            let room = Int(shortVoice * rate) - last.audio.count
+            if room > 0 { all[all.count - 1].audio += (after + part).prefix(room) }
         } else {
             all.append(Piece(start: at, end: at + long, audio: part))
         }
         after = []
     }
 
-    /// How many words came before each short sound that was said alone. The only word of a request is the
-    /// request. Words written together over a pause do not tell which sound each one was, so the places
-    /// between them count too.
-    func alone(_ words: [Group], isVoice: (Piece) -> Bool) -> [Int] {
+    /// How many words came before each short sound that was said alone, or that was said right before a
+    /// word and not written. The only word of a request is the request. Words written together over a pause
+    /// do not tell which sound each one was, so the places between them count too.
+    func alone(_ words: [Group], isVoice: ([Float]) -> Bool) -> [Int] {
         var found: [Int] = []
         for (index, piece) in all.enumerated() {
             let before = words.filter { $0.from < piece.start - 0.1 }
-            guard piece.short, index < all.count - 1 || before.count == words.count else { continue }
             let count = before.reduce(0) { $0 + $1.count }
-            if count <= 3 && isVoice(piece) { found.append(count) }
+            guard count <= 3 else { continue }
+            if piece.short, index < all.count - 1 || before.count == words.count {
+                if isVoice(piece.audio) { found.append(count) }
+                continue
+            }
+            guard before.count < words.count, (before.last?.to ?? 0) < piece.start + 0.1 else { continue }
+            let unwritten = words[before.count].from - piece.start
+            guard unwritten >= unwrittenAtLeast, words[before.count].from < piece.end else { continue }
+            if isVoice(Array(piece.audio.prefix(Int(unwritten * rate)))) { found.append(count) }
         }
         var count = 0
         for group in words {
@@ -618,9 +593,9 @@ private final class LocalAsrHost: @unchecked Sendable {
         let meter = self.meter
         let ear = self.ear
         meter.set(!continuous)
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, time in
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
             if IsSecureEventInputEnabled() {
-                intake.clear()
+                intake.set(nil)
                 DispatchQueue.main.async {
                     guard let self, self.open else { return }
                     self.cancel()
@@ -630,7 +605,7 @@ private final class LocalAsrHost: @unchecked Sendable {
             }
             let wakes = ear.hears(buffer)
             if wakes { intake.keepAll() }
-            intake.hear(buffer, at: time)
+            intake.append(buffer)
             meter.read(buffer)
             if wakes { DispatchQueue.main.async { self?.wake() } }
         }
@@ -738,12 +713,11 @@ private final class LocalAsrHost: @unchecked Sendable {
     }
 
     /// What was heard was not the person: the next request begins from nothing. A request already
-    /// closed may still be writing its last words, so its task ends here too. Somebody who talked over
-    /// Skyberga is heard again from `since`.
-    func forget(since: TimeInterval?) {
+    /// closed may still be writing its last words, so its task ends here too.
+    func forget() {
         guard open, continuous else { return }
         gap?.cancel()
-        if let since { intake.holdAgain(since: since - beforeVoice) } else { intake.set(nil) }
+        intake.set(nil)
         _ = ear.settleSound()
         task?.cancel()
         next()
@@ -807,7 +781,7 @@ private final class LocalAsrHost: @unchecked Sendable {
         if open && continuous { intake.hold() } else { intake.set(nil) }
         let said = heard.text
         note("SONS " + sounds.all.map { String(format: "%.2f-%.2f%@", $0.start, $0.end, $0.short ? "*" : "") }.joined(separator: " "))
-        let alone = sounds.alone(heard.groups) { VoiceTeller.isVoice($0.audio, rate: sounds.rate) }
+        let alone = sounds.alone(heard.groups) { VoiceTeller.isVoice($0, rate: sounds.rate) }
         task?.cancel()
         task = nil
         request = nil
@@ -856,7 +830,7 @@ private final class LocalAsrHost: @unchecked Sendable {
         close()
         gap?.cancel()
         turn += 1
-        intake.clear()
+        intake.set(nil)
         task?.cancel()
         task = nil
         request = nil
@@ -934,6 +908,7 @@ private func selfTest() {
     precondition(pieces.alone([(0.5, 1.5, 1), (2.5, 4.8, 1), (4.8, 5, 3)]) { _ in true } == [1], "or whose word is there")
     precondition(pieces.alone([(0.5, 1.5, 1), (3.6, 4.8, 3)]) { _ in false }.isEmpty, "a knock is no voice")
     precondition(pieces.alone([(0.5, 4.8, 4)]) { _ in false } == [1, 2, 3], "words written over a pause are in doubt")
+    precondition(pieces.alone([(0.5, 1.5, 1), (4, 4.8, 3)]) { (5000..<8000).contains($0.count) } == [1], "a voice stuck to the request that nobody wrote")
     pieces.begin()
     says(0.1, 0.3)
     says(0.001, 1)
@@ -967,7 +942,7 @@ private func run(_ json: [String: Any], on host: LocalAsrHost) {
     case "level":
         host.follow(json["on"] as? Bool ?? false)
     case "forget":
-        host.forget(since: json["since"] as? Double)
+        host.forget()
     case "stop":
         host.stop()
     case "cancel":

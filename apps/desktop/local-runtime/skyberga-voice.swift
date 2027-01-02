@@ -58,8 +58,7 @@ private final class Echo {
     private var left = [Float](repeating: 1, count: 12)
     private var rest: [Float]?, echo: [Float]?, floor: [Float]?
     private var lastOut = [Float](repeating: 0, count: block), lastRest = [Float](repeating: 0, count: block)
-    private(set) var run = 0
-    private var age = 0
+    private var run = 0, age = 0
     private var heardLately = [Float](repeating: 0, count: kept), echoLately = [Float](repeating: 0, count: kept)
     /// Blocks left to find the room again, and then to fill the past of the filter.
     private var finding = 0, filling = 0
@@ -274,11 +273,9 @@ private final class Listener: @unchecked Sendable {
     private var at = 0
     private var on = false
     private var speechId = ""
-    /// The last moment with nobody over the voice, in samples of the clock of the Mac.
-    private var clear = 0
-    private let found: (String, TimeInterval) -> Void
+    private let found: (String) -> Void
 
-    init(found: @escaping (String, TimeInterval) -> Void) { self.found = found }
+    init(found: @escaping (String) -> Void) { self.found = found }
 
     func start(_ speechId: String) {
         guard engine == nil, AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
@@ -298,7 +295,6 @@ private final class Listener: @unchecked Sendable {
         queue.sync {
             self.speechId = speechId
             at = 0
-            clear = 0
             on = true
         }
     }
@@ -338,11 +334,9 @@ private final class Listener: @unchecked Sendable {
             at = max(at, heard.start, out.start - shift)
             guard let back = heard.cut(at), let voice = out.cut(at + shift) else { return }
             at += block
-            let over = echo.over(out: voice, heard: back)
-            if echo.run == 0 { clear = at }
-            guard over else { continue }
+            guard echo.over(out: voice, heard: back) else { continue }
             on = false
-            DispatchQueue.main.async { [self, id = speechId, since = Double(clear) / rate] in found(id, since) }
+            DispatchQueue.main.async { [self, id = speechId] in found(id) }
         }
     }
 }
@@ -368,11 +362,11 @@ private final class Voice: NSObject {
     private var listens = false
     /// The last part told as begun, so one that is said again is not told twice.
     private var begunPart = -1
-    private lazy var listener = Listener { [weak self] id, since in
+    private lazy var listener = Listener { [weak self] id in
         // Told late, it may be about a speech already over, or after the microphone was closed.
         guard let self, self.listens, self.waiting.first?.speechId == id else { return }
         self.stop()
-        emit(["type": "over", "speechId": id, "since": since])
+        emit(["type": "over", "speechId": id])
     }
 
     override init() {

@@ -22,7 +22,7 @@ const fold = (value: string) =>
 const GREETINGS = ['ei', 'oi', 'ola', 'hey', 'hi', 'ok', 'okay'] as const
 
 /** How many letters differ between two words, counting each one added, dropped or changed. */
-export function lettersApart(a: string, b: string): number {
+function lettersApart(a: string, b: string): number {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i)
 
   for (const [i, letter] of Array.from(a).entries()) {

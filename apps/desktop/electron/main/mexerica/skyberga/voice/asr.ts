@@ -55,11 +55,8 @@ export type AsrEngine = {
   hurry?(text: string): void
   /** Tells the volume or not. With the button held it is always told. */
   level?(on: boolean): void
-  /**
-   * Throws away what was heard so far, with the microphone left open. With `since`, in seconds of the
-   * clock of the Mac, what came from there on is heard again.
-   */
-  forget?(since?: number): void
+  /** Throws away what was heard so far, with the microphone left open. */
+  forget?(): void
   stop(): Promise<void>
   cancel(): void
   onEvent(listener: (event: AsrEvent) => void): () => void
@@ -92,10 +89,7 @@ export function createAppleSpeechAsrEngine(options: {
 
   const tell = (
     message:
-      | { op: 'hurry'; text: string }
-      | { op: 'forget'; since?: number }
-      | { op: 'cancel' }
-      | { op: 'level'; on: boolean },
+      { op: 'hurry'; text: string } | { op: 'forget' | 'cancel' } | { op: 'level'; on: boolean },
   ) => {
     try {
       child?.stdin?.write(JSON.stringify(message) + '\n')
@@ -214,7 +208,7 @@ export function createAppleSpeechAsrEngine(options: {
     },
     hurry: (text) => tell({ op: 'hurry', text }),
     level: (on) => tell({ op: 'level', on }),
-    forget: (since) => tell({ op: 'forget', ...(since !== undefined && { since }) }),
+    forget: () => tell({ op: 'forget' }),
     async stop() {
       const proc = child
 
