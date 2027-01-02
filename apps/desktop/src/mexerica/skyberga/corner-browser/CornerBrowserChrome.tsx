@@ -1,6 +1,8 @@
 import { Hand, LockKeyhole, Maximize2, Minimize2, Pause, Play, Square, X } from 'lucide-react'
 import { Button } from '../../../components/ui/button.tsx'
 import { MexeriquinhaImage } from '../../MexeriquinhaImage.tsx'
+import { isCornerResult } from '../../../../shared/mexerica/skyberga-corner.ts'
+import { SendQuestion } from './SendQuestion.tsx'
 import type {
   CornerBrowserAction,
   CornerBrowserState,
@@ -18,6 +20,8 @@ export type CornerCopy = {
   loginAgain: string
   handoff: string
   stopped: string
+  sending?: string
+  unconfirmed?: string
   done: string
   pause: string
   resume: string
@@ -38,9 +42,13 @@ type Props = {
   view: CornerBrowserView
   copy: CornerCopy
   onAction: (action: CornerBrowserAction) => void
+  focusWarning?: string
 }
 
 function statusOf(state: CornerBrowserState, copy: CornerCopy) {
+  if (state.mode === 'sending') return copy.sending ?? copy.working
+  if (state.mode === 'unconfirmed') return copy.unconfirmed ?? copy.stopped
+
   return state.mode === 'asking' || state.mode === 'login' || state.mode === 'handoff'
     ? copy.needsYou
     : copy[state.mode]
@@ -48,9 +56,9 @@ function statusOf(state: CornerBrowserState, copy: CornerCopy) {
 
 const noDrag = '[-webkit-app-region:no-drag]'
 
-export function CornerBrowserChrome({ view, copy, onAction }: Props) {
+export function CornerBrowserChrome({ view, copy, onAction, focusWarning }: Props) {
   const { state, site, host, expanded } = view
-  const final = state.mode === 'stopped' || state.mode === 'done'
+  const final = isCornerResult(state)
   const end = final ? copy.close : copy.stop
   const EndIcon = final ? X : Square
   const ResizeIcon = expanded ? Minimize2 : Maximize2
@@ -93,7 +101,7 @@ export function CornerBrowserChrome({ view, copy, onAction }: Props) {
               {copy.take}
             </Button>
           )}
-          {(state.mode === 'working' || state.mode === 'asking') && (
+          {(state.mode === 'working' || state.mode === 'asking' || state.mode === 'sending') && (
             <Button
               variant="secondary"
               size={expanded && state.mode === 'working' ? 'xs' : 'icon-sm'}
@@ -153,7 +161,15 @@ export function CornerBrowserChrome({ view, copy, onAction }: Props) {
           </Button>
         </div>
       )}
-      {state.mode === 'asking' && (
+      {state.mode === 'asking' && state.question.send && (
+        <SendQuestion
+          key={state.question.id}
+          question={state.question}
+          focusWarning={focusWarning === state.question.id}
+          answer={(yes) => onAction({ type: 'answer', id: state.question.id, yes })}
+        />
+      )}
+      {state.mode === 'asking' && !state.question.send && (
         <section
           key={state.question.id}
           aria-label={state.question.title}
