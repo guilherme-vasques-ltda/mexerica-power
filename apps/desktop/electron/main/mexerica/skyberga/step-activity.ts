@@ -90,6 +90,9 @@ export function questionOf(step: WorkStep, around: Around = {}): HoldFor {
   // One surely written to makes it a message: then nobody is left out.
   const written = body && people?.(true).length ? people(false) : []
 
+  // Its name is all that is known of it, and the address alone would not say which button it is.
+  if (what === 'form' && host && aim?.unsaid && !written.length)
+    return { kind: 'send', what, to: forBar(`${label} · ${host}`) ?? forBar(label) }
   if (what === 'form' && host && isHour(label))
     return {
       kind: 'send',

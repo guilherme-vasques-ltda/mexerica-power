@@ -116,13 +116,36 @@ const CHOOSES_PLAN = new RegExp(
   'u',
 )
 
+/** To work out a price, add a line to a list or see a map: whole names, so nothing else hides in one. */
+const ON_THE_WAY = new Set(
+  list(`
+    calculate | calculate shipping | calculate delivery | estimate shipping | add item | add another item | open map
+    | calcular | calcular frete | calcular entrega | calcular envio | calcular o frete | adicionar item
+    | adicionar outro item | abrir mapa | abrir o mapa
+    | calcular envío | calcular el envío | añadir artículo | agregar artículo | añadir ítem | agregar ítem | abrir el mapa
+    | calculer | calculer la livraison | calculer les frais de livraison | ajouter un article | ouvrir la carte
+    | calcola | calcola spedizione | calcola la spedizione | aggiungi articolo | apri mappa | apri la mappa
+    | berechnen | versand berechnen | versandkosten berechnen | artikel hinzufügen | karte öffnen
+    | oblicz | oblicz dostawę | oblicz koszt dostawy | dodaj produkt | dodaj pozycję | otwórz mapę
+    | рассчитать | рассчитать доставку | добавить товар | добавить позицию | открыть карту
+    | розрахувати | розрахувати доставку | додати товар | додати позицію | відкрити карту | відкрити мапу
+    | hitung | hitung ongkir | hitung ongkos kirim | tambah item | tambah barang | buka peta
+    | 送料を計算 | 送料を計算する | 商品を追加 | 地図を開く | 배송비 계산 | 상품 추가 | 지도 열기
+    | 计算运费 | 添加商品 | 打开地图 | 計算運費 | 新增商品 | 開啟地圖
+    | คำนวณค่าจัดส่ง | เพิ่มสินค้า | เปิดแผนที่
+    | शिपिंग की गणना करें | आइटम जोड़ें | मानचित्र खोलें
+    | শিপিং হিসাব করুন | আইটেম যোগ করুন | মানচিত্র খুলুন
+    | شپنگ کا حساب لگائیں | آئٹم شامل کریں | نقشہ کھولیں
+  `),
+)
+
 /**
  * Whether a press may pay, where a card is asked for: a button in doubt, or the one that goes on.
  * What is only drawn as one counts when its whole name finishes or subscribes.
  */
 export const mayPay = (role: string, label: string) =>
   role === 'AXButton'
-    ? inDoubt(label) ||
+    ? (inDoubt(label) && !ON_THE_WAY.has(bareOf(label))) ||
       [NEXT, SAVES].some((names) => names.has(bareOf(label))) ||
       CHOOSES_PLAN.test(bareOf(label))
     : isDrawn(role) && (finishes(label) || subscribes(label))

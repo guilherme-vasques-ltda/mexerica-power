@@ -256,7 +256,10 @@ test('a button that does not say what it does asks by its name on a page that as
       assert.deepEqual((await run(step, label)).asked, [['approve', label]], JSON.stringify(step))
     // One question for each press, and none on any other page.
     assert.equal((await run({ action: 'keys', keys: 'space' }, label)).asked.length, 1, label)
-    assert.equal((await run({ ...click, what: 'form' }, label)).asked.length, 1, label)
+    const [form, ...more] = (await run({ ...click, what: 'form' }, label)).asked
+
+    assert.deepEqual(more, [], label)
+    assert.ok(form?.[1]?.startsWith(label), `${label}: ${form}`)
     for (const step of [
       { ...click, what: 'other' },
       { action: 'keys', keys: 'space' },
@@ -283,6 +286,9 @@ test('a button that does not say what it does asks by its name on a page that as
       'Salvar',
       'Selecionar plano',
       'Choose this plan',
+      'Adicionar item por R$ 20',
+      'Adicionar saldo',
+      'Abrir conta',
     ].map(asks),
     ...[
       'Ver detalhes',
@@ -305,8 +311,19 @@ test('a button that does not say what it does asks by its name on a page that as
       'Expandir',
       'Anterior',
       'Atualizar',
+      'Calcular frete',
+      'Calculate shipping',
+      'Adicionar item',
+      '+ Add item',
+      'Abrir mapa',
+      'Karte öffnen',
     ].map(goesOn),
   ])
+  for (const label of ['Calcular e concluir', 'Calcular frete e continuar']) {
+    const { asked, sent, reason } = await run({ action: 'click', role: 'AXButton', label }, label)
+
+    assert.deepEqual([asked, sent, reason], [[], [], 'locked'], label)
+  }
 })
 
 test('a link or a picture drawn as a button asks too on a page that asks for a card', async () => {
