@@ -15,12 +15,9 @@ import {
   walkSkill,
 } from './local-skills.ts'
 
-import type { LocalSkillImportOutcome } from '../../shared/types/app-types.ts'
+import type { LocalSkillImportOutcome, LocalSkillPick } from '../../shared/types/app-types.ts'
 import type { SkillScope } from '../atlas.ts'
-import type { LocalSkillInfo, LocalSkillReviewedFile } from './local-skills.ts'
-
-/** One skill the member picked, with the files they reviewed for it. */
-export type LocalSkillImportPick = { id: string; reviewed: LocalSkillReviewedFile[] }
+import type { LocalSkillInfo } from './local-skills.ts'
 
 const CONTENT_TYPES: Record<string, string> = {
   '.md': 'text/markdown',
@@ -49,11 +46,20 @@ async function inStore(teamId: string, scope: SkillScope | undefined, name: stri
   }
 }
 
+const isAskable = (details: unknown) =>
+  (details as { askable?: unknown } | undefined)?.askable === true
+
+function warningCodes(saved: unknown): string[] {
+  const { warnings } = (saved ?? {}) as { warnings?: { code?: unknown }[] }
+
+  return Array.isArray(warnings) ? warnings.map(({ code }) => String(code)) : []
+}
+
 async function importOne(
   teamId: string,
   scope: SkillScope | undefined,
   skill: LocalSkillInfo,
-  reviewed: readonly LocalSkillReviewedFile[],
+  { reviewed, accepted }: LocalSkillPick,
 ): Promise<LocalSkillImportOutcome> {
   const outcome: LocalSkillImportOutcome = {
     id: skill.id,
@@ -92,7 +98,7 @@ async function importOne(
     const bytes = new Uint8Array(await readSkillFile(entry))
 
     try {
-      await teamSkillsPutObject(
+      const saved = await teamSkillsPutObject(
         teamId,
         key,
         {
@@ -101,15 +107,24 @@ async function importOne(
           contentType: contentType(entry.relPath),
         },
         scope,
+        accepted ? skill.name : undefined,
       )
+
+      // The answer to SKILL.md, sent last, is about the whole skill.
+      if (skillMd(entry)) outcome.found = warningCodes(saved)
     } catch (e) {
-      const { code } = atlasErrorInfo(e)
+      const { code, details } = atlasErrorInfo(e)
 
       // The store refuses a built-in skill's name on the first file, before any write.
       if (code === 'reserved_skill_name')
         return { ...outcome, status: 'skipped', reason: 'builtin' }
       if (code === 'scan_blocked' || code === 'scan_review' || code === 'scan_incomplete')
-        return { ...outcome, status: 'failed', reason: code }
+        return {
+          ...outcome,
+          status: 'failed',
+          reason: code,
+          ...(isAskable(details) && { askable: true }),
+        }
 
       return { ...outcome, status: 'failed', reason: 'error' }
     }
@@ -125,7 +140,7 @@ export async function importLocalSkills(
   teamId: string,
   scope: SkillScope | undefined,
   /** Skills `listLocalSkills` returned, with the files the member confirmed. */
-  picks: readonly LocalSkillImportPick[],
+  picks: readonly LocalSkillPick[],
 ): Promise<LocalSkillImportOutcome[]> {
   // Never take a directory the renderer names: the listing main just produced is
   // the whole allow-list, and each file is read where walkSkill resolved it.
@@ -142,7 +157,7 @@ export async function importLocalSkills(
     else if (taken.has(skill.name))
       outcomes.push({ ...base, status: 'skipped', reason: 'name_taken' })
     else {
-      const outcome = await importOne(teamId, scope, skill, pick.reviewed).catch(
+      const outcome = await importOne(teamId, scope, skill, pick).catch(
         (): LocalSkillImportOutcome => ({
           ...base,
           status: 'failed',

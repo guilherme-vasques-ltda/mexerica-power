@@ -1067,6 +1067,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, before a skill is installed you see whether it is good to use, why, and which of your AIs it works in. One that downloads and runs a program now comes in only if you choose to install it anyway.",
+        "pt-BR": "No Desktop, antes de instalar uma skill você vê se pode usar, por quê e em quais das suas IAs ela funciona. A que baixa e roda um programa agora só entra se você escolher instalar mesmo assim.",
+        "pt-PT": "No Desktop, antes de instalar uma skill vês se pode usar-se, porquê e em quais das tuas IAs funciona. A que transfere e executa um programa só entra se escolheres instalar mesmo assim.",
+        "es": "En Desktop, antes de instalar una skill ves si se puede usar, por qué y en cuáles de tus IA funciona. La que descarga y ejecuta un programa ahora solo entra si eliges instalarla de todos modos.",
+        "es-AR": "En Desktop, antes de instalar una skill ves si se puede usar, por qué y en cuáles de tus IA funciona. La que descarga y ejecuta un programa ahora solo entra si elegís instalarla de todos modos.",
+        "fr": "Sur Desktop, avant d’installer une skill, vous voyez si elle est utilisable, pourquoi, et dans lesquelles de vos IA elle fonctionne. Celle qui télécharge et exécute un programme n’entre que si vous choisissez de l’installer quand même.",
+        "it": "Su Desktop, prima di installare una skill vedi se si può usare, perché e in quali delle tue IA funziona. Quella che scarica ed esegue un programma ora entra solo se scegli di installarla comunque.",
+        "de": "Am Desktop siehst du vor der Installation eines Skills, ob er genutzt werden kann, warum und in welchen deiner KIs er funktioniert. Einer, der ein Programm herunterlädt und ausführt, kommt nur herein, wenn du ihn trotzdem installierst.",
+        "pl": "W aplikacji na komputer przed instalacją umiejętności widzisz, czy można jej używać, dlaczego i w których twoich AI działa. Taka, która pobiera i uruchamia program, zostanie dodana tylko wtedy, gdy zdecydujesz się zainstalować ją mimo to.",
+        "ru": "На компьютере перед установкой навыка видно, можно ли его использовать, почему и в каких ваших ИИ он работает. Навык, который скачивает и запускает программу, теперь добавляется, только если вы решите всё равно его установить.",
+        "uk": "На комп’ютері перед встановленням навички видно, чи можна її використовувати, чому і в яких ваших ШІ вона працює. Навичка, яка завантажує й запускає програму, тепер додається, лише якщо ви вирішите все одно її встановити.",
+        "id": "Di Desktop, sebelum memasang skill Anda melihat apakah bisa dipakai, alasannya, dan di AI mana saja milik Anda skill itu berfungsi. Skill yang mengunduh dan menjalankan program kini hanya masuk jika Anda memilih tetap memasangnya.",
+        "ja": "Desktop では、スキルをインストールする前に、使用できるか、その理由、どの AI で動作するかを確認できます。プログラムをダウンロードして実行するスキルは、それでもインストールすると選んだ場合にだけ追加されます。",
+        "ko": "Desktop에서 스킬을 설치하기 전에 사용해도 되는지, 그 이유와 어떤 AI에서 작동하는지 볼 수 있습니다. 프로그램을 내려받아 실행하는 스킬은 이제 그래도 설치하기로 선택한 경우에만 추가됩니다.",
+        "zh-CN": "在桌面端，安装技能前你可以看到它是否可以使用、原因，以及它能在你的哪些 AI 中使用。会下载并运行程序的技能，现在只有在你选择仍要安装时才会加入。",
+        "zh-TW": "在桌面版，安裝技能前你可以看到它是否可以使用、原因，以及它能在你的哪些 AI 中使用。會下載並執行程式的技能，現在只有在你選擇仍要安裝時才會加入。",
+        "th": "บน Desktop ก่อนติดตั้งสกิล คุณจะเห็นว่าใช้ได้หรือไม่ เพราะอะไร และใช้ได้ใน AI ใดของคุณ สกิลที่ดาวน์โหลดและเรียกใช้โปรแกรมจะเข้ามาได้ก็ต่อเมื่อคุณเลือกติดตั้งต่อไป",
+        "hi": "Desktop पर स्किल इंस्टॉल करने से पहले आप देखते हैं कि उसे इस्तेमाल कर सकते हैं या नहीं, क्यों, और वह आपके किन AI में काम करती है। प्रोग्राम डाउनलोड करके चलाने वाली स्किल अब तभी आती है जब आप उसे फिर भी इंस्टॉल करना चुनें।",
+        "bn": "Desktop-এ স্কিল ইনস্টলের আগে আপনি দেখেন সেটি ব্যবহার করা যায় কি না, কেন, এবং আপনার কোন কোন AI-তে কাজ করে। যে স্কিল প্রোগ্রাম ডাউনলোড করে চালায়, তা এখন শুধু আপনি তবুও ইনস্টল করতে চাইলে আসে।",
+        "ur": "Desktop پر اسکل انسٹال کرنے سے پہلے آپ دیکھتے ہیں کہ اسے استعمال کر سکتے ہیں یا نہیں، کیوں، اور وہ آپ کے کن AI میں کام کرتی ہے۔ پروگرام ڈاؤن لوڈ کر کے چلانے والی اسکل اب تبھی آتی ہے جب آپ اسے پھر بھی انسٹال کرنا چنیں۔",
+        "gn": "Desktop-pe, remboguapy mboyve peteĩ katupyry rehecha ikatúpa reipuru, mba’érepa ha mba’e IA-pe omba’apo. Pe omboguejýva ha omomba’apóva peteĩ programa oike reiporavóramo añoite remboguapy jepe."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "When a skill you already use no longer passes the check, it keeps working and Mexerica asks you what to do. Only a skill that steals keys or hides orders stops by itself, and you are told.",

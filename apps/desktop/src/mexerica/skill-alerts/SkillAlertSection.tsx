@@ -3,27 +3,9 @@ import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { skillReasonText } from '../skill-verdict/reasons'
 
 import type { SkillAlert, SkillDecision } from '../../../shared/mexerica/skill-alerts.ts'
-
-function reasonText(reason: string): string {
-  switch (reason) {
-    case 'credential_transfer':
-      return t('It sends your keys or passwords to someone else.')
-    case 'hidden_instruction':
-      return t('It has orders for the Agent that are hidden from you.')
-    case 'permission_override':
-      return t('It tells the Agent not to ask for your permission.')
-    case 'remote_execution':
-      return t('It downloads a program from the internet and runs it.')
-    case 'active_image':
-      return t('It has an image that can run code or open a site.')
-    case 'secret':
-      return t('It has a key or password written in it.')
-    default:
-      return t('It has a file that cannot be checked.')
-  }
-}
 
 function stateText({ stopped, decision }: SkillAlert): string {
   if (stopped) return t('Agents no longer use this skill. Fix its files or delete it.')
@@ -57,7 +39,7 @@ export function SkillAlertSection({
       role="status"
       className="space-y-2 rounded-md bg-status-warning/10 px-2.5 py-2 text-[12px]"
     >
-      <p className="font-medium text-main">{reasonText(alert.reason)}</p>
+      <p className="font-medium text-main">{skillReasonText(alert.reason)}</p>
       <p className="text-secondary">{stateText(alert)}</p>
       {!alert.stopped && canDecide && (
         <div className="flex flex-wrap gap-2">

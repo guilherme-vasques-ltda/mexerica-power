@@ -1,9 +1,8 @@
-import { Download, ExternalLink, FileCode2, Star } from 'lucide-react'
+import { ChevronRight, Download, ExternalLink, FileCode2, Star } from 'lucide-react'
 
-import { Checkbox } from '../../components/ui/checkbox'
 import { formatBytes } from '../../grafana/format'
 import { t } from '../../i18n'
-import { skillProblemText } from '../skill-problem'
+import { SkillVerdictCard } from '../skill-verdict/SkillVerdictCard'
 
 import { compactCount } from './contract'
 
@@ -106,58 +105,51 @@ export function SkillCard({
 }
 
 /** What would come in, from the author's repository, before anything is written. */
-export function PreviewStep({
-  preview,
-  confirmed,
-  onConfirm,
-}: {
-  preview: DiscoverPreview
-  confirmed: boolean
-  onConfirm: (value: boolean) => void
-}) {
+export function PreviewStep({ teamId, preview }: { teamId: string; preview: DiscoverPreview }) {
   const scripts = new Set(preview.executables)
 
   return (
-    <div className="flex flex-col gap-3 text-[12px]">
-      <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-1">
-        <dt className="text-tertiary">{t('Skill')}</dt>
-        <dd className="text-main">{preview.skill.name}</dd>
-        <dt className="text-tertiary">{t('Repository')}</dt>
-        <dd className="font-mono">{preview.repo}</dd>
-        <dt className="text-tertiary">{t('Version')}</dt>
-        <dd className="font-mono">{preview.commitSha.slice(0, 7)}</dd>
-        <dt className="text-tertiary">{t('License')}</dt>
-        <dd>{preview.license ?? t('No license file')}</dd>
-        <dt className="text-tertiary">{t('Size')}</dt>
-        <dd>
-          {t('{count} files', { count: String(preview.skill.fileCount) })} ·{' '}
-          {formatBytes(preview.skill.totalBytes)}
-        </dd>
-      </dl>
-      <div className="max-h-40 overflow-auto rounded-md border border-line-control px-2 py-1 font-mono text-[11px] text-secondary">
-        {preview.files.map((file) => (
-          <div
-            key={file}
-            className={scripts.has(file) ? 'flex items-center gap-1 text-status-warning' : ''}
-          >
-            {scripts.has(file) && <FileCode2 className="h-3 w-3" strokeWidth={2} />}
-            {file}
-          </div>
-        ))}
-      </div>
-      {scripts.size > 0 && (
-        <p className="text-status-warning">
-          {t('This skill brings scripts. Nothing runs when it is installed.')}
-        </p>
-      )}
-      {preview.skill.problem ? (
-        <p className="text-status-danger">{skillProblemText(preview.skill.problem.code)}</p>
-      ) : (
-        <label className="flex items-start gap-2">
-          <Checkbox className="mt-0.5" checked={confirmed} onCheckedChange={onConfirm} />
-          <span>{t('I checked where this skill comes from')}</span>
-        </label>
-      )}
+    <div className="pb-2 pt-1">
+      <SkillVerdictCard teamId={teamId} skill={preview.skill} />
+      <details className="group mt-4 text-[12px]">
+        <summary className="flex cursor-pointer list-none items-center gap-1.5 text-secondary [&::-webkit-details-marker]:hidden">
+          <ChevronRight
+            className="h-3.5 w-3.5 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+            strokeWidth={2}
+          />
+          <span className="font-medium">{t('See details')}</span>
+          <span className="text-tertiary">{t('Source, version, license and files')}</span>
+        </summary>
+        <dl className="mt-3 grid grid-cols-[110px_1fr] gap-x-3 gap-y-1">
+          <dt className="text-tertiary">{t('Repository')}</dt>
+          <dd className="font-mono">{preview.repo}</dd>
+          <dt className="text-tertiary">{t('Version')}</dt>
+          <dd className="font-mono">{preview.commitSha.slice(0, 7)}</dd>
+          <dt className="text-tertiary">{t('License')}</dt>
+          <dd>{preview.license ?? t('No license file')}</dd>
+          <dt className="text-tertiary">{t('Size')}</dt>
+          <dd>
+            {t('{count} files', { count: String(preview.skill.fileCount) })} ·{' '}
+            {formatBytes(preview.skill.totalBytes)}
+          </dd>
+        </dl>
+        <div className="mt-3 max-h-40 overflow-auto rounded-md border border-line-control px-2 py-1 font-mono text-[11px] text-secondary">
+          {preview.files.map((file) => (
+            <div
+              key={file}
+              className={scripts.has(file) ? 'flex items-center gap-1 text-status-warning' : ''}
+            >
+              {scripts.has(file) && <FileCode2 className="h-3 w-3" strokeWidth={2} />}
+              {file}
+            </div>
+          ))}
+        </div>
+        {scripts.size > 0 && (
+          <p className="mt-2 text-status-warning">
+            {t('This skill brings scripts. Nothing runs when it is installed.')}
+          </p>
+        )}
+      </details>
     </div>
   )
 }

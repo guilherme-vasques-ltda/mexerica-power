@@ -1,5 +1,6 @@
 // Mexerica: what app-areas.ts does in each area, by the names a person reads on screen.
 import { screensArea, settingsPagesArea } from './app-screens.ts'
+import { skillsArea } from './app-skills.ts'
 import { must } from './binding-access-scenarios.ts'
 import { post, type } from './pi-installed-app.ts'
 import { signInCode } from './processes.ts'
@@ -201,4 +202,5 @@ export const AREAS: Area[] = [
   { id: 'settings', run: settingsArea },
   { id: 'screens', run: screensArea },
   { id: 'settings-pages', run: settingsPagesArea },
+  { id: 'skills', run: skillsArea },
 ]
