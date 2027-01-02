@@ -84,6 +84,6 @@ export const STEPS_DESCRIPTION =
   'stopped: the person stopped it or wrote something new; do not resume on your own. ' +
   'If access ends with policy_denied while waiting for a result, stop. You cannot tell what ran; do not retry. ' +
   'approval_expired: do not retry. Ask the person for a new request. ' +
-  'locked is a password, Vault or payment place, a message that holds an image, a file or anything else ' +
+  'locked is a password, Vault or payment place, a message whose text holds an image, a file or anything else ' +
   'the question cannot show or, in the Windows preview, a step that sends, pays or deletes: ' +
   "that part is the person's. Say where you stopped and what is left for them to press. Do not try another way."
