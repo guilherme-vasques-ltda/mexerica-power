@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { checkApprovalCoverage } from './draft-steps.ts'
+import { checkApprovalCoverage, summarizeDraftChanges } from './draft-steps.ts'
 
 import type { DraftStep } from './draft-steps.ts'
 
@@ -47,4 +47,29 @@ test('without an approval, the evidence is the full draft in its exact order', (
     start: 0,
     path: [last, changes],
   })
+})
+
+test('the editor reports additions, removals and edits by step key without implying a reorder', () => {
+  const edited = { ...changes, instructions: 'Review the delivery first' }
+  const added = { ...review, key: 'new-approval' }
+
+  assert.deepEqual(summarizeDraftChanges([changes, review, last], [added, edited, last]), {
+    changes: [
+      { step: added, kind: 'added' },
+      { step: edited, kind: 'edited' },
+      { step: review, kind: 'removed' },
+    ],
+    reordered: false,
+  })
+})
+
+test('the editor detects a changed order and ignores whitespace the server trims', () => {
+  assert.deepEqual(summarizeDraftChanges([changes, review], [review, changes]), {
+    changes: [],
+    reordered: true,
+  })
+  assert.deepEqual(
+    summarizeDraftChanges([changes], [{ ...changes, title: ` ${changes.title} ` }]),
+    { changes: [], reordered: false },
+  )
 })

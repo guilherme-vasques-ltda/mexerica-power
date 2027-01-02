@@ -474,8 +474,12 @@ test('library edits and undoes steps without starting a run', async () => {
     assert.equal(dialog.querySelectorAll('textarea').length, 3)
     await click(button(dialog, 'Desfazer'))
     assert.equal(dialog.querySelectorAll('textarea').length, 2)
-    await write(dialog, 'Confira as vendas')
     await click(button(dialog, 'Revisar alterações'))
+    const summary = dialog.querySelector('section[aria-label="Alterações"]')!
+
+    assert.match(summary.textContent ?? '', /Nenhuma mudança ainda/u)
+    await write(dialog, 'Confira as vendas')
+    assert.match(summary.textContent ?? '', /Etapa editada.*Trabalho/u)
     assert.match(dialog.textContent ?? '', /Antes.*Resumo mensal/)
     assert.match(dialog.textContent ?? '', /Depois.*Resumo mensal/)
     assert.match(dialog.textContent ?? '', /Antes.*Faça o trabalho.*Depois.*Confira as vendas/u)
