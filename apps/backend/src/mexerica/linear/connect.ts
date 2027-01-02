@@ -6,6 +6,7 @@ import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { freeName } from '../official-mcp/names'
 
@@ -31,9 +32,6 @@ import type { LinearAccountView } from './types'
 const KEY = /^lin_api_[A-Za-z0-9_-]{16,256}$/u
 
 const invalidKey = () => new AppError(400, 'linear_key_invalid', 'Linear did not accept this key')
-
-const isDuplicate = (error: unknown) =>
-  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
 
 /** The account the key belongs to, as Linear confirms it. */
 async function confirmKey(token: string, fetchImpl?: LinearFetch): Promise<LinearViewerInfo> {
@@ -75,7 +73,7 @@ async function insertAccount(row: LinearKeyConnection): Promise<boolean> {
 
     return true
   } catch (error) {
-    if (isDuplicate(error)) return false
+    if (isDuplicateKey(error)) return false
     throw error
   }
 }

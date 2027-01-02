@@ -7,6 +7,7 @@ import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-reg
 import { mustNotRunAgain } from '@/lib/claude-code-preview/runtime-refusal'
 import { logError, logEvent } from '@/lib/observability'
 import { keepUndeliveredComputerWait } from '@/mexerica/computer-wait/notice'
+import { cutGoneApprovals } from '@/mexerica/decision-cards/gone-approvals'
 import { isLateApprovalNotice, markLateApprovalDelivery } from '@/mexerica/decision-cards/store'
 import { tellTurnLost } from '@/mexerica/local-turn-disconnect'
 
@@ -173,6 +174,7 @@ export async function noteLostTurn(data: {
 
     if (fate === 'undelivered' && (await data.lost?.putBack())) return
     if (fate !== 'undelivered' && fate !== 'restarted') return
+    await cutGoneApprovals(data.targetSessionId)
     if (data.localTurnKey && fate === 'restarted')
       return await tellTurnLost(data, data.localTurnKey)
     await sayTurnCutOff(
@@ -196,7 +198,7 @@ async function sayTurnCutOff(
     teamId: data.teamId,
     messages: [
       {
-        id: randomUUID(),
+        id: `turn-cut-off:${randomUUID()}`,
         role: 'user',
         parts: [{ type: 'text', text }],
         metadata: systemSender('nuphos', 'Nuphos'),

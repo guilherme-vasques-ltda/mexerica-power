@@ -1,18 +1,20 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { z } from 'zod'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { prototypes } from '../../prototypes/store'
 import { allPages } from '../gateway'
 
 import { available, comparable, judge, snapshot, windows } from './policy'
 
-import type { MexericaPagesSettings } from '@/config/mexerica-pages'
 import type { PublishedPage } from '../gateway'
 import type { Day, Result, Snapshot } from './policy'
+import type { MexericaPagesSettings } from '@/config/mexerica-pages'
 
 const id = z.uuid()
 const count = z.number().int().nonnegative().max(1_000_000_000).nullable()
@@ -68,8 +70,6 @@ const conflict = () =>
   new AppError(409, 'pages_conflict', 'The page changed. Reload and try again.')
 const previewChanged = () =>
   new AppError(409, 'pages_outcome_preview_changed', 'The result changed. Review it again.')
-const duplicate = (error: unknown) =>
-  Boolean(error && typeof error === 'object' && 'code' in error && error.code === 11000)
 const view = ({
   _id,
   userId: _owner,
@@ -143,9 +143,7 @@ export async function startOutcome(
   if (!teamId || owned.length !== sources.length || owned.some((line) => line.teamId !== teamId))
     throw conflict()
 
-  const key = createHash('sha256')
-    .update(JSON.stringify([owner, target.id, target.version, target.updated]))
-    .digest('hex')
+  const key = sha256Hex(JSON.stringify([owner, target.id, target.version, target.updated]))
   const record = {
     _id: key,
     teamId,
@@ -160,7 +158,7 @@ export async function startOutcome(
   try {
     await outcomes().insertOne(record)
   } catch (error) {
-    if (!duplicate(error)) throw error
+    if (!isDuplicateKey(error)) throw error
     const previous = await outcomes().findOne({ _id: key, userId: owner })
 
     if (
@@ -238,9 +236,9 @@ function previewDigest({ day, fullWindows, target, controls }: Measurements, res
     .map(({ id, before, after }) => [id, before, after] as const)
     .sort(([a], [b]) => a.localeCompare(b))
 
-  return createHash('sha256')
-    .update(JSON.stringify([day, fullWindows, target.before, target.after, measurements, result]))
-    .digest('hex')
+  return sha256Hex(
+    JSON.stringify([day, fullWindows, target.before, target.after, measurements, result]),
+  )
 }
 
 async function evaluateOutcome(

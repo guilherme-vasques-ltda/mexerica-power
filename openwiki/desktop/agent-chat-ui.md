@@ -5,7 +5,7 @@ description: How Desktop runs a conversation — the renderer asks the main proc
 tags: [desktop, chat, renderer, ipc, react, tanstack-query]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-17T19:13:07.276Z
+    at: 2027-01-02T04:58:07.477Z
 sources:
   - id: openwiki-source-a0cc7a866c10df99385f11dc
     resource: repo://apps/backend/src/lib/agent/automation-input.ts
@@ -37,8 +37,6 @@ sources:
     resource: repo://apps/backend/src/routes/architecture-diagrams.test.ts
   - id: openwiki-source-80e4ec3e11b72bce1609c491
     resource: repo://apps/backend/src/routes/design-review.test.ts
-  - id: openwiki-source-2bbf672b11231c15df4bf505
-    resource: repo://apps/desktop/CLAUDE.md
   - id: openwiki-source-aad65489ec34dc1148da15ec
     resource: repo://apps/desktop/electron/agent/chat-attempt.ts
   - id: openwiki-source-d658417c9bfeb5508054d015
@@ -71,10 +69,10 @@ sources:
     resource: repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx
   - id: openwiki-source-bc58d051d1d0e4c07d4ad7a5
     resource: repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts
-  - id: openwiki-source-38cbfbd20ad0d9bc182e7a0f
-    resource: repo://apps/desktop/src/components/agent/panel/Composer.test.tsx
   - id: openwiki-source-7b287d1be44b132aa42c4b1d
     resource: repo://apps/desktop/src/components/agent/panel/attachmentBatch.ts
+  - id: openwiki-source-38cbfbd20ad0d9bc182e7a0f
+    resource: repo://apps/desktop/src/components/agent/panel/Composer.test.tsx
   - id: openwiki-source-5c733fa8f90c41ec2a39307b
     resource: repo://apps/desktop/src/components/agent/panel/composerControls.tsx
   - id: openwiki-source-e11cbb4396f31adc1ab2c07a
@@ -83,8 +81,6 @@ sources:
     resource: repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts
   - id: openwiki-source-99785e457e01832f6783d504
     resource: repo://apps/desktop/src/components/agent/panel/queuedAutoSend.ts
-  - id: openwiki-source-a137d01ceced21b456197a55
-    resource: repo://apps/desktop/src/components/agent/panel/status.test.ts
   - id: openwiki-source-9d0825b858db43e482b08e2a
     resource: repo://apps/desktop/src/components/agent/panel/status.ts
   - id: openwiki-source-1f2be12cf9b77df83a2b362a
@@ -117,6 +113,8 @@ sources:
     resource: repo://apps/desktop/src/components/session-search/useSearchResults.test.ts
   - id: openwiki-source-37f00a6007c5953a79399e47
     resource: repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx
+  - id: openwiki-source-5b49f5ec737d319431dc8407
+    resource: repo://apps/desktop/src/components/ui/primitiveGuard.test.ts
   - id: openwiki-source-579c5c517780070532c9cf2d
     resource: repo://apps/desktop/src/design/review.test.ts
   - id: openwiki-source-2ce3b09b769a6052440469e7
@@ -131,14 +129,16 @@ sources:
     resource: repo://apps/desktop/src/lib/sessionHistory.ts
   - id: openwiki-source-425345c3261050d8305c60d7
     resource: repo://apps/desktop/src/lib/themeContrast.test.ts
-  - id: openwiki-source-dec7921a4fd38584f607e515
-    resource: repo://apps/desktop/src/mexerica/chat/CreatedItemLine.tsx
+  - id: openwiki-source-3ebdd18d17a1c6166d730f50
+    resource: repo://apps/desktop/src/lib/toastErrorGuard.test.ts
   - id: openwiki-source-a33bf987e1b566e5e88ff29d
     resource: repo://apps/desktop/src/mexerica/chat/approval-copy.test.ts
   - id: openwiki-source-1dd421506b825383af51c9c5
     resource: repo://apps/desktop/src/mexerica/chat/approval-copy.ts
   - id: openwiki-source-723981329afccef9041ca2ad
     resource: repo://apps/desktop/src/mexerica/chat/created-item.ts
+  - id: openwiki-source-dec7921a4fd38584f607e515
+    resource: repo://apps/desktop/src/mexerica/chat/CreatedItemLine.tsx
   - id: openwiki-source-49615844b2f6d189d3083808
     resource: repo://apps/desktop/src/mexerica/chat/streamPacing.test.ts
   - id: openwiki-source-33a82ce2e31e232e9c89f3bb
@@ -155,12 +155,16 @@ sources:
     resource: repo://apps/desktop/src/mexerica/entity-refs/order.ts
   - id: openwiki-source-cbd2aa43a378bef04473318b
     resource: repo://apps/desktop/src/mexerica/gmail-review/GmailReviewCard.test.tsx
+  - id: openwiki-source-dd6f2b08d79c334963afc0eb
+    resource: repo://apps/desktop/src/mexerica/home/bot-subtasks.ts
   - id: openwiki-source-5b131a204a77be458902b4d0
     resource: repo://apps/desktop/src/mexerica/home/BotSubtasks.test.tsx
   - id: openwiki-source-6b94c9e11d4ec3b07c214121
     resource: repo://apps/desktop/src/mexerica/home/BotSubtasks.tsx
-  - id: openwiki-source-dd6f2b08d79c334963afc0eb
-    resource: repo://apps/desktop/src/mexerica/home/bot-subtasks.ts
+  - id: openwiki-source-8e955e5a9f48b5da23e7e3f4
+    resource: repo://apps/desktop/src/mexerica/plugins/chatPlanRows.tsx
+  - id: openwiki-source-f11179956271d8fe43cad94e
+    resource: repo://apps/desktop/src/mexerica/plugins/plan-preview.test.tsx
   - id: openwiki-source-6101838c3e872aef439928ec
     resource: repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx
   - id: openwiki-source-f8c74cd7c8b521a1dd88f197
@@ -171,30 +175,26 @@ sources:
     resource: repo://apps/desktop/src/mexerica/plugins/ProviderMark.tsx
   - id: openwiki-source-5c90e60fc033b4816531d713
     resource: repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx
-  - id: openwiki-source-8e955e5a9f48b5da23e7e3f4
-    resource: repo://apps/desktop/src/mexerica/plugins/chatPlanRows.tsx
-  - id: openwiki-source-f11179956271d8fe43cad94e
-    resource: repo://apps/desktop/src/mexerica/plugins/plan-preview.test.tsx
   - id: openwiki-source-a964fc11b058b2fa27e54d42
     resource: repo://apps/desktop/src/mexerica/project-workspaces/WorktreeActions.test.tsx
   - id: openwiki-source-fb0c10dcf560a105b4dd2acc
     resource: repo://apps/desktop/src/mexerica/project-workspaces/WorktreeSelector.test.tsx
+  - id: openwiki-source-e79436c675fcf85fafbd4110
+    resource: repo://apps/desktop/src/mexerica/projects-area/captain-chat.test.tsx
   - id: openwiki-source-48200ac08cfda0a8a7cd12ba
     resource: repo://apps/desktop/src/mexerica/projects-area/CaptainChat.tsx
   - id: openwiki-source-3535b3f61e35d1a994405de7
     resource: repo://apps/desktop/src/mexerica/projects-area/CapyTaskActions.tsx
-  - id: openwiki-source-a936648ad6683fc84964913e
-    resource: repo://apps/desktop/src/mexerica/projects-area/GroupView.tsx
-  - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
-    resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
-  - id: openwiki-source-e79436c675fcf85fafbd4110
-    resource: repo://apps/desktop/src/mexerica/projects-area/captain-chat.test.tsx
   - id: openwiki-source-af0c6467c506629b79b52ad5
     resource: repo://apps/desktop/src/mexerica/projects-area/group-ask.test.tsx
+  - id: openwiki-source-a936648ad6683fc84964913e
+    resource: repo://apps/desktop/src/mexerica/projects-area/GroupView.tsx
   - id: openwiki-source-9efb6baa460d989059578037
     resource: repo://apps/desktop/src/mexerica/projects-area/model.test.ts
   - id: openwiki-source-9b234857182d6200dfad9cc8
     resource: repo://apps/desktop/src/mexerica/projects-area/next-action.test.tsx
+  - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
+    resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
   - id: openwiki-source-fb1f61926d940dc7c54af373
     resource: repo://apps/desktop/src/mexerica/projects-area/task-actions.test.tsx
   - id: openwiki-source-92f58db82a5341b9a41b52aa
@@ -207,14 +207,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/projects-area/views.tsx
   - id: openwiki-source-d4274d7dc6ede9a83e047558
     resource: repo://apps/desktop/src/mexerica/projects/area-row.test.ts
-  - id: openwiki-source-caada99c9df1bbc71d123f2c
-    resource: repo://apps/desktop/src/mexerica/settings/AppearanceParts.tsx
-  - id: openwiki-source-a97d0ea3266f26aab53e5f80
-    resource: repo://apps/desktop/src/mexerica/settings/catalog.test.ts
+  - id: openwiki-source-c34dc867c0e62bc30b62dd2b
+    resource: repo://apps/desktop/src/mexerica/reactions/settings-nav.ts
   - id: openwiki-source-04b9334d838c4b34074d80f9
     resource: repo://apps/desktop/src/mexerica/settings/catalog.ts
-  - id: openwiki-source-83f10d9cc679e95585934406
-    resource: repo://apps/desktop/src/mexerica/theme/StylePicker.test.tsx
   - id: openwiki-source-4da64b1a648b2c18b9943db2
     resource: repo://apps/desktop/src/mexerica/theme/classic.test.ts
   - id: openwiki-source-6686f13d921d8ff1c22b1300
@@ -227,6 +223,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/theme/style.test.ts
   - id: openwiki-source-ae64397b7390479a85425427
     resource: repo://apps/desktop/src/mexerica/theme/style.ts
+  - id: openwiki-source-83f10d9cc679e95585934406
+    resource: repo://apps/desktop/src/mexerica/theme/StylePicker.test.tsx
   - id: openwiki-source-4395f0e7b0fd1805254f3bfd
     resource: repo://apps/desktop/src/mexerica/turn-failure/interruption.test.ts
   - id: openwiki-source-aad2dce1948e5a576278302b
@@ -235,14 +233,12 @@ sources:
     resource: repo://apps/desktop/src/mexerica/turn-guards/turnGuards.test.ts
   - id: openwiki-source-10856c8f2aa43c12e718f541
     resource: repo://apps/desktop/src/mexerica/voice/BotAccessNotice.test.tsx
-  - id: openwiki-source-515317a553e6d31d943bee36
-    resource: repo://apps/desktop/src/mexerica/voice/VoiceMark.test.tsx
   - id: openwiki-source-ffcc88d757ad3cd5e2437eea
     resource: repo://apps/desktop/src/mexerica/voice/suspended-control.ts
-  - id: openwiki-source-0da79354c2a8ddaf872a4f2c
-    resource: repo://apps/desktop/src/mexerica/voice/voice-mark.test.ts
   - id: openwiki-source-4566505ad5c623987e7729ad
     resource: repo://apps/desktop/src/mexerica/voice/voice-mark.ts
+  - id: openwiki-source-515317a553e6d31d943bee36
+    resource: repo://apps/desktop/src/mexerica/voice/VoiceMark.test.tsx
   - id: openwiki-source-e603eb5e987a390974bdbb5f
     resource: repo://apps/runtime/image/claude-agent-acp/package.json
   - id: openwiki-source-57b0d0f3a3d271bdd7b9b887
@@ -503,6 +499,9 @@ server queue, stores text drafts with operating-system encryption, and scopes th
 to the hub, signed-in account, team and conversation on the device. Delivery starts
 with the saved message id. If the receipt is uncertain, the app checks server
 history and the server queue instead of sending a fresh copy.
+
+The queue can also wait because the Agent's computer has no free memory. The strip
+says so, and those messages start by themselves when there is room.
 
 Taking back a message held by a usage limit does not show that refusal as a
 new failure, even if the runtime reports it after the queue changes. A different

@@ -10,6 +10,7 @@ import type {
   ComputerWaitRecovery,
   ComputerWaitRef,
 } from '../../../mexerica/computer-wait/contract.ts'
+import type { QueueHold } from '../../../mexerica/queue/hold.ts'
 import type { AgentProvider } from '../../../types/runtime'
 
 export type MessageRating = 'up' | 'down'
@@ -123,6 +124,7 @@ export type Tab = {
   phase?: AgentPhase | null
   stopAttempt?: StopAttempt
   streamId: string | null
+  autonomousReply?: { streamId: string; messageId: string }
   // Set when this tab adopted a run another client started (another device of
   // the same user, a trigger, a Slack turn) to follow along. Compared against
   // the ending stream, so a stale value can never match a stream this client
@@ -191,8 +193,9 @@ export type Tab = {
   // cleanly (no error). Optional so older persisted snapshots keep loading;
   // read with `?? []`.
   queued?: QueuedMessage[]
-  // The server queue waits for the agent's usage to reset, at `until` when known.
-  queueHeld?: { until?: string }
+  // The server queue waits for the agent's usage to reset, at `until` when known, or for free
+  // memory on its computer.
+  queueHeld?: QueueHold
   /** Mexerica (MEP-796): this person's held sends that did not run, to take back as drafts. */
   computerWaitRecovery?: ComputerWaitRecovery[]
   /** A send refused mid-way because its computer is offline; the server offered to hold it. */

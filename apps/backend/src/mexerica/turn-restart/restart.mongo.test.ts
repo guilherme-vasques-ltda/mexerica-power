@@ -64,6 +64,7 @@ useClaudeCodePreviewRuntime({
 
 const client = {
   loadSession: async () => ({ alive: true }),
+  getSessionExecutionState: async () => ({ state: 'active' }),
   cancel: () => {},
   onSessionUpdate: (_id: string, handler: typeof emit) => {
     emit = handler

@@ -1,6 +1,5 @@
-import { createHash } from 'node:crypto'
-
 import { declarativePassages, isDeclarativePassage } from '@/mexerica/research/claim-evidence'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 export type Fact = { excerpt: string; value: string }
 
@@ -37,7 +36,7 @@ export function fingerprint(text: string) {
   const context =
     normalized.slice(0, position) + '\uFFFC' + normalized.slice(position + found[0].length)
 
-  return createHash('sha256').update(context).digest('hex')
+  return sha256Hex(context)
 }
 
 function matches(text: string, context: string): Fact[] {

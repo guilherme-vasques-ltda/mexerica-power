@@ -5,6 +5,7 @@
 import type { Locale } from '../../i18n/languages.ts'
 
 export const QUICK_PT_BR = {
+  'I couldn’t read this screen.': 'Não consegui ler esta tela.',
   'Corner browser': 'Navegador no canto',
   'The corner browser is off in Skyberga settings.':
     'O Navegador no canto está desligado nos Ajustes da Skyberga.',
@@ -21,6 +22,9 @@ export const QUICK_PT_BR = {
   'Navigation in Show me': 'Navegação no Mostre-me',
   'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
     'Permite comandos leves de navegação (rolar, abas, zoom, buscar, voltar, avançar e recarregar) mesmo no modo Mostre-me. Cliques, desfazer e abrir apps ou endereços continuam exigindo o modo Agir.',
+  'Answer out loud': 'Responder em voz alta',
+  'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+    'Quando você pede por voz, a Skyberga também fala a resposta, com uma voz deste Mac. Toque no microfone para interromper. A resposta sempre aparece por escrito também.',
   'Lower the sound while I talk': 'Baixar o som enquanto eu falo',
   'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
     'Músicas e vídeos ficam mais baixos enquanto o Skyberga ouve o seu pedido e voltam logo depois.',
@@ -41,6 +45,8 @@ export const QUICK_PT_BR = {
     'Seu pedido passou de 15 segundos, então o Skyberga não enviou. Confira o texto na caixa e envie você mesmo.',
   'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
     'O Skyberga pode não ter ouvido tudo, então não enviou. Confira o texto na caixa e envie você mesmo.',
+  'To confirm, click the button or write “yes”.':
+    'Para confirmar, clique no botão ou escreva “sim”.',
   'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
     'O Skyberga ouviu o nome, mas nenhum pedido. Diga “Skyberga” de novo e o que você quer.',
   'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -73,6 +79,17 @@ export const QUICK_PT_BR = {
     'Esse texto não está mais como eu deixei, então não mexi em nada. Clique, envio e arquivo salvo eu não desfaço.',
   'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
     'Tentei devolver o texto de antes, mas não consegui confirmar. Confira a tela: ele pode estar em outro campo.',
+  'I put the setting back as it was.': 'Devolvi o ajuste como estava.',
+  'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+    'Feito por enquanto. Este Mac alterna sozinho entre claro e escuro, então pode mudar de novo mais tarde.',
+  'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+    'O macOS está perguntando se o Mexerica pode controlar o System Events. Responda você e peça de novo.',
+  'That setting has changed since, so I left it as it is.':
+    'Esse ajuste mudou depois disso, então deixei como está.',
+  'I tried to change it, but could not confirm it. Check it on your Mac.':
+    'Tentei mudar, mas não consegui confirmar. Confira no seu Mac.',
+  'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+    'O macOS não deixou o Mexerica mudar isso. Permita o System Events para o Mexerica em Ajustes do Sistema › Privacidade e Segurança › Automação e peça de novo.',
   'This instant command is not available on this device. Try asking Skyberga normally.':
     'Este comando rápido não está disponível neste dispositivo. Tente pedir normalmente ao Skyberga.',
   'Switch to Act mode to run this instant command.':
@@ -125,6 +142,7 @@ export type QuickKey = keyof typeof QUICK_PT_BR
 export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, string>> = {
   'pt-BR': QUICK_PT_BR,
   es: {
+    'I couldn’t read this screen.': 'No pude leer esta pantalla.',
     'Corner browser': 'Navegador en la esquina',
     'The corner browser is off in Skyberga settings.':
       'El navegador en la esquina está desactivado en los ajustes de Skyberga.',
@@ -141,6 +159,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navegación en Muéstrame',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Permite comandos ligeros de navegación (desplazar, pestañas, zoom, buscar, atrás, adelante y recargar) en modo Muéstrame. Clics, deshacer y abrir apps o direcciones siguen requiriendo modo Actuar.',
+    'Answer out loud': 'Responder en voz alta',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Cuando pides algo por voz, Skyberga también dice la respuesta con una voz de este Mac. Pulsa el micrófono para interrumpirla. La respuesta siempre aparece también por escrito.',
     'Lower the sound while I talk': 'Bajar el sonido mientras hablo',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'La música y los videos se oyen más bajo mientras Skyberga escucha tu petición y vuelven justo después.',
@@ -161,6 +182,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Tu petición pasó de 15 segundos, así que Skyberga no la envió. Revisa el texto del cuadro y envíalo tú.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
       'Puede que Skyberga no lo haya oído todo, así que no lo envió. Revisa el texto del cuadro y envíalo tú.',
+    'To confirm, click the button or write “yes”.':
+      'Para confirmar, haz clic en el botón o escribe “sí”.',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga oyó su nombre, pero ninguna petición. Di “Skyberga” otra vez y lo que quieres.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -193,6 +216,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Ese texto ya no está como lo dejé, así que no cambié nada. No deshago clics, envíos ni archivos guardados.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Intenté devolver el texto anterior, pero no pude confirmarlo. Revisa la pantalla: puede estar en otro campo.',
+    'I put the setting back as it was.': 'Dejé el ajuste como estaba.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'Hecho por ahora. Este Mac alterna solo entre claro y oscuro, así que puede volver a cambiar más tarde.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS pregunta si Mexerica puede controlar System Events. Respóndelo tú y vuelve a pedírmelo.',
+    'That setting has changed since, so I left it as it is.':
+      'Ese ajuste cambió después, así que lo dejé como está.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'Intenté cambiarlo, pero no pude confirmarlo. Revísalo en tu Mac.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS no dejó que Mexerica cambiara esto. Permite System Events para Mexerica en Ajustes del Sistema › Privacidad y seguridad › Automatización y vuelve a pedirlo.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Este comando rápido no está disponible en este dispositivo. Prueba a pedírselo normalmente a Skyberga.',
     'Switch to Act mode to run this instant command.':
@@ -240,6 +274,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Se detuvo porque un paso no produjo el resultado esperado.',
   },
   fr: {
+    'I couldn’t read this screen.': 'Je n’ai pas pu lire cet écran.',
     'Corner browser': 'Navigateur dans le coin',
     'The corner browser is off in Skyberga settings.':
       'Le navigateur dans le coin est désactivé dans les réglages de Skyberga.',
@@ -256,6 +291,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigation en mode Montrer',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Autorise la navigation légère (défilement, onglets, zoom, recherche, retour, suivant et actualiser) en mode Montrer. Les clics, l’annulation et l’ouverture d’apps ou d’adresses exigent toujours le mode Agir.',
+    'Answer out loud': 'Répondre à voix haute',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Quand vous demandez par la voix, Skyberga dit aussi la réponse, avec une voix de ce Mac. Appuyez sur le micro pour l’interrompre. La réponse s’affiche toujours aussi par écrit.',
     'Lower the sound while I talk': 'Baisser le son pendant que je parle',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'La musique et les vidéos baissent pendant que Skyberga écoute votre demande, puis reviennent juste après.',
@@ -276,6 +314,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Votre demande a dépassé 15 secondes, Skyberga ne l’a donc pas envoyée. Vérifiez le texte dans la zone de saisie et envoyez-le vous-même.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
       'Skyberga n’a peut-être pas tout entendu, il n’a donc rien envoyé. Vérifiez le texte dans la zone de saisie et envoyez-le vous-même.',
+    'To confirm, click the button or write “yes”.':
+      'Pour confirmer, cliquez sur le bouton ou écrivez « oui ».',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga a entendu son nom, mais aucune demande. Dites à nouveau « Skyberga » et ce que vous voulez.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -308,6 +348,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Ce texte n’est plus tel que je l’ai laissé, je n’ai donc rien changé. Je n’annule pas les clics, les envois ni les fichiers enregistrés.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'J’ai essayé de remettre le texte d’avant, sans pouvoir le confirmer. Vérifiez l’écran : il est peut-être dans un autre champ.',
+    'I put the setting back as it was.': 'J’ai remis le réglage comme il était.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'C’est fait pour l’instant. Ce Mac passe seul du clair au sombre, il peut donc changer à nouveau plus tard.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS demande si Mexerica peut contrôler System Events. Répondez vous-même, puis redemandez-moi.',
+    'That setting has changed since, so I left it as it is.':
+      'Ce réglage a changé depuis, je l’ai donc laissé tel quel.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'J’ai essayé de le changer, sans pouvoir le confirmer. Vérifiez sur votre Mac.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS n’a pas laissé Mexerica changer cela. Autorisez System Events pour Mexerica dans Réglages Système › Confidentialité et sécurité › Automatisation, puis redemandez.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Cette commande instantanée n’est pas disponible sur cet appareil. Demandez normalement à Skyberga.',
     'Switch to Act mode to run this instant command.':
@@ -355,6 +406,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Arrêté car une étape n’a pas produit le résultat attendu.',
   },
   id: {
+    'I couldn’t read this screen.': 'Saya tidak dapat membaca layar ini.',
     'Corner browser': 'Peramban di sudut',
     'The corner browser is off in Skyberga settings.':
       'Peramban di sudut dinonaktifkan di pengaturan Skyberga.',
@@ -371,6 +423,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigasi di mode Tunjukkan',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Mengizinkan navigasi ringan (gulir, tab, zoom, cari, kembali, maju, muat ulang) saat mode Tunjukkan. Klik, urungkan, dan membuka aplikasi atau alamat tetap memerlukan mode Bertindak.',
+    'Answer out loud': 'Jawab dengan suara',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Saat Anda meminta dengan suara, Skyberga juga mengucapkan jawabannya dengan suara dari Mac ini. Tekan mikrofon untuk menghentikannya. Jawaban selalu muncul secara tertulis juga.',
     'Lower the sound while I talk': 'Kecilkan suara saat saya bicara',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Musik dan video menjadi lebih pelan saat Skyberga mendengarkan permintaan Anda, lalu kembali seperti semula.',
@@ -391,6 +446,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Permintaan Anda lebih dari 15 detik, jadi Skyberga tidak mengirimnya. Periksa teks di kotak, lalu kirim sendiri.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
       'Skyberga mungkin tidak mendengar semuanya, jadi tidak mengirimnya. Periksa teks di kotak, lalu kirim sendiri.',
+    'To confirm, click the button or write “yes”.':
+      'Untuk mengonfirmasi, klik tombolnya atau tulis “ya”.',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga mendengar namanya, tetapi tidak ada permintaan. Ucapkan “Skyberga” lagi dan apa yang Anda inginkan.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -422,6 +479,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Teks itu sudah tidak seperti saat saya tinggalkan, jadi saya tidak mengubah apa pun. Saya tidak membatalkan klik, kiriman, atau file yang tersimpan.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Saya mencoba mengembalikan teks sebelumnya, tetapi tidak bisa memastikannya. Periksa layar: teksnya mungkin ada di kolom lain.',
+    'I put the setting back as it was.': 'Saya mengembalikan pengaturan itu seperti semula.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'Selesai untuk saat ini. Mac ini berganti sendiri antara terang dan gelap, jadi bisa berubah lagi nanti.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS bertanya apakah Mexerica boleh mengontrol System Events. Jawab sendiri, lalu minta lagi.',
+    'That setting has changed since, so I left it as it is.':
+      'Pengaturan itu sudah berubah setelahnya, jadi saya biarkan apa adanya.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'Saya mencoba mengubahnya, tetapi tidak bisa memastikannya. Periksa di Mac Anda.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS tidak mengizinkan Mexerica mengubah ini. Izinkan System Events untuk Mexerica di Pengaturan Sistem › Privasi & Keamanan › Otomatisasi, lalu minta lagi.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Perintah instan ini tidak tersedia di perangkat ini. Coba minta Skyberga seperti biasa.',
     'Switch to Act mode to run this instant command.':
@@ -469,6 +537,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Dihentikan karena suatu langkah tidak menghasilkan efek yang diharapkan.',
   },
   ja: {
+    'I couldn’t read this screen.': 'この画面を読み取れませんでした。',
     'Corner browser': '画面の隅のブラウザ',
     'The corner browser is off in Skyberga settings.':
       '画面の隅のブラウザは Skyberga の設定でオフになっています。',
@@ -485,6 +554,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'ガイド中のナビゲーション',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'ガイドモード中でも軽いナビゲーション（スクロール、タブ、拡大縮小、検索、戻る、進む、再読み込み）を使えるようにします。クリック・元に戻す・アプリやURLを開く操作は引き続き実行モードが必要です。',
+    'Answer out loud': '声で答える',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      '声で頼むと、Skyberga がこの Mac の音声で答えも読み上げます。マイクを押すと止まります。答えはいつも文字でも表示されます。',
     'Lower the sound while I talk': '話している間は音量を下げる',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Skyberga が依頼を聞いている間は音楽や動画の音量が下がり、終わるとすぐ元に戻ります。',
@@ -505,6 +577,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'お願いが15秒を超えたため、Skybergaは送信しませんでした。入力欄の文章を確認して、ご自分で送信してください。',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
       '最後まで聞き取れなかった可能性があるため、Skybergaは送信しませんでした。入力欄の文章を確認して、ご自分で送信してください。',
+    'To confirm, click the button or write “yes”.':
+      '確認するには、ボタンをクリックするか「はい」と入力してください。',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       '名前は聞こえましたが、お願いは聞こえませんでした。もう一度「Skyberga」に続けて、してほしいことを話してください。',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -537,6 +611,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'テキストが私が書いたときから変わっているため、何も変更しませんでした。クリック、送信、保存したファイルは取り消せません。',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       '前のテキストに戻そうとしましたが、確認できませんでした。画面を確認してください。別の入力欄に入っているかもしれません。',
+    'I put the setting back as it was.': '設定を元に戻しました。',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'いったん変更しました。この Mac はライトとダークを自動で切り替えるため、あとでまた変わることがあります。',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS が、Mexerica に System Events の制御を許可するか確認しています。ご自身で答えてから、もう一度頼んでください。',
+    'That setting has changed since, so I left it as it is.':
+      'その設定はあとで変わっていたため、そのままにしました。',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      '変更しようとしましたが、確認できませんでした。Mac で確認してください。',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS が Mexerica による変更を許可しませんでした。システム設定 › プライバシーとセキュリティ › オートメーションで、Mexerica に System Events を許可してから、もう一度頼んでください。',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'この即時コマンドはこのデバイスでは利用できません。通常どおり Skyberga に依頼してください。',
     'Switch to Act mode to run this instant command.':
@@ -584,6 +669,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '手順で期待された結果が得られなかったため停止しました。',
   },
   ko: {
+    'I couldn’t read this screen.': '이 화면을 읽을 수 없었어요.',
     'Corner browser': '화면 모서리 브라우저',
     'The corner browser is off in Skyberga settings.':
       'Skyberga 설정에서 화면 모서리 브라우저가 꺼져 있습니다.',
@@ -600,6 +686,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': '안내 모드에서 탐색 허용',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '안내 모드에서도 가벼운 탐색 명령(스크롤, 탭, 확대/축소, 찾기, 뒤로, 앞으로, 새로고침)을 실행할 수 있습니다. 클릭, 실행 취소, 앱·주소 열기는 여전히 실행 모드가 필요합니다.',
+    'Answer out loud': '소리 내어 답하기',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      '음성으로 요청하면 Skyberga가 이 Mac의 음성으로 답을 말해 줍니다. 마이크를 누르면 멈춥니다. 답은 항상 글로도 표시됩니다.',
     'Lower the sound while I talk': '내가 말하는 동안 소리 줄이기',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Skyberga가 요청을 듣는 동안 음악과 동영상 소리가 작아지고, 끝나면 바로 돌아옵니다.',
@@ -620,6 +709,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '요청이 15초를 넘어서 Skyberga가 보내지 않았습니다. 입력란의 글을 확인하고 직접 보내세요.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
       'Skyberga가 끝까지 듣지 못했을 수 있어 보내지 않았습니다. 입력란의 글을 확인하고 직접 보내세요.',
+    'To confirm, click the button or write “yes”.':
+      '확인하려면 버튼을 클릭하거나 “네”라고 입력하세요.',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga가 이름은 들었지만 요청은 듣지 못했습니다. “Skyberga”라고 다시 말한 다음 원하는 것을 말하세요.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -652,6 +743,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '텍스트가 제가 남겨 둔 상태와 달라서 아무것도 바꾸지 않았습니다. 클릭, 전송, 저장된 파일은 취소하지 않습니다.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       '이전 텍스트로 되돌리려 했지만 확인하지 못했습니다. 화면을 확인하세요. 다른 입력란에 들어갔을 수 있습니다.',
+    'I put the setting back as it was.': '설정을 원래대로 되돌렸습니다.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      '지금은 바꿨습니다. 이 Mac은 라이트와 다크를 자동으로 오가므로 나중에 다시 바뀔 수 있습니다.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS가 Mexerica의 System Events 제어를 허용할지 묻고 있습니다. 직접 답한 다음 다시 요청하세요.',
+    'That setting has changed since, so I left it as it is.':
+      '그 뒤에 설정이 바뀌어서 그대로 두었습니다.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      '바꾸려고 했지만 확인하지 못했습니다. Mac에서 확인하세요.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS가 Mexerica의 변경을 허용하지 않았습니다. 시스템 설정 › 개인정보 보호 및 보안 › 자동화에서 Mexerica의 System Events를 허용한 다음 다시 요청하세요.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       '이 즉시 명령은 이 기기에서 사용할 수 없습니다. 평소처럼 Skyberga에게 요청하세요.',
     'Switch to Act mode to run this instant command.':
@@ -698,6 +800,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '단계에서 예상한 결과가 나타나지 않아 중지했습니다.',
   },
   th: {
+    'I couldn’t read this screen.': 'ฉันอ่านหน้าจอนี้ไม่ได้',
     'Corner browser': 'เบราว์เซอร์ที่มุมจอ',
     'The corner browser is off in Skyberga settings.':
       'เบราว์เซอร์ที่มุมจอปิดอยู่ในการตั้งค่าของ Skyberga',
@@ -714,6 +817,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'นำทางในโหมดแสดงให้ดู',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'อนุญาตคำสั่งนำทางเบาๆ (เลื่อน แท็บ ซูม ค้นหา ย้อนกลับ ไปข้างหน้า โหลดใหม่) ในโหมดแสดงให้ดู การคลิก ย้อนกลับการแก้ไข และเปิดแอปหรือที่อยู่ยังต้องใช้โหมดลงมือทำ',
+    'Answer out loud': 'ตอบด้วยเสียง',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'เมื่อคุณขอด้วยเสียง Skyberga จะพูดคำตอบด้วยเสียงของ Mac เครื่องนี้ด้วย กดไมโครโฟนเพื่อหยุด คำตอบจะแสดงเป็นข้อความเสมอด้วย',
     'Lower the sound while I talk': 'ลดเสียงขณะที่ฉันพูด',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'เพลงและวิดีโอจะเบาลงขณะที่ Skyberga ฟังคำขอของคุณ แล้วกลับมาดังเท่าเดิมทันทีหลังจากนั้น',
@@ -734,6 +840,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'คำขอของคุณยาวเกิน 15 วินาที Skyberga จึงไม่ได้ส่ง ตรวจข้อความในช่องแล้วส่งด้วยตัวเอง',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
       'Skyberga อาจได้ยินไม่ครบ จึงไม่ได้ส่ง ตรวจข้อความในช่องแล้วส่งด้วยตัวเอง',
+    'To confirm, click the button or write “yes”.': 'หากต้องการยืนยัน ให้คลิกปุ่มหรือพิมพ์ “ใช่”',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga ได้ยินชื่อ แต่ไม่ได้ยินคำขอ พูดว่า “Skyberga” อีกครั้งแล้วบอกสิ่งที่คุณต้องการ',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -765,6 +872,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'ข้อความนี้ไม่เหมือนตอนที่เขียนไว้แล้ว จึงไม่ได้เปลี่ยนอะไร การคลิก การส่ง และไฟล์ที่บันทึกแล้วเลิกทำไม่ได้',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'พยายามคืนข้อความเดิมแล้ว แต่ยืนยันไม่ได้ โปรดดูที่หน้าจอ ข้อความอาจอยู่ในช่องอื่น',
+    'I put the setting back as it was.': 'คืนการตั้งค่ากลับเป็นเหมือนเดิมแล้ว',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'เปลี่ยนให้แล้วในตอนนี้ Mac เครื่องนี้สลับสว่างกับมืดเอง จึงอาจเปลี่ยนอีกในภายหลัง',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS กำลังถามว่าจะให้ Mexerica ควบคุม System Events ได้หรือไม่ โปรดตอบเอง แล้วขออีกครั้ง',
+    'That setting has changed since, so I left it as it is.':
+      'การตั้งค่านี้เปลี่ยนไปหลังจากนั้น จึงปล่อยไว้ตามเดิม',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'พยายามเปลี่ยนแล้ว แต่ยืนยันไม่ได้ โปรดตรวจสอบบน Mac ของคุณ',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS ไม่อนุญาตให้ Mexerica เปลี่ยนสิ่งนี้ อนุญาต System Events ให้ Mexerica ในการตั้งค่าระบบ › ความเป็นส่วนตัวและความปลอดภัย › การทำงานอัตโนมัติ แล้วขออีกครั้ง',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'คำสั่งทันทีนี้ไม่พร้อมใช้งานบนอุปกรณ์นี้ ลองสั่ง Skyberga ตามปกติ',
     'Switch to Act mode to run this instant command.': 'สลับไปที่โหมดลงมือทำเพื่อใช้คำสั่งทันทีนี้',
@@ -810,6 +928,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'หยุดการทำงานเนื่องจากขั้นตอนหนึ่งไม่เกิดผลลัพธ์ตามที่คาดไว้',
   },
   'zh-CN': {
+    'I couldn’t read this screen.': '我无法读取此屏幕。',
     'Corner browser': '角落浏览器',
     'The corner browser is off in Skyberga settings.': '角落浏览器已在 Skyberga 设置中关闭。',
     'Skyberga Quick': 'Skyberga 快捷模式',
@@ -825,6 +944,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': '指引模式下允许导航',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '允许在指引模式下执行轻量导航指令（滚动、标签页、缩放、查找、后退、前进和刷新）。点击、撤销以及打开应用或网址仍需执行模式。',
+    'Answer out loud': '语音回答',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      '当你用语音提出请求时，Skyberga 也会用这台 Mac 的语音说出回答。按麦克风即可打断。回答始终也会以文字显示。',
     'Lower the sound while I talk': '我说话时调低声音',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Skyberga 听你的请求时，音乐和视频的声音会变小，听完马上恢复。',
@@ -845,6 +967,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '你的请求超过了 15 秒，所以 Skyberga 没有发送。请检查输入框中的文字，然后自己发送。',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
       'Skyberga 可能没有听全，所以没有发送。请检查输入框中的文字，然后自己发送。',
+    'To confirm, click the button or write “yes”.': '要确认，请点击按钮或输入“是”。',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga 听到了名字，但没有听到请求。请再说一次“Skyberga”，再说你想做什么。',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -876,6 +999,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '这段文字已经和我写完时不一样了，所以我没有做任何更改。我不会撤销点击、发送或已保存的文件。',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       '我尝试恢复之前的文字，但无法确认。请查看屏幕，它可能在另一个输入框中。',
+    'I put the setting back as it was.': '已将设置恢复原样。',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      '目前已更改。这台 Mac 会自动切换浅色和深色，之后可能会再次变化。',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS 正在询问是否允许 Mexerica 控制 System Events。请您自己回答，然后再说一次。',
+    'That setting has changed since, so I left it as it is.':
+      '该设置之后又有变化，所以我没有动它。',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      '我尝试更改，但无法确认。请在 Mac 上查看。',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS 不允许 Mexerica 更改此项。请在“系统设置”›“隐私与安全性”›“自动化”中允许 Mexerica 使用 System Events，然后再说一次。',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       '此设备暂不支持该即时指令。请像平时一样向 Skyberga 提问。',
     'Switch to Act mode to run this instant command.': '请切换到执行模式后再运行该即时指令。',
@@ -917,6 +1051,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '某一步骤未产生预期结果，已停止。',
   },
   'zh-TW': {
+    'I couldn’t read this screen.': '我無法讀取此螢幕。',
     'Corner browser': '角落瀏覽器',
     'The corner browser is off in Skyberga settings.': '角落瀏覽器已在 Skyberga 設定中關閉。',
     'Skyberga Quick': 'Skyberga 快速模式',
@@ -932,6 +1067,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': '引導模式下允許導覽',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '允許在引導模式下執行輕量導覽指令（捲動、分頁、縮放、尋找、上一頁、下一頁與重新整理）。點擊、復原及開啟應用程式或網址仍需執行模式。',
+    'Answer out loud': '語音回答',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      '當你用語音提出請求時，Skyberga 也會用這台 Mac 的語音說出回答。按麥克風即可中斷。回答一律也會以文字顯示。',
     'Lower the sound while I talk': '我說話時調低聲音',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Skyberga 聽你的要求時，音樂和影片的聲音會變小，聽完馬上恢復。',
@@ -952,6 +1090,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '你的請求超過了 15 秒，所以 Skyberga 沒有傳送。請檢查輸入框中的文字，然後自己傳送。',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
       'Skyberga 可能沒有聽完整，所以沒有傳送。請檢查輸入框中的文字，然後自己傳送。',
+    'To confirm, click the button or write “yes”.': '要確認，請按一下按鈕或輸入「是」。',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga 聽到了名字，但沒有聽到請求。請再說一次「Skyberga」，再說你想做什麼。',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -983,6 +1122,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '這段文字已經和我寫完時不同，所以我沒有做任何更動。我不會復原點按、傳送或已儲存的檔案。',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       '我嘗試恢復先前的文字，但無法確認。請查看螢幕，它可能在另一個欄位中。',
+    'I put the setting back as it was.': '已將設定恢復原狀。',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      '目前已更改。這台 Mac 會自動切換淺色和深色，之後可能會再次變動。',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS 正在詢問是否允許 Mexerica 控制 System Events。請您自己回答，然後再說一次。',
+    'That setting has changed since, so I left it as it is.':
+      '該設定之後又有變動，所以我沒有動它。',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      '我嘗試更改，但無法確認。請在 Mac 上查看。',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS 不允許 Mexerica 更改此項。請在「系統設定」›「隱私權與安全性」›「自動化」中允許 Mexerica 使用 System Events，然後再說一次。',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       '此裝置尚未支援該即時指令，請像平常一樣向 Skyberga 提問。',
     'Switch to Act mode to run this instant command.': '請切換至執行模式後再執行該即時指令。',
@@ -1024,6 +1174,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '某一步驟未產生預期結果，已停止。',
   },
   'es-AR': {
+    'I couldn’t read this screen.': 'No pude leer esta pantalla.',
     'Corner browser': 'Navegador en la esquina',
     'The corner browser is off in Skyberga settings.':
       'El navegador en la esquina está desactivado en los ajustes de Skyberga.',
@@ -1040,6 +1191,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navegación en Mostrame',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Permite comandos livianos de navegación (desplazar, pestañas, zoom, buscar, atrás, adelante y recargar) en modo Mostrame. Clics, deshacer y abrir apps o direcciones siguen necesitando el modo Actuar.',
+    'Answer out loud': 'Responder en voz alta',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Cuando pedís algo por voz, Skyberga también dice la respuesta con una voz de esta Mac. Tocá el micrófono para interrumpirla. La respuesta siempre aparece también por escrito.',
     'Lower the sound while I talk': 'Bajar el sonido mientras hablo',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'La música y los videos se escuchan más bajo mientras Skyberga escucha tu pedido y vuelven enseguida.',
@@ -1060,6 +1214,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Tu pedido pasó los 15 segundos, así que Skyberga no lo envió. Revisá el texto del cuadro y envialo vos.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
       'Puede que Skyberga no haya oído todo, así que no lo envió. Revisá el texto del cuadro y envialo vos.',
+    'To confirm, click the button or write “yes”.':
+      'Para confirmar, hacé clic en el botón o escribí “sí”.',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga oyó su nombre, pero ningún pedido. Decí “Skyberga” otra vez y lo que querés.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -1092,6 +1248,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Ese texto ya no está como lo dejé, así que no cambié nada. No deshago clics, envíos ni archivos guardados.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Intenté devolver el texto anterior, pero no pude confirmarlo. Revisá la pantalla: puede estar en otro campo.',
+    'I put the setting back as it was.': 'Dejé el ajuste como estaba.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'Listo por ahora. Esta Mac alterna sola entre claro y oscuro, así que puede volver a cambiar más tarde.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS pregunta si Mexerica puede controlar System Events. Respondelo vos y volvé a pedírmelo.',
+    'That setting has changed since, so I left it as it is.':
+      'Ese ajuste cambió después, así que lo dejé como está.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'Intenté cambiarlo, pero no pude confirmarlo. Revisalo en tu Mac.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS no dejó que Mexerica cambiara esto. Permití System Events para Mexerica en Ajustes del Sistema › Privacidad y seguridad › Automatización y volvé a pedirlo.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Este comando rápido no está disponible en este dispositivo. Probá pedírselo normalmente a Skyberga.',
     'Switch to Act mode to run this instant command.':
@@ -1139,6 +1306,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Se frenó porque un paso no produjo el resultado esperado.',
   },
   'pt-PT': {
+    'I couldn’t read this screen.': 'Não consegui ler este ecrã.',
     'Corner browser': 'Navegador no canto',
     'The corner browser is off in Skyberga settings.':
       'O Navegador no canto está desativado nas definições da Skyberga.',
@@ -1155,6 +1323,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navegação em Mostrar-me',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Permite comandos leves de navegação (deslocar, separadores, zoom, procurar, retroceder, avançar e recarregar) no modo Mostrar-me. Cliques, anular e abrir apps ou endereços continuam a exigir o modo Agir.',
+    'Answer out loud': 'Responder em voz alta',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Quando pede por voz, a Skyberga também diz a resposta, com uma voz deste Mac. Toque no microfone para interromper. A resposta aparece sempre por escrito também.',
     'Lower the sound while I talk': 'Baixar o som enquanto falo',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'A música e os vídeos ficam mais baixos enquanto o Skyberga ouve o seu pedido e voltam logo a seguir.',
@@ -1175,6 +1346,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'O seu pedido passou de 15 segundos, por isso o Skyberga não o enviou. Verifique o texto na caixa e envie-o.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
       'O Skyberga pode não ter ouvido tudo, por isso não enviou. Verifique o texto na caixa e envie-o.',
+    'To confirm, click the button or write “yes”.':
+      'Para confirmar, clique no botão ou escreva “sim”.',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'O Skyberga ouviu o nome, mas nenhum pedido. Diga “Skyberga” outra vez e o que quer.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -1207,6 +1380,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Esse texto já não está como o deixei, por isso não alterei nada. Não anulo cliques, envios nem ficheiros guardados.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Tentei repor o texto anterior, mas não consegui confirmar. Verifique o ecrã: pode estar noutro campo.',
+    'I put the setting back as it was.': 'Repus a definição como estava.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'Feito por agora. Este Mac alterna sozinho entre claro e escuro, por isso pode voltar a mudar mais tarde.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'O macOS está a perguntar se o Mexerica pode controlar o System Events. Responda você e peça de novo.',
+    'That setting has changed since, so I left it as it is.':
+      'Essa definição mudou entretanto, por isso deixei-a como está.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'Tentei mudar, mas não consegui confirmar. Verifique no seu Mac.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'O macOS não deixou o Mexerica mudar isto. Permita o System Events para o Mexerica em Definições do Sistema › Privacidade e Segurança › Automatização e peça de novo.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Este comando instantâneo não está disponível neste dispositivo. Tente pedir normalmente ao Skyberga.',
     'Switch to Act mode to run this instant command.':
@@ -1254,6 +1438,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Parou porque um passo não produziu o resultado esperado.',
   },
   hi: {
+    'I couldn’t read this screen.': 'मैं यह स्क्रीन पढ़ नहीं सका।',
     'Corner browser': 'कोने का ब्राउज़र',
     'The corner browser is off in Skyberga settings.':
       'कोने का ब्राउज़र Skyberga की सेटिंग में बंद है।',
@@ -1270,6 +1455,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'दिखाएँ मोड में नेविगेशन',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'दिखाएँ मोड में हल्के नेविगेशन कमांड (स्क्रॉल, टैब, ज़ूम, खोजें, पीछे, आगे और रीलोड) चलने देता है। क्लिक, पूर्ववत और ऐप या पते खोलने के लिए अभी भी काम करें मोड चाहिए।',
+    'Answer out loud': 'बोलकर जवाब दें',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'जब आप बोलकर कुछ माँगते हैं, तो Skyberga इसी Mac की आवाज़ में जवाब भी बोलता है। रोकने के लिए माइक्रोफ़ोन दबाएँ। जवाब हमेशा लिखा हुआ भी दिखता है।',
     'Lower the sound while I talk': 'मेरे बोलते समय आवाज़ कम करें',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'जब Skyberga आपका अनुरोध सुनता है, तब संगीत और वीडियो की आवाज़ कम हो जाती है और तुरंत बाद वापस आ जाती है।',
@@ -1290,6 +1478,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'आपका अनुरोध 15 सेकंड से लंबा था, इसलिए Skyberga ने उसे नहीं भेजा। बॉक्स में लिखा टेक्स्ट देखें और खुद भेजें।',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
       'हो सकता है कि Skyberga ने पूरी बात न सुनी हो, इसलिए उसने उसे नहीं भेजा। बॉक्स में लिखा टेक्स्ट देखें और खुद भेजें।',
+    'To confirm, click the button or write “yes”.':
+      'पुष्टि करने के लिए बटन पर क्लिक करें या “हाँ” लिखें।',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga ने अपना नाम सुना, लेकिन कोई अनुरोध नहीं सुना। फिर से “Skyberga” कहें और बताएं कि आप क्या चाहते हैं।',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -1321,6 +1511,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'वह टेक्स्ट अब वैसा नहीं है जैसा मैंने छोड़ा था, इसलिए मैंने कुछ नहीं बदला। मैं क्लिक, भेजी गई चीज़ें या सेव की गई फ़ाइलें वापस नहीं करता।',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'मैंने पहले वाला टेक्स्ट वापस रखने की कोशिश की, लेकिन पुष्टि नहीं हो सकी। स्क्रीन देख लें: वह किसी दूसरे फ़ील्ड में हो सकता है।',
+    'I put the setting back as it was.': 'मैंने सेटिंग पहले जैसी कर दी।',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'अभी के लिए हो गया। यह Mac लाइट और डार्क के बीच अपने आप बदलता है, इसलिए बाद में फिर बदल सकता है।',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS पूछ रहा है कि क्या Mexerica, System Events को नियंत्रित कर सकता है। इसका जवाब आप दें, फिर मुझसे दोबारा कहें।',
+    'That setting has changed since, so I left it as it is.':
+      'वह सेटिंग बाद में बदल गई थी, इसलिए मैंने उसे वैसे ही रहने दिया।',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'मैंने बदलने की कोशिश की, लेकिन पुष्टि नहीं हो सकी। अपने Mac पर देख लें।',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS ने Mexerica को यह बदलने नहीं दिया। सिस्टम सेटिंग्स › गोपनीयता और सुरक्षा › ऑटोमेशन में Mexerica के लिए System Events की अनुमति दें, फिर दोबारा कहें।',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'यह तुरंत कमांड इस डिवाइस पर उपलब्ध नहीं है। सामान्य रूप से Skyberga से पूछें।',
     'Switch to Act mode to run this instant command.':
@@ -1367,6 +1568,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'क्योंकि एक चरण ने अपेक्षित परिणाम नहीं दिया, इसलिए रुक गया।',
   },
   it: {
+    'I couldn’t read this screen.': 'Non ho potuto leggere questa schermata.',
     'Corner browser': 'Browser nell’angolo',
     'The corner browser is off in Skyberga settings.':
       'Il browser nell’angolo è disattivato nelle impostazioni di Skyberga.',
@@ -1383,6 +1585,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigazione in Mostrami',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Consente comandi leggeri di navigazione (scorrimento, schede, zoom, trova, indietro, avanti e ricarica) in modalità Mostrami. Clic, annulla e apertura di app o indirizzi richiedono ancora la modalità Agisci.',
+    'Answer out loud': 'Rispondi a voce alta',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Quando chiedi a voce, Skyberga dice anche la risposta con una voce di questo Mac. Premi il microfono per interromperla. La risposta appare sempre anche per iscritto.',
     'Lower the sound while I talk': 'Abbassa l’audio mentre parlo',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Musica e video si abbassano mentre Skyberga ascolta la tua richiesta e tornano come prima subito dopo.',
@@ -1403,6 +1608,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'La tua richiesta ha superato i 15 secondi, quindi Skyberga non l’ha inviata. Controlla il testo nella casella e invialo tu.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
       'Skyberga potrebbe non aver sentito tutto, quindi non l’ha inviato. Controlla il testo nella casella e invialo tu.',
+    'To confirm, click the button or write “yes”.':
+      'Per confermare, fai clic sul pulsante o scrivi “sì”.',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga ha sentito il suo nome, ma nessuna richiesta. Di’ di nuovo “Skyberga” e cosa vuoi.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -1436,6 +1643,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Quel testo non è più come l’ho lasciato, quindi non ho cambiato nulla. Non annullo clic, invii o file salvati.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Ho provato a rimettere il testo di prima, ma non ho potuto confermarlo. Controlla lo schermo: potrebbe essere in un altro campo.',
+    'I put the setting back as it was.': 'Ho rimesso l’impostazione com’era.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'Fatto, per ora. Questo Mac passa da solo da chiaro a scuro, quindi può cambiare di nuovo più tardi.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS chiede se Mexerica può controllare System Events. Rispondi tu, poi chiedimelo di nuovo.',
+    'That setting has changed since, so I left it as it is.':
+      'Quell’impostazione è cambiata dopo, quindi l’ho lasciata così.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'Ho provato a cambiarla, ma non ho potuto confermarlo. Controlla sul tuo Mac.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS non ha permesso a Mexerica di cambiarla. Consenti System Events per Mexerica in Impostazioni di Sistema › Privacy e sicurezza › Automazione, poi chiedi di nuovo.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Questo comando istantaneo non è disponibile su questo dispositivo. Prova a chiederlo normalmente a Skyberga.',
     'Switch to Act mode to run this instant command.':
@@ -1483,6 +1701,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Fermato perché un passaggio non ha prodotto il risultato previsto.',
   },
   bn: {
+    'I couldn’t read this screen.': 'আমি এই স্ক্রিনটি পড়তে পারিনি।',
     'Corner browser': 'কোণের ব্রাউজার',
     'The corner browser is off in Skyberga settings.': 'Skyberga সেটিংসে কোণের ব্রাউজার বন্ধ আছে।',
     'Skyberga Quick': 'Skyberga কুইক',
@@ -1498,6 +1717,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'আমাকে দেখান মোডে নেভিগেশন',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'আমাকে দেখান মোডে হালকা নেভিগেশন কমান্ড (স্ক্রল, ট্যাব, জুম, খোঁজা, পিছনে, সামনে ও রিলোড) চালাতে দেয়। ক্লিক, আনডু এবং অ্যাপ বা ঠিকানা খুলতে এখনো কাজ করুন মোড লাগে।',
+    'Answer out loud': 'মুখে উত্তর দিন',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'আপনি মুখে কিছু চাইলে Skyberga এই Mac-এর কণ্ঠে উত্তরটিও বলে। থামাতে মাইক্রোফোন চাপুন। উত্তর সব সময় লেখাতেও দেখা যায়।',
     'Lower the sound while I talk': 'আমি কথা বলার সময় শব্দ কমাও',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Skyberga আপনার অনুরোধ শোনার সময় গান ও ভিডিওর শব্দ কমে যায় এবং ঠিক পরেই আগের মতো হয়।',
@@ -1518,6 +1740,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'আপনার অনুরোধ ১৫ সেকেন্ডের বেশি হয়েছে, তাই Skyberga তা পাঠায়নি। বক্সের লেখাটি দেখে নিজেই পাঠান।',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
       'Skyberga হয়তো সবটা শোনেনি, তাই তা পাঠায়নি। বক্সের লেখাটি দেখে নিজেই পাঠান।',
+    'To confirm, click the button or write “yes”.':
+      'নিশ্চিত করতে বোতামে ক্লিক করুন অথবা “হ্যাঁ” লিখুন।',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga নিজের নাম শুনেছে, কিন্তু কোনো অনুরোধ শোনেনি। আবার “Skyberga” বলুন, তারপর কী চান বলুন।',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -1549,6 +1773,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'লেখাটি আর আমার রেখে যাওয়া অবস্থায় নেই, তাই কিছু বদলাইনি। ক্লিক, পাঠানো জিনিস বা সেভ করা ফাইল আমি ফেরাই না।',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'আগের লেখাটি ফেরানোর চেষ্টা করেছি, কিন্তু নিশ্চিত হতে পারিনি। স্ক্রিন দেখে নিন: লেখাটি অন্য ঘরে থাকতে পারে।',
+    'I put the setting back as it was.': 'সেটিংটি আগের মতো করে দিয়েছি।',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'আপাতত হয়ে গেছে। এই Mac নিজে থেকেই লাইট আর ডার্কের মধ্যে বদলায়, তাই পরে আবার বদলাতে পারে।',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS জানতে চাইছে Mexerica System Events নিয়ন্ত্রণ করতে পারবে কি না। উত্তরটা আপনি দিন, তারপর আমাকে আবার বলুন।',
+    'That setting has changed since, so I left it as it is.':
+      'সেটিংটি পরে বদলে গেছে, তাই যেমন আছে তেমনই রেখেছি।',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'বদলানোর চেষ্টা করেছি, কিন্তু নিশ্চিত হতে পারিনি। আপনার Mac-এ দেখে নিন।',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS Mexerica-কে এটি বদলাতে দেয়নি। সিস্টেম সেটিংস › গোপনীয়তা এবং নিরাপত্তা › অটোমেশন-এ Mexerica-র জন্য System Events-এর অনুমতি দিন, তারপর আবার বলুন।',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'এই তাৎক্ষণিক কমান্ডটি এই ডিভাইসে নেই। স্বাভাবিকভাবে Skyberga-কে বলুন।',
     'Switch to Act mode to run this instant command.':
@@ -1596,6 +1831,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'একটি ধাপ প্রত্যাশিত ফল না দেওয়ায় থেমে গেছে।',
   },
   ru: {
+    'I couldn’t read this screen.': 'Не удалось прочитать этот экран.',
     'Corner browser': 'Браузер в углу',
     'The corner browser is off in Skyberga settings.':
       'Браузер в углу отключён в настройках Skyberga.',
@@ -1612,6 +1848,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Навигация в режиме «Покажи мне»',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Разрешает лёгкие команды навигации (прокрутка, вкладки, масштаб, поиск, назад, вперёд и обновление) в режиме «Покажи мне». Клики, отмена и открытие приложений или адресов по-прежнему требуют режим «Действовать».',
+    'Answer out loud': 'Отвечать вслух',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Когда вы спрашиваете голосом, Skyberga также произносит ответ голосом этого Mac. Нажмите на микрофон, чтобы прервать. Ответ всегда появляется и в письменном виде.',
     'Lower the sound while I talk': 'Убавлять звук, пока я говорю',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Музыка и видео становятся тише, пока Skyberga слушает вашу просьбу, а сразу после громкость возвращается.',
@@ -1632,6 +1871,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Ваш запрос длился больше 15 секунд, поэтому Skyberga его не отправил. Проверьте текст в поле и отправьте его сами.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
       'Возможно, Skyberga услышал не всё, поэтому ничего не отправил. Проверьте текст в поле и отправьте его сами.',
+    'To confirm, click the button or write “yes”.':
+      'Чтобы подтвердить, нажмите кнопку или напишите «да».',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga услышал своё имя, но не услышал запроса. Ещё раз скажите «Skyberga» и что вам нужно.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -1664,6 +1905,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Этот текст уже изменился, поэтому ничего не тронуто. Нажатия, отправку и сохранённые файлы отменить нельзя.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Не удалось подтвердить, что прежний текст вернулся. Проверьте экран: он может быть в другом поле.',
+    'I put the setting back as it was.': 'Настройка снова такая, как была.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'Пока готово. Этот Mac сам переключается между светлым и тёмным, поэтому позже всё может снова измениться.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS спрашивает, может ли Mexerica управлять System Events. Ответьте сами и попросите меня снова.',
+    'That setting has changed since, so I left it as it is.':
+      'Эта настройка с тех пор изменилась, поэтому я её не трогаю.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'Не удалось подтвердить изменение. Проверьте на своём Mac.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS не разрешила Mexerica это изменить. Разрешите Mexerica доступ к System Events в разделе «Системные настройки › Конфиденциальность и безопасность › Автоматизация» и попросите снова.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Эта быстрая команда недоступна на этом устройстве. Попробуйте попросить Skyberga как обычно.',
     'Switch to Act mode to run this instant command.':
@@ -1711,6 +1963,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Остановлено, так как шаг не дал ожидаемого результата.',
   },
   ur: {
+    'I couldn’t read this screen.': 'میں یہ اسکرین نہیں پڑھ سکا۔',
     'Corner browser': 'کونے کا براؤزر',
     'The corner browser is off in Skyberga settings.':
       'کونے کا براؤزر Skyberga کی ترتیبات میں بند ہے۔',
@@ -1727,6 +1980,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'دکھائیں موڈ میں نیویگیشن',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'دکھائیں موڈ میں ہلکی نیویگیشن کمانڈز (اسکرول، ٹیب، زوم، تلاش، پیچھے، آگے اور ریلوڈ) چلنے دیتا ہے۔ کلکس، انڈو اور ایپس یا پتے کھولنے کے لیے عمل کریں موڈ درکار ہے۔',
+    'Answer out loud': 'بول کر جواب دیں',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'جب آپ بول کر کچھ مانگتے ہیں تو Skyberga اسی Mac کی آواز میں جواب بھی بولتا ہے۔ روکنے کے لیے مائیکروفون دبائیں۔ جواب ہمیشہ تحریر میں بھی آتا ہے۔',
     'Lower the sound while I talk': 'جب میں بولوں تو آواز کم کریں',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'جب Skyberga آپ کی درخواست سنتا ہے تو موسیقی اور ویڈیو کی آواز کم ہو جاتی ہے، اور فوراً بعد واپس آ جاتی ہے۔',
@@ -1747,6 +2003,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'آپ کی درخواست 15 سیکنڈ سے لمبی تھی، اس لیے Skyberga نے اسے نہیں بھیجا۔ باکس میں لکھا متن دیکھیں اور خود بھیجیں۔',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
       'ہو سکتا ہے Skyberga نے پوری بات نہ سنی ہو، اس لیے اس نے اسے نہیں بھیجا۔ باکس میں لکھا متن دیکھیں اور خود بھیجیں۔',
+    'To confirm, click the button or write “yes”.': 'تصدیق کے لیے بٹن پر کلک کریں یا “ہاں” لکھیں۔',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga نے اپنا نام سنا، لیکن کوئی درخواست نہیں سنی۔ دوبارہ “Skyberga” کہیں اور بتائیں کہ آپ کیا چاہتے ہیں۔',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -1778,6 +2035,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'وہ متن اب ویسا نہیں ہے جیسا میں نے چھوڑا تھا، اس لیے میں نے کچھ نہیں بدلا۔ میں کلک، بھیجی گئی چیزیں یا محفوظ فائلیں واپس نہیں کرتا۔',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'میں نے پہلے والا متن واپس رکھنے کی کوشش کی، لیکن تصدیق نہیں ہو سکی۔ اسکرین دیکھ لیں: وہ کسی دوسرے خانے میں ہو سکتا ہے۔',
+    'I put the setting back as it was.': 'میں نے سیٹنگ پہلے جیسی کر دی۔',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'فی الحال ہو گیا۔ یہ Mac خود ہی لائٹ اور ڈارک کے درمیان بدلتا ہے، اس لیے بعد میں پھر بدل سکتا ہے۔',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS پوچھ رہا ہے کہ کیا Mexerica، System Events کو کنٹرول کر سکتا ہے۔ اس کا جواب آپ دیں، پھر مجھ سے دوبارہ کہیں۔',
+    'That setting has changed since, so I left it as it is.':
+      'وہ سیٹنگ بعد میں بدل گئی تھی، اس لیے میں نے اسے ویسے ہی رہنے دیا۔',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'میں نے بدلنے کی کوشش کی، لیکن تصدیق نہیں ہو سکی۔ اپنے Mac پر دیکھ لیں۔',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS نے Mexerica کو یہ بدلنے نہیں دیا۔ سسٹم سیٹنگز › رازداری اور سیکیورٹی › آٹومیشن میں Mexerica کے لیے System Events کی اجازت دیں، پھر دوبارہ کہیں۔',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'یہ فوری کمانڈ اس ڈیوائس پر دستیاب نہیں ہے۔ عام طریقے سے Skyberga سے کہیں۔',
     'Switch to Act mode to run this instant command.':
@@ -1824,6 +2092,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'ایک قدم نے متوقع نتیجہ نہیں دیا، اس لیے رک گیا۔',
   },
   gn: {
+    'I couldn’t read this screen.': 'Ndaikatúi amoñe’ẽ ko pantalla.',
     'Corner browser': 'Kundahára yképe',
     'The corner browser is off in Skyberga settings.':
       'Kundahára yképe oñembogue Skyberga ñembohekópe.',
@@ -1840,6 +2109,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Jeguata Ehechauka módope',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Oheja jeguata jerure (scroll, tab, zoom, jeheka) Ehechauka módope. Klik ha app jeipe’a oikotevẽ Ejapo módo.',
+    'Answer out loud': 'Embohovái hatã',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Rejerure jave ne ñe’ẽme, Skyberga he’i avei mbohovái ko Mac ñe’ẽme. Ejopy micrófono emombyta hag̃ua. Mbohovái ojehai avei akóinte.',
     'Lower the sound while I talk': 'Emboguejy pe mba’epu añe’ẽ aja',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Umi purahéi ha vidéo iñe’ẽmbeguevéta Skyberga ohendu aja ne mba’ejerure, ha upéi ojevy jey.',
@@ -1860,6 +2132,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Ne mba’ejerure ohasa 15 segundo, upévare Skyberga nomondói. Ehecha pe jehaipyre oĩva kahápe ha emondo nde voi.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
       'Ikatu Skyberga nohendupái, upévare nomondói. Ehecha pe jehaipyre oĩva kahápe ha emondo nde voi.',
+    'To confirm, click the button or write “yes”.':
+      'Remoneĩ hag̃ua, eclic pe votõre térã ehai “heẽ”.',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga ohendu héra, ha katu nohendúi mba’ejerure. Ere jey “Skyberga” ha pe reipotáva.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -1891,6 +2165,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Pe jehaipyre noĩvéima ahejahaguéicha, upévare namoambuéi mba’eve. Nambojevýi clic, mba’e oñemondóva ni marandurenda oñeñongatúva.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Añeha’ã amoĩ jey pe jehaipyre mboyvegua, ha katu ndaikatúi amoañete. Ehecha pe pantalla: ikatu oĩ ambue tendápe.',
+    'I put the setting back as it was.': 'Amoĩ jey pe ñemboheko oĩ haguéicha.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'Oĩma ko’ág̃a. Ko Mac omoambue ijehegui claro ha oscuro, upévare ikatu iñambue jey upéi.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS oporandu ikatúpa Mexerica oñangareko System Events rehe. Embohovái nde voi, upéi ejerure jey chéve.',
+    'That setting has changed since, so I left it as it is.':
+      'Pe ñemboheko iñambue rire, upévare aheja oĩháicha.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'Añeha’ã amoambue, ha katu ndaikatúi amoañete. Ehecha nde Mac-pe.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS ndohejái Mexerica omoambue ko mba’e. Eheja System Events Mexerica-pe g̃uarã Sistema Ñemboheko › Privacidad & Seguridad › Automatización-pe, upéi ejerure jey.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Ko jerure pya’e ndaipóri ko tembiporúpe. Ejerure jepiguáicha Skyberga-pe.',
     'Switch to Act mode to run this instant command.':
@@ -1937,6 +2222,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Opyta peteĩ jehasa nome’ẽi rupi oha’arõva.',
   },
   de: {
+    'I couldn’t read this screen.': 'Ich konnte diesen Bildschirm nicht lesen.',
     'Corner browser': 'Browser in der Ecke',
     'The corner browser is off in Skyberga settings.':
       'Der Browser in der Ecke ist in den Skyberga-Einstellungen ausgeschaltet.',
@@ -1953,6 +2239,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigation in Zeig mir',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Erlaubt einfache Navigationsbefehle (Scrollen, Tabs, Zoom, Suchen, Zurück, Vorwärts und Neu laden) im Modus Zeig mir. Klicks, Rückgängig und das Öffnen von Apps oder Adressen erfordern weiter Handeln.',
+    'Answer out loud': 'Laut antworten',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Wenn du per Stimme fragst, spricht Skyberga die Antwort auch, mit einer Stimme dieses Macs. Drücke das Mikrofon, um sie abzubrechen. Die Antwort steht immer auch schriftlich da.',
     'Lower the sound while I talk': 'Ton leiser stellen, während ich spreche',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Musik und Videos werden leiser, während Skyberga deine Bitte hört, und danach sofort wieder lauter.',
@@ -1973,6 +2262,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Deine Anfrage war länger als 15 Sekunden, deshalb hat Skyberga sie nicht gesendet. Prüfe den Text im Feld und sende ihn selbst.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
       'Skyberga hat vielleicht nicht alles gehört und deshalb nichts gesendet. Prüfe den Text im Feld und sende ihn selbst.',
+    'To confirm, click the button or write “yes”.':
+      'Klicke zum Bestätigen auf die Taste oder schreib „ja“.',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga hat seinen Namen gehört, aber keine Anfrage. Sag noch einmal „Skyberga“ und was du möchtest.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -2006,6 +2297,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Der Text ist nicht mehr so, wie ich ihn hinterlassen habe, deshalb habe ich nichts geändert. Klicks, Gesendetes und gespeicherte Dateien mache ich nicht rückgängig.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Ich wollte den vorherigen Text zurückholen, konnte es aber nicht bestätigen. Sieh auf dem Bildschirm nach: Er kann in einem anderen Feld stehen.',
+    'I put the setting back as it was.': 'Ich habe die Einstellung wieder wie vorher gesetzt.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'Vorerst erledigt. Dieser Mac wechselt von selbst zwischen Hell und Dunkel und kann sich später wieder ändern.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS fragt, ob Mexerica System Events steuern darf. Antworte selbst und bitte mich dann noch einmal.',
+    'That setting has changed since, so I left it as it is.':
+      'Die Einstellung hat sich inzwischen geändert, daher habe ich sie so gelassen.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'Ich wollte es ändern, konnte es aber nicht bestätigen. Sieh auf deinem Mac nach.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS hat Mexerica diese Änderung nicht erlaubt. Erlaube System Events für Mexerica in Systemeinstellungen › Datenschutz & Sicherheit › Automation und bitte noch einmal darum.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Dieser Sofortbefehl ist auf diesem Gerät nicht verfügbar. Frag Skyberga einfach normal.',
     'Switch to Act mode to run this instant command.':
@@ -2053,6 +2355,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Gestoppt, weil ein Schritt nicht das erwartete Ergebnis brachte.',
   },
   pl: {
+    'I couldn’t read this screen.': 'Nie udało mi się odczytać tego ekranu.',
     'Corner browser': 'Przeglądarka w rogu',
     'The corner browser is off in Skyberga settings.':
       'Przeglądarka w rogu jest wyłączona w ustawieniach Skyberga.',
@@ -2069,6 +2372,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Nawigacja w trybie Pokaż mi',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Pozwala na lekkie polecenia nawigacji (przewijanie, karty, zoom, szukanie, wstecz, dalej i odśwież) w trybie Pokaż mi. Kliknięcia, cofanie i otwieranie aplikacji nadal wymagają trybu Działaj.',
+    'Answer out loud': 'Odpowiadaj na głos',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Gdy pytasz głosem, Skyberga także wypowiada odpowiedź głosem z tego Maca. Naciśnij mikrofon, aby ją przerwać. Odpowiedź zawsze pojawia się też na piśmie.',
     'Lower the sound while I talk': 'Ścisz dźwięk, gdy mówię',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Muzyka i filmy są cichsze, gdy Skyberga słucha Twojej prośby, a zaraz potem głośność wraca.',
@@ -2089,6 +2395,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Twoja prośba trwała ponad 15 sekund, więc Skyberga jej nie wysłał. Sprawdź tekst w polu i wyślij go samodzielnie.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
       'Skyberga mógł nie usłyszeć wszystkiego, więc tego nie wysłał. Sprawdź tekst w polu i wyślij go samodzielnie.',
+    'To confirm, click the button or write “yes”.':
+      'Aby potwierdzić, kliknij przycisk lub napisz „tak”.',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga usłyszał swoje imię, ale nie usłyszał prośby. Powiedz jeszcze raz „Skyberga” i czego chcesz.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -2121,6 +2429,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Ten tekst wygląda już inaczej, więc nic nie zostało zmienione. Nie cofam kliknięć, wysyłania ani zapisanych plików.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Nie udało się potwierdzić, że poprzedni tekst wrócił. Sprawdź ekran: może być w innym polu.',
+    'I put the setting back as it was.': 'Ustawienie jest znowu takie jak wcześniej.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'Na razie gotowe. Ten Mac sam przełącza się między jasnym a ciemnym, więc później może się to znowu zmienić.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS pyta, czy Mexerica może sterować System Events. Odpowiedz samodzielnie, a potem poproś mnie ponownie.',
+    'That setting has changed since, so I left it as it is.':
+      'To ustawienie zmieniło się później, więc zostało bez zmian.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'Nie udało się potwierdzić zmiany. Sprawdź na swoim Macu.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS nie pozwolił Mexerica tego zmienić. Zezwól Mexerica na System Events w Ustawienia systemowe › Prywatność i ochrona › Automatyzacja, a potem poproś ponownie.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'To szybkie polecenie jest niedostępne na tym urządzeniu. Poproś Skyberga normalnie.',
     'Switch to Act mode to run this instant command.':
@@ -2168,6 +2487,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Zatrzymano, ponieważ krok nie dał oczekiwanego wyniku.',
   },
   uk: {
+    'I couldn’t read this screen.': 'Не вдалося прочитати цей екран.',
     'Corner browser': 'Браузер у кутку',
     'The corner browser is off in Skyberga settings.':
       'Браузер у кутку вимкнено в налаштуваннях Skyberga.',
@@ -2184,6 +2504,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Навігація в режимі «Покажи мені»',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Дозволяє легкі команди навігації (прокручування, вкладки, масштаб, пошук, назад, уперед і оновлення) у режимі «Покажи мені». Кліки, скасування й відкриття застосунків потребують режиму «Діяти».',
+    'Answer out loud': 'Відповідати вголос',
+    'When you ask by voice, Skyberga also says the answer with a voice of this Mac. Press the microphone to cut it short. The answer is always in writing too.':
+      'Коли ви питаєте голосом, Skyberga також промовляє відповідь голосом цього Mac. Натисніть мікрофон, щоб перервати. Відповідь завжди з’являється і в письмовому вигляді.',
     'Lower the sound while I talk': 'Стишувати звук, поки я говорю',
     'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
       'Музика й відео стають тихішими, поки Skyberga слухає ваше прохання, а одразу після цього гучність повертається.',
@@ -2204,6 +2527,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Ваш запит тривав понад 15 секунд, тому Skyberga його не надіслав. Перевірте текст у полі й надішліть його самі.',
     'Skyberga may not have heard all of it, so it did not send it. Check the text in the box and send it yourself.':
       'Можливо, Skyberga почув не все, тому не надіслав. Перевірте текст у полі й надішліть його самі.',
+    'To confirm, click the button or write “yes”.':
+      'Щоб підтвердити, натисніть кнопку або напишіть «так».',
     'Skyberga heard its name but no request. Say “Skyberga” again and what you want.':
       'Skyberga почув своє ім’я, але не почув запиту. Ще раз скажіть «Skyberga» і що вам потрібно.',
     'Allow Mexerica to use the Microphone and Speech Recognition in System Settings › Privacy & Security, then try again.':
@@ -2235,6 +2560,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Цей текст уже змінився, тому нічого не змінено. Натискання, надсилання та збережені файли скасувати не можна.',
     'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.':
       'Не вдалося підтвердити, що попередній текст повернувся. Перевірте екран: він може бути в іншому полі.',
+    'I put the setting back as it was.': 'Налаштування знову таке, як було.',
+    'Done for now. This Mac goes between light and dark by itself, so it may change again later.':
+      'Поки що готово. Цей Mac сам перемикається між світлим і темним, тож згодом усе може знову змінитися.',
+    'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.':
+      'macOS запитує, чи може Mexerica керувати System Events. Дайте відповідь самі й попросіть мене ще раз.',
+    'That setting has changed since, so I left it as it is.':
+      'Це налаштування відтоді змінилося, тож я його не чіпаю.',
+    'I tried to change it, but could not confirm it. Check it on your Mac.':
+      'Не вдалося підтвердити зміну. Перевірте на своєму Mac.',
+    'macOS did not let Mexerica change this. Allow System Events for Mexerica in System Settings › Privacy & Security › Automation, then ask again.':
+      'macOS не дозволила Mexerica це змінити. Дозвольте Mexerica доступ до System Events у розділі «Системні параметри › Приватність і безпека › Автоматизація» і попросіть ще раз.',
     'This instant command is not available on this device. Try asking Skyberga normally.':
       'Ця швидка команда недоступна на цьому пристрої. Попросіть Skyberga звичайним способом.',
     'Switch to Act mode to run this instant command.':

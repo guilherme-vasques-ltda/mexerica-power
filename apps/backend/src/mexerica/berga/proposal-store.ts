@@ -1,9 +1,9 @@
-import { createHash } from 'node:crypto'
-
 import { isBotAvatar } from '@/lib/agent/bot-avatars'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
+import type { RequestSource } from './request-source'
 import type { ThreadActor } from '@/lib/agent/thread-bridge'
 import type { LoopStatus } from '@/mexerica/loops/policy'
 import type { Loop } from '@/mexerica/loops/store'
@@ -22,7 +22,6 @@ export type LoopControlSummary = {
 }
 
 export type Scope = Pick<ThreadActor, 'teamId' | 'userId'>
-import type { RequestSource } from './request-source'
 
 export type Action =
   | { kind: 'bot'; name: string; role: string; avatar?: string; summary?: string }
@@ -158,21 +157,19 @@ export function loopTargetDigest(
     | 'updatedAt'
   >,
 ): string {
-  return createHash('sha256')
-    .update(
-      JSON.stringify([
-        loop._id.toHexString(),
-        loop.status,
-        loop.reason,
-        loop.check,
-        loop.checks,
-        loop.maxChecks,
-        loop.nextCheckAt?.toISOString() ?? null,
-        loop.deadlineAt.toISOString(),
-        loop.updatedAt.toISOString(),
-      ]),
-    )
-    .digest('hex')
+  return sha256Hex(
+    JSON.stringify([
+      loop._id.toHexString(),
+      loop.status,
+      loop.reason,
+      loop.check,
+      loop.checks,
+      loop.maxChecks,
+      loop.nextCheckAt?.toISOString() ?? null,
+      loop.deadlineAt.toISOString(),
+      loop.updatedAt.toISOString(),
+    ]),
+  )
 }
 
 export function loopSummary(loop: Loop): LoopControlSummary {
@@ -200,5 +197,5 @@ export function proposalIdFor(
         ? [scope.teamId, scope.userId, sessionId, key, action.kind, action.operation, action.loopId]
         : [scope.teamId, scope.userId, sessionId, key, action.kind]
 
-  return createHash('sha256').update(JSON.stringify(parts)).digest('hex')
+  return sha256Hex(JSON.stringify(parts))
 }

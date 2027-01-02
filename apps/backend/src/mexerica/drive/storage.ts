@@ -1,7 +1,8 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { BotStorageError } from '../bot-storage/errors'
 import { createPendingFile, ensureSpace, providerFor, receiveFile } from '../bot-storage/files'
@@ -9,13 +10,13 @@ import { storageFiles } from '../bot-storage/store'
 import { deleteForever } from '../bot-storage/trash'
 
 import { actorFor, denied, permissions } from './access'
-
 import { checkCreatedSource } from './approved-source'
+
+import type { Actor } from './access'
 import type { ApprovedSource } from './approved-source'
 import type { StoredComment } from './comments'
-import type { Invitation } from './reviews'
-import type { Actor } from './access'
 import type { DriveGrant, DriveTarget, DriveVersion, WikiLink } from './contract'
+import type { Invitation } from './reviews'
 import type { BotStorageContext } from '../bot-storage/files'
 import type { StorageFile } from '../bot-storage/types'
 import type { ClientSession } from 'mongodb'
@@ -98,11 +99,7 @@ export async function readBytes(ctx: BotStorageContext, teamId: string, fileId: 
     if (read && read.size === file.size) {
       const bytes = await new Response(read.body).bytes()
 
-      if (
-        bytes.length === file.size &&
-        createHash('sha256').update(bytes).digest('hex') === file.sha256
-      )
-        return { file, bytes }
+      if (bytes.length === file.size && sha256Hex(bytes) === file.sha256) return { file, bytes }
     }
   }
   throw new AppError(503, 'drive_missing_revision', 'This version is unavailable')

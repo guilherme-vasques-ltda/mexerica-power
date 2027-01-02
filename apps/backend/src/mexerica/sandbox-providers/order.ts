@@ -1,8 +1,7 @@
-import { createHash } from 'node:crypto'
-
 import { SandboxError } from '@opencoredev/sandbox-sdk'
 
 import { AppError } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { createLimits } from './providers'
 
@@ -39,7 +38,7 @@ export function missing(error: unknown): boolean {
 function orderKey(requestId: string) {
   if (!requestId) throw new AppError(400, 'box_order', 'The order is missing.')
 
-  return `mx-${createHash('sha256').update(requestId).digest('hex').slice(0, 32)}`
+  return `mx-${sha256Hex(requestId).slice(0, 32)}`
 }
 
 /** Only a server-issued order id can identify the pending operation. Never create on recovery. */

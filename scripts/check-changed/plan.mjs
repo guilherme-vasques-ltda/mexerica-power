@@ -27,6 +27,7 @@ function lintSteps(files, fix) {
     return [
       {
         name: `lint ${cwd}`,
+        heavy: true,
         cwd,
         ignores,
         needs: path.join(cwd, 'node_modules/.bin/eslint'),
@@ -141,6 +142,7 @@ export function planSteps(files, { fix = false } = {}) {
   if (tested.length > 0) {
     steps.push({
       name: 'related tests',
+      heavy: true,
       tells: true,
       last: true,
       command: ['node', 'scripts/check-changed/related-tests.mjs', ...tested],
@@ -158,7 +160,7 @@ const MANUAL = 'apps/backend/src/lib/agent/builtin-skills/skills/mexerica/refere
 const OFF_LIST = 'apps/backend/src/config/off-by-default.json'
 const WARN_MS = 14 * 86_400_000
 
-/** Switched-off features whose day to decide is near, before the backend test starts to fail. */
+/** Switched-off features whose day to decide is near or passed. */
 function decisionsDue(read, now) {
   const { flags = {} } = JSON.parse(read(OFF_LIST) || '{}')
 
@@ -174,7 +176,7 @@ export function reminders(files, read, now = Date.now()) {
 
   if (due.length > 0) {
     notes.push(
-      `Not about your change: these features ship switched off and need a decision by the day shown, or a backend test fails after it. Tell the maintainer: ${due.join(', ')}. The list is ${OFF_LIST}.`,
+      `Not about your change: these features ship switched off and need a decision by the day shown. Tell the maintainer: ${due.join(', ')}. The list is ${OFF_LIST}.`,
     )
   }
 

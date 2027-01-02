@@ -5,11 +5,10 @@
 // delivered) (MEP-392). It only reads the transfer records and never changes them.
 import { basename } from 'node:path'
 
-import { MongoServerError } from 'mongodb'
-
 import { config } from '@/config'
 import { logEvent } from '@/lib/observability'
 import { getStorageProvider } from '@/lib/storage'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
 import { sweepBotDeletions } from '../bot-deletion/run'
@@ -18,10 +17,10 @@ import { sweepStagedDocuments } from '../drive/storage'
 import { dropRetiredConnections } from './connection-cleanup'
 import { storageContext } from './context'
 import { BotStorageError, receiveFile } from './files'
-import { reserveTransferCopy } from './places'
 import { sweepMoves } from './move-sweep'
 import { fileName } from './names'
 import { warnPastAlert } from './operator-usage'
+import { reserveTransferCopy } from './places'
 import { discardUpload } from './quota'
 import { dropAbandonedPartials, dropStaleUploads } from './stale-uploads'
 import { ensureBotStorageIndexes, storageFiles, storageTransferSweeps } from './store'
@@ -91,7 +90,7 @@ async function copyItem(
     if (error instanceof BotStorageError && error.code === 'storage_quota_exceeded')
       return 'pending'
     // Another sweep holds this item: it only counts as copied once that copy is in.
-    if (error instanceof MongoServerError && error.code === 11000) {
+    if (isDuplicateKey(error)) {
       const held = await storageFiles().findOne({
         spaceId: space._id,
         'origin.transferItemId': item._id.toHexString(),

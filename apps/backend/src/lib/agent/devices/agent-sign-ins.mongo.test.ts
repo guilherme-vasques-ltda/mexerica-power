@@ -113,4 +113,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('who signed a computer’s agents
     expect(await forgetOwnSignIn(OWNER, deviceId, 'codex')).toBe(false)
     expect(await forgetOwnSignIn('someone-else', deviceId, 'codex')).toBe(false)
   })
+
+  test('a computer remembers it has had an AI after the AI and the computer are removed', async () => {
+    const deviceId = new ObjectId().toHexString()
+    const ref = { userId: OWNER, deviceId }
+    const agent = { provider: 'codex' as const }
+
+    await upsertAgentDevice(OWNER, { ...registration, deviceId })
+    await recordAgentSignIn(ref, agent, { userId: OWNER, teamId: TEAM, at })
+    await agentDevices().updateOne(ref, { $pull: { signIns: { agent: 'codex' } } })
+    await deleteAgentDevice(OWNER, deviceId)
+    await upsertAgentDevice(OWNER, { ...registration, deviceId })
+
+    expect((await getAgentDevice(OWNER, deviceId))?.aiConnectedAt).toEqual(at)
+  })
 })

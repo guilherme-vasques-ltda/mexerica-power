@@ -29,6 +29,7 @@ import type { UsageSpikeWindowApi } from '../../shared/mexerica/usage-spike'
 import type { AgentExchangesWindowApi } from '../../shared/mexerica/agent-exchanges'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
 import type { BotInterviewWindowApi } from '../../shared/mexerica/bot-interview'
+import type { GuestFoldersWindowApi } from '../../shared/mexerica/guest-folders'
 import type { SavedAnswersWindowApi } from '../../shared/mexerica/saved-answers'
 import type { TeamNoticeWindowApi } from '../../shared/mexerica/team-notice'
 import type { InstructionReviewWindowApi } from '../../shared/mexerica/instruction-review'
@@ -137,6 +138,7 @@ import type {
   TeamDefaultModel,
 } from '../../shared/mexerica/team-default-model'
 import type { SkillApprovalWindowApi } from './skill-approval/window-api'
+import type { SkillAlertsWindowApi } from './skill-alerts/window-api'
 import type { SkillLinksWindowApi } from './skill-links/window-api'
 import type {
   SkillPack,
@@ -216,6 +218,7 @@ export type MexericaWindowApi = BrowserProfilesApi &
   NoticeSilenceWindowApi &
   CheckpointsWindowApi &
   TerminalKeyWindowApi &
+  SkillAlertsWindowApi &
   SkillLinksWindowApi &
   SkillsDiscoverWindowApi &
   SkillApprovalWindowApi &
@@ -236,6 +239,7 @@ export type MexericaWindowApi = BrowserProfilesApi &
   InstructionReviewWindowApi &
   BotInterviewWindowApi &
   SavedAnswersWindowApi &
+  GuestFoldersWindowApi &
   InstructionCompareWindowApi &
   InstructionVersionsWindowApi &
   McpCallAuditWindowApi &

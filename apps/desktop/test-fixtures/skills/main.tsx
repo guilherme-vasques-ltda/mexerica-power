@@ -2,6 +2,8 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
+import { installing, shown } from './installing'
+
 const params = new URLSearchParams(location.search)
 const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
 
@@ -174,6 +176,16 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
       },
     ],
   }),
+  atlasListRuntimeInstances: () =>
+    ['claude-code', 'codex', 'opencode', 'mexerica-engine'].map((provider) => ({
+      id: provider,
+      provider,
+      label: provider,
+      status: 'active',
+      kind: 'managed',
+      createdAt: day(9),
+    })),
+  ...installing,
   localSetupSources: () => ({}),
   mexericaSkillPackCapabilities: () => false,
   mexericaSkillLinkCapabilities: () => true,
@@ -190,6 +202,13 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
     'data',
   ],
   mexericaSkillsDiscoverSearch: () => discovered,
+  mexericaSkillAlerts: () => ({
+    canDecide: params.get('role') !== 'member',
+    alerts: [
+      { name: 'impeccable', reason: 'remote_execution', stopped: false, decision: null },
+      { name: 'pdf', reason: 'credential_transfer', stopped: true, decision: null },
+    ].map((alert) => ({ ...alert, digest: 'a'.repeat(64) })),
+  }),
   mexericaSkillApprovalCapabilities: () => ['allow', 'require_approval', 'block'],
   mexericaSkillApprovalQueue: () => ({
     policy: 'require_approval',
@@ -221,13 +240,7 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
     repo: 'exemplo-org/documentos',
     commitSha: NEW,
     source: 'exemplo-org/documentos/skills/planilhas',
-    skill: {
-      name: 'planilhas',
-      description: 'Lê e cria planilhas com fórmulas conferidas.',
-      fileCount: 4,
-      totalBytes: 18_400,
-      problem: null,
-    },
+    skill: shown,
     files: ['SKILL.md', 'exemplos.md', 'referencia/formulas.md', 'scripts/recalcular.py'],
     executables: ['scripts/recalcular.py'],
     license: 'MIT License',

@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { isDuplicateKey } from '@/mexerica/duplicate-key'
 
 import { sealCalendar } from '../google-calendar/seal'
 
@@ -27,9 +28,6 @@ const USER_PREFIX = 'https://api.calendly.com/users/'
 
 const invalidKey = () =>
   new AppError(400, 'calendly_key_invalid', 'Calendly did not accept this key')
-
-const isDuplicate = (error: unknown) =>
-  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
 
 /** The account the key belongs to, as Calendly confirms it. */
 async function confirmKey(token: string, fetchImpl?: CalendlyFetch): Promise<CalendlyUser> {
@@ -93,7 +91,7 @@ async function insertAccount(row: CalendlyConnection): Promise<boolean> {
 
     return true
   } catch (error) {
-    if (isDuplicate(error)) return false
+    if (isDuplicateKey(error)) return false
     throw error
   }
 }

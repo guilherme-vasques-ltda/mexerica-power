@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What the desktop's main process and the bar at the top of the screen tell each other.
+import type { VoiceState } from './voice-state.ts'
 
 export const GOAL_ACTIONS = ['send', 'message', 'submit', 'delete', 'save', 'note', 'file'] as const
 export const GOAL_OUTCOMES = [
@@ -46,8 +47,6 @@ export type Activity = {
 export const workInCourse = ({ step, job }: Pick<Activity, 'step' | 'job'>) =>
   step !== null || job?.over === false
 export type BarMove = 'start' | 'move' | 'end' | 'home'
-/** What the page draws around: the camera, and whether the bar hangs from the top edge. */
-export type BarFrame = { notch: { width: number; height: number } | null; home: boolean }
 export const WORK_KINDS = ['form', 'message', 'note', 'file', 'other'] as const
 export const isBarDestination = (value: unknown): value is string =>
   typeof value === 'string' &&
@@ -63,8 +62,8 @@ export type BarEnding = {
   to: string | null
   /**
    * The message about to go, as its field has it now. Null when it holds a password or a code, which
-   * is never shown. Left out when it was not read. It stays on this computer. For `approve`, the
-   * words of the question that the button answers.
+   * is never shown. Left out when it was not read. It stays on this computer. For `approve` and
+   * `delete`, the words of the question that the button answers.
    */
   message?: string | null
 }
@@ -134,16 +133,17 @@ export type BarSaved = {
   /** The person types a password. `leave`: the cursor has to leave the field first. */
   yours?: 'type' | 'leave'
 }
-export type BarUpdate = Activity &
-  BarFrame & {
-    ending: BarEnding | null
-    halt: Halt
-    live: LiveNow | null
-    /** "Stop" said alone pauses right now, with the microphone of this Mac already open. */
-    hearsStop: boolean
-    point?: PointHelp
-    saved?: BarSaved
-    /** Absent where numbers are not offered. */
-    numbers?: BarNumbers | null
-    watch?: import('./watch.ts').WatchFrame
-  }
+export type BarUpdate = Activity & {
+  ending: BarEnding | null
+  halt: Halt
+  live: LiveNow | null
+  /** "Stop" said alone pauses right now, with the microphone of this Mac already open. */
+  hearsStop: boolean
+  /** The one state every screen shows. */
+  voice?: VoiceState
+  point?: PointHelp
+  saved?: BarSaved
+  /** Absent where numbers are not offered. */
+  numbers?: BarNumbers | null
+  watch?: import('./watch.ts').WatchFrame
+}

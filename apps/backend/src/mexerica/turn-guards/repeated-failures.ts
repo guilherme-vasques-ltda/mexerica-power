@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { createHash } from 'node:crypto'
+
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import {
   MAX_REPEAT_SIGNATURES,
@@ -101,7 +102,7 @@ function rawFailureSignature(update: FailureToolUpdate, tool: string): string | 
   if (!fitsEvidenceBudget(rawOutput) || !hasRealArguments(evidence)) return
   const json = stableJson(rawOutput)
 
-  if (json.length <= MAX_RESULT_LENGTH) return createHash('sha256').update(json).digest('hex')
+  if (json.length <= MAX_RESULT_LENGTH) return sha256Hex(json)
 }
 
 function terminal(status: string | undefined): boolean {

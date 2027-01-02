@@ -1,0 +1,214 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:096842d7e80c8d37eb2ec562c294a9b76f5cf3db643f3f753d0eb98e63f24de2",
+  "claims": [
+    {
+      "id": "claim_48a377994cf847899805f0a0a07397f4",
+      "statement": "Projects are mounted once at /teams/:teamId/mexerica-projects.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/teams.ts#L424-L424",
+          "version": "repo-lines-v1:sha256:d481d629c634246dcfd6a69dce19849b99589babab6b5820b2de1e8464a8441c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQ4MWQ2MjljNjM0MjQ2ZGNmZDZhNjlkY2UxOTg0OWI5OTU4OWJhYmFiNmI1ODIwYjJkZTFlODQ2NGE4NDQxYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQ4MWQ2MjljNjM0MjQ2ZGNmZDZhNjlkY2UxOTg0OWI5OTU4OWJhYmFiNmI1ODIwYjJkZTFlODQ2NGE4NDQxYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjk5ODU1YWI0MmJjZGQxOTY2ODA4ZjY5ZDk1NmZkMTMzOTgxNWJlNzIwN2QyMTZhYjgyYTVjNTlkNTYzYWVmNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmNkMjE2ZGZiYjExYTliYjM4NjJiOTA4MDVjNmZlMmE1OTdlOTczNmJjMDJlZjA5OGI2YjkzNDg1M2I5NTcyMiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/routes.ts#L1-L3",
+          "version": "repo-lines-v1:sha256:50376e84f085e603c42b1bfcaacddb42aac96d011e3983547e2e10e6b9e3db32:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzlkZjNhNjFhM2NkOTYxNTljMDc5ZmRmNTRkMGUzNWE2NmYwMGY1ZWEwNzI1OTU4MjU5MzEwNmFmOTVkNWMxNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjc5NGFkNTY5NmIzMDVlZThmM2FjOTBjMDcyMzc3NDRkMzI4YTI2NGZmOTU1OGM3MmFiOGE3MmJiMmE0MWNhZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzQyM2ZmMDk3MDRiNjk0Y2RhZWJjNTMxNjAwNTcyNTFmNzgxMmZlYTJmNzc5MTJjNWM1Njk0NjkzNzNkYjQxMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1155243afbc142518c6969376856ef8d",
+      "statement": "Agent runs and agent CLI tokens are refused on every project route with project_people_only.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/routes.ts#L128-L137",
+          "version": "repo-lines-v1:sha256:5c09bd59d84b2da2267a4c0d63ff60bfd9728ae5d555b28f7a3b2a9f970ea248:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiYjcwZjc3ODJjYjhhMzRlNzFiYTFiYWIxNGM4ZjU2ZGVhMjM5OGI1OTE3NTBhZDc1MjBkZGM2Zjk1YTI5MzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyMzUyNTg5YzM0ZDNjNjA2ODU5MzFiNmVjYzRkNTA5OTFhN2M1NmM4ZmJhMjg5NDExNDY1NzY5MDI3MmNhYzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY4MzIyMjRmZDFhNmMwY2VkMzI5YjliNGQ2OGI1YzFiNjY4NDRiNzJlOTc5MGU4ZDBmMTVkMGZlMWZmMDM0MjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2MWRkMWNlMzZkMzk1YTg1NmEyMjVmNjMwMWNkZTNjMWFmYjAxNmQyMTIyMjUzYmE3NWQxZjFjMWExOTE4MzUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2d4cb03228f74123a35cdbbd85e72fdc",
+      "statement": "Project records are stored in the mexerica_projects collection.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/store.ts#L9-L9",
+          "version": "repo-lines-v1:sha256:f8a9aaff6ab1f3b9502d66cb721877ee5dc20352e54cbac58b4a26200e01cf53:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjhhOWFhZmY2YWIxZjNiOTUwMmQ2NmNiNzIxODc3ZWU1ZGMyMDM1MmU1NGNiYWM1OGI0YTI2MjAwZTAxY2Y1MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjhhOWFhZmY2YWIxZjNiOTUwMmQ2NmNiNzIxODc3ZWU1ZGMyMDM1MmU1NGNiYWM1OGI0YTI2MjAwZTAxY2Y1MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmI5ZGVjNGQxZTk2MTliOGU0ZGM1MjFlNDIyMGI2MGU5MzQ3YjNiNWYxMmYzZTgyNDRhMzQwNDRhYTg4NjNkZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2I0YzRlMTRlZWUzY2Y0NjBiZjQ4MmU0NGIyOGQ1ZGI0OTA4YjE0NjlhMTViYzIyYzVlYWZmNzZiMTY0YjkwOSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1cb6489cd9ec4e9f825716baa137b4f7",
+      "statement": "A project with team visibility is seen by everyone on the team, and a private project only by its maker.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/access.ts#L8-L13",
+          "version": "repo-lines-v1:sha256:47c10ee948e119343020f9793e6c289b7c23ecf05259ef031e486967edd22b59:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWE1NWUxMTY3YzNhMWNlOWJmNDMyNzcwYjZiNGI1OThjMDEyZjI4MWFhZTI5NGE2OTBkZGY5YTkxNDM3NGZiNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTgzMjRiNmYyMTFkM2RjMjg2MzIwMGZmZTM0NzdhMzJmYjU1ZDY2YjEyMmUwZmNiNzkwNjlmMjI5NzU5ZWI4MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGRmNTI1M2VkNTJkNDZjMDQ2NDVhMmFhYjhkNmIzNGRiYjQ0Njg4MmUyYWRhYjM1YjAxMDY4YWM1MDhhMjYyOSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f4b6b93fdfd24f388753be220e4af996",
+      "statement": "Only the maker or a team administrator can edit a project, and only the maker can change its rules.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/access.ts#L17-L21",
+          "version": "repo-lines-v1:sha256:b2e560094cb6e04b2abee7ac8b947a88e97b7c8dcefb69ce7559c1afc1a5929d:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjI2YzFlOGM5YWIyNzc5NDcwODE0ZWRiMDk1ZTQwNjIwOGU2YjgxYTVkZDZiZmM2ZjFjNjU5NjYxZDlmZTFmMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGRmNTI1M2VkNTJkNDZjMDQ2NDVhMmFhYjhkNmIzNGRiYjQ0Njg4MmUyYWRhYjM1YjAxMDY4YWM1MDhhMjYyOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/service.ts#L159-L162",
+          "version": "repo-lines-v1:sha256:50aa087cd1df498193d2e8df52e2758d2fc18753b686fa0888966d40ceddde3c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWM4YmIyNTA0YzhkMmQxODFhNjFiNjMxZDlmMzU5OTdkM2I4ZDYyZDVmN2NkNTIwZDJkMjc2NGQxYzZjNmEzMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjM4NTMwODM2YTE2YjVkZTdkZDg5NzFlYTdjZjUxM2FjNDkzNmMxZmI5ODYyMmM1YjdkODkzZmNkMzcyMTU0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWU5NThjZDg5YjQ4YmY4MzE2M2E0NzcwM2MzZmFmY2NiMTQ0NWQxZDYwNzQ0NzM1YTBkNWJjODNhMWJkOTA4NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzY1NWM3NzdlMzRjYjIxY2Y0MjZiNmE5NjBhOTI1NjIxZGQ3ZjE5MjQwNjRmZjA1NGRkYmMzODUwMTI5ZjFhMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_fc112a8179994443ac39719b2f7528c2",
+      "statement": "A project save is checked against its revision, and a stale save is answered with project_changed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/store.ts#L79-L81",
+          "version": "repo-lines-v1:sha256:b2c7cf8b4c8f3937825c96af4488dc23f8b28dca9b08e328b4952da188f43be1:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWI2OGViN2VmN2MxYWM3MzBjOTU1YmRlOTkyZWJmZDE3MGEyOWM3ZTJhNGU3MjdjYWYxYzQ4YzY1MDNiNDM5MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQ2ZDk5MDY2YjFlMmZkZGJlZDQ1MWFhYWJmNTA4MDlhOGYwNjUwZDYzMDVmNmEyOTc0MjI2NDJhZmVlYzhjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDU2NjViZmE2N2I3MThkNGIxMjczZDk5ZWJlN2RiOGM1ZDY5NDk5MGU3OTAzNmEwNjJlYTNlOTNhYjA5Njc2OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjNkMDJlMDliY2UwNTRkMTY0MmFlNTgxNTljMGQ4NmY4OTZiNjhlZTIxMGFiZmUyYzE3NjExZjg4YzY5M2NmNyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/service.ts#L198-L199",
+          "version": "repo-lines-v1:sha256:663153f210a9d36141b80480ecc1ad6cb090f7aacb4b91d9f49da5675f49dd05:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDI1MTM4ODY5OTgyYTQ1Yzc5ZmZiZDcxMjgwM2Q5M2RiM2Q1YjliMDc4MGQ2M2JlYWFjYzRjODQwYjhkNjgzZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzNiMGMyY2NlY2ZjYTQwMjQzNzVkODMwOGVlZjQzYTMwYjQ4ODVlNmEyMzFiZGU3NjgyYTYwN2IzMDhlYTkxYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDhmZGUxZjM0YmI3YjI1ODk0MDk5MmVhMDNhMDgyNTUxMGNiNTJiMTM0YTM3YzVhMDFjYjA0OTA4YTUxNWU4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjlkYjc4ZTE2MTA4MTA1YjNkOTA1NjhmZGIxYjFhYjY3NmIxZGRlMTVmNWVmYWE2YWJlYThjZjFkNGVmNjNhNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_865bdc5bb8084fab848d3c5734220d1a",
+      "statement": "A project folder is derived from its name and is unique per team, with numbered fallbacks when the name is taken.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/store.ts#L45-L49",
+          "version": "repo-lines-v1:sha256:4757e83eb17ca5ca94f0207cf3c25b745f70029cf38c83cef6bd30674b0a4b84:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDA1ODNhOWRhZmVjMTEwYzI2NmJlNjcwNzZiMDNmODRkNDU0YjQwYTAyZTFjN2NjMzQ0NTUyOTVmYmNmYmRjNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzAyYzQxNGI1NGNmODZkZmI0ZjkwZGZlN2Q3YmRiZmE2NjZiN2RkZGQzMmYxMjg2ZjIzMGE1YjUzMjQxODE4YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWJjNGNjODJhNmE3NjQ4NTY3ZjljODY4YmQ4MzUyMTM4NTI3ZTFmNzhjMTJkYjY0YjA0ODc0MDRmNzk1MmI0ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmU3Yjg0ZWVlNjIyMWE3ZGE2MjI2YWVhYjI5ODliMTA2NjljNTQ1OThmYjAwYjllMTdlYzhlNDQzMmUyOWI3ZCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/schema.ts#L199-L207",
+          "version": "repo-lines-v1:sha256:bbf75273c4a33a834f032a5730cb24f4ec56516c8d7628d02d49f32ef4841210:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTI3M2NhMzM0ZjA5YTNiZjBlZWI1ZjRiYjEwOTAzY2VkMDNjODFhYWQxM2VkOGVlNjFiN2NlMzViYWQ1MmJjYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTc5ODdiMjQwYjQ0YWQ5OWViYmE2NjUwMjU1M2FjMWE4OGZlYTYwMDcyYmI0ZGI5YmE0NTE5MTYzYTgxZDA0NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmMzYjc2YzliMGFkOTA4YTBhMTlhZWJkM2FkNzFhNTRlYzdmYzI5NGE4YjRhODQ0YjVhNGZkNzI2ZjgxYmIwOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDA4NDQ1Y2Q1NjNmZTI1NmQxMTk5MDdlNWU3Y2NjNjY2ZTdiNzIzYzZjNWI0NGU0MzkwNGQxMmMyNTQxOGY0ZSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/service.ts#L121-L125",
+          "version": "repo-lines-v1:sha256:d786725caabf958363a0fd070ee0fb677ac83d9b94878371e7eaa36bfb593bad:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjk4NzNlZTJjZGI1NWFlZDUyYmExOGQ4MzYxYTExYzFmZTFjZGIzY2ZiZDE0ZjE2Nzc3YTkzZDVlOGY4NzI4OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzA2NDhmNzdmZDVhOWM2M2IzY2RkMGFmNDlkYWExMjk5MjIwYjc1NDFlODhjYTE3ZWZlMWE2YTExNGI5ZmYyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWE4MGExYjMwYTlmNzVmMDNhMzJmYzg3ZDc2N2U5ZWQyYTVmMmI1NzNiN2ZlYjE5Y2I0MWI5YmVkODg5Mzg2MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDc4NDRlNjhmNWQ5NGVhYmVhNzU2ZmRiZTMwN2Y4NmQ4ZDVjMDdlMjcwOWE1NzZmY2UzNTZmOGEwNWVlOGNlNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1afaa12016174a819177f5dbadb975dc",
+      "statement": "A change to instructions or repositories marks the project Wiki as due.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/service.ts#L170-L172",
+          "version": "repo-lines-v1:sha256:eeb8b2c70efb3bdcb5d7897a76698dfc87aa19c47e8fbaa3cf1293011a763f9d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY0MjJjNGMxMzBkZGYyOWI4MDliMmVjNzBhYWVhNmIzOTYzOWI5YzU1NjQxNDQ5MmI3NzhkZTVkODdkM2UwOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGY4YWM5MWQ3NzlhOTZiZDZhYmQxZjNkNWRlYTlhYjY0NWQwYWMxZWMyYmVlZDExZjhlYzg0Mzg5ZTgzNjA1OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjMxOTBmNjE4M2NhYjExNWQ1NjU3YTgxZDIwY2E4NjllYTE2ZTM5ZmQzMjVhYmFlZmRhMTZmOTAzMzZiYjZiMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzZkMmVjODg0YTE5YWRjYjgwYjQyMWFiMmVlNzYxZDJjZjU0N2ZjMDFlZTBjN2I0NGVmM2NhN2I4YmMzNTE3ZCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/service.ts#L202-L202",
+          "version": "repo-lines-v1:sha256:8eb5b81ed01f07644ecd305c7c6df9fb5659bfd1dd5695c68927b6e4e607dc8c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGViNWI4MWVkMDFmMDc2NDRlY2QzMDVjN2M2ZGY5ZmI1NjU5YmZkMWRkNTY5NWM2ODkyN2I2ZTRlNjA3ZGM4YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGViNWI4MWVkMDFmMDc2NDRlY2QzMDVjN2M2ZGY5ZmI1NjU5YmZkMWRkNTY5NWM2ODkyN2I2ZTRlNjA3ZGM4YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWFjMjBmMjVkNGExMWYxNjA5ZWJmZTg5YmRlYjUwMjU1MTYzYTllZmVmMTY0YjZjNzVmZmVlYmQwNWU4Mzc4NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzYzZDUyYTNlYmYyZjk4ODBkMmU2ODQ2N2U5NDMzNDdmZTczZjIzMjAwNDE4YjQ0YTM4NzM2YWRiMDRlMTIzYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_989c01544dc74b419dc4f6d90e44bcee",
+      "statement": "Only a Bot's owner can move it into a project, and a Bot that others talk to can join only a team-visible project.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/conversation.ts#L105-L124",
+          "version": "repo-lines-v1:sha256:0d4052e011d45bf32f48d43f6659c4bee5445f67c5c89fb29d0b154a789df5d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4ZDhiMzg4MGVkNWRlODM2NWU2NGVmNGI1ZGU0NmJlYzhlM2NkOWU1ZDIyOTg2MDYyYzIyYjIwOWYwYWEwNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkZDVjOWJkNjAyNzIwMzU2YzcyZWFmODc0NzgwZjAzOTg0ZjI3MDAzNmRhZTUyOTQ2MGJjMWVmYmU2YTNmMTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFlODk3ZTNhODg2YWUzZGY4MmZlZGJmZDA2NTc2NTBmNWIzYTg1ODI4MTgzYzc2ZjkxODA1YmRmYTFiN2Y0NDYifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/conversation.ts#L129-L134",
+          "version": "repo-lines-v1:sha256:a91b2838a1ddab72ac8f8ab6a0e621155e0897014a2a7239a4de2357cdb0403a:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzVkYzY5NzJjZjRmYjA0YmRmYmNkYjY5OWM5NjdkZGRkZDk0YjIxMjBhN2ZhMWY2MTlhZjU5OTg2ZmZhMDQxZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBjMWYxODhmMTQyZWQ3YTgyNDY4MGIyMDcxNzJjNTUxOWJjNjE0YTQ4ZmRhN2NmMTY3ZWRiOGRkZjc5OTU2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTNkODMwY2FhOTkwOWJhMzc1YWRmNDQ1YTdlYmM2M2U5NDYxNTA0YTQ1ODE0OWQ1YjYzNzc4NmUxM2RhZGIxMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGNhM2U2NjkzNGY1MDcyOTA0OGQ4NDU3Y2Y4N2YyODg4ODM4ZjhlZTAyMjJlZTc0MDcxMzZjNDM4ODA1ZGVjYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b06c605da8cc4669be538c4d2a977cc1",
+      "statement": "A new task takes its project from its first message only when it has no project yet and its owner can see the project.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/conversation.ts#L38-L57",
+          "version": "repo-lines-v1:sha256:e545d1eeae8cf1dc7e41da080ce2cad293f25e19b6d25116dee4b576469f3442:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ODNmMWI0OTQzMDdhNTA3MjI2MmMzMzE0OWMwOTgyNTdlYjU0NmZjOWQzYmQ3NTJlMWI0MDU4NDEyOGU5YWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZWE0YzRmYWI4YmRmMWQyMzM4Y2M4ZDcwZWM3MDBjNGU5NjE3NDM0YWNkZWQ4OWYyNGNmMWFlMzg2NmE3ZjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0ZWVmZGFmODM1ZDQxZjAyN2FmNWVmYzcyZTQzODBkYzQ3MDk0NmEzNjg3ZDFjMzE0NzMxZWQ2YzI4MjhmNGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyNzczYjY5NTAzM2RmMTU3MjM1NDU1YTdkZjU3YmZmMDJiYzJiOTEwZTNhMGQ1NTljNzVmNzNmM2FjZTY4MDYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_53e86faab2ef41b496228d626a36bf74",
+      "statement": "The Wiki sweep runs every minute, and the Wiki timing uses a 15 minute calm period, a two hour maximum wait and a 10 minute lease.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/wiki/due.ts#L18-L23",
+          "version": "repo-lines-v1:sha256:534c22e2a71111171a006b1e939bfc75b01ad2c41678548ff553f2ba80b9e745:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWYwMDVlM2QzMzY4ZWZlNTA0ZGQ5YTA1NTA1OGExZTc1MGNkNTYwMzYxNmMyMWNjZjQ2NTExNzRhNGUwZjg0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQxMGU5MjA1MDE5NjgxYmEwN2M1ZDFmZTkxYjFlZDMxYWQ0MmUwZGU2MGJhMmViNWZkZjJmMDA3NzA0MTM1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDJiMjU0YTgyYTNiMWJkNjI1OTdlNGZjZjNkY2RiNDg0Y2M1OTJjMmM1ZjdiZDk5MzIwODZhM2UzYTI3NDliZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDY0Y2M5NWRmYzdkZTE5OWRlZjdhYjI2NmRlNDliZjE3OTQwZDAzZWVhMmNmYmI5NmMxNjQyYWEwZjNjNzZkZCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/wiki/store.ts#L7-L7",
+          "version": "repo-lines-v1:sha256:21cead38f08ef53b14113bb554d0d20f8c5b7ad07c37eb0187604c68357f22c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjFjZWFkMzhmMDhlZjUzYjE0MTEzYmI1NTRkMGQyMGY4YzViN2FkMDdjMzdlYjAxODc2MDRjNjgzNTdmMjJjNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjFjZWFkMzhmMDhlZjUzYjE0MTEzYmI1NTRkMGQyMGY4YzViN2FkMDdjMzdlYjAxODc2MDRjNjgzNTdmMjJjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGMwYjMyMGFkMzI4ZTZjMmNjM2M2MTNkNTIyY2RkZmE1ZTRkMzgxY2NmMTY0MzhhMTA0MmNmZjI2NjMxNzJlMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGU5NWEzMDVjYWU4Yjc1NjljY2E0ODIxN2M3YjM5OGY3YzU4ZWRjOGFmNGUwMTQ1Y2RlYThjMjBmNGI2NmVkMyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/wiki/due.ts#L202-L207",
+          "version": "repo-lines-v1:sha256:a3e79a6de3b1c712152692234d77bcfc1385f1e2d461b6ce73c1a4230dd625d8:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGRlYjdjMjk0OTQwYjZmMTQwNDIzODIyMjczNjE1NDQxN2JiYmI0NDM5YjM4OWU2ZDI2MzZlZjdiOGI4OTU4ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQ3NWU5NGE5MDRhYzQ5YjMxNTRkNDY3MmE2NmU4NjI5Yjg2ZGFjNzRlM2UyOTM3YmU2OTI3YWUzZGExMWM1MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTM1OTdhZTQ0NjE1OWVjMjBkYmViYzU5OGMxNzcwNTViNjFmMjZkZjg3MDY5NWY4YWQ0OGY0ZWVhYmM3NDMwOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGQzYmUwMzQyOTc3MTkwMTZiYzNkYWFkODMzODYzYjVjN2IwNjkzYzY4M2M4YThjOTBhODc0MDRhMGFhYzU5YiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e8970da9b3ed4442931ee1ef5406b63c",
+      "statement": "The shared project conversation keeps messages and runs in their own collections and refuses private projects.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/talk/store.ts#L6-L7",
+          "version": "repo-lines-v1:sha256:2b56fe32bdb3757421b48614f1a1c0e7c366cbc4c48efb4405643043803807e6:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjBiZmZjZWQwYTY5M2EzN2NhYTRkNGVmYTZmMGMzNTY1ODk4MTZmMWFhMDNkMmJkODEzNzY3YTkyMzlkNmQ4MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWE2YmQyMmE4ZDNiODFlM2I2MzdjYjI3Nzg3OTc5MDJmYmNhMzk1ZWYzYjhkOGZjMGMxYWUxYzI3MTY2MzBmMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2Y5MjViN2I4YTZmOGNlNDc2NDllYzVkNTdiNDM1NWFhNGE1NzkyYzFiZjM4YjU1OWE2OTc2ZmI0NTgyMDM2ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2U1MTNiYjIzZjlmN2MwNmMzZTI2YTIxNmFkMWRhN2IxMjFiMDFjNzM3ZTM4OTFlY2QwYmEwMWNjOTQ4NDlmNyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/talk/access.ts#L16-L23",
+          "version": "repo-lines-v1:sha256:e0939375ca8af31b390b663b49d24e44007d127a1a3c3533d19363836871e9fc:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWU3YWI0ZTg4YmI3YjdkOGIzZWJhZTcxZmRjZWE1ODIxOWNlOTA5Yjk1ZWY4NThjZTFkNDc3OTAwOTdkYTAwZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGZmMGUyNTFhMzkxZjBhYzhkN2VlOTcyYmVlNTM4M2Q2MGJlNjY3YjE1NjIwMDRmNDFlNGMyNzUyNDQyYmEwZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjlmYzM5Y2IzNWE0ODhiNmQ0MDNmMjdkMDcwOTJkM2Q2MTlkM2MzOWNjNTQ0YTUzMTYyOWZjNDYxY2Q0ZGViMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e5101449a27a44c2942cbd85a728ebe6",
+      "statement": "The shared project conversation is off unless MEXERICA_PROJECT_TALK is set to true.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-memory.ts#L17-L18",
+          "version": "repo-lines-v1:sha256:3fb8f77f8182bc45b56a141633f58e3f5baf56c77ec4812938427135fb644196:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhlYjJjMDFiMGM4N2QzY2U3OWM1MTlkM2FkY2U2YTdlMzJmMjRjNDAzOWJiNWE4ODg5MzcyODNiMmMxODhmNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTllZmE3MjA2NGE5ZDA1Y2E4MWE5MGIzN2ZmOWEyNGYyZjkyM2MxYTUxZTE0NjM1NjU2YjZjNmYyNGU5NzUyNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmY5YmMxYThlZDA3NDk3NWIxNTkyNTZkYmVkYjBiZDgzNDkzNmFiMzgwZTQ1MDYwMzVjNDRiOWI4OTcxNzI5YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTRmNGEzOWM0OTk3ODEwMGQyYTI1ZTUwYTk2NTExMGNkNzhiZTYyYWJmZmIxNTRjZjc3MTZiYjU4MWVlNDE5MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_065c6cc39b254b4a93b4f300c29d4a3d",
+      "statement": "The Vault gate only takes items away: an item passes only when it is shared with the computer already.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/vault/gate.ts#L1-L3",
+          "version": "repo-lines-v1:sha256:133bc7379c9f1c7452b1d3634b2cf784fa1c0296cb95f1acc5175b35e398b095:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmE0ZGE3OGQ3NTU1ZGM3YWZkM2IzYTA2ZDgxYTE0OTUwYzU3YzdmMTZiYWU3N2M5OTJlYjdhYTkyNzAzYzIwNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNhNjcyNGEzYzJjNTNjMzk0MTFhZDY3ZmJjODI1ZTQ0NzJkMWY2NDNlMDRhNjFiY2NkMDljZjVjZmY5Yzc3MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDBlNmU3M2I0OGY5MzViMjFkZTk5NGRjZjYyNDY2MjUwMzE1ZGY1MWRjNGVjZjYwYzVkMjYzNjcyZDg2YzdjNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6c71cc6e20514aeeba536a3c2fef1301",
+      "statement": "Each person's groups and placements inside a project are a private layout that stores no conversation or task changes.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/area.ts#L1-L3",
+          "version": "repo-lines-v1:sha256:6c1d6933740eff95b8624c5f09f39097bcbd8d34c2060f6d31c5ccf571e21089:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGM5MTZhYzExZTUyNmY3M2VlZmU4N2FhOGNjOGE3ZDk5MzMzZTdkNDYzYzliNWVjNmU4OTAxMzliMjNhMGEyYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGJmM2M2ZGJhZGEwYTUxMTMyNDg4ZGQ2YmViNGU1OTY2ZGVjYWMzYzUxN2M3Y2VjZmQ4MWY1NmNiMGJmMTU0YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzBhMTc4YzZmNjc2ODRhNjRiMGQ3YWY1MjJkYTBlYzJlYzM0ZjM3OTA5ODg1YTViNTZiZDBkYTk2MzhlMTQxZCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/area.ts#L30-L31",
+          "version": "repo-lines-v1:sha256:607fff9fe1fa20844d7e7653587433dcee507c34a53f70fe3b22d78a9ed74582:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjRiNGEzYzVmYmIxNWM4YTNmNzdhN2RkNDU4NjMxODZlZTMyODc5NzdlZDUwNGQxY2ZhYWIwODBhYTJkYTQzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTg1NTZhNTUyOGRhNzA0ZTdjMThmMWY0Y2RkZWY4OTk0ZGMxNWZiYTYyZDk5ZTMxYjM3YTM1ZmRlMTA5OWU2NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTA2YTFhZTUyN2YxMjBiYzYyOTcyODhhOGU5N2JlOTA0ZTdkZjI0MzUxY2UyZWIyMWUyZmIzZTI0NGY2YjQ2MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjM4ZTVhZDgyNDcyZDU5ODFlOTliNTQ3YWNiMTBmNmFlNmUzOTkyMDM0ZDNjNjllNDEzYjU1YTg5MWEwMzE4NiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_df82f7a1334d451d967f83653597ce99",
+      "statement": "Deleting a project records a deletion before removing its data, so an interrupted delete is finished later.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/service.ts#L207-L228",
+          "version": "repo-lines-v1:sha256:45fcbf0ca269713782513d993a684d58c97dc5d5188c5ba425f004cd5bf75b24:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkYjExM2NiMmJjNjRiN2U0ODI3YmFhNTExNWI5MWJhNjMxMDVjZDFiNjlhNGFhMWJlYWNhYWEwY2ZmNDJmNDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzZWZiYmFlNjBmMzcyNGNmNGU2MzRhYTJjMTIyZmZmNzkzOTY5NjZlMTZlMmUwMDczZjdkNWQ2OTU1MDI1MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2027-01-02T05:33:46.880Z"
+  }
+}

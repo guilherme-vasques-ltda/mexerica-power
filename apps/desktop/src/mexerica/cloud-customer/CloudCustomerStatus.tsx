@@ -9,6 +9,10 @@ import type {
   CloudCustomerOffer,
 } from '../../../shared/mexerica/cloud-customer.ts'
 import type { CloudDisplayStatus } from './cloud-customer'
+import type { ReactNode } from 'react'
+
+/** What goes around the buttons that open the computers, once they are ready. */
+export type ReadyActions = (deviceIds: string[], open: ReactNode) => ReactNode
 
 function statusLabel(status: CloudDisplayStatus): string {
   switch (status) {
@@ -62,6 +66,7 @@ export function CloudCustomerStatus({
   onOpenComputer,
   onResume,
   onOpenSupport,
+  readyActions,
 }: {
   answer: CloudCustomerAnswer
   isAdmin: boolean
@@ -71,6 +76,7 @@ export function CloudCustomerStatus({
   onOpenComputer?: (deviceId: string) => void
   onResume: () => void
   onOpenSupport?: () => void
+  readyActions?: ReadyActions
 }) {
   const status = supportNeeded ? 'needs_support' : cloudDisplayStatus(answer)
   const plan = answer.kind === 'hidden' ? undefined : answer.plan
@@ -79,6 +85,27 @@ export function CloudCustomerStatus({
   const resumeOffer = answer.kind === 'hidden' ? undefined : answer.resumeOffer
   const paymentUrl = status === 'waiting_payment' ? purchase?.paymentUrl : undefined
   const isSubscription = answer.kind === 'subscription'
+
+  const open =
+    status === 'ready' && computers?.length && onOpenComputer
+      ? computers.map(({ deviceId }, index) => (
+          <Button
+            key={deviceId}
+            type="button"
+            variant="secondary"
+            aria-label={
+              computers.length === 1
+                ? t('Open computer')
+                : t('Open computer {n}', { n: formatCount(index + 1) })
+            }
+            onClick={() => onOpenComputer(deviceId)}
+          >
+            {computers.length === 1
+              ? t('Open computer')
+              : t('Open computer {n}', { n: String(index + 1) })}
+          </Button>
+        ))
+      : null
 
   if (!status && !plan && !paymentUrl) return null
 
@@ -152,27 +179,12 @@ export function CloudCustomerStatus({
           </Button>
         </div>
       )}
-      {status === 'ready' && computers?.length && onOpenComputer && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {computers.map(({ deviceId }, index) => (
-            <Button
-              key={deviceId}
-              type="button"
-              variant="secondary"
-              aria-label={
-                computers.length === 1
-                  ? t('Open computer')
-                  : t('Open computer {n}', { n: formatCount(index + 1) })
-              }
-              onClick={() => onOpenComputer(deviceId)}
-            >
-              {computers.length === 1
-                ? t('Open computer')
-                : t('Open computer {n}', { n: String(index + 1) })}
-            </Button>
-          ))}
-        </div>
-      )}
+      {open &&
+        computers &&
+        (readyActions?.(
+          computers.map(({ deviceId }) => deviceId),
+          open,
+        ) ?? <div className="mt-3 flex flex-wrap gap-2">{open}</div>)}
       {isSubscription &&
         answer.status === 'ended' &&
         answer.keepUntil &&

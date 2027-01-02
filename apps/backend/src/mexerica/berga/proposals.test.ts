@@ -2,6 +2,7 @@ import { beforeEach, expect, test } from 'bun:test'
 
 import { useAgentBots } from '@/lib/test/doubles/agent-bots'
 import { useDb } from '@/lib/test/doubles/db'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import type { Proposal } from './proposal-store'
 
@@ -241,10 +242,9 @@ test('approving a bot proposal creates it with bypass=false, chosen avatar and e
 
 test('handoff proposal ID stays unchanged and does not count against the bot cap', async () => {
   const { proposalIdFor } = await import('./proposal-store')
-  const { createHash } = await import('node:crypto')
-  const expected = createHash('sha256')
-    .update(JSON.stringify([actor.teamId, actor.userId, actor.sessionId, 'turn-h', 'handoff']))
-    .digest('hex')
+  const expected = sha256Hex(
+    JSON.stringify([actor.teamId, actor.userId, actor.sessionId, 'turn-h', 'handoff']),
+  )
 
   expect(
     proposalIdFor(

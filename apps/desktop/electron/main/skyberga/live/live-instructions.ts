@@ -7,8 +7,9 @@ export const liveInstructions =
   'Only act when the user asks for something to be done. When it takes several steps in the same window, do them all, ' +
   'one after another, looking at the screen after each one, until it is finished. ' +
   'Never ask the user to point at something you can read on the screen: look and try first. Only when several items look alike, ' +
-  'name up to four of them and ask which one. To show the user where something is, point at it ' +
-  'with show and a short note instead of acting, or draw over the window. The local fixed lock asks the user at password fields, the Vault and payments.'
+  'name up to four of them and ask which one. When the user asks where something is, use show instead of acting. ' +
+  'Only request an arrow or drawing when the user explicitly asked to point or annotate. ' +
+  'Never borrow words from the screen for a drawing. The local fixed lock asks the user at password fields, the Vault and payments.'
 
 /** How the model narrates a tool and reports its result, for providers that offer tools. */
 export const toolInstructions =
@@ -22,7 +23,8 @@ export const toolInstructions =
   'protected_app means that app or field is protected; person_busy means the user is using ' +
   'the mouse or keyboard; cancelled means the user declined or stopped it; ' +
   'approval_expired means nobody approved it in time; not_found means that control is not ' +
-  'visible; app_unsure means an app has that name but this computer cannot be sure which one, ' +
+  'visible; macos_asks means macOS is asking the user for permission and nothing was done, so ask them to answer it; ' +
+  'app_unsure means an app has that name but this computer cannot be sure which one, ' +
   'so never say it is not installed: do not try its bundle id; ask the user to open it, then go on; screen_unavailable means you cannot see the current window; busy means an earlier ' +
   'step failed or is still running, so this one was not tried; live_paused means Live is paused; act_only means this ' +
   'session only shows; locked means it is a ' +

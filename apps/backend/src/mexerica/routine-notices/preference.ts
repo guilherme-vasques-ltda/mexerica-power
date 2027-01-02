@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { AppError } from '@/lib/errors'
 import { users } from '@/lib/identity/shared'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import {
   activePersonalOwner,
@@ -47,9 +48,7 @@ export async function currentRoutineAddress(userId: string) {
   return {
     email: email.data,
     language: account.language ?? null,
-    key: createHash('sha256')
-      .update(JSON.stringify([userId, email.data]))
-      .digest('hex'),
+    key: sha256Hex(JSON.stringify([userId, email.data])),
   }
 }
 

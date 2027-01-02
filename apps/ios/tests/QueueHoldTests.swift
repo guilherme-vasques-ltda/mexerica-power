@@ -44,6 +44,7 @@ enum QueueHoldTests {
 
     private static func ignoresAnotherReason() {
         check(queue(#"{"held":{"reason":"approval"},"messages":[]}"#).held == nil, "only the usage limit counts as a hold")
+        check(queue(#"{"memoryHeld":true,"messages":[]}"#).held?.notice().contains("no free memory") == true, "a computer without memory says so")
     }
 
     private static func saysWhenTheHeldQueueRuns() {

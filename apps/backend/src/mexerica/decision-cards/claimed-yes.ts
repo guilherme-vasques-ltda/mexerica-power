@@ -4,12 +4,15 @@ import { agentConversations } from '@/lib/agent/db/shared'
 
 import { closeCard, waitingCard } from './store'
 
-import type { WaitAddress } from './store'
+import type { KeptMarks } from './kept-yes'
+import type { ApprovalCard, WaitAddress } from './store'
 import type { PreviewDecision } from '@/lib/claude-code-preview/decision-waiter'
 
-export type YesMarks = {
-  /** When the person said yes: their computer forgets it with its turn. Without a decision, it was asked again. */
+export type YesMarks = KeptMarks & {
+  /** When the person said yes, until a turn closes the card: their computer forgets it with its turn. */
   yesAt?: Date
+  /** Its yes never reached the computer, which asked the person again. */
+  askedAgain?: true
   /** A yes nobody can say reached its call, or whose payment `left`: the Agent is told to check. */
   unconfirmed?: 'unknown' | 'left'
 }
@@ -72,8 +75,9 @@ export async function noteYes(wait: WaitAddress, resolutionId?: unknown) {
 }
 
 /**
- * A card nobody answered closes with its turn. One with a yes stays for the cleanup to tell. One that
- * asks again what the person had allowed expires instead, so they still see it and may answer.
+ * A card nobody answered closes with its turn. One with a yes stays for the cleanup to tell. One past
+ * its time, as when every server was away, or that asks again what the person had allowed expires
+ * instead, so they still see it and may answer.
  */
 export async function closeUnanswered(wait: WaitAddress, now = new Date()) {
   const { sessionId, waitId } = wait
@@ -82,44 +86,62 @@ export async function closeUnanswered(wait: WaitAddress, now = new Date()) {
     { projection: { approvalCards: 1 } },
   )
   const cards = row?.approvalCards ?? []
-  const call = cards.find((card) => card.waitId === waitId)?.toolCallId
-  const askedAgain = cards.some(
-    (card) =>
-      card.waitId !== waitId &&
-      card.toolCallId === call &&
-      card.yesAt !== undefined &&
-      !card.decision,
-  )
+  const { toolCallId: call, deadlineAt } = cards.find((card) => card.waitId === waitId) ?? {}
+  const askedAgain = cards.some((card) => ranAs(card) === call && card.askedAgain)
+  const expires = askedAgain || (deadlineAt !== undefined && deadlineAt <= now)
   const open = { ...waitingCard(wait), yesAt: { $exists: false } }
 
   await agentConversations().updateOne(
     { sessionId, approvalCards: { $elemMatch: open } },
     {
       $set: {
-        'approvalCards.$.status': askedAgain ? 'timed_out' : 'finished',
+        'approvalCards.$.status': expires ? 'timed_out' : 'finished',
         'approvalCards.$.resolvedAt': now,
-        ...(askedAgain && { 'approvalCards.$.timedOutAt': now }),
+        ...(expires && { 'approvalCards.$.timedOutAt': now }),
       },
+      ...(!expires && { $unset: { 'approvalCards.$.action': '' } }),
     },
   )
 }
 
-/** The computer asks about the call again, so the yes never reached it: a new card takes its place. */
+/**
+ * The computer asks about the call again, so the yes never reached it: a new card takes its place.
+ * Until that card is on record this one is not done with, or a server that dies between them loses the yes.
+ */
 export async function dropUnheardYes(wait: WaitAddress) {
-  await agentConversations().updateOne(
+  const { matchedCount } = await agentConversations().updateOne(
     {
       sessionId: wait.sessionId,
       approvalCards: {
         $elemMatch: {
           waitId: wait.waitId,
           actorUserId: wait.userId,
-          status: 'finished',
-          decision: 'allow',
           runtimeReleased: { $ne: true },
           'payment.usedAt': { $exists: false },
+          $or: [
+            { status: 'finished', decision: 'allow' },
+            { status: 'waiting', yesAt: { $exists: true } },
+            { askedAgain: true },
+          ],
         },
       },
     },
-    { $unset: { 'approvalCards.$.decision': '' }, $min: { 'approvalCards.$.yesAt': new Date() } },
+    {
+      $set: {
+        'approvalCards.$.status': 'finished',
+        'approvalCards.$.resolvedAt': new Date(),
+        'approvalCards.$.askedAgain': true,
+      },
+      $unset: { 'approvalCards.$.decision': '', 'approvalCards.$.action': '' },
+    },
   )
+
+  return matchedCount > 0
 }
+
+/** The call its yes lets run: the one that asked, or the same one made again after a crash. */
+export const ranAs = ({ spentBy, toolCallId }: ApprovalCard) => spentBy ?? toolCallId
+
+/** Whether the card that took its place is on record. */
+export const hasNewCard = (card: ApprovalCard, cards: ApprovalCard[]) =>
+  cards.some((other) => other.toolCallId === ranAs(card) && other.askedAt > card.askedAt)

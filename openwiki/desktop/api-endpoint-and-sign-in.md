@@ -5,8 +5,10 @@ description: How Mexerica Desktop chooses which backend server to talk to (apps/
 tags: [desktop, electron, api-endpoint, self-hosting, auth, sign-in]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2027-01-02T03:52:41.325Z
 sources:
+  - id: openwiki-source-c2e1a2309741d1ec817059b6
+    resource: repo://apps/backend/src/mexerica/identity.json
   - id: openwiki-source-20fb6a5a8e4b948854e5a1c5
     resource: repo://apps/desktop/electron/api-endpoint.test.ts
   - id: openwiki-source-cb65cab512adc293f83d9fac
@@ -15,44 +17,40 @@ sources:
     resource: repo://apps/desktop/electron/auth-session.ts
   - id: openwiki-source-931a6d81cfb9329200ebe35e
     resource: repo://apps/desktop/electron/auth.ts
-  - id: openwiki-source-6e09d4ae79cb9e732387df48
-    resource: repo://apps/desktop/electron/auth/passkey-ceremony.test.ts
   - id: openwiki-source-f6ab989e635b20777607d1e6
     resource: repo://apps/desktop/electron/auth/passkey-ceremony.ts
-  - id: openwiki-source-ea4166fc3686ddc0c336d69c
-    resource: repo://apps/desktop/electron/auth/passkey-page.test.ts
   - id: openwiki-source-1e2c1d54ae696a4005b981b0
     resource: repo://apps/desktop/electron/auth/passkey.ts
   - id: openwiki-source-3f7dabbab332a5d424fcfb42
     resource: repo://apps/desktop/electron/auth/token-store.ts
-  - id: openwiki-source-fe7fb919036ee538a055e231
-    resource: repo://apps/desktop/electron/backend-socket.test.ts
   - id: openwiki-source-553908250cc4e9b4ed5c39e6
     resource: repo://apps/desktop/electron/backend-socket.ts
   - id: openwiki-source-61a6799ae5bdf4d3bcc73959
     resource: repo://apps/desktop/electron/cli-config-path.ts
   - id: openwiki-source-a35813ba7a5e695122ebf2c8
     resource: repo://apps/desktop/electron/main/channels-app.ts
-  - id: openwiki-source-d29b84f856b689584bae4416
-    resource: repo://apps/desktop/electron/mexerica/availability.test.ts
-  - id: openwiki-source-4e1fb56bd3114568658fce44
-    resource: repo://apps/desktop/src/app/startupAuth.test.tsx
   - id: openwiki-source-9451bc17a801d505d2e2a182
     resource: repo://apps/desktop/src/app/startupAuth.ts
   - id: openwiki-source-db43bb25e29503a7eb7d5310
     resource: repo://apps/desktop/src/components/MfaCodeForm.tsx
-  - id: openwiki-source-7ef176dcc7fa594e3b0d55ec
-    resource: repo://apps/desktop/src/components/sidebar/sidebarModeStore.test.ts
+  - id: openwiki-source-3c58873199e5508e22046ce5
+    resource: repo://apps/desktop/src/components/sidebar/sidebarModeStore.ts
+  - id: openwiki-source-6c47f34decd58e56de9784fb
+    resource: repo://apps/desktop/src/components/sidebar/swipe-gesture.ts
   - id: openwiki-source-2b4c09481fa7167b54404e13
     resource: repo://apps/desktop/src/lib/passkeyFailure.ts
   - id: openwiki-source-e5d71bc94f9bd1b7e8522396
     resource: repo://apps/desktop/src/mexerica/availability.ts
-  - id: openwiki-source-4ab74900f610e475da666cac
-    resource: repo://apps/desktop/src/views/settings/PasskeyList.tsx
-  - id: openwiki-source-8dc77ec8eaa95c3f4a4ba2e7
-    resource: repo://apps/desktop/src/views/settings/TwoFactorSection.tsx
+  - id: openwiki-source-425b9bdc55daa7f7eabd539f
+    resource: repo://apps/desktop/src/mexerica/security/PasskeysBlock.tsx
+  - id: openwiki-source-a2c970be6052f1c29523740b
+    resource: repo://apps/desktop/src/mexerica/security/twoStepText.ts
+  - id: openwiki-source-3f2bb0ba375b27023b7758ad
+    resource: repo://apps/desktop/src/mexerica/security/TwoStepVerification.tsx
   - id: openwiki-source-45d9b3c65a343567ea171ac0
     resource: repo://apps/desktop/src/views/settings/twoFactorAvailability.ts
+  - id: openwiki-source-c7cd6cc0de438eeb840c9280
+    resource: repo://brand/local-paths.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -67,8 +65,8 @@ itself.
 `apps/desktop/electron/api-endpoint.ts` decides the backend when the module
 loads, in this order:
 
-1. **Launch-time `NUPHOS_API_URL`** (or the legacy `ATLAS_API_URL`) from the
-   environment. `bun run dev` sets it to the local backend
+1. **Launch-time `MEXERICA_API_URL`** (or the legacy `NUPHOS_API_URL` or `ATLAS_API_URL`)
+   from the environment. `bun run dev` sets it to the local backend
    (`scripts/dev-desktop.ts`), so a dev build never falls through to the built-in backend.
 2. **The endpoint saved from the sign-in screen**, read from a file next to the
    CLI's sign-in: `<cli config without .yaml>.api-url`, e.g.
@@ -83,7 +81,7 @@ loads, in this order:
 
 ```text
 flowchart TD
-  A{NUPHOS_API_URL or<br/>ATLAS_API_URL set at launch?} -- yes --> L[use launch-time URL]
+  A{MEXERICA_API_URL, NUPHOS_API_URL or<br/>ATLAS_API_URL set at launch?} -- yes --> L[use launch-time URL]
   A -- no --> B{saved .api-url file<br/>next to cli.yaml?}
   B -- yes --> S[use saved origin<br/>and mirror it into NUPHOS_API_URL]
   B -- no --> C[https://api.mexerica.app]
@@ -104,7 +102,8 @@ processes the app spawns (the local runtime, CLIs) inherit it, and is handed to
   may.
 - `setApiUrl(raw | null)` — saves a new endpoint (only its origin is kept; it
   must be `http(s)`) or, with `null`, deletes the saved file and restores the
-  launch-time URL — not the built-in one — and moves the auth session to it.
+  launch-time URL (the built-in one when the app was launched without one) and moves
+  the auth session to it.
 - `saveBackend(api)` and `useAccount(api, token, userId)` — used by sign-in to
   persist a backend and activate an account on the backend that issued its token.
 
@@ -163,9 +162,9 @@ reloading with the same account keeps the selected page.
 
 Backend-side flows are described in [Authentication](../backend/auth-and-identity.md).
 
-In Settings, `TwoFactorSection` checks `canTurnOnTwoFactor` before starting
-enrollment. A storage refusal disables **Turn on** and displays localized
-guidance. See [MFA](../backend/auth-and-identity.md#mfa) for older servers.
+In Settings, `TwoStepVerification` (`src/mexerica/security/`) checks
+`canTurnOnTwoFactor` before starting enrollment. A storage refusal disables
+**Turn on** and shows localized guidance. See [MFA](../backend/auth-and-identity.md#mfa) for older servers.
 
 ### Where the token lives
 
@@ -221,9 +220,10 @@ endpoint names.
 ## Passkeys
 
 `PASSKEYS_ENABLED` is on in this build. Settings uses it to gate enrollment;
-the MFA form also needs a passkey handler. The main process checks the switch
-before opening the system browser. `electron/auth/passkey-page/` contains the
-localized WebAuthn page served at `/passkey` on the product's own domain.
+the MFA form also needs a passkey handler and a computer on this device. The main
+process checks the switch before opening the system browser. The page the browser
+opens is `/passkey` on the product's web domain (`passkeyPageUrl` in
+`electron/auth/passkey-ceremony.ts`).
 Desktop sends options in the URL fragment and receives
 the result through its loopback listener. The app distinguishes cancellation,
 an unreadable response, a timeout and an unavailable browser step from other

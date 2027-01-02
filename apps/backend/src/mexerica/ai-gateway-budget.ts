@@ -1,3 +1,5 @@
+import { isRecord } from '@/mexerica/is-record'
+
 import { signedToolCalls } from './ai-gateway-google'
 import { carriedImages, imagePart } from './ai-gateway-images'
 
@@ -26,9 +28,6 @@ const FORWARDED = [
   'reasoning_effort',
 ]
 
-const isObject = (value: unknown): value is Json =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
 /** What a request's tools are: only functions the caller runs, tools the provider runs, or malformed. */
 export type ToolKind = 'client' | 'hosted' | 'invalid'
 
@@ -39,11 +38,11 @@ function clientTool(tool: Json): boolean {
   if (Object.keys(tool).some((key) => key !== 'type' && key !== 'function')) return false
   const fn = tool.function
 
-  if (!isObject(fn) || Object.keys(fn).some((key) => !FUNCTION_TOOL_KEYS.has(key))) return false
+  if (!isRecord(fn) || Object.keys(fn).some((key) => !FUNCTION_TOOL_KEYS.has(key))) return false
   if (typeof fn.name !== 'string' || fn.name === '') return false
   if (fn.description !== undefined && typeof fn.description !== 'string') return false
   if (fn.strict !== undefined && typeof fn.strict !== 'boolean') return false
-  if (fn.parameters !== undefined && !isObject(fn.parameters)) return false
+  if (fn.parameters !== undefined && !isRecord(fn.parameters)) return false
 
   return true
 }
@@ -74,7 +73,7 @@ export function toolKind(request: Json): ToolKind {
   if (tools !== undefined) {
     if (!Array.isArray(tools)) return 'invalid'
     for (const tool of tools) {
-      if (!isObject(tool) || typeof tool.type !== 'string' || tool.type === '') return 'invalid'
+      if (!isRecord(tool) || typeof tool.type !== 'string' || tool.type === '') return 'invalid'
       if (tool.type !== 'function') {
         hosted = true
         continue
@@ -91,13 +90,13 @@ export function toolKind(request: Json): ToolKind {
 
   if (badString) return 'invalid'
   if (choice === undefined || typeof choice === 'string') return hosted ? 'hosted' : 'client'
-  if (!isObject(choice) || typeof choice.type !== 'string' || choice.type === '') return 'invalid'
+  if (!isRecord(choice) || typeof choice.type !== 'string' || choice.type === '') return 'invalid'
   if (choice.type !== 'function') return 'hosted'
 
   const fn = choice.function
   const badFunction =
     Object.keys(choice).some((key) => key !== 'type' && key !== 'function') ||
-    !isObject(fn) ||
+    !isRecord(fn) ||
     Object.keys(fn).some((key) => key !== 'name') ||
     typeof fn.name !== 'string' ||
     fn.name === '' ||
@@ -110,7 +109,7 @@ export function toolKind(request: Json): ToolKind {
  * only beside the tools the caller declined, never alone, which providers reject. */
 function cleanToolChoice(choice: unknown, hasTools: boolean): unknown {
   if (typeof choice === 'string') return choice === 'none' && !hasTools ? undefined : choice
-  if (isObject(choice))
+  if (isRecord(choice))
     return { type: 'function', function: { name: (choice.function as Json).name } }
 
   return undefined
@@ -178,7 +177,7 @@ export function boundedInput(request: Json, images = false): boolean {
       (Array.isArray(content) &&
         content.every(
           (part: unknown) =>
-            isObject(part) &&
+            isRecord(part) &&
             (part.type === 'text' || (images && imagePart(message as Json, part))),
         ))
     )
@@ -254,9 +253,9 @@ export function costOf(settings: AiGatewaySettings, input: number, output: numbe
  * case held. A non-function tool_choice names one more the request asks the provider to run. */
 const hostedCount = (payload: Json): number => {
   const tools = Array.isArray(payload.tools) ? payload.tools : []
-  const carried = tools.filter((tool) => isObject(tool) && tool.type !== 'function').length
+  const carried = tools.filter((tool) => isRecord(tool) && tool.type !== 'function').length
   const choiceHosted =
-    isObject(payload.tool_choice) && payload.tool_choice.type !== 'function' ? 1 : 0
+    isRecord(payload.tool_choice) && payload.tool_choice.type !== 'function' ? 1 : 0
 
   return Math.max(carried, choiceHosted)
 }

@@ -4,6 +4,7 @@
 import { namesOf } from './beside.ts'
 import { books, finishes, isDrawn, subscribes } from './booking-labels.ts'
 import { careOf } from './careful-labels.ts'
+import { putsOff } from './notice-labels.ts'
 
 import type { WorkStep } from './work-step.ts'
 
@@ -46,6 +47,12 @@ const ELSEWHERE = new Set(
 export const ofPage = (label: string) =>
   books(label) || careOf(label.normalize('NFKC').toLowerCase()).signs
 
+const TIME = String.raw`\p{Nd}{1,2}(?:(?::|\s?h\s?)\p{Nd}{2}(?:\s?h)?(?:\s?[ap]\.?\s?m\.?)?|\s?h|\s?[ap]\.?\s?m\.?)`
+const HOUR = new RegExp(`^(?:(?:às|as|at|a las|à)\\s)?${TIME}(?:\\s?[-–—]\\s?${TIME})?$`, 'iu')
+
+/** A button that only says an hour, as on a page where one is booked. Nobody is written to there. */
+export const isHour = (label: string) => HOUR.test(label.normalize('NFKC').trim())
+
 /** What only shows, sorts or copies something, by how its name begins. */
 const SHOW_WORDS = list(`
     see | show | view | more | less | details | expand | collapse | menu | help | filter | sort | copy | print | preview
@@ -73,6 +80,26 @@ const inDoubt = (label: string) => {
   return sendsForm(name) && (!SHOWS.test(name) || TWO.test(name)) && !/^\p{Nd}+$/u.test(name)
 }
 
+/** To leave things as they are, in a notice that offers to delete them. */
+const KEEP_WORDS = list(`
+    keep | manter | mantener | conservar | garder | conserver | mantieni | conserva | behalten | beibehalten | zachowaj
+    | оставить | сохранить | залишити | зберегти | pertahankan | simpan | रखें | রাখুন | رکھیں
+  `).join('|')
+const KEEPS_IT = new RegExp(`^(?:${KEEP_WORDS})(?![\\p{L}\\p{M}])|残す|保持|保留|유지|เก็บ`, 'u')
+
+/** Whether a button of a notice only puts it away, and so does nothing else. */
+export function leaves(label: string) {
+  const care = careOf(label.normalize('NFKC').toLowerCase())
+
+  return care.undoes || care.denies || putsOff(label)
+}
+
+/** Whether a button of a notice goes on with what it says: "OK", "Continue", "Install". */
+export const confirms = (label: string) =>
+  !putsOff(label) &&
+  !KEEPS_IT.test(label.normalize('NFKC').toLowerCase().trim()) &&
+  (inDoubt(label) || NEXT.has(bareOf(label)))
+
 /** To keep what was filled in, which on such a page may be the card or the plan. */
 const SAVES = new Set(
   list(`
@@ -89,13 +116,36 @@ const CHOOSES_PLAN = new RegExp(
   'u',
 )
 
+/** To work out a price or see a map: whole names, so nothing else hides in one. */
+const ON_THE_WAY = new Set(
+  list(`
+    calculate | calculate shipping | calculate delivery | estimate shipping | open map
+    | calcular | calcular frete | calcular entrega | calcular envio | calcular o frete
+    | abrir mapa | abrir o mapa
+    | calcular envío | calcular el envío | abrir el mapa
+    | calculer | calculer la livraison | calculer les frais de livraison | ouvrir la carte
+    | calcola | calcola spedizione | calcola la spedizione | apri mappa | apri la mappa
+    | berechnen | versand berechnen | versandkosten berechnen | karte öffnen
+    | oblicz | oblicz dostawę | oblicz koszt dostawy | otwórz mapę
+    | рассчитать | рассчитать доставку | открыть карту
+    | розрахувати | розрахувати доставку | відкрити карту | відкрити мапу
+    | hitung | hitung ongkir | hitung ongkos kirim | buka peta
+    | 送料を計算 | 送料を計算する | 地図を開く | 배송비 계산 | 지도 열기
+    | 计算运费 | 打开地图 | 計算運費 | 開啟地圖
+    | คำนวณค่าจัดส่ง | เปิดแผนที่
+    | शिपिंग की गणना करें | मानचित्र खोलें
+    | শিপিং হিসাব করুন | মানচিত্র খুলুন
+    | شپنگ کا حساب لگائیں | نقشہ کھولیں
+  `),
+)
+
 /**
  * Whether a press may pay, where a card is asked for: a button in doubt, or the one that goes on.
  * What is only drawn as one counts when its whole name finishes or subscribes.
  */
 export const mayPay = (role: string, label: string) =>
   role === 'AXButton'
-    ? inDoubt(label) ||
+    ? (inDoubt(label) && !ON_THE_WAY.has(bareOf(label))) ||
       [NEXT, SAVES].some((names) => names.has(bareOf(label))) ||
       CHOOSES_PLAN.test(bareOf(label))
     : isDrawn(role) && (finishes(label) || subscribes(label))
@@ -126,7 +176,7 @@ export async function unsaidEffect(
 }
 
 /** A name without the arrow or the dots beside it. */
-const bareOf = (label: string) =>
+export const bareOf = (label: string) =>
   (
     label
       .normalize('NFKC')

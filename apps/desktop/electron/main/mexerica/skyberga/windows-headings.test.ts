@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { createDriverWindowObserver } from './driver-window.ts'
+import { windowView } from './window-view.ts'
 import { pageHeadings } from './windows-headings.ts'
 
 const page = { site: 'https://example.test', stepTab: 'win32-edge:element:address' }
@@ -50,6 +51,58 @@ test('a title alone cannot identify a recipient', () => {
   assert.deepEqual(pageHeadings({ ...reading, recipient: ['Ana', 'Bia'] }, page), {
     title: 'Messages',
   })
+})
+
+test('a linked field caption does not prove a title or a recipient', () => {
+  const captions = [{ id: 'address', label: 'Delivery address' }]
+  const native = { ...reading, title: undefined, captions }
+
+  assert.deepEqual(pageHeadings(native, page), { captions })
+  assert.equal(pageHeadings(native, { ...page, site: 'https://other.test' }), null)
+})
+
+test('displays a linked caption only on its unique matching editable field', async () => {
+  const field = {
+    element_index: 1,
+    depth: 0,
+    role: 'AXTextField',
+    automation_id: 'address',
+    label: 'Delivery address',
+  }
+  const unknown = { ...field, element_index: 2, automation_id: 'free-text', label: 'Draft text' }
+  const caption = { id: 'address', label: 'Delivery address' }
+  const cases = [
+    { elements: [field, unknown], captions: [caption], shown: ['Delivery address', ''] },
+    { elements: [field, unknown], captions: [], shown: ['', ''] },
+    {
+      elements: [field, unknown],
+      captions: [{ ...caption, label: 'Other field' }],
+      shown: ['', ''],
+    },
+    { elements: [field, { ...field, element_index: 2 }], captions: [caption], shown: ['', ''] },
+    { elements: [{ ...field, role: 'AXSecureTextField' }], captions: [caption], shown: [] },
+  ]
+
+  for (const { elements, captions, shown } of cases) {
+    const read = createDriverWindowObserver(
+      async () => ({
+        ...document,
+        windowsRead: true,
+        elements,
+        total_element_count: elements.length,
+      }),
+      () => front,
+      undefined,
+      async () => ({ captions }),
+    )
+    const snapshot = await read(intent, new AbortController().signal)
+
+    assert.ok(snapshot)
+    assert.deepEqual(
+      windowView(snapshot).controls.map(({ label }) => label),
+      shown,
+    )
+  }
 })
 
 test('does not use a heading after switching to a tab at the same address', async () => {

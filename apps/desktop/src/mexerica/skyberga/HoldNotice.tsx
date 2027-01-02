@@ -81,15 +81,48 @@ function MessageText({ text }: { text: string }) {
   )
 }
 
+/** What each line of a form of one field is, after the field with its text. */
+const FORM_LINES = [null, 'Option: {name}', 'Ticked: {name}', 'Button: {name}'] as const
+
+/** All that a form of one field takes, a line for each thing, as the page has it. */
+function FormLines({ text }: { text: string }) {
+  const lines = text.split('\n')
+  // A name with a line break of its own leaves no telling which line is which: shown as it came.
+  const known = lines.length === FORM_LINES.length
+
+  return (
+    <p
+      data-bar-message
+      data-bar-form
+      className="whitespace-pre-wrap break-words text-[13px] leading-[18px] text-secondary"
+    >
+      {lines.map((line, at) => {
+        const label = known ? FORM_LINES[at] : null
+
+        return (
+          line && (
+            <span key={at} dir="auto" className="block">
+              {label ? sky(label, { name: line }) : line}
+            </span>
+          )
+        )
+      })}
+    </p>
+  )
+}
+
 function answerAt(button: HTMLButtonElement | null) {
   if (!button || button.disabled || document.visibilityState !== 'visible') return null
   const bar = button.closest('[data-skyberga-bar]')
+  const form = bar?.querySelector('[data-bar-form]')
 
   if (!bar || bar.getAttribute('data-skyberga-bar') === 'small') return null
+  // What a form takes is shown whole or not at all: cut, the yes would be for less than goes.
+  if (form && !visibleCenter(form)) return null
   for (const selector of [
-    '[data-bar-title]',
+    // While the person writes, the box is where the title was.
+    '[data-bar-title], .skyberga-pill input',
     '[data-bar-end]',
-    '[data-bar-action="pause"]',
     '[data-bar-question]',
     '[data-bar-cancel]',
   ])
@@ -144,23 +177,24 @@ export function HoldNotice({ ending, answer }: Props) {
   }, [id, answer])
 
   return (
-    <div
-      data-bar-ending={kind}
-      className="flex flex-col gap-1 border-t border-line-control px-3 py-2"
-    >
+    <div data-bar-ending={kind} className="flex flex-col gap-1 px-3 py-2.5">
       <p
         data-bar-question
         role="alert"
         className="break-words text-[13px] font-semibold leading-[18px] text-main"
       >
         {to ? sky(named, { to }) : sky(plain)}
-        {kind === 'delete' && !to && (
+        {kind === 'delete' && !to && !message && (
           <span className="block text-[12px] font-normal leading-4 text-secondary">
             {sky('I could not tell what will be deleted.')}
           </span>
         )}
       </p>
-      {message && <MessageText key={id} text={message} />}
+      {message && what === 'form' ? (
+        <FormLines text={message} />
+      ) : (
+        message && <MessageText key={id} text={message} />
+      )}
       {message === null && (
         <p data-bar-message className="text-[13px] leading-[18px] text-secondary">
           {sky('It has a password or a code. Check it in the window.')}
@@ -177,7 +211,9 @@ export function HoldNotice({ ending, answer }: Props) {
         </Button>
         <Button ref={button} data-bar-yes size="sm" onClick={() => answer({ type: 'holdYes', id })}>
           {sky(
-            kind === 'send' && (what === 'message' || message !== undefined) ? 'Send message' : yes,
+            kind === 'send' && what !== 'form' && (what === 'message' || message !== undefined)
+              ? 'Send message'
+              : yes,
           )}
         </Button>
       </div>

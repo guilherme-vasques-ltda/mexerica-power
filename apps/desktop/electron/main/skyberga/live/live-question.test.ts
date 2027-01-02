@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 import { createAddressed } from '../../mexerica/skyberga/addressed.ts'
 import { createHold } from '../../mexerica/skyberga/hold.ts'
+import { messageShown } from '../../mexerica/skyberga/message-text.ts'
 import { createLiveQuestion } from './live-question.ts'
 import { toolDone } from './live-transport.ts'
 
@@ -63,11 +64,13 @@ function rig(front = 'com.example.chat', focus: AxFacts | null = null) {
     },
     done,
     question,
+    /** The person clicks the button. */
+    confirm: () => hold.accept(hold.current()!.id),
     run: (step: LiveDirectStep) => direct(step, grant, new AbortController().signal),
   }
 }
 
-test('a spoken yes counts only after a silence, and what came before the question does not', async () => {
+test('a spoken no counts only after a silence, and what came before the question does not', async () => {
   const r = rig()
 
   r.question.hear('user', 'apaga isso')
@@ -77,18 +80,17 @@ test('a spoken yes counts only after a silence, and what came before the questio
   assert.ok(r.question.asking())
   r.question.hear('user', 'apaga isso')
   await sleep(60)
-  assert.deepEqual(r.done, [])
-  r.question.hear('user', 'apaga isso sim')
-  assert.equal((await first).ok, true)
-  assert.equal(r.done.length, 1)
+  assert.ok(r.question.asking())
+  r.question.hear('user', 'apaga isso não')
+  assert.deepEqual(await first, { ok: false, reason: 'cancelled' })
   const second = r.run({ action: 'keys', keys: 'cmd+delete' })
 
   await sleep(5)
-  r.question.hear('model', 'sim')
+  r.question.hear('model', 'não')
   r.question.hear('user', 'sim')
   r.question.hear('user', 'sim, mas o outro')
   assert.deepEqual(await second, { ok: false, reason: 'cancelled' })
-  assert.equal(r.done.length, 1)
+  assert.deepEqual(r.done, [])
   r.question.dispose()
 })
 
@@ -238,9 +240,8 @@ test('a Return names everyone, and the next message does not bring them along', 
     const sent = r.run({ action: 'keys', keys: 'return' })
 
     await sleep(5)
-    r.question.hear('user', 'sim')
+    r.confirm()
     assert.equal((await sent).ok, true)
-    r.question.hear('user', '')
   }
 
   r.write('AXTextField', 'Para', 'ana@exemplo.test')
@@ -310,4 +311,115 @@ test('a key cleared for one button is not pressed on the one the cursor moved to
   for (const other of ['Enviar', 'Apagar conta'])
     assert.deepEqual(await run('Nome', null, 'Salvar', other), [[], []], other)
   assert.deepEqual(await run('Número do cartão', 'Ver detalhes', 'Concluir'), [['pay'], []])
+})
+
+test('a key of Live in a notice that deletes asks with what the notice says', async () => {
+  const run = async (keys: string, on: string, says: string[], answer: 'accept' | 'cancel') => {
+    const hold = createHold(
+      { subscribe: () => () => {} },
+      { checkpoint: async () => ({ grant, lookAgain: false }) },
+    )
+    const window = { bundleId: 'com.example.files', windowTitle: '' } as StepWindow
+    const asked: [string, string | null, string | null | undefined][] = []
+    let pressed = 0
+    const question = createLiveQuestion(
+      hold,
+      () => window,
+      () => ({ role: 'AXButton', label: on }),
+      30,
+      () => false,
+      undefined,
+      undefined,
+      {
+        mayPay: () => false,
+        look: async () =>
+          sightOf({
+            bundleId: 'com.example.files',
+            appName: 'Files',
+            windowTitle: '',
+            nodes: [
+              { index: 0, parent_index: null, role: 'AXWindow', notice: true },
+              { index: 1, parent_index: 0, role: 'AXStaticText', label: says.at(0) },
+              { index: 2, parent_index: 0, role: 'AXButton', label: 'Cancelar' },
+              { index: 3, parent_index: 0, role: 'AXButton', label: 'OK' },
+            ],
+          } as never),
+      },
+    )
+
+    hold.subscribe((value) => {
+      if (!value) return
+      asked.push([value.kind, value.to, value.message])
+      // What the notice says may change while the person reads the question.
+      if (says.length > 1) says.shift()
+      hold.shown(value.id, value.check)
+      hold[answer](value.id)
+    })
+    const outcome = await question.guard(async () => {
+      pressed++
+
+      return toolDone
+    })({ action: 'keys', keys }, grant, new AbortController().signal)
+
+    question.dispose()
+
+    return [asked, pressed, 'reason' in outcome ? outcome.reason : null]
+  }
+  const notice = 'Apagar 12 arquivos para sempre?'
+  const question = ['approve', 'OK', notice]
+
+  assert.deepEqual(await run('return', 'OK', [notice], 'accept'), [[question], 1, null])
+  assert.deepEqual(await run('return', 'OK', [notice], 'cancel'), [[question], 0, 'cancelled'])
+  assert.deepEqual(await run('return', 'Cancelar', [notice], 'cancel'), [
+    [question],
+    0,
+    'cancelled',
+  ])
+  assert.deepEqual(await run('space', 'Cancelar', [notice], 'accept'), [[], 1, null])
+  assert.deepEqual(await run('return', 'OK', ['Abrir o anexo?'], 'accept'), [[], 1, null])
+  assert.deepEqual(await run('return', 'OK', [notice, 'Apagar 90 arquivos?'], 'accept'), [
+    [question],
+    0,
+    'target_changed',
+  ])
+})
+
+test('Live leaves a message with something that is not text to the person', async () => {
+  for (const [raw, cards, reason] of [
+    ['Veja hoje', ['Veja hoje'], null],
+    ['Veja \ufffc hoje', [], 'locked'],
+  ] as const) {
+    const hold = createHold(
+      { subscribe: () => () => {} },
+      { checkpoint: async () => ({ grant, lookAgain: false }) },
+    )
+    const asked: (string | null | undefined)[] = []
+    let pressed = 0
+    const question = createLiveQuestion(
+      hold,
+      () => ({ bundleId: 'com.example.chat', appPid: 1, windowId: 2 }) as StepWindow,
+      () => null,
+      30,
+      () => false,
+      async () => messageShown(raw),
+    )
+
+    hold.subscribe((value) => {
+      if (!value) return
+      asked.push(value.message)
+      hold.shown(value.id, value.check)
+      hold.accept(value.id)
+    })
+    question.typed('AXTextArea', 'Mensagem', 'Veja hoje')
+    const outcome = await question.guard(async () => {
+      pressed++
+
+      return toolDone
+    })({ action: 'keys', keys: 'return' }, grant, new AbortController().signal)
+
+    question.dispose()
+    assert.deepEqual(asked, cards)
+    assert.equal('reason' in outcome ? outcome.reason : null, reason)
+    assert.equal(pressed, reason ? 0 : 1)
+  }
 })

@@ -82,7 +82,7 @@ export function folderOf(word: string, cwd: string): string {
 }
 
 /** Whether a glob like `e*` or `[eu]*` may name one of these folders. */
-function mayName(part: string, names: readonly string[]): boolean {
+export function mayName(part: string, names: readonly string[]): boolean {
   const lower = part.toLowerCase()
 
   if (!GLOB.test(lower)) return names.includes(lower)

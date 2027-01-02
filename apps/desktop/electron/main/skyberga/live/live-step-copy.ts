@@ -15,7 +15,10 @@ export type LiveDoing =
   | 'show'
   | 'find'
   | 'check'
-  | Exclude<LiveDirectStep['action'], 'menu' | 'name_text' | 'move_file'>
+  | Exclude<
+      LiveDirectStep['action'],
+      'menu' | 'name_text' | 'move_file' | 'mac_setting' | 'switch_window'
+    >
 /** What a Live tool is doing or how it ended, before it becomes words in the panel's step line. */
 export type LiveStepLine =
   | { kind: 'doing'; doing: LiveDoing; label: string }
@@ -64,12 +67,15 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Cancelled.',
       approval_expired: 'Nobody approved it in time.',
       protected_app: 'This app or field is protected.',
+      macos_asks:
+        'macOS is asking whether Mexerica may control System Events. Answer it yourself, then ask me again.',
       person_busy: 'You are using the mouse or keyboard.',
       target_changed: 'The window was not as expected.',
       unconfirmed: 'I could not confirm it worked.',
       failed: 'It did not work.',
       act_only: 'Keys and scrolling only in Act mode.',
-      locked: 'I stopped: this is a payment or Vault screen. This part is yours.',
+      locked:
+        'I stopped: this is a payment, the Vault or a message with something I can’t show you. This part is yours.',
     },
   },
   'pt-BR': {
@@ -104,12 +110,15 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Cancelado.',
       approval_expired: 'Ninguém aprovou a tempo.',
       protected_app: 'Este app ou campo é protegido.',
+      macos_asks:
+        'O macOS está perguntando se o Mexerica pode controlar o System Events. Responda você e peça de novo.',
       person_busy: 'Você está usando o mouse ou o teclado.',
       target_changed: 'A janela não estava como o esperado.',
       unconfirmed: 'Não consegui confirmar se deu certo.',
       failed: 'Não deu certo.',
       act_only: 'Teclas e rolagem só no modo Agir.',
-      locked: 'Parei: é uma tela de pagamento ou do Cofre. Essa parte é com você.',
+      locked:
+        'Parei: é um pagamento, o Cofre ou uma mensagem com algo que não consigo mostrar. Essa parte é com você.',
     },
   },
   es: {
@@ -145,12 +154,15 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Cancelado.',
       approval_expired: 'Nadie lo aprobó a tiempo.',
       protected_app: 'Esta app o este campo está protegido.',
+      macos_asks:
+        'macOS pregunta si Mexerica puede controlar System Events. Respóndelo tú y vuelve a pedírmelo.',
       person_busy: 'Estás usando el ratón o el teclado.',
       target_changed: 'La ventana no estaba como se esperaba.',
       unconfirmed: 'No pude confirmar que funcionara.',
       failed: 'No funcionó.',
       act_only: 'Teclas y desplazamiento solo en el modo Actuar.',
-      locked: 'Me detuve: es una pantalla de pago o del Cofre. Esta parte es tuya.',
+      locked:
+        'Me detuve: es un pago, el Cofre o un mensaje con algo que no puedo mostrarte. Esta parte es tuya.',
     },
   },
   fr: {
@@ -187,13 +199,15 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Annulé.',
       approval_expired: 'Personne ne l’a approuvé à temps.',
       protected_app: 'Cette app ou ce champ est protégé.',
+      macos_asks:
+        'macOS demande si Mexerica peut contrôler System Events. Répondez vous-même, puis redemandez-moi.',
       person_busy: 'Vous utilisez la souris ou le clavier.',
       target_changed: 'La fenêtre n’était pas comme prévu.',
       unconfirmed: 'Je n’ai pas pu confirmer le résultat.',
       failed: 'Cela n’a pas fonctionné.',
       act_only: 'Touches et défilement seulement en mode Agir.',
       locked:
-        'Je me suis arrêté : c’est un écran de paiement ou du Coffre. Cette partie est pour vous.',
+        'Je me suis arrêté : c’est un paiement, le Coffre ou un message avec un élément que je ne peux pas vous montrer. Cette partie est pour vous.',
     },
   },
   'zh-TW': {
@@ -228,12 +242,14 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: '已取消。',
       approval_expired: '沒有人及時核准。',
       protected_app: '這個 App 或欄位受到保護。',
+      macos_asks:
+        'macOS 正在詢問是否允許 Mexerica 控制 System Events。請您自己回答，然後再說一次。',
       person_busy: '你正在使用滑鼠或鍵盤。',
       target_changed: '視窗與預期不同。',
       unconfirmed: '我無法確認是否成功。',
       failed: '沒有成功。',
       act_only: '按鍵和捲動只能在「執行」模式使用。',
-      locked: '我停下來了：這是付款或保險箱畫面。這部分請你來。',
+      locked: '我停下來了：這是付款、保險箱，或訊息中有我無法顯示的內容。這部分請你來。',
     },
   },
   'zh-CN': {
@@ -268,12 +284,14 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: '已取消。',
       approval_expired: '没有人及时批准。',
       protected_app: '这个应用或字段受保护。',
+      macos_asks:
+        'macOS 正在询问是否允许 Mexerica 控制 System Events。请您自己回答，然后再说一次。',
       person_busy: '你正在使用鼠标或键盘。',
       target_changed: '窗口与预期不一致。',
       unconfirmed: '我无法确认是否成功。',
       failed: '没有成功。',
       act_only: '按键和滚动只能在“执行”模式使用。',
-      locked: '我停下来了：这是付款或保险箱页面。这部分请你来。',
+      locked: '我停下来了：这是付款、保险箱，或消息中有我无法显示的内容。这部分请你来。',
     },
   },
   ja: {
@@ -309,12 +327,15 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'キャンセルしました。',
       approval_expired: '時間内に承認されませんでした。',
       protected_app: 'このアプリまたは欄は保護されています。',
+      macos_asks:
+        'macOS が、Mexerica に System Events の制御を許可するか確認しています。ご自身で答えてから、もう一度頼んでください。',
       person_busy: 'マウスかキーボードを使用中です。',
       target_changed: 'ウインドウが想定と違っていました。',
       unconfirmed: 'うまくいったか確認できませんでした。',
       failed: 'うまくいきませんでした。',
       act_only: 'キー操作とスクロールは実行モードでのみ使えます。',
-      locked: '停止しました：支払いまたは保管庫の画面です。ここはあなたが操作してください。',
+      locked:
+        '停止しました：支払い、保管庫、または表示できない内容を含むメッセージです。ここはあなたが操作してください。',
     },
   },
   ko: {
@@ -349,12 +370,15 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: '취소했습니다.',
       approval_expired: '제때 승인되지 않았습니다.',
       protected_app: '이 앱이나 입력란은 보호되어 있습니다.',
+      macos_asks:
+        'macOS가 Mexerica의 System Events 제어를 허용할지 묻고 있습니다. 직접 답한 다음 다시 요청하세요.',
       person_busy: '마우스나 키보드를 사용하고 있습니다.',
       target_changed: '창이 예상과 달랐습니다.',
       unconfirmed: '잘 되었는지 확인하지 못했습니다.',
       failed: '잘 되지 않았습니다.',
       act_only: '키 입력과 스크롤은 실행 모드에서만 됩니다.',
-      locked: '멈췄습니다: 결제 또는 금고 화면입니다. 이 부분은 직접 해 주세요.',
+      locked:
+        '멈췄습니다: 결제나 금고 화면이거나, 보여 드릴 수 없는 내용이 든 메시지입니다. 이 부분은 직접 해 주세요.',
     },
   },
   th: {
@@ -389,12 +413,15 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'ยกเลิกแล้ว',
       approval_expired: 'ไม่มีใครอนุมัติทันเวลา',
       protected_app: 'แอปหรือช่องนี้ได้รับการปกป้อง',
+      macos_asks:
+        'macOS กำลังถามว่าจะให้ Mexerica ควบคุม System Events ได้หรือไม่ โปรดตอบเอง แล้วขออีกครั้ง',
       person_busy: 'คุณกำลังใช้เมาส์หรือแป้นพิมพ์',
       target_changed: 'หน้าต่างไม่เป็นอย่างที่คาดไว้',
       unconfirmed: 'ยืนยันไม่ได้ว่าสำเร็จหรือไม่',
       failed: 'ไม่สำเร็จ',
       act_only: 'กดปุ่มและเลื่อนได้เฉพาะในโหมดลงมือทำ',
-      locked: 'หยุดแล้ว: นี่คือหน้าชำระเงินหรือหน้าตู้นิรภัย ส่วนนี้คุณต้องทำเอง',
+      locked:
+        'หยุดแล้ว: นี่คือการชำระเงิน ตู้นิรภัย หรือข้อความที่มีสิ่งที่แสดงให้คุณดูไม่ได้ ส่วนนี้คุณต้องทำเอง',
     },
   },
   id: {
@@ -429,12 +456,15 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Dibatalkan.',
       approval_expired: 'Tidak ada yang menyetujui tepat waktu.',
       protected_app: 'Aplikasi atau kolom ini dilindungi.',
+      macos_asks:
+        'macOS bertanya apakah Mexerica boleh mengontrol System Events. Jawab sendiri, lalu minta lagi.',
       person_busy: 'Anda sedang memakai mouse atau keyboard.',
       target_changed: 'Jendelanya tidak seperti yang diperkirakan.',
       unconfirmed: 'Saya tidak bisa memastikan hasilnya.',
       failed: 'Tidak berhasil.',
       act_only: 'Tombol dan gulir hanya di mode Bertindak.',
-      locked: 'Saya berhenti: ini layar pembayaran atau Brankas. Bagian ini untuk Anda.',
+      locked:
+        'Saya berhenti: ini pembayaran, Brankas, atau pesan berisi sesuatu yang tidak bisa saya tampilkan. Bagian ini untuk Anda.',
     },
   },
   'es-AR': {
@@ -470,12 +500,15 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Cancelado.',
       approval_expired: 'Nadie lo aprobó a tiempo.',
       protected_app: 'Esta app o este campo está protegido.',
+      macos_asks:
+        'macOS pregunta si Mexerica puede controlar System Events. Respondelo vos y volvé a pedírmelo.',
       person_busy: 'Estás usando el mouse o el teclado.',
       target_changed: 'La ventana no estaba como se esperaba.',
       unconfirmed: 'No pude confirmar si funcionó.',
       failed: 'No funcionó.',
       act_only: 'Teclas y desplazamiento solo en el modo Actuar.',
-      locked: 'Frené: es una pantalla de pago o de la Bóveda. Esta parte es tuya.',
+      locked:
+        'Frené: es un pago, la Bóveda o un mensaje con algo que no puedo mostrarte. Esta parte es tuya.',
     },
   },
   'pt-PT': {
@@ -510,12 +543,15 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Cancelado.',
       approval_expired: 'Ninguém aprovou a tempo.',
       protected_app: 'Esta app ou campo está protegido.',
+      macos_asks:
+        'O macOS está a perguntar se o Mexerica pode controlar o System Events. Responda você e peça de novo.',
       person_busy: 'Está a usar o rato ou o teclado.',
       target_changed: 'A janela não estava como o esperado.',
       unconfirmed: 'Não consegui confirmar se resultou.',
       failed: 'Não funcionou.',
       act_only: 'Teclas e deslocamento apenas no modo Agir.',
-      locked: 'Parei: é um ecrã de pagamento ou do Cofre. Esta parte é consigo.',
+      locked:
+        'Parei: é um pagamento, o Cofre ou uma mensagem com algo que não consigo mostrar. Esta parte é consigo.',
     },
   },
   hi: {
@@ -550,12 +586,15 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'रद्द किया गया।',
       approval_expired: 'समय पर किसी ने मंज़ूरी नहीं दी।',
       protected_app: 'यह ऐप या फ़ील्ड सुरक्षित है।',
+      macos_asks:
+        'macOS पूछ रहा है कि क्या Mexerica, System Events को नियंत्रित कर सकता है। इसका जवाब आप दें, फिर मुझसे दोबारा कहें।',
       person_busy: 'आप माउस या कीबोर्ड का उपयोग कर रहे हैं।',
       target_changed: 'विंडो वैसी नहीं थी जैसी अपेक्षित थी।',
       unconfirmed: 'मैं पक्का नहीं कर पाया कि यह हुआ या नहीं।',
       failed: 'यह काम नहीं किया।',
       act_only: 'कुंजियाँ और स्क्रॉल केवल काम करें मोड में।',
-      locked: 'मैं रुक गया: यह भुगतान या वॉल्ट स्क्रीन है। यह हिस्सा आपका है।',
+      locked:
+        'मैं रुक गया: यह भुगतान, वॉल्ट या ऐसा संदेश है जिसमें कुछ है जो मैं आपको दिखा नहीं सकता। यह हिस्सा आपका है।',
     },
   },
   it: {
@@ -590,12 +629,15 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Annullato.',
       approval_expired: 'Nessuno ha approvato in tempo.',
       protected_app: 'Questa app o questo campo è protetto.',
+      macos_asks:
+        'macOS chiede se Mexerica può controllare System Events. Rispondi tu, poi chiedimelo di nuovo.',
       person_busy: 'Stai usando il mouse o la tastiera.',
       target_changed: 'La finestra non era come previsto.',
       unconfirmed: 'Non ho potuto confermare il risultato.',
       failed: 'Non ha funzionato.',
       act_only: 'Tasti e scorrimento solo in modalità Agisci.',
-      locked: 'Mi sono fermato: è una schermata di pagamento o della Cassaforte. Tocca a te.',
+      locked:
+        'Mi sono fermato: è un pagamento, la Cassaforte o un messaggio con qualcosa che non posso mostrarti. Tocca a te.',
     },
   },
   bn: {
@@ -630,12 +672,15 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'বাতিল হয়েছে।',
       approval_expired: 'সময়ের মধ্যে কেউ অনুমোদন করেননি।',
       protected_app: 'এই অ্যাপ বা ক্ষেত্রটি সুরক্ষিত।',
+      macos_asks:
+        'macOS জানতে চাইছে Mexerica System Events নিয়ন্ত্রণ করতে পারবে কি না। উত্তরটা আপনি দিন, তারপর আমাকে আবার বলুন।',
       person_busy: 'আপনি মাউস বা কীবোর্ড ব্যবহার করছেন।',
       target_changed: 'উইন্ডোটি প্রত্যাশামতো ছিল না।',
       unconfirmed: 'কাজটি হয়েছে কি না নিশ্চিত করতে পারিনি।',
       failed: 'এটি কাজ করেনি।',
       act_only: 'কী ও স্ক্রল শুধু কাজ করুন মোডে।',
-      locked: 'আমি থেমে গেছি: এটি পেমেন্ট বা ভল্টের স্ক্রিন। এই অংশটুকু আপনার।',
+      locked:
+        'আমি থেমে গেছি: এটি পেমেন্ট, ভল্ট বা এমন একটি বার্তা যাতে এমন কিছু আছে যা আমি দেখাতে পারি না। এই অংশটুকু আপনার।',
     },
   },
   ru: {
@@ -671,12 +716,15 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Отменено.',
       approval_expired: 'Никто не успел подтвердить.',
       protected_app: 'Это приложение или поле защищено.',
+      macos_asks:
+        'macOS спрашивает, может ли Mexerica управлять System Events. Ответьте сами и попросите меня снова.',
       person_busy: 'Вы пользуетесь мышью или клавиатурой.',
       target_changed: 'Окно выглядело не так, как ожидалось.',
       unconfirmed: 'Не удалось подтвердить результат.',
       failed: 'Не сработало.',
       act_only: 'Клавиши и прокрутка доступны только в режиме «Действовать».',
-      locked: 'Я остановился: это экран оплаты или Хранилища. Дальше — вы.',
+      locked:
+        'Я остановился: это оплата, Хранилище или сообщение с тем, что я не могу показать. Дальше — вы.',
     },
   },
   ur: {
@@ -711,12 +759,15 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'منسوخ کر دیا گیا۔',
       approval_expired: 'وقت پر کسی نے منظوری نہیں دی۔',
       protected_app: 'یہ ایپ یا فیلڈ محفوظ ہے۔',
+      macos_asks:
+        'macOS پوچھ رہا ہے کہ کیا Mexerica، System Events کو کنٹرول کر سکتا ہے۔ اس کا جواب آپ دیں، پھر مجھ سے دوبارہ کہیں۔',
       person_busy: 'آپ ماؤس یا کی بورڈ استعمال کر رہے ہیں۔',
       target_changed: 'ونڈو توقع کے مطابق نہیں تھی۔',
       unconfirmed: 'میں تصدیق نہیں کر سکا کہ یہ کام ہوا یا نہیں۔',
       failed: 'یہ کام نہیں کیا۔',
       act_only: 'بٹن اور اسکرول صرف عمل کریں موڈ میں۔',
-      locked: 'میں رک گیا: یہ ادائیگی یا والٹ اسکرین ہے۔ یہ حصہ آپ کا ہے۔',
+      locked:
+        'میں رک گیا: یہ ادائیگی، والٹ یا ایسا پیغام ہے جس میں کچھ ایسا ہے جو میں آپ کو دکھا نہیں سکتا۔ یہ حصہ آپ کا ہے۔',
     },
   },
   gn: {
@@ -751,12 +802,15 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Ojejoko.',
       approval_expired: 'Avave nomoneĩri ára rire.',
       protected_app: 'Ko app térã renda oñangareko.',
+      macos_asks:
+        'macOS oporandu ikatúpa Mexerica oñangareko System Events rehe. Embohovái nde voi, upéi ejerure jey chéve.',
       person_busy: 'Reipuruhína mouse térã teklado.',
       target_changed: 'Ventana ndaha’éi oñeha’arõháicha.',
       unconfirmed: 'Ndaikatúi amoañete osẽporãpa.',
       failed: 'Ndoikói.',
       act_only: 'Tekla ha ñemongu’e Ejapo módope añoite.',
-      locked: 'Apyta: kóva ñehepýre térã Ryru pantálla. Ko vore ne mba’e.',
+      locked:
+        'Apyta: kóva ñehepyme’ẽ, Ryru térã marandu oguerekóva mba’e ndaikatúiva ahechauka ndéve. Ko vore ne mba’e.',
     },
   },
   de: {
@@ -793,12 +847,15 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Abgebrochen.',
       approval_expired: 'Niemand hat rechtzeitig zugestimmt.',
       protected_app: 'Diese App oder dieses Feld ist geschützt.',
+      macos_asks:
+        'macOS fragt, ob Mexerica System Events steuern darf. Antworte selbst und bitte mich dann noch einmal.',
       person_busy: 'Du nutzt gerade Maus oder Tastatur.',
       target_changed: 'Das Fenster war nicht wie erwartet.',
       unconfirmed: 'Ich konnte nicht bestätigen, ob es geklappt hat.',
       failed: 'Hat nicht geklappt.',
       act_only: 'Tasten und Scrollen nur im Modus Handeln.',
-      locked: 'Ich habe gestoppt: Das ist ein Zahlungs- oder Tresorbildschirm. Das übernimmst du.',
+      locked:
+        'Ich habe gestoppt: Das ist eine Zahlung, der Tresor oder eine Nachricht mit etwas, das ich dir nicht zeigen kann. Das übernimmst du.',
     },
   },
   pl: {
@@ -833,12 +890,15 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Anulowano.',
       approval_expired: 'Nikt nie zatwierdził na czas.',
       protected_app: 'Ta aplikacja lub pole jest chronione.',
+      macos_asks:
+        'macOS pyta, czy Mexerica może sterować System Events. Odpowiedz samodzielnie, a potem poproś mnie ponownie.',
       person_busy: 'Używasz myszy lub klawiatury.',
       target_changed: 'Okno nie wyglądało zgodnie z oczekiwaniami.',
       unconfirmed: 'Nie udało mi się potwierdzić, czy zadziałało.',
       failed: 'Nie udało się.',
       act_only: 'Klawisze i przewijanie tylko w trybie Działaj.',
-      locked: 'Zatrzymałem się: to ekran płatności lub Sejfu. Ta część należy do ciebie.',
+      locked:
+        'Zatrzymałem się: to płatność, Sejf albo wiadomość z czymś, czego nie mogę ci pokazać. Ta część należy do ciebie.',
     },
   },
   uk: {
@@ -874,12 +934,15 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       cancelled: 'Скасовано.',
       approval_expired: 'Ніхто не встиг підтвердити.',
       protected_app: 'Цей застосунок або поле захищене.',
+      macos_asks:
+        'macOS запитує, чи може Mexerica керувати System Events. Дайте відповідь самі й попросіть мене ще раз.',
       person_busy: 'Ви користуєтеся мишею або клавіатурою.',
       target_changed: 'Вікно виглядало не так, як очікувалося.',
       unconfirmed: 'Не вдалося підтвердити результат.',
       failed: 'Не спрацювало.',
       act_only: 'Клавіші та прокручування лише в режимі «Діяти».',
-      locked: 'Я зупинився: це екран оплати або Сховища. Ця частина за вами.',
+      locked:
+        'Я зупинився: це оплата, Сховище або повідомлення з тим, що я не можу показати. Ця частина за вами.',
     },
   },
 }
@@ -928,11 +991,18 @@ export function directLine(step: LiveDirectStep): LiveStepLine {
           .join('')
       : step.action === 'open_app' || step.action === 'switch_app'
         ? step.app
-        : ''
+        : step.action === 'switch_window'
+          ? step.window
+          : ''
 
   if (step.action === 'menu') return { kind: 'doing', doing: 'click', label: step.menu }
+  if (step.action === 'mac_setting') return { kind: 'doing', doing: 'check', label: '' }
   if (step.action === 'name_text' || step.action === 'move_file')
     return { kind: 'doing', doing: 'type', label: '' }
 
-  return { kind: 'doing', doing: step.action, label }
+  return {
+    kind: 'doing',
+    doing: step.action === 'switch_window' ? 'switch_app' : step.action,
+    label,
+  }
 }

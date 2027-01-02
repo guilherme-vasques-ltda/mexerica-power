@@ -1,5 +1,6 @@
 // The models the person starred in the composer's picker, kept on this computer.
 import { useSyncExternalStore } from 'react'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 export type ModelFavorite = {
   /** The engine's rail key (`provider:codex`, `card:<runtime>`). */
@@ -66,13 +67,7 @@ export function toggleFavorite(entry: ModelFavorite): void {
   for (const listener of listeners) listener()
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 export function useModelFavorites(): ModelFavorite[] {
   return useSyncExternalStore(subscribe, readFavorites, readFavorites)

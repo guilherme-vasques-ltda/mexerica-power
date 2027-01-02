@@ -1,6 +1,5 @@
-import { createHash } from 'node:crypto'
-
 import { AppError } from '@/lib/errors'
+import { sha256Hex } from '@/mexerica/sha256-hex'
 
 import { mongoCloudMachineStore } from '../box-drivers/machines'
 
@@ -35,17 +34,7 @@ export async function externalBinding(
   )
     throw new AppError(404, 'device_not_found', 'Device is not available')
 
-  return createHash('sha256')
-    .update(
-      JSON.stringify([
-        teamId,
-        userId,
-        deviceId,
-        row._id,
-        row.provider,
-        row.accountId,
-        row.machineId,
-      ]),
-    )
-    .digest('hex')
+  return sha256Hex(
+    JSON.stringify([teamId, userId, deviceId, row._id, row.provider, row.accountId, row.machineId]),
+  )
 }

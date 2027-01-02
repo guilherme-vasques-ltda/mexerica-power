@@ -181,8 +181,9 @@ export function planReading(
 /** Lines that go on under another name: GPT-5.6 is listed as the first GPT Sol. */
 const RENAMED: Readonly<Record<string, string>> = { 'openai/gpt': 'openai/gpt-sol' }
 const NOT_IN_NAME = new Set(['preview', 'latest', 'exp', 'instruct', 'it'])
+
 /** Made for one job: only its own line leads to it. */
-const SPECIALIZED =
+export const SPECIALIZED =
   /(?:^|[-/])(?:audio|cyber|guard|healthcare|image|legal|live|multi-agent|safety|search|translate|tts)(?:-|$)/u
 
 /** A model's line, its name without versions: `anthropic/claude-opus-4-5` → `anthropic/claude-opus`. */
@@ -200,7 +201,7 @@ export function lineOf(id: string) {
 
 const versionOf = (id: string) => (id.match(/\d+/gu) ?? []).map(Number)
 
-function newestFirst(a: ModelFacts, b: ModelFacts) {
+export function newestFirst(a: ModelFacts, b: ModelFacts) {
   const released = (b.releasedAt?.getTime() ?? 0) - (a.releasedAt?.getTime() ?? 0)
 
   if (released) return released

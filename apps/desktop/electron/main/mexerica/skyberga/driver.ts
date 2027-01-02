@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 350] -- One driver, with every way it reads and acts. */
+/* eslint max-lines: ["error", 363] -- One driver, with every way it reads and acts. */
+import { appHasKeyboard } from './app-keyboard.ts'
 import { downloadAsk } from './download-ask.ts'
 import { fileMark } from './save-sheet.ts'
 import { clipboard } from 'electron'
@@ -8,6 +9,7 @@ import type { ServerConfig } from '../../local-runtime/cua-host.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
 import { sameSurface } from './surface-policy.ts'
+import { otherWindows } from './other-windows.ts'
 import { sameTab, tabOf } from './step-tab.ts'
 import type { InputTarget } from './step-tab.ts'
 import type { DraftCheck } from './step-draft.ts'
@@ -39,6 +41,7 @@ import type { DriverResult } from './session-controller.ts'
 import type { PointWindow } from './point-reply.ts'
 import { overSelected } from './live-keys.ts'
 import type { PutBackInput, WindowInput } from './live-keys.ts'
+import type { Opening } from './surface-probe.ts'
 import type { createActionRunner } from './action-runner.ts'
 import { namedAsMac } from './windows-ax.ts'
 import { atRest, cellCall, leavesSheet, pastesOut } from './engine-cell.ts'
@@ -230,6 +233,7 @@ export function desktopDriver(
         mode: active.mode,
         role: input.action === 'paste' ? 'AXTextField' : 'AXWindow',
         bounds: sample.windowFrame,
+        appHasKeyboard,
         ...input,
       },
       performance.now() + 450,
@@ -259,6 +263,8 @@ export function desktopDriver(
       ? {
           at: { pid: sample.appPid, startTime: sample.startTime, windowId: sample.windowId },
           behind: !sample.focused,
+          tab: tabOf(sample),
+          bundle: sample.bundleId,
         }
       : null
   }
@@ -273,13 +279,36 @@ export function desktopDriver(
 
     return !!there && checkNativeDraft(executorPath, there.at, draft, keys, signal)
   }
-  /** Only on the Mac: the other helpers do not know how. */
   const readMessage = async (target: SurfaceIdentity, from: MessageFrom, signal: AbortSignal) => {
-    const there = process.platform === 'darwin' ? await inPlace(target, signal, false) : null
+    const windows = process.platform === 'win32'
 
-    return (
-      there && readNativeMessage(executorPath, { ...there.at, behind: there.behind }, from, signal)
+    if (process.platform !== 'darwin' && !(windows && from.draft && from.tab)) return null
+    const there = await inPlace(target, signal, windows)
+
+    if (
+      !there ||
+      (windows && (there.behind || there.bundle !== 'msedge' || there.tab !== from.tab))
     )
+      return null
+    const text = await readNativeMessage(
+      executorPath,
+      { ...there.at, behind: there.behind },
+      from,
+      signal,
+    )
+
+    if (!windows || text === null) return text
+
+    return (await inPlace(target, signal, true))?.tab === from.tab ? text : null
+  }
+
+  /** What the helper of the Mac says of the page in front, or null when it cannot tell it apart. */
+  const pageOpened = async (opening: Opening, signal: AbortSignal) => {
+    const seen = await probe.read(signal, undefined, opening)
+
+    if (seen?.pages && seen.newPage === undefined) return null
+
+    return { at: seen?.atAddress === true, isNew: seen?.newPage === true }
   }
 
   return {
@@ -294,10 +323,16 @@ export function desktopDriver(
     copied,
     written: fileMark(executorPath),
     downloadAsk: downloadAsk(executorPath),
-    reading: { checkDraft, readMessage, readsBack: readsFields(executorPath) },
+    reading: {
+      checkDraft,
+      readMessage,
+      readsBack: readsFields(executorPath),
+      ...(process.platform === 'darwin' && { pageOpened }),
+    },
     snapshot,
     locate,
     metadata,
+    ...(process.platform === 'darwin' && { windows: otherWindows(executable) }),
     prepare,
     preparePaste,
     preparePutBack,

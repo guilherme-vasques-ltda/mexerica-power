@@ -1,4 +1,5 @@
 import { boxPaywall, openBoxPaywall } from '../views/settings/boxPaywallStore.ts'
+import { subscribeTo } from '../../shared/mexerica/subscribe-to.ts'
 
 type Phase = 'idle' | 'creating' | 'checkout'
 
@@ -26,11 +27,7 @@ export function createBoxRental(teamId: string) {
 
   return {
     phase: () => phase,
-    subscribe: (notify: () => void) => {
-      listeners.add(notify)
-
-      return () => listeners.delete(notify)
-    },
+    subscribe: subscribeTo(listeners),
     open: () => {
       windowScope ??= {}
     },
