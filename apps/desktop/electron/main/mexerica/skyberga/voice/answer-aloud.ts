@@ -51,11 +51,13 @@ export function createAnswerAloud(options: {
     if (cut || !parts.length) return
     if (speechId && speech.more(speechId, parts)) return
     speechId = speech.say(parts, locale())
+    if (!speechId) cut = true
   }
 
   return {
     /** Nothing is left to write. Between two stretches of an answer the voice may be silent. */
     over: () => over,
+    theirs: () => theirs.size > 0,
     /**
      * Skyberga began to act: it is quiet, so a "stop" from the person is heard. What comes after
      * the step is said.

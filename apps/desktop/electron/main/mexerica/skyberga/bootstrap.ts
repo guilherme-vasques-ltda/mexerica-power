@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 525] -- Skyberga's features share the panel lifecycle. */
+/* eslint max-lines: ["error", 522] -- Skyberga's features share the panel lifecycle. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -318,10 +318,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     hold: core.hold,
     onHearsStop: () => state.barMoved?.(),
     onTurn: () => {
-      const { turn, until } = voice.turn()
-
-      // Called by its name, or by the button: waiting for one more request is nobody's turn yet.
-      core.answerAloud.turn('talking', turn !== null && until === null)
+      core.answerAloud.turn('talking', voice.theirs())
       state.barMoved?.()
     },
     onCalled: () => core.speech.warm(activeLocaleCode()),

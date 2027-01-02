@@ -165,3 +165,17 @@ test('with the screen locked, neither what waited to be said nor what comes afte
   aloud.hear('a', 'Um. Dois. Três. Quatro. Cinco.', true)
   assert.deepEqual(asked(), [], 'back at the screen, the rest of that answer is only written')
 })
+
+test('refused between two sentences, the rest of that answer is only written', () => {
+  const { aloud, said, state, finish } = rig()
+
+  aloud.hear('a', 'Um. ', false)
+  finish('end')
+  state.off = true
+  aloud.hear('a', 'Um. Dois. ', false)
+  state.off = false
+  aloud.hear('a', 'Um. Dois. Três.', true)
+  assert.deepEqual(said, ['say Um.'])
+  aloud.hear('b', 'Outra.', true)
+  assert.deepEqual(said, ['say Um.', 'say Outra.'])
+})
