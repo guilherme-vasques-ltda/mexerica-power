@@ -1,5 +1,6 @@
 # Files
 
+- [Bot setup](bot-setup.md) - The tools a person uses to set up a Bot before they trust it — sample-case interviews, a comparison of old and new instructions, saved instruction versions, importing a Bot from another platform, questions one Bot asks another, and the Maintenance specialist.
 - [Cloud computers](cloud-computers.md) - Cloud computers and sandboxes — a team's cloud computer, the sandboxes a Bot runs commands in, stock and binding, and the purchase side with the states each purchase passes through.
 - [Engine](engine.md) - The embedded engine (`mexerica-engine`), how a turn picks between it and the external agent CLIs, the Desktop local runtime host, the activation rules and the retirement switch.
 - [Inbox and questions](inbox-and-questions.md) - How an Agent asks a person something and gets an answer back — the personal inbox with Slack and Asana, kept answers, quick questions, scheduled group questions, files and pictures on a question, plans that wait for approval, and the approval and request screens in Desktop.
