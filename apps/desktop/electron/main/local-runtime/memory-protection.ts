@@ -1,19 +1,29 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Host-wide memory protection for local runtimes: >80% suspends idle workers across all providers,
 // >90% suspends every idle worker, then stops non-core child processes largest RSS first (plus
-// optional Docker stop), and >95% restarts all openab runtimes so sessions persist and bots recover.
+// optional Docker stop), and >95% ends the largest
+// conversation, one at a time, restarting all openab runtimes only when that is not enough.
 
 import { readHostMemoryPercent } from '../device-metrics.ts'
+import { endConversations } from '../mexerica/machine-memory/end-conversations.ts'
 
 import {
   advanceBackoff,
   collectRunningRuntimes,
   createMemoryBackoff,
-  MIN_IDLE_RECLAIM_SECS,
-  reclaimIdleRuntime,
+  endConversationOf,
+  listHostProcesses,
   resetBackoff,
   stopRunningDockerContainers,
 } from './memory-protection-host.ts'
+import {
+  above,
+  EMERGENCY_RECLAIM_PERCENT,
+  IDLE_RECLAIM_PERCENT,
+  RECHECK_WAIT_MS,
+  reclaimIdleAcrossRuntimes,
+  sleep,
+} from './memory-protection-idle.ts'
 import {
   readMemoryProtection,
   withMemoryProtection,
@@ -30,13 +40,8 @@ import type {
 import type { MemoryProtectionPreferences } from './memory-protection-prefs.ts'
 import type { LocalAgentProvider } from './providers.ts'
 
-export const IDLE_RECLAIM_PERCENT = 80
-export const EMERGENCY_RECLAIM_PERCENT = 90
 export const CRITICAL_RECLAIM_PERCENT = 95
 export const MEMORY_CHECK_INTERVAL_MS = 5_000
-const MIN_MEASURABLE_DROP_PERCENT = 0.5
-const RECHECK_WAIT_MS = 250
-const MAX_IDLE_RECLAIM_PASSES = 50
 
 export type MemoryProtectionDeps = {
   preferences: () => MemoryProtectionPreferences
@@ -46,6 +51,7 @@ export type MemoryProtectionDeps = {
   now?: () => number
   backoff?: MemoryProtectionBackoff
   reclaimIdle?: (runtime: RunningRuntime, minIdleSecs: number) => Promise<boolean>
+  endConversation?: (runtime: RunningRuntime, pid: number) => Promise<boolean>
   listProcesses?: () => Promise<HostProcess[]>
   readProcess?: (pid: number) => Promise<HostProcess | null>
   signal?: (pid: number, sig: 'SIGTERM' | 'SIGKILL') => boolean
@@ -59,45 +65,8 @@ export type MemoryProtectionOutcome = {
   reclaimedIdle: number
   killedProcesses: number
   stoppedContainers: number
+  endedConversations: number
   restartedRuntimes: number
-}
-
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
-const above = (percent: number | null, threshold: number): percent is number =>
-  percent !== null && percent > threshold
-
-async function reclaimIdleAcrossRuntimes(
-  deps: MemoryProtectionDeps,
-  initialPercent: number,
-  /** Every conversation at rest, even one that just ended, however little each one frees. */
-  all = false,
-) {
-  const downTo = all ? EMERGENCY_RECLAIM_PERCENT : IDLE_RECLAIM_PERCENT
-  const minIdleSecs = all ? 0 : MIN_IDLE_RECLAIM_SECS
-  const reclaimIdle = deps.reclaimIdle ?? reclaimIdleRuntime
-  const waitMs = deps.waitMs ?? sleep
-  let percent: number | null = initialPercent
-  let reclaimed = 0
-
-  for (let pass = 0; pass < MAX_IDLE_RECLAIM_PASSES; pass++) {
-    if (!above(percent, downTo)) break
-    const passBefore = percent
-    let reclaimedThisPass = false
-
-    for (const runtime of deps.runtimes()) {
-      if (!above(percent, downTo)) return { percent, reclaimed }
-      if (!(await reclaimIdle(runtime, minIdleSecs).catch(() => false))) continue
-      reclaimed++
-      reclaimedThisPass = true
-      await waitMs(RECHECK_WAIT_MS)
-      percent = await deps.readMemoryPercent()
-    }
-    const dropped = percent !== null && passBefore - percent >= MIN_MEASURABLE_DROP_PERCENT
-
-    if (!reclaimedThisPass || !(dropped || all)) break
-  }
-
-  return { percent, reclaimed }
 }
 
 async function runEmergencyReclaim(
@@ -140,6 +109,21 @@ async function runEmergencyReclaim(
 }
 
 async function runCriticalReclaim(deps: MemoryProtectionDeps, initialPercent: number) {
+  const { percent: left, ended: endedConversations } = await endConversations({
+    processes: await (deps.listProcesses ?? listHostProcesses)(),
+    runtimes: deps.runtimes(),
+    end: deps.endConversation ?? endConversationOf,
+    percent: initialPercent,
+    enough: (percent) => !above(percent, CRITICAL_RECLAIM_PERCENT),
+    reread: async () => {
+      await (deps.waitMs ?? sleep)(RECHECK_WAIT_MS)
+
+      return deps.readMemoryPercent()
+    },
+  })
+
+  if (!above(left, CRITICAL_RECLAIM_PERCENT))
+    return { percent: left, endedConversations, restartedRuntimes: 0 }
   const roots = deps.runtimes().map(({ pid, scope, provider }) => ({ pid, scope, provider }))
   const restartedRuntimes = await terminateOpenabRuntimes(roots, {
     selfPid: deps.selfPid,
@@ -147,9 +131,9 @@ async function runCriticalReclaim(deps: MemoryProtectionDeps, initialPercent: nu
     signal: deps.signal,
     waitMs: deps.waitMs ?? sleep,
   })
-  const percent = restartedRuntimes > 0 ? await deps.readMemoryPercent() : initialPercent
+  const percent = restartedRuntimes > 0 ? await deps.readMemoryPercent() : left
 
-  return { percent, restartedRuntimes }
+  return { percent, endedConversations, restartedRuntimes }
 }
 
 async function runEscalation(
@@ -163,6 +147,7 @@ async function runEscalation(
   let reclaimedIdle = 0
   let killedProcesses = 0
   let stoppedContainers = 0
+  let endedConversations = 0
   let restartedRuntimes = 0
 
   if (now >= backoff.idle.until && above(percent, IDLE_RECLAIM_PERCENT)) {
@@ -187,12 +172,20 @@ async function runEscalation(
     const tier3 = await runCriticalReclaim(deps, percent)
 
     percent = tier3.percent
+    endedConversations = tier3.endedConversations
     restartedRuntimes = tier3.restartedRuntimes
-    if (restartedRuntimes > 0 || above(percent, CRITICAL_RECLAIM_PERCENT))
+    if (endedConversations + restartedRuntimes > 0 || above(percent, CRITICAL_RECLAIM_PERCENT))
       advanceBackoff(backoff.critical, now)
   }
 
-  return { percent, reclaimedIdle, killedProcesses, stoppedContainers, restartedRuntimes }
+  return {
+    percent,
+    reclaimedIdle,
+    killedProcesses,
+    stoppedContainers,
+    endedConversations,
+    restartedRuntimes,
+  }
 }
 
 const emptyOutcome = (percent: number | null): MemoryProtectionOutcome => ({
@@ -200,6 +193,7 @@ const emptyOutcome = (percent: number | null): MemoryProtectionOutcome => ({
   reclaimedIdle: 0,
   killedProcesses: 0,
   stoppedContainers: 0,
+  endedConversations: 0,
   restartedRuntimes: 0,
 })
 
@@ -224,6 +218,7 @@ export async function enforceMemoryProtection(
     outcome.reclaimedIdle +
       outcome.killedProcesses +
       outcome.stoppedContainers +
+      outcome.endedConversations +
       outcome.restartedRuntimes >
     0
   )
