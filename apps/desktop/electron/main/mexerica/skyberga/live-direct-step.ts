@@ -7,7 +7,7 @@ import type { LiveKeysInput, NameInput } from './live-keys.ts'
 export type LiveDirectStep =
   | { action: 'keys'; keys: string; draft?: LiveKeysInput['draft'] }
   | { action: 'window_scroll'; direction: 'up' | 'down'; amount: number }
-  | { action: 'menu'; menu: string }
+  | { action: 'menu'; menu: string; marked?: true }
   | NameInput
   | { action: 'open_app'; app: string }
   | { action: 'switch_app'; app: string }

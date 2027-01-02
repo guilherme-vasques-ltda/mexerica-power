@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 410] -- Every lock of a key or a scroll is read here, in order. */
+/* eslint max-lines: ["error", 414] -- Every lock of a key or a scroll is read here, in order. */
 // Live steps with no located control: keys and scrolling on the front window, opening or
 // switching apps and opening a web address. They run right away; protected apps, secure input
 // and Mexerica itself are refused, and a payment, password or Vault place is left to the person.
@@ -14,11 +14,12 @@ import { createFileMoves } from './file-moves.ts'
 import {
   fitsNameInput,
   isLiveShortcut,
-  isMenuPath,
+  isWindowInput,
   keyOf,
   menuPath,
   movesCursor,
 } from './live-keys.ts'
+import { fitsMenu } from './menu-keys.ts'
 import { inputEnds, previewLocked } from './preview-lock.ts'
 import { sameSurface } from './safety-gate.ts'
 import { pauseFor, savesWith, showsSaved, watchFor, windowTrace } from './step-evidence.ts'
@@ -139,6 +140,7 @@ export function createLiveDirect(deps: Deps) {
     const focus = deps.focus(surface)
 
     if (!focus || focus.role === 'AXMenuItem' || axLock(focus, place)) return null
+    if (focus.menu !== undefined && !fitsMenu(input)) return null
 
     // A name field takes only what edits or commits a name; the rest stays locked there.
     return focus.nameField && !fitsNameInput(input) ? null : focus
@@ -191,6 +193,10 @@ export function createLiveDirect(deps: Deps) {
     const focus = openPlace(now, again.surface.bundleId ?? now.bundleId, input)
 
     if (!focus) return 'locked'
+    const chosen = input.action === 'menu' && input.marked
+
+    // The item a key would have chosen is pressed only while it is the one marked.
+    if (chosen && focus.menu !== input.menu) return 'target_changed'
     const bundleId = again.surface.bundleId ?? now.bundleId
 
     if (input.action === 'live_keys' && spells(input.keys, bundleId)) return 'locked'
@@ -221,7 +227,8 @@ export function createLiveDirect(deps: Deps) {
       input.action === 'live_keys' && !input.draft && movesCursor(input.keys) && focus.cursor
     const outcome = await deps.sendWindow(grant, input, target, signal)
 
-    if (outcome === 'refused') return input.action === 'menu' ? 'not_found' : 'target_changed'
+    if (outcome === 'refused')
+      return input.action === 'menu' && !chosen ? 'not_found' : 'target_changed'
     if (outcome === 'unknown') return 'failed'
     // The helper read the field back before it said so.
     if (input.action === 'name_text') return 'done'
@@ -312,7 +319,7 @@ export function createLiveDirect(deps: Deps) {
         return frontWindow(grant, input, signal, there)
       }
       case 'menu':
-        if (!isMenuPath(step.menu)) return 'invalid_request'
+        if (!isWindowInput(step)) return 'invalid_request'
 
         return frontWindow(grant, step, signal, there)
       case 'name_text':

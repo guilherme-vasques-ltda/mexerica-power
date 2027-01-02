@@ -38,6 +38,15 @@ test('a legacy or disabled server never triggers video inspection or upload', as
   assert.equal(receiptTurn(context.conversationId, [path]).blocked, true)
 })
 
+test('a video for an Agent on Pi goes like any other file, and no other AI gets that pass', () => {
+  const sent = receiptTurn(context.conversationId, [path], 'pi')
+
+  assert.equal(sent.blocked, undefined)
+  assert.deepEqual(sent.sentPaths, [path])
+  for (const provider of ['codex', 'claude-code', 'opencode', 'mexerica-engine', null, undefined])
+    assert.equal(receiptTurn(context.conversationId, [path], provider).blocked, true)
+})
+
 test('the renderer shows actual adaptation and reuses a single receipt with no file paths', async () => {
   const offer = await offerFor([path], context, {
     mexericaVideoAttachmentCapability: async () => ({

@@ -1,0 +1,23 @@
+{
+  "en": "{from} isn't available to your account, so I switched to {to}. You can choose another model whenever you like.",
+  "pt-BR": "{from} não está disponível para a sua conta, então passei para {to}. Você pode escolher outro modelo quando quiser.",
+  "pt-PT": "{from} não está disponível para a sua conta, por isso passei para {to}. Pode escolher outro modelo quando quiser.",
+  "es": "{from} no está disponible para tu cuenta, así que cambié a {to}. Puedes elegir otro modelo cuando quieras.",
+  "es-AR": "{from} no está disponible para tu cuenta, así que cambié a {to}. Podés elegir otro modelo cuando quieras.",
+  "fr": "{from} n'est pas disponible pour votre compte, je suis donc passé à {to}. Vous pouvez choisir un autre modèle quand vous voulez.",
+  "it": "{from} non è disponibile per il tuo account, quindi sono passato a {to}. Puoi scegliere un altro modello quando vuoi.",
+  "de": "{from} ist für dein Konto nicht verfügbar, daher nutze ich jetzt {to}. Du kannst jederzeit ein anderes Modell wählen.",
+  "pl": "Model {from} nie jest dostępny na Twoim koncie, więc używam teraz {to}. W każdej chwili możesz wybrać inny model.",
+  "ru": "Модель {from} недоступна для вашего аккаунта, поэтому теперь используется {to}. Вы можете выбрать другую модель в любой момент.",
+  "uk": "Модель {from} недоступна для вашого облікового запису, тому тепер використовується {to}. Ви можете будь-коли вибрати іншу модель.",
+  "hi": "{from} आपके खाते के लिए उपलब्ध नहीं है, इसलिए अब {to} का उपयोग हो रहा है। आप जब चाहें दूसरा मॉडल चुन सकते हैं।",
+  "bn": "{from} আপনার অ্যাকাউন্টের জন্য উপলব্ধ নয়, তাই এখন {to} ব্যবহার করা হচ্ছে। আপনি যখন খুশি অন্য মডেল বেছে নিতে পারেন।",
+  "ur": "{from} آپ کے اکاؤنٹ کے لیے دستیاب نہیں ہے، اس لیے اب {to} استعمال ہو رہا ہے۔ آپ جب چاہیں دوسرا ماڈل چن سکتے ہیں۔",
+  "gn": "{from} ndaipóri ne kuéntape g̃uarã, upévare aiporu ko'ág̃a {to}. Ikatu reiporavo ambue modelo reipota vove.",
+  "id": "{from} tidak tersedia untuk akun Anda, jadi saya beralih ke {to}. Anda dapat memilih model lain kapan saja.",
+  "ja": "{from} はお使いのアカウントでは利用できないため、{to} に切り替えました。別のモデルはいつでも選べます。",
+  "ko": "{from}은(는) 이 계정에서 사용할 수 없어 {to}(으)로 바꿨습니다. 언제든지 다른 모델을 선택할 수 있습니다.",
+  "th": "{from} ใช้กับบัญชีของคุณไม่ได้ จึงเปลี่ยนไปใช้ {to} แล้ว คุณเลือกโมเดลอื่นได้ทุกเมื่อ",
+  "zh-Hans": "{from} 不适用于你的账户，因此我已改用 {to}。你可以随时选择其他模型。",
+  "zh-Hant": "{from} 不適用於你的帳戶，因此我已改用 {to}。你可以隨時選擇其他模型。"
+}

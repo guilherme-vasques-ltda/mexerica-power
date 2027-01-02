@@ -133,6 +133,33 @@ test('a video where the chat cannot take it is refused before any review or cons
   assert.equal(handle.wrap!(() => true)('oi', []), true)
 })
 
+test('a video to an Agent on Pi is sent in the same call, in a chat, a topic or a first message', async () => {
+  hostApi()
+  const pi = { ...target, runtimeId: 'local_owner_mac_pi', provider: 'pi' }
+
+  for (const to of [
+    { ...pi, videoDestination: { channelId: 'channel-1' } },
+    { ...pi, videoDestination: 'topic' as const },
+    { provider: 'pi', videoDestination: 'blocked' as const },
+  ]) {
+    await mount(to)
+    errors.length = 0
+    const calls: unknown[][] = []
+    const result = handle.wrap!((...args) => {
+      calls.push(args)
+
+      return true
+    })('oi', ['/x/tela.mp4'])
+
+    assert.equal(result, true)
+    assert.deepEqual(calls, [['oi', ['/x/tela.mp4'], undefined, undefined]])
+    assert.deepEqual(errors, [])
+  }
+  assert.deepEqual(hostCalls, { capability: [], prepare: [] })
+  await mount({ ...pi, provider: 'codex', videoDestination: 'blocked' })
+  assert.equal(handle.wrap!(() => assert.fail('sent'))('oi', ['/x/tela.mp4']), false)
+})
+
 test('a PDF or WAV in a private Bot topic is refused before any consent, and text still goes', async () => {
   hostApi()
   await mount({ ...target, videoDestination: 'topic' })

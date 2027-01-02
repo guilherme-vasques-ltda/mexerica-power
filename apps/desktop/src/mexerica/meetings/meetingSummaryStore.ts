@@ -14,6 +14,7 @@ import { queryClient } from '../../lib/query/client'
 import { apply, fieldsOf } from '../personal-notes/actions'
 import { notesCall, NotesError, notesKeys } from '../personal-notes/client'
 import { draftKey, hasDraft } from '../personal-notes/drafts'
+import { subscribeTo } from '../../../shared/mexerica/subscribe-to.ts'
 
 import type {
   MeetingPoint,
@@ -38,26 +39,14 @@ function set(key: string, state?: SummaryState) {
   for (const listener of listeners) listener()
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+const subscribe = subscribeTo(listeners)
 
 export const useMeetingSummary = (key: string): SummaryState | undefined =>
   useSyncExternalStore(subscribe, () => states.get(key))
 
 export const clearMeetingSummary = (key: string): void => set(key)
 
-export function editingMeeting(key: string): () => void {
-  editors.add(key)
-
-  return () => {
-    editors.delete(key)
-  }
-}
+export const editingMeeting = subscribeTo(editors)
 
 const headings = () => ({
   summary: t('Summary'),

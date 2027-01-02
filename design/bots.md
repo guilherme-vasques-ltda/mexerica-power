@@ -79,6 +79,10 @@ A revisão espera meio segundo sem digitação e mantém a anterior enquanto a n
 - Cada linha é uma lista simples: nome (`truncate`, `text-primary`), tipo ("Connected server", "Mexerica Plugins", "Connection" ou "Team skill", `text-secondary`) e um `AppSelect` `sm` com **Always**, **On request** e **Off**. A troca vale na hora e volta atrás com um toast traduzido se o servidor recusa.
 - Sem ícone novo, cor nova nem token novo; claro e escuro vêm dos tokens do cartão.
 
+### Veredito antes de uma Skill entrar
+
+`mexerica/skill-verdict/SkillVerdictCard.tsx`, em Descobrir e Instalar do GitHub. Uma faixa com ícone, palavra e motivo: **Pode usar** (verde), **Atenção** (âmbar) ou **Não recomendada** (vermelho). **Ver onde** começa fechado e abre arquivo, linha e trecho. Embaixo, em quais IAs da pessoa a skill carrega, com um gomo por IA; só entram IAs cuja regra foi conferida. Em Atenção, o botão é **Instalar mesmo assim**, secundário. Em lista, `SkillVerdictLine` traz a palavra e o primeiro motivo, e a skill em Atenção não vem marcada.
+
 ### Revisar a atualização de uma Skill vinculada
 
 No painel da Skill, **Revisar atualização** busca a versão atual do GitHub. **Sua versão** e **Nova versão** alinham os trechos alterados, em duas colunas, com contraste também no modo de cores para daltonismo. **Suas edições desde a instalação** só aparece quando o ponto de partida pôde ser conferido. A lista de arquivos continua visível para indicar anexos e scripts. Os arquivos alterados aqui aparecem pelo nome, em aviso, porque a atualização substitui ou remove cada um. Se uma alteração aguarda aprovação da equipe, o painel explica e não atualiza. **Manter minha versão** conserva os arquivos e mostra **Revisar de novo** no mesmo lugar. A troca de uma Skill editada exige confirmação. Se o texto não puder ser exibido ou uma versão mudar durante a leitura, o painel mantém a versão atual. A lista de atualizações em lote encaminha Skills com edições ao painel de revisão individual.
