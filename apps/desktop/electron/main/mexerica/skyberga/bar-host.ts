@@ -2,6 +2,7 @@
 import { screen } from 'electron'
 
 import { createBarSpots } from './bar-spots.ts'
+import { giveKeyboardInPlace } from './stays-behind.ts'
 import { giveKeyboardBack, nativeHelper } from './windows.ts'
 
 import type { PanelState } from './desktop-session.ts'
@@ -20,7 +21,10 @@ export function createBarHost({ dir, root }: { dir: string; root: string }, stat
       cursor: () => screen.getCursorScreenPoint(),
       spots: createBarSpots(dir),
       platform: process.platform,
-      giveKeyboardBack: () => giveKeyboardBack(nativeHelper(root, 'guard')),
+      giveKeyboardBack:
+        process.platform === 'darwin'
+          ? giveKeyboardInPlace
+          : () => giveKeyboardBack(nativeHelper(root, 'guard')),
     },
     dispose() {
       screen.off('display-added', changed)

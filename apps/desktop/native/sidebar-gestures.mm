@@ -8,6 +8,13 @@
 - (void)_setPreventsActivation:(BOOL)prevents;
 @end
 
+// Borderless, so it has to say that it takes the keyboard.
+@interface KeyboardTaker : NSPanel
+@end
+@implementation KeyboardTaker
+- (BOOL)canBecomeKeyWindow { return YES; }
+@end
+
 // Local monitor: only this app's events, with no global input monitoring access.
 static id monitor;
 static napi_threadsafe_function listener;
@@ -95,9 +102,31 @@ static napi_value KeepOthersActive(napi_env env, napi_callback_info info) {
   return kept;
 }
 
-// macOS fades and zooms a panel each time it comes or goes, even for the instant Electron takes it
-// away to give the keyboard back, and this app has to draw every step while it starts a session.
-// This one is drawn by the window server alone.
+// Electron takes a window away for an instant to give the keyboard back, and a question on it counts
+// as gone. One that nobody sees takes the keyboard here, and goes in its place.
+static napi_value GiveKeyboardBack(napi_env env, napi_callback_info info) {
+  NSWindow* window = WindowOf(env, info);
+  if (!window) return nullptr;
+  KeyboardTaker* other = [[KeyboardTaker alloc]
+    initWithContentRect:NSMakeRect(NSMinX(window.frame), NSMinY(window.frame), 1, 1)
+              styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel
+                backing:NSBackingStoreBuffered
+                  defer:NO];
+  other.releasedWhenClosed = NO;
+  other.animationBehavior = NSWindowAnimationBehaviorNone;
+  other.alphaValue = 0;
+  other.ignoresMouseEvents = YES;
+  other.hidesOnDeactivate = NO;
+  other.level = window.level;
+  other.collectionBehavior = window.collectionBehavior;
+  if ([other respondsToSelector:@selector(_setPreventsActivation:)]) [other _setPreventsActivation:YES];
+  [other makeKeyAndOrderFront:nil];
+  [other orderOut:nil];
+  return nullptr;
+}
+
+// macOS fades and zooms a panel each time it comes or goes, and this app has to draw every step
+// while it starts a session. This one is drawn by the window server alone.
 static napi_value SlideIn(napi_env env, napi_callback_info info) {
   NSWindow* window = WindowOf(env, info);
   if (!window) return nullptr;
@@ -122,9 +151,10 @@ static napi_value Init(napi_env env, napi_value exports) {
     {"clipboardChangeCount", nullptr, ClipboardChangeCount, nullptr, nullptr, nullptr,
       napi_default, nullptr},
     {"keepOthersActive", nullptr, KeepOthersActive, nullptr, nullptr, nullptr, napi_default, nullptr},
+    {"giveKeyboardBack", nullptr, GiveKeyboardBack, nullptr, nullptr, nullptr, napi_default, nullptr},
     {"slideIn", nullptr, SlideIn, nullptr, nullptr, nullptr, napi_default, nullptr},
   };
-  napi_define_properties(env, exports, 5, methods);
+  napi_define_properties(env, exports, 6, methods);
   napi_add_env_cleanup_hook(env, Stop, nullptr);
   return exports;
 }

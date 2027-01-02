@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 311] -- One place talks to the helper that writes. */
+/* eslint max-lines: ["error", 308] -- One place talks to the helper that writes. */
 import { execFile, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { createInterface } from 'node:readline'
@@ -48,6 +48,8 @@ type Request = {
   seen?: SeenInput['seen']
   /** Where a drag ends. */
   drop?: Bounds
+  /** Asked as the request leaves: a key for the keyboard in use would fall in what the person writes. */
+  appHasKeyboard?: () => boolean
 }
 
 type Clock = { uptime: bigint; receivedAt: number }
@@ -301,6 +303,7 @@ export async function prepareNativeExecution(
           JSON.stringify({
             ...request,
             ...(still && { hold: true }),
+            appHasKeyboard: request.appHasKeyboard?.(),
             eventTag,
             deadlineNs: String(clock.uptime + BigInt(remaining)),
           }) + '\n',

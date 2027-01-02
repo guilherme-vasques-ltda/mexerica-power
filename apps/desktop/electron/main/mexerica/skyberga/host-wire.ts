@@ -75,7 +75,8 @@ export const isOpenedChat = (v: unknown): v is OpenedChat =>
 export type PanelRequest =
   | BarProof
   | import('../../../../../../packages/skyberga/src/watch.ts').WatchRequest
-  | { type: 'send'; text: string }
+  /** `about`: the question in view when the person began to write, which a yes is for. */
+  | { type: 'send'; text: string; about?: string }
   | { type: 'bar'; move: BarMove }
   | { type: 'point'; act: 'start' | 'fix' | 'seen' }
   | { type: 'numbers'; act: 'show' | 'hide' | 'next' | 'previous' | 'type' }
@@ -236,6 +237,7 @@ export function isPanelRequest(v: unknown): v is PanelRequest {
       positive(v.x) &&
       positive(v.y)) ||
     (fields(v, ['type', 'text']) && v.type === 'send' && text(v.text)) ||
+    (fields(v, ['type', 'text', 'about']) && v.type === 'send' && text(v.text) && uuid(v.about)) ||
     (fields(v, ['type', 'move']) &&
       v.type === 'bar' &&
       ['start', 'move', 'end', 'home'].some((move) => move === v.move)) ||
