@@ -92,7 +92,7 @@ private struct DraftCheck: Decodable {
         let candidate = request.mode == "background"
             ? exactBackgroundElement(app, area, request, field: self)
             : exactElementAtCenter(app, request, field: self)
-        guard let field = candidate, !secure(field), let enclosing = container(field),
+        guard let field = candidate, !secure(field), let enclosing = container(field, in: area),
               CFEqual(enclosing, window) else { return nil }
         if request.action == "live_keys" {
             guard let keys = request.keys, let key = keys.split(separator: "+").last,
@@ -192,7 +192,7 @@ private struct MessageProbe: Decodable {
         guard let field = element(attr(app, kAXFocusedUIElementAttribute)), !secure(field),
               let role = attr(field, kAXRoleAttribute) as? String,
               byCursor ? textRoles.contains(role) : role == "AXTextArea",
-              let enclosing = container(field), CFEqual(enclosing, window) else { return nil }
+              let enclosing = container(field, in: frame(window)), CFEqual(enclosing, window) else { return nil }
         return field
     }
 }
@@ -246,8 +246,11 @@ private func written(_ item: AXUIElement) -> String? {
     return ""
 }
 /// The window of a control, or the open menu of an item, which belongs to no window. The controls of
-/// the windows that open and save a file name no window either: only their parents lead to it.
-private func container(_ item: AXUIElement) -> AXUIElement? {
+/// the windows that open and save a file name no window either: only their parents lead to it. A control
+/// in any other sheet names the window under it, and the sheet, when that is the `target`, only as what is on top.
+private func container(_ item: AXUIElement, in target: CGRect?) -> AXUIElement? {
+    if let target, let top = element(attr(item, kAXTopLevelUIElementAttribute)),
+       attr(top, kAXRoleAttribute) as? String == "AXSheet", frame(top).map({ near($0, target) }) == true { return top }
     if let window = element(attr(item, kAXWindowAttribute)) { return window }
     var above = element(attr(item, kAXParentAttribute))
     var window: AXUIElement?
@@ -533,7 +536,7 @@ private func wheelPoint(_ request: Request, _ center: CGPoint) -> CGPoint? {
     let spot = uncoveredPoint(window) { point in
         guard DispatchTime.now().uptimeNanoseconds < deadline,
               let hit = hitAt(point), hit.owner == request.pid,
-              let target = container(hit.item), let bounds = frame(target) else { return false }
+              let target = container(hit.item, in: window), let bounds = frame(target) else { return false }
         return near(bounds, window)
     }
     guard let spot, allowedProcess(request), windowFrame(request).map({ near($0, window) }) == true,
@@ -1148,7 +1151,7 @@ private func perform(_ request: Request) -> Evidence {
                                        request.drop == nil)
     }
     guard let hit, !secure(hit), let hitFrame = frame(hit),
-          let enclosing = container(hit), let bounds = frame(enclosing),
+          let enclosing = container(hit, in: window), let bounds = frame(enclosing),
           let role = attr(hit, kAXRoleAttribute) as? String,
           near(bounds, window) || (role == "AXMenuItem" && attr(enclosing, kAXRoleAttribute) as? String == "AXMenu"),
           request.action == "paste" || (role == request.role && near(hitFrame, request.bounds.rect))
@@ -1166,7 +1169,7 @@ private func perform(_ request: Request) -> Evidence {
         }
         guard let current = frame(hit), near(current, request.bounds.rect),
               attr(hit, kAXRoleAttribute) as? String == request.role,
-              let place = container(hit), CFEqual(place, enclosing)
+              let place = container(hit, in: window), CFEqual(place, enclosing)
         else { return false }
         return request.controlIdentity?.matches(hit) == true
     }
@@ -1228,7 +1231,7 @@ private func perform(_ request: Request) -> Evidence {
         func stillThere() -> Bool {
             guard getppid() == owner, allowedProcess(request), windowFrame(request) == window, !secure(hit), hasFocus(),
                   attr(hit, kAXRoleAttribute) as? String == role,
-                  let place = container(hit), CFEqual(place, enclosing),
+                  let place = container(hit, in: window), CFEqual(place, enclosing),
                   let now = frame(hit), abs(now.minX - hitFrame.minX) <= 1, abs(now.width - hitFrame.width) <= 1,
                   pageAddress(hit) == address, DispatchTime.now().uptimeNanoseconds < ends else { return false }
             // A paste names no control: it is for the app in front, as when it started.
@@ -1591,7 +1594,7 @@ private struct FieldProbe: Decodable {
         }
         guard let field = find(app, request), plain(field), let place = frame(field),
               let role = attr(field, kAXRoleAttribute) as? String,
-              let outer = container(field).flatMap(frame), near(outer, window) else { return }
+              let outer = container(field, in: window).flatMap(frame), near(outer, window) else { return }
         var names = [kAXTitleAttribute, kAXDescriptionAttribute, kAXPlaceholderValueAttribute, kAXHelpAttribute,
                      kAXIdentifierAttribute, "AXLabel", "AXDOMIdentifier"].compactMap { attr(field, $0) as? String }
         if let caption = element(attr(field, kAXTitleUIElementAttribute)) {

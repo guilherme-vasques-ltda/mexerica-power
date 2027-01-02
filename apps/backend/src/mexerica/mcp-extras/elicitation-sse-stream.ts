@@ -1,4 +1,5 @@
 import { fail, ok, toolResult } from '@/lib/mcp/protocol-rpc'
+import { isRecord } from '@/mexerica/is-record'
 import { checkedMcpFailure } from '@/mexerica/mcp-call-diagnostic'
 
 import {
@@ -38,10 +39,6 @@ export type SseInterceptContext = {
     ctx: SseInterceptContext,
     enqueueRaw: (text: string) => void,
   ) => Promise<void>
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 export function buildPostBackHeaders(requestHeaders: Headers, upstream: Response): Headers {

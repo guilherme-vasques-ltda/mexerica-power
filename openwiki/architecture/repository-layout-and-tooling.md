@@ -5,8 +5,10 @@ description: How the Mexerica monorepo is organized, which toolchain each app us
 tags: [monorepo, tooling, ci, lint, formatting]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2027-01-02T03:54:23.479Z
 sources:
+  - id: openwiki-source-fe8daedf3ab4f3ac98603a3d
+    resource: repo://.bun-version
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
   - id: openwiki-source-5c3d238cbd4776ae006bc519
@@ -15,34 +17,28 @@ sources:
     resource: repo://.prettierrc.json
   - id: openwiki-source-faf9b23d544f7b940f16665f
     resource: repo://apps/backend/Dockerfile
-  - id: openwiki-source-bd419873501c28f93dc23d21
-    resource: repo://apps/desktop/package.json
   - id: openwiki-source-b2229ecd768c1f89caaaf3dc
     resource: repo://apps/extension/package.json
   - id: openwiki-source-5b7b09afbbf76089e78c1fca
     resource: repo://eslint-rules/index.js
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
-  - id: openwiki-source-7dda10e62926520527d54d91
-    resource: repo://packages/design-tokens/README.md
   - id: openwiki-source-2362c7e86cbf9065b63f202a
     resource: repo://packages/design-tokens/package.json
+  - id: openwiki-source-7dda10e62926520527d54d91
+    resource: repo://packages/design-tokens/README.md
   - id: openwiki-source-2c8499057673ffb3d0d7b372
     resource: repo://scripts/check-dco.sh
   - id: openwiki-source-62942015c49aeaddfcbf3d9b
     resource: repo://scripts/check-import-cycles.mjs
   - id: openwiki-source-b9bee0a5b4c346a45e20be17
     resource: repo://scripts/check-layer-imports.mjs
-  - id: openwiki-source-94feed2e905ccd3a46d8aea4
-    resource: repo://scripts/check-layer-imports.test.mjs
   - id: openwiki-source-8f321d387056c1f1e8f63ad3
     resource: repo://scripts/check-lint-config-integrity.mjs
   - id: openwiki-source-f0edebba50a6337f12a6a314
     resource: repo://scripts/check-path-case.mjs
-  - id: openwiki-source-af9e4e929e593332fa84ddd4
-    resource: repo://scripts/check-path-case.test.mjs
-  - id: openwiki-source-208ad566bd68d0984a72df7c
-    resource: repo://scripts/layer-imports.baseline.json
+  - id: openwiki-source-28c7ac6b3be108dbd3e23aad
+    resource: repo://scripts/mexerica/import-graph.mjs
   - id: openwiki-source-3d8df34d26d91e1495ed0d20
     resource: repo://scripts/mexerica/pr-checks.test.sh
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -83,9 +79,11 @@ The root `package.json` exposes the cross-app entry points:
   [Local development stack](../operations/local-development.md)).
 - `bun run e2e` and the `e2e:*` variants → scenario runners under `scripts/e2e/`
   (see [Testing strategy](../testing/testing-strategy.md)).
-- `bun run test` runs Node's built-in test runner over `scripts/*.test.*`,
-  `eslint-rules/*.test.mjs` and `packages/*/src/*.test.mjs`. Each app has its
-  own test command; the root one only covers repository tooling.
+- `bun run test` runs Node's built-in test runner over `brand/*.test.ts`,
+  `scripts/*.test.*`, `eslint-rules/*.test.mjs` and the `packages/*/src` tests, and
+  runs `bun test` for two packages. Each app has its own test command; the root one
+  only covers repository tooling.
+- `bun run check:changed` → `scripts/check-changed.mjs`.
 - `bun run check:cycles` → `scripts/check-import-cycles.mjs`.
 - `bun run check:layers` → `scripts/check-layer-imports.mjs`.
 - `bun run check:path-case` → `scripts/check-path-case.mjs`.
@@ -96,9 +94,10 @@ The root `package.json` exposes the cross-app entry points:
 Prettier is configured once at the root in `.prettierrc.json` (no semicolons,
 single quotes, width 100, trailing commas), with per-app overrides so each app
 keeps its existing style. Markdown has embedded-code formatting turned off. CI
-runs `format:check`; an opt-in pre-commit hook in `.githooks/` runs
-`prettier --check` on staged files only (enable with
-`git config core.hooksPath .githooks`).
+runs `format:check`. `bun install` sets `core.hooksPath` to `.githooks/mexerica`
+when no hooks path is set; that pre-push hook checks the lint, types and format of
+what is pushed. `.githooks/pre-commit` runs `prettier --check` on staged files only
+and is enabled with `git config core.hooksPath .githooks`.
 
 ## Linting
 
@@ -120,8 +119,8 @@ empty visitor).
 
 ## Import-cycle ratchet
 
-`scripts/check-import-cycles.mjs` runs madge with `skipTypeImports` over two
-targets — the backend (`apps/backend/src`) and Desktop (`apps/desktop/src` and
+`scripts/check-import-cycles.mjs` builds a runtime import graph, with type-only
+imports erased, and runs madge on it over two targets — the backend (`apps/backend/src`) and Desktop (`apps/desktop/src` and
 `apps/desktop/electron`). Known cycles are recorded in
 `scripts/import-cycles.baseline.json`; a new cycle fails, and a cycle that
 disappeared also fails until the baseline is refreshed with

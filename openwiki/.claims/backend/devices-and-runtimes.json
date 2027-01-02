@@ -1,14 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:29f88eb1156b8993327d3f0cf3e309276daf9940d649a29a905d46532493d173",
+  "pageVersion": "sha256:851f1dbc0958e98a7fcefbd7bef05f3bf0e5cefbb3d0446c74f9832a54df6aab",
   "claims": [
     {
       "id": "claim_a223af2d5c0443e2a982a5dfb2443bcd",
       "statement": "A team's default agent provider for new conversations is claude-code unless the team sets another.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/identity/agent-runtime.ts#L9-L37",
-          "version": "repo-lines-v1:sha256:11a95409e7bf9af0d9db5a01a7a1a096e4308798816dcc52b7cb0b46476d4512:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNmZiN2VkOTRjYTZjNTZiZWQ4MjE2NzIxMmQ4NjdhYzVkZGYwMTQ2NzY3YzgyNzRkZjQ3ZWRmYmUxNjBkYTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkYTUwNWE2NTk1NTU0YzkxNWNiMmI5NmEyZDA5Y2VmYTMzMmRiYzc5YWViZGM2MGVjYWY1MDllZDZkNjdkMGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/backend/src/lib/identity/agent-runtime.ts#L11-L11",
+          "version": "repo-lines-v1:sha256:1ce9216ea7df1bcc07fbd64b3f08241ec1d88a33870e4d59b8df250fc7608548:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWNlOTIxNmVhN2RmMWJjYzA3ZmJkNjRiM2YwODI0MWVjMWQ4OGEzMzg3MGU0ZDU5YjhkZjI1MGZjNzYwODU0OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWNlOTIxNmVhN2RmMWJjYzA3ZmJkNjRiM2YwODI0MWVjMWQ4OGEzMzg3MGU0ZDU5YjhkZjI1MGZjNzYwODU0OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjUxZTBjMmM5YjRiZWUyMjQwMDdhMzczMjljZDEzMDYyODMyZDVhMDFjZWFiNzE4YzU0OGQ2NTJmZmVlNjdmYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTdkYTAxMGY0MmM5MmY5MmYwYWQwOTdjZThlN2QzMmU1NTFjNmQwMDU0ZjljY2VkODg1ZWYxNzc5MGVkMzRjNiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/identity/agent-runtime.ts#L29-L36",
+          "version": "repo-lines-v1:sha256:b26f87513701c11ad7905c717043d4fb58abcf81c27a54e18721d10ab2ffa20d:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjEwMjgwOTg3ZTU5MjM5Y2Y0NTk5ZWFmOWRhNjc3MGFlYmYzYzA4NjM1OGZiZTcwMzE0YTk5NzE0ZDY5ZGU5OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmI4OWZiYmM2NjBkOTkzNDBlMDY2ZjRkZDg0MGVhYTY5YTM4YzYwZTZlNzY0NWIyMTFjZmVhNTZhYTdiY2U0NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOThkZDc5ZDFjYWMwYjA3ODZkM2U1MGFmOWNhZmJmODJjYmEyODM3NDIwZGEzNTU2YjcxMTY3OWUyZTk1YzRlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
         }
       ]
     },
@@ -17,8 +21,8 @@
       "statement": "An AgentDevice records its owner, device id, label, platform, model, whether local exec is allowed, optional Box details, per-team access grants and the hash of a join-token credential.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/store.ts",
-          "version": "repo-file-v1:sha256:010a6e41a1bfa87177161fd4bc683b9a80fb27e9f0a0858e1aafcec5aa55fd9e"
+          "resource": "repo://apps/backend/src/lib/agent/devices/store.ts#L61-L85",
+          "version": "repo-lines-v1:sha256:6f04928fda5c6b7bb3107191ae30072bbce84618902c8a6c8a20bb385fb3ee71:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwOTI2NTA3YjE1M2RhZjc3NGQ1MGViN2ZmOWUzNDFiMGVhYzk3MmZhOWY2MDQyZDE2NDBmNmJkMGY0YzI3YWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkMTUxM2VlZWE1NzVmZjQ4NmQwMDBiZjgzMzdhZGFkNGFkZTk5OTY0ZTIzMWQzZTBlOWFiMWI4NTViZTA3MjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwZGJiMjViZGQ1YTllYjg5ZDk5MzE1ZmUzYzdhZGFmNWQyNDQxNzRmYzgzMjRmOTVhZTA1NmE0M2VmMDFjNjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3YTYyYjAyOTAwZWNiNWQ2OWU5MjNiOTM0MDA0YzFjYzc2M2M3ZmY0NWM2ZTRkODgzOGQyYTk0NTY0ZWFjN2MifQ"
         }
       ]
     },
@@ -27,8 +31,16 @@
       "statement": "Join tokens (`nbj_`, default 15 minutes, at most 24 hours) register a machine as the issuer's device without a browser, leaving a device credential (`nbx_`) that opens only its own runtime tunnel and can be revoked alone.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/join-tokens.ts#L1-L30",
-          "version": "repo-lines-v1:sha256:ae5c96b178acf882c524ee4f479512af2c1a71f3f392e66e9e515522be3dc9ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzNWQ2OTU5Y2UxMzI5MzljZjcwM2YxYmYxZWEwNTdjMzczZGY5Yzc3ODE0NzRjOTRiMGEwM2QxM2FiZmRjMzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5ZTk5YzI4YjM2ZjFlZWMxMWZkNTI2OTI5OWNkMjZlMjdjZmIxYTU1Mzg1YmE2NWI4MDY4OWFkZTQ4YTlmN2EifQ"
+          "resource": "repo://apps/backend/src/lib/agent/devices/join-tokens.ts#L25-L28",
+          "version": "repo-lines-v1:sha256:15727889f98b63d20285fddb31e27bfec20287407c73cfb71743a2c75b1a021b:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzQ0YzIzYTJkNjI2YmViNTkxOThmOWI1NDg4NWEyZmVkZmExNDRjOWMzYTlmZGMxNDRiOTY1MGE2ZTM0NmEwZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmUzNjc3MDhkMmM0NjVhNGUzZDQxMjRiMTYxMThhZTNmOWZiMGMzMWYxNTlkZjgwZWMxYjgxMmIxYjBhNmFiNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGM0MmEyMzM2OTA2MmY5ZThiMWRkZjg0ZjdmYzBlNjhlMjE1YTdkMTUyYjc3MjU1NmE2YTNhZmY5MTA0MWYwZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDM4ZWUwZGM4MmZlZjQ2NmY1M2NiNGM1YTk1OWNhOGUxZTYzNWQ1YTNjYzE1ZmU1OGZkZWQ2NDAxMDg0ZmM1NyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/join-tokens.ts#L113-L117",
+          "version": "repo-lines-v1:sha256:9407edfbe19fe087858be2f0f7af1da6917a6aaa23bbfba5b8a08626c00f26d1:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWU2NTRlODU5NjRiY2JkMzZmMTM2MGYzMGYyOGFmZDJlYjYyNDI5YTZmZjMwZGJlMDVjNGVlMDU0NWUwNjg4ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTYyNjc5MzVmYzYzMzQ2NWQ4NDhiNDBhNGVkNjk2N2U3YjdhMzIzZjgxY2Q1M2MxMTBhZTIxMDI5Njg3YWExMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTE4MDkxZDEwY2NmYzRkZWU2YjA2OGE4ODJiYjc1NzAxMTA2MGJjMzljY2QyNWMyZWY5MmY0OTIyZGNhYzYxYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTA3MmEzZTY3NzBhMzUxZTk5OGZkZTA4ZGExN2EwY2JlYzhiZjRmMzBmNTk4MjgyMWUwODRlZGFmMmQ5YjJhOCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/router.ts#L88-L102",
+          "version": "repo-lines-v1:sha256:c210849130053cb354ac4587b64d00e2732072367a43daacffb238f3fbb552d5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyMDlhNzViMTMwMjIzZDRjOTIyNmFhMWE5NWVmZjhkM2M5YmUzMjllZjVmYTM4M2Q5M2E5ZDBjN2UwODEwNTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjMTdmMmIxYTgwOGViYmJlMWQ1ODIxMGFmOTQxM2Q4MjI2NDk0MGE0MGNlNGQ0ODdkOTgwMDM2OTM1NGNiNzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3OTI5ZTkxZTBmOTljM2U4MjVkZTY5YjQzNWZiNjQ4NGQxYjBhMWRmMmY0NjU2MWFiZjFhMjlmMDQxODhiODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxNGQ3MGViNzhmNDZlYzg4ZjFmZjQ0YzE4YzU0Njc5Nzc0ZGUwNmFmMDA1YmMzNzY0ZDEyYzgwODg2NTgxNjAifQ"
         }
       ]
     },
@@ -37,8 +49,12 @@
       "statement": "A device credential is accepted only on its own /agent/devices/:deviceId/runtime-tunnel path and for its owner's vault; a person's computer stops when its owner signs out everywhere while a Box has no owner session.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/agent/router.ts",
-          "version": "repo-file-v1:sha256:503e9b516cb0129a3dca62b60b7898648810267e432170140be685ed19ee9e10"
+          "resource": "repo://apps/backend/src/routes/agent/router.ts#L34-L47",
+          "version": "repo-lines-v1:sha256:f8f2cf2eb5021b9997acd6f8b8c432bf05612f5341ca9972e7463fa3e60121c4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmYmRlMTBmNTMyYmI0NDQwOGM1NDkxNThhZDIxMzk0YWMyYTcxMTU5YzJjNjQ4ZDhjNDdhYTlmMzljMzZkNzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1NjVkNWQ5NDFmOTg5NjZkNDY3MmExOWQ4YjRjNWMzODdhZTg1ZWMwN2Q2NmVkZDQyNTE1YTg3NzU0MzRkM2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3OTI5ZTkxZTBmOTljM2U4MjVkZTY5YjQzNWZiNjQ4NGQxYjBhMWRmMmY0NjU2MWFiZjFhMjlmMDQxODhiODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1NWEwMjgxOTFkZjc1MmM1MTBmOWVjZjU4NzRjNGNjOGZkYzA1YzdkODQ5OGY3MTEwYzdhYzZmMTRjZWQ0MmIifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/router.ts#L88-L102",
+          "version": "repo-lines-v1:sha256:c210849130053cb354ac4587b64d00e2732072367a43daacffb238f3fbb552d5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyMDlhNzViMTMwMjIzZDRjOTIyNmFhMWE5NWVmZjhkM2M5YmUzMjllZjVmYTM4M2Q5M2E5ZDBjN2UwODEwNTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjMTdmMmIxYTgwOGViYmJlMWQ1ODIxMGFmOTQxM2Q4MjI2NDk0MGE0MGNlNGQ0ODdkOTgwMDM2OTM1NGNiNzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3OTI5ZTkxZTBmOTljM2U4MjVkZTY5YjQzNWZiNjQ4NGQxYjBhMWRmMmY0NjU2MWFiZjFhMjlmMDQxODhiODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxNGQ3MGViNzhmNDZlYzg4ZjFmZjQ0YzE4YzU0Njc5Nzc0ZGUwNmFmMDA1YmMzNzY0ZDEyYzgwODg2NTgxNjAifQ"
         }
       ]
     },
@@ -47,12 +63,12 @@
       "statement": "A device's reverse tunnel is held on whichever replica it reached; streams from any replica arrive on the device's holder channel and frames return on each stream's own channel.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts#L30-L35",
-          "version": "repo-lines-v1:sha256:e8d8d1fb761f14b087c4b7b8a84a8b47f1902b266e7148736914887e8b59a14f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTUzOGRkNWFiMDcwY2Q3ZDRiN2MyYzVkY2ZlMzg3NzJjYTBlYTJmNzYyN2RiNWI0OGQ1OGIwZTA2ZTU4YWE1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Y3YjFhZmZmOGI4MGVhMTU2MjY5ZTVmODhhMTU3ZjAxMjQzNzkwNmY2ZjI0MzFlYzBlNjY0YmQxNzc0MjU5NyJ9"
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts#L42-L47",
+          "version": "repo-lines-v1:sha256:e8d8d1fb761f14b087c4b7b8a84a8b47f1902b266e7148736914887e8b59a14f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmRmMzZiMWZiNDY0NzE2ZWNhZDQ3MzBhYTRjNzJjMGJjMzA3MjEyNDc5NDM4NmUwM2Y0ZDJiODc2Y2M0MDlkYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Y3YjFhZmZmOGI4MGVhMTU2MjY5ZTVmODhhMTU3ZjAxMjQzNzkwNmY2ZjI0MzFlYzBlNjY0YmQxNzc0MjU5NyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/socket.ts#L53-L58",
-          "version": "repo-lines-v1:sha256:c9c1f5f7e5a1065db0fd31398d7f734991e0510f1add7df6a364dae8394d76b7:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGU4YmU4MmU4NTg4ODg5ZjRhMTQ0MzhiNWY0ZWI0MjUxMDQ0MmI0NGIyZjFmNjJjYTExYjRjY2FiYzY3NjM0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDQwZDU5MDU2MzQxZWQwMzVmOGFjNjk1MWZmZmU3MGFjNjAyYjE0Y2U1OWU4ZTcyZDgyNTM5ZmE3NDdhZTFhNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGIwYWJiY2ZiYWYxOWEwNjdhZjFiNTViMzdmNTZmNjUzNjllOTI2NTkzMGU3OTU5OTI0NDBhNDU0M2UwMTRkZiJ9"
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/socket.ts#L141-L145",
+          "version": "repo-lines-v1:sha256:a9c508b1a72ba5a7af3df3a49c6c2f3e26762cedb375d142edb4ef228175c18d:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQ1MWJlZWE1MjY4OGNmMWVkNjAzMzA5MGYzNWIzOTI4ZjZiZDkwZjIwN2RiNjhlOTEyZTg1NGNmYmUzODQwOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWQ3OTI4M2E5YmU0NTQxNDQyYjY3YjU3ZDQwZDc2MDgxYWE2Y2JkZTc5ZmVhYjhlNDJlMmM3ZGM0N2IyY2NiNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjdkMTgyYjM3ZDlmZWUxM2Q2YzUwYTA0ODVmMTAwZmZhZjViZjNmMjNmNmU3YWZiYjQ5ZWVhMmMzOTJmNWY0YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjBmNzg1MTJkMmQ4YTVmNGU5ODgxMjY4ZjUxYzRhMTE4NmE3ZDJkOTY1NDcyMmVkNWFmNTFkMjczYWNkMzAxOCJ9"
         }
       ]
     },
@@ -71,8 +87,16 @@
       "statement": "Local runtime ids have the form local_<userId>_<deviceId> with optional provider and instance suffixes, Claude Code ids carrying no provider, and local runtime URLs use the nuphos-device: scheme.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/address.ts",
-          "version": "repo-file-v1:sha256:f9de658a6a7e385f392718b21e839395b6d056c870addca1009a7b4cff67a1b5"
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/address.ts#L12-L14",
+          "version": "repo-lines-v1:sha256:2939584e7da5daeef99d32ee7c4e942cfad18d77fa7efb2d484ea8b4d3238460:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTNkNDdiODY5YTYzMzRlZWQ1ZjE3NTgwODc1MmQ3ZDA3YTE1NGZkMThhZDk5ZjJiZjQ5N2VlMjNjNTkxMzNlMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZThkMTBhOGIwMjI0ZjY0MzQ1M2Q0Y2JlNGNjMjhjNzQwZThlZWMyZWNmY2ZlNmEyMmExMzAxZWI4Mzc3YTMwNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGEwMGJhOGU5YzRlOWFkNGE0ODAzMzA4ZDBlZjI0M2U3NzRlYTEyNzdlYmYwMDk4NTg1MzY5Yjc4NTA2ZDM0MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDM1MTBmN2FkMmFjZDEwNWMwMWI5NGU2YzQ5NmZhNTBhMmU0MTk3NTY1ZTQxMDYwZmQ2NTIzNThhNjVmODExZSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/address.ts#L23-L23",
+          "version": "repo-lines-v1:sha256:a632175396e36f3a31e4ca43ecf3ce556fb4d7e20e2c0c11e303abe486d8d640:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTYzMjE3NTM5NmUzNmYzYTMxZTRjYTQzZWNmM2NlNTU2ZmI0ZDdlMjBlMmMwYzExZTMwM2FiZTQ4NmQ4ZDY0MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTYzMjE3NTM5NmUzNmYzYTMxZTRjYTQzZWNmM2NlNTU2ZmI0ZDdlMjBlMmMwYzExZTMwM2FiZTQ4NmQ4ZDY0MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjY1ZjI3MDYxZGE3YjMzNmMxNzAwYzcyZmRiODI0MTdmYjhjNTUzMjg1MDQ1OTg3NmY0OGUxYTYyZmYzYWU2NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjc1NDk1NDljZmYwMzI1MTYyYjViZTU1NzQ3ZjNmY2Y5ODAzOWE4ZGFmZDk3ODQ4N2JmYzFiZTRkMGE4OWYxMCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/address.ts#L27-L35",
+          "version": "repo-lines-v1:sha256:26cfe9e9bb165add49c1f295c92b36ca107f9148f30bb010cbc64a4f165044d8:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQyZWFhOWUxYTQ0NGIwZWE3ZmVjNTQ4MzY0OTc3MzU2YzZhZDhhZDVhODkzMmY4NzIyYjMxNGI0ZjIzYmY0MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNlNzI5NDViZWJiZWE5MmQyMGNiNTY3MTg3ZDlhZGEzMzk0MWQzMmY4NjA5MGVlNzkxNzIyOTIzZGUyZDE3YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjc1NDk1NDljZmYwMzI1MTYyYjViZTU1NzQ3ZjNmY2Y5ODAzOWE4ZGFmZDk3ODQ4N2JmYzFiZTRkMGE4OWYxMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzVkZmE5ZDViYWE4NDBlY2IxOThmYTJkNjEzMmRiNmJiZjk5MGExNDBmYWNmNGFjZjkyYTU5MzlkMjZlYTZiNCJ9"
         }
       ]
     },
@@ -81,12 +105,12 @@
       "statement": "Computer grants are distinct from conversation access.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/computer-access-grants.ts",
-          "version": "repo-file-v1:sha256:78e5457014bf341a0946837aefd17eed7320c7a8e15484ca28f18692251af891"
+          "resource": "repo://apps/backend/src/lib/agent/devices/conversation-computer.ts#L34-L44",
+          "version": "repo-lines-v1:sha256:358cd7c1606ef8eaaeea926e183613785c5f8ac9cdc46dd1118f263ab104d1f8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwYjI4M2E4M2JkNWNmN2U4Y2ExMDQ2Nzg2NTgyOGQ5NzI3MmI4N2M3ZDkwMWQ4ZmI2YjZiYWQyN2U0NGRhOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3NWVkYjVkNGZkODRjMjRhNjMxNTZmMzYwODkxZmI2MjhlNGQxYTVjZGZlYjkwYzZhNmU1ZDIyNzcwZGU1ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkY2IyNzY2NWIwOTg4MTUyNWM5YjllNTEwZDYzYjQwN2U3ODQxMTg3YjJjMDRhMjMxNjJmOTgxNDI2NTgxMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3M2U2N2FhMjEzNzRiYzliYWFmMWY0ZDlhMTAwMjE1OWFjMTY5Y2Q0YzZlM2ZiMDJjMjg0N2MyNWExZDUyNWEifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/conversation-computer.ts",
-          "version": "repo-file-v1:sha256:b40924f3807bb10a5a8b2771dcaf9c8f60643b6ff6a1b1e3e19a38266e6498c2"
+          "resource": "repo://apps/backend/src/lib/agent/devices/computer-access-grants.ts#L38-L40",
+          "version": "repo-lines-v1:sha256:373edba01524a8592462bd1a7666f610f964dfdf881c8cf57dfe53943c6580fa:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjBiZGQ1MmEwOGYxNzU4YTdkNzRlZWQzM2ZmNzU0NjMwZDE2OGI3ZDNkZjFlNDY0OTU3ZjFlNmVmNGZiOWFmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDdjMzE4MjQ2OTliZGVmYzY1NDQ2MzE1OWQ0YWFhODdhYWJhMzMxMjU5ODEwNDc2MDUxYjBiOTMwODAyZTQwMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzQwYzVkM2RjM2E3NzMwNzkzYzg5Mjc5NDhiNTU5NjY0MjA3Zjc5YmE4Nzc3M2MyMTUwMDQ0MzE5NjJmZDQ4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTQ0YmI4ODVmMDQ3ZjE5NDE2MDM5ZjE5YmJjYTY5NmRiYWRkNmRkMDdlMTk1ZjVjMmYyYTUyMjk2YmUxODRjZCJ9"
         }
       ]
     },
@@ -95,12 +119,16 @@
       "statement": "The team-only Box switch requires a connected team account; it defaults to off.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/box-team-account.ts",
-          "version": "repo-file-v1:sha256:cf503df7433e847790903ae7f589ad08adae5b483bd1b983125e7d05606d1637"
+          "resource": "repo://apps/backend/src/config/box.ts#L40-L40",
+          "version": "repo-lines-v1:sha256:45d69b2646049acc718cbe9d04235f5c0ebfd772e74bd7c4a737cb85522e1178:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDVkNjliMjY0NjA0OWFjYzcxOGNiZTlkMDQyMzVmNWMwZWJmZDc3MmU3NGJkN2M0YTczN2NiODU1MjJlMTE3OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDVkNjliMjY0NjA0OWFjYzcxOGNiZTlkMDQyMzVmNWMwZWJmZDc3MmU3NGJkN2M0YTczN2NiODU1MjJlMTE3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTA0NDljY2NiMWUyOWY5MDg3NDYwZmExYmEyOGUxYjkxNDU0NGQ0ODIyYzhiMzQyYmQyODc2ZTYwMjBmOWNlNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzVjNDEwZGQwYjA2NzRjMTAxMjNhNjA4ZjcxZTVhZWVjZjBlMmVhOTk4MTk2ZDI4ZGFkNmI5NjZmMTEzZDU0NyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/config/box.ts",
-          "version": "repo-file-v1:sha256:3859a210acb34241d3946ba5081e6e2bbf6a112c77d0b130ab226422be0eb0b0"
+          "resource": "repo://apps/backend/src/mexerica/box-team-account.ts#L1-L3",
+          "version": "repo-lines-v1:sha256:ddcfe01ccc2caac90b0c7fa6a71a6c6c44c7bcc14398a3ec95cfbb2295a9f32f:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDZmODk3Njg1NGJhNTBiODJlNTZkYmZlMjhjOGYyM2MyNjE5MjVhOWU5NDA0YzFjNzdlOTkxMWRiZmU2OWI0OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmE2ZGRmOTBlNTI1ZGYzNzc3Y2FmYmRlMDJmZTgxZmUwMTgxYmNhZDBmOTRlMDU2NjJhZDc5YTQ0N2VlNDdhNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDExNDdlNDkzMDNkMWY1Y2MyODUzNmNjYjZhYzZlZmVmY2FiMjFiZDAwM2UyNTA1YzhlMzg4NTJiZjZlMWNhMSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/box-team-account.ts#L12-L17",
+          "version": "repo-lines-v1:sha256:6aa7aec059543ad556153b382deca0afb4c539177ea3151fca3e97a51ee3b69f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDc4YWVmNGIwNGYxZDYzZDBmOTYzMzA1NzM4YTgxMzE1YjkyYTg0ZTllNmQwYWRlNjVlNzBmMDhkZTc2NDg5NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWMyNDk0ZWE2ZGYwZGU2ZTU5NzlmZWY0ZjUxZjA3MTgyNDJlYmUyNjZiNjU2NTRkNGI2YTZjZTdhMGEwMmFkMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTg5MThhODMxODBiZGUxOWM2M2U3M2VjNWNlNjk2MzU5ZDE0NThhYWYxM2M5MTI2NDVhYWZlZjhkYTI5ZGM4MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWZjZjY0ZGZhMWIwOGMwODU5MTVjZjI2Yjc3OTZlMTc1NTljNWQ5MWY3NDNkYTRmNmY3ZGU5MTcwN2ZmOTA0MyJ9"
         }
       ]
     },
@@ -109,8 +137,12 @@
       "statement": "A send to an offline Box queues while the Box is resumed in the background at most once a minute, and a Box the team's vCPU limit cannot resume is refused with a 402.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/box-wake.ts",
-          "version": "repo-file-v1:sha256:591f22a5e68dacf4a3c89f52a836f43f6f50e89c18663f29993f2de1ed7de25c"
+          "resource": "repo://apps/backend/src/lib/agent/devices/box-wake.ts#L13-L19",
+          "version": "repo-lines-v1:sha256:eb36a70a95060fd25eb6cd260bcd2d7d1901cd73ca8e5cc61d133e4db2a26119:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTY3YjI5NTMzZjQ4MDFkNDFiZTIyYTMzZjBkYzk3M2JjZTM4YjNmZDUwNzZjZjg1NjE0Y2YyZjM3MmQyM2I1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDg3MmU2MzI5YmEzMWE5OWI0NTFjNWE5YmMzYmQ0NjhkNTRiMTlkZTk2MzdkNzFkZDFlYzI3MjdhNzVkOWMwOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWYxNmNkMjVmMzM5MWIyMTNkMTc3OGU5ZWRkZTI4ZGQ3ZGNiYmEwZDc0ZWMxNTc5MjcyYWRjNjllYmRkNGY1ZSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/box-instabox-limit.ts#L116-L118",
+          "version": "repo-lines-v1:sha256:30e0fcc672918c99d2d63fe68820b8a33e48c221f473294e39a88c9fd2d7a6c3:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWYzMzRlYTdlNTk3YTM2NjA2ZDdkZDE2MDVkMGI0M2QzNzExM2UxODFhMTk5OGIyMTkzM2JlYWRmZGRjOWNiNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmU0YjM0MWEwZmNmNzNkNDQ4M2EzZWM2NGE3ZjRjMDFjZDUyNjM5Yzk5ODMzODFkMjQyMWVlOWYxOWIzNGQxNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2ViMjQ3OGVhYTIwNTIwMDQ3NTUyNjE1NWIwN2NiMDlhM2MwODZkYTMxZmMxNjk5MTNhOTYxNzJiMDgwNTRmMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTI2MzMzMmJiMWNiOTRlMjc5NTZmY2RhM2VhMzNiNDEyY2JkOGU4YTJkZjcyYjEzYWIzOGUyOWE4ZmQ5NGIxNiJ9"
         }
       ]
     },
@@ -119,48 +151,44 @@
       "statement": "The engine requires its own instance ID and a supported platform.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/engine/report.ts",
-          "version": "repo-file-v1:sha256:f6e03a38430337747163652ed1fd011d56afc79a659ae8f50329b397df88c047"
+          "resource": "repo://apps/backend/src/mexerica/engine/report.ts#L33-L37",
+          "version": "repo-lines-v1:sha256:e6a74524d59264adfdce2f34f4cbca1aa6a31235c74636537650bacf96b03c18:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2NlMjc0MTk0OTJmMDBhN2E0OTM5N2Y1ZjFiNWQzMzA0Mjc1YzRkOTY3MmNjMTYyN2E1ZWFlNzIzMTU1MmE1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGUxNGRiNzY0NjZlZGFlNGU2N2QxYjJmYmM1NjNhNDcwZWMyNzgxZDYwMjYyMmVkYjdmY2UyMzQ0Njc5NDA5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjY5MDhjMzgxMjJiODdmZjJlOTRjYTBmNTUzNmRlYzljZDA2YjEzY2M3NTVkZmNiNTFiNjAxMDg0YWVlMjEwOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWJlMmVjYmI2MTkzNjE1YTc3MTEwY2ZiZTEyY2VjMDFiNTZmMjUxYTczNGQwZWI5OWM1ZmIyMDE5ODYyZDRlYyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/address.ts",
-          "version": "repo-file-v1:sha256:f9de658a6a7e385f392718b21e839395b6d056c870addca1009a7b4cff67a1b5"
+          "resource": "repo://apps/backend/src/mexerica/engine/report.ts#L48-L50",
+          "version": "repo-lines-v1:sha256:81af9d2d1e8a912b84ab21444e516cdec03c1de3b302ae5ed1995b4941d9bd99:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWY0ZjRkZThmZGFhNWNmNzc1MjViZWU1YjMwMGQ3MDBiMjUzM2ExOTNhMTg5NjBkM2M2N2YwMDZhZjUzMjRlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGE1NGM0MjNjMDU4OGEwYzlkNWQxODgzODdlZDJlMDlhMmMzZGIxNGM1ZjM1NjNlY2JjMGQyN2FiYjNiZmRlNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWMyOGY1ZTg4M2Y0YWE1NjZlOGUyYTU3ODViM2Q5ZmI2MGYwZWZiNDY1ZGU0NTZhZjQ5NDg4Mjg3ZGZjMGZlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTEyMDgzNTZhN2Y3YTk5ZDVjMGRhMWIzN2M3OTgxMzUxY2IzMDI0YmFiMDEzNDJlZDI0MTYxYWM5OWQ5ZWQzMiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/address.ts#L17-L20",
+          "version": "repo-lines-v1:sha256:94b7fa004254ef68f2b36eb88cf7e8b84ae775ce7c320f6b4e3ed61045707884:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjhhNTYyYjU5MDhkYmZkNDFhZDM1NjJiYWI5ODIyMTc3MzMyNDNjNzg0ZDA0OGFhMGU0Zjk3MWQzMjMyYzFjMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcyNDFlMjdlOTBjYjdkOGJiZTNhNjQ3NmMyNGRmMmE1ZDViZmM1YzA1NDE4ZWU1MjJjNjIyODdkOTkyOGJlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzMzMjg3NDkwMTc4MjFhMGM3ODkyZDZlOWVlODAyNmQ1MDBkM2VmNzAwMjdkYzQ1MTk4ZTZlNTk5Mzk3MGQxNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2U4OTAxOWQyYmU1NzM4OGIyMzFjZDFiNmQyYjgzMGU5YWJkZDFkOGJhMDAzYjcwOTBjNDIwZDQ0OGI2MzBhNiJ9"
         }
       ]
     },
     {
       "id": "claim_5c2417e53268160a8b6b175328a6fa",
-      "statement": "A Box can update an advertised agent CLI independently, while an update of the Mexerica runtime still uses the configured signed installer and does not install agent CLIs.",
+      "statement": "A Box host can update one agent CLI without restarting the others (`method: 'agentUpdate'`), and a `runtime` update updates the Mexerica runtime alone, leaving the agent CLIs as they are.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/box-instabox-client.ts",
-          "version": "repo-file-v1:sha256:a97bb95d96349d926b375dbe5f8e0f6ee8c2580bb5fbec6719aa679258a6ed60"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/box-update.ts",
-          "version": "repo-file-v1:sha256:a5669907ed42c8aafd0467584b72a68fabb67fc55b3efc5b71857d4cc19ff79c"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/box-update.test.ts",
-          "version": "repo-file-v1:sha256:e31b7bcb6508812fd81e7fa24ed0f247eb0f8072cd44ef0aa9e2f5e436c17c16"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/box-update.ts#L1-L8",
+          "version": "repo-lines-v1:sha256:3dc8fc50916047621942f2059cd2d76154771fc0b1f569b66246dd5d26d2e992:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWIyNGNiOTNjZTU0ZjQyN2QxODcxMDkwYzI3NTU1MzQzNjIyNmJkMDBiYTA0NDhiNmY3ZTAxZjI4OGIwNTI1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjc3NDkxNTNlMGE1ZTZlOWNlNTM1MGVmNzhlZWJkYWY2N2QwZjQxNGZmN2E2MTBkY2VjNWFiOWVkZDk3ZjY4NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2ViM2Q4MTJjY2UyNTdkODJlYzhkYWIzMmIzMTJkMmRmZjllM2E0MjA4Yzc0ZmVlNjA4ZWExZmE1M2M4ZWUyNyJ9"
         }
       ]
     },
     {
       "id": "claim_891fabfd319e0df77c54e2beb8000598",
-      "statement": "Box and team removal check personal Vault readers before deletion. A blocked operation preserves privacy and requires confirmation on retry.",
+      "statement": "Removing a Box or a team is refused while its Vault items would keep no personal reader, with `vault_personal_reader_required` or `vault_box_in_use`, and the refusal names no member.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-readers.mongo.test.ts",
-          "version": "repo-file-v1:sha256:daac36ebebf9e2ff68c86938cadf6253031c473f8a47456c4e965cce60e69154"
+          "resource": "repo://apps/backend/src/mexerica/vault-readers.ts#L55-L66",
+          "version": "repo-lines-v1:sha256:424b0fe21691f53ce6d08af9f715e0730e1b1db346b6e0cedca53a6972c6efaf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiYjUwZTZkZDRmZTQ5MzFjY2Q5YzdkNDMwM2EyMGQ1YWMzMjkyMTRhN2ZkMjhmN2ZmOTg3ZDU1N2RlZjExY2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2MjY3OTM1ZmM2MzM0NjVkODQ4YjQwYTRlZDY5NjdlN2I3YTMyM2Y4MWNkNTNjMTEwYWUyMTAyOTY4N2FhMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQwNTZkZTkzMTUyMDJlNzQ5YWQwMmViNDMyNTVkYTUzYWEyMTRhZTVjNzk5M2I4ZGM0M2U3NTMwY2NmODRmNTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyMGVjY2Q1NmM5ZDcwNzJlNTQzOTg0NTc2NzAyMzk3OTkwMmIxYWM3NGNkOTIwMzg5OWY2NDY4MjliMmZjZmEifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/computers/Computers.test.tsx",
-          "version": "repo-file-v1:sha256:99d0bdc1e717543e73a3a387bdc277dfaf1ab3d54aa0166958d48153a79ea76e"
+          "resource": "repo://apps/backend/src/mexerica/vault-readers.ts#L83-L83",
+          "version": "repo-lines-v1:sha256:1bfaad66cb7ea10ed9b9b915aad33a8f82398208969882a5e7ce7c68ee1a26a2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJmYWFkNjZjYjdlYTEwZWQ5YjliOTE1YWFkMzNhOGY4MjM5ODIwODk2OTg4MmE1ZTdjZTdjNjhlZTFhMjZhMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJmYWFkNjZjYjdlYTEwZWQ5YjliOTE1YWFkMzNhOGY4MjM5ODIwODk2OTg4MmE1ZTdjZTdjNjhlZTFhMjZhMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2Y1YTFiMGY5ZmVlYmJiZDY1MmI0Nzc5YmRmOGZlODA2ZjE2MDU1ZjBkYzc5NmE3MDRiZjc2MzY1MDk0NjcxMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWIwMjY2N2Q0YWJhZGQ3MDI5ZjVjODNlYjI1N2YzYzM2M2Q4NzRmM2JhZmM2NWY1N2YyNjNhZDJmOWY3NTIwMiJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/mexerica/vault-readers.ts",
-          "version": "repo-file-v1:sha256:5c7e186f6aec06a04d26a2a7c9fe53fe37c5612bf38dd2ac3dc9b55aefcf58a1"
+          "resource": "repo://apps/backend/src/mexerica/vault-readers.mongo.test.ts#L231-L250",
+          "version": "repo-lines-v1:sha256:116b6d7f84ae19e726cdc95296a8b98f1ac9acec1713304028fd46bb39dd854b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzMjIzYzg2MDA3MzNiMzI3ZGRiOGIyMGQ4YmYyZTA2MzA5OGU1NTNlM2MzZjI1YjA1OTFiZDJhZjJkM2QyYTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1MWM2NTlmNGUyYWU1OTE2M2ZmYjIyMzRjY2ZmODE5MWJlZmY0ZDg2MTJhODJhMzA3NWY5OGQxZDc0OGE4YTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRjY2RlOTY3N2ZjZmIwNGE0OTQyNzA1OWM3NWU1M2RjYTFlYTlhZTFkZTA5NzhlNjE1Y2E0MzM5MTRjZmY1NTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMzZjU5NTE2MjhjNGI0MmNmMWI5NTlhOWU3N2JjZjMyOTNmYzM5MDUyZjY2M2UxMGQ5N2Q5ZDcyOWYzODcxNDgifQ"
         }
       ]
     },
@@ -169,24 +197,12 @@
       "statement": "Tunnel stream data stays in process when both ends are on the same replica; otherwise it uses the existing Redis pub/sub route.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/bus.ts",
-          "version": "repo-file-v1:sha256:169f209046886acef0cf3dcd59d6fbda5ef2c8add35877e1c970c8e2d0a15f50"
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/bus.ts#L220-L228",
+          "version": "repo-lines-v1:sha256:5662f4cc70b9bbcd56980388937d5cebe91802623bec29ab65a97646eeeaef95:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzNkNTRmYWZjY2UzNGE0OTE4NzMwYTljNmYyNjM5NjViZWE0MTdkODBjOTQwNzNmMzJiMjExYzNkMmI1NGI5NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjI4NmNkN2Y2MTA0Y2NiYTU4ZWQ3NDQ3MjlhOTA5OWZkYjJjMWJlOGMzMGZkZWJjODk5ZWNlZmU1MzhlZDdkNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTYzMzVmNDcyM2JjY2JlYzEyZmM4NTllNDc0YjA0NTU1MDgwZGEzNWQ0YTJiMmQ1OTNlOTY0OGQyMzQ2MzMzZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjM3NDg3MzA4NDc1ZGZlMmMzNzIxOGJkNGE1MGQ2ZWEzMmZhNjk1Yjc1MjcyMzUyNWRlMWZmOWJkNGJjYjU2YiJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts",
-          "version": "repo-file-v1:sha256:a1166cbe07d53aeca3339c70571a29687f76648c9b3548fd441d584decaa68ef"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/socket.ts",
-          "version": "repo-file-v1:sha256:2aa7a444448dc733f1281bbe42725b243dffaec46fcead6f158f443677f84929"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/stream-relay.ts",
-          "version": "repo-file-v1:sha256:9141aafd494450fd2ae7c35db4559ba675338b241b7e72a302103e77ead3869d"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/tunnel.test.ts",
-          "version": "repo-file-v1:sha256:c2f7a717d765a2eb6f395fbf215f1d16f57903c1143c989b659a4cb90988d360"
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/stream-relay.ts#L47-L50",
+          "version": "repo-lines-v1:sha256:c4d3ab46c12e3ab9f77e21822fbe093b7a1912d30fb31a66fa91b6f002e0c5ae:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTQ2NWFkYjE2ZjE2N2MwNDIzOTZmMjIwMWZhNzRkNjFkMDM2ZTc5OTE5YWM1M2Q2ODZhYWFlMzU5Mjg5ZWJkYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDZhNTQ0MmVlNzg1Njk2ZWRmZWU0NGFlYTMzZWRjMDkyZDM0OTM2Y2MzOTcwNWM1YmYwMjA2YzdhNWVkZTNlMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjRmOGMxNmI5MjRhODc2NThlYjllMmEwNTU3NjhlZDdhNTdjNjQ4YTM2OWZlYmY3YTgyOGJhNDVjNmRkNTQxNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjY1Y2YzMDRlMDI0OWRlZTJlNDYwOTIwMmU0MGNjNDU5MjVjYmRmYTI4ZmUxZjFlYzk3MTYyMGY0NTQxOThhZCJ9"
         }
       ]
     },
@@ -195,164 +211,82 @@
       "statement": "Hosts and viewers negotiate binary independently; text and cross-replica base64 remain compatible.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts",
-          "version": "repo-file-v1:sha256:a1166cbe07d53aeca3339c70571a29687f76648c9b3548fd441d584decaa68ef"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-desktop-stream.ts#L136-L138",
+          "version": "repo-lines-v1:sha256:2935d882beda6e2fe8309ef13471ceb2ea9e711dc27f55a54d2a6428f6235ef6:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDRmMTE1M2ZjYjU3MGYwNjEzMzFjN2Q2ZGYyY2E0OTUwZTFjODRjMGI3NDc1YThiMTkzMjFjNWM4OGRmNmRiZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjAwNWZiYjMyZjAzMjNlNGI3NjA4YzhjYjVmMzhlOGQ1OTA1M2E5NDJiZGJhZjUxMDM0MDVmNDAzODM1NWQ4NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTJhMWM4MDk0ZjNlMmMwZjEzZDUyYjI1OTYzYzVkZjJhNWVkY2I4Y2U4OGRjNDAwZDI2ZDY0Y2I4YmY4ZmJjOCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/tunnel.test.ts",
-          "version": "repo-file-v1:sha256:c2f7a717d765a2eb6f395fbf215f1d16f57903c1143c989b659a4cb90988d360"
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/stream-relay.ts#L14-L17",
+          "version": "repo-lines-v1:sha256:70f3310611e52fed872e7b3f31eff1418d56856aeea59ea2aa5f80d87ec7be49:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmZjZmM5OWU2NmFlNjhmZGM3NTAzOTA3NmUzNDU5OWJmMjQwMzU3YTVkMGFjMGE3ZjMyNmMwNDY4NDFhNGExNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJjMGZiYWJjZWU4YWUzOTNiYjJmYWQzODZjZmQ4NWFmYjAxYmFiODZjNzk3MWQyOGE0NGYwOGZlMGIyYmJlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2Y5NmIzNGU3MDIyMzYyZWRiZjAyMDM0NWZkNTExOWI1MjUxODNmYTU2NDg3ZGNlYzE4ZmVlMjg3MjNkYjk1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGI2YmI2Yjg2ZjhjN2UxMTk2YWMwNTUwNzNhZDZiZDgxNzA4MDQ5ZjZhMTRiZjg2ZmQ0ZWE0NDE3YzlkNTZjYyJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-desktop-stream.ts",
-          "version": "repo-file-v1:sha256:d8fd66ea82b953dcdf0a7ce53a891ed80747525ca8e92fd9b7793669f3144f64"
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/stream-relay.ts#L26-L26",
+          "version": "repo-lines-v1:sha256:02b97a6fc78c5d063e85e97b210526e6e57d1f5ac663773109cf15d6dea00aff:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDJiOTdhNmZjNzhjNWQwNjNlODVlOTdiMjEwNTI2ZTZlNTdkMWY1YWM2NjM3NzMxMDljZjE1ZDZkZWEwMGFmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDJiOTdhNmZjNzhjNWQwNjNlODVlOTdiMjEwNTI2ZTZlNTdkMWY1YWM2NjM3NzMxMDljZjE1ZDZkZWEwMGFmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTMyMjM2MmY5YWQyMzQzNjllYjUwYzRjMjA5YTA3YWNjMmQ1ZjZkZDEyM2E5MjNiMDE0OThkN2NhNGRjMzAzZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzgxNGY0YjlhMmJkNjNmMDU3MWZiM2QwMmEwMGE1Mzc5MzY3MTg4ZWY0NDc5NmEwYTIyZDdmMTEwYmRiZWY3NCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-desktop.test.ts",
-          "version": "repo-file-v1:sha256:01f6704ae0bb7e8e0776076b7b759bc8528349b36eb660e4fba4366dde89d697"
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/protocol.ts#L317-L318",
+          "version": "repo-lines-v1:sha256:8fab0bf2e3ecb810840c5444c338bec1a33c1409f3c6ae241b174ec33f668a1b:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGI1YjQ4MjFiNmQwZjc1MmRjYmQ4M2FhZWJmYWYwZGJlZDNmNTQxOGI1YjUyMWY0MjM1ZTQ0MjZjZWRhYzY0MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGU1ZGI2N2RkZjM3NzFlN2M1OThkZjg4ZDE1OTc4ZGIwODM3M2ExZTg5MjRjMmM5MDRmMzRiYmExZmMwZmFhZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzU0ZmQ5N2U0Mjg1MTY3MGMwZjgxMWMzMGZiYmE2Mjg1NmVlNmVhMzNmNDFmNzg2NDYwYjg1YzEwYTg5ZGU0YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjEwOTU4ZDBmMTc1NzJlNmJlMTU2ODA3NTY2M2U3ZDhlZThhZGZkN2Q2ODY4NWJlMDkzZTY5OTVmZDU2NWUzNyJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.test.ts",
-          "version": "repo-file-v1:sha256:f16cc978a5c50845b966295551fa2a49cb9eb73295cc73fff3d44131f5c8be62"
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts#L216-L216",
+          "version": "repo-lines-v1:sha256:339bb4cc1f7d2cc46ba69a06e6408224f885d612ba722dec1c600619c0f7ee6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzM5YmI0Y2MxZjdkMmNjNDZiYTY5YTA2ZTY0MDgyMjRmODg1ZDYxMmJhNzIyZGVjMWM2MDA2MTljMGY3ZWU2YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzM5YmI0Y2MxZjdkMmNjNDZiYTY5YTA2ZTY0MDgyMjRmODg1ZDYxMmJhNzIyZGVjMWM2MDA2MTljMGY3ZWU2YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDNjN2E0ZmIzOGNiODM4YjhkMmZjYWEwNzNhZWY0Y2NiOTMxNzUxNTg1MDNhY2M0YWY4NWRiYzhiMTBiNmM3OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWM3OWY2NmRlMWEwZjY2YjBlZTYzNWE0Nzk5MjYxMmEzNmQyMDZhYTIzNzE4NjQzYThlMWMwNDFjMzlhM2RlMCJ9"
         }
       ]
     },
     {
       "id": "claim_2b5e85096b66f6625b10d7b93a1486f7",
-      "statement": "A personal CLI may advertise a read-only local update hint; neither the cloud path nor the existing Desktop restart contract is changed.",
+      "statement": "A personal CLI host reports a newer CLI as a manual update hint (`cliUpdate`, mode `manual`) in its status, and the server reports a host that is out of date.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/protocol.ts",
-          "version": "repo-file-v1:sha256:892caa51e617fb215d35e20886b440287e2491ef53ab252b813cd3a893189bd5"
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/protocol.ts#L195-L200",
+          "version": "repo-lines-v1:sha256:514a4887605d092adefd7e6c2f64619f9733f6ce379ee3f801b97e1b4e282b0a:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTM2NDRhZWI4M2UwODAyMmQ3N2IwMjliZGM2ZmYxODMyNGQyY2Y5YThmMzVmNDZiZThkM2U2M2U0MjMyNTkxZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjc3MzAxZTJlMmYxMGY5NmJiZWQ3MDY5M2RjODZiZmEzMTQ0NmNmN2ZiYTEwOWQyMzYxZDA3OGM2NmE4NTI4ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzljOTMwMGY2ZjgwOWM5MjllOTQzYjkyMzdkZGQ5MGYxMDU3MmNiOWY1MTY3NGVmMWI3MTA0ODQwY2MxNDliZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGE1NWExOWYwMmZjM2EzOGI4OGJkZGQ3MzY3ZGFkMDEyNmRlMGE5ODQ4MGE3YjliYjk4MmYyNjMzOTBkMjNiOSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/session-desktops.ts",
-          "version": "repo-file-v1:sha256:0a388808612059b2fb60ddddc17f7d8b14aed0a77678a0cc2a40e854e419e8c3"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/session-desktops.test.ts",
-          "version": "repo-file-v1:sha256:d4fbf14743053734df02231da9c48b11d899f2f3044cc10a8833dc9a2a7ff291"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/main/local-runtime/cli-auto-update.test.ts",
-          "version": "repo-file-v1:sha256:d559d9578df5b1b5ad6dc13bdbad7a28586910ae5ce4afd5c7232b9d3ae970ff"
-        },
-        {
-          "resource": "repo://apps/desktop/src/views/settings/computerOutdated.test.ts",
-          "version": "repo-file-v1:sha256:d88d86b05a1aac1c33538cac0825f1c62c58b23b7e715002a2b2a9d63579acc7"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/session-desktops.ts#L161-L167",
+          "version": "repo-lines-v1:sha256:7e768cf42d663b8db5d699a3870ce8443e4deaa85a71781792af54e962221663:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ZkZTYxNTQ2YjE5ZmYyMzVhMTk1ZWI4OGIyYzlmOTc3ZDNlZWNjMmQzNjNkM2YyOTIyZDRlMzU2YjFjZjhkNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjgxNDEzZGE2MjU2ODAzNDJhNzk4ZTcxODA5NWNmNjA0OTUzNTA0NDRlZjYxZmY0ZmM4MzRlNDk5OTI4ZDFmNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmZlZDIyZDlkNTkzYWI1ZjQxZGVlMjZhOGVjNTQwZTMxNDY2MjY3MTI1OTczNjNlYTY4YjY0YzIwNjRhY2ExNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjhjMzM0ZTVlMzNhMTQzZWM4YWFjMjczMzZlZGQ0ZjczODQzYzk2ZDdkNjJkYjM5YjcxZWU5YzE2Mzc2YWQ0ZCJ9"
         }
       ]
     },
     {
       "id": "claim_b96d2acfdb6739cf2360ea0a6860a212",
-      "statement": "Desktop shows the computer memory use in the chat, and the server refuses new sessions on that computer while usage is above its configured limit.",
+      "statement": "The server refuses new sessions on a machine whose memory use is above its limit, which is set between 70 and 95 percent with a default of 90, and sessions already running go on.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/machine-memory/admission.ts",
-          "version": "repo-file-v1:sha256:e2245f9ec2152273ba98868db98294ae9f944f030650c5cf566741b78bcb1db0"
+          "resource": "repo://apps/backend/src/mexerica/machine-memory/admission.ts#L1-L2",
+          "version": "repo-lines-v1:sha256:5a6da6acd697b861bfa66fa41a9aa61ae6522f585b92e4f416e49f97bac877d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjBjN2E4MmM2OThjODNmMmQzNTI4ZjE1ODQ0NGI4MmRhOGNiYzBhNzAzN2JlYjhjMDhkNDc1YmE3MmFhYWUyMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzk3MmU2NTFmNGI2ODhjNjFmMmU0OWQ3NTllYmY1ZWRhNGE3YmMzNzUwY2FiYThiNTI2YjZlNjI4YTI3MTY3NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGM3NjZhMzRkNWQwZTUwYzJjNzdhZWExYmYyMDI1NDk2ZDk5MTY0NjEwOTZjYzY4ZGU2M2ViYWMzYjkzZGJkNCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/machine-memory/limit.ts",
-          "version": "repo-file-v1:sha256:2aedd027546177d3026d9cc7ace809445bdd38fe44952800ddc9bf725acfa728"
+          "resource": "repo://apps/backend/src/mexerica/machine-memory/admission.ts#L39-L46",
+          "version": "repo-lines-v1:sha256:145f3bc0521105b37bd494727e2286490f930dfed54b69d1527ec9dee30c4ed7:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTg2ZDEyZjg4MWVjOWVlODJhMzc0ZDJjYmE1YmViNTFmMmFkYjFkM2ExOGY0NDkyZjU1NWI2MjcyMWIxYWVmNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjMwZGUxODg3ZTAxMmJjZjc2NTgwYTY4ZTYwZmVhMTVlZWNkOGQ3MGFhNzRhYTg1ZjE2ZDVlZDVhYTNiNTkzYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmI1ODBlOTY0ZjgzYTQ3M2Y0M2Q0NDM4NDYyOTQ5ZDY4YjU2MDBmZGE3ODdmMTYzNzQ1ZDAwZGU4OWNiZjM2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTIzMmViMzEzNjM0MTljNjhlNWIyOGQ3MDBjMmNiNTIzMzRkMTdlMDQ1NGE4ZTU5MmQ5Mjg3MDgzNTg2N2M1NSJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/machine-memory/machine-memory.test.ts",
-          "version": "repo-file-v1:sha256:893dc0e0ba562040dc981a6839349d3e90964c8a6fb02c6ed402bc6a95b62327"
+          "resource": "repo://apps/backend/src/mexerica/machine-memory/limit.ts#L6-L8",
+          "version": "repo-lines-v1:sha256:26504230c22c310d3f72f703139d546a230aa58a3fbc8085908388df843b093d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTQ4NjNjOTQyNmEyZmUzNGMwMzhiYzhhMDNmNjk0MGVkZmE4N2U1OTI2Y2Q0YzZhNzIyMjBmM2NhMjg3NDI1YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTVlN2E3YjMwZTBkOWZiODk0OWVlNzI3MTFmMTkxNGMxZmE5M2I4ZmI0Y2RlZTJhMTg2ZjY5ZTM5ZGM2Nzk2MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjY2ZmZhYTlkYjcwYTU3NmJlZWI1ZmRkMmE2NzIyYjEzZWFkNzNkMjA1NTRmYjQ3NjViOGVmNTY0MDdmZTk2NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjQ1Mjk1OGFjYjViNTk1OGNhZDVlZjcyMGUzNjAyMGUzZTBjZDI1OGM0ODZkNjQ1NGI0YzRlNzc1N2IxMmFkMyJ9"
         }
       ]
     },
     {
-      "id": "claim_5c2417e53268160a8b6b175328a6fac8",
-      "statement": "A Box can update an advertised agent CLI independently, while an update of the Mexerica runtime still uses the configured signed installer and does not install agent CLIs.",
+      "id": "claim_cd3965018e6c48669efe0d6b02f06de5",
+      "statement": "Desktop's composer holds sends while the computer's memory hold applies.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/box-instabox-client.ts",
-          "version": "repo-file-v1:sha256:a97bb95d96349d926b375dbe5f8e0f6ee8c2580bb5fbec6719aa679258a6ed60"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/box-update.ts",
-          "version": "repo-file-v1:sha256:a5669907ed42c8aafd0467584b72a68fabb67fc55b3efc5b71857d4cc19ff79c"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/box-update.test.ts",
-          "version": "repo-file-v1:sha256:e31b7bcb6508812fd81e7fa24ed0f247eb0f8072cd44ef0aa9e2f5e436c17c16"
+          "resource": "repo://apps/desktop/src/components/agent/panel/useComposer.ts#L100-L114",
+          "version": "repo-lines-v1:sha256:889f7207a82f86fcbb34d2ef7542be6fe1937f31eda74b2b29e8b58539a443b5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViZGQ5YTI0NWIzNmZmOGE0N2IyNTIyMzRjNmNmMDY0M2RlZmEwYTlmYTYwZjc2OTgwYzljZDQ1ZjY2MDNjYjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3ZTA3MWVhNjE4MjRiNTU2MDNiNDFmYWQ0NGYxMTY2Mjc1ZGMyZTEzYTQ1NDYwZTAyOTJlYmUxMDE3MGZmYWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1MTRlMjM5MzAxNjBlYjNiNjg2M2FlZDhmMmFkNDMzNGRhNTY3ZjNmNzFlYjgwYjEyYzZlNjczMjIzMmZiZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmOTcyNDRiYmFiMTc2MWU5ZjYwMGM5YmMzNWZlZjVlZjc5YzA1YjgxNDcxMGQzMDE1ZDg3NWRhYzkwODAzNTEifQ"
         }
       ]
     },
     {
-      "id": "claim_0c0a3f49342e1ed398abffe0efc20ac5",
-      "statement": "Local device presence exists exactly while a tunnel socket is open, kept alive by the device answering pings.",
+      "id": "claim_8dcb9243b84d4d6cb24a6c03b812fc69",
+      "statement": "A person without use access to the computer a conversation runs on is listed as needing it, and a manager of that computer can grant it.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/presence.ts#L13-L16",
-          "version": "repo-lines-v1:sha256:73f62c5e84df9654796aa57e7ee1a310eb3db963eeabf624a85097ca60ccf302:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzYzY2NkNjdhMGU0NjUyOTgxZDEyNjBkNDA1ZTM0NGM3OTFlMDcxMmY1M2I1M2YzMWFkODRmZDNlOTRkYThiYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2ViY2M2YmI3ZGVjNzA1MDhhMTVmYzZmM2E5NmI3NmVhZmQ4NTdlMDY1NDgwMGVhOTY2NmE4NjFlN2M0ZWIyYSJ9"
-        }
-      ]
-    },
-    {
-      "id": "claim_dbc189bcc9836ad15de51f476d3441e9",
-      "statement": "Computer grants are distinct from conversation access.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/lib/agent/devices/computer-access-grants.ts",
-          "version": "repo-file-v1:sha256:78e5457014bf341a0946837aefd17eed7320c7a8e15484ca28f18692251af891"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/agent/devices/conversation-computer.ts",
-          "version": "repo-file-v1:sha256:b40924f3807bb10a5a8b2771dcaf9c8f60643b6ff6a1b1e3e19a38266e6498c2"
-        }
-      ]
-    },
-    {
-      "id": "claim_998a524f8f1248e5a1ab27880d9f69c3",
-      "statement": "The team-only Box switch requires a connected team account; it defaults to off.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/mexerica/box-team-account.ts",
-          "version": "repo-file-v1:sha256:cf503df7433e847790903ae7f589ad08adae5b483bd1b983125e7d05606d1637"
-        },
-        {
-          "resource": "repo://apps/backend/src/config/box.ts",
-          "version": "repo-file-v1:sha256:3859a210acb34241d3946ba5081e6e2bbf6a112c77d0b130ab226422be0eb0b0"
-        }
-      ]
-    },
-    {
-      "id": "claim_c2836b025f170711234ef6544f5a6dae",
-      "statement": "A device's reverse tunnel is held on whichever replica it reached; streams from any replica arrive on the device's holder channel and frames return on each stream's own channel.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts#L30-L35",
-          "version": "repo-lines-v1:sha256:e8d8d1fb761f14b087c4b7b8a84a8b47f1902b266e7148736914887e8b59a14f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTUzOGRkNWFiMDcwY2Q3ZDRiN2MyYzVkY2ZlMzg3NzJjYTBlYTJmNzYyN2RiNWI0OGQ1OGIwZTA2ZTU4YWE1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Y3YjFhZmZmOGI4MGVhMTU2MjY5ZTVmODhhMTU3ZjAxMjQzNzkwNmY2ZjI0MzFlYzBlNjY0YmQxNzc0MjU5NyJ9"
-        },
-        {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/socket.ts#L53-L58",
-          "version": "repo-lines-v1:sha256:c9c1f5f7e5a1065db0fd31398d7f734991e0510f1add7df6a364dae8394d76b7:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGU4YmU4MmU4NTg4ODg5ZjRhMTQ0MzhiNWY0ZWI0MjUxMDQ0MmI0NGIyZjFmNjJjYTExYjRjY2FiYzY3NjM0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDQwZDU5MDU2MzQxZWQwMzVmOGFjNjk1MWZmZmU3MGFjNjAyYjE0Y2U1OWU4ZTcyZDgyNTM5ZmE3NDdhZTFhNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGIwYWJiY2ZiYWYxOWEwNjdhZjFiNTViMzdmNTZmNjUzNjllOTI2NTkzMGU3OTU5OTI0NDBhNDU0M2UwMTRkZiJ9"
-        }
-      ]
-    },
-    {
-      "id": "claim_20c633c4e13e5925675dfc2d099abb58",
-      "statement": "A device credential is accepted only on its own /agent/devices/:deviceId/runtime-tunnel path and for its owner's vault; a person's computer stops when its owner signs out everywhere while a Box has no owner session.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/routes/agent/router.ts",
-          "version": "repo-file-v1:sha256:503e9b516cb0129a3dca62b60b7898648810267e432170140be685ed19ee9e10"
-        }
-      ]
-    },
-    {
-      "id": "claim_3a3fefeb42f59bc9ea1518e3d9a33fe6",
-      "statement": "A send to an offline Box queues while the Box is resumed in the background at most once a minute, and a Box the team's vCPU limit cannot resume is refused with a 402.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/lib/agent/devices/box-wake.ts",
-          "version": "repo-file-v1:sha256:591f22a5e68dacf4a3c89f52a836f43f6f50e89c18663f29993f2de1ed7de25c"
+          "resource": "repo://apps/backend/src/lib/agent/devices/conversation-computer.ts#L58-L74",
+          "version": "repo-lines-v1:sha256:87f00686a5f690a642557acdd9a1af4261e16c5fa693d93d58c4cdb46fdd3f0c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjMzk0Y2QzYWZjOWQ5YWQzZDkxMGZmYmRkYjlhZThkZDMyZTg0ODE5MmExYjRkMWFhMDFjYTVmOTI5NGNiMzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1NjBkNTFmN2Q2MWM3MGE2ZWEyNTgxZGVhNTIwYTlmYjU2YzMyMWNlNTI5ZjU0YzI0NjczY2YxMTkzOTMxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0NDNlODI4M2RhZWVhNjE0NmY4YjMxZDI1YjhmYWZkNmY2ZGRhYzg5YzAyYzFhMjE1MzhjNDE5ODQyNjA4NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3OTI5ZTkxZTBmOTljM2U4MjVkZTY5YjQzNWZiNjQ4NGQxYjBhMWRmMmY0NjU2MWFiZjFhMjlmMDQxODhiODgifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2027-01-02T04:05:49.362Z"
   }
 }

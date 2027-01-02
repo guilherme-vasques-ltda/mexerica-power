@@ -12,6 +12,7 @@ okf_version: "0.2"
 - [backend](backend/)
 - [clients](clients/)
 - [desktop](desktop/)
+- [features](features/)
 - [operations](operations/)
 - [runtime](runtime/)
 - [testing](testing/)
