@@ -46,6 +46,12 @@ private func dialects(for requested: String, supported: [String], region: String
 private let utteranceGap: TimeInterval = 1.5
 /// The same, when what was heard is already a whole command, such as "scroll down".
 private let commandGap: TimeInterval = 0.6
+/// A whole command closes this soon after its last sound, when the room is quiet enough to tell.
+private let commandHush: TimeInterval = 0.35
+/// With no words and no sound for this long, the recognizer rests until the next sound.
+private let restAfter: TimeInterval = 2
+/// What is kept of the sound before the one that wakes the recognizer, so no word loses its start.
+private let beforeSound: TimeInterval = 0.6
 /// The longest one request goes on. What goes past it is marked as cut, and nobody acts on half of it.
 private let requestAtMost: TimeInterval = 15
 /// A take that is being closed never waits longer than this for its last words.
@@ -63,6 +69,7 @@ private final class Intake: @unchecked Sendable {
     private var holding = false
     private var held: [AVAudioPCMBuffer] = []
     private var heldFor: TimeInterval = 0
+    private var keep = heldAtMost
 
     func set(_ next: SFSpeechAudioBufferRecognitionRequest?) {
         lock.lock()
@@ -72,10 +79,18 @@ private final class Intake: @unchecked Sendable {
         release()
     }
 
-    func hold() {
+    func hold(atMost: TimeInterval = heldAtMost) {
         lock.lock()
         request = nil
         holding = true
+        keep = atMost
+        lock.unlock()
+    }
+
+    /// The recognizer is on its way: from now on nothing that waits is thrown away.
+    func keepAll() {
+        lock.lock()
+        keep = heldAtMost
         lock.unlock()
     }
 
@@ -86,7 +101,7 @@ private final class Intake: @unchecked Sendable {
         guard holding else { return }
         held.append(buffer)
         heldFor += Self.length(buffer)
-        while heldFor > heldAtMost { heldFor -= Self.length(held.removeFirst()) }
+        while heldFor > keep, held.count > 1 { heldFor -= Self.length(held.removeFirst()) }
     }
 
     private func release() {
@@ -123,6 +138,66 @@ private final class Meter: @unchecked Sendable {
         var sum: Float = 0
         for i in 0..<Int(buffer.frameLength) { sum += samples[i] * samples[i] }
         emit(["type": "level", "rms": Double((sum / Float(buffer.frameLength)).squareRoot())])
+    }
+}
+
+/// Tells sound from the quiet of this room. The quiet is learned: it falls at once to what is softer
+/// and rises slowly, so a fan is quiet after a while. Any doubt counts as sound.
+private struct Quiet {
+    private var floor: Double?
+    private static let above = 5.0
+    private static let risesBy = 1.0
+    /// Softer than this is silence in any room, as with a muted microphone.
+    private static let nothing = -75.0
+
+    mutating func sounds(_ level: Double, for seconds: TimeInterval) -> Bool {
+        let before = floor ?? level
+        floor = level < before ? level : min(level, before + Self.risesBy * seconds)
+        return level > Self.nothing && level > max(before, Self.nothing) + Self.above
+    }
+}
+
+/// When the microphone last heard a sound. The audio thread writes it; the main queue reads it.
+private final class Ear: @unchecked Sendable {
+    private let lock = NSLock()
+    private var quiet = Quiet()
+    private var last = DispatchTime.now()
+    private var resting = false
+
+    /// True once, for the sound that ends the rest.
+    func hears(_ buffer: AVAudioPCMBuffer) -> Bool {
+        guard buffer.frameLength > 0, let samples = buffer.floatChannelData?[0] else { return false }
+        var sum: Float = 0
+        for i in 0..<Int(buffer.frameLength) { sum += samples[i] * samples[i] }
+        let level = 10 * log10(Double(sum / Float(buffer.frameLength)) + 1e-12)
+        lock.lock()
+        defer { lock.unlock() }
+        guard quiet.sounds(level, for: Double(buffer.frameLength) / buffer.format.sampleRate) else { return false }
+        last = .now()
+        defer { resting = false }
+        return resting
+    }
+
+    var lastSound: DispatchTime {
+        lock.lock()
+        defer { lock.unlock() }
+        return last
+    }
+
+    /// False when a sound came meanwhile, so none is lost between deciding to rest and resting.
+    func rest(since: DispatchTime) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard last == since else { return false }
+        resting = true
+        return true
+    }
+
+    func wake() {
+        lock.lock()
+        resting = false
+        last = .now()
+        lock.unlock()
     }
 }
 
@@ -196,6 +271,7 @@ private final class LocalAsrHost: @unchecked Sendable {
     private let audioEngine = AVAudioEngine()
     private let intake = Intake()
     private let meter = Meter()
+    private let ear = Ear()
     private var recognizer: SFSpeechRecognizer?
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
@@ -211,6 +287,7 @@ private final class LocalAsrHost: @unchecked Sendable {
     private var model: SFSpeechLanguageModel.Configuration?
     private var gap: DispatchWorkItem?
     private var failures = 0
+    private var resting = false
 
     func start(localeId: String, continuous: Bool, ask: Bool, hints: [String]) {
         cancel()
@@ -271,6 +348,7 @@ private final class LocalAsrHost: @unchecked Sendable {
         guard format.sampleRate > 0, format.channelCount > 0 else { return fail("voice_unavailable") }
         let intake = self.intake
         let meter = self.meter
+        let ear = self.ear
         meter.set(!continuous)
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
             if IsSecureEventInputEnabled() {
@@ -282,8 +360,11 @@ private final class LocalAsrHost: @unchecked Sendable {
                 }
                 return
             }
+            let wakes = ear.hears(buffer)
+            if wakes { intake.keepAll() }
             intake.append(buffer)
             meter.read(buffer)
+            if wakes { DispatchQueue.main.async { self?.wake() } }
         }
         open = true
         failures = 0
@@ -312,6 +393,8 @@ private final class LocalAsrHost: @unchecked Sendable {
         heard = Heard()
         began = nil
         cut = false
+        resting = false
+        ear.wake()
         request = asked
         intake.set(asked)
         task = recognizer.recognitionTask(with: asked) { [weak self] result, error in
@@ -324,6 +407,27 @@ private final class LocalAsrHost: @unchecked Sendable {
                 self?.answer(turn: current, text: text, closes: closes, last: last, failed: failed)
             }
         }
+        if continuous { restWhenQuiet(current) }
+    }
+
+    /// Nobody talks: no request is open, and the microphone alone waits for the next sound.
+    private func restWhenQuiet(_ of: Int) {
+        let since = ear.lastSound
+        DispatchQueue.main.asyncAfter(deadline: since + restAfter) { [weak self] in
+            guard let self, self.turn == of, self.open, self.heard.text.isEmpty else { return }
+            guard self.ear.lastSound == since else { return self.restWhenQuiet(of) }
+            self.intake.hold(atMost: beforeSound)
+            self.turn += 1
+            self.task?.cancel()
+            self.task = nil
+            guard self.ear.rest(since: since) else { return self.next() }
+            self.request = nil
+            self.resting = true
+        }
+    }
+
+    private func wake() {
+        if open && resting { next() }
     }
 
     private func answer(turn answered: Int, text: String?, closes: Bool, last: Bool, failed: Bool) {
@@ -344,7 +448,7 @@ private final class LocalAsrHost: @unchecked Sendable {
     /// Closes sooner, unless more words came since the ones that made a whole command.
     func hurry(_ text: String) {
         guard open, continuous, !text.isEmpty, heard.text == text else { return }
-        closeAfterGap(turn, wait: commandGap)
+        closeAfterGap(turn, wait: commandGap, hush: commandHush)
     }
 
     /// The person has the word, or not any more: the screen follows the volume only then.
@@ -362,15 +466,25 @@ private final class LocalAsrHost: @unchecked Sendable {
         next()
     }
 
-    private func closeAfterGap(_ of: Int, wait: TimeInterval = utteranceGap) {
+    private func closeAfterGap(
+        _ of: Int, wait: TimeInterval = utteranceGap, hush: TimeInterval = utteranceGap
+    ) {
         guard request != nil else { return }
+        began = began ?? .now()
+        close(of, by: .now() + wait, hush: hush)
+    }
+
+    /// The words come after the sound they were said with, so the silence counts from the sound. In a
+    /// room that is never quiet it counts from the last new word, which is `by`.
+    private func close(_ of: Int, by: DispatchTime, hush: TimeInterval) {
         gap?.cancel()
-        let now = DispatchTime.now()
-        let quiet = now + wait
-        let limit = (began ?? now) + requestAtMost
-        began = began ?? now
+        let limit = (began ?? .now()) + requestAtMost
+        let quiet = min(by, ear.lastSound + hush)
         let work = DispatchWorkItem { [weak self] in
             guard let self, self.turn == of, self.open else { return }
+            guard min(by, self.ear.lastSound + hush) <= max(quiet, .now()) || limit <= .now() else {
+                return self.close(of, by: by, hush: hush)
+            }
             self.intake.hold()
             self.request?.endAudio()
             self.request = nil
@@ -479,6 +593,11 @@ private func selfTest() {
     precondition(heard.text == "Skyberga abre a agenda de amanhã")
     heard.take("Skyberga abre a agenda de amanhã", closes: true)
     precondition(heard.text == "Skyberga abre a agenda de amanhã")
+    var quiet = Quiet()
+    func sounds(_ level: Double, _ seconds: Double = 0.02) -> Bool { quiet.sounds(level, for: seconds) }
+    precondition(!sounds(-60) && !sounds(-58) && sounds(-40) && sounds(-30) && !sounds(-59))
+    precondition(sounds(-45, 20) && !sounds(-44), "a fan is quiet after a while")
+    precondition(sounds(-30) && !sounds(-90) && !sounds(-80), "a muted microphone is silence")
     let phonemes = Set(SFCustomLanguageModelData.supportedPhonemes(locale: Locale(identifier: "pt-BR")))
     precondition(
         phonemes.isEmpty
