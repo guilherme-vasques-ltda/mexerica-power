@@ -30,7 +30,7 @@ const mac = {
     )
     const args = raw.slice(raw.indexOf(' --args ') + 8).split(' ')
     desktop = spawn('/Applications/Mexerica.app/Contents/MacOS/Mexerica', args, {
-      env: { PATH: process.env.PATH, HOME: process.env.HOME, ...opts },
+      env: { PATH: process.env.PATH, HOME: process.env.HOME, ...opts, DRAW_PROOF_INK_DIR: out },
       stdio: ['ignore', 'ignore', 'pipe'],
     })
     desktop.on('exit', (code, signal) => console.log('Desktop exited:', code, signal))
@@ -206,7 +206,7 @@ try {
         const times = await panel.evaluate(
           '(({visibleAt,sentAt}) => ({visibleAt,sentAt}))(window.drawingBaseline)',
         )
-        if (times.visibleAt !== null) await sleep(350)
+        if (times.visibleAt !== null) await sleep(600)
         const suffix = `${mark}-${dark ? 'escuro' : 'claro'}`
         await shot(`${suffix}-barra.png`).catch((error) => console.log(error.message))
         spawnSync('/usr/sbin/screencapture', ['-x', join(out, `${suffix}-tela.png`)], {
