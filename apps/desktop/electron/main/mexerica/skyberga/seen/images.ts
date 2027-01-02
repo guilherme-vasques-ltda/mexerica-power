@@ -43,7 +43,12 @@ function around(whole: Electron.NativeImage, area: Bounds, at: SeenAt, scale: nu
   const bitmap = Buffer.alloc(width * height * 4, 0x80)
 
   for (let row = 0; row < tall; row++)
-    from.copy(bitmap, ((row + y - top) * width + x - left) * 4, row * wide * 4, (row + 1) * wide * 4)
+    from.copy(
+      bitmap,
+      ((row + y - top) * width + x - left) * 4,
+      row * wide * 4,
+      (row + 1) * wide * 4,
+    )
   for (let alpha = 3; alpha < bitmap.length; alpha += 4) bitmap[alpha] = 255
 
   return nativeImage.createFromBitmap(bitmap, { width, height })

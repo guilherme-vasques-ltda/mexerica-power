@@ -92,7 +92,8 @@ export function riskAt(
   // Nothing read is not the same as nothing there.
   if (!read?.length || words.some(careful)) return { kind: 'press', role: top.role }
   const named = nodes.filter(
-    (node) => PRESSED.test(node.role) && node.frame && meets(node.frame, area) && textsOf(node).length,
+    (node) =>
+      PRESSED.test(node.role) && node.frame && meets(node.frame, area) && textsOf(node).length,
   )
   const share = top.frame
     ? (Math.min(top.frame.width, area.width) * Math.min(top.frame.height, area.height)) /

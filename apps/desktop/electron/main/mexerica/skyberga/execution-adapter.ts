@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 307] -- One place talks to the helper that writes. */
+/* eslint max-lines: ["error", 310] -- One place talks to the helper that writes. */
 import { execFile, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { createInterface } from 'node:readline'
@@ -246,7 +246,10 @@ export async function prepareNativeExecution(
         // each one.
         const rows = (request.text ?? '').split('\n')
         const parts = rows.reduce((sum, row) => sum + Math.ceil(row.length / 20), rows.length - 2)
-        const timer = setTimeout(() => finish('unknown'), (request.seen ? 4000 : 1500) + Math.max(0, parts) * 250)
+        const timer = setTimeout(
+          () => finish('unknown'),
+          (request.seen ? 4000 : 1500) + Math.max(0, parts) * 250,
+        )
         const aborted = () => finish('unknown')
 
         finish = (result) => {

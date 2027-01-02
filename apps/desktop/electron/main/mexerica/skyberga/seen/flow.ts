@@ -39,7 +39,12 @@ type Deps = {
   /** The words on the window, read on this computer. Null when they could not be. */
   words: (snapshot: AxSnapshot, signal: AbortSignal) => Promise<readonly OcrLabel[] | null>
   /** A piece of the picture: whole for the comparison, and small for the bar. */
-  cut: (bytes: Uint8Array, area: Bounds, piece: Bounds, at: SeenAt) => { png: string; shown: string } | null
+  cut: (
+    bytes: Uint8Array,
+    area: Bounds,
+    piece: Bounds,
+    at: SeenAt,
+  ) => { png: string; shown: string } | null
   /** The ordinary click on what is at that place. */
   named: (
     at: SeenAt,

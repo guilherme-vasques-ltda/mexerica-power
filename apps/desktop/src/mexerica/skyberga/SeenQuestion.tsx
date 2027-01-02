@@ -20,11 +20,7 @@ function PictureText({ app, service }: { app: string; service: string }) {
           .split(/(\{app\}|\{service\})/u)
           .map((part, at) => (
             <Fragment key={at}>
-              {names[part] ? (
-                <bdi className="font-semibold text-main">{names[part]}</bdi>
-              ) : (
-                part
-              )}
+              {names[part] ? <bdi className="font-semibold text-main">{names[part]}</bdi> : part}
             </Fragment>
           ))}
       </p>

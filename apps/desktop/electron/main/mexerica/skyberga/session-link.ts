@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 329] -- Every request of the server to this computer is checked here. */
+/* eslint max-lines: ["error", 331] -- Every request of the server to this computer is checked here. */
 import { authSession } from '../../../auth-session.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../../client-version.ts'
 import {
@@ -97,13 +97,15 @@ export function desktopRequest(options: Options) {
   }
 
   const waited = async (body: Record<string, unknown>, sessionId: string, until: number) =>
-    withPicture((await options.steps?.lookup(body, sessionId, until, async (ms) => {
-      const end = performance.now() + ms
+    withPicture(
+      (await options.steps?.lookup(body, sessionId, until, async (ms) => {
+        const end = performance.now() + ms
 
-      await back(ms)
+        await back(ms)
 
-      return afterHeld(runtime.controller, sessionId, end, options)
-    })) ?? null)
+        return afterHeld(runtime.controller, sessionId, end, options)
+      })) ?? null,
+    )
 
   return async (body: Record<string, unknown>) => {
     const until = performance.now() + STEPS_WAIT_MS

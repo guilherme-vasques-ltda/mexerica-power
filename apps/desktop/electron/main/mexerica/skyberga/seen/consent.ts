@@ -25,8 +25,8 @@ export function createSeenConsent(file: () => string) {
   function save(next: Saved) {
     const path = file()
 
-    writeFileSync(`${path  }.new`, JSON.stringify(next), { mode: 0o600 })
-    renameSync(`${path  }.new`, path)
+    writeFileSync(`${path}.new`, JSON.stringify(next), { mode: 0o600 })
+    renameSync(`${path}.new`, path)
   }
 
   return {

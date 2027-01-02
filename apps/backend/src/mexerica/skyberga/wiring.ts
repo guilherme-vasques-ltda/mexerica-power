@@ -92,7 +92,15 @@ export const connect: Link = async (ctx, device) => {
       const seer = op === 'steps' ? seerOf(ctx, chat) : null
       const reply = await requestInstances(
         { userId, actorId: userId, deviceId, teamId },
-        { method: 'skyberga', op, owner, teamId, ...fields, ...(messageId && { messageId }), ...(seer && { seer }) },
+        {
+          method: 'skyberga',
+          op,
+          owner,
+          teamId,
+          ...fields,
+          ...(messageId && { messageId }),
+          ...(seer && { seer }),
+        },
         { timeoutMs: TIMEOUTS_MS[op] ?? 3000 },
       )
 

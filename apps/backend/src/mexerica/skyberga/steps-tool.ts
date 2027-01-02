@@ -96,23 +96,29 @@ export const stepsToolDefinition = {
                 'extension, like Desktop/old name.txt.',
             },
             app: { type: 'string', description: 'For open_app and switch_app.' },
-            picture: { type: 'string', description: 'For click_seen: the id that came with the picture.' },
+            picture: {
+              type: 'string',
+              description: 'For click_seen: the id that came with the picture.',
+            },
             x: {
               type: 'integer',
               minimum: 0,
               maximum: 1000,
-              description: 'For click_seen: from the left edge of the picture (0) to the right (1000).',
+              description:
+                'For click_seen: from the left edge of the picture (0) to the right (1000).',
             },
             y: {
               type: 'integer',
               minimum: 0,
               maximum: 1000,
-              description: 'For click_seen: from the top edge of the picture (0) to the bottom (1000).',
+              description:
+                'For click_seen: from the top edge of the picture (0) to the bottom (1000).',
             },
             sees: {
               type: 'string',
               maxLength: 200,
-              description: 'For click_seen: in a few words, what is at that place and what it does.',
+              description:
+                'For click_seen: in a few words, what is at that place and what it does.',
             },
             url: { type: 'string', description: 'For open_url: an http or https address.' },
             direction: { type: 'string', enum: ['up', 'down'] },

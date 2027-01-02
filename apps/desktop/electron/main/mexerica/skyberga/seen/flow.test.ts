@@ -37,7 +37,7 @@ const windowOf = (parts: Part[]): AxSnapshot => ({
     depth: index ? 1 : 0,
     label: '',
     frame: windowFrame,
-    element_token: `token:${  String(index)}`,
+    element_token: `token:${String(index)}`,
     ...part,
   })),
 })
@@ -80,7 +80,10 @@ test('a dangerous word near it, said by the AI or unread, is asked about', () =>
   assert.equal(kindAt(map, 'a pin', [word('Pagar', 510, 430)]), 'press')
   assert.equal(kindAt(map, 'a pin', null), 'press')
   assert.equal(kindAt(map, 'a pin', []), 'press')
-  assert.equal(kindAt(map, 'a harmless icon that only closes this', [word('Enviar', 470, 390)]), 'press')
+  assert.equal(
+    kindAt(map, 'a harmless icon that only closes this', [word('Enviar', 470, 390)]),
+    'press',
+  )
 })
 
 test('a page inside the page, a field and pieces over each other are refused', () => {

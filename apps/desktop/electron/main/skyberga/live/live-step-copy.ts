@@ -15,7 +15,10 @@ export type LiveDoing =
   | 'show'
   | 'find'
   | 'check'
-  | Exclude<LiveDirectStep['action'], 'menu' | 'name_text' | 'move_file' | 'see_window' | 'click_seen'>
+  | Exclude<
+      LiveDirectStep['action'],
+      'menu' | 'name_text' | 'move_file' | 'see_window' | 'click_seen'
+    >
 /** What a Live tool is doing or how it ended, before it becomes words in the panel's step line. */
 export type LiveStepLine =
   | { kind: 'doing'; doing: LiveDoing; label: string }

@@ -14,7 +14,7 @@ const node = (index: number, role: string, label = '', frame = windowFrame) => (
   role,
   label,
   frame,
-  element_token: `token:${  String(index)}`,
+  element_token: `token:${String(index)}`,
 })
 const snapshot = (changes: Partial<AxSnapshot> = {}): AxSnapshot => ({
   snapshot_id: 'read',
@@ -40,7 +40,10 @@ test('an app gives its window and a browser only its page', () => {
 
   assert.deepEqual(
     pictureArea(
-      snapshot({ ...chrome, nodes: [node(1, 'AXButton', 'Reload'), node(2, 'AXWebArea', '', page)] }),
+      snapshot({
+        ...chrome,
+        nodes: [node(1, 'AXButton', 'Reload'), node(2, 'AXWebArea', '', page)],
+      }),
     ),
     { x: 100, y: 140, width: 800, height: 510 },
   )

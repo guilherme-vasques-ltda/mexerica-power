@@ -12,8 +12,7 @@ import type { BarEnding, BarProof } from '../../../../../packages/skyberga/src/b
 type Props = { ending: BarEnding; answer: (proof: BarProof) => void }
 
 function visibleCenter(element: Element | null) {
-  if (!element?.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }))
-    return null
+  if (!element?.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true })) return null
   const { left, top, width, height, right, bottom } = element.getBoundingClientRect()
   const x = left + width / 2
   const y = top + height / 2
