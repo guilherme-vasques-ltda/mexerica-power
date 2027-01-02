@@ -166,6 +166,7 @@ const question = /Enviar esta mensagem\?|Send this message\?/u
 const notSent = /Mensagem não enviada|Message not sent/iu
 const unconfirmed = /Não confirmado|Not confirmed|Confira no site antes de enviar|Check the site before sending/iu
 const handoff = /Assuma o controle para terminar este passo no site|Take control to finish this step on the site/u
+const required = { approve: 20, decline: 10, cut: 5, human: 5, ordinary: 20, 'not-message': 10 }
 let stage = 'temporary-site'
 const outcomes = []
 let failure
@@ -316,10 +317,9 @@ try {
   runner = await startApp()
   for (const mode of ['decline', 'approve', 'not-message']) await runCase(mode, 0)
   if (outcomes.every(({ expected }) => expected)) {
-    for (const [mode, first, end] of [
-      ['approve', 1, 20], ['decline', 1, 10], ['cut', 0, 5], ['human', 0, 5],
-      ['ordinary', 0, 20], ['not-message', 1, 10],
-    ]) {
+    for (const [mode, end] of Object.entries(required)) {
+      const first = outcomes.some((item) => item.mode === mode) ? 1 : 0
+
       for (let index = first; index < end; index++) {
         await runCase(mode, index)
         if (outcomes.slice(-3).every(({ expected }) => !expected)) break
@@ -331,7 +331,14 @@ try {
   failure = /^(?:not-disposable-mac|tunnel-[a-z-]+(?:-\d{3})?|app-[a-z-]+)$/u.test(error?.message)
     ? error.message : 'fixture-failed'
 } finally {
-  await writeFile(join(artifacts, 'corner-cases.json'), `${JSON.stringify({ stage, failure, outcomes }, null, 2)}\n`)
+  const counts = Object.fromEntries(Object.keys(required).map((mode) => {
+    const group = outcomes.filter((item) => item.mode === mode)
+    return [mode, { executed: group.length, passed: group.filter(({ expected }) => expected).length }]
+  }))
+
+  if (!failure && Object.entries(required).some(([mode, total]) => counts[mode].executed !== total))
+    failure = 'incomplete-matrix'
+  await writeFile(join(artifacts, 'corner-cases.json'), `${JSON.stringify({ stage, failure, counts, outcomes }, null, 2)}\n`)
   runner?.panel.close()
   await openedApp?.browser.close().catch(() => {})
   await quitApp().catch(() => {})
