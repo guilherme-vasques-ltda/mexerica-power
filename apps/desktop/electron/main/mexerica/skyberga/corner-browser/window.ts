@@ -2,6 +2,7 @@ import { BrowserWindow, screen } from 'electron'
 import { CORNER_PAGE_IPC, isCornerResult } from '../../../../../shared/mexerica/skyberga-corner.ts'
 import { staysBehind } from '../stays-behind.ts'
 import { appearanceArgs } from '../window-appearance.ts'
+import { cornerActionGate } from './action-gate.ts'
 import type { WebContentsView } from 'electron'
 import type {
   CornerBrowserAction,
@@ -23,7 +24,6 @@ const BUTTONS = new Set([
   'open-page',
   'copy',
 ])
-const PASSIVE = new Set(['pause', 'stop', 'close', 'expand', 'shrink'])
 
 function actionOf(value: unknown): CornerBrowserAction | null {
   if (!value || typeof value !== 'object' || !('type' in value) || typeof value.type !== 'string')
@@ -135,7 +135,11 @@ export function createCornerWindow(
     if (!accepts(event.senderFrame) || !win.isVisible()) return
     const action = actionOf(value)
 
-    if (action && (PASSIVE.has(action.type) || win.isFocused())) await act(action)
+    if (!action) return
+    const permission = cornerActionGate(action, win.isFocused())
+
+    if (permission === 'focus-required') return permission
+    if (permission === 'allow') await act(action)
   })
 
   return {
