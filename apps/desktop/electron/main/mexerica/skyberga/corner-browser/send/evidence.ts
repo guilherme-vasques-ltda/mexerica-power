@@ -25,7 +25,6 @@ const SENSITIVE = [
 const sensitive = (text: string) => SENSITIVE.some((pattern) => pattern.test(text))
 const namesAddressee = (name: string) => ADDRESSEE.test(plain(name))
 const namesMessage = (name: string) => MESSAGE.test(plain(name))
-const extraAddress = /(?:^|[_.[\]-])(?:to|cc|bcc|recipients?|destinat[aá]rios?)(?:$|[_.[\]-])/iu
 const MESSAGE_TITLES = new Set([
   'mensagem',
   'nova mensagem',
@@ -46,11 +45,22 @@ const MESSAGE_TITLES = new Set([
   'nachricht senden',
   'antworten',
 ])
-const FORM_TOKENS = new Set(['csrf', '_token', 'authenticity_token', 'utf8'])
-const OTHER_PATH = [
-  /\b(?:access|acesso|acceso|accès|zugang|grant|owner|members?|membros?|miembros?|membres?|mitglied)\b/u,
-  /\b(?:account|conta|cuenta|compte|konto|order|pedido|commande|bestellung)\b/u,
-  /\b(?:pay|pix|payment|pagamento|pago|paiement|zahlung|funds|membership|admin)\b/u,
+const FORM_TOKENS = new Set([
+  'csrf',
+  '_csrf',
+  'csrf_token',
+  'csrfmiddlewaretoken',
+  '__requestverificationtoken',
+  '_token',
+  'authenticity_token',
+  'utf8',
+])
+const CONFIRM_CONTROLS = new Set(['submit', 'send', 'enviar'])
+const OTHER_PAGE = [
+  /\b(?:access|acesso|acceso|accès|zugang|grant|owner|member|membro|miembro|membre|mitglied|role)(?:s|er)?\b/u,
+  /\b(?:account|conta|cuenta|compte|order|pedido|commande|bestellung|bill|billing)(?:s|en)?\b|\bkonto/u,
+  /\b(?:pay|pix|payment|pagamento|pago|paiement|zahlung|fund|membership|admin|bid|vote)(?:s|en)?\b/u,
+  /\b(?:close|encerrar|cerrar|fermer|leave|sair|salir|quitter|baja|promote|terminate|ban)s?\b/u,
 ]
 
 const PAGE_FORM = String.raw`async (kind, named) => {
@@ -135,7 +145,9 @@ export function messageEvidence(facts: Facts, page: URL): MessageEvidence | null
   let path: string
 
   try {
-    path = plain(decodeURIComponent(url?.pathname ?? '')).replace(/[-_.]/gu, ' ')
+    const spaced = decodeURIComponent(url?.pathname ?? '').replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2')
+
+    path = plain(spaced).replace(/[-_.]/gu, ' ')
   } catch {
     return null
   }
@@ -156,7 +168,7 @@ export function messageEvidence(facts: Facts, page: URL): MessageEvidence | null
     care.signs ||
     paysNow(scope, true) ||
     sensitive(scope) ||
-    OTHER_PATH.some((pattern) => pattern.test(path))
+    OTHER_PAGE.some((pattern) => pattern.test(`${plain(facts.context)} ${path}`))
   )
     return null
   const messages = []
@@ -166,16 +178,13 @@ export function messageEvidence(facts: Facts, page: URL): MessageEvidence | null
   for (const { name: field, label, value, kind } of facts.entries) {
     if (content.has(lineBreaks(field))) return null
     if (kind === 'hidden') {
-      if (label || !FORM_TOKENS.has(field)) return null
+      if (label || !FORM_TOKENS.has(field.toLowerCase())) return null
       content.append(field, lineBreaks(value))
 
       continue
     }
     if (namesSecret(`${field} ${label}`) || sensitive(`${field} ${label}`)) return null
-    if (
-      kind === 'submit' &&
-      (extraAddress.test(field) || namesAddressee(field) || namesMessage(field))
-    )
+    if (kind === 'submit' && (!CONFIRM_CONTROLS.has(field) || value !== facts.label.trim()))
       return null
     content.append(lineBreaks(field), lineBreaks(value))
     if (kind === 'submit' || !value) continue
