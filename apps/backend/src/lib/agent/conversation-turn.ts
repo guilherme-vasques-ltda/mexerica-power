@@ -153,9 +153,7 @@ export async function startTriggerOrConversationTurn(
     ...(data.reservedFire ? { reservedFire: data.reservedFire } : {}),
     ...(data.heldMessage ? { heldMessage: data.heldMessage } : {}),
     ...(data.rehearsal ? { rehearsal: data.rehearsal } : {}),
-    ...(data.automationInstructions
-      ? { automationInstructions: data.automationInstructions }
-      : {}),
+    ...(data.automationInstructions ? { automationInstructions: data.automationInstructions } : {}),
     ...(data.routineRecovery ? { routineRecovery: data.routineRecovery } : {}),
     ...(data.triggerTimeoutSeconds !== undefined
       ? { triggerTimeoutSeconds: data.triggerTimeoutSeconds }
