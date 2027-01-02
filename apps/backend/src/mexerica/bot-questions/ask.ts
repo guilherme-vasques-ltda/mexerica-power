@@ -1,6 +1,7 @@
 import { config } from '@/config'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { isBot } from '@/lib/agent/db/read-state'
+import { agentConversations } from '@/lib/agent/db/shared'
 import {
   authorizeThreadActor,
   authorizeThreadDelivery,
@@ -12,7 +13,7 @@ import { isBerga } from '@/mexerica/berga/marker'
 import { botDeletions } from '@/mexerica/bot-deletion/store'
 import { resolveBotAncestor } from '@/mexerica/bot-dispatch/resource-guard'
 
-import { MAX_PASSES, nextPass } from './pass'
+import { MAX_PASSES, MAX_WAITING, nextPass } from './pass'
 import { refuse } from './refusal'
 import { atQuestionLimit, questionDay, returnQuestion, takeQuestion } from './usage'
 
@@ -97,13 +98,57 @@ export async function planQuestion(actor: ThreadActor, targetId: string) {
   }
 }
 
+/** Spend the reply at its source, so concurrent sends cannot answer the same question twice. */
+async function reserveReply({ source, targetBotId }: Plan) {
+  const waiting = source.mexericaBotPass?.waiting ?? []
+  const replies = waiting.filter((stack) => stack.at(-1) === targetBotId)
+  const scope = {
+    sessionId: source.sessionId,
+    teamId: source.teamId,
+    'claudeCodePreviewContext.activeTurnKey': source.claudeCodePreviewContext?.activeTurnKey ?? {
+      $exists: false,
+    },
+  }
+  const { matchedCount } = await agentConversations().updateOne(
+    {
+      ...scope,
+      'mexericaBotPass.passes': source.mexericaBotPass?.passes,
+      'mexericaBotPass.waiting': waiting,
+    },
+    { $pullAll: { 'mexericaBotPass.waiting': replies } },
+  )
+
+  if (!matchedCount) return undefined
+
+  return () =>
+    agentConversations().updateOne(scope, [
+      {
+        $set: {
+          'mexericaBotPass.waiting': {
+            $slice: [
+              { $setUnion: [{ $ifNull: ['$mexericaBotPass.waiting', []] }, { $literal: replies }] },
+              MAX_WAITING,
+            ],
+          },
+        },
+      },
+    ])
+}
+
 export async function askBot<T>(
   actor: ThreadActor,
   targetId: string,
   send: (pass?: BotPass) => Promise<T>,
   shareApproved?: true,
 ): Promise<T> {
-  const plan = await classify(actor, targetId, shareApproved)
+  let plan = await classify(actor, targetId, shareApproved)
+  let restoreReply: Awaited<ReturnType<typeof reserveReply>>
+
+  while (plan && !plan.step.question) {
+    restoreReply = await reserveReply(plan)
+    if (restoreReply) break
+    plan = await classify(actor, targetId, shareApproved)
+  }
 
   if (!plan) return send()
   const { source, targetBotId, step, bot, limit, now } = plan
@@ -117,6 +162,10 @@ export async function askBot<T>(
     if (step.question)
       await returnQuestion(bot, now).catch((err: unknown) =>
         logError('agent.thread.question_refund_failed', err, { session_id: actor.sessionId }),
+      )
+    if (restoreReply)
+      await restoreReply().catch((err: unknown) =>
+        logError('agent.thread.reply_restore_failed', err, { session_id: actor.sessionId }),
       )
     if (error instanceof AppError && error.code === 'thread_target_unknown')
       throw await refuse(source, targetId, 'unknown')

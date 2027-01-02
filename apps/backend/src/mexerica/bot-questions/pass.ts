@@ -1,5 +1,5 @@
 export const MAX_PASSES = 3
-const MAX_WAITING = 20
+export const MAX_WAITING = 20
 
 export type BotPass = { passes: number; waiting: string[][] }
 

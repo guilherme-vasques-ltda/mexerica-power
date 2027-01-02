@@ -54,9 +54,9 @@ export async function stampBotPass(
       ).upsertedCount > 0
 
     if (!reset && !incoming.length) return
-    const pass = mergePasses(
-      !reset && row.mexericaBotPass ? [...incoming, row.mexericaBotPass] : incoming,
-    )
+    const previous = row.mexericaBotPass ? [row.mexericaBotPass] : []
+    // A new request resets the count and gives pending replies priority within the cap.
+    const pass = mergePasses(reset ? [...previous, ...incoming] : [...incoming, ...previous])
 
     if (reset && pass) pass.passes = 0
     await agentConversations().updateOne(

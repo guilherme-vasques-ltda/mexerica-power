@@ -64,7 +64,8 @@ let colleagueToken: string
 let offline = false
 let onDelivery: ((mark: MessageMetadata) => void) | undefined
 const original = { ...config.mexericaBotQuestions }
-const usage = () => db().collection<{ teamId: string; count: number }>(QUESTION_USAGE_COLLECTION)
+const usage = () =>
+  db().collection<{ teamId: string; botId: string; count: number }>(QUESTION_USAGE_COLLECTION)
 const row = (sessionId: string) => agentConversations().findOne({ sessionId })
 const send = (from: string, to: string) => sendAgentThreadMessage(actor(from), to, 'Can you help?')
 
@@ -590,7 +591,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(signed[0]?.metadata).toHaveProperty('startsQuestionChain', [expect.any(String)])
       expect(signed[0]?.metadata).not.toHaveProperty('botPass')
       await prepare(d, signed, { humanTurn: true, signedIn: true })
-      expect((await row(d))?.mexericaBotPass).toBeUndefined()
+      expect((await row(d))?.mexericaBotPass).toEqual({ passes: 0, waiting: [[a, b, c]] })
       await send(d, e)
       expect(metadata.get(e)?.botPass?.passes).toBe(1)
     })
@@ -763,7 +764,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const steer = startQuestionChain(systemSender('nuphos', 'App'), 'steer')
 
       await stampBotPass({ sessionId: d, teamId, turnKey }, [{ metadata: steer }])
-      expect((await row(d))?.mexericaBotPass).toBeUndefined()
+      expect((await row(d))?.mexericaBotPass).toEqual({ passes: 0, waiting: [[a, b, c]] })
       await agentConversations().updateOne(
         { sessionId: d },
         { $set: { mexericaBotPass: { passes: 3, waiting: [] } } },
@@ -780,6 +781,73 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect((await row(d))?.mexericaBotPass).toEqual({ passes: 0, waiting: [[a, b, c]] })
       await send(d, c)
       expect(await usage().countDocuments({ teamId })).toBe(3)
+    })
+
+    test.each(['direct', 'queued'])(
+      'a %s request keeps one reply available after the daily allowance is exhausted',
+      async (delivery) => {
+        await send(d, e)
+        await send(d, e)
+        await chain()
+        const request = input()
+
+        request.parts = [{ type: 'text', text: 'Reply to C' }]
+        const accepted = await acceptClientTail(
+          { id: d, messages: [request] },
+          d,
+          userId,
+          await row(d),
+          userId,
+          undefined,
+          undefined,
+          teamId,
+          true,
+        )
+        if (delivery === 'queued') {
+          const entry = buildPendingUserMessage({
+            source: 'app',
+            renderedText: 'Reply to C',
+            metadata: parseMessageMetadata(accepted[0]?.metadata),
+          })
+
+          expect(await enqueuePendingUserMessage(userId, d, entry)).toBe(true)
+          const [queued] = await drainPendingUserMessages(userId, d)
+
+          await prepare(d, [input(queued?.metadata)])
+        } else await prepare(d, accepted)
+
+        expect((await row(d))?.mexericaBotPass).toEqual({ passes: 0, waiting: [[a, b, c]] })
+        await expectRefusal(d, e, 'daily')
+        offline = true
+        await expectRefusal(d, c, 'unavailable')
+        offline = false
+        expect((await row(d))?.mexericaBotPass?.waiting).toEqual([[a, b, c]])
+        const results = await Promise.allSettled([send(d, c), send(d, c)])
+
+        expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)
+        expect(results.find(({ status }) => status === 'rejected')).toMatchObject({
+          reason: { code: 'bot_question_daily' },
+        })
+        expect(metadata.get(c)?.botPass).toEqual({ passes: 0, waiting: [[a, b]] })
+        expect((await row(d))?.mexericaBotPass?.waiting).toEqual([])
+        await expectRefusal(d, c, 'daily')
+        expect(await usage().findOne({ teamId, botId: d })).toHaveProperty('count', 2)
+      },
+    )
+
+    test('a new request keeps the previous waiting stacks within the twenty-stack cap', async () => {
+      await chain()
+      const waiting = [[a, b, c], ...Array.from({ length: 19 }, () => [crypto.randomUUID()])]
+
+      await agentConversations().updateOne(
+        { sessionId: d },
+        { $set: { 'mexericaBotPass.waiting': waiting } },
+      )
+      const incoming = { ...metadata.get(d)!, botPass: { passes: 3, waiting: [[e]] } }
+      const automation = startQuestionChain(systemSender('trigger:example', 'Automation'), 'fire')
+
+      await prepare(d, [input(incoming), input(automation)])
+      expect((await row(d))?.mexericaBotPass).toEqual({ passes: 0, waiting })
     })
 
     const entries = [
@@ -857,7 +925,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           } else {
             await prepare(d, [accepted])
           }
-          if (reset) expect((await row(d))?.mexericaBotPass).toBeUndefined()
+          if (reset) expect((await row(d))?.mexericaBotPass).toEqual({ passes: 0, waiting: [] })
           else await expectRefusal(d, e, 'passes')
 
           // The same request can reappear under a different message and turn ID.
