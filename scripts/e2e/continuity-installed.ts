@@ -107,7 +107,9 @@ try {
   }
   const box = () => page.getByRole('textbox', { name: 'Message' }).filter({ visible: true }).first()
   const boxSays = () =>
-    box().evaluate((e) => `${e.closest('main')?.innerText.split('\n')[0] ?? '?'} [${e.textContent ?? ''}]`)
+    box().evaluate(
+      (e) => `${e.closest('main')?.innerText.split('\n')[0] ?? '?'} [${e.textContent ?? ''}]`,
+    )
   /** Where the server has this text: the title of each chat that holds it. */
   const sentTo = async (text: string) => {
     const listed = (await as('GET', `/agent/conversations?${team}&scope=mine&kind=channel`))
@@ -129,10 +131,12 @@ try {
   await until('the first chat', async () => (await boxSays()).includes('Typing 00'), 60_000)
   // A group of two Agents: what is left on screen in half of the rounds.
   await make('Typing helper')
-  const bots = (
-    (await as('GET', `/agent/conversations?${team}&scope=mine&limit=50`)).body as Json
-  ).conversations as Json[]
-  const group = String(((await as('POST', '/agent/channels', { teamId: stack.teamId })).body as Json).sessionId)
+  const bots = ((await as('GET', `/agent/conversations?${team}&scope=mine&limit=50`)).body as Json)
+    .conversations as Json[]
+  const group = String(
+    ((await as('POST', '/agent/channels', { teamId: stack.teamId, group: true })).body as Json)
+      .sessionId,
+  )
 
   for (const bot of bots.filter((b) => /Typing/u.test(String(b.title)))) {
     const joined = await as('POST', `/agent/conversations/${group}/agents`, {
@@ -192,7 +196,10 @@ try {
     const oldBox = await boxSays()
     const early = await sentTo(text)
     const good =
-      early === 'no chat' && arrived !== 'no chat' && !oldBox.includes(text) && !newBox.includes(text)
+      early === 'no chat' &&
+      arrived !== 'no chat' &&
+      !oldBox.includes(text) &&
+      !newBox.includes(text)
 
     results.push(good)
     note(
