@@ -83,8 +83,21 @@ try {
     .getByRole('listbox', { name: 'Páginas e ações' })
     .getByRole('option', { name: /^Configurações Ações/u })
     .click()
+  step = 'Skyberga bridge'
+  const bridge = await page.evaluate(() => {
+    const api = Reflect.get(window, 'mexericaSkyberga')
+    return {
+      present: Boolean(api),
+      settings: typeof api?.settings?.read === 'function',
+      availability: typeof api?.host?.availability === 'function',
+      resize: typeof api?.resizeContent === 'function',
+    }
+  })
+  console.log('Skyberga app bridge:', JSON.stringify(bridge))
+  assert(bridge.present)
   step = 'Skyberga settings section'
   await page.getByText('Completo', { exact: true }).click()
+  await page.getByPlaceholder('Pesquisar nas configurações').fill('Skyberga')
   await page.getByText('Skyberga', { exact: true }).last().click()
   step = 'Skyberga enabled'
   const skyberga = page.getByRole('switch', { name: 'Usar o Skyberga neste Mac' })
