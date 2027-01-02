@@ -18,6 +18,8 @@ const BATCH = 200
 export type CopyKey = { owner: string; teamId: string; projectId: string }
 export type CopySource = { name: string; path: string }
 
+const ID = /^[\w-]{1,64}$/u
+
 const copyFolder = (data: string, { owner, teamId, projectId }: CopyKey) =>
   path.join(data, COPIES_DIR, owner, teamId, projectId)
 
@@ -94,20 +96,50 @@ async function writeBlobs(root: string, files: Tracked[], target: string) {
 const headOf = async (root: string) =>
   (await git(root, ['rev-parse', 'HEAD'])).toString('utf8').trim()
 
-/** Makes the copy what those repositories have committed now; with none, there is no copy. */
+/** Every account's copy of one project here: none can be trusted after a failed refresh. */
+export async function dropCopies(data: string, teamId: string, projectId: string) {
+  if (!ID.test(teamId) || !ID.test(projectId)) return
+  const base = path.join(data, COPIES_DIR)
+
+  for (const owner of await readdir(base).catch(missing))
+    await rm(path.join(base, owner, teamId, projectId), { recursive: true, force: true })
+}
+
+const missing = (error: unknown): string[] => {
+  if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+  throw error
+}
+
+/**
+ * Makes the copy what those repositories have committed now; with none, there is no copy. A copy
+ * that cannot be made current is removed, never left as it was.
+ */
 export async function refreshCopy(data: string, key: CopyKey, sources: CopySource[]) {
   const folder = copyFolder(await realpath(data), key)
+
+  try {
+    await build(folder, sources)
+  } catch (error) {
+    await rm(folder, { recursive: true, force: true })
+    await rm(`${folder}.next`, { recursive: true, force: true })
+    throw error
+  }
+}
+
+async function build(folder: string, sources: CopySource[]) {
   const repos = sources.filter((one) => plainPart(one.name))
 
   if (!repos.length) return rm(folder, { recursive: true, force: true })
   const heads = JSON.stringify(
-    await Promise.all(repos.map(async (one) => [one.name, await headOf(one.path)])),
+    await Promise.all(repos.map(async (one) => [one.name, one.path, await headOf(one.path)])),
   )
   const kept = await readFile(path.join(folder, HEADS), 'utf8').catch(() => '')
 
   if (kept === heads && (await readdir(folder)).length === repos.length + 1) return
   const next = `${folder}.next`
 
+  // Gone before anything new is read: from here on there is the new copy or none.
+  await rm(folder, { recursive: true, force: true })
   await rm(next, { recursive: true, force: true })
   await mkdir(next, { recursive: true, mode: 0o700 })
   for (const repo of repos) {
@@ -120,6 +152,5 @@ export async function refreshCopy(data: string, key: CopyKey, sources: CopySourc
       await writeBlobs(repo.path, files.slice(from, from + BATCH), target)
   }
   await writeFile(path.join(next, HEADS), heads)
-  await rm(folder, { recursive: true, force: true })
   await rename(next, folder)
 }

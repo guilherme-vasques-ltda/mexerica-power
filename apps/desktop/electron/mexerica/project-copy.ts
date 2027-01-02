@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { agentAccount } from '../agent/http.ts'
 
-import { refreshCopy } from './project-copy-core.ts'
+import { dropCopies, refreshCopy } from './project-copy-core.ts'
 import { appData, keyFor } from './project-folders-store.ts'
 import { projectFolderHere, serverProjects } from './project-folders.ts'
 import { folderName, isCheckoutOf } from './project-repos/linked.ts'
@@ -30,7 +30,7 @@ async function checkouts(
   return found
 }
 
-export async function prepareProjectCopy(teamId: string, projectId: string) {
+async function makeCopy(teamId: string, projectId: string) {
   const key = await keyFor(teamId, projectId)
   const listed = await serverProjects(teamId, await agentAccount())
   const project = listed.find((one) => one.id === projectId)
@@ -38,4 +38,21 @@ export async function prepareProjectCopy(teamId: string, projectId: string) {
   const sources = project && root ? await checkouts(root, project.repos) : []
 
   await refreshCopy(appData(), key, sources)
+}
+
+/**
+ * Before a message goes: the copy is current or there is none. False only when a copy that may be
+ * stale could not be removed, and then the answer must not read it.
+ */
+export async function prepareProjectCopy(teamId: string, projectId: string): Promise<boolean> {
+  try {
+    await makeCopy(teamId, projectId)
+
+    return true
+  } catch {
+    return dropCopies(appData(), teamId, projectId).then(
+      () => true,
+      () => false,
+    )
+  }
 }

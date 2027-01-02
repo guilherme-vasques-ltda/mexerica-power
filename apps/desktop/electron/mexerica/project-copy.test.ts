@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { after, test } from 'node:test'
 
-import { refreshCopy } from './project-copy-core.ts'
+import { dropCopies, refreshCopy } from './project-copy-core.ts'
 
 const scratch = realpathSync(mkdtempSync(path.join(tmpdir(), 'mexerica-project-copy-')))
 
@@ -36,6 +36,9 @@ test('the copy holds only what git tracks, as plain files, and leaves the folder
       'user.email=t@example.com',
       '-c',
       'user.name=t',
+      // Left on, git writes in the folder after the commit returned.
+      '-c',
+      'maintenance.auto=false',
       ...args,
     ])
   const put = (name: string, text: string) => {
@@ -65,5 +68,45 @@ test('the copy holds only what git tracks, as plain files, and leaves the folder
   await refreshCopy(data, key, [{ name: 'shop', path: source }])
   assert.equal(readFileSync(path.join(copy, 'shop/src/app.js'), 'utf8'), 'edited\n')
   await refreshCopy(data, key, [])
+  assert.throws(() => readdirSync(copy))
+})
+
+test('a refresh that fails leaves no copy behind, not even the one before', async () => {
+  const repo = (folder: string) => {
+    const source = path.join(scratch, folder)
+    const git = (...args: string[]) =>
+      execFileSync('git', [
+        '-C',
+        source,
+        '-c',
+        'user.email=t@example.com',
+        '-c',
+        'user.name=t',
+        '-c',
+        'maintenance.auto=false',
+        ...args,
+      ])
+
+    mkdirSync(source, { recursive: true })
+    git('init', '-q')
+    writeFileSync(path.join(source, 'a.txt'), folder)
+    git('add', '-A')
+    git('commit', '-qm', 'one')
+
+    return source
+  }
+  const first = repo('one/shop')
+  const other = repo('two/shop')
+
+  mkdirSync(data, { recursive: true })
+  await refreshCopy(data, key, [{ name: 'shop', path: first }])
+  assert.equal(readFileSync(path.join(copy, 'shop/a.txt'), 'utf8'), 'one/shop')
+  rmSync(path.join(other, '.git/objects'), { recursive: true, force: true })
+  mkdirSync(path.join(other, '.git/objects'))
+  await assert.rejects(refreshCopy(data, key, [{ name: 'shop', path: other }]))
+  assert.throws(() => readdirSync(copy))
+
+  await refreshCopy(data, key, [{ name: 'shop', path: first }])
+  await dropCopies(data, 'team', 'project')
   assert.throws(() => readdirSync(copy))
 })
