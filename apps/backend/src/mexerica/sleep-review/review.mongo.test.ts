@@ -90,7 +90,7 @@ async function fixture() {
       kind: 'diff' as const,
       diff: { headSha: sha, files: [{ filename: 'a.ts', patch: '+export {}' }], unread: [] },
     })),
-    complete: mock<typeof completeViaMexericaAi>(async () => reviewAnswer),
+    complete: mock(async () => reviewAnswer),
     findComment: mock(async () => (comments.length ? '1' : undefined)),
     postComment: mock(
       async (_installation: number, _repo: string, _number: number, body: string) => {
