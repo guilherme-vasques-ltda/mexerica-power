@@ -10,6 +10,7 @@ import {
   structureOf,
   textOf,
 } from './gmail-message'
+import { createGmailSender } from './gmail-sender'
 import { shownBody } from './message-fetch'
 import {
   bytesOf,
@@ -21,7 +22,6 @@ import {
   numberOf,
   partsOf,
 } from './message-view'
-import { SEND_TIMEOUT_MS } from './smtp'
 
 import type { GmailRow } from './accounts'
 import type { MailboxOf } from './by-provider'
@@ -30,7 +30,6 @@ import type { ReplySource } from './drafts'
 import type { GmailConnection } from './gmail-connection'
 import type { GmailMessage, GmailPart } from './gmail-message'
 import type { MailRun } from './plugin'
-import type { Sender } from './smtp'
 
 /** Each message of a page is one more request, so a page here is shorter. */
 const PAGE = 25
@@ -65,7 +64,8 @@ function gmailId(id: string): string {
   return id
 }
 
-export function createGmailMailbox({ request, ask, readyToSend }: GmailConnection) {
+export function createGmailMailbox(connection: GmailConnection) {
+  const { ask } = connection
   const one = async (
     row: GmailRow,
     run: MailRun,
@@ -259,41 +259,5 @@ export function createGmailMailbox({ request, ask, readyToSend }: GmailConnectio
     },
   }
 
-  const sender: Sender<GmailRow> = {
-    ready: readyToSend,
-
-    async send(row, raw, _to, signal, reply) {
-      const answer = await request(
-        row,
-        { signal },
-        {
-          method: 'POST',
-          path: '/messages/send',
-          body: {
-            raw: raw.toString('base64url'),
-            ...(reply?.threadId ? { threadId: reply.threadId } : {}),
-          },
-        },
-        'send',
-        SEND_TIMEOUT_MS,
-      ).catch((error: unknown) => error as Error)
-
-      // Refused here, before anything left; any other failure may have come after Gmail took it.
-      if (answer instanceof Error)
-        return { state: 'code' in answer && isMailError(answer) ? 'refused' : 'uncertain' }
-      const { status, refusal, data } = answer
-
-      if (status !== null && status >= 200 && status < 300)
-        return typeof (data as { id?: unknown } | null | undefined)?.id === 'string'
-          ? { state: 'sent', rejected: [] }
-          : { state: 'uncertain' }
-
-      return { state: refusal >= 400 && refusal < 500 && refusal !== 408 ? 'refused' : 'uncertain' }
-    },
-  }
-
-  return { mailbox, sender }
+  return { mailbox, sender: createGmailSender(connection) }
 }
-
-const isMailError = (error: Error & { code?: unknown }) =>
-  typeof error.code === 'string' && error.code.startsWith('mail_')

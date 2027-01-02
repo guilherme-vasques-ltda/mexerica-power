@@ -9,7 +9,7 @@ import { callerOverLimit } from '../external-mcp/limits'
 import { pageHeaders, pageLanguage } from '../external-mcp/pages'
 
 import { admit, enter, invitation } from './access'
-import { audit, guestActor, messageView } from './audit'
+import { auditGuest, messageView } from './audit'
 import { guestMessageSchema, MAX_FORM_BYTES } from './contract'
 import { canSend, sendMessage } from './quota'
 import {
@@ -22,6 +22,7 @@ import {
   notice,
 } from './render'
 import { DAY_MS, events, scopeOf, versions } from './store'
+import { versionKey } from './version'
 
 import type { Share } from './store'
 import type { Context } from 'hono'
@@ -53,7 +54,7 @@ function route(method: 'read' | 'post', run: (c: Context) => Promise<Response>) 
 }
 
 async function denied(c: Context, share: Share) {
-  await audit(share, { ...guestActor(share), action: 'denied' })
+  await auditGuest(share, 'denied')
 
   return gone(c)
 }
@@ -123,9 +124,9 @@ export function createGuestFolderPages() {
 
       if (!share) return gone(c)
       const version = await versions().findOne(scopeOf(share), { projection: { 'files.patch': 0 } })
-      const html = listPage(pageLanguage(c), share, version)
+      const html = listPage(pageLanguage(c), share, version, c.req.query('updated') === '1')
 
-      await audit(share, { ...guestActor(share), action: 'list' })
+      if (!(await auditGuest(share, 'list'))) return gone(c)
       const current = await admit(id, cookie)
 
       if (
@@ -149,16 +150,26 @@ export function createGuestFolderPages() {
       if (!share) return gone(c)
       if (!share.rights.content) return denied(c, share)
       if (!/^(?:0|[1-9]\d{0,2})$/u.test(index)) return gone(c)
+      const requested = c.req.query('v')
       const version = await versions().findOne(scopeOf(share))
-      const file = version?.files[Number(index)]
+      const updated = () => c.redirect(`${folderUrl(id)}?updated=1`, 303)
+
+      if (!version && !requested) return gone(c)
+      if (!version || versionKey(version) !== requested) return updated()
+      const file = version.files[Number(index)]
 
       if (!file) return gone(c)
       const html = filePage(pageLanguage(c), share, file)
 
-      await audit(share, { ...guestActor(share), action: 'file', path: file.path })
+      if (!(await auditGuest(share, 'file', file.path))) return gone(c)
+      const latest = await versions().findOne(scopeOf(share), {
+        projection: { revision: 1, publishedAt: 1 },
+      })
       const current = await admit(id, cookie)
 
-      return current?.rights.content === true ? readingPage(c, html) : gone(c)
+      if (!current?.rights.content) return gone(c)
+
+      return latest && versionKey(latest) === requested ? readingPage(c, html) : updated()
     }),
   )
 
@@ -187,7 +198,7 @@ export function createGuestFolderPages() {
         messages.map(messageView).filter((message) => message !== null),
       )
 
-      await audit(share, { ...guestActor(share), action: 'list', path: 'messages' })
+      if (!(await auditGuest(share, 'list', 'messages'))) return gone(c)
       const current = await admit(id, cookie)
 
       if (current?.rights.comment !== true || (share.rights.request && !current.rights.request))

@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 
 import { triggerIdOf } from '@/lib/agent/trigger-missed-runs'
 import { logError } from '@/lib/observability'
+import { supportOf } from '@/mexerica/agent-capabilities'
 
 import { standingAutomation } from './automation'
 import { recordLeftOut } from './left-out'
@@ -172,9 +173,6 @@ export class AutomationRun {
   }
 }
 
-/** They take no permissions, and are refused another channel all the same. */
-const CHANNELS_ONLY = new Set(['pi', 'opencode'])
-
 /** The run a turn starts with, or none for any turn but an automation's own. */
 export function automationRun(
   turn: {
@@ -193,9 +191,11 @@ export function automationRun(
   if (!automationId || carried || !endpoint.runtimeId || (turn.actorUserId ?? userId) !== userId)
     return
 
-  const takesPermissions = endpoint.provider === 'claude-code'
+  const support = supportOf(endpoint.provider, 'automationPermissions')
 
-  if (!takesPermissions && !CHANNELS_ONLY.has(endpoint.provider ?? '')) return
+  if (support === 'none') return
+  // `partial`: it takes no permissions, and is refused another channel all the same.
+  const takesPermissions = support === 'mexerica'
 
   return new AutomationRun(
     { triggerId: automationId, teamId, userId, sessionId, runtimeId: endpoint.runtimeId },

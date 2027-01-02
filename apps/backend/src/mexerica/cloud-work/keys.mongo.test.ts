@@ -577,6 +577,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project keys on a cloud computer
     },
   )
 
+  test('moved to another project with the same key on, it is asked anew for that one', async () => {
+    const second = randomUUID()
+    const { _id, ...rest } = (await projects().findOne({ _id: projectId }))!
+
+    await projects().insertOne({ ...rest, _id: second, name: 'Outra', folder: 'outra' })
+    await chooseVaultItems({ teamId, projectId: second, userId }, [loja])
+    await begin()
+    await wake()
+    const before = await given()
+
+    await agentConversations().updateOne(
+      { sessionId: owner.workId },
+      { $set: { mexericaProjectId: second } },
+    )
+    await wake()
+    expect((await card())?.cloudKeys).toMatchObject({ projectId: second, projectName: 'Outra' })
+    expect(await code(giveKeys(who, before, bench.deps))).toBe('cloud_keys_changed')
+  })
+
   test('a colleague is told of the card, never of the keys it asks for', async () => {
     await begin()
     await wake()

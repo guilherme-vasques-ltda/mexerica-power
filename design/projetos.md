@@ -54,7 +54,7 @@ Janela (`mexerica/guest-folders/GuestFolderDialog.tsx`, `Modal` de 560 px) abert
 
 Carregando, erro (com "Tentar de novo") e vazio são estados diferentes; falha de ação vira toast.
 
-**Página do convidado (no servidor):** A página de convidados reutiliza a moldura da Mexerica no servidor, com claro, escuro e urdu da direita para a esquerda. **Entrar** é a ação da primeira tela e só o clique usa o convite. A lista mostra a hora da publicação em UTC. A página de arquivo exibe as mudanças como texto e o conteúdo indisponível tem aviso próprio. Em **Mensagens**, mostre o saldo e as mensagens da pessoa. O limite diário diz quando voltar, e o total diz com quem falar. Lista e arquivo reconferem acesso a cada 30 segundos. O formulário preserva o que a pessoa está escrevendo ao ficar aberto.
+**Página do convidado (no servidor):** A página de convidados reutiliza a moldura da Mexerica no servidor, com claro, escuro e urdu da direita para a esquerda. **Entrar** é a ação da primeira tela e só o clique usa o convite. A lista mostra a hora da publicação em UTC. A página de arquivo exibe as mudanças como texto e o conteúdo indisponível tem aviso próprio. Se houver nova publicação, o endereço do arquivo volta à lista atual com um aviso. Em **Mensagens**, mostre o saldo e as mensagens da pessoa. O limite diário diz quando voltar, e o total diz com quem falar. Lista e arquivo reconferem acesso a cada 30 segundos. O formulário preserva o que a pessoa está escrevendo ao ficar aberto.
 
 ## Árvore de trabalhos auxiliares
 

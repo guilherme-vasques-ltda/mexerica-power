@@ -51,3 +51,6 @@ export const versionView = ({ publishedAt, files }: Version): FolderVersionView 
   publishedAt: publishedAt.toISOString(),
   files: files.map(({ patch: _patch, ...file }) => file),
 })
+
+export const versionKey = ({ revision, publishedAt }: Pick<Version, 'revision' | 'publishedAt'>) =>
+  revision ?? publishedAt.toISOString()

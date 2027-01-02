@@ -21,6 +21,7 @@ import { ContentMinimapPreference } from './ContentMinimapPreference'
 import { ConversationLifecyclePreference } from './ConversationLifecyclePreference'
 import { MentionModelsPreference } from './MentionModelsPreference'
 import { MobileSimulatorPreference } from './MobileSimulatorPreference'
+import { ModelPresetPreference } from './ModelPresetPreference'
 import { PromptLinkPreference } from './PromptLinkPreference'
 import { SidebarCountersPreference } from './SidebarCountersPreference'
 import { WaitingTipsPreference } from './WaitingTipsPreference'
@@ -56,6 +57,7 @@ export function AppearanceOptions({
         <ActivityDetailPreference />
         <TurnChangesPreference />
         <ModelDetailsPreference />
+        <ModelPresetPreference />
         <ContentMinimapPreference />
         <DetectCodePreference />
         <WaitingTipsPreference />

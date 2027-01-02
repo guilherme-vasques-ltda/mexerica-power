@@ -9,6 +9,7 @@ import { clickQuestion } from './click-question.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { readWorkSteps } from './work-step.ts'
 
+import type { FakeControl } from './fake-mac.ts'
 import type { ActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 const PEDRO = 'pedro@exemplo.test'
@@ -34,7 +35,12 @@ const send = (more: object = {}) => ({
 type Front = { title: string; site: string }
 
 /** `fronts`: what the window shows as each request starts. */
-async function run(calls: object[][], title = 'Nova mensagem', fronts: Front[] = []) {
+async function run(
+  calls: object[][],
+  title = 'Nova mensagem',
+  fronts: Front[] = [],
+  first: FakeControl[] = [],
+) {
   const mac = fakeMac()
   const safari = mac.windows.Safari!
 
@@ -48,6 +54,7 @@ async function run(calls: object[][], title = 'Nova mensagem', fronts: Front[] =
     { role: 'AXTextArea', label: 'Mensagem' },
     { role: 'AXButton', label: 'Enviar', press: () => void mac.sent.push('Enviar') },
   ]
+  safari.controls.unshift(...first)
   mac.front = 'Safari'
   const { steps, controller, hold } = await fakeSession(mac, { bar: false })
   const asked: (string | null)[] = []
@@ -113,6 +120,51 @@ test('a reply after a message does not name who got that one', async () => {
   )
 
   assert.deepEqual(asked, [`${PEDRO}, ${JOANA}`, PEDRO])
+})
+
+test('a page whose heading repeats its title says who a reply is for, and no other does', async () => {
+  const reply = [type('Cópia', JOANA), body, send()]
+  const asked = async (title: string, ...headings: string[]) =>
+    (
+      await run(
+        [reply],
+        title,
+        [],
+        headings.map((label) => ({ role: 'AXHeading', label })),
+      )
+    ).asked
+
+  for (const title of [`${PEDRO} - Mail`, `${PEDRO} - Correio`])
+    assert.deepEqual(await asked(title, title), [`${PEDRO}, ${JOANA}`], title)
+  for (const heading of ['Bia Ramos', `bia@exemplo.test - Mail`, `${PEDRO} - Outro`])
+    assert.deepEqual(await asked(`${PEDRO} - Mail`, heading), [], heading)
+  assert.deepEqual(await asked('bia@exemplo.test - Mail', 'bia@exemplo.test - Mail'), [])
+  // The name of the site above the one of who is open: the two do not agree.
+  assert.deepEqual(await asked(`${PEDRO} - Mail`, `${PEDRO} - Mail`, 'Bia Ramos'), [])
+})
+
+test('with several in one field, the Agent may name only one and the question names all', async () => {
+  const both = type('Para', `${PEDRO}, ${JOANA}`)
+
+  for (const one of [PEDRO, JOANA]) {
+    const { asked, sent } = await run([[both, body, send({ to: one })]])
+
+    assert.deepEqual([asked.length, sent], [1, ['Enviar']], one)
+    for (const name of [PEDRO, JOANA]) assert.ok(asked[0]!.includes(name), name)
+  }
+  assert.deepEqual((await run([[both, body, send({ to: 'bia@exemplo.test' })]])).asked, [])
+})
+
+test('an address inside a note does not say who it is for', async () => {
+  const label = 'Mensagem para o destinatário'
+  const note = (text: string) =>
+    run([[type(label, text), send()]], 'Bia Ramos - Mail', [], [{ role: 'AXTextField', label }])
+
+  for (const text of [`Oi, ${PEDRO}, segue o contrato`, `${PEDRO}; até logo`]) {
+    const { asked, sent } = await note(text)
+
+    assert.deepEqual([asked, sent], [[], []], text)
+  }
 })
 
 test('a draft in another site is not of this message, and is still there on the way back', async () => {

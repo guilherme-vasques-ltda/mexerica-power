@@ -8,12 +8,26 @@ import { closeDb, connectDb, db } from '@/lib/db'
 import { cliTokens, mintCliToken } from '@/lib/identity/cli-tokens'
 import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { teams, users } from '@/lib/identity/shared'
-import { leaveTeam, removeUserFromTeam } from '@/lib/identity/team-removal'
+import { deleteTeam, leaveTeam, removeUserFromTeam } from '@/lib/identity/team-removal'
 import { addUserToTeam } from '@/lib/identity/teams'
+
+import { confirmBotDeletion } from '../bot-deletion/request'
+import { botDeletions } from '../bot-deletion/store'
+import { eraseDueMexericaData, TEAM_RETENTION_MS } from '../team-data/erasure'
+import { GUEST_FOLDERS_DATA } from '../team-data/guest-folders-data'
 
 import { PRESETS } from './contract'
 import { GUEST_COOKIE } from './pages'
-import { DAY_MS, EVENT_COLLECTION, ensureIndexes, events, shares, versions } from './store'
+import {
+  DAY_MS,
+  EVENT_COLLECTION,
+  SHARE_COLLECTION,
+  VERSION_COLLECTION,
+  ensureIndexes,
+  events,
+  shares,
+  versions,
+} from './store'
 
 import type {
   GuestFolderResponse,
@@ -98,6 +112,46 @@ const readOwner = () => json<GuestFolderResponse>(ownerCall('GET'))
 const publicFolder = (id: string) => `/mexerica-guest/${id}`
 const entry = (url: string) => new URL(url).pathname
 const revoke = (id: string) => ownerCall('DELETE', `/guests/${id}`)
+const fileLink = (list: string, index = 0) => {
+  const url = [...list.matchAll(/href="([^"]+\/files\/\d+\?v=[^"]+)"/gu)].at(index)?.[1]
+
+  if (!url) throw new Error('File link missing from the published list')
+
+  return url
+}
+
+function pauseRead(collectionName: string, matches: (options: object) => boolean) {
+  const started = Promise.withResolvers<void>()
+  const resume = Promise.withResolvers<void>()
+  const findOne = Reflect.get(
+    Collection.prototype,
+    'findOne',
+  ) as typeof Collection.prototype.findOne
+  const spy = spyOn(Collection.prototype, 'findOne').mockImplementation(async function (
+    this: Collection,
+    filter: Parameters<typeof findOne>[0] = {},
+    options?: Parameters<typeof findOne>[1],
+  ) {
+    const row = await findOne.call(this, filter, options)
+
+    if (this.collectionName === collectionName && matches(options ?? {})) {
+      started.resolve()
+      await resume.promise
+    }
+
+    return row
+  })
+
+  return { started: started.promise, resume: resume.resolve, restore: () => spy.mockRestore() }
+}
+
+const beforeResponse = (started: Promise<void>, pending: Promise<Response>) =>
+  Promise.race([
+    started,
+    pending.then(() => {
+      throw new Error('Request returned before reaching the write')
+    }),
+  ])
 
 async function accept(invitation: InviteGuestResponse) {
   const response = await visitor(entry(invitation.url), { method: 'POST' })
@@ -223,11 +277,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('guest folders on MongoDB', () =>
     expect(await preview.text()).toContain('You’ll enter as')
     const guest = await accept(invited)
     const list = await visitor(guest.path, guest)
-    const file = await visitor(`${guest.path}/files/0`, guest)
+    const listHtml = await list.text()
+    const file = await visitor(fileLink(listHtml), guest)
 
     expect(list.status).toBe(200)
     expect(list.headers.get('refresh')).toBe('30')
-    expect(await list.text()).toContain('welcome.txt')
+    expect(listHtml).toContain('welcome.txt')
     expect(file.status).toBe(200)
     expect(await file.text()).toContain(everyday)
     expect((await visitor(`${guest.path}/messages`, guest)).status).toBe(404)
@@ -278,13 +333,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('guest folders on MongoDB', () =>
     expect(list).toContain('notes.txt')
 
     for (const path of [...protectedNames, 'renamed.txt']) expect(list).not.toContain(path)
-    const file = await (await visitor(`${guest.path}/files/0`, guest)).text()
+    const file = await (await visitor(fileLink(list), guest)).text()
 
     expect(file).toContain('&lt;strong&gt;Safe example&lt;/strong&gt;')
     expect(file).not.toContain('<strong>Safe example</strong>')
 
     for (const index of [1, 2]) {
-      const page = await (await visitor(`${guest.path}/files/${index}`, guest)).text()
+      const page = await (await visitor(fileLink(list, index), guest)).text()
 
       expect(page).toContain('contents of this file are unavailable')
       expect(page).not.toContain('PRIVATE KEY')
@@ -294,6 +349,161 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('guest folders on MongoDB', () =>
     expect(stored?.files.map((file) => file.omitted)).toEqual([undefined, 'protected', 'protected'])
     expect(JSON.stringify(stored)).not.toContain('PRIVATE KEY')
   })
+
+  test('refreshing an old file link returns to the new list with a notice', async () => {
+    const next = normal('other.txt', '+A different document')
+
+    await publish([standard, next])
+    // Older rows still get a version-specific link.
+    await versions().updateOne({ sessionId }, { $unset: { revision: '' } })
+    const guest = await accept(await invite())
+    const oldLink = fileLink(await (await visitor(guest.path, guest)).text())
+    const opened = await visitor(oldLink, guest)
+
+    expect(opened.headers.get('refresh')).toBe('30')
+    expect(await opened.text()).toContain(everyday)
+    const pause = pauseRead(VERSION_COLLECTION, (options) => !('projection' in options))
+    const refreshing = Promise.resolve(visitor(oldLink, guest))
+
+    try {
+      await beforeResponse(pause.started, refreshing)
+      await publish([next])
+    } finally {
+      pause.resume()
+      await refreshing
+      pause.restore()
+    }
+
+    for (const response of [await refreshing, await visitor(oldLink, guest)]) {
+      expect(response.status).toBe(303)
+      expect(response.headers.get('location')).toBe(`${guest.path}?updated=1`)
+      expect(await response.text()).not.toContain('A different document')
+    }
+    const newList = await (await visitor(`${guest.path}?updated=1`, guest)).text()
+
+    expect(newList).toContain('This folder was updated. Choose a file from the new list.')
+    expect(newList).not.toContain('welcome.txt')
+    expect(newList).toContain('other.txt')
+    expect(await (await visitor(fileLink(newList), guest)).text()).toContain('A different document')
+  })
+
+  test.each(['Bot', 'team', 'account'] as const)(
+    '%s erasure leaves no rows after an overlapping file read, message and publish',
+    async (kind) => {
+      const ownerId = owner.toHexString()
+      const teamId = team.toHexString()
+      const botId = crypto.randomUUID()
+      const requests = db().collection<{ _id: string; dueAt: Date }>('account_deletion_requests')
+
+      if (kind === 'Bot') {
+        const now = new Date()
+
+        await agentConversations().insertOne({
+          sessionId: botId,
+          teamId,
+          userId: ownerId,
+          avatar: '07-ada',
+          title: 'Garden Bot',
+          firstMessage: '',
+          messageCount: 0,
+          createdAt: now,
+          lastActiveAt: now,
+          archivedAt: now,
+        })
+        await agentConversations().updateOne({ sessionId }, { $set: { botTopicOf: botId } })
+      }
+
+      await publish()
+      const guest = await accept(await invite({ name: 'Ari', rights: PRESETS.comment }))
+      const link = fileLink(await (await visitor(guest.path, guest)).text())
+      const pauseFile = pauseRead(VERSION_COLLECTION, (options) => !('projection' in options))
+      const file = Promise.resolve(visitor(link, guest))
+      const messageReady = Promise.withResolvers<void>()
+      const resumeMessage = Promise.withResolvers<void>()
+      const findOneAndUpdate = Reflect.get(
+        Collection.prototype,
+        'findOneAndUpdate',
+      ) as typeof Collection.prototype.findOneAndUpdate
+      const messageSpy = spyOn(Collection.prototype, 'findOneAndUpdate').mockImplementation(
+        async function (this: Collection, ...args: Parameters<typeof findOneAndUpdate>) {
+          if (this.collectionName === SHARE_COLLECTION && '$expr' in args[0]) {
+            messageReady.resolve()
+            await resumeMessage.promise
+          }
+
+          return findOneAndUpdate.apply(this, args)
+        },
+      )
+      const message = Promise.resolve(send(guest, 'Late feedback'))
+
+      try {
+        await Promise.all([
+          beforeResponse(pauseFile.started, file),
+          beforeResponse(messageReady.promise, message),
+        ])
+        pauseFile.restore()
+        const pausePublish = pauseRead(agentConversations().collectionName, (options) => {
+          const projection = Reflect.get(options, 'projection')
+
+          return !!projection?.title && !Reflect.get(options, 'session')
+        })
+        const publishing = Promise.resolve(ownerCall('PUT', '/version', { files: [standard] }))
+
+        try {
+          await beforeResponse(pausePublish.started, publishing)
+          if (kind === 'Bot') {
+            const deletion = await confirmBotDeletion(
+              { teamId, userId: ownerId },
+              botId,
+              'Garden Bot',
+            )
+
+            expect(deletion.sessionIds).toContain(sessionId)
+          } else if (kind === 'team') {
+            expect(await deleteTeam(teamId, admin.toHexString())).toBe('deleted')
+            const cutoff = new Date(Date.now() + TEAM_RETENTION_MS + DAY_MS)
+
+            expect(await eraseDueMexericaData(cutoff, GUEST_FOLDERS_DATA)).toMatchObject({
+              teams: 1,
+              failed: 0,
+            })
+          } else {
+            await requests.insertOne({ _id: ownerId, dueAt: new Date() })
+            expect(await eraseDueMexericaData(new Date(), GUEST_FOLDERS_DATA)).toMatchObject({
+              accounts: 1,
+              failed: 0,
+            })
+          }
+        } finally {
+          pausePublish.resume()
+          await publishing
+          pausePublish.restore()
+        }
+        expect((await publishing).status).toBe(404)
+      } finally {
+        pauseFile.resume()
+        resumeMessage.resolve()
+        await Promise.all([file, message])
+        messageSpy.mockRestore()
+        pauseFile.restore()
+        await requests.deleteOne({ _id: ownerId })
+        await botDeletions().deleteOne({ _id: botId })
+        await agentConversations().deleteOne({ sessionId: botId })
+        await db()
+          .collection<{ _id: string }>('mexerica_data_erasures')
+          .deleteMany({
+            _id: { $in: [`team:${teamId}`, `account:${ownerId}`] },
+          })
+      }
+
+      expect((await file).status).toBe(404)
+      expect(await (await file).text()).not.toContain(everyday)
+      expect((await message).status).toBe(404)
+      expect(await events().countDocuments({ sessionId })).toBe(0)
+      expect(await versions().countDocuments({ sessionId })).toBe(0)
+      expect(await shares().countDocuments({ sessionId })).toBe(0)
+    },
+  )
 
   test('daily and total limits refuse with a clear notice', async () => {
     const guest = await accept(
@@ -339,33 +549,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('guest folders on MongoDB', () =>
   test('revoking ends the next request and one already in progress', async () => {
     await publish()
     const guest = await accept(await invite())
-    const started = Promise.withResolvers<void>()
-    const resume = Promise.withResolvers<void>()
-    const updateOne = Reflect.get(
-      Collection.prototype,
-      'updateOne',
-    ) as typeof Collection.prototype.updateOne
-    const spy = spyOn(Collection.prototype, 'updateOne').mockImplementation(async function (
-      this: Collection,
-      ...args: Parameters<typeof updateOne>
-    ) {
-      if (this.collectionName === EVENT_COLLECTION) {
-        started.resolve()
-        await resume.promise
-      }
-
-      return updateOne.apply(this, args)
-    })
-
-    const pending = Promise.resolve(visitor(`${guest.path}/files/0`, guest))
+    const link = fileLink(await (await visitor(guest.path, guest)).text())
+    const pause = pauseRead(VERSION_COLLECTION, (options) => !('projection' in options))
+    const pending = Promise.resolve(visitor(link, guest))
 
     try {
-      await Promise.race([
-        started.promise,
-        pending.then(() => {
-          throw new Error('File page returned before audit')
-        }),
-      ])
+      await beforeResponse(pause.started, pending)
       await teams().updateOne(
         { _id: team, 'members.userId': owner },
         { $set: { 'members.$.role': 'VIEWER' } },
@@ -374,9 +563,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('guest folders on MongoDB', () =>
       expect((await visitor(guest.path, guest)).status).toBe(404)
       expect(await versions().countDocuments({ sessionId })).toBe(0)
     } finally {
-      resume.resolve()
+      pause.resume()
       await pending
-      spy.mockRestore()
+      pause.restore()
     }
 
     const response = await pending
@@ -437,8 +626,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('guest folders on MongoDB', () =>
     const other = await accept(await invite({ name: 'Lee', rights: PRESETS.comment }))
 
     for (let i = 0; i < 2; i++) {
-      expect((await visitor(guest.path, guest)).status).toBe(200)
-      expect((await visitor(`${guest.path}/files/0`, guest)).status).toBe(200)
+      const list = await visitor(guest.path, guest)
+
+      expect(list.status).toBe(200)
+      const link = fileLink(await list.text())
+
+      expect((await visitor(link, guest)).status).toBe(200)
     }
     expect((await send(guest, 'Private feedback')).status).toBe(303)
     expect((await send(guest, 'Another note')).status).toBe(429)
@@ -478,13 +671,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('guest folders on MongoDB', () =>
     const access = await invite({ name: 'Ari', rights: PRESETS.comment })
     const guest = await accept(access)
     const unspent = await invite()
+    const link = fileLink(await (await visitor(guest.path, guest)).text())
 
     await db().command({
       collMod: EVENT_COLLECTION,
       validator: { teamId: { $ne: team.toHexString() } },
     })
     try {
-      const response = await visitor(`${guest.path}/files/0`, guest)
+      const response = await visitor(link, guest)
 
       expect(response.status).toBe(503)
       expect(await response.text()).not.toContain(everyday)
