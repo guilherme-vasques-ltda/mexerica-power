@@ -129,7 +129,7 @@ async function press({
 }
 
 test('a button that puts its own notice away is done', async () => {
-  for (const name of ['Continue', 'OK', 'Start Listening', 'Not Now', 'Agora Não', 'Cancelar'])
+  for (const name of ['Continue', 'OK', 'Concluído', 'Not Now', 'Agora Não', 'Cancelar', '続ける'])
     assert.deepEqual(await press({ name }), CLOSED, name)
   // A way out of a question does none of what the question asks.
   assert.deepEqual(await press({ name: 'Cancel', says: 'Send 3 messages?' }), CLOSED)
@@ -169,6 +169,27 @@ test('a button that may send, pay, delete or agree is not done for having closed
     for (const name of ['OK', 'Continue'])
       assert.equal(await press({ name, says }), 'unknown', `${name}: ${says}`)
   assert.equal(await press({ cut: true }), 'unknown')
+})
+
+test('a name that says something else than closing is not done for it', async () => {
+  for (const name of [
+    'Subscribe',
+    'Publish',
+    'Share',
+    'Invite',
+    'Revogar',
+    'Start Listening',
+    'Cancelar assinatura',
+    'No',
+  ])
+    assert.equal(await press({ name }), 'unknown', name)
+  for (const says of ['R$ 50,00 serão cobrados', 'Formatar o disco?', 'Abrir o anexo?'])
+    assert.equal(await press({ name: 'OK', says }), 'unknown', says)
+  for (const [name, says] of [
+    ['Cancel', 'Cancel your subscription?'],
+    ['Cancelar', 'Cancelar o pedido 410?'],
+  ] as const)
+    assert.equal(await press({ name, says }), 'unknown', says)
 })
 
 test('a button that may pay where a card is asked for is not done for it either', () => {

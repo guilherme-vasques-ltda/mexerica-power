@@ -779,6 +779,32 @@
         "ur": "Mac پر **Skyberga** کی بار کا کوئی بٹن کلک کرنے سے اب آپ اس ایپ سے باہر نہیں جاتے جس میں وہ کام کر رہا ہے۔ آپ وہاں جس چیز کی تصدیق کرتے ہیں، جیسے فائل حذف کرنا، وہ اب ہو جاتی ہے۔ اس کے خانے پر کلک کرتے ہی اب آپ لکھ سکتے ہیں۔",
         "gn": "Mac-pe, rejopývo peteĩ votõ **Skyberga** barra-pe nanenohẽvéima pe app omba’apohágui. Umi mba’e remoneĩva upépe, peteĩ marandurenda rembogue haĝuáicha, ko’ág̃a ojejapo. Rejopývo hendápe ehai hag̃ua, ko’ág̃a ikatúma ehai pya’e."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Desktop, **Back** now leaves the **Control tower** and returns to where you were. Before, it opened the same screen again.",
+        "pt-BR": "No Desktop, **Voltar** agora sai da **Torre de controle** e leva para onde você estava. Antes, abria a mesma tela de novo.",
+        "pt-PT": "No Desktop, **Voltar** agora sai da **Torre de controlo** e leva-te para onde estavas. Antes, abria o mesmo ecrã outra vez.",
+        "es": "En Desktop, **Atrás** ahora sale de la **Torre de control** y vuelve a donde estabas. Antes, abría otra vez la misma pantalla.",
+        "es-AR": "En Desktop, **Atrás** ahora sale de la **Torre de control** y vuelve a donde estabas. Antes, abría otra vez la misma pantalla.",
+        "fr": "Sur Desktop, **Retour** quitte maintenant la **Tour de contrôle** et vous ramène là où vous étiez. Avant, le même écran s’ouvrait à nouveau.",
+        "it": "Su Desktop, **Indietro** ora esce dalla **Torre di controllo** e ti riporta dove eri. Prima riapriva la stessa schermata.",
+        "de": "Auf dem Desktop verlässt **Zurück** jetzt den **Kontrollturm** und führt dorthin, wo du vorher warst. Vorher öffnete sich derselbe Bildschirm erneut.",
+        "pl": "W aplikacji Desktop **Powrót** wychodzi teraz z ekranu **Wieża kontrolna** i wraca tam, gdzie byłeś wcześniej. Wcześniej otwierał się ten sam ekran.",
+        "ru": "В Desktop кнопка **Назад** теперь закрывает экран **Диспетчерская вышка** и возвращает туда, где вы были. Раньше снова открывался тот же экран.",
+        "uk": "У Desktop кнопка **Назад** тепер закриває екран **Диспетчерська вежа** й повертає туди, де ви були. Раніше знову відкривався той самий екран.",
+        "id": "Di Desktop, **Kembali** kini keluar dari **Menara kendali** dan membawa Anda ke tempat sebelumnya. Dulu, layar yang sama terbuka lagi.",
+        "ja": "Desktop で、**戻る**を押すと**管制塔**を離れて元の画面に戻るようになりました。以前は同じ画面がもう一度開いていました。",
+        "ko": "Desktop에서 이제 **뒤로**를 누르면 **관제탑**에서 나와 이전에 있던 곳으로 돌아갑니다. 전에는 같은 화면이 다시 열렸습니다.",
+        "zh-CN": "在 Desktop 上，**后退**现在会离开**控制塔**并回到你之前所在的位置。以前会再次打开同一个界面。",
+        "zh-TW": "在 Desktop 上，**上一頁**現在會離開**控制塔**並回到你先前所在的位置。以前會再次開啟同一個畫面。",
+        "th": "บน Desktop ปุ่ม **ย้อนกลับ** จะออกจาก **หอควบคุม** และพากลับไปยังที่ที่คุณอยู่ก่อนหน้า ก่อนหน้านี้หน้าจอเดิมจะเปิดขึ้นมาอีก",
+        "hi": "Desktop पर **वापस** अब **नियंत्रण टावर** से बाहर निकलकर आपको वहीं ले जाता है जहाँ आप थे। पहले वही स्क्रीन फिर से खुल जाती थी।",
+        "bn": "Desktop-এ **ফিরে** এখন **কন্ট্রোল টাওয়ার** থেকে বেরিয়ে আপনি আগে যেখানে ছিলেন সেখানে নিয়ে যায়। আগে একই স্ক্রিন আবার খুলত।",
+        "ur": "Desktop پر **پیچھے** اب **کنٹرول ٹاور** سے نکل کر آپ کو وہیں لے جاتا ہے جہاں آپ تھے۔ پہلے وہی اسکرین دوبارہ کھل جاتی تھی۔",
+        "gn": "Desktop-pe, **Ojevy jey** ko’ág̃a osẽ **Torre de control rehegua**-gui ha nderaha jey reime haguépe. Yma, oipe’a jeýnte pe pantalla."
+      }
     }
   ]
 }
