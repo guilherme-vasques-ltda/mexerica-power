@@ -86,7 +86,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project keys on a cloud computer
     return found
       ? (await vaultItems().find({ userId, 'keys.deviceId': found._id }).toArray())
           .map(({ name }) => name)
-          .toSorted()
+          .toSorted((a, b) => a.localeCompare(b, 'en'))
       : []
   }
   const item = async (name: string) => {
