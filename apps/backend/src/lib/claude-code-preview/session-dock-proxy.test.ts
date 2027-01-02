@@ -2,6 +2,7 @@ import { skybergaEnabled } from '@/mexerica/skyberga/legacy'
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { fetchThroughDock, invalidDockFetch } from './session-dock-proxy'
 
@@ -12,6 +13,7 @@ type Listener = (event: { data?: unknown }) => void
 
 let conversation: Record<string, unknown> | null
 
+useIdentity({ getTeamMembership: async () => ({ role: 'MEMBER' }) as never })
 useAgentDb({
   getReadableConversation: () => conversation,
   getConversationBySessionId: () => Promise.resolve(conversation as AgentConversation | null),

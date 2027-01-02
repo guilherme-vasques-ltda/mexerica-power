@@ -73,6 +73,7 @@ function fakes(start: boolean, grants: { screen: boolean; accessibility: boolean
         return () => undefined
       },
       request: (value) => requests.push(value),
+      opening: () => void requests.push('opening'),
     },
   }
   const access = {
@@ -149,6 +150,32 @@ test('a click turns it on and opens the conversation on the screen; no click tur
   await view.click()
   assert.deepEqual(f.patches, [{ enabled: true }, { enabled: true }], 'off in Settings meanwhile')
   withdraw()
+  await view.unmount()
+})
+
+test('the pill is asked for at the click, before the settings and the conversation', async () => {
+  const f = fakes(true, null)
+  const order: string[] = []
+  const load = f.bridge.settings.load
+
+  f.bridge.settings.load = () => {
+    order.push('settings')
+
+    return load()
+  }
+  f.bridge.host!.opening = () => void order.push('pill')
+  const view = await render({ bridge: f.bridge, grants: f.access })
+
+  order.length = 0
+  await view.click()
+  assert.deepEqual(order, ['settings'], 'no pill with nothing to open')
+  const withdraw = offerOpen(async () => void order.push('conversation'))
+
+  order.length = 0
+  await view.click()
+  assert.deepEqual(order, ['pill', 'settings', 'conversation'])
+  withdraw()
+  told.length = 0
   await view.unmount()
 })
 

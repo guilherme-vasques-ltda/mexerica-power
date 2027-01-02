@@ -209,10 +209,12 @@ test('the result says how much was used, that it is not known, or that it waits'
   assert.ok(known.text().includes('Without it: 0 of 3'))
   assert.ok(known.text().includes('It helps'))
   assert.ok(known.text().includes('from 12% to 14% of the limit'))
+  assert.ok(known.text().includes('the use of the whole account'))
   await known.close()
   const unknown = await show(finished())
 
-  assert.ok(unknown.text().includes('Claude Code does not say how much was used.'))
+  assert.ok(unknown.text().includes('not possible to measure how much this test used.'))
+  assert.ok(!unknown.text().includes('%'))
   await unknown.close()
   const waiting = await show(finished({ spent: undefined }))
 

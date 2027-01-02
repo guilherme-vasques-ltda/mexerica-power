@@ -97,7 +97,8 @@ async function uploadEntriesAsArchive(
   )
 
   try {
-    await zipEntriesToFile(entries, tmpZip, control?.signal)
+    const archiveEntryCount = await zipEntriesToFile(entries, tmpZip, control?.signal)
+
     control?.signal?.throwIfAborted()
     const size = (await fs.stat(tmpZip)).size
 
@@ -108,7 +109,7 @@ async function uploadEntriesAsArchive(
         sessionId,
       })
 
-      return { ...group, archive: true, archiveEntryCount: entries.length }
+      return { ...group, archive: true, archiveEntryCount }
     }
     const post = control?.post ?? postFileTransfer
     const created = await post<CreatedTransfer>(teamId, sessionId, '', {
@@ -141,7 +142,7 @@ async function uploadEntriesAsArchive(
     return {
       ...group,
       archive: true,
-      archiveEntryCount: entries.length,
+      archiveEntryCount,
       ...(control ? { expiresAt: created.expiresAt } : {}),
     }
   } finally {

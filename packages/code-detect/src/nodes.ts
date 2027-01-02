@@ -100,13 +100,11 @@ export function parseJson(source: string): DataNode | null {
 }
 
 /** The cells of a file with values set apart by commas, semicolons or tabs. */
-export function parseTable(source: string): string[][] {
+export function parseTable(source: string, mark?: string): string[][] {
   const first = source.slice(0, source.search(/\r?\n|$/)).replace(/"[^"]*"/g, '')
   const count = (mark: string) => first.split(mark).length
-  const separator = [';', '\t'].reduce(
-    (best, mark) => (count(mark) > count(best) ? mark : best),
-    ',',
-  )
+  const separator =
+    mark ?? [';', '\t'].reduce((best, next) => (count(next) > count(best) ? next : best), ',')
   const rows: string[][] = []
   let row: string[] = []
   let cell = ''
